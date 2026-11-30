@@ -400,6 +400,13 @@
       "when": 1795011964445,
       "tag": "0056_thumbnail_diagram",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796048213756,
+      "tag": "0057_sweep_partial_indexes",
+      "breakpoints": true
     }
   ]
 }
