@@ -1,0 +1,2 @@
+CREATE INDEX "clip_mockup_pending_voice_video_id_order_idx" ON "course-video-manager_clip_mockup" USING btree ("video_id","order") WHERE "course-video-manager_clip_mockup"."voice_status" = 'pending' AND NOT "course-video-manager_clip_mockup"."archived";--> statement-breakpoint
+CREATE INDEX "clip_transcribing_video_id_idx" ON "course-video-manager_clip" USING btree ("video_id") WHERE "course-video-manager_clip"."transcription_status" = 'transcribing';

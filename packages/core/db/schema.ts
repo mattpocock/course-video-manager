@@ -455,6 +455,9 @@ export const clips = createTable(
     // Video's clips (course structure, transcripts, export) otherwise
     // seq-scans the whole clip table once per Video.
     index("clip_video_id_idx").on(table.videoId),
+    index("clip_transcribing_video_id_idx")
+      .on(table.videoId)
+      .where(sql`${table.transcriptionStatus} = 'transcribing'`),
     // The sidebar's footage stats (services/db-footage-stats.server.ts) read
     // the Clips filmed in the last 365 days on every page load. A Clip is
     // dated by the earlier of when it was made and when it was transcribed
@@ -1241,6 +1244,9 @@ export const clipMockups = createTable(
     // Same FK-indexing gap as beat.video_id — resolving a Video's Clip Mockups
     // otherwise seq-scans the whole clip_mockup table once per Video.
     index("clip_mockup_video_id_idx").on(table.videoId),
+    index("clip_mockup_pending_voice_video_id_order_idx")
+      .on(table.videoId, table.order)
+      .where(sql`${table.voiceStatus} = 'pending' AND NOT ${table.archived}`),
     // Mirrors CLIP_MOCKUP_VOICE_STATUSES (features/clip-mockups/voice-status.ts).
     check(
       "clip_mockup_voice_status_valid",
