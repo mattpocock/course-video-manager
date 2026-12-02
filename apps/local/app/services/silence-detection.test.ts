@@ -103,4 +103,17 @@ describe("findSilenceInVideo", () => {
     expect(result.clips[1]!.startTime).toBeCloseTo(19.4, 1);
     expect(result.clips[1]!.endTime).toBeCloseTo(22.41, 1);
   });
+
+  it("bounds an audio-only file's speech (its frame rate reads as 0) in seconds, padded 0.08s at the end", async () => {
+    const ffmpeg = mockFFmpeg({
+      fps: 0,
+      silenceOutput: SILENCE_OUTPUT_TWO_PERIODS,
+    });
+
+    const result = await run(findSilenceInVideo(ffmpeg, "/test/talk.m4a"));
+
+    expect(result.clips.map((c) => [c.startTime, c.endTime])).toEqual([
+      [2, 5.08],
+    ]);
+  });
 });

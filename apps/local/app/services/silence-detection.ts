@@ -21,22 +21,33 @@ export interface SpeechSegment {
  * (`isLongEnoughForClip`, the rule the CVM recorder starts a Take by), and the
  * rest is snapped to the picture's frames, padded at the end so a cut never
  * lands on the last syllable, and rounded to hundredths.
+ *
+ * A file with no picture (an audio-only m4a or opus, whose frame rate ffprobe
+ * reads as 0) has no frames to snap to: its speech is padded in seconds.
  */
 export function speechToClipBounds(
   speech: readonly SpeechSegment[],
   fps: number
 ): SpeechSegment[] {
+  const long = speech.filter((s) =>
+    isLongEnoughForClip(s.startTime, s.endTime)
+  );
+  const hundredths = (seconds: number) => Math.round(seconds * 100) / 100;
+  if (!(fps > 0)) {
+    return long.map((s) => ({
+      startTime: hundredths(Math.max(0, s.startTime)),
+      endTime: hundredths(s.endTime + AUTO_EDITED_END_PADDING_SECONDS),
+    }));
+  }
   const endPaddingFrames = Math.round(AUTO_EDITED_END_PADDING_SECONDS * fps);
-  return speech
-    .filter((s) => isLongEnoughForClip(s.startTime, s.endTime))
-    .map((s) => {
-      const startFrame = Math.max(0, Math.round(s.startTime * fps));
-      const endFrame = Math.round(s.endTime * fps) + endPaddingFrames;
-      return {
-        startTime: Math.round((startFrame / fps) * 100) / 100,
-        endTime: Math.round((endFrame / fps) * 100) / 100,
-      };
-    });
+  return long.map((s) => {
+    const startFrame = Math.max(0, Math.round(s.startTime * fps));
+    const endFrame = Math.round(s.endTime * fps) + endPaddingFrames;
+    return {
+      startTime: hundredths(startFrame / fps),
+      endTime: hundredths(endFrame / fps),
+    };
+  });
 }
 
 /**
