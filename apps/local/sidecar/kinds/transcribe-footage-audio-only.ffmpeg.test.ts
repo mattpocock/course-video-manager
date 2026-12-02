@@ -163,8 +163,9 @@ describe.skipIf(!hasFfmpeg)(
         Effect.flatMap(FFmpegCommandsService, (ffmpeg) =>
           findSilenceInVideo(ffmpeg, file)
         ).pipe(
-          Effect.provide(FFmpegCommandsService.Default),
-          Effect.provide(NodeContext.layer)
+          Effect.provide(
+            Layer.mergeAll(FFmpegCommandsService.Default, NodeContext.layer)
+          )
         )
       );
 
