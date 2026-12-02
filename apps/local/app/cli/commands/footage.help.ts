@@ -53,7 +53,9 @@ Verbs:
                                          Footage, and transcribe it
   search     <query>                     Find a phrase in what was said in
                                          Imported Footage (per segment)
-  transcribe <path> [--no-wait]          Transcribe a file, caching the result
+  transcribe <path> [--no-wait]          Transcribe a file (video or audio
+                                         only, any absolute path), caching
+                                         the result
   transcript <path>                      Read the cached transcript (never runs
                                          Whisper; not-found if never transcribed)
   frame      <path> --at <t>             A PNG of the raw frame at t, to choose
@@ -96,6 +98,10 @@ Examples:
 
 export const TRANSCRIBE_HELP = `Transcribe a raw footage file and cache the transcript beside it.
 
+The file may be audio only (an m4a, webm/opus or mp3, as 'yt-dlp -x' writes),
+and an absolute path may be anywhere on disk, not only on a Storage Root: the
+transcript is written beside it all the same.
+
 Extracts the file's audio (mono, 64kbps), transcribes it with Local Whisper
 ('large-v3-turbo', run by the Sidecar; segment + word timestamps, no
 diarization), and writes a sidecar cache at "<path>.transcript.json". A long
@@ -134,6 +140,7 @@ Examples:
   cvm footage transcribe raw-footage/take.mkv     # found on the first Storage Root that has it
   cvm footage transcribe /mnt/d/raw-footage/take.mkv
   cvm footage transcribe ./rec.mp4 | jq '{words, segments}'
+  cvm footage transcribe /tmp/talks/keynote.m4a   # audio only, outside every Storage Root
   cvm footage transcribe --no-wait /mnt/d/raw-footage/take.mkv`;
 
 export const TRANSCRIPT_HELP = `Read a footage file's cached transcript. NEVER transcribes — this only reads the
