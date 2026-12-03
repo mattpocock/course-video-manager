@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFetcher, useRevalidator } from "react-router";
 import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { toastIfStaleThenRethrow } from "@/lib/stale-write-toast";
+import { useFirstRev } from "@/lib/use-first-rev";
 import { toast } from "@/components/ui/toast";
 import { pushTeleprompterScript } from "@/lib/teleprompter-window";
 import { toWriterContext } from "@/features/article-writer/use-writer-context";
@@ -32,11 +33,8 @@ type VideoScriptData = {
  */
 export function useVideoScript(videoId: string, enabled = true) {
   const dataFetcher = useFetcher<VideoScriptData>();
-  const loadedRev = useRef<number | null>(null);
+  const firstRev = useFirstRev(dataFetcher.data?.rev);
   const [saved, setSaved] = useState<string | null>(null);
-  if (dataFetcher.data && loadedRev.current === null) {
-    loadedRev.current = dataFetcher.data.rev;
-  }
 
   useEffect(() => {
     if (enabled && dataFetcher.state === "idle" && !dataFetcher.data) {
@@ -56,14 +54,11 @@ export function useVideoScript(videoId: string, enabled = true) {
     (newValue: string) =>
       postRowSave({
         key: `video:${videoId}`,
-        baseRev: loadedRev.current ?? dataFetcher.data?.rev ?? 0,
+        baseRev: firstRev(),
         action: `/api/videos/${videoId}/script`,
         fields: { intent: "updateScript", script: newValue },
-      }).catch((error: unknown) => {
-        if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-        throw error;
-      }),
-    [videoId, dataFetcher.data?.rev]
+      }).catch(toastIfStaleThenRethrow),
+    [videoId, firstRev]
   );
 
   const persistScript = useCallback(

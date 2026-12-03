@@ -5,6 +5,7 @@
 
 import { Schema } from "effect";
 import { BEAT_KINDS } from "@/features/beats/beat-kinds";
+import { ExpectedRevSchema } from "./expected-rev-schema";
 
 const nonEmptyString = Schema.String.pipe(Schema.minLength(1));
 
@@ -12,7 +13,7 @@ const nonEmptyString = Schema.String.pipe(Schema.minLength(1));
 // BeatKind type / menus.
 const beatKind = Schema.Literal(...BEAT_KINDS);
 
-const rev = Schema.Int.pipe(Schema.nonNegative());
+const rev = ExpectedRevSchema;
 
 export const CourseEditorEventSchema = Schema.Union(
   // --- Section events ---

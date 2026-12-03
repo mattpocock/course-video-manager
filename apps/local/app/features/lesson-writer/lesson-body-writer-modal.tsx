@@ -3,8 +3,9 @@
 import { useEffect, useMemo } from "react";
 import { useFetcher, useRevalidator } from "react-router";
 import { toast } from "@/components/ui/toast";
-import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { postRowSave } from "@/lib/post-row-save";
+import { toastIfStaleThenRethrow } from "@/lib/stale-write-toast";
+import { useFirstRev } from "@/lib/use-first-rev";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { WriterModal } from "@/features/article-writer/writer-modal";
 import { toWriterContext } from "@/features/article-writer/use-writer-context";
@@ -114,6 +115,7 @@ function LessonBodyWriter({
 }) {
   const dataFetcher = useFetcher<LessonWriterData>();
   const { revalidate } = useRevalidator();
+  const firstRev = useFirstRev(dataFetcher.data?.rev);
 
   useEffect(() => {
     if (open && dataFetcher.state === "idle" && !dataFetcher.data) {
@@ -133,13 +135,10 @@ function LessonBodyWriter({
   const persistBody = async (newValue: string) => {
     await postRowSave({
       key: `video:${videoId}`,
-      baseRev: dataFetcher.data?.rev ?? 0,
+      baseRev: firstRev(),
       action: `/api/videos/${videoId}/lesson-writer`,
       fields: { intent: "updateBody", body: newValue },
-    }).catch((error: unknown) => {
-      if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-      throw error;
-    });
+    }).catch(toastIfStaleThenRethrow);
     void revalidate();
   };
 

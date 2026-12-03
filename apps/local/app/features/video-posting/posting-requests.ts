@@ -1,5 +1,5 @@
-import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { postRowSave } from "@/lib/post-row-save";
+import { toastIfStaleThenRethrow } from "@/lib/stale-write-toast";
 import type { CourseStructure } from "@/components/video-context-panel";
 
 /**
@@ -83,8 +83,5 @@ export const saveYoutubeDraft = async (
     action: `/api/videos/${videoId}/youtube-draft`,
     json: { title, description },
     keepalive: options.keepalive,
-  }).catch((error: unknown) => {
-    if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-    throw error;
-  });
+  }).catch(toastIfStaleThenRethrow);
 };

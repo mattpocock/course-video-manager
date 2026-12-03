@@ -26,6 +26,7 @@ const opened = (description = "Learn Zod", videoTitle?: string) =>
     videoId: "short-1",
     description,
     verdict: QUEUED,
+    rev: 7,
   });
 
 const OPEN_EFFECTS = [
@@ -64,6 +65,7 @@ describe("shortsPostingReducer", () => {
         videoId: "short-1",
         title: "Zod tips",
         description: "Learn Zod",
+        expectedRev: 7,
       },
       { type: "close-modal" },
       { type: "report-queued", videoId: "short-1" },
@@ -144,6 +146,7 @@ describe("shortsPostingReducer", () => {
         type: "save-description",
         videoId: "short-1",
         description: "Learn Zod",
+        expectedRev: 7,
       },
       { type: "load-queue-preview", videoId: "short-1" },
     ]);
@@ -159,6 +162,7 @@ describe("shortsPostingReducer", () => {
         videoId: "short-1",
         description: "",
         verdict: QUEUED,
+        rev: 7,
       });
 
     expect(tester.getEffects()).toEqual([
@@ -168,7 +172,12 @@ describe("shortsPostingReducer", () => {
         field: "description",
         request: selectDescriptionRequest("short-1"),
       },
-      { type: "save-description", videoId: "short-1", description: "A Short" },
+      {
+        type: "save-description",
+        videoId: "short-1",
+        description: "A Short",
+        expectedRev: 7,
+      },
       ...OPEN_EFFECTS,
     ]);
   });
@@ -193,6 +202,7 @@ describe("shortsPostingReducer", () => {
         type: "save-description",
         videoId: "short-1",
         description: "See https://aihero.dev/s/zod",
+        expectedRev: 7,
       },
     ]);
   });
@@ -206,7 +216,12 @@ describe("shortsPostingReducer", () => {
 
     expect(tester.getState().title).toBe("Zod in 60 seconds");
     expect(tester.getEffects()).toEqual([
-      { type: "rename-short", videoId: "short-1", name: "Zod tips" },
+      {
+        type: "rename-short",
+        videoId: "short-1",
+        name: "Zod tips",
+        expectedRev: 0,
+      },
       {
         type: "show-error",
         title: "That name is already taken in this lesson.",
@@ -278,6 +293,7 @@ describe("shortsPostingReducer", () => {
         videoId: "short-1",
         description: "",
         verdict: QUEUED,
+        rev: 7,
       });
 
     expect(tester.getState()).toMatchObject({

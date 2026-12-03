@@ -9,6 +9,7 @@ import {
   type CourseEditorRefusal,
 } from "@/features/course-view/course-editor-failure";
 import type { Route } from "./+types/api.course-editor";
+import { oneAtATime } from "@/lib/one-at-a-time";
 
 const refuse = (error: { message: string }) =>
   Effect.succeed(
@@ -38,8 +39,10 @@ export const action = makeAction({
     ),
 });
 
+const oneSaveAtATime = oneAtATime();
+
 export async function clientAction({ serverAction }: Route.ClientActionArgs) {
-  const result = await serverAction();
+  const result = await oneSaveAtATime(serverAction);
   reportCourseEditorResult(result);
   return result;
 }

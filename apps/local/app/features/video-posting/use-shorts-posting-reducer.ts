@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { toast } from "@/components/ui/toast";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
@@ -38,7 +38,6 @@ export function useShortsPostingReducer({
   videoId: string;
   videoTitle: string;
 }) {
-  const loadedRev = useRef(0);
   const [state, dispatch] = useEffectReducer<
     shortsPostingReducer.State,
     shortsPostingReducer.Action,
@@ -80,10 +79,10 @@ export function useShortsPostingReducer({
             rev: number;
             verdict: shortsPostingReducer.Verdict;
           };
-          loadedRev.current = rev;
           dispatch({
             type: "queue-preview-loaded",
             videoId: effect.videoId,
+            rev,
             ...preview,
           });
         })
@@ -94,7 +93,7 @@ export function useShortsPostingReducer({
     "rename-short": (_state, effect, dispatch) => {
       postRowSave({
         key: `video:${effect.videoId}`,
-        baseRev: loadedRev.current,
+        baseRev: effect.expectedRev,
         action: `/api/videos/${effect.videoId}/rename`,
         fields: { name: effect.name },
       })
@@ -117,7 +116,7 @@ export function useShortsPostingReducer({
     "save-description": (_state, effect, dispatch) => {
       postRowSave({
         key: `video:${effect.videoId}`,
-        baseRev: loadedRev.current,
+        baseRev: effect.expectedRev,
         action: queueRoute(effect.videoId),
         json: { intent: "save-description", description: effect.description },
       })
@@ -144,7 +143,7 @@ export function useShortsPostingReducer({
     "add-to-posting-queue": (_state, effect, dispatch) => {
       postRowSave({
         key: `video:${effect.videoId}`,
-        baseRev: loadedRev.current,
+        baseRev: effect.expectedRev,
         action: queueRoute(effect.videoId),
         json: {
           intent: "add",

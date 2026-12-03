@@ -50,6 +50,7 @@ export namespace shortsPostingReducer {
     adding: boolean;
     /** The description the short links are being made for. */
     convertingShortLinks: { description: string } | null;
+    rev: number;
   }
 
   export type Action =
@@ -61,6 +62,7 @@ export namespace shortsPostingReducer {
         videoId: string;
         description: string;
         verdict: Verdict;
+        rev: number;
       }
     | { type: "queue-preview-failed"; videoId: string }
     | {
@@ -96,13 +98,24 @@ export namespace shortsPostingReducer {
     | { type: "generate-text"; field: Field; request: GenerateTextRequest }
     | { type: "load-posted-status"; videoId: string }
     | { type: "load-queue-preview"; videoId: string }
-    | { type: "rename-short"; videoId: string; name: string }
-    | { type: "save-description"; videoId: string; description: string }
+    | {
+        type: "rename-short";
+        videoId: string;
+        name: string;
+        expectedRev: number;
+      }
+    | {
+        type: "save-description";
+        videoId: string;
+        description: string;
+        expectedRev: number;
+      }
     | {
         type: "add-to-posting-queue";
         videoId: string;
         title: string;
         description: string;
+        expectedRev: number;
       }
     | { type: "close-modal" }
     /** Tell the page: its Queue panel and grid are out of date. */
@@ -127,6 +140,7 @@ export const createInitialShortsPostingState = (
   postedStatus: null,
   adding: false,
   convertingShortLinks: null,
+  rev: 0,
 });
 
 /**
@@ -174,6 +188,7 @@ const applyDescription = (
       type: "save-description",
       videoId: state.openVideoId,
       description: description.trim(),
+      expectedRev: state.rev,
     });
   }
   return { ...state, description };
@@ -215,10 +230,11 @@ const previewLoaded = (
   // A late answer, for a modal since closed or opened on another Short.
   if (action.videoId !== state.openVideoId) return state;
   if (state.savedDescription !== null) {
-    return { ...state, verdict: action.verdict };
+    return { ...state, verdict: action.verdict, rev: action.rev };
   }
   const loaded = {
     ...state,
+    rev: action.rev,
     verdict: action.verdict,
     description: action.description,
     savedDescription: action.description,
@@ -269,6 +285,7 @@ const addToQueueClicked = (
     videoId,
     title,
     description: state.description.trim(),
+    expectedRev: state.rev,
   });
   return { ...state, adding: true };
 };
@@ -351,7 +368,12 @@ const descriptionBlurred = (
   const description = state.description.trim();
   if (state.savedDescription === null || description === state.savedDescription)
     return state;
-  exec({ type: "save-description", videoId, description });
+  exec({
+    type: "save-description",
+    videoId,
+    description,
+    expectedRev: state.rev,
+  });
   return state;
 };
 
@@ -446,7 +468,12 @@ export const shortsPostingReducer: EffectReducer<
     case "title-blurred": {
       const name = state.title.trim();
       if (!name || name === state.videoTitle) return state;
-      exec({ type: "rename-short", videoId: action.videoId, name });
+      exec({
+        type: "rename-short",
+        videoId: action.videoId,
+        name,
+        expectedRev: state.rev,
+      });
       return state;
     }
     case "short-renamed":

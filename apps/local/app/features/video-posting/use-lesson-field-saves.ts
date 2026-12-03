@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import { toast } from "@/components/ui/toast";
 import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { toastIfStaleThenRethrow } from "@/lib/stale-write-toast";
 
 type LessonField = "body" | "description";
 
@@ -39,10 +39,7 @@ export function useLessonFieldSaves({
         baseRev: loadedRev.current,
         action: `/api/videos/${videoId}/lesson-writer`,
         fields: { intent: INTENT[field], [field]: value },
-      }).catch((error: unknown) => {
-        if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-        throw error;
-      });
+      }).catch(toastIfStaleThenRethrow);
     },
     [videoId]
   );
