@@ -28,7 +28,7 @@ export type CourseMenuAction =
 export interface CourseMenuFacts {
   id: string;
   archived: boolean;
-  /** False while an older, read-only Version is selected. */
+  /** False while a read-only, non-Draft Version is selected. */
   isDraft: boolean;
   hasVersion?: boolean;
   hasPreviousVersion?: boolean;

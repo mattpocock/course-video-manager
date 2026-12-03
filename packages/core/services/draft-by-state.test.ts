@@ -72,7 +72,7 @@ const seedTree = async (versionId: string, label: string) => {
   return { section, lesson, video };
 };
 
-const seedDraftOlderThanCommit = async () => {
+const seedDraftOlderThanPublished = async () => {
   const course = only(
     await testDb.insert(schema.courses).values({ name: "Course" }).returning()
   );
@@ -82,7 +82,7 @@ const seedDraftOlderThanCommit = async () => {
       .values({ repoId: course.id, name: "" })
       .returning()
   );
-  const commit = only(
+  const published = only(
     await testDb
       .insert(schema.courseVersions)
       .values({
@@ -94,13 +94,13 @@ const seedDraftOlderThanCommit = async () => {
       .returning()
   );
   const draftTree = await seedTree(draft.id, "draft");
-  const commitTree = await seedTree(commit.id, "commit");
-  return { course, draft, commit, draftTree, commitTree };
+  const publishedTree = await seedTree(published.id, "published");
+  return { course, draft, published, draftTree, publishedTree };
 };
 
 describe("reads that mean the Draft, with a newer non-Draft row", () => {
   it("getDraftVersion returns the Draft", async () => {
-    const { course, draft } = await seedDraftOlderThanCommit();
+    const { course, draft } = await seedDraftOlderThanPublished();
     const found = await run(
       Effect.flatMap(VersionOperationsService, (s) =>
         s.getDraftVersion(course.id)
@@ -110,7 +110,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 
   it("getCourseWithSlimClipsById without a version reads the Draft", async () => {
-    const { course, draft } = await seedDraftOlderThanCommit();
+    const { course, draft } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
         s.getCourseWithSlimClipsById(course.id)
@@ -123,19 +123,19 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 
   it("getCourseWithSlimClipsById with a version id still reads that version", async () => {
-    const { course, commit } = await seedDraftOlderThanCommit();
+    const { course, published } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.getCourseWithSlimClipsById(course.id, commit.id)
+        s.getCourseWithSlimClipsById(course.id, published.id)
       )
     );
     expect(result?.versions[0]?.sections.map((s) => s.title)).toEqual([
-      "commit section",
+      "published section",
     ]);
   });
 
   it("getCourseNavigationData reads the Draft", async () => {
-    const { course } = await seedDraftOlderThanCommit();
+    const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
         s.getCourseNavigationData(course.id)
@@ -147,7 +147,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 
   it("getVideoTranscripts reads the Draft's Videos", async () => {
-    const { course, draftTree } = await seedDraftOlderThanCommit();
+    const { course, draftTree } = await seedDraftOlderThanPublished();
     const transcripts = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
         s.getVideoTranscripts(course.id)
@@ -157,7 +157,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 
   it("getCourseStructureById marks which of its versions is the Draft", async () => {
-    const { course, draft } = await seedDraftOlderThanCommit();
+    const { course, draft } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
         s.getCourseStructureById(course.id)
@@ -168,18 +168,18 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 
   it("search from the top walks the Draft's tree", async () => {
-    await seedDraftOlderThanCommit();
+    await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(SearchOperationsService, (s) =>
         s.search({ root: null, query: "section", types: new Set(["section"]) })
       )
     );
     expect(JSON.stringify(result)).toContain("draft section");
-    expect(JSON.stringify(result)).not.toContain("commit section");
+    expect(JSON.stringify(result)).not.toContain("published section");
   });
 
   it("search under a Course walks the Draft's tree", async () => {
-    const { course } = await seedDraftOlderThanCommit();
+    const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(SearchOperationsService, (s) =>
         s.search({
@@ -190,11 +190,11 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
       )
     );
     expect(JSON.stringify(result)).toContain("draft section");
-    expect(JSON.stringify(result)).not.toContain("commit section");
+    expect(JSON.stringify(result)).not.toContain("published section");
   });
 
   it("Duplicate Course copies the Draft", async () => {
-    const { course } = await seedDraftOlderThanCommit();
+    const { course } = await seedDraftOlderThanPublished();
     const duplicate = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
         s.duplicateCourse({ sourceCourseId: course.id, name: "Copy" })
@@ -212,7 +212,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
 
 describe("the copy service checks its source by state", () => {
   it("copies from the Draft even when a newer non-Draft row exists", async () => {
-    const { course, draft } = await seedDraftOlderThanCommit();
+    const { course, draft } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(VersionOperationsService, (s) =>
         s.copyVersionStructure({
@@ -222,16 +222,19 @@ describe("the copy service checks its source by state", () => {
         })
       )
     );
-    expect(result).toBeDefined();
+    const copied = await testDb.query.sections.findMany({
+      where: eq(schema.sections.repoVersionId, result.version.id),
+    });
+    expect(copied.map((section) => section.title)).toEqual(["draft section"]);
   });
 
   it("refuses a non-Draft source with VersionNotDraftError", async () => {
-    const { course, commit } = await seedDraftOlderThanCommit();
+    const { course, published } = await seedDraftOlderThanPublished();
     const error = await run(
       Effect.flip(
         Effect.flatMap(VersionOperationsService, (s) =>
           s.copyVersionStructure({
-            sourceVersionId: commit.id,
+            sourceVersionId: published.id,
             repoId: course.id,
             newVersionName: "",
           })
@@ -242,7 +245,7 @@ describe("the copy service checks its source by state", () => {
   });
 
   it("refuses another Course's Draft as a source", async () => {
-    const { draft } = await seedDraftOlderThanCommit();
+    const { draft } = await seedDraftOlderThanPublished();
     const other = only(
       await testDb.insert(schema.courses).values({ name: "Other" }).returning()
     );

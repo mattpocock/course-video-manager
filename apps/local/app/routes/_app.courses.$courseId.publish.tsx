@@ -54,7 +54,7 @@ export const loader = makeLoader({
       const [course, allVersions] = yield* Effect.all(
         [
           courseOps.getCourseById(params.courseId!),
-          // Metadata only: the page reads the latest Version's id and meta and
+          // Metadata only: the page reads the Draft's id and meta and
           // the previous Version's name. Loading every Version's full tree
           // (every Clip and Chapter of every past release) here cost seconds
           // and grew with each publish.
@@ -63,20 +63,18 @@ export const loader = makeLoader({
         { concurrency: "unbounded" }
       );
 
-      const latestVersion = allVersions.find((v) => v.commitState === "draft");
-      if (!latestVersion) {
+      const draft = allVersions.find((v) => v.commitState === "draft");
+      if (!draft) {
         return yield* Effect.die(data("No version found", { status: 404 }));
       }
 
-      // The newest frozen version's name (allVersions is sorted newest first).
+      // Get previous published version name (allVersions is sorted newest first)
       const previousVersion =
         allVersions.find((v) => v.commitState !== "draft") ?? null;
 
-      // One read of the latest Version's tree, shared by the validation gate
+      // One read of the Draft's tree, shared by the validation gate
       // and by the Autofill and lesson statuses below.
-      const versionTree = yield* versionOps.getVersionWithSections(
-        latestVersion.id
-      );
+      const versionTree = yield* versionOps.getVersionWithSections(draft.id);
       // Validation is computed for BOTH toggle positions in a single pass so the
       // publish page can flip instantly with no server round-trip. `withTodo` is
       // the default (everything ships); `withoutTodo` is what ships when to-do
@@ -128,17 +126,17 @@ export const loader = makeLoader({
         courseName: course.name,
       });
 
-      const latestVersionMeta = {
-        id: latestVersion.id,
-        name: latestVersion.name,
-        description: latestVersion.description,
-        commitState: latestVersion.commitState,
-        createdAt: latestVersion.createdAt,
+      const draftMeta = {
+        id: draft.id,
+        name: draft.name,
+        description: draft.description,
+        commitState: draft.commitState,
+        createdAt: draft.createdAt,
       };
       return {
         course,
         pendingRecovery,
-        latestVersion: latestVersionMeta,
+        draft: draftMeta,
         previousVersionName: previousVersion?.name ?? null,
         withTodo: {
           courseViewLintCount: withTodo.courseViewLintCount,
@@ -196,7 +194,7 @@ export default function Component(props: Route.ComponentProps) {
     course,
     pendingRecovery,
     previousVersionName,
-    latestVersion,
+    draft,
     withTodo,
     withoutTodo,
   } = props.loaderData;
@@ -279,7 +277,7 @@ export default function Component(props: Route.ComponentProps) {
       context: {
         courseId: course.id,
         courseName: course.name,
-        versionId: latestVersion.id,
+        versionId: draft.id,
         baseSemver,
         placeholders: floorBand,
         hasAutofillWork,

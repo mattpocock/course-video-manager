@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
+import { toDate } from "@/packages/clock";
 import {
   createTestDb,
   createUnreachableDb,
@@ -501,6 +502,21 @@ describe("version resolution defaults to Draft", () => {
     ) as { id: string; name: string }[];
     expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
     expect(rows[0]!.name).toBe("00-old");
+  });
+});
+
+describe("version resolution finds the Draft by its state", () => {
+  beforeEach(reseed);
+
+  it("section list --course resolves the Draft under a newer Published Version", async () => {
+    await testDb
+      .update(schema.courseVersions)
+      .set({ createdAt: toDate("2030-01-01T00:00:00Z") })
+      .where(eq(schema.courseVersions.id, s.publishedVersionId));
+
+    const { stdout } = await run(["section", "list", "--course", s.courseAId]);
+    expect(stdout).toContain(s.draftSectionId);
+    expect(stdout).not.toContain(s.oldSectionId);
   });
 });
 

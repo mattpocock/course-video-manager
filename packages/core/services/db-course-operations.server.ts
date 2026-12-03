@@ -669,7 +669,7 @@ const createCourseOperations = (db: Database) => {
 };
 
 /**
- * The Course's navigation tree — its latest version's Sections, their Lessons,
+ * The Course's navigation tree — its Draft's Sections, their Lessons,
  * and each Lesson's Videos — exactly as {@link createCourseOperations}'s
  * `getCourseNavigationData` returns it.
  *
