@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { staleWriteMessage } from "./stale-write-message.js";
 import { Effect } from "effect";
 import type { Database } from "./drizzle-service.server.js";
@@ -13,7 +13,7 @@ import {
 } from "../db/schema.js";
 import { StaleWriteError, UnknownDBServiceError } from "./db-service-errors.js";
 
-const REV_TABLES = {
+export const REV_TABLES = {
   section: { table: sections, name: "Section" },
   lesson: { table: lessons, name: "Lesson" },
   video: { table: videos, name: "Video" },
@@ -26,6 +26,8 @@ const REV_TABLES = {
 export type RevNoun = keyof typeof REV_TABLES;
 
 export type ExpectedRev = number | "unchecked";
+
+export const nextRev = (rev: AnyColumn): SQL => sql`${rev} + 1`;
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -44,7 +46,7 @@ export const bumpRev = Effect.fn("bumpRev")(function* (
     expected === "unchecked" ? sql`` : sql` AND ${table.rev} = ${expected}`;
   const bumped = yield* makeDbCall(() =>
     db.execute<{ rev: number }>(
-      sql`UPDATE ${table} SET ${sql.identifier(table.rev.name)} = ${table.rev} + 1 WHERE ${table.id} = ${id}${matchesRev} RETURNING ${table.rev}`
+      sql`UPDATE ${table} SET ${sql.identifier(table.rev.name)} = ${nextRev(table.rev)} WHERE ${table.id} = ${id}${matchesRev} RETURNING ${table.rev}`
     )
   );
   const [row] = bumped.rows;

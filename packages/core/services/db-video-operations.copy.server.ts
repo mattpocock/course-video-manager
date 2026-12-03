@@ -18,6 +18,7 @@ import {
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, isNull } from "drizzle-orm";
+import { nextRev } from "./stale-write-guard.server.js";
 import { generateNKeysBetween } from "fractional-indexing";
 import { Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
@@ -130,7 +131,11 @@ export const copyVideoImpl = (
 
           await tx
             .update(videos)
-            .set({ title: oldTitle, updatedAt: now })
+            .set({
+              title: oldTitle,
+              updatedAt: now,
+              rev: nextRev(videos.rev),
+            })
             .where(eq(videos.id, sourceVideoId));
         }
 

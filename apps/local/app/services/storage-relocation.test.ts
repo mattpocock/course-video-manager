@@ -4,6 +4,7 @@ import path from "node:path";
 import { NodeContext } from "@effect/platform-node";
 import { Effect, Either } from "effect";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import {
   createTestDb,
@@ -273,6 +274,22 @@ describe("storage relocation", () => {
       again.exportRenames,
       again.problems,
     ]).toEqual([[], [], [], []]);
+  });
+
+  it("bumps the Rev of a Video whose footage it moves", async () => {
+    const { video } = await seed();
+    await testDb
+      .update(schema.videos)
+      .set({ originalFootagePath: path.join(sessionDir, "camera.mkv") })
+      .where(eq(schema.videos.id, video.id));
+
+    await run(applyRelocation(db(), await plan(), roots));
+
+    const [after] = await testDb.select().from(schema.videos);
+    expect(after?.originalFootagePath).toBe(
+      "raw-footage/2026-10-01T10-00-00 abcd1234/camera.mkv"
+    );
+    expect(after?.rev).toBe(1);
   });
 
   it("aborts with zero changes when a copy fails", async () => {

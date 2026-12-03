@@ -472,7 +472,6 @@ export const createVideoWriteOps = (db: Database) => {
  */
 export const videoWriteMethods = [
   "createVideo",
-  "updateVideo",
   "deleteVideo",
   "unarchiveVideo",
   "updateVideoTitle",

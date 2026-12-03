@@ -156,4 +156,61 @@ describe("ClipMockupVoiceOperationsService", () => {
         ).toEqual([]);
       }).pipe(Effect.provide(testLayer))
   );
+
+  it.effect("a voice made bumps the Clip Mockup's Rev, at any Rev", () =>
+    Effect.gen(function* () {
+      const row = yield* createPending("Say this.");
+      const ops = yield* ClipMockupOperationsService;
+      yield* ops.updateClipMockups([
+        { id: row.id, expectedRev: 0, imagePath: "b.png" },
+      ]);
+      const voice = yield* ClipMockupVoiceOperationsService;
+
+      yield* voice.markVoiceReady({
+        id: row.id,
+        line: "Say this.",
+        speech: { audioPath: "speech-1.wav", durationSeconds: 2.25 },
+      });
+
+      expect((yield* ops.getClipMockupById(row.id)).rev).toBe(2);
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("a voice not recorded leaves the Rev alone", () =>
+    Effect.gen(function* () {
+      const row = yield* createPending("Old words.");
+      const ops = yield* ClipMockupOperationsService;
+      yield* ops.updateClipMockups([
+        { id: row.id, expectedRev: 0, say: { line: "New words." } },
+      ]);
+      const voice = yield* ClipMockupVoiceOperationsService;
+
+      yield* voice.markVoiceReady({
+        id: row.id,
+        line: "Old words.",
+        speech: { audioPath: "old.wav", durationSeconds: 1 },
+      });
+
+      expect((yield* ops.getClipMockupById(row.id)).rev).toBe(1);
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("a voice failed bumps the Clip Mockup's Rev", () =>
+    Effect.gen(function* () {
+      const row = yield* createPending("Say this.");
+      const voice = yield* ClipMockupVoiceOperationsService;
+      const job = yield* Effect.promise(() => testDb.query.jobs.findFirst());
+      if (job === undefined) throw new Error("expected the voice Job");
+
+      yield* voice.markVoiceFailed({
+        ids: [row.id],
+        jobId: job.id,
+        error: "the GPU would not load",
+      });
+
+      const after =
+        yield* (yield* ClipMockupOperationsService).getClipMockupById(row.id);
+      expect(after.rev).toBe(1);
+    }).pipe(Effect.provide(testLayer))
+  );
 });

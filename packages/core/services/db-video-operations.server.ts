@@ -481,20 +481,6 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     return !!foundVideo;
   });
 
-  const updateVideo = Effect.fn("updateVideo")(function* (
-    videoId: string,
-    video: {
-      originalFootagePath: string;
-    }
-  ) {
-    yield* requireDraftVersionForVideo(db, videoId);
-    const videoResult = yield* makeDbCall(() =>
-      db.update(videos).set(video).where(eq(videos.id, videoId))
-    );
-
-    return videoResult;
-  });
-
   /**
    * Archive a Video — the soft delete behind both the UI's "delete video"
    * modal and `cvm video archive`. Works for ANY Video: a lesson-bound one is
@@ -673,7 +659,6 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     createVideo,
     createStandaloneVideo,
     hasOriginalFootagePathAlreadyBeenUsed,
-    updateVideo,
     deleteVideo,
     updateVideoTitle,
     copyVideo,

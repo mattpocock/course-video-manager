@@ -110,6 +110,24 @@ describe("copyVideoImpl — renameOld", () => {
     expect(newVideo!.archived).toBe(false);
   });
 
+  it("bumps the source Video's Rev when it renames it", async () => {
+    const source = await createVideo({ title: "problem" });
+
+    const newVideoId = await run(
+      copyVideoImpl(db(), {
+        sourceVideoId: source.id,
+        newTitle: "problem",
+        copyClips: false,
+        copyBeats: false,
+        copyScript: false,
+        renameOld: true,
+      })
+    );
+
+    expect((await getVideo(source.id))?.rev).toBe(1);
+    expect((await getVideo(newVideoId))?.rev).toBe(0);
+  });
+
   it("appends (old) suffix even when source already has it", async () => {
     const source = await createVideo({
       title: "problem (old)",

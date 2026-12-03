@@ -1,4 +1,12 @@
-import { and, count, not, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  count,
+  getTableColumns,
+  not,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import {
   avCalibrations,
@@ -8,6 +16,7 @@ import {
   videos,
 } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
+import { nextRev } from "./stale-write-guard.server.js";
 
 /**
  * The one-off data migration to root-relative paths (#2104).
@@ -171,6 +180,13 @@ const reportColumn = async (
   };
 };
 
+const bumpRevOf = (table: PgTable): SQL => {
+  const rev = getTableColumns(table)["rev"];
+  return rev === undefined
+    ? sql``
+    : sql`, ${sql.identifier(rev.name)} = ${nextRev(rev)}`;
+};
+
 /**
  * Report (and, with `apply`, perform) the rewrite. `roots` is the parsed
  * `STORAGE_ROOTS`: absolute, no trailing slash, none inside another.
@@ -207,7 +223,7 @@ export const migrateStoragePaths = async (
         for (const root of roots) {
           // `substr` is 1-based: skip `<root>/`.
           await tx.execute(
-            sql`UPDATE ${table} SET ${sql.identifier(column.name)} = substr(${column}, ${root.length + 2}) WHERE ${rewritable(column, root)}`
+            sql`UPDATE ${table} SET ${sql.identifier(column.name)} = substr(${column}, ${root.length + 2})${bumpRevOf(table)} WHERE ${rewritable(column, root)}`
           );
         }
       }
