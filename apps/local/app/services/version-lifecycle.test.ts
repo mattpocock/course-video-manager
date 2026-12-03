@@ -151,7 +151,7 @@ describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
       Effect.gen(function* () {
         yield* submit({ sourceVersionId: version.id, repoId: course.id });
         const versionOps = yield* VersionOperationsService;
-        const latest = yield* versionOps.getLatestCourseVersion(course.id);
+        const latest = yield* versionOps.getDraftVersion(course.id);
         return yield* failureTag(
           submit({ sourceVersionId: latest!.id, repoId: course.id })
         );
@@ -173,7 +173,7 @@ describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
         const repeatTag = yield* failureTag(
           versionOps.promotePendingVersion(version.id)
         );
-        const draft = yield* versionOps.getLatestCourseVersion(course.id);
+        const draft = yield* versionOps.getDraftVersion(course.id);
         const draftTag = yield* failureTag(
           versionOps.promotePendingVersion(draft!.id)
         );
@@ -301,7 +301,7 @@ describe("write-closure (VersionNotDraftError)", () => {
         yield* freeze(version.id, course.id);
         const versionOps = yield* VersionOperationsService;
         const lsOps = yield* LessonSectionOperationsService;
-        const draft = yield* versionOps.getLatestCourseVersion(course.id);
+        const draft = yield* versionOps.getDraftVersion(course.id);
         const [newSection] = yield* lsOps.createSections({
           repoVersionId: draft!.id,
           sections: [{ sectionPathWithNumber: "02-more", sectionNumber: 2 }],

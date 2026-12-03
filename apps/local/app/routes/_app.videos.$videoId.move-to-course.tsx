@@ -114,7 +114,9 @@ export default function Component(props: Route.ComponentProps) {
   const [newLessonName, setNewLessonName] = useState<string>("");
 
   const selectedCourse = courses.find((r) => r.id === selectedCourseId);
-  const selectedVersion = selectedCourse?.versions[0];
+  const selectedVersion = selectedCourse?.versions.find(
+    (v) => v.commitState === "draft"
+  );
   const sections = selectedVersion?.sections ?? [];
 
   const selectedSection = sections.find((s) => s.id === selectedSectionId);

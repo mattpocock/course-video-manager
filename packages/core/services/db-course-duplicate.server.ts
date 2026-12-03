@@ -17,7 +17,8 @@ import {
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { copiedThumbnailValues } from "./thumbnail-path-rebase.js";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { isDraftVersion } from "./draft-version.js";
 import { Data, Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
 import {
@@ -102,28 +103,30 @@ export const makeDuplicateCourse = (db: Database) =>
       });
     }
 
-    // Get latest draft version
-    const latestVersion = yield* makeDbCall(() =>
+    // The source's Draft, by its state: never the newest row (#2820).
+    const draft = yield* makeDbCall(() =>
       db.query.courseVersions.findFirst({
-        where: eq(courseVersions.repoId, input.sourceCourseId),
-        orderBy: desc(courseVersions.createdAt),
+        where: and(
+          eq(courseVersions.repoId, input.sourceCourseId),
+          isDraftVersion
+        ),
       })
     );
 
-    if (!latestVersion) {
+    if (!draft) {
       return yield* new NotFoundError({
         type: "duplicateCourse",
         params: { sourceCourseId: input.sourceCourseId },
-        message: "Source course has no versions",
+        message: "Source course has no Draft",
       });
     }
 
-    // Deep-copy from source's latest draft, excluding archived entities
+    // Deep-copy from the source's Draft, excluding archived entities
     // except Clips (KEEPS_ARCHIVED_CLIPS in version-copy-manifest.ts)
     const sourceSections = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, latestVersion.id),
+          eq(sections.repoVersionId, draft.id),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),

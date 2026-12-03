@@ -30,6 +30,7 @@ import {
   recordingSessionExportColumns,
 } from "./db-recording-session-relations.server.js";
 import { toSlug } from "./lesson-path-service.js";
+import { isDraftVersion } from "./draft-version.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -165,8 +166,7 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              orderBy: desc(courseVersions.createdAt),
-              limit: 1,
+              where: isDraftVersion,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -212,7 +212,7 @@ const createCourseOperations = (db: Database) => {
         with: {
           versions: {
             orderBy: desc(courseVersions.createdAt),
-            columns: { id: true },
+            columns: { id: true, commitState: true },
             with: {
               sections: {
                 where: isNull(sections.archivedAt),
@@ -259,10 +259,9 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              orderBy: desc(courseVersions.createdAt),
-              ...(versionId
-                ? { where: eq(courseVersions.id, versionId) }
-                : { limit: 1 }),
+              where: versionId
+                ? eq(courseVersions.id, versionId)
+                : isDraftVersion,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -421,8 +420,7 @@ const createCourseOperations = (db: Database) => {
         with: {
           versions: {
             columns: { id: true },
-            orderBy: desc(courseVersions.createdAt),
-            limit: 1,
+            where: isDraftVersion,
             with: {
               sections: {
                 where: isNull(sections.archivedAt),
@@ -671,7 +669,7 @@ const createCourseOperations = (db: Database) => {
 };
 
 /**
- * The Course's navigation tree — its latest version's Sections, their Lessons,
+ * The Course's navigation tree — its Draft's Sections, their Lessons,
  * and each Lesson's Videos — exactly as {@link createCourseOperations}'s
  * `getCourseNavigationData` returns it.
  *

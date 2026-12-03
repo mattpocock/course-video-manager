@@ -18,8 +18,12 @@ export const versionRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, VersionOperationsService, "getCourseVersionById")
     )
     .post(
+      "/getDraftVersion",
+      forward(runtime, VersionOperationsService, "getDraftVersion")
+    )
+    .post(
       "/getLatestCourseVersion",
-      forward(runtime, VersionOperationsService, "getLatestCourseVersion")
+      forward(runtime, VersionOperationsService, "getDraftVersion")
     )
     .post(
       "/getVersionWithSections",

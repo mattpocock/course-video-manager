@@ -273,12 +273,11 @@ export default function Component(props: Route.ComponentProps) {
 
                     <h1 className="text-2xl font-bold mb-4">{section.title}</h1>
 
-                    {loaderData.selectedVersion &&
-                      !loaderData.isLatestVersion && (
-                        <div className="mb-4">
-                          <ReadOnlyBanner />
-                        </div>
-                      )}
+                    {loaderData.selectedVersion && !loaderData.isDraft && (
+                      <div className="mb-4">
+                        <ReadOnlyBanner />
+                      </div>
+                    )}
 
                     <Tabs
                       value={activeTab}
@@ -344,8 +343,7 @@ export default function Component(props: Route.ComponentProps) {
                         <SectionScriptsView
                           section={section}
                           readOnly={Boolean(
-                            loaderData.selectedVersion &&
-                            !loaderData.isLatestVersion
+                            loaderData.selectedVersion && !loaderData.isDraft
                           )}
                         />
                       </TabsContent>

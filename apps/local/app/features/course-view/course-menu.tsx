@@ -28,8 +28,8 @@ export type CourseMenuAction =
 export interface CourseMenuFacts {
   id: string;
   archived: boolean;
-  /** False while an older, read-only Version is selected. */
-  isLatestVersion: boolean;
+  /** False while a read-only, non-Draft Version is selected. */
+  isDraft: boolean;
   hasVersion?: boolean;
   hasPreviousVersion?: boolean;
   hasLessons?: boolean;
@@ -49,7 +49,7 @@ export function courseMenuGroups(
         onSelect: () => run("preview-changelog"),
       },
       // Archived Lessons can only come back into the Draft.
-      course.isLatestVersion && {
+      course.isDraft && {
         label: "View Archived Lessons",
         icon: Archive,
         onSelect: () => run("view-archived-lessons"),
@@ -74,11 +74,11 @@ export function courseMenuGroups(
       },
     ],
     run: [
-      course.isLatestVersion && {
+      course.isDraft && {
         ...STANDARD_ACTIONS.export,
         onSelect: () => run("export"),
       },
-      course.isLatestVersion && {
+      course.isDraft && {
         label: "Publish",
         icon: Upload,
         // Opens the publish page, which reviews the changes before anything ships.

@@ -33,7 +33,7 @@ export namespace publishPageReducer {
   export interface PublishContext {
     courseId: string;
     courseName: string;
-    /** The latest Version: the one the Autofill fills in. */
+    /** The Draft: the Version the Autofill fills in. */
     versionId: string;
     /** The previous Version's semver, or v0.0.0 (see `readVersionBase`). */
     baseSemver: Semver;

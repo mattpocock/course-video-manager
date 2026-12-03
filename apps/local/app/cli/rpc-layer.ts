@@ -96,8 +96,8 @@ const versionService = (client: RpcClient) =>
     getCourseVersionById: rpcMethod((json) =>
       client.rpc.version.getCourseVersionById.$post({ json })
     ),
-    getLatestCourseVersion: rpcMethod((json) =>
-      client.rpc.version.getLatestCourseVersion.$post({ json })
+    getDraftVersion: rpcMethod((json) =>
+      client.rpc.version.getDraftVersion.$post({ json })
     ),
     getVersionWithSections: rpcMethod((json) =>
       client.rpc.version.getVersionWithSections.$post({ json })

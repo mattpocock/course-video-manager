@@ -92,7 +92,7 @@ export function makeLoaderData(sections = [makeSection()]): LoaderData {
     },
     versions: [],
     selectedVersion: undefined,
-    isLatestVersion: true,
+    isDraft: true,
     hasExportedVideoMap: Promise.resolve({}),
     lessonFsMaps: Promise.resolve({
       hasExplainerFolderMap: {},

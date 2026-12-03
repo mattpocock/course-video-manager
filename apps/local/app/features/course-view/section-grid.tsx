@@ -157,7 +157,7 @@ export function SectionGrid({
     }
   }
 
-  const isReadOnly = !data.isLatestVersion;
+  const isReadOnly = !data.isDraft;
 
   const handleGridClick = useLessonSelectionClear(lessonSelection, dispatch);
 
