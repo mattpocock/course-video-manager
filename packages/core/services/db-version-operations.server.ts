@@ -11,6 +11,7 @@ import {
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, desc, eq, isNull } from "drizzle-orm";
+import { isDraftVersion } from "./draft-version.js";
 import { Effect } from "effect";
 import { toTranscriptItems } from "../lib/transcript-builder.js";
 import { projectVersionPaths, attachDerivedPaths } from "./path-projection.js";
@@ -43,13 +44,12 @@ const createVersionOperations = (db: Database) => {
     return versions;
   });
 
-  const getLatestCourseVersion = Effect.fn("getLatestCourseVersion")(function* (
+  const getDraftVersion = Effect.fn("getDraftVersion")(function* (
     repoId: string
   ) {
     const version = yield* makeDbCall(() =>
       db.query.courseVersions.findFirst({
-        where: eq(courseVersions.repoId, repoId),
-        orderBy: desc(courseVersions.createdAt),
+        where: and(eq(courseVersions.repoId, repoId), isDraftVersion),
       })
     );
     return version;
@@ -365,7 +365,7 @@ const createVersionOperations = (db: Database) => {
 
   return {
     getCourseVersions,
-    getLatestCourseVersion,
+    getDraftVersion,
     getCourseVersionById,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,

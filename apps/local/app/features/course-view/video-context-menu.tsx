@@ -75,7 +75,7 @@ function VideoMenu({
 }: MenuProps & { isExported: boolean }) {
   const openAutofillChapters = useAutofillChaptersAction();
   const requestCreateBeat = useRequestCreateBeat();
-  const canEdit = data.isLatestVersion;
+  const canEdit = data.isDraft;
   const videoPath = `${section.title}/${lesson.path}/${video.title}`;
   const missingBody = video.warnings.some((w) => w.kind === "missingBody");
 

@@ -15,11 +15,11 @@ import {
   beatLearningGoals,
 } from "../db/schema.js";
 import {
-  NotLatestVersionError,
+  NotFoundError,
   UnknownDBServiceError,
   VersionNotDraftError,
 } from "./db-service-errors.js";
-import { asc, and, desc, eq, isNull } from "drizzle-orm";
+import { asc, and, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
 import { requireDraftVersion } from "./draft-guard.server.js";
@@ -77,25 +77,31 @@ export const createVersionCopyOps = (db: Database) => {
   ) =>
     Effect.gen(function* () {
       yield* lockCourseForVersionMutation(transaction, input.repoId);
-      const latestVersion = yield* makeDbCall(() =>
+      const source = yield* makeDbCall(() =>
         transaction.query.courseVersions.findFirst({
-          where: eq(courseVersions.repoId, input.repoId),
-          orderBy: desc(courseVersions.createdAt),
+          where: and(
+            eq(courseVersions.id, input.sourceVersionId),
+            eq(courseVersions.repoId, input.repoId)
+          ),
         })
       );
 
-      if (!latestVersion || latestVersion.id !== input.sourceVersionId) {
-        return yield* new NotLatestVersionError({
-          sourceVersionId: input.sourceVersionId,
-          latestVersionId: latestVersion?.id ?? "none",
+      if (!source) {
+        return yield* new NotFoundError({
+          type: "copyVersionStructure",
+          params: {
+            sourceVersionId: input.sourceVersionId,
+            repoId: input.repoId,
+          },
+          message: "The source is not a version of this course",
         });
       }
 
       // Only a Draft may be cloned from — the commit state is authoritative.
-      if (latestVersion.commitState !== "draft") {
+      if (source.commitState !== "draft") {
         return yield* new VersionNotDraftError({
-          versionId: latestVersion.id,
-          commitState: latestVersion.commitState,
+          versionId: source.id,
+          commitState: source.commitState,
         });
       }
 

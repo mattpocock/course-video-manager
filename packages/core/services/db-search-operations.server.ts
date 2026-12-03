@@ -3,7 +3,6 @@ import {
   chapters,
   clips,
   courses,
-  courseVersions,
   lessons,
   pitches,
   sections,
@@ -16,7 +15,8 @@ import {
   resolveVideoFormat,
   type VideoFormat,
 } from "../features/videos/video-format.js";
-import { and, asc, desc, eq, ilike, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
+import { isDraftVersion } from "./draft-version.js";
 import { Effect } from "effect";
 import { escapeLike } from "../lib/escape-like.js";
 
@@ -313,8 +313,7 @@ const createSearchOperations = (db: Database) => {
             with: {
               versions: {
                 columns: { id: true },
-                orderBy: desc(courseVersions.createdAt),
-                limit: 1,
+                where: isDraftVersion,
                 with: { sections: sectionWith },
               },
             },
@@ -333,8 +332,7 @@ const createSearchOperations = (db: Database) => {
           with: {
             versions: {
               columns: { id: true },
-              orderBy: desc(courseVersions.createdAt),
-              limit: 1,
+              where: isDraftVersion,
               with: { sections: sectionWith },
             },
           },

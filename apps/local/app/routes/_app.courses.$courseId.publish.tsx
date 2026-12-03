@@ -63,13 +63,14 @@ export const loader = makeLoader({
         { concurrency: "unbounded" }
       );
 
-      const latestVersion = allVersions[0];
+      const latestVersion = allVersions.find((v) => v.commitState === "draft");
       if (!latestVersion) {
         return yield* Effect.die(data("No version found", { status: 404 }));
       }
 
-      // Get previous published version name (allVersions is sorted newest first)
-      const previousVersion = allVersions.length > 1 ? allVersions[1] : null;
+      // The newest frozen version's name (allVersions is sorted newest first).
+      const previousVersion =
+        allVersions.find((v) => v.commitState !== "draft") ?? null;
 
       // One read of the latest Version's tree, shared by the validation gate
       // and by the Autofill and lesson statuses below.
