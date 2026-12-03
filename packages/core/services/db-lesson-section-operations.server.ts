@@ -19,6 +19,7 @@ import {
   requireDraftVersionForSections,
 } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -236,8 +237,6 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
   const updateLesson = Effect.fn("updateLesson")(function* (
     lessonId: string,
     lesson: {
-      sectionId?: string;
-      lessonNumber?: number;
       title?: string;
       description?: string;
       dependencies?: string[];
@@ -245,15 +244,15 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       priority?: number;
       authoringStatus?: string | null;
       optional?: boolean;
-    }
+    },
+    expectedRev: ExpectedRev
   ) {
     yield* requireDraftVersionForLesson(db, lessonId);
-    const lessonResult = yield* makeDbCall(() =>
+    const rev = yield* bumpRev(db, "lesson", lessonId, expectedRev);
+    yield* makeDbCall(() =>
       db
         .update(lessons)
         .set({
-          sectionId: lesson.sectionId,
-          order: lesson.lessonNumber,
           title: lesson.title,
           description: lesson.description,
           dependencies: lesson.dependencies,
@@ -265,7 +264,20 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         .where(eq(lessons.id, lessonId))
     );
 
-    return lessonResult;
+    return { rev };
+  });
+
+  const updateLessonSection = Effect.fn("updateLessonSection")(function* (
+    lessonId: string,
+    placement: { sectionId: string; order: number }
+  ) {
+    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* makeDbCall(() =>
+      db
+        .update(lessons)
+        .set({ sectionId: placement.sectionId, order: placement.order })
+        .where(eq(lessons.id, lessonId))
+    );
   });
 
   const deleteLesson = Effect.fn("deleteLesson")(function* (lessonId: string) {
@@ -388,23 +400,32 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
 
   const updateSectionTitle = Effect.fn("updateSectionTitle")(function* (
     sectionId: string,
-    title: string
+    title: string,
+    expectedRev: ExpectedRev
   ) {
     yield* requireDraftVersionForSection(db, sectionId);
-    return yield* makeDbCall(() =>
+    const rev = yield* bumpRev(db, "section", sectionId, expectedRev);
+    yield* makeDbCall(() =>
       db.update(sections).set({ title }).where(eq(sections.id, sectionId))
     );
+    return { rev };
   });
 
   const updateSectionDescription = Effect.fn("updateSectionDescription")(
-    function* (sectionId: string, description: string) {
+    function* (
+      sectionId: string,
+      description: string,
+      expectedRev: ExpectedRev
+    ) {
       yield* requireDraftVersionForSection(db, sectionId);
-      return yield* makeDbCall(() =>
+      const rev = yield* bumpRev(db, "section", sectionId, expectedRev);
+      yield* makeDbCall(() =>
         db
           .update(sections)
           .set({ description })
           .where(eq(sections.id, sectionId))
       );
+      return { rev };
     }
   );
 
@@ -551,6 +572,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     createLessons,
     createLesson,
     updateLesson,
+    updateLessonSection,
     deleteLesson,
     getArchivedLessonsBySectionId,
     unarchiveLesson,
@@ -575,6 +597,7 @@ const createLessonSectionOperations = (db: Database) =>
     "createLessons",
     "createLesson",
     "updateLesson",
+    "updateLessonSection",
     "deleteLesson",
     "unarchiveLesson",
     "deleteSection",

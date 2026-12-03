@@ -46,14 +46,19 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
 
       case "update-section-name": {
         const newTitle = event.title.trim() || "untitled";
-        return yield* service.renameSection(event.sectionId, newTitle);
+        return yield* service.renameSection(
+          event.sectionId,
+          newTitle,
+          "unchecked"
+        );
       }
 
       case "update-section-description": {
         yield* lessonSectionOps.getSectionWithHierarchyById(event.sectionId);
         yield* lessonSectionOps.updateSectionDescription(
           event.sectionId,
-          event.description.trim()
+          event.description.trim(),
+          "unchecked"
         );
         return { success: true };
       }
@@ -86,52 +91,73 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
       }
 
       case "update-lesson-name": {
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          title: event.newSlug,
-        });
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            title: event.newSlug,
+          },
+          "unchecked"
+        );
         return { success: true, title: event.newSlug };
       }
 
       case "update-lesson-title": {
-        const lesson = yield* lessonSectionOps.getLessonWithHierarchyById(
-          event.lessonId
+        yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            title: event.title.trim(),
+          },
+          "unchecked"
         );
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          title: event.title.trim(),
-          sectionId: lesson.sectionId,
-        });
         return { success: true };
       }
 
       case "update-lesson-description": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          description: event.description.trim(),
-        });
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            description: event.description.trim(),
+          },
+          "unchecked"
+        );
         return { success: true };
       }
 
       case "update-lesson-icon": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          icon: event.icon,
-        });
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            icon: event.icon,
+          },
+          "unchecked"
+        );
         return { success: true };
       }
 
       case "update-lesson-priority": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          priority: event.priority,
-        });
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            priority: event.priority,
+          },
+          "unchecked"
+        );
         return { success: true };
       }
 
       case "update-lesson-dependencies": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          dependencies: event.dependencies,
-        });
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            dependencies: event.dependencies,
+          },
+          "unchecked"
+        );
         return { success: true };
       }
 
@@ -165,9 +191,13 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
 
       case "set-lesson-authoring-status": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(event.lessonId, {
-          authoringStatus: event.status,
-        });
+        yield* lessonSectionOps.updateLesson(
+          event.lessonId,
+          {
+            authoringStatus: event.status,
+          },
+          "unchecked"
+        );
         return { success: true };
       }
 

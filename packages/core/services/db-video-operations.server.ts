@@ -32,6 +32,7 @@ import {
   requireDraftVersionForLesson,
   requireDraftVersionForVideo,
 } from "./draft-guard.server.js";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import {
@@ -526,8 +527,10 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
   const updateVideoTitle = Effect.fn("updateVideoTitle")(function* (opts: {
     videoId: string;
     title: string;
+    expectedRev: ExpectedRev;
   }) {
     yield* requireDraftVersionForVideo(db, opts.videoId);
+    const rev = yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const video = yield* makeDbCall(() =>
       db.query.videos.findFirst({
         where: eq(videos.id, opts.videoId),
@@ -549,6 +552,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
         .set({ title: opts.title, updatedAt: new Date() })
         .where(eq(videos.id, opts.videoId))
     );
+    return { rev };
   });
 
   const copyVideo = Effect.fn("copyVideo")(function* (opts: {

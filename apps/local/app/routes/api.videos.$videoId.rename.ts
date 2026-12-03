@@ -20,6 +20,7 @@ export const action = makeAction({
       yield* videoOps.updateVideoTitle({
         videoId: params.videoId!,
         title: name.trim(),
+        expectedRev: "unchecked",
       });
 
       return { success: true };

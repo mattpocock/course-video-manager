@@ -18,6 +18,7 @@ export const action = makeAction({
       yield* videoOps.updateYoutubeDraft({
         videoId: params.videoId!,
         ...draft,
+        expectedRev: "unchecked",
       });
       return { ok: true };
     }),

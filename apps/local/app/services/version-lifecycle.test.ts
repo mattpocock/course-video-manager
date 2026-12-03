@@ -254,10 +254,10 @@ describe("write-closure (VersionNotDraftError)", () => {
             })
           ),
           renameSection: yield* failureTag(
-            lsOps.updateSectionTitle(section.id, "new title")
+            lsOps.updateSectionTitle(section.id, "new title", 0)
           ),
           updateLesson: yield* failureTag(
-            lsOps.updateLesson(lesson.id, { title: "renamed" })
+            lsOps.updateLesson(lesson.id, { title: "renamed" }, 0)
           ),
           deleteLesson: yield* failureTag(lsOps.deleteLesson(lesson.id)),
           createVideo: yield* failureTag(
@@ -267,7 +267,11 @@ describe("write-closure (VersionNotDraftError)", () => {
             })
           ),
           renameVideo: yield* failureTag(
-            videoOps.updateVideoTitle({ videoId: video.id, title: "Renamed" })
+            videoOps.updateVideoTitle({
+              videoId: video.id,
+              title: "Renamed",
+              expectedRev: 0,
+            })
           ),
           updateClip: yield* failureTag(
             clipOps.updateClip(clip.id, { text: "edited" })

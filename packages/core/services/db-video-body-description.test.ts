@@ -79,6 +79,7 @@ describe("updateVideoBody", () => {
         return yield* ops.updateVideoBody({
           videoId: video.id,
           body: "# Hello World\n\nThis is the body.",
+          expectedRev: "unchecked",
         });
       })
     );

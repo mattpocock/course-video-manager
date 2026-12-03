@@ -6,6 +6,7 @@ import {
   optionalDraftId,
 } from "../entity-id";
 import { notFoundOrStale } from "../stale-id";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import { Effect, Option } from "effect";
 import { sectionSearchCmd } from "./search";
 import { sectionLintCmd } from "./section-lint";
@@ -339,10 +340,11 @@ const renameTitle = Options.text("title").pipe(
 
 const renameCmd = Command.make(
   "rename",
-  { id: renameId, title: renameTitle },
-  ({ id: ref, title }) =>
+  { id: renameId, title: renameTitle, expectedRev: expectedRevOption },
+  ({ id: ref, title, expectedRev }) =>
     Effect.gen(function* () {
       const id = yield* ref;
+      const expected = yield* expectedRevOf(expectedRev, "section");
       if (title.trim().length === 0) {
         return yield* parseError("rename needs a non-empty --title", "section");
       }
@@ -358,7 +360,7 @@ const renameCmd = Command.make(
 
       yield* assertDraftVersion(section.repoVersionId);
 
-      yield* svc.updateSectionTitle(id, title);
+      yield* svc.updateSectionTitle(id, title, expected);
 
       const updated = yield* svc.getSectionWithHierarchyById(id);
       yield* emitObject(updated);

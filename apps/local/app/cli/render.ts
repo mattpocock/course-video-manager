@@ -21,6 +21,7 @@ import { CliOutput } from "./output";
  *   SchemaVersionMismatchError  -> 6
  *   LocalOnlyCommandError       -> 7
  *   ClipLayersChangedError      -> 8
+ *   StaleWriteError             -> 8
  *   StorageRootOfflineError     -> 4 (any filesystem failure on an Offline root)
  *   (@effect/cli ValidationError, bad input) -> 3
  *   (defect / unknown tag / die)             -> 4 (rendered as DatabaseError)
@@ -99,6 +100,7 @@ const EXIT_CODES: Record<string, number> = {
   // neither "fix the input" nor "stop": run the same command again, and it
   // works on the Layers as they are now. Nothing was written.
   ClipLayersChangedError: 8,
+  StaleWriteError: 8,
   // An HTML page could not be turned into a Clip Mockup frame (the browser
   // would not launch, or the page would not render). Internal-failure class:
   // the input was a real, readable file, something on this machine broke. It

@@ -83,9 +83,6 @@ const setup = async () => {
         title,
         order,
       });
-      yield* lsOps.updateLesson(created[0]!.id, {
-        authoringStatus: "todo",
-      });
       return created;
     }).pipe(Effect.provide(dbLayer), Effect.runPromise);
     return lessons[0]!;
@@ -361,7 +358,7 @@ describe("CourseWriteService", () => {
       const result = await run(
         Effect.gen(function* () {
           const service = yield* CourseWriteService;
-          return yield* service.renameSection(section.id, "introduction");
+          return yield* service.renameSection(section.id, "introduction", 0);
         })
       );
 
@@ -372,7 +369,7 @@ describe("CourseWriteService", () => {
       expect(updated.title).toBe("introduction");
     });
 
-    it("is a no-op when the new slug matches the current path", async () => {
+    it("keeps the title when the new slug matches the current path", async () => {
       const { run, createSection, getSection } = await setup();
 
       const section = await createSection("01-intro", 1);
@@ -380,7 +377,7 @@ describe("CourseWriteService", () => {
       const result = await run(
         Effect.gen(function* () {
           const service = yield* CourseWriteService;
-          return yield* service.renameSection(section.id, "01-intro");
+          return yield* service.renameSection(section.id, "01-intro", 0);
         })
       );
 

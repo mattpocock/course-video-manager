@@ -168,7 +168,11 @@ export const setupUploads = async (opts?: {
             lessonNumber: number,
           },
         ]);
-        yield* lsOps.updateLesson(lessons[0]!.id, { authoringStatus: "done" });
+        yield* lsOps.updateLesson(
+          lessons[0]!.id,
+          { authoringStatus: "done" },
+          "unchecked"
+        );
         return lessons[0]!;
       })
     );

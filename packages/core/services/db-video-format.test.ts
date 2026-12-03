@@ -66,6 +66,7 @@ describe("video format", () => {
       const updated = yield* videoOps.updateVideoFormat({
         videoId: video.id,
         format: "short",
+        expectedRev: "unchecked",
       });
 
       expect(updated.format).toBe("short");
@@ -302,6 +303,7 @@ describe("video format", () => {
     const withoutFormat = ({
       format: _f,
       updatedAt: _u,
+      rev: _r,
       ...rest
     }: typeof videos.$inferSelect) => rest;
 
@@ -317,6 +319,7 @@ describe("video format", () => {
           yield* videoOps.updateVideoFormat({
             videoId: "video",
             format: "short",
+            expectedRev: "unchecked",
           });
           const short = yield* layerRows();
 
@@ -339,6 +342,7 @@ describe("video format", () => {
           yield* videoOps.updateVideoFormat({
             videoId: "video",
             format: "landscape",
+            expectedRev: "unchecked",
           });
           const landscape = yield* layerRows();
 
@@ -383,6 +387,7 @@ describe("video format", () => {
         yield* videoOps.updateVideoFormat({
           videoId: "video",
           format: "landscape",
+          expectedRev: "unchecked",
         });
 
         expect(yield* layerRows()).toEqual(before);
@@ -418,7 +423,11 @@ describe("video format", () => {
           const before = yield* layerRows();
 
           const error = yield* Effect.flip(
-            videoOps.updateVideoFormat({ videoId: "video", format: "short" })
+            videoOps.updateVideoFormat({
+              videoId: "video",
+              format: "short",
+              expectedRev: "unchecked",
+            })
           );
 
           expect(error._tag).toBe("VersionNotDraftError");

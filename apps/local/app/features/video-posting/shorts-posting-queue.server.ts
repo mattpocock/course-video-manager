@@ -55,6 +55,7 @@ export const saveShortDescription = Effect.fn("saveShortDescription")(
     yield* videoOps.updateVideoDescription({
       videoId: input.videoId,
       description: input.description.trim() || null,
+      expectedRev: "unchecked",
     });
   }
 );
@@ -74,7 +75,11 @@ export const addShortToPostingQueue = Effect.fn("addShortToPostingQueue")(
     const video = yield* videoOps.getVideoRowById(input.videoId);
     const title = input.title.trim();
     if (title && title !== video.title) {
-      yield* videoOps.updateVideoTitle({ videoId: input.videoId, title });
+      yield* videoOps.updateVideoTitle({
+        videoId: input.videoId,
+        title,
+        expectedRev: "unchecked",
+      });
     }
     yield* saveShortDescription(input);
     const verdict: ShortQueueVerdict = yield* verdictOf(

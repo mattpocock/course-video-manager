@@ -124,7 +124,7 @@ describe("unarchiveLesson", () => {
       const ops = yield* LessonSectionOperationsService;
 
       yield* ops.deleteLesson("b");
-      yield* ops.updateLesson("c", { title: "b" });
+      yield* ops.updateLesson("c", { title: "b" }, "unchecked");
       const error = yield* Effect.flip(ops.unarchiveLesson("b"));
 
       expect(error._tag).toBe("LessonPathTakenError");

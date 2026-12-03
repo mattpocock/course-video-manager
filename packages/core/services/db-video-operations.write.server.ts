@@ -16,6 +16,7 @@ import {
   requireDraftVersionForLesson,
   requireDraftVersionForVideo,
 } from "./draft-guard.server.js";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -223,8 +224,10 @@ export const createVideoWriteOps = (db: Database) => {
   const updateVideoBody = Effect.fn("updateVideoBody")(function* (opts: {
     videoId: string;
     body: string | null;
+    expectedRev: ExpectedRev;
   }) {
     yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
@@ -246,8 +249,10 @@ export const createVideoWriteOps = (db: Database) => {
   const updateVideoScript = Effect.fn("updateVideoScript")(function* (opts: {
     videoId: string;
     script: string | null;
+    expectedRev: ExpectedRev;
   }) {
     yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
@@ -267,8 +272,13 @@ export const createVideoWriteOps = (db: Database) => {
   });
 
   const updateVideoDescription = Effect.fn("updateVideoDescription")(
-    function* (opts: { videoId: string; description: string | null }) {
+    function* (opts: {
+      videoId: string;
+      description: string | null;
+      expectedRev: ExpectedRev;
+    }) {
       yield* requireDraftVersionForVideo(db, opts.videoId);
+      yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
       const [updated] = yield* makeDbCall(() =>
         db
           .update(videos)
@@ -293,8 +303,10 @@ export const createVideoWriteOps = (db: Database) => {
     videoId: string;
     title: string;
     description: string;
+    expectedRev: ExpectedRev;
   }) {
     yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
@@ -304,7 +316,7 @@ export const createVideoWriteOps = (db: Database) => {
           updatedAt: new Date(),
         })
         .where(eq(videos.id, opts.videoId))
-        .returning({ id: videos.id })
+        .returning({ id: videos.id, rev: videos.rev })
     );
 
     if (!updated) {
@@ -398,8 +410,10 @@ export const createVideoWriteOps = (db: Database) => {
   const updateVideoFormat = Effect.fn("updateVideoFormat")(function* (opts: {
     videoId: string;
     format: VideoFormat;
+    expectedRev: ExpectedRev;
   }) {
     yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const before = yield* makeDbCall(() =>
       db.query.videos.findFirst({
         where: eq(videos.id, opts.videoId),

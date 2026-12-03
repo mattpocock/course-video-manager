@@ -46,8 +46,9 @@ VERBS
                        (--type section|lesson|video|beat).
   create --course-version <id>|--course <id> --title <t> [--before|--after <id>]
                         Create a section in a Version (WRITE).
-  rename <id> --title <t>
-                        Rename a section (WRITE).
+  rename <id> --title <t> [--expected-rev <n>]
+                        Rename a section (WRITE). A rename bumps the Section's
+                        Rev; move and archive leave it alone.
   move <id> [--before|--after <sectionId>]
                         Reorder a section within its Version (WRITE).
   archive <id>          Hard, one-way soft-delete of a section (WRITE) — see
@@ -163,10 +164,19 @@ the section, whatever the title says — use 'cvm section archive' for that.
 
 Edits go to the Draft: an id from a published (frozen) version resolves to its
 Draft copy. Echoes the renamed section with its Version/Course hierarchy (as
-'get').
+'get'), its new 'rev' included.
+
+  --expected-rev <n>  the Rev you last read: the 'rev' every get and every
+                      write prints. The write lands only while the row is
+                      still at that Rev. If anything saved it since (the app,
+                      another agent), it is a Stale Write: exit 8, _tag
+                      StaleWriteError with its currentRev, nothing written.
+                      Read it again and redo the edit. Without the flag the
+                      write is unchecked, and still bumps the Rev.
 
 EXAMPLES
-  cvm section rename <sectionId> --title "A clearer title"`;
+  cvm section rename <sectionId> --title "A clearer title"
+  cvm section rename --expected-rev 4 --title "A clearer title" <sectionId>`;
 
 export const MOVE_HELP = `Reorder a section within its Course Version.
 
