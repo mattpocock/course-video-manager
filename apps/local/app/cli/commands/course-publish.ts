@@ -33,12 +33,12 @@ import { discardCmd } from "./course-publish-discard";
  *
  * Publish (see GLOSSARY.md) runs the Version lifecycle: Submit freezes the
  * Draft as a Pending Version (stamping name + description) and clones a fresh
- * Draft; any Unexported Video is then rendered while the Commit mirrors the
+ * Draft; any Unexported Video is then rendered while the landing mirrors the
  * Pending Version's shippable output to Dropbox (`.mp4`s + `course.json` +
  * `course.schema.json`) — the two overlap, a Video uploading as soon as its
- * own export finishes — ending in the atomic `course.json` rename (the commit
- * receipt); Promote then marks it Published. A caught Commit failure — or a
- * failed export — auto-Discards the Pending Version.
+ * own export finishes — ending in the atomic `course.json` rename (the
+ * receipt): the release lands. Promote then marks it Published. A caught
+ * landing failure — or a failed export — auto-Discards the Pending Version.
  *
  * The command runs none of that itself. It ENQUEUES a `publish` Job, which the
  * Sidecar runs (`sidecar/kinds/publish.ts`, plan §3 of
@@ -133,22 +133,22 @@ const placeholdersOpt = Options.choice("placeholders", [
   )
 );
 
-const PUBLISH_HELP = `Publish a Course: mirror its Draft Version to Dropbox, then freeze it as a
+export const PUBLISH_HELP = `Publish a Course: mirror its Draft Version to Dropbox, then freeze it as a
 named Published Version.
 
 Publish is the release operation (see GLOSSARY.md). It (1) validates the
 shippable output, (2) SUBMITS the Draft — freezing it as a Pending Version
 stamped with --name and --description, and cloning a fresh Draft to carry on
-editing, (3) EXPORTS any Unexported Video and COMMITS at the same time — each
-Video starts uploading the moment its own export finishes, into a
-content-addressed asset bundle in Dropbox, ending in the atomic course.json
-rename that is the commit receipt, (4) reclaims stale exports, and (5)
-PROMOTES the Pending Version to Published. Submit comes before the export so
-encoding and uploading always work against an immutable Pending Version — a
-Clip edit landing mid-Publish can never invalidate work in flight, and the
-bundle's address is knowable before any encoding starts. The published
-snapshot is immutable and can never be deleted; a failed export or Commit
-auto-Discards the Pending Version (see FAILURE HANDLING).
+editing, (3) EXPORTS any Unexported Video and LANDS the release at the same
+time — each Video starts uploading the moment its own export finishes, into a
+content-addressed asset bundle in Dropbox, and the release lands with the
+atomic course.json rename that is its receipt, (4) reclaims stale exports,
+and (5) PROMOTES the Pending Version to Published. Submit comes before the
+export so encoding and uploading always work against an immutable Pending
+Version — a Clip edit landing mid-Publish can never invalidate work in
+flight, and the bundle's address is knowable before any encoding starts. The
+published snapshot is immutable and can never be deleted; a failed export or
+landing auto-Discards the Pending Version (see FAILURE HANDLING).
 
 A JOB THE SIDECAR RUNS
   This command checks the name and the Course, then ENQUEUES a Publish Job and
@@ -223,20 +223,20 @@ VALIDATION
 
 FAILURE HANDLING
   Submit freezes the Draft as a Pending Version and clones a fresh Draft;
-  Publish then exports any Unexported Video and the Dropbox Commit uploads it,
-  ending in the atomic course.json rename (the commit receipt). An export is
-  measured when it is made: a file more than a second shorter than its Clips ask
-  for is a truncated encode, so that export FAILS rather than shipping — and a
-  failed export auto-Discards the Pending Version and exits 3 with
-  PublishValidationError. A short file already sitting at the export address is
-  treated the same way: it is re-rendered rather than trusted, and only a second
-  short encode fails the Publish. A caught Commit failure likewise auto-Discards:
-  a sync failure is retried once in-flight first; missing asset files Discard
-  immediately, naming the missing videos. Either way the command exits 4 with
-  PublishCommitFailedError — nothing is lost, your edits are safe in the new
-  Draft, so fix the cause and publish again. The upload is content-addressed, so
-  a re-publish re-uploads nothing that already landed. A Publish interrupted
-  partway is never resumed: see below.
+  Publish then exports any Unexported Video and the landing uploads it to
+  Dropbox, ending in the atomic course.json rename (the receipt): the release
+  lands. An export is measured when it is made: a file more than a second
+  shorter than its Clips ask for is a truncated encode, so that export FAILS
+  rather than shipping — and a failed export auto-Discards the Pending Version
+  and exits 3 with PublishValidationError. A short file already sitting at the
+  export address is treated the same way: it is re-rendered rather than trusted,
+  and only a second short encode fails the Publish. A caught landing failure
+  likewise auto-Discards: a sync failure is retried once in-flight first;
+  missing asset files Discard immediately, naming the missing videos. Either way
+  the command exits 4 with PublishCommitFailedError — nothing is lost, your
+  edits are safe in the new Draft, so fix the cause and publish again. The
+  upload is content-addressed, so a re-publish re-uploads nothing that already
+  landed. A Publish interrupted partway is never resumed: see below.
 
   Edits racing a publish are safe: a write serializes with Submit and either
   lands before the freeze (carried into the new Draft) or is refused with
@@ -244,8 +244,8 @@ FAILURE HANDLING
 
   A Publish cut off mid-run (its Sidecar stopped or died) ends "interrupted"
   and is NEVER re-run on its own. If it got past Submit it strands a Pending
-  Version; the web publish page reconciles it on load (Promote if the receipt
-  committed, else one-click Discard). From the CLI, 'cvm course publish
+  Version; the web publish page reconciles it on load (Promote if the release
+  landed, else one-click Discard). From the CLI, 'cvm course publish
   discard <courseId>' Discards it, refusing one whose receipt landed or whose
   Publish is still running. With --wait the cut-off run ends
   PublishInterruptedError, exit 4.

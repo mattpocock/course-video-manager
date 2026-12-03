@@ -93,7 +93,7 @@ const collectManifestVideos = (manifest: unknown): ManifestVideo[] => {
 /**
  * `versions/{versionFingerprint}-{assetFingerprint}` — the first two segments
  * of a manifest `relativePath`, which is written relative to the course
- * directory that holds the Commit receipt.
+ * directory that holds the `course.json` receipt.
  */
 const bundleDirOf = (relativePath: string): string | null => {
   const segments = relativePath.split("/");
@@ -103,7 +103,7 @@ const bundleDirOf = (relativePath: string): string | null => {
 /**
  * Work out which Videos of this Publish already exist on Dropbox, and where.
  *
- * The plan is drawn from the Commit receipt — the previously Published Bundle
+ * The plan is drawn from the `course.json` receipt — the previously Published Bundle
  * — and nothing older. Reaching further back would make a Publish cost more
  * with every release ever made, for a hit rate that barely moves.
  *

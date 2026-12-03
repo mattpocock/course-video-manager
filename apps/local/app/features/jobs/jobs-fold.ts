@@ -55,7 +55,7 @@ const updateVideo = (
 
 /**
  * Apply `change` to one of a Job's Videos that has not settled yet. A settled
- * Video stays settled: a Publish's Dropbox commit is retried once inside the
+ * Video stays settled: a Publish's landing is retried once inside the
  * service, which replays the upload events of Videos that already landed, and
  * the browser's row ignored them (`isSettled` in the Upload Manager). A
  * re-announcement (a run after a stop) is what reopens a Video.

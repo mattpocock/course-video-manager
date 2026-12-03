@@ -29,9 +29,9 @@ setupDropboxUploadTests();
 
 describe("Dropbox publish upload — reuse from the previous Bundle", () => {
   it("copies an unchanged Video inside Dropbox rather than sending its bytes again", async () => {
-    const { course, run, commit, sync } = await setupUploads({ videoCount: 2 });
+    const { course, run, land, sync } = await setupUploads({ videoCount: 2 });
 
-    // First release. Every Video is uploaded, and the Commit receipt names
+    // First release. Every Video is uploaded, and the `course.json` receipt names
     // the Bundle they landed in.
     await sync();
     const uploadsAfterFirstRelease = videoUploadCount();
@@ -39,7 +39,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
     expect(remoteBundleDirs()).toHaveLength(1);
 
     const secondVersionId = await freezeLatestVersion(course, run);
-    await commit(secondVersionId);
+    await land(secondVersionId);
 
     // A second Bundle exists and holds both Videos — but not one further byte
     // left this machine to put them there.
@@ -50,13 +50,13 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
   }, 30_000);
 
   it("takes the manifest's sha256 from the local export, not from the previous manifest", async () => {
-    const { course, videos, run, commit, sync } = await setupUploads({
+    const { course, videos, run, land, sync } = await setupUploads({
       videoCount: 2,
     });
 
     await sync();
 
-    // Poison every digest in the previous Commit receipt. A copy is still
+    // Poison every digest in the previous `course.json` receipt. A copy is still
     // made — the plan matches on Dropbox's own content hash, which the
     // listing reports and the manifest cannot lie about — but any code that
     // carried the old manifest's SHA256 forward now writes a digest that
@@ -69,7 +69,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
     fakeDropbox.store(receiptPath, Buffer.from(JSON.stringify(poisoned)));
 
     const secondVersionId = await freezeLatestVersion(course, run);
-    await commit(secondVersionId);
+    await land(secondVersionId);
 
     // Nothing crossed the wire, and the receipt still describes the bytes on
     // this machine — the Byte Hash decided the copy, the local export decided
@@ -89,7 +89,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
   }, 30_000);
 
   it("uploads after all when the previous Bundle's file has gone", async () => {
-    const { course, run, commit, sync } = await setupUploads({ videoCount: 2 });
+    const { course, run, land, sync } = await setupUploads({ videoCount: 2 });
 
     await sync();
     const uploadsAfterFirstRelease = videoUploadCount();
@@ -101,7 +101,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
     }
 
     const secondVersionId = await freezeLatestVersion(course, run);
-    await commit(secondVersionId);
+    await land(secondVersionId);
 
     // The Publish stands. It just paid for it.
     expect(videoUploadCount()).toBe(uploadsAfterFirstRelease + 2);
@@ -109,13 +109,13 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
   }, 30_000);
 
   it("reports byte-weighted progress for a Video that was copied, not sent", async () => {
-    const { course, run, commit, sync } = await setupUploads({ videoCount: 2 });
+    const { course, run, land, sync } = await setupUploads({ videoCount: 2 });
 
     await sync();
 
     const secondVersionId = await freezeLatestVersion(course, run);
     const percentages: number[] = [];
-    await commit(secondVersionId, (_event, data) =>
+    await land(secondVersionId, (_event, data) =>
       percentages.push(data.percentage)
     );
 
@@ -132,7 +132,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
   }, 30_000);
 
   it("issues the copy batch while an upload is still in flight", async () => {
-    const { course, videos, run, commit, sync } = await setupUploads({
+    const { course, videos, run, land, sync } = await setupUploads({
       videoCount: 2,
     });
 
@@ -154,7 +154,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
     );
 
     const secondVersionId = await freezeLatestVersion(course, run);
-    await commit(secondVersionId);
+    await land(secondVersionId);
 
     expect(copyBatchCount()).toBe(1);
     expect(remoteBundleVideoPaths()).toHaveLength(4);

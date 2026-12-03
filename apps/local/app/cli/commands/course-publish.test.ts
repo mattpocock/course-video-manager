@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { isValidPublishVersionName } from "./course-publish";
+import { isValidPublishVersionName, PUBLISH_HELP } from "./course-publish";
+import { COURSE_HELP } from "./course";
+import { VERSION_HELP } from "./version";
+import { ROOT_HELP } from "../index";
 
 describe("isValidPublishVersionName", () => {
   it.each([
@@ -30,5 +33,27 @@ describe("isValidPublishVersionName", () => {
     "vabc", // not numeric
   ])("rejects %s", (name) => {
     expect(isValidPublishVersionName(name)).toBe(false);
+  });
+});
+
+const callsTheDropboxStepACommit = (help: string) =>
+  help.replaceAll("PublishCommitFailedError", "").match(/commit(?!State)/gi);
+
+describe("course publish help", () => {
+  it("describes the Dropbox step as landing the release", () => {
+    expect(PUBLISH_HELP).toMatch(/lands? /);
+    expect(PUBLISH_HELP).toContain("PublishCommitFailedError");
+    expect(callsTheDropboxStepACommit(PUBLISH_HELP)).toBeNull();
+  });
+
+  it("the root help's one-line summary of publish says landing too", () => {
+    const line = ROOT_HELP.slice(ROOT_HELP.indexOf("course  publish"));
+    expect(line.slice(0, 200)).toMatch(/land/);
+    expect(callsTheDropboxStepACommit(ROOT_HELP)).toBeNull();
+  });
+
+  it("the course and version help describe a Pending Version as waiting to land", () => {
+    expect(callsTheDropboxStepACommit(COURSE_HELP)).toBeNull();
+    expect(callsTheDropboxStepACommit(VERSION_HELP)).toBeNull();
   });
 });

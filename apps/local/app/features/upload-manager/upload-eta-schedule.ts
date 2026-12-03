@@ -176,7 +176,7 @@ const jobScoped = (ms: number): UploadEta =>
 
 /**
  * A parent mid-`work`: its children's schedule blended with its own bar's
- * live rate, plus history for what follows the children (a Publish's commit).
+ * live rate, plus history for what follows the children (a Publish's landing).
  */
 const parentEta = (
   parent: Entry,

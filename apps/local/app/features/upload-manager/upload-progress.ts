@@ -63,7 +63,7 @@ export const PUBLISH_STAGE_BANDS: Record<PublishStage, StageBand> = {
 };
 
 // The span of a Publish's bar owned by its per-Video tasks. 100 is reserved
-// for the commit receipt landing (the Job's success).
+// for the receipt: the release landing (the Job's success).
 export const PUBLISH_WORK_BAND: StageBand = { start: 10, width: 89 };
 
 // A per-Video task under a Publish does two things in sequence — encode, then

@@ -228,7 +228,7 @@ export const setupUploads = async (opts?: {
   }
 
   // Cloning a fresh Draft leaves the seeded version Published, which is what
-  // `sync` commits.
+  // `sync` lands.
   await runDb(
     Effect.gen(function* () {
       const versionOps = yield* VersionOperationsService;
@@ -268,11 +268,11 @@ export const setupUploads = async (opts?: {
   type OnProgress = (event: "progress", data: { percentage: number }) => void;
 
   /**
-   * Commit one frozen Course Version's Bundle, the same commit a Publish ends
+   * Land one frozen Course Version's Bundle, the same landing a Publish ends
    * with, but with no export phase in front of it: every Video's bytes are
    * already on disk or missing.
    */
-  const commit = (
+  const land = (
     courseVersionId: string,
     onProgress?: OnProgress,
     includeTodoLessons = true,
@@ -291,12 +291,12 @@ export const setupUploads = async (opts?: {
       })
     );
 
-  /** Commit the seeded Version, which the setup left Published. */
+  /** Land the seeded Version, which the setup left Published. */
   const sync = (
     onProgress?: OnProgress,
     includeTodoLessons = true,
     placeholderFloor: PlaceholderFloor = ANNOUNCE_NOTHING
-  ) => commit(version.id, onProgress, includeTodoLessons, placeholderFloor);
+  ) => land(version.id, onProgress, includeTodoLessons, placeholderFloor);
 
   /**
    * Open a hard gap on a seeded Video by taking its `body` away. The Lesson
@@ -331,7 +331,7 @@ export const setupUploads = async (opts?: {
     version,
     videos,
     run,
-    commit,
+    land,
     sync,
     unfilm,
     refilm,
@@ -363,7 +363,7 @@ export const manifestVideos = (manifest: PublishedManifest): ManifestVideo[] =>
     )
   );
 
-/** Take the current Draft to a frozen Version, so it can be committed. */
+/** Take the current Draft to a frozen Version, so it can be landed. */
 export const freezeLatestVersion = (
   course: { id: string },
   run: <A, E>(effect: Effect.Effect<A, E, any>) => Promise<A>

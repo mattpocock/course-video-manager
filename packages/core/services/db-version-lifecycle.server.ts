@@ -42,8 +42,8 @@ export const createVersionLifecycleOps = (db: Database) => {
 
   /**
    * Promote (issue #1348): the Pending → Published transition, recorded after
-   * the Dropbox `course.json` atomic rename (the external commit receipt)
-   * lands. Acts only on a Pending row; anything else is a lifecycle bug.
+   * the Dropbox `course.json` atomic rename (the external receipt) lands the
+   * release. Acts only on a Pending row; anything else is a lifecycle bug.
    */
   const promotePendingVersion = Effect.fn("promotePendingVersion")(function* (
     versionId: string
@@ -73,7 +73,7 @@ export const createVersionLifecycleOps = (db: Database) => {
   });
 
   /**
-   * Discard (issues #1348/#1401): delete a Pending Version whose Commit did
+   * Discard (issues #1348/#1401): delete a Pending Version whose release did
    * not land. Deletes ONLY a `pending` row — a Draft or Published Version can
    * never be discarded — and cascades to its sections/lessons/videos, which
    * are the ORIGINAL rows: Submit froze them and gave the new Draft copies.

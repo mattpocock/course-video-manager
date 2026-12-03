@@ -23,12 +23,12 @@ import {
  *     Publish flow), and cannot be deleted.
  * Versions are top-level here: address them by id, list them per-course.
  */
-const VERSION_HELP = `Read CourseVersions — the snapshots of a Course's section/lesson/video structure.
+export const VERSION_HELP = `Read CourseVersions — the snapshots of a Course's section/lesson/video structure.
 
 A CourseVersion is a frozen (or in-progress) capture of a whole Course tree. Its
 commitState field is the authoritative lifecycle state: each Course has exactly
 one DRAFT VERSION (commitState "draft" — mutable, empty name/description), at
-most one PENDING VERSION ("pending" — Submitted for publish, mid-Commit), and
+most one PENDING VERSION ("pending" — Submitted for publish, not yet landed), and
 zero or more PUBLISHED VERSIONS ("published" — immutable, named, never
 deletable). Only the Draft accepts writes. "Version-scoped" reads elsewhere in
 cvm default to the Draft; here you read the version rows themselves.

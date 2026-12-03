@@ -244,7 +244,7 @@ describe("the publish Job kind", () => {
   );
 
   it.effect(
-    "a caught Commit failure fails the Job with the route's words AND the cause, and keeps the error's fields for the CLI",
+    "a caught landing failure fails the Job with the route's words AND the cause, and keeps the error's fields for the CLI",
     () =>
       Effect.gen(function* () {
         const { job, ctx } = yield* startPublish;
@@ -253,7 +253,7 @@ describe("the publish Job kind", () => {
           .pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "PublishRunError" });
         expect((error as Error).message).toBe(
-          "Publish discarded: the Dropbox commit failed (after one retry): DropboxApiError: 503 from upload_session/finish. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable"
+          "Publish discarded: the release did not land in Dropbox (after one retry): DropboxApiError: 503 from upload_session/finish. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable"
         );
         const ops = yield* JobOperationsService;
         const failed = (yield* ops.listJobEvents(job.id)).find(

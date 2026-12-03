@@ -14,7 +14,9 @@ export class PublishValidationError extends Data.TaggedError(
 }> {}
 
 /**
- * A caught Commit failure. Per issue #1401 this is TERMINAL, not recoverable:
+ * A caught landing failure: the release did not land in Dropbox. The tag keeps
+ * its old word because it crosses the RPC wire and maps to exit 4 (spec
+ * #2819 renames it in its expand/contract steps). Per issue #1401 this is TERMINAL, not recoverable:
  * the Pending Version has already been auto-Discarded by the time this error
  * surfaces (after one in-flight retry for `sync_failed`; immediately for
  * `missing_assets`). Nothing is lost — the Submitted content lives on,

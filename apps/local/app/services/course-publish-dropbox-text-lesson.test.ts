@@ -1,5 +1,5 @@
 /**
- * ADR 0059, end to end: a Text Lesson through a real Dropbox commit.
+ * ADR 0059, end to end: a Text Lesson through a real Dropbox landing.
  *
  * A Text Lesson is a Lesson whose only Video has no Clips and has a Body. It
  * ships in the manifest as `type: "text"`, and it ships no bytes: the export

@@ -125,7 +125,7 @@ const latestBundleVideos = () => {
   return bundles[bundles.length - 1]![1];
 };
 
-const readCommitReceipt = (courseName: string): PublishedManifest => {
+const readReceipt = (courseName: string): PublishedManifest => {
   const stored = Array.from(fakeDropbox.files.values()).find((file) =>
     file.pathDisplay.endsWith(`${courseName}/course.json`)
   );
@@ -170,7 +170,7 @@ describe("CoursePublishService — when a Video is re-exported", () => {
     // The manifest's SHA256 is the downstream consumer's only proof of which
     // bytes a release carries. Copying forward the previous Bundle's digest
     // makes it describe a file nobody can produce any more.
-    const receipt = manifestVideos(readCommitReceipt("test-course"));
+    const receipt = manifestVideos(readReceipt("test-course"));
     expect(receipt).toHaveLength(1);
     expect(receipt[0]!.sha256).toBe(
       createHash("sha256")
