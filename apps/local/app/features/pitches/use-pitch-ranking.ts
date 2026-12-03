@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
-import { toast } from "@/components/ui/toast";
-import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { toastSaveFailed } from "@/lib/stale-write-toast";
+import { savePitchField } from "./save-pitch-field";
 
 type Ranking = "priority" | "effort";
 
@@ -17,17 +16,9 @@ export function usePitchRanking(pitch: {
 
   const pick = (field: Ranking, value: number) => {
     setPicked((current) => ({ ...current, [field]: value }));
-    postRowSave({
-      key: `pitch:${pitch.id}`,
-      baseRev: pitch.rev,
-      action: `/api/pitches/${pitch.id}/update`,
-      fields: { field, value: String(value) },
-    })
+    savePitchField(pitch.id, pitch.rev, field, String(value))
       .then(() => revalidate())
-      .catch((error: unknown) => {
-        if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-        else toast.error("Couldn't save the Pitch");
-      })
+      .catch(toastSaveFailed("Couldn't save the Pitch"))
       .finally(() => setPicked(({ [field]: _settled, ...rest }) => rest));
   };
 

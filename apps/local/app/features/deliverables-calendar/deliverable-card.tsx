@@ -1,12 +1,9 @@
 import { deepLinkAnchor } from "@/features/entity-links/use-deep-link-focus";
 import { useState } from "react";
 import { useFetcher, useRevalidator } from "react-router";
-import {
-  saveDeliverable,
-  saveDeliverableStatus,
-  toastDeliverableSaveFailed,
-} from "./deliverable-saves";
+import { saveDeliverable, saveDeliverableStatus } from "./deliverable-saves";
 import { toast } from "@/components/ui/toast";
+import { toastSaveFailed } from "@/lib/stale-write-toast";
 import { cn } from "@/lib/utils";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import {
@@ -229,9 +226,7 @@ export function DeliverableCard({
       pitchIds,
     })
       .then(() => revalidate())
-      .catch(
-        toastDeliverableSaveFailed("Failed to update the deliverable's links")
-      );
+      .catch(toastSaveFailed("Failed to update the deliverable's links"));
   }
 
   if (editing) {
@@ -255,9 +250,7 @@ export function DeliverableCard({
   const setStatus = (status: "planned" | "done" | "cancelled") => {
     saveDeliverableStatus(d, status)
       .then(() => revalidate())
-      .catch(
-        toastDeliverableSaveFailed("Failed to update the deliverable's status")
-      );
+      .catch(toastSaveFailed("Failed to update the deliverable's status"));
   };
 
   const duplicate = () => {

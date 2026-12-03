@@ -8,8 +8,9 @@ import {
   selectWaitingSave,
 } from "./pitch-form-reducer";
 import { after } from "@/packages/clock";
-import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { StaleWriteRefused } from "@/lib/post-row-save";
+import { savePitchField } from "./save-pitch-field";
+import { toastSaveFailed, toastStaleWrite } from "@/lib/stale-write-toast";
 import { useFirstRev } from "@/lib/use-first-rev";
 
 /** How long typing must pause before an edit saves. */
@@ -17,15 +18,8 @@ const EDIT_PAUSE_MS = 600;
 /** How long Saved shows once everything has landed. */
 const SAVED_SHOWN_MS = 1200;
 
-const savePitchField = (save: pitchFormReducer.Save, baseRev: number) =>
-  postRowSave({
-    key: `pitch:${save.pitchId}`,
-    baseRev,
-    action: `/api/pitches/${save.pitchId}/update`,
-    fields: { field: save.field, value: save.value },
-    // A save sent as the page is left must still arrive.
-    keepalive: true,
-  });
+const savePitchEdit = (save: pitchFormReducer.Save, baseRev: number) =>
+  savePitchField(save.pitchId, baseRev, save.field, save.value);
 
 /**
  * The Pitch page's effect runner for `pitchFormReducer`. Every save is
@@ -51,7 +45,7 @@ export function usePitchFormReducer(
       return cancelTimer;
     },
     "save-pitch-field": (_state, effect, dispatch) => {
-      savePitchField(effect, loadedRev())
+      savePitchEdit(effect, loadedRev())
         .then(() => dispatch({ type: "pitch-field-saved" }))
         .catch((error: unknown) =>
           dispatch(
@@ -88,12 +82,8 @@ export function usePitchFormReducer(
     () => () => {
       const waiting = selectWaitingSave(stateRef.current);
       if (!waiting) return;
-      savePitchField(waiting, loadedRevRef.current()).catch(
-        (error: unknown) => {
-          if (error instanceof StaleWriteRefused)
-            toastStaleWrite(error.message);
-          else toast.error("Couldn't save the Pitch");
-        }
+      savePitchEdit(waiting, loadedRevRef.current()).catch(
+        toastSaveFailed("Couldn't save the Pitch")
       );
     },
     []

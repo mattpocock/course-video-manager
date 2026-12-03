@@ -1,3 +1,4 @@
+import { beatRevs } from "./beat-revs";
 import { onCourseEditorRefusal } from "@/features/course-view/course-editor-failure";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 
@@ -10,13 +11,11 @@ const BEAT_EDITS = new Set([
 
 export function onRefusedBeatEdit(): () => void {
   return onCourseEditorRefusal(({ kind, message, event }) => {
-    if (
-      kind === "stale-write" &&
-      event !== null &&
-      BEAT_EDITS.has(event.type)
-    ) {
-      toastStaleWrite(message);
+    if (event === null || !BEAT_EDITS.has(event.type)) return;
+    if ("beatId" in event && "expectedRev" in event) {
+      beatRevs.release(event.beatId, event.expectedRev);
     }
+    if (kind === "stale-write") toastStaleWrite(message);
   });
 }
 

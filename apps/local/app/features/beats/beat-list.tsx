@@ -1,3 +1,4 @@
+import { beatRevs } from "./beat-revs";
 import { deepLinkAnchor } from "@/features/entity-links/use-deep-link-focus";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -249,7 +250,7 @@ function BeatLearningGoalsControl({
             type: "set-beat-learning-goals",
             beatId: beat.id,
             learningGoalIds,
-            expectedRev: beat.rev,
+            expectedRev: beatRevs.claim(beat),
           })
         }
       />
@@ -328,7 +329,7 @@ function BeatRow({
             type: "rename-beat",
             beatId: beat.id,
             title,
-            expectedRev: beat.rev,
+            expectedRev: beatRevs.claim(beat),
           })
         }
         onRefused={onTitleRefused}
@@ -353,7 +354,7 @@ function BeatRow({
           type: "update-beat-description",
           beatId: beat.id,
           description,
-          expectedRev: beat.rev,
+          expectedRev: beatRevs.claim(beat),
         })
       }
       onRefused={onDescriptionRefused}
@@ -389,7 +390,7 @@ function BeatRow({
                 type: "set-beat-kind",
                 beatId: beat.id,
                 kind: nextKind,
-                expectedRev: beat.rev,
+                expectedRev: beatRevs.claim(beat),
               }),
             onAddBefore: (kind) =>
               requestCreateBeat({

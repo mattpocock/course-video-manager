@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { after } from "@/packages/clock";
 import { useRevalidator } from "react-router";
-import { toast } from "@/components/ui/toast";
-import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { postRowSave } from "@/lib/post-row-save";
+import { toastSaveFailed } from "@/lib/stale-write-toast";
 
 type DeliverableRow = { id: string; rev: number };
 
@@ -28,13 +27,6 @@ export const saveDeliverableStatus = (
     action: `/api/deliverables/${d.id}/update-status`,
     fields: { status },
   });
-
-export const toastDeliverableSaveFailed =
-  (message: string) =>
-  (error: unknown): void => {
-    if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-    else toast.error(message);
-  };
 
 export function useSaveDeliverableEdit(
   d: DeliverableRow | undefined,
@@ -62,7 +54,7 @@ export function useSaveDeliverableEdit(
         onSaved();
         return revalidate();
       })
-      .catch(toastDeliverableSaveFailed("Failed to save the deliverable"))
+      .catch(toastSaveFailed("Failed to save the deliverable"))
       .finally(() => setSaving(false));
   };
 
