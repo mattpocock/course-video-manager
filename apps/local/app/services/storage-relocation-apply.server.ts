@@ -1,7 +1,8 @@
 import path from "node:path";
 import { FileSystem } from "@effect/platform";
 import { Effect } from "effect";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { nextRev } from "@cvm/core/services/stale-write-guard.server";
 import {
   avCalibrations,
   clips,
@@ -129,7 +130,7 @@ export const applyRelocation = (
               .update(videos)
               .set({
                 originalFootagePath: v.originalFootagePath,
-                rev: sql`${videos.rev} + 1`,
+                rev: nextRev(videos.rev),
               })
               .where(eq(videos.id, v.id));
           }

@@ -9,6 +9,7 @@ import {
 } from "../db/schema.js";
 import { CLIP_MOCKUP_VOICE_JOB_KIND } from "../features/clip-mockups/voice-status.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
+import { nextRev } from "./stale-write-guard.server.js";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { ClipMockupSpeech } from "./db-clip-mockup-operations.server.js";
@@ -94,7 +95,7 @@ const createClipMockupVoiceOperations = (db: Database) => {
           durationSeconds: input.speech.durationSeconds,
           voiceStatus: "ready",
           voiceError: null,
-          rev: sql`${clipMockups.rev} + 1`,
+          rev: nextRev(clipMockups.rev),
         })
         .where(
           and(
@@ -129,7 +130,7 @@ const createClipMockupVoiceOperations = (db: Database) => {
               durationSeconds: null,
               voiceStatus: "failed",
               voiceError: input.error,
-              rev: sql`${clipMockups.rev} + 1`,
+              rev: nextRev(clipMockups.rev),
             })
             .where(
               and(

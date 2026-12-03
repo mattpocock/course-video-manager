@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import * as schema from "../db/schema.js";
+import { REV_TABLES } from "./stale-write-guard.server.js";
 
 type Columns = { readonly bumps: string[]; readonly exempt: string[] };
 
@@ -146,13 +147,14 @@ const argumentAt = (source: string, open: number): string => {
 const topLevelParts = (object: string): string[] => {
   const parts: string[] = [];
   let depth = 0;
+  let inTemplate = false;
   let start = 0;
   for (let i = 0; i < object.length; i++) {
     const char = object[i];
-    if (char === "(" || char === "{" || char === "[" || char === "`") depth++;
+    if (char === "`") inTemplate = !inTemplate;
+    if (inTemplate) continue;
+    if (char === "(" || char === "{" || char === "[") depth++;
     if (char === ")" || char === "}" || char === "]") depth--;
-    if (char === "`" && depth > 0 && object.lastIndexOf("`", i - 1) >= start)
-      depth -= 2;
     if (char === "," && depth === 0) {
       parts.push(object.slice(start, i));
       start = i + 1;
@@ -181,13 +183,22 @@ const writesAField = (table: NounTable, keys: string[] | "unreadable") => {
 };
 
 const FUNCTION_START =
-  /^\s*(export\s+)?((const|let)\s+\w+\s*(:[^=]*)?=\s*(async\s+)?(\(|\w+\s*=>|function\b|Effect\.(fn|gen)\b)|(async\s+)?function\b)/;
+  /^\s*(export\s+(default\s+)?)?((const|let)\s+\w+\s*(:[^=]*)?=\s*(async\s+)?(\(|\w+\s*=>|function\b|Effect\.(fn|gen)\b)|(async\s+)?function\b|(async\s+)?\*?(?!(if|for|while|switch|catch)\b)\w+\s*\([^)]*\)\s*(:[^{]*)?\{\s*$)/;
 
 const enclosingFunction = (lines: string[], line: number): string => {
   let start = line - 1;
   while (start > 0 && !FUNCTION_START.test(lines[start] ?? "")) start--;
   return lines.slice(start, line).join("\n");
 };
+
+const bumpsRevOf = (table: NounTable, body: string) =>
+  [...body.matchAll(/bumpRev\(\s*\w+\s*,\s*(?:"(\w+)"|\w+)/g)].some(
+    ([, noun]) =>
+      noun === undefined ||
+      Object.entries(REV_TABLES).some(
+        ([key, spec]) => key === noun && spec.table === NOUN_TABLES[table].table
+      )
+  );
 
 const findUnbumpedWrites = (file: string, source: string): UnbumpedWrite[] => {
   const aliases = aliasesIn(source);
@@ -202,26 +213,20 @@ const findUnbumpedWrites = (file: string, source: string): UnbumpedWrite[] => {
     if (keys !== "unreadable" && keys.includes("rev")) continue;
     if (!writesAField(table, keys)) continue;
     const line = source.slice(0, match.index).split("\n").length;
-    if (enclosingFunction(lines, line).includes("bumpRev(")) continue;
+    if (bumpsRevOf(table, enclosingFunction(lines, line))) continue;
     found.push({ file, line, table });
   }
   return found;
 };
 
 const REPO = fileURLToPath(new URL("../../..", import.meta.url));
-const SCANNED = [
-  "packages/core",
-  "apps/local/app",
-  "apps/local/sidecar",
-  "apps/local/scripts",
-  "apps/remote",
-];
+const SCANNED = ["packages/core", "apps/local", "apps/remote"];
 const isScanned = (file: string) =>
   /\.tsx?$/.test(file) &&
   !/\.test\.tsx?$/.test(file) &&
   !file.includes("node_modules") &&
   !file.includes("/dist/") &&
-  !/test-utils|test-harness|test-setup/.test(file);
+  !/(^|[/-])test-(utils|harness|setup)[/.-]/.test(file);
 
 const sourceFiles = () =>
   SCANNED.flatMap((dir) =>
@@ -231,6 +236,12 @@ const sourceFiles = () =>
   );
 
 describe("every column of the seven nouns is classified", () => {
+  it("covers every table the guard knows", () => {
+    expect(
+      new Set(Object.values(NOUN_TABLES).map((spec) => spec.table))
+    ).toEqual(new Set(Object.values(REV_TABLES).map((noun) => noun.table)));
+  });
+
   it.each(Object.entries(NOUN_TABLES))("%s", (_name, spec) => {
     expect(Object.keys(getTableColumns(spec.table)).toSorted()).toEqual(
       [...spec.bumps, ...spec.exempt].toSorted()
@@ -252,7 +263,7 @@ const renameVideo = (db, id, title) =>
   it("passes a write that bumps the Rev in its own set", () => {
     const source = `
 const markReady = (db, id) =>
-  db.update(clipMockups).set({ voiceStatus: "ready", rev: sql\`x\` });
+  db.update(clipMockups).set({ voiceStatus: "ready", rev: nextRev(r) });
 `;
     expect(findUnbumpedWrites("x.ts", source)).toEqual([]);
   });
@@ -274,6 +285,41 @@ const b = () => db.update(lessons).set({ archived: true });
 const c = () => db.update(videos).set({ updatedAt: new Date() });
 `;
     expect(findUnbumpedWrites("x.ts", source)).toEqual([]);
+  });
+
+  it("reads past a template literal holding a comma", () => {
+    const source = `
+const a = () => db.update(videos).set({ updatedAt: sql\`now(), x\`, archived });
+`;
+    expect(findUnbumpedWrites("x.ts", source)).toEqual([]);
+  });
+
+  it("does not count a bumpRev for another noun", () => {
+    const source = `
+const a = Effect.fn("a")(function* (db, id) {
+  yield* bumpRev(db, "lesson", id, 0);
+  yield* db.update(videos).set({ title: "x" });
+});
+`;
+    expect(findUnbumpedWrites("x.ts", source)).toMatchObject([
+      { table: "videos" },
+    ]);
+  });
+
+  it("does not borrow the previous method's bumpRev", () => {
+    const source = `
+const ops = {
+  rename(db, id) {
+    return bumpRev(db, "video", id, 0);
+  },
+  retitle(db, id) {
+    return db.update(videos).set({ title: "x" });
+  },
+};
+`;
+    expect(findUnbumpedWrites("x.ts", source)).toMatchObject([
+      { table: "videos" },
+    ]);
   });
 
   it("treats a set it cannot read as a field write", () => {

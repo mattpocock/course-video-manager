@@ -95,7 +95,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 ### Concurrent edits
 
 **Rev**:
-A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable has taken. Every save bumps it and carries the Rev its writer last saw. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
+A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
 _Avoid_: Version, Revision (both are CourseVersion words)
 
 **Stale Write**:

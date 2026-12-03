@@ -16,6 +16,7 @@ import {
   videos,
 } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
+import { nextRev } from "./stale-write-guard.server.js";
 
 /**
  * The one-off data migration to root-relative paths (#2104).
@@ -179,6 +180,13 @@ const reportColumn = async (
   };
 };
 
+const bumpRevOf = (table: PgTable): SQL => {
+  const rev = getTableColumns(table)["rev"];
+  return rev === undefined
+    ? sql``
+    : sql`, ${sql.identifier(rev.name)} = ${nextRev(rev)}`;
+};
+
 /**
  * Report (and, with `apply`, perform) the rewrite. `roots` is the parsed
  * `STORAGE_ROOTS`: absolute, no trailing slash, none inside another.
@@ -187,13 +195,6 @@ const reportColumn = async (
  * none is. The report is taken BEFORE the rewrite, so it says what was (or
  * would be) changed.
  */
-const bumpRevOf = (table: PgTable): SQL => {
-  const rev = getTableColumns(table)["rev"];
-  return rev === undefined
-    ? sql``
-    : sql`, ${sql.identifier(rev.name)} = ${rev} + 1`;
-};
-
 export const migrateStoragePaths = async (
   db: Database,
   opts: { readonly roots: readonly string[]; readonly apply: boolean }

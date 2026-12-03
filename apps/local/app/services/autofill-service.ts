@@ -1,5 +1,6 @@
 import { chapters as chaptersTable, videos } from "@/db/schema";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
+import { nextRev } from "@cvm/core/services/stale-write-guard.server";
 import { Data, Effect, Schedule } from "effect";
 import {
   selectAutofillCandidates,
@@ -208,7 +209,7 @@ const makeAutofillService = (
                   .set({
                     description,
                     updatedAt: new Date(),
-                    rev: sql`${videos.rev} + 1`,
+                    rev: nextRev(videos.rev),
                   })
                   .where(eq(videos.id, input.videoId)),
               catch: (cause) => new UnknownDBServiceError({ cause }),
