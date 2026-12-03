@@ -1,7 +1,7 @@
 /**
  * ADR 0029, end to end: what the Placeholder Floor does to a real landing.
  *
- * Two things are worth the price of a real Dropbox landing. A Placeholder Lesson
+ * Two things are worth the price of a real landing. A Placeholder Lesson
  * must ship no bytes — it is announced, not filmed — and a SYLLABUS-ONLY
  * release, with no `.mp4` in it at all, must still land: the upload pool has
  * no work, export garbage collection has nothing to reclaim, and the atomic
@@ -123,7 +123,7 @@ describe("Dropbox publish upload — Placeholder Lessons", () => {
     await sync(undefined, true, 2);
     const bundleDir = bundleDirOfReceipt();
 
-    // A Publish interrupted between the Bundle and its `course.json` receipt: the
+    // A Publish interrupted between the Bundle and its receipt: the
     // Bundle directory stands, the receipt does not.
     fakeDropbox.files.delete(
       `${DROPBOX_REMOTE_PATH}/test-course/course.json`.toLowerCase()

@@ -41,8 +41,7 @@ export const PUBLISH_EVENTS = {
   /**
    * Why the Publish stopped, as the error's own tag and fields — what the
    * in-process CLI used to see, so `cvm course publish --wait` can exit as it
-   * did (3 for a `PublishValidationError`, 4 for a `PublishCommitFailedError`, a
-   * failed landing).
+   * did (3 for a `PublishValidationError`, 4 for a `PublishCommitFailedError`).
    */
   publishFailed: "publish-failed",
 } as const;

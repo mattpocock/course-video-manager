@@ -38,7 +38,7 @@ import { CLIP_MOCKUP_VOICE_POLICY as CORE_CLIP_MOCKUP_VOICE_POLICY } from "@cvm/
  *
  * The narrow retries INSIDE a service stay inside it, untouched: an export
  * inside a Publish or batch `recurs(2)` (`course-publish-export-events.ts:160`),
- * the landing retried once (`landingPhase` in `CoursePublishService`), Dropbox HTTP
+ * the landing retried once (`landingPhase`, `CoursePublishService`), Dropbox HTTP
  * `recurs(5)` on a 429/5xx, a dropped connection or a timeout (`dropboxFetch`), an AI Hero part 5
  * (`ai-hero-upload-service.ts:12`), Autofill's `recurs(3)` per Video
  * (`autofill-service.ts:57-62`).

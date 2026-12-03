@@ -526,9 +526,9 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
   }
 
   yield* Effect.logInfo("publish: writing the course.json receipt");
-  // Write the root course.json receipt with overwrite mode — the sole
-  // marker that the release landed. This is the last write; consumers read it to know
-  // which bundle is current.
+  // Write the root course.json receipt with overwrite mode — the sole marker
+  // that the release landed. This is the last write; consumers read it to
+  // know which bundle is current.
   yield* uploadFile({
     accessToken,
     path: `${dropboxCourseDir}/course.json`,

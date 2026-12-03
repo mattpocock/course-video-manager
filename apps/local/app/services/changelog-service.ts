@@ -167,7 +167,7 @@ export function generateChangelog(versions: VersionWithStructure[]): string {
   // Only non-Draft versions appear in the changelog. The commit state is
   // authoritative (no more "has a name = published" inference); a Pending
   // Version is included so the publish-page preview covers the release it is
-  // about to commit.
+  // about to land.
   versions = versions.filter((v) => v.commitState !== "draft");
 
   if (versions.length === 0) {

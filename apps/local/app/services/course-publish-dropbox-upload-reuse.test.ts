@@ -31,7 +31,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
   it("copies an unchanged Video inside Dropbox rather than sending its bytes again", async () => {
     const { course, run, land, sync } = await setupUploads({ videoCount: 2 });
 
-    // First release. Every Video is uploaded, and the `course.json` receipt names
+    // First release. Every Video is uploaded, and the receipt names
     // the Bundle they landed in.
     await sync();
     const uploadsAfterFirstRelease = videoUploadCount();
@@ -56,7 +56,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
 
     await sync();
 
-    // Poison every digest in the previous `course.json` receipt. A copy is still
+    // Poison every digest in the previous receipt. A copy is still
     // made — the plan matches on Dropbox's own content hash, which the
     // listing reports and the manifest cannot lie about — but any code that
     // carried the old manifest's SHA256 forward now writes a digest that

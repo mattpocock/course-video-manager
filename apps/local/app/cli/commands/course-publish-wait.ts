@@ -115,7 +115,7 @@ const errorTagOf = (error: unknown): string | null =>
 /**
  * The service's own error, rebuilt from the `publish-failed` Job Event the
  * kind writes, so `render.ts` maps it as it always did (3 for a
- * `PublishValidationError`, 4 for a `PublishCommitFailedError`: a failed landing).
+ * `PublishValidationError`, 4 for a `PublishCommitFailedError`).
  */
 const rebuildFailure = (
   job: { readonly id: string; readonly subjectId: string | null },

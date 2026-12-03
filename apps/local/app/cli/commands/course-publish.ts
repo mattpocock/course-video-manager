@@ -145,7 +145,7 @@ content-addressed asset bundle in Dropbox, and the release lands with the
 atomic course.json rename that is its receipt, (4) reclaims stale exports,
 and (5) PROMOTES the Pending Version to Published. Submit comes before the
 export so encoding and uploading always work against an immutable Pending
-Version — a Clip edit landing mid-Publish can never invalidate work in
+Version — a Clip edit saved mid-Publish can never invalidate work in
 flight, and the bundle's address is knowable before any encoding starts. The
 published snapshot is immutable and can never be deleted; a failed export or
 landing auto-Discards the Pending Version (see FAILURE HANDLING).

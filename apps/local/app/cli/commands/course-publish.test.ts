@@ -41,18 +41,23 @@ const callsTheDropboxStepACommit = (help: string) =>
 
 describe("course publish help", () => {
   it("describes the Dropbox step as landing the release", () => {
-    expect(PUBLISH_HELP).toMatch(/lands? /);
+    expect(PUBLISH_HELP).toContain("LANDS the release");
     expect(PUBLISH_HELP).toContain("PublishCommitFailedError");
     expect(callsTheDropboxStepACommit(PUBLISH_HELP)).toBeNull();
   });
 
   it("the root help's one-line summary of publish says landing too", () => {
-    const line = ROOT_HELP.slice(ROOT_HELP.indexOf("course  publish"));
-    expect(line.slice(0, 200)).toMatch(/land/);
+    const summary = ROOT_HELP.split("\n")
+      .slice(
+        ROOT_HELP.split("\n").findIndex((l) => l.includes("course  publish"))
+      )
+      .slice(0, 2)
+      .join(" ");
+    expect(summary).toMatch(/course {2}publish .* land it in Dropbox/);
     expect(callsTheDropboxStepACommit(ROOT_HELP)).toBeNull();
   });
 
-  it("the course and version help describe a Pending Version as waiting to land", () => {
+  it("the course and version help never call the Dropbox step a Commit", () => {
     expect(callsTheDropboxStepACommit(COURSE_HELP)).toBeNull();
     expect(callsTheDropboxStepACommit(VERSION_HELP)).toBeNull();
   });
