@@ -49,6 +49,11 @@ const NOT_CARRIED: Record<string, string> = {
   "thumbnail.createdAt": "a copy is a new row",
   "thumbnail.diagramSources":
     "records the original as a source (db-thumbnail-diagram-copy.test.ts)",
+  "section.rev": "a copy is a new row: its Rev starts at 0",
+  "lesson.rev": "a copy is a new row: its Rev starts at 0",
+  "video.rev": "a copy is a new row: its Rev starts at 0",
+  "beat.rev": "a copy is a new row: its Rev starts at 0",
+  "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
 };
 
 /**

@@ -13,6 +13,14 @@ export class UnknownDBServiceError extends Data.TaggedError(
   cause: unknown;
 }> {}
 
+export class StaleWriteError extends Data.TaggedError("StaleWriteError")<{
+  noun: string;
+  id: string;
+  expectedRev: number;
+  currentRev: number;
+  message: string;
+}> {}
+
 /**
  * A head write that named the head it expected to replace found a different
  * one stored: the Diagram changed somewhere the writer hasn't seen.

@@ -407,6 +407,13 @@
       "when": 1796048213756,
       "tag": "0057_sweep_partial_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796301176582,
+      "tag": "0058_stale_write_rev",
+      "breakpoints": true
     }
   ]
 }
