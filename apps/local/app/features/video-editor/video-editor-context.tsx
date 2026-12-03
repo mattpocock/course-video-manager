@@ -96,6 +96,7 @@ export type VideoEditorContextType = {
   sessions: RecordingSession[];
   sessionPanels: SessionPanelData[];
   videoTitle: string;
+  videoRev: number;
   videoId: string;
   repoName?: string;
   lessonPath?: string;

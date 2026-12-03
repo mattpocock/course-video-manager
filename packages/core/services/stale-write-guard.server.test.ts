@@ -182,7 +182,7 @@ describe("StaleWriteError", () => {
       const error = yield* Effect.flip(bumpRev(testDb, "video", ids.video, 0));
 
       expect(error.message).toBe(
-        "This Video changed elsewhere since it was loaded. Reload to see the latest."
+        "This Video changed elsewhere. Reload to see the latest."
       );
     })
   );

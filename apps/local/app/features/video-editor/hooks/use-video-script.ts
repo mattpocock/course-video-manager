@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFetcher, useRevalidator } from "react-router";
-import { postConfirmed } from "@/lib/post-confirmed";
+import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { toast } from "@/components/ui/toast";
 import { pushTeleprompterScript } from "@/lib/teleprompter-window";
 import { toWriterContext } from "@/features/article-writer/use-writer-context";
@@ -11,6 +12,7 @@ import type { WriterContextData } from "@/services/video-posting-context.server"
 
 type VideoScriptData = {
   script: string | null;
+  rev: number;
   writerContext: WriterContextData;
 };
 
@@ -21,13 +23,20 @@ type VideoScriptData = {
  * {@link ScriptWriterModal}, so the two surfaces can't drift.
  *
  * Pass `enabled` false to defer the fetch (the modal only loads once opened, so
- * each open starts from a fresh fetch). `script` reflects an in-flight save
- * immediately, so a preview never flashes stale text between submit and
- * revalidation.
+ * each open starts from a fresh fetch). `script` reflects a save as soon as it
+ * is made, so a preview never flashes stale text while it lands.
+ *
+ * Saves carry the Rev of the first load (see `rowSaves`): a Script changed
+ * elsewhere since is refused with the Stale Write toast, and the editor keeps
+ * what was typed.
  */
 export function useVideoScript(videoId: string, enabled = true) {
   const dataFetcher = useFetcher<VideoScriptData>();
-  const saveFetcher = useFetcher();
+  const loadedRev = useRef<number | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  if (dataFetcher.data && loadedRev.current === null) {
+    loadedRev.current = dataFetcher.data.rev;
+  }
 
   useEffect(() => {
     if (enabled && dataFetcher.state === "idle" && !dataFetcher.data) {
@@ -43,21 +52,33 @@ export function useVideoScript(videoId: string, enabled = true) {
     [dataFetcher.data]
   );
 
+  const saveScript = useCallback(
+    (newValue: string) =>
+      postRowSave({
+        key: `video:${videoId}`,
+        baseRev: loadedRev.current ?? dataFetcher.data?.rev ?? 0,
+        action: `/api/videos/${videoId}/script`,
+        fields: { intent: "updateScript", script: newValue },
+      }).catch((error: unknown) => {
+        if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
+        throw error;
+      }),
+    [videoId, dataFetcher.data?.rev]
+  );
+
   const persistScript = useCallback(
     (newValue: string) => {
-      saveFetcher
-        .submit(
-          { intent: "updateScript", script: newValue },
-          { method: "post", action: `/api/videos/${videoId}/script` }
-        )
-        .catch(() => {
+      setSaved(newValue);
+      saveScript(newValue).catch((error: unknown) => {
+        if (!(error instanceof StaleWriteRefused)) {
           toast.error("Failed to save the script");
-        });
+        }
+      });
       // Straight onto the glass, without waiting for the save to land and the
       // popup to poll for it. A no-op when no teleprompter is open.
       pushTeleprompterScript(videoId, newValue);
     },
-    [saveFetcher, videoId]
+    [saveScript, videoId]
   );
 
   // The writer's Apply: resolves only on a confirmed save, because local
@@ -65,19 +86,15 @@ export function useVideoScript(videoId: string, enabled = true) {
   const { revalidate } = useRevalidator();
   const applyScript = useCallback(
     async (newValue: string) => {
-      await postConfirmed(`/api/videos/${videoId}/script`, {
-        intent: "updateScript",
-        script: newValue,
-      });
+      await saveScript(newValue);
+      setSaved(newValue);
       pushTeleprompterScript(videoId, newValue);
       void revalidate();
     },
-    [videoId, revalidate]
+    [saveScript, videoId, revalidate]
   );
 
-  const script = saveFetcher.formData
-    ? String(saveFetcher.formData.get("script") ?? "")
-    : (dataFetcher.data?.script ?? "");
+  const script = saved ?? dataFetcher.data?.script ?? "";
 
   return {
     /** True once both the script and its writer context have loaded. */

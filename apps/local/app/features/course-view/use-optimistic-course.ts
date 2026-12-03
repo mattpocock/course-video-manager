@@ -3,10 +3,8 @@ import { useFetchers } from "react-router";
 import { toast } from "@/components/ui/toast";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import type { LoaderData } from "./course-view-types";
-import {
-  parse409Message,
-  VERSION_NOT_DRAFT_MESSAGE,
-} from "@/services/version-not-draft-message";
+import { classifyCourseEditorConflict } from "./course-editor-failure";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import {
   applyOptimisticEvent,
   applyOptimisticDeleteVideo,
@@ -76,16 +74,20 @@ export function useCourseEditorFailureToast() {
             .clone()
             .text()
             .then((body) => {
-              const message = parse409Message(body);
+              const conflict = classifyCourseEditorConflict(body);
               // Terminal (#1403): the Draft was Submitted while this change
               // was in flight. Surface it and force a reload into the new
               // Draft — the write can never succeed against this version.
-              if (message === VERSION_NOT_DRAFT_MESSAGE) {
-                toast.error(message);
+              if (conflict.kind === "version-not-draft") {
+                toast.error(conflict.message);
                 after(1500, () => window.location.reload());
                 return;
               }
-              setDivergenceReport(message);
+              if (conflict.kind === "stale-write") {
+                toastStaleWrite(conflict.message);
+                return;
+              }
+              setDivergenceReport(conflict.message);
             })
             .catch(() => {
               toast.error("Action failed — your change was reverted.");

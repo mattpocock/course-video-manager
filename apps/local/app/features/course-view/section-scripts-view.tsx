@@ -85,6 +85,7 @@ export function SectionScriptsView({
               videoId={video.videoId}
               title={video.title}
               initialScript={video.script}
+              initialRev={video.rev}
               readOnly={readOnly}
               collapsed={collapsed.has(video.videoId)}
               onToggleCollapsed={() => toggle(video.videoId)}

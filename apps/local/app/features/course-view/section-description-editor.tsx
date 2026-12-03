@@ -5,11 +5,13 @@ import { useState, useCallback } from "react";
 
 export function SectionDescriptionEditor({
   sectionId,
+  sectionRev,
   description,
   isReadOnly,
   submitEvent,
 }: {
   sectionId: string;
+  sectionRev: number;
   description: string;
   isReadOnly: boolean;
   submitEvent: (event: CourseEditorEvent) => void;
@@ -25,11 +27,12 @@ export function SectionDescriptionEditor({
         submitEvent({
           type: "update-section-description",
           sectionId,
+          expectedRev: sectionRev,
           description: value,
         });
       }
     },
-    [currentDescription, sectionId, submitEvent]
+    [currentDescription, sectionId, sectionRev, submitEvent]
   );
 
   if (!isReadOnly && editingDesc) {

@@ -214,6 +214,56 @@ describe("shortsPostingReducer", () => {
     ]);
   });
 
+  describe("a save refused as a Stale Write", () => {
+    const STALE = "This Video changed elsewhere. Reload to see the latest.";
+    const staleToast = { type: "show-stale-write", message: STALE };
+
+    it("keeps the typed title, and offers a reload instead of an error", () => {
+      const tester = modal()
+        .send({ type: "title-blurred", videoId: "short-1" })
+        .send({ type: "title-edited", title: "Zod tips" })
+        .send({ type: "title-blurred", videoId: "short-1" })
+        .send({
+          type: "rename-refused",
+          reason: "stale-write",
+          message: STALE,
+        });
+
+      expect(tester.getState().title).toBe("Zod tips");
+      expect(tester.getEffects().at(-1)).toEqual(staleToast);
+    });
+
+    it("keeps the typed description", () => {
+      const tester = opened()
+        .send({ type: "description-edited", description: "Mine" })
+        .send({
+          type: "description-save-failed",
+          reason: "stale-write",
+          message: STALE,
+        });
+
+      expect(tester.getState().description).toBe("Mine");
+      expect(tester.getEffects().at(-1)).toEqual(staleToast);
+    });
+
+    it("ends the add, keeping what was typed", () => {
+      const tester = opened()
+        .send({ type: "title-edited", title: "Zod tips" })
+        .send({ type: "add-to-queue-clicked", videoId: "short-1" })
+        .send({
+          type: "add-to-queue-failed",
+          reason: "stale-write",
+          message: STALE,
+        });
+
+      expect(tester.getState()).toMatchObject({
+        adding: false,
+        title: "Zod tips",
+      });
+      expect(tester.getEffects().at(-1)).toEqual(staleToast);
+    });
+  });
+
   it("late answers for a closed modal are ignored", () => {
     const tester = modal()
       .send({ type: "modal-opened", videoId: "short-1" })

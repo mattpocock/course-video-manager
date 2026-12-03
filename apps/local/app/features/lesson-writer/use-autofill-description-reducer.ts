@@ -1,7 +1,9 @@
 import { useEffect } from "react";
-import { useFetcher } from "react-router";
+import { useRevalidator } from "react-router";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { toast } from "@/components/ui/toast";
+import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import {
   autofillDescriptionReducer,
   createInitialAutofillDescriptionState,
@@ -9,15 +11,15 @@ import {
 
 /**
  * The SEO Description modal's effect runner for `autofillDescriptionReducer`.
- * Save goes through a fetcher, so the page revalidates once it lands, even
- * though the modal unmounts as it closes.
+ * Save carries the Rev the description was loaded at, and the page
+ * revalidates once it lands.
  */
 export function useAutofillDescriptionReducer(props: {
   videoId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const saveFetcher = useFetcher();
+  const { revalidate } = useRevalidator();
 
   const [state, dispatch] = useEffectReducer<
     autofillDescriptionReducer.State,
@@ -31,12 +33,14 @@ export function useAutofillDescriptionReducer(props: {
           const data = (await res.json()) as {
             description: string | null;
             body: string | null;
+            rev: number;
           };
           dispatch({
             type: "lesson-writer-data-loaded",
             videoId: effect.videoId,
             description: data.description,
             body: data.body,
+            rev: data.rev,
           });
         })
         .catch(() => dispatch({ type: "lesson-writer-data-load-failed" }));
@@ -63,18 +67,33 @@ export function useAutofillDescriptionReducer(props: {
           dispatch({ type: "autofill-failed", error: AUTOFILL_FAILED })
         );
     },
-    "save-description": (_state, effect) => {
-      saveFetcher
-        .submit(
-          { intent: "updateDescription", description: effect.description },
-          {
-            method: "post",
-            action: `/api/videos/${effect.videoId}/lesson-writer`,
-          }
-        )
-        .catch(() => {
-          toast.error("Failed to save the description");
-        });
+    "save-description": (_state, effect, dispatch) => {
+      postRowSave({
+        key: `video:${effect.videoId}`,
+        baseRev: effect.expectedRev,
+        action: `/api/videos/${effect.videoId}/lesson-writer`,
+        fields: {
+          intent: "updateDescription",
+          description: effect.description,
+        },
+      })
+        .then(() => {
+          dispatch({ type: "description-saved" });
+          void revalidate();
+        })
+        .catch((error: unknown) =>
+          dispatch({
+            type: "description-save-refused",
+            staleWrite:
+              error instanceof StaleWriteRefused ? error.message : null,
+          })
+        );
+    },
+    "show-stale-write": (_state, effect) => {
+      toastStaleWrite(effect.message);
+    },
+    "show-error": (_state, effect) => {
+      toast.error(effect.title);
     },
     "close-modal": () => {
       props.onOpenChange(false);

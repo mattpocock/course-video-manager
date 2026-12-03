@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderInRouter } from "@/test-utils/render-in-router";
 import { SectionScriptField } from "./section-script-field";
 
-/** The field autosaves through a fetcher, so it only renders inside a router. */
+/** The field renders the way the Scripts view mounts it, inside a router. */
 const render = (props: {
   script: string;
   collapsed: boolean;
@@ -13,6 +13,7 @@ const render = (props: {
       videoId="v1"
       title="Introducing the problem"
       initialScript={props.script}
+      initialRev={0}
       readOnly={props.readOnly ?? false}
       collapsed={props.collapsed}
       onToggleCollapsed={() => {}}

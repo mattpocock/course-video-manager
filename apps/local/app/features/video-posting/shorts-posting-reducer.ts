@@ -74,13 +74,20 @@ export namespace shortsPostingReducer {
     | { type: "title-blurred"; videoId: string }
     | { type: "short-renamed"; videoId: string }
     | { type: "rename-refused"; reason: "name-taken" | "failed" }
+    | { type: "rename-refused"; reason: "stale-write"; message: string }
     | { type: "description-edited"; description: string }
     | { type: "description-blurred"; videoId: string }
     | { type: "description-saved"; videoId: string; description: string }
     | { type: "description-save-failed" }
+    | {
+        type: "description-save-failed";
+        reason: "stale-write";
+        message: string;
+      }
     | { type: "add-to-queue-clicked"; videoId: string }
     | { type: "add-to-queue-answered"; videoId: string; verdict: Verdict }
     | { type: "add-to-queue-failed"; reason: "name-taken" | "failed" }
+    | { type: "add-to-queue-failed"; reason: "stale-write"; message: string }
     | { type: "convert-short-links-clicked" }
     | { type: "short-links-created"; links: CreatedShortLink[] }
     | { type: "short-links-failed" };
@@ -102,7 +109,8 @@ export namespace shortsPostingReducer {
     | { type: "report-queued"; videoId: string }
     | { type: "create-short-links"; urls: string[]; linkDescription: string }
     | { type: "show-toast"; title: string; description?: string }
-    | { type: "show-error"; title: string };
+    | { type: "show-error"; title: string }
+    | { type: "show-stale-write"; message: string };
 }
 
 export const createInitialShortsPostingState = (
@@ -347,6 +355,49 @@ const descriptionBlurred = (
   return state;
 };
 
+type ActionOf<T extends shortsPostingReducer.Action["type"]> = Extract<
+  shortsPostingReducer.Action,
+  { type: T }
+>;
+
+const NAME_TAKEN = "That name is already taken in this lesson.";
+
+const renameRefused = (
+  state: State,
+  action: ActionOf<"rename-refused">,
+  exec: Exec
+): State => {
+  if (action.reason === "stale-write") {
+    exec({ type: "show-stale-write", message: action.message });
+    return state;
+  }
+  exec({
+    type: "show-error",
+    title:
+      action.reason === "name-taken" ? NAME_TAKEN : "Failed to rename short",
+  });
+  return { ...state, title: state.videoTitle };
+};
+
+const addToQueueFailed = (
+  state: State,
+  action: ActionOf<"add-to-queue-failed">,
+  exec: Exec
+): State => {
+  if (action.reason === "stale-write") {
+    exec({ type: "show-stale-write", message: action.message });
+  } else {
+    exec({
+      type: "show-error",
+      title:
+        action.reason === "name-taken"
+          ? NAME_TAKEN
+          : "Failed to add the Short to the Posting Queue",
+    });
+  }
+  return { ...state, adding: false };
+};
+
 export const shortsPostingReducer: EffectReducer<
   shortsPostingReducer.State,
   shortsPostingReducer.Action,
@@ -404,14 +455,7 @@ export const shortsPostingReducer: EffectReducer<
       exec({ type: "load-queue-preview", videoId: action.videoId });
       return state;
     case "rename-refused":
-      exec({
-        type: "show-error",
-        title:
-          action.reason === "name-taken"
-            ? "That name is already taken in this lesson."
-            : "Failed to rename short",
-      });
-      return { ...state, title: state.videoTitle };
+      return renameRefused(state, action, exec);
     case "description-edited":
       return { ...state, description: action.description };
     case "description-blurred":
@@ -422,6 +466,10 @@ export const shortsPostingReducer: EffectReducer<
       exec({ type: "load-queue-preview", videoId: action.videoId });
       return { ...state, savedDescription: action.description };
     case "description-save-failed":
+      if ("reason" in action) {
+        exec({ type: "show-stale-write", message: action.message });
+        return state;
+      }
       exec({ type: "show-error", title: "Failed to save the description" });
       return state;
     case "add-to-queue-clicked":
@@ -431,14 +479,7 @@ export const shortsPostingReducer: EffectReducer<
       return addToQueueAnswered(state, action.verdict, exec);
     case "add-to-queue-failed":
       if (!state.adding) return state;
-      exec({
-        type: "show-error",
-        title:
-          action.reason === "name-taken"
-            ? "That name is already taken in this lesson."
-            : "Failed to add the Short to the Posting Queue",
-      });
-      return { ...state, adding: false };
+      return addToQueueFailed(state, action, exec);
     case "convert-short-links-clicked":
       return convertShortLinksClicked(state, exec);
     case "short-links-created":

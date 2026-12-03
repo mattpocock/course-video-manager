@@ -14,6 +14,7 @@ import { useFetcher } from "react-router";
 interface VideoRef {
   id: string;
   title: string;
+  rev: number;
 }
 
 type Pending =
@@ -42,6 +43,7 @@ export function useVideoDialogs() {
       <RenameVideoModal
         videoId={pending.video.id}
         currentName={pending.video.title}
+        currentRev={pending.video.rev}
         open
         onOpenChange={(open) => !open && close()}
       />

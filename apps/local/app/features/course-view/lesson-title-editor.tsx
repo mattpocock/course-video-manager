@@ -29,13 +29,14 @@ export function buildLessonRenameEvent({
   lesson,
 }: {
   value: string;
-  lesson: Pick<Lesson, "id" | "title" | "path">;
+  lesson: Pick<Lesson, "id" | "title" | "path" | "rev">;
 }): CourseEditorEvent | null {
   const newTitle = value.trim();
   if (newTitle && newTitle !== (lesson.title || lesson.path)) {
     return {
       type: "update-lesson-title",
       lessonId: lesson.id,
+      expectedRev: lesson.rev,
       title: newTitle,
     };
   }

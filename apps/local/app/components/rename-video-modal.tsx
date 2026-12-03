@@ -8,17 +8,22 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
-import { useActionSubmit } from "@/hooks/use-action-submit";
-import { toastOnReject } from "@/components/ui/toast";
+import { useState } from "react";
+import { useRevalidator } from "react-router";
+import { toastError } from "@/components/ui/toast";
+import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 
 export function RenameVideoModal(props: {
   videoId: string;
   currentName: string;
+  currentRev: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRename?: (newName: string) => void;
 }) {
-  const { submit, pending } = useActionSubmit();
+  const { revalidate } = useRevalidator();
+  const [pending, setPending] = useState(false);
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -32,20 +37,32 @@ export function RenameVideoModal(props: {
           className="space-y-4 py-4"
           onSubmit={(e) => {
             e.preventDefault();
-            const formData = new FormData(e.currentTarget);
-            const newName = formData.get("name") as string;
-            toastOnReject(
-              submit(`/api/videos/${props.videoId}/rename`, formData).then(
-                () => {
-                  if (props.onRename) {
-                    props.onRename(newName);
-                  } else {
-                    props.onOpenChange(false);
-                  }
-                }
-              ),
-              "Failed to rename the video"
+            const newName = String(
+              new FormData(e.currentTarget).get("name") ?? ""
             );
+            setPending(true);
+            postRowSave({
+              key: `video:${props.videoId}`,
+              baseRev: props.currentRev,
+              action: `/api/videos/${props.videoId}/rename`,
+              fields: { name: newName },
+            })
+              .then(async () => {
+                await revalidate();
+                if (props.onRename) {
+                  props.onRename(newName);
+                } else {
+                  props.onOpenChange(false);
+                }
+              })
+              .catch((error: unknown) => {
+                if (error instanceof StaleWriteRefused) {
+                  toastStaleWrite(error.message);
+                } else {
+                  toastError(error, "Failed to rename the video");
+                }
+              })
+              .finally(() => setPending(false));
           }}
         >
           <div className="space-y-2">

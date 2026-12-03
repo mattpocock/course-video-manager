@@ -14,6 +14,8 @@ export namespace autofillDescriptionReducer {
     bodyIsEmpty: boolean;
     autofilling: boolean;
     autofillError: string | null;
+    rev: number;
+    saving: boolean;
   }
 
   export type Action =
@@ -23,19 +25,29 @@ export namespace autofillDescriptionReducer {
         videoId: string;
         description: string | null;
         body: string | null;
+        rev: number;
       }
     | { type: "lesson-writer-data-load-failed" }
     | { type: "description-edited"; description: string }
     | { type: "autofill-clicked"; videoId: string }
     | { type: "autofill-succeeded"; text: string }
     | { type: "autofill-failed"; error: string }
-    | { type: "save-clicked"; videoId: string };
+    | { type: "save-clicked"; videoId: string }
+    | { type: "description-saved" }
+    | { type: "description-save-refused"; staleWrite: string | null };
 
   export type Effect =
     | { type: "load-lesson-writer-data"; videoId: string }
     | { type: "autofill-description"; videoId: string }
-    | { type: "save-description"; videoId: string; description: string }
-    | { type: "close-modal" };
+    | {
+        type: "save-description";
+        videoId: string;
+        description: string;
+        expectedRev: number;
+      }
+    | { type: "close-modal" }
+    | { type: "show-stale-write"; message: string }
+    | { type: "show-error"; title: string };
 }
 
 export const createInitialAutofillDescriptionState =
@@ -45,6 +57,8 @@ export const createInitialAutofillDescriptionState =
     bodyIsEmpty: false,
     autofilling: false,
     autofillError: null,
+    rev: 0,
+    saving: false,
   });
 
 const autofill = (
@@ -54,6 +68,23 @@ const autofill = (
 ): autofillDescriptionReducer.State => {
   exec({ type: "autofill-description", videoId });
   return { ...state, autofilling: true };
+};
+
+const saveClicked = (
+  state: autofillDescriptionReducer.State,
+  videoId: string,
+  exec: (effect: autofillDescriptionReducer.Effect) => unknown
+): autofillDescriptionReducer.State => {
+  if (state.status !== "ready" || state.autofilling || state.saving) {
+    return state;
+  }
+  exec({
+    type: "save-description",
+    videoId,
+    description: state.description,
+    expectedRev: state.rev,
+  });
+  return { ...state, saving: true };
 };
 
 export const autofillDescriptionReducer: EffectReducer<
@@ -76,6 +107,7 @@ export const autofillDescriptionReducer: EffectReducer<
         status: "ready",
         description,
         bodyIsEmpty,
+        rev: action.rev,
       };
       return !description.trim() && !bodyIsEmpty
         ? autofill(ready, action.videoId, exec)
@@ -104,13 +136,16 @@ export const autofillDescriptionReducer: EffectReducer<
     case "autofill-failed":
       return { ...state, autofilling: false, autofillError: action.error };
     case "save-clicked":
-      if (state.status !== "ready" || state.autofilling) return state;
-      exec({
-        type: "save-description",
-        videoId: action.videoId,
-        description: state.description,
-      });
+      return saveClicked(state, action.videoId, exec);
+    case "description-saved":
       exec({ type: "close-modal" });
-      return state;
+      return { ...state, saving: false };
+    case "description-save-refused":
+      exec(
+        action.staleWrite === null
+          ? { type: "show-error", title: "Failed to save the description" }
+          : { type: "show-stale-write", message: action.staleWrite }
+      );
+      return { ...state, saving: false };
   }
 };

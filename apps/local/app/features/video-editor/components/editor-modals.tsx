@@ -36,6 +36,10 @@ export const EditorModals = (props: {
     VideoEditorContext,
     (ctx) => ctx.videoTitle
   );
+  const videoRev = useContextSelector(
+    VideoEditorContext,
+    (ctx) => ctx.videoRev
+  );
   const fsData = useContextSelector(VideoEditorContext, (ctx) => ctx.fsData);
   const onAddChapter = useContextSelector(
     VideoEditorContext,
@@ -105,6 +109,7 @@ export const EditorModals = (props: {
       <RenameVideoModal
         videoId={videoId}
         currentName={videoTitle}
+        currentRev={videoRev}
         open={openModal === "rename-video"}
         onOpenChange={onModalOpenChange["rename-video"]}
       />

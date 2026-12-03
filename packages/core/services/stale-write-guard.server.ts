@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { staleWriteMessage } from "./stale-write-message.js";
 import { Effect } from "effect";
 import type { Database } from "./drizzle-service.server.js";
 import {
@@ -62,6 +63,6 @@ export const bumpRev = Effect.fn("bumpRev")(function* (
     id,
     expectedRev: expected,
     currentRev: stored.rev,
-    message: `This ${name} changed elsewhere since it was loaded. Reload to see the latest.`,
+    message: staleWriteMessage(name),
   });
 });

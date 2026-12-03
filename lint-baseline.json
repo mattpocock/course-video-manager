@@ -1013,9 +1013,6 @@
   "apps/local/app/components/remount-command.tsx": {
     "local(no-comments)": 1
   },
-  "apps/local/app/components/rename-video-modal.tsx": {
-    "local(no-unsafe-as)": 1
-  },
   "apps/local/app/components/ui/command.tsx": {
     "local(no-comments)": 2
   },
@@ -3721,7 +3718,6 @@
   },
   "apps/local/app/features/video-posting/lesson-page.tsx": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-unsafe-assignment)": 1,
     "typescript(no-unsafe-member-access)": 1
@@ -3757,7 +3753,7 @@
     "local(no-comments)": 2
   },
   "apps/local/app/features/video-posting/posting-requests.ts": {
-    "eslint(no-restricted-globals)": 3,
+    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 6,
     "local(no-unsafe-as)": 1,
     "typescript(no-unsafe-argument)": 1,
@@ -3805,8 +3801,8 @@
     "local(no-comments)": 7
   },
   "apps/local/app/features/video-posting/use-shorts-posting-reducer.ts": {
-    "eslint(no-restricted-globals)": 4,
-    "local(no-comments)": 3,
+    "eslint(no-restricted-globals)": 2,
+    "local(no-comments)": 2,
     "local(no-unsafe-as)": 2
   },
   "apps/local/app/hooks/effect-entity.ts": {
@@ -4566,9 +4562,8 @@
   },
   "apps/local/app/routes/_app.videos.$videoId.lesson.tsx": {
     "local(no-comments)": 2,
-    "local(no-unsafe-as)": 1,
     "typescript(no-floating-promises)": 1,
-    "typescript(no-non-null-assertion)": 2
+    "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/_app.videos.$videoId.move-to-course.tsx": {
     "local(no-comments)": 1,
@@ -4959,7 +4954,6 @@
   },
   "apps/local/app/routes/api.videos.$videoId.lesson-writer.ts": {
     "local(no-comments)": 1,
-    "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/api.videos.$videoId.log-path.ts": {
@@ -5047,7 +5041,6 @@
   },
   "apps/local/app/routes/api.videos.$videoId.script.ts": {
     "local(no-comments)": 1,
-    "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/api.videos.$videoId.stream.ts": {

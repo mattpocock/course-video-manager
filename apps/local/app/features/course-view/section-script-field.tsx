@@ -7,11 +7,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { useFetcher } from "react-router";
 import { ChevronRight, Maximize2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
+import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { scriptPreview } from "./section-scripts-utils";
 import { after } from "@/packages/clock";
 
@@ -40,6 +41,7 @@ export function SectionScriptField({
   videoId,
   title,
   initialScript,
+  initialRev,
   readOnly,
   collapsed,
   onToggleCollapsed,
@@ -48,36 +50,40 @@ export function SectionScriptField({
   videoId: string;
   title: string;
   initialScript: string;
+  initialRev: number;
   readOnly: boolean;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   onOpenWriter: () => void;
 }) {
-  const saveFetcher = useFetcher();
-
   // Local draft so typing stays smooth; re-seed from the loader value only when
   // the user isn't editing this field (mirrors WritableField's approach), so a
   // revalidation can't clobber in-progress edits.
   const [draft, setDraft] = useState(initialScript);
+  const draftRev = useRef(initialRev);
   const focusedRef = useRef(false);
   const saveTimer = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    if (!focusedRef.current) setDraft(initialScript);
-  }, [initialScript]);
+    if (!focusedRef.current) {
+      setDraft(initialScript);
+      draftRev.current = initialRev;
+    }
+  }, [initialScript, initialRev]);
 
   const persistScript = useCallback(
     (value: string) => {
-      saveFetcher
-        .submit(
-          { intent: "updateScript", script: value },
-          { method: "post", action: `/api/videos/${videoId}/script` }
-        )
-        .catch(() => {
-          toast.error("Failed to save the script");
-        });
+      postRowSave({
+        key: `video:${videoId}`,
+        baseRev: draftRev.current,
+        action: `/api/videos/${videoId}/script`,
+        fields: { intent: "updateScript", script: value },
+      }).catch((error: unknown) => {
+        if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
+        else toast.error("Failed to save the script");
+      });
     },
-    [saveFetcher, videoId]
+    [videoId]
   );
 
   const scheduleSave = useCallback(

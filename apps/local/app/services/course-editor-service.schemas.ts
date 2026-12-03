@@ -12,6 +12,8 @@ const nonEmptyString = Schema.String.pipe(Schema.minLength(1));
 // BeatKind type / menus.
 const beatKind = Schema.Literal(...BEAT_KINDS);
 
+const rev = Schema.Int.pipe(Schema.nonNegative());
+
 export const CourseEditorEventSchema = Schema.Union(
   // --- Section events ---
   Schema.Struct({
@@ -26,11 +28,13 @@ export const CourseEditorEventSchema = Schema.Union(
     type: Schema.Literal("update-section-name"),
     sectionId: nonEmptyString,
     title: nonEmptyString,
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("update-section-description"),
     sectionId: nonEmptyString,
     description: Schema.String,
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("archive-section"),
@@ -59,31 +63,37 @@ export const CourseEditorEventSchema = Schema.Union(
     type: Schema.Literal("update-lesson-name"),
     lessonId: nonEmptyString,
     newSlug: nonEmptyString,
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("update-lesson-title"),
     lessonId: nonEmptyString,
     title: nonEmptyString,
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("update-lesson-description"),
     lessonId: nonEmptyString,
     description: Schema.String,
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("update-lesson-icon"),
     lessonId: nonEmptyString,
     icon: Schema.Literal("watch", "code", "discussion"),
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("update-lesson-priority"),
     lessonId: nonEmptyString,
     priority: Schema.Literal(1, 2, 3),
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("update-lesson-dependencies"),
     lessonId: nonEmptyString,
     dependencies: Schema.Array(Schema.String),
+    expectedRev: rev,
   }),
   Schema.Struct({
     type: Schema.Literal("delete-lesson"),
@@ -110,6 +120,7 @@ export const CourseEditorEventSchema = Schema.Union(
     type: Schema.Literal("set-lesson-authoring-status"),
     lessonId: nonEmptyString,
     status: Schema.Literal("todo", "done"),
+    expectedRev: rev,
   }),
   // --- Beat events ---
   Schema.Struct({

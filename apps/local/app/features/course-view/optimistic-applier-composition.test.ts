@@ -58,6 +58,7 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
 
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "code",
       };
@@ -73,6 +74,7 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
       const loaderData = makeLoaderData([]);
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "code",
       };
@@ -91,6 +93,7 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
 
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-2",
         icon: "code",
       };
@@ -108,6 +111,7 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
 
       const event: CourseEditorEvent = {
         type: "update-section-description",
+        expectedRev: 0,
         sectionId: "section-2",
         description: "Updated",
       };
@@ -129,11 +133,13 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
 
       const event1: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "code",
       };
       const event2: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-2",
         icon: "discussion",
       };
@@ -151,11 +157,13 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
       const loaderData = makeLoaderData();
       const event1: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "code",
       };
       const event2: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "discussion",
       };
@@ -175,6 +183,7 @@ describe("courseEditorFetcherKeyForEvent", () => {
     expect(
       courseEditorFetcherKeyForEvent({
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "L1",
         icon: "code",
       })
@@ -185,6 +194,7 @@ describe("courseEditorFetcherKeyForEvent", () => {
     expect(
       courseEditorFetcherKeyForEvent({
         type: "update-section-name",
+        expectedRev: 0,
         sectionId: "S1",
         title: "New",
       })

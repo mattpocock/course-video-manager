@@ -13,6 +13,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "code",
       };
@@ -26,6 +27,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-1",
         icon: "discussion",
       };
@@ -43,6 +45,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "nonexistent",
         icon: "code",
       };
@@ -59,6 +62,7 @@ describe("applyOptimisticEvent", () => {
 
       const event: CourseEditorEvent = {
         type: "update-lesson-icon",
+        expectedRev: 0,
         lessonId: "lesson-2",
         icon: "discussion",
       };
@@ -79,6 +83,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-section-name",
+        expectedRev: 0,
         sectionId: "section-1",
         title: "basics",
       };
@@ -92,6 +97,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-section-name",
+        expectedRev: 0,
         sectionId: "nonexistent",
         title: "basics",
       };
@@ -109,6 +115,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData([sectionNoPrefix]);
       const event: CourseEditorEvent = {
         type: "update-section-name",
+        expectedRev: 0,
         sectionId: "s-noprefix",
         title: "Renamed Section",
       };
@@ -123,6 +130,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData([section]);
       const event: CourseEditorEvent = {
         type: "update-section-name",
+        expectedRev: 0,
         sectionId: "section-1",
         title: "expert",
       };
@@ -136,6 +144,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-section-name",
+        expectedRev: 0,
         sectionId: "section-1",
         title: "renamed",
       };
@@ -155,6 +164,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-section-description",
+        expectedRev: 0,
         sectionId: "section-1",
         description: "A new description",
       };
@@ -172,6 +182,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-name",
+        expectedRev: 0,
         lessonId: "lesson-1",
         newSlug: "getting-started",
       };
@@ -187,6 +198,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-name",
+        expectedRev: 0,
         lessonId: "nonexistent",
         newSlug: "getting-started",
       };
@@ -201,6 +213,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData([makeSection({}, [lesson])]);
       const event: CourseEditorEvent = {
         type: "update-lesson-name",
+        expectedRev: 0,
         lessonId: "lesson-1",
         newSlug: "overview",
       };
@@ -218,6 +231,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-title",
+        expectedRev: 0,
         lessonId: "lesson-1",
         title: "New Title",
       };
@@ -235,6 +249,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-description",
+        expectedRev: 0,
         lessonId: "lesson-1",
         description: "A detailed description",
       };
@@ -252,6 +267,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-priority",
+        expectedRev: 0,
         lessonId: "lesson-1",
         priority: 1,
       };
@@ -267,6 +283,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "update-lesson-dependencies",
+        expectedRev: 0,
         lessonId: "lesson-1",
         dependencies: ["dep-1", "dep-2"],
       };
@@ -284,6 +301,7 @@ describe("applyOptimisticEvent", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "set-lesson-authoring-status",
+        expectedRev: 0,
         lessonId: "lesson-1",
         status: "done",
       };

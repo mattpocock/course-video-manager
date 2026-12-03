@@ -11,6 +11,7 @@ export const action = makeAction({
     SectionPathTakenError: 409,
     // Write-closure: writes into a Pending/Published version are refused.
     VersionNotDraftError: 409,
+    StaleWriteError: 409,
   },
   effect: ({ payload }) =>
     Effect.gen(function* () {

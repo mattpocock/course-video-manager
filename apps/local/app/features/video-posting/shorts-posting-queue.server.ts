@@ -42,7 +42,7 @@ export const previewShortPost = Effect.fn("previewShortPost")(function* (
   const videoOps = yield* VideoOperationsService;
   const video = yield* videoOps.getVideoRowById(videoId);
   const verdict: ShortQueueVerdict = yield* verdictOf(videoId, true);
-  return { description: video.description ?? "", verdict };
+  return { description: video.description ?? "", rev: video.rev, verdict };
 });
 
 /** The modal's description, saved on the Video, where the CLI reads it. */
@@ -50,13 +50,15 @@ export const saveShortDescription = Effect.fn("saveShortDescription")(
   function* (input: {
     readonly videoId: string;
     readonly description: string;
+    readonly expectedRev: number;
   }) {
     const videoOps = yield* VideoOperationsService;
-    yield* videoOps.updateVideoDescription({
+    const saved = yield* videoOps.updateVideoDescription({
       videoId: input.videoId,
       description: input.description.trim() || null,
-      expectedRev: "unchecked",
+      expectedRev: input.expectedRev,
     });
+    return saved.rev;
   }
 );
 
@@ -70,18 +72,23 @@ export const addShortToPostingQueue = Effect.fn("addShortToPostingQueue")(
     readonly videoId: string;
     readonly title: string;
     readonly description: string;
+    readonly expectedRev: number;
   }) {
     const videoOps = yield* VideoOperationsService;
     const video = yield* videoOps.getVideoRowById(input.videoId);
     const title = input.title.trim();
-    if (title && title !== video.title) {
-      yield* videoOps.updateVideoTitle({
-        videoId: input.videoId,
-        title,
-        expectedRev: "unchecked",
-      });
-    }
-    yield* saveShortDescription(input);
+    const renamed =
+      title && title !== video.title
+        ? yield* videoOps.updateVideoTitle({
+            videoId: input.videoId,
+            title,
+            expectedRev: input.expectedRev,
+          })
+        : { rev: input.expectedRev };
+    const rev = yield* saveShortDescription({
+      ...input,
+      expectedRev: renamed.rev ?? input.expectedRev,
+    });
     const verdict: ShortQueueVerdict = yield* verdictOf(
       input.videoId,
       false
@@ -97,7 +104,7 @@ export const addShortToPostingQueue = Effect.fn("addShortToPostingQueue")(
         })
       )
     );
-    return verdict;
+    return { verdict, rev };
   }
 );
 

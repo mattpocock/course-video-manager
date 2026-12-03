@@ -86,39 +86,48 @@ export function applyOptimisticEvent(
   switch (event.type) {
     case "update-lesson-icon":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         icon: event.icon,
       }));
     case "update-lesson-title":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         title: event.title,
       }));
     case "update-lesson-name":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         path: toSlug(event.newSlug) || "untitled",
       }));
     case "update-lesson-description":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         description: event.description,
       }));
     case "update-lesson-priority":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         priority: event.priority,
       }));
     case "update-lesson-dependencies":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         dependencies: event.dependencies,
       }));
     case "set-lesson-authoring-status":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
+        rev: event.expectedRev + 1,
         authoringStatus: event.status,
       }));
     case "update-section-name":
       return withPatchedSection(loaderData, event.sectionId, () => ({
+        rev: event.expectedRev + 1,
         title: event.title,
         path: toSlug(event.title) || "untitled",
       }));
     case "update-section-description":
       return withPatchedSection(loaderData, event.sectionId, () => ({
+        rev: event.expectedRev + 1,
         description: event.description,
       }));
     case "delete-lesson":

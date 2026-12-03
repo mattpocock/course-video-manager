@@ -78,6 +78,7 @@ export function LessonContextMenuContent({
                     submitEvent({
                       type: "set-lesson-authoring-status",
                       lessonId: lesson.id,
+                      expectedRev: lesson.rev,
                       status: "done",
                     }),
                 }
@@ -88,6 +89,7 @@ export function LessonContextMenuContent({
                     submitEvent({
                       type: "set-lesson-authoring-status",
                       lessonId: lesson.id,
+                      expectedRev: lesson.rev,
                       status: "todo",
                     }),
                 }),

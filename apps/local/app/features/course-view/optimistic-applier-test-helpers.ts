@@ -57,6 +57,7 @@ export function makeLesson(
     priority: 2,
     dependencies: [],
     authoringStatus: "todo" as const,
+    rev: 0,
     order: 0,
     videos: [],
     ...overrides,
@@ -73,6 +74,7 @@ export function makeSection(
     title: "Fundamentals",
     description: null,
     order: 0,
+    rev: 0,
     lessons,
     ...overrides,
   };

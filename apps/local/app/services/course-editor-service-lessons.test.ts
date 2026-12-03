@@ -96,7 +96,7 @@ describe("CourseEditorService — lessons", () => {
       const s = await svc().createSection(version.id, "Section A", 0);
       const l = await svc().addLesson(s.sectionId, "Old Name");
 
-      const result = await svc().updateLessonName(l.lessonId, "new-name");
+      const result = await svc().updateLessonName(l.lessonId, "new-name", 0);
       expect(result).toMatchObject({ success: true, title: "new-name" });
 
       const lesson = await getLessonById(l.lessonId);
@@ -110,7 +110,7 @@ describe("CourseEditorService — lessons", () => {
       const s = await svc().createSection(version.id, "Section A", 0);
       const l = await svc().addLesson(s.sectionId, "Old Title");
 
-      const result = await svc().updateLessonTitle(l.lessonId, "New Title");
+      const result = await svc().updateLessonTitle(l.lessonId, "New Title", 0);
       expect(result).toMatchObject({ success: true });
 
       const lesson = await getLessonById(l.lessonId);
@@ -215,7 +215,7 @@ describe("CourseEditorService — lessons", () => {
         "todo"
       );
 
-      await svc().setLessonAuthoringStatus(result.lessonId, "done");
+      await svc().setLessonAuthoringStatus(result.lessonId, "done", 0);
       expect((await getLessonById(result.lessonId))!.authoringStatus).toBe(
         "done"
       );
@@ -239,7 +239,7 @@ describe("CourseEditorService — lessons", () => {
         "done"
       );
 
-      await svc().setLessonAuthoringStatus(lessons[0]!.id, "todo");
+      await svc().setLessonAuthoringStatus(lessons[0]!.id, "todo", 0);
       expect((await getLessonById(lessons[0]!.id))!.authoringStatus).toBe(
         "todo"
       );

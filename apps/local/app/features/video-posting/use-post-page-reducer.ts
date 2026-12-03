@@ -43,8 +43,13 @@ export function usePostPageReducer({
   thumbnails: Array<{ id: string }>;
   pitchYoutubeTitle: string | null;
   /** As the Video last saved it; a field never saved is null. */
-  youtubeDraft: { title: string | null; description: string | null };
+  youtubeDraft: {
+    title: string | null;
+    description: string | null;
+    rev: number;
+  };
 }) {
+  const loadedRev = useRef(youtubeDraft.rev);
   const { jobs, startUpload, startExportUpload } = useContext(UploadContext);
   // This Video's YouTube upload: a posting Job the Sidecar runs.
   const activeUpload = findVideoJobRow(jobs, videoId, "youtube");
@@ -77,7 +82,7 @@ export function usePostPageReducer({
       },
       "save-youtube-draft": (_state, effect, dispatch) => {
         const cancelTimer = after(effect.delayMs, () => {
-          saveYoutubeDraft(effect)
+          saveYoutubeDraft(effect, loadedRev.current)
             .then(() =>
               dispatch({
                 type: "youtube-draft-saved",
@@ -209,8 +214,9 @@ export function usePostPageReducer({
       const draft = unsaved.current;
       if (!draft) return;
       // The page is going, so there is nowhere left to show a failure.
-      saveYoutubeDraft(draft, { keepalive: true }).catch((error: unknown) =>
-        log.error("Failed to save the YouTube Draft on leaving:", error)
+      saveYoutubeDraft(draft, loadedRev.current, { keepalive: true }).catch(
+        (error: unknown) =>
+          log.error("Failed to save the YouTube Draft on leaving:", error)
       );
     };
     window.addEventListener("pagehide", flush);

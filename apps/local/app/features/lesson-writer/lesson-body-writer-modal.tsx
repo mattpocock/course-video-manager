@@ -3,7 +3,8 @@
 import { useEffect, useMemo } from "react";
 import { useFetcher, useRevalidator } from "react-router";
 import { toast } from "@/components/ui/toast";
-import { postConfirmed } from "@/lib/post-confirmed";
+import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { WriterModal } from "@/features/article-writer/writer-modal";
 import { toWriterContext } from "@/features/article-writer/use-writer-context";
@@ -19,6 +20,7 @@ import {
 type LessonWriterData = {
   body: string | null;
   description: string | null;
+  rev: number;
   writerContext: WriterContextData;
 };
 
@@ -129,9 +131,14 @@ function LessonBodyWriter({
 
   // Resolves only on a confirmed save: local images are removed after it.
   const persistBody = async (newValue: string) => {
-    await postConfirmed(`/api/videos/${videoId}/lesson-writer`, {
-      intent: "updateBody",
-      body: newValue,
+    await postRowSave({
+      key: `video:${videoId}`,
+      baseRev: dataFetcher.data?.rev ?? 0,
+      action: `/api/videos/${videoId}/lesson-writer`,
+      fields: { intent: "updateBody", body: newValue },
+    }).catch((error: unknown) => {
+      if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
+      throw error;
     });
     void revalidate();
   };

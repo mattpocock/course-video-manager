@@ -51,14 +51,20 @@ describe("buildLessonNavigateTo", () => {
 // ---------------------------------------------------------------------------
 
 describe("buildLessonRenameEvent", () => {
-  const lesson = { id: "lesson-1", title: "Old Title", path: "old-title" };
+  const lesson = {
+    id: "lesson-1",
+    title: "Old Title",
+    path: "old-title",
+    rev: 4,
+  };
 
-  it("renames to the trimmed value, keeping the user's casing", () => {
+  it("renames to the trimmed value, keeping the user's casing and the Rev the tab saw", () => {
     expect(
       buildLessonRenameEvent({ value: "  gRPC in Practice ", lesson })
     ).toEqual({
       type: "update-lesson-title",
       lessonId: "lesson-1",
+      expectedRev: 4,
       title: "gRPC in Practice",
     });
   });

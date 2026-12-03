@@ -163,13 +163,18 @@ export function SectionGrid({
 
   const handleDependencyDrop = useCallback(
     (sourceId: string, newDeps: string[]) => {
+      const source = displaySections
+        .flatMap((section) => section.lessons)
+        .find((lesson) => lesson.id === sourceId);
+      if (source === undefined) return;
       submitEvent({
         type: "update-lesson-dependencies",
         lessonId: sourceId,
+        expectedRev: source.rev,
         dependencies: newDeps,
       });
     },
-    [submitEvent]
+    [displaySections, submitEvent]
   );
 
   const {

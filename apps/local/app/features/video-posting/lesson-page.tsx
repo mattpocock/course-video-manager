@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFetcher, useRevalidator } from "react-router";
-import { postConfirmed } from "@/lib/post-confirmed";
 import { toastOnReject } from "@/components/ui/toast";
+import { useLessonFieldSaves } from "./use-lesson-field-saves";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +24,7 @@ export function LessonPage({
   isStandalone,
   body,
   description,
+  rev,
   writerContext,
   onAddFileFromClipboard,
 }: {
@@ -32,56 +32,27 @@ export function LessonPage({
   isStandalone: boolean;
   body: string | null;
   description: string | null;
+  rev: number;
   writerContext: WriterContext | null;
   onAddFileFromClipboard?: () => void;
 }) {
-  const bodyFetcher = useFetcher();
-  const descriptionFetcher = useFetcher();
-
+  const fields = useLessonFieldSaves({ videoId, body, description, rev });
+  const { persist, apply } = fields;
   const persistBody = useCallback(
-    (newValue: string) => {
-      toastOnReject(
-        bodyFetcher.submit(
-          { intent: "updateBody", body: newValue },
-          { method: "post" }
-        ),
-        "Failed to save the body"
-      );
-    },
-    [bodyFetcher]
+    (value: string) => persist("body", value),
+    [persist]
   );
-
   const persistDescription = useCallback(
-    (newValue: string) => {
-      toastOnReject(
-        descriptionFetcher.submit(
-          { intent: "updateDescription", description: newValue },
-          { method: "post" }
-        ),
-        "Failed to save the SEO description"
-      );
-    },
-    [descriptionFetcher]
-  );
-
-  // The writer's Apply waits for a confirmed save: local images are removed
-  // only after it (`useImageUploadJob`).
-  const { revalidate } = useRevalidator();
-  const applyField = useCallback(
-    async (fields: Record<string, string>) => {
-      await postConfirmed(`/api/videos/${videoId}/lesson-writer`, fields);
-      void revalidate();
-    },
-    [videoId, revalidate]
+    (value: string) => persist("description", value),
+    [persist]
   );
   const applyBody = useCallback(
-    (newValue: string) => applyField({ intent: "updateBody", body: newValue }),
-    [applyField]
+    (value: string) => apply("body", value),
+    [apply]
   );
   const applyDescription = useCallback(
-    (newValue: string) =>
-      applyField({ intent: "updateDescription", description: newValue }),
-    [applyField]
+    (value: string) => apply("description", value),
+    [apply]
   );
 
   const [isGeneratingSeo, setIsGeneratingSeo] = useState(false);
@@ -94,13 +65,9 @@ export function LessonPage({
     setPendingGenerated("");
   }, []);
 
-  const optimisticDescription = descriptionFetcher.formData
-    ? String(descriptionFetcher.formData.get("description") ?? "")
-    : (description ?? "");
+  const optimisticDescription = fields.description;
 
-  const optimisticBody = bodyFetcher.formData
-    ? String(bodyFetcher.formData.get("body") ?? "")
-    : (body ?? "");
+  const optimisticBody = fields.body;
 
   const generateSeo = useCallback(async () => {
     setIsGeneratingSeo(true);

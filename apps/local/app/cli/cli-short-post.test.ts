@@ -606,9 +606,10 @@ describe("the Shorts page", () => {
         videoId: a,
         title: "Generics",
         description: "About Generics",
+        expectedRev: preview.rev,
       })
     );
-    expect(queued).toEqual(preview.verdict);
+    expect(queued).toEqual({ verdict: preview.verdict, rev: preview.rev + 1 });
     expect(await queueOrder()).toEqual(["Generics Tue 2026-11-03 13:00"]);
     // The CLI sees the entry the modal made, and refuses it again.
     expect((await run(["short", "post", a])).exitCode).toBe(3);
