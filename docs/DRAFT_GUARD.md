@@ -51,3 +51,18 @@ Versions' included, with plain UPDATEs: a frozen Version names the same files
 as its Draft, and the rewrite changes no Export Hash, so nothing a frozen
 Version shows changes. It is a script, not an entry point, and nothing else
 may take this route.
+
+## The stale-write guard runs after it
+
+A save of a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable
+also carries the **Rev** its writer last saw (GLOSSARY, "Concurrent edits").
+`bumpRev` in `packages/core/services/stale-write-guard.server.ts` bumps the
+row's Rev and returns the new one, or fails with `StaleWriteError` when the
+Rev has moved on. A writer that never loaded the row (a Sidecar Job, the Clip
+Mockup daemon) passes `"unchecked"`: it bumps without checking. A missing row
+passes through, as it does here.
+
+Call it AFTER the matching `requireDraftVersionFor…`, in the SAME transaction
+as the write. The Draft guard locks the version row and the bump locks the
+entity row, so every write takes the two locks in the same order and none
+deadlock; and a write that fails rolls its bump back.

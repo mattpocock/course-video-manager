@@ -92,6 +92,16 @@ _Avoid_: Priority cutoff, Announce level, Publish depth, Preview mode
 A pass that writes every missing description and missing **Chapters** for the Videos about to ship, with no review step.
 _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 
+### Concurrent edits
+
+**Rev**:
+A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable has taken. Every save bumps it and carries the Rev its writer last saw. A copy starts again at 0.
+_Avoid_: Version, Revision (both are CourseVersion words)
+
+**Stale Write**:
+A save carrying a Rev the row has moved past, because something else saved the row since the writer loaded it. It is refused and writes nothing, rather than overwriting the other save.
+_Avoid_: Conflict, Lost update
+
 ### Authoring lifecycle
 
 **Lesson Authoring Status**:

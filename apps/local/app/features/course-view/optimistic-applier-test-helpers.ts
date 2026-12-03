@@ -30,6 +30,7 @@ export function makeVideo(
     format: "landscape",
     recorder: null,
     updatedAt: now(),
+    rev: 0,
     clipCount: 0,
     hasScript: false,
     warnings: [],

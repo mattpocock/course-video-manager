@@ -159,6 +159,7 @@ export const sections = createTable(
       mode: "date",
       withTimezone: true,
     }),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -199,6 +200,7 @@ export const lessons = createTable(
     // An Optional Lesson: a learner may skip it and still finish the Course.
     // It reaches course.json as `"optional": true`, and only when true.
     optional: boolean("optional").notNull().default(false),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -269,6 +271,7 @@ export const pitches = createTable("pitch", {
   priority: integer("priority").notNull().default(2),
   effort: integer("effort").notNull().default(2),
   archived: boolean("archived").notNull().default(false),
+  rev: integer("rev").notNull().default(0),
   createdAt: timestamp("created_at", {
     mode: "date",
     withTimezone: true,
@@ -326,6 +329,7 @@ export const videos = createTable(
      * recorder was stored as `new-recorder` before 0033).
      */
     recorder: text("recorder").$type<VideoRecorder>(),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -1161,6 +1165,7 @@ export const beats = createTable(
     description: text("description").notNull().default(""),
     order: varcharCollateC("order").notNull(),
     archived: boolean("archived").notNull().default(false),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -1233,6 +1238,7 @@ export const clipMockups = createTable(
     voiceError: text("voice_error"),
     order: varcharCollateC("order").notNull(),
     archived: boolean("archived").notNull().default(false),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -1877,6 +1883,7 @@ export const deliverables = createTable("deliverable", {
   date: date("date", { mode: "string" }).notNull(),
   status: text("status").notNull().default("planned"),
   archived: boolean("archived").notNull().default(false),
+  rev: integer("rev").notNull().default(0),
   createdAt: timestamp("created_at", {
     mode: "date",
     withTimezone: true,

@@ -376,6 +376,7 @@ describe("one order space shared with Clip Mockups", () => {
           "voiceError",
           "order",
           "archived",
+          "rev",
           "createdAt",
           "imageFile",
           "audioFile",

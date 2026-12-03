@@ -34,6 +34,7 @@ describe("duplicateCourse — schema-drift guard", () => {
       table: schema.sections,
       copied: ["title", "description", "order"],
       notCopied: [
+        "rev",
         "id",
         "repoVersionId",
         "previousVersionSectionId",
@@ -55,6 +56,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "order",
       ],
       notCopied: [
+        "rev",
         "id",
         "sectionId",
         "previousVersionLessonId",
@@ -75,6 +77,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "recorder",
       ],
       notCopied: [
+        "rev",
         "id",
         "lessonId",
         "pitchId",
@@ -148,7 +151,7 @@ describe("duplicateCourse — schema-drift guard", () => {
     beat: {
       table: schema.beats,
       copied: ["kind", "title", "description", "order"],
-      notCopied: ["id", "videoId", "archived", "createdAt"],
+      notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
     },
     clipMockup: {
       table: schema.clipMockups,
@@ -161,7 +164,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "voiceError",
         "order",
       ],
-      notCopied: ["id", "videoId", "archived", "createdAt"],
+      notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
     },
     clipMockupChapter: {
       table: schema.clipMockupChapters,

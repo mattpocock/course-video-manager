@@ -51,6 +51,8 @@ const NOT_CARRIED: Record<string, string> = {
   "beat.order": "re-keyed, as clip.order",
   "clip_mockup.order": "re-keyed, as clip.order",
   "clip_mockup_chapter.order": "re-keyed, as clip.order",
+  "beat.rev": "a copy is a new row: its Rev starts at 0",
+  "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
   "clip.origin":
     "every Video-level copy is a user-made copy, stamped `copy` (tested apart)",
 };

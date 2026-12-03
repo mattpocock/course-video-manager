@@ -1,0 +1,67 @@
+import { sql } from "drizzle-orm";
+import { Effect } from "effect";
+import type { Database } from "./drizzle-service.server.js";
+import {
+  beats,
+  clipMockups,
+  deliverables,
+  lessons,
+  pitches,
+  sections,
+  videos,
+} from "../db/schema.js";
+import { StaleWriteError, UnknownDBServiceError } from "./db-service-errors.js";
+
+const REV_TABLES = {
+  section: { table: sections, name: "Section" },
+  lesson: { table: lessons, name: "Lesson" },
+  video: { table: videos, name: "Video" },
+  beat: { table: beats, name: "Beat" },
+  clipMockup: { table: clipMockups, name: "Clip Mockup" },
+  pitch: { table: pitches, name: "Pitch" },
+  deliverable: { table: deliverables, name: "Deliverable" },
+} as const;
+
+export type RevNoun = keyof typeof REV_TABLES;
+
+export type ExpectedRev = number | "unchecked";
+
+const makeDbCall = <T>(fn: () => Promise<T>) =>
+  Effect.tryPromise({
+    try: fn,
+    catch: (cause) => new UnknownDBServiceError({ cause }),
+  });
+
+export const bumpRev = Effect.fn("bumpRev")(function* (
+  db: Database,
+  noun: RevNoun,
+  id: string,
+  expected: ExpectedRev
+) {
+  const { table, name } = REV_TABLES[noun];
+  const matchesRev =
+    expected === "unchecked" ? sql`` : sql` AND ${table.rev} = ${expected}`;
+  const bumped = yield* makeDbCall(() =>
+    db.execute<{ rev: number }>(
+      sql`UPDATE ${table} SET ${sql.identifier(table.rev.name)} = ${table.rev} + 1 WHERE ${table.id} = ${id}${matchesRev} RETURNING ${table.rev}`
+    )
+  );
+  const [row] = bumped.rows;
+  if (row) return row.rev;
+  if (expected === "unchecked") return null;
+
+  const current = yield* makeDbCall(() =>
+    db.execute<{ rev: number }>(
+      sql`SELECT ${table.rev} FROM ${table} WHERE ${table.id} = ${id}`
+    )
+  );
+  const [stored] = current.rows;
+  if (!stored) return null;
+  return yield* new StaleWriteError({
+    noun,
+    id,
+    expectedRev: expected,
+    currentRev: stored.rev,
+    message: `This ${name} changed elsewhere since it was loaded. Reload to see the latest.`,
+  });
+});
