@@ -13,7 +13,7 @@ export function SectionTitleRow({
   submitEvent,
   navigateTo,
 }: {
-  section: { id: string; title: string };
+  section: { id: string; title: string; rev: number };
   isReadOnly: boolean;
   editSectionId: string | null;
   dispatch: (action: courseViewReducer.Action) => void;
@@ -30,6 +30,7 @@ export function SectionTitleRow({
   } = useSectionTitleEditor({
     sectionId: section.id,
     sectionTitle: section.title,
+    sectionRev: section.rev,
     dispatch,
     submitEvent,
     editSectionId,

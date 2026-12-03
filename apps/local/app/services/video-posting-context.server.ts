@@ -71,6 +71,7 @@ export const loadVideoPostingContext = Effect.fn("loadVideoPostingContext")(
     const youtubeDraft = {
       title: video.youtubeDraftTitle,
       description: video.youtubeDraftDescription,
+      rev: video.rev,
     };
 
     if (!lesson) {

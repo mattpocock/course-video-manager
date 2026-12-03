@@ -16,7 +16,12 @@ export type SectionForScripts = {
     id: string;
     title: string | null;
     path: string;
-    videos: Array<{ id: string; title: string; script?: string | null }>;
+    videos: Array<{
+      id: string;
+      title: string;
+      rev: number;
+      script?: string | null;
+    }>;
   }>;
 };
 
@@ -24,6 +29,7 @@ export type SectionScriptVideo = {
   videoId: string;
   title: string;
   script: string;
+  rev: number;
 };
 
 export type SectionScriptLesson = {
@@ -47,6 +53,7 @@ export function buildSectionScripts(
         videoId: video.id,
         title: video.title,
         script: video.script ?? "",
+        rev: video.rev,
       })),
     }))
     .filter((lesson) => lesson.videos.length > 0);

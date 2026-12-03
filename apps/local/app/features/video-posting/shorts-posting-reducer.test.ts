@@ -26,6 +26,7 @@ const opened = (description = "Learn Zod", videoTitle?: string) =>
     videoId: "short-1",
     description,
     verdict: QUEUED,
+    rev: 7,
   });
 
 const OPEN_EFFECTS = [
@@ -64,6 +65,7 @@ describe("shortsPostingReducer", () => {
         videoId: "short-1",
         title: "Zod tips",
         description: "Learn Zod",
+        expectedRev: 7,
       },
       { type: "close-modal" },
       { type: "report-queued", videoId: "short-1" },
@@ -144,6 +146,7 @@ describe("shortsPostingReducer", () => {
         type: "save-description",
         videoId: "short-1",
         description: "Learn Zod",
+        expectedRev: 7,
       },
       { type: "load-queue-preview", videoId: "short-1" },
     ]);
@@ -159,6 +162,7 @@ describe("shortsPostingReducer", () => {
         videoId: "short-1",
         description: "",
         verdict: QUEUED,
+        rev: 7,
       });
 
     expect(tester.getEffects()).toEqual([
@@ -168,7 +172,12 @@ describe("shortsPostingReducer", () => {
         field: "description",
         request: selectDescriptionRequest("short-1"),
       },
-      { type: "save-description", videoId: "short-1", description: "A Short" },
+      {
+        type: "save-description",
+        videoId: "short-1",
+        description: "A Short",
+        expectedRev: 7,
+      },
       ...OPEN_EFFECTS,
     ]);
   });
@@ -193,6 +202,7 @@ describe("shortsPostingReducer", () => {
         type: "save-description",
         videoId: "short-1",
         description: "See https://aihero.dev/s/zod",
+        expectedRev: 7,
       },
     ]);
   });
@@ -206,12 +216,67 @@ describe("shortsPostingReducer", () => {
 
     expect(tester.getState().title).toBe("Zod in 60 seconds");
     expect(tester.getEffects()).toEqual([
-      { type: "rename-short", videoId: "short-1", name: "Zod tips" },
+      {
+        type: "rename-short",
+        videoId: "short-1",
+        name: "Zod tips",
+        expectedRev: 0,
+      },
       {
         type: "show-error",
         title: "That name is already taken in this lesson.",
       },
     ]);
+  });
+
+  describe("a save refused as a Stale Write", () => {
+    const STALE = "This Video changed elsewhere. Reload to see the latest.";
+    const staleToast = { type: "show-stale-write", message: STALE };
+
+    it("keeps the typed title, and offers a reload instead of an error", () => {
+      const tester = modal()
+        .send({ type: "title-blurred", videoId: "short-1" })
+        .send({ type: "title-edited", title: "Zod tips" })
+        .send({ type: "title-blurred", videoId: "short-1" })
+        .send({
+          type: "rename-refused",
+          reason: "stale-write",
+          message: STALE,
+        });
+
+      expect(tester.getState().title).toBe("Zod tips");
+      expect(tester.getEffects().at(-1)).toEqual(staleToast);
+    });
+
+    it("keeps the typed description", () => {
+      const tester = opened()
+        .send({ type: "description-edited", description: "Mine" })
+        .send({
+          type: "description-save-failed",
+          reason: "stale-write",
+          message: STALE,
+        });
+
+      expect(tester.getState().description).toBe("Mine");
+      expect(tester.getEffects().at(-1)).toEqual(staleToast);
+    });
+
+    it("ends the add, keeping what was typed", () => {
+      const tester = opened()
+        .send({ type: "title-edited", title: "Zod tips" })
+        .send({ type: "add-to-queue-clicked", videoId: "short-1" })
+        .send({
+          type: "add-to-queue-failed",
+          reason: "stale-write",
+          message: STALE,
+        });
+
+      expect(tester.getState()).toMatchObject({
+        adding: false,
+        title: "Zod tips",
+      });
+      expect(tester.getEffects().at(-1)).toEqual(staleToast);
+    });
   });
 
   it("late answers for a closed modal are ignored", () => {
@@ -228,6 +293,7 @@ describe("shortsPostingReducer", () => {
         videoId: "short-1",
         description: "",
         verdict: QUEUED,
+        rev: 7,
       });
 
     expect(tester.getState()).toMatchObject({

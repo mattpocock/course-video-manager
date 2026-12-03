@@ -355,8 +355,7 @@ describe("a Stale Write arrives as itself", () => {
       id: video.id,
       expectedRev: 2,
       currentRev: 3,
-      message:
-        "This Video changed elsewhere since it was loaded. Reload to see the latest.",
+      message: "This Video changed elsewhere. Reload to see the latest.",
     });
   });
 });

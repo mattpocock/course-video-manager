@@ -215,6 +215,7 @@ export const useVideoEditorWiring = (
     repoId: loaderData.video.lesson?.section.repoVersion.repo.id,
     lessonId: loaderData.video.lesson?.id,
     videoTitle: loaderData.video.title,
+    videoRev: loaderData.video.rev,
     lessonPath: loaderData.video.lesson?.title,
     repoName: loaderData.video.lesson?.section.repoVersion.repo.name,
     videoId: loaderData.video.id,

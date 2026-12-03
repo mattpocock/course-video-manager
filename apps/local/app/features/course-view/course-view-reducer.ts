@@ -22,6 +22,7 @@ export namespace courseViewReducer {
   export type RenameVideoState = {
     videoId: string;
     videoTitle: string;
+    videoRev: number;
   } | null;
 
   export type CopyVideoState = {
@@ -158,7 +159,12 @@ export namespace courseViewReducer {
       }
     | { type: "close-move-lesson" }
     // Rename video
-    | { type: "open-rename-video"; videoId: string; videoTitle: string }
+    | {
+        type: "open-rename-video";
+        videoId: string;
+        videoTitle: string;
+        videoRev: number;
+      }
     | { type: "close-rename-video" }
     // Copy video
     | {
@@ -373,6 +379,7 @@ export const courseViewReducer: EffectReducer<
         renameVideoState: {
           videoId: action.videoId,
           videoTitle: action.videoTitle,
+          videoRev: action.videoRev,
         },
       };
     case "close-rename-video":

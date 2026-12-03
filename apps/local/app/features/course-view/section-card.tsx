@@ -201,6 +201,7 @@ export function SectionCard({
                     visibility.sectionDescriptions && (
                       <SectionDescriptionEditor
                         sectionId={section.id}
+                        sectionRev={section.rev}
                         description={section.description ?? ""}
                         isReadOnly={isReadOnly}
                         submitEvent={submitEvent}

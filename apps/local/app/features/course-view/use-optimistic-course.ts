@@ -1,17 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFetchers } from "react-router";
 import { toast } from "@/components/ui/toast";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import type { LoaderData } from "./course-view-types";
-import {
-  parse409Message,
-  VERSION_NOT_DRAFT_MESSAGE,
-} from "@/services/version-not-draft-message";
+import { onCourseEditorRefusal } from "./course-editor-failure";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import {
   applyOptimisticEvent,
   applyOptimisticDeleteVideo,
-  COURSE_EDITOR_KEY_PREFIX,
-  DELETE_VIDEO_KEY_PREFIX,
 } from "./optimistic-applier";
 import { after } from "@/packages/clock";
 
@@ -47,57 +43,22 @@ export function useOptimisticCourse(loaderData: LoaderData): LoaderData {
 }
 
 export function useCourseEditorFailureToast() {
-  const fetchers = useFetchers();
-  const prevStatesRef = useRef<Map<string, string>>(new Map());
   const [divergenceReport, setDivergenceReport] = useState<string | null>(null);
 
-  useEffect(() => {
-    const prevStates = prevStatesRef.current;
-    const nextStates = new Map<string, string>();
-
-    for (const fetcher of fetchers) {
-      const isOptimistic =
-        fetcher.key.startsWith(COURSE_EDITOR_KEY_PREFIX) ||
-        fetcher.key.startsWith(DELETE_VIDEO_KEY_PREFIX);
-      if (!isOptimistic) continue;
-
-      nextStates.set(fetcher.key, fetcher.state);
-
-      const prevState = prevStates.get(fetcher.key);
-      if (
-        prevState &&
-        prevState !== "idle" &&
-        fetcher.state === "idle" &&
-        fetcher.data instanceof Response &&
-        !fetcher.data.ok
-      ) {
-        if (fetcher.data.status === 409) {
-          fetcher.data
-            .clone()
-            .text()
-            .then((body) => {
-              const message = parse409Message(body);
-              // Terminal (#1403): the Draft was Submitted while this change
-              // was in flight. Surface it and force a reload into the new
-              // Draft — the write can never succeed against this version.
-              if (message === VERSION_NOT_DRAFT_MESSAGE) {
-                toast.error(message);
-                after(1500, () => window.location.reload());
-                return;
-              }
-              setDivergenceReport(message);
-            })
-            .catch(() => {
-              toast.error("Action failed — your change was reverted.");
-            });
+  useEffect(
+    () =>
+      onCourseEditorRefusal((conflict) => {
+        if (conflict.kind === "version-not-draft") {
+          toast.error(conflict.message);
+          after(1500, () => window.location.reload());
+        } else if (conflict.kind === "stale-write") {
+          toastStaleWrite(conflict.message);
         } else {
-          toast.error("Action failed — your change was reverted.");
+          setDivergenceReport(conflict.message);
         }
-      }
-    }
-
-    prevStatesRef.current = nextStates;
-  }, [fetchers]);
+      }),
+    []
+  );
 
   const clearDivergenceReport = useCallback(
     () => setDivergenceReport(null),

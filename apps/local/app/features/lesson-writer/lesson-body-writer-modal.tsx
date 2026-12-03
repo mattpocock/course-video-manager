@@ -3,7 +3,9 @@
 import { useEffect, useMemo } from "react";
 import { useFetcher, useRevalidator } from "react-router";
 import { toast } from "@/components/ui/toast";
-import { postConfirmed } from "@/lib/post-confirmed";
+import { postRowSave } from "@/lib/post-row-save";
+import { toastIfStaleThenRethrow } from "@/lib/stale-write-toast";
+import { useFirstRev } from "@/lib/use-first-rev";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { WriterModal } from "@/features/article-writer/writer-modal";
 import { toWriterContext } from "@/features/article-writer/use-writer-context";
@@ -19,6 +21,7 @@ import {
 type LessonWriterData = {
   body: string | null;
   description: string | null;
+  rev: number;
   writerContext: WriterContextData;
 };
 
@@ -112,6 +115,7 @@ function LessonBodyWriter({
 }) {
   const dataFetcher = useFetcher<LessonWriterData>();
   const { revalidate } = useRevalidator();
+  const firstRev = useFirstRev(dataFetcher.data?.rev);
 
   useEffect(() => {
     if (open && dataFetcher.state === "idle" && !dataFetcher.data) {
@@ -129,10 +133,12 @@ function LessonBodyWriter({
 
   // Resolves only on a confirmed save: local images are removed after it.
   const persistBody = async (newValue: string) => {
-    await postConfirmed(`/api/videos/${videoId}/lesson-writer`, {
-      intent: "updateBody",
-      body: newValue,
-    });
+    await postRowSave({
+      key: `video:${videoId}`,
+      baseRev: firstRev(),
+      action: `/api/videos/${videoId}/lesson-writer`,
+      fields: { intent: "updateBody", body: newValue },
+    }).catch(toastIfStaleThenRethrow);
     void revalidate();
   };
 

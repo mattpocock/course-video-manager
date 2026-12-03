@@ -100,6 +100,7 @@ function VideoMenu({
               type: "open-rename-video",
               videoId: video.id,
               videoTitle: video.title,
+              videoRev: video.rev,
             }),
           editLessonBody: {
             onSelect: () =>

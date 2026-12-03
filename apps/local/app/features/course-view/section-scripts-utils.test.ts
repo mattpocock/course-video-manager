@@ -19,15 +19,15 @@ describe("buildSectionScripts", () => {
           title: "First",
           path: "first",
           videos: [
-            { id: "v1", title: "Intro", script: "a" },
-            { id: "v2", title: "Deep dive", script: "b" },
+            { id: "v1", title: "Intro", rev: 0, script: "a" },
+            { id: "v2", title: "Deep dive", rev: 0, script: "b" },
           ],
         },
         {
           id: "l2",
           title: "Second",
           path: "second",
-          videos: [{ id: "v3", title: "Wrap", script: "c" }],
+          videos: [{ id: "v3", title: "Wrap", rev: 0, script: "c" }],
         },
       ])
     );
@@ -44,7 +44,7 @@ describe("buildSectionScripts", () => {
           id: "l2",
           title: "Has one",
           path: "has-one",
-          videos: [{ id: "v1", title: "Only", script: "x" }],
+          videos: [{ id: "v1", title: "Only", rev: 0, script: "x" }],
         },
       ])
     );
@@ -60,9 +60,9 @@ describe("buildSectionScripts", () => {
           title: "Mixed",
           path: "mixed",
           videos: [
-            { id: "v1", title: "Null", script: null },
-            { id: "v2", title: "Absent" },
-            { id: "v3", title: "Present", script: "written" },
+            { id: "v1", title: "Null", rev: 0, script: null },
+            { id: "v2", title: "Absent", rev: 0 },
+            { id: "v3", title: "Present", rev: 0, script: "written" },
           ],
         },
       ])
@@ -89,7 +89,7 @@ describe("buildSectionScripts", () => {
           id: "l1",
           title: null,
           path: "the-path",
-          videos: [{ id: "v1", title: "V", script: "s" }],
+          videos: [{ id: "v1", title: "V", rev: 0, script: "s" }],
         },
       ])
     );
@@ -107,15 +107,15 @@ describe("scriptVideoIds", () => {
           title: "First",
           path: "first",
           videos: [
-            { id: "v1", title: "Intro" },
-            { id: "v2", title: "Deep dive" },
+            { id: "v1", title: "Intro", rev: 0 },
+            { id: "v2", title: "Deep dive", rev: 0 },
           ],
         },
         {
           id: "l2",
           title: "Second",
           path: "second",
-          videos: [{ id: "v3", title: "Wrap" }],
+          videos: [{ id: "v3", title: "Wrap", rev: 0 }],
         },
       ])
     );

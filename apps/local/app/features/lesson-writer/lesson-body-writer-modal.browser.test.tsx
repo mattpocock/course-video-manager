@@ -25,6 +25,7 @@ function writerData(videoId: string) {
   return {
     body: video.body,
     description: null,
+    rev: 3,
     writerContext: fromPartial<WriterContextData>({
       transcript: "",
       transcriptWordCount: 0,
@@ -47,7 +48,7 @@ function writerData(videoId: string) {
   };
 }
 
-const saves: Array<{ videoId: string; body: string }> = [];
+const saves: Array<{ videoId: string; body: string; expectedRev: string }> = [];
 
 beforeEach(() => {
   saves.length = 0;
@@ -57,8 +58,15 @@ beforeEach(() => {
     const save = url.match(/\/api\/videos\/(\w+)\/lesson-writer$/);
     if (save && init?.method === "POST") {
       const form = init.body as FormData;
-      saves.push({ videoId: save[1]!, body: String(form.get("body")) });
-      return Response.json({ ok: true });
+      saves.push({
+        videoId: save[1]!,
+        body: String(form.get("body")),
+        expectedRev: String(form.get("expectedRev")),
+      });
+      return Response.json({
+        ok: true,
+        rev: Number(form.get("expectedRev")) + 1,
+      });
     }
     const next = url.match(/\/api\/videos\/(\w+)\/next-video-needing-body$/);
     if (next) return Response.json({ nextVideoId: NEXT[next[1]!] ?? null });
@@ -126,7 +134,9 @@ describe("LessonBodyWriterModal: More?", () => {
     await expect
       .element(screen.getByTestId("writer-modal-breadcrumb"))
       .toHaveTextContent("Video Two");
-    expect(saves).toEqual([{ videoId: "v1", body: "First video body" }]);
+    expect(saves).toEqual([
+      { videoId: "v1", body: "First video body", expectedRev: "3" },
+    ]);
     expect(onOpenChange).not.toHaveBeenCalled();
 
     // Fresh state: neither v1's document nor its chat draft came along.

@@ -50,6 +50,7 @@ export namespace shortsPostingReducer {
     adding: boolean;
     /** The description the short links are being made for. */
     convertingShortLinks: { description: string } | null;
+    rev: number;
   }
 
   export type Action =
@@ -61,6 +62,7 @@ export namespace shortsPostingReducer {
         videoId: string;
         description: string;
         verdict: Verdict;
+        rev: number;
       }
     | { type: "queue-preview-failed"; videoId: string }
     | {
@@ -74,13 +76,20 @@ export namespace shortsPostingReducer {
     | { type: "title-blurred"; videoId: string }
     | { type: "short-renamed"; videoId: string }
     | { type: "rename-refused"; reason: "name-taken" | "failed" }
+    | { type: "rename-refused"; reason: "stale-write"; message: string }
     | { type: "description-edited"; description: string }
     | { type: "description-blurred"; videoId: string }
     | { type: "description-saved"; videoId: string; description: string }
     | { type: "description-save-failed" }
+    | {
+        type: "description-save-failed";
+        reason: "stale-write";
+        message: string;
+      }
     | { type: "add-to-queue-clicked"; videoId: string }
     | { type: "add-to-queue-answered"; videoId: string; verdict: Verdict }
     | { type: "add-to-queue-failed"; reason: "name-taken" | "failed" }
+    | { type: "add-to-queue-failed"; reason: "stale-write"; message: string }
     | { type: "convert-short-links-clicked" }
     | { type: "short-links-created"; links: CreatedShortLink[] }
     | { type: "short-links-failed" };
@@ -89,20 +98,32 @@ export namespace shortsPostingReducer {
     | { type: "generate-text"; field: Field; request: GenerateTextRequest }
     | { type: "load-posted-status"; videoId: string }
     | { type: "load-queue-preview"; videoId: string }
-    | { type: "rename-short"; videoId: string; name: string }
-    | { type: "save-description"; videoId: string; description: string }
+    | {
+        type: "rename-short";
+        videoId: string;
+        name: string;
+        expectedRev: number;
+      }
+    | {
+        type: "save-description";
+        videoId: string;
+        description: string;
+        expectedRev: number;
+      }
     | {
         type: "add-to-posting-queue";
         videoId: string;
         title: string;
         description: string;
+        expectedRev: number;
       }
     | { type: "close-modal" }
     /** Tell the page: its Queue panel and grid are out of date. */
     | { type: "report-queued"; videoId: string }
     | { type: "create-short-links"; urls: string[]; linkDescription: string }
     | { type: "show-toast"; title: string; description?: string }
-    | { type: "show-error"; title: string };
+    | { type: "show-error"; title: string }
+    | { type: "show-stale-write"; message: string };
 }
 
 export const createInitialShortsPostingState = (
@@ -119,6 +140,7 @@ export const createInitialShortsPostingState = (
   postedStatus: null,
   adding: false,
   convertingShortLinks: null,
+  rev: 0,
 });
 
 /**
@@ -166,6 +188,7 @@ const applyDescription = (
       type: "save-description",
       videoId: state.openVideoId,
       description: description.trim(),
+      expectedRev: state.rev,
     });
   }
   return { ...state, description };
@@ -207,10 +230,11 @@ const previewLoaded = (
   // A late answer, for a modal since closed or opened on another Short.
   if (action.videoId !== state.openVideoId) return state;
   if (state.savedDescription !== null) {
-    return { ...state, verdict: action.verdict };
+    return { ...state, verdict: action.verdict, rev: action.rev };
   }
   const loaded = {
     ...state,
+    rev: action.rev,
     verdict: action.verdict,
     description: action.description,
     savedDescription: action.description,
@@ -261,6 +285,7 @@ const addToQueueClicked = (
     videoId,
     title,
     description: state.description.trim(),
+    expectedRev: state.rev,
   });
   return { ...state, adding: true };
 };
@@ -343,8 +368,56 @@ const descriptionBlurred = (
   const description = state.description.trim();
   if (state.savedDescription === null || description === state.savedDescription)
     return state;
-  exec({ type: "save-description", videoId, description });
+  exec({
+    type: "save-description",
+    videoId,
+    description,
+    expectedRev: state.rev,
+  });
   return state;
+};
+
+type ActionOf<T extends shortsPostingReducer.Action["type"]> = Extract<
+  shortsPostingReducer.Action,
+  { type: T }
+>;
+
+const NAME_TAKEN = "That name is already taken in this lesson.";
+
+const renameRefused = (
+  state: State,
+  action: ActionOf<"rename-refused">,
+  exec: Exec
+): State => {
+  if (action.reason === "stale-write") {
+    exec({ type: "show-stale-write", message: action.message });
+    return state;
+  }
+  exec({
+    type: "show-error",
+    title:
+      action.reason === "name-taken" ? NAME_TAKEN : "Failed to rename short",
+  });
+  return { ...state, title: state.videoTitle };
+};
+
+const addToQueueFailed = (
+  state: State,
+  action: ActionOf<"add-to-queue-failed">,
+  exec: Exec
+): State => {
+  if (action.reason === "stale-write") {
+    exec({ type: "show-stale-write", message: action.message });
+  } else {
+    exec({
+      type: "show-error",
+      title:
+        action.reason === "name-taken"
+          ? NAME_TAKEN
+          : "Failed to add the Short to the Posting Queue",
+    });
+  }
+  return { ...state, adding: false };
 };
 
 export const shortsPostingReducer: EffectReducer<
@@ -395,7 +468,12 @@ export const shortsPostingReducer: EffectReducer<
     case "title-blurred": {
       const name = state.title.trim();
       if (!name || name === state.videoTitle) return state;
-      exec({ type: "rename-short", videoId: action.videoId, name });
+      exec({
+        type: "rename-short",
+        videoId: action.videoId,
+        name,
+        expectedRev: state.rev,
+      });
       return state;
     }
     case "short-renamed":
@@ -404,14 +482,7 @@ export const shortsPostingReducer: EffectReducer<
       exec({ type: "load-queue-preview", videoId: action.videoId });
       return state;
     case "rename-refused":
-      exec({
-        type: "show-error",
-        title:
-          action.reason === "name-taken"
-            ? "That name is already taken in this lesson."
-            : "Failed to rename short",
-      });
-      return { ...state, title: state.videoTitle };
+      return renameRefused(state, action, exec);
     case "description-edited":
       return { ...state, description: action.description };
     case "description-blurred":
@@ -422,6 +493,10 @@ export const shortsPostingReducer: EffectReducer<
       exec({ type: "load-queue-preview", videoId: action.videoId });
       return { ...state, savedDescription: action.description };
     case "description-save-failed":
+      if ("reason" in action) {
+        exec({ type: "show-stale-write", message: action.message });
+        return state;
+      }
       exec({ type: "show-error", title: "Failed to save the description" });
       return state;
     case "add-to-queue-clicked":
@@ -431,14 +506,7 @@ export const shortsPostingReducer: EffectReducer<
       return addToQueueAnswered(state, action.verdict, exec);
     case "add-to-queue-failed":
       if (!state.adding) return state;
-      exec({
-        type: "show-error",
-        title:
-          action.reason === "name-taken"
-            ? "That name is already taken in this lesson."
-            : "Failed to add the Short to the Posting Queue",
-      });
-      return { ...state, adding: false };
+      return addToQueueFailed(state, action, exec);
     case "convert-short-links-clicked":
       return convertShortLinksClicked(state, exec);
     case "short-links-created":

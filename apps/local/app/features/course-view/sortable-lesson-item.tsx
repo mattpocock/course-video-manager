@@ -165,19 +165,21 @@ export function SortableLessonItem({
     submitEvent({
       type: "update-lesson-icon",
       lessonId: lesson.id,
+      expectedRev: lesson.rev,
       icon: nextIcon,
     });
-  }, [currentIcon, lesson.id, submitEvent]);
+  }, [currentIcon, lesson.id, lesson.rev, submitEvent]);
 
   const handlePrioritySelect = useCallback(
     (priority: 1 | 2 | 3) => {
       submitEvent({
         type: "update-lesson-priority",
         lessonId: lesson.id,
+        expectedRev: lesson.rev,
         priority,
       });
     },
-    [lesson.id, submitEvent]
+    [lesson.id, lesson.rev, submitEvent]
   );
 
   // Dependency violation checking
@@ -239,10 +241,11 @@ export function SortableLessonItem({
       submitEvent({
         type: "update-lesson-dependencies",
         lessonId: lesson.id,
+        expectedRev: lesson.rev,
         dependencies: newDeps,
       });
     },
-    [lesson.id, submitEvent]
+    [lesson.id, lesson.rev, submitEvent]
   );
 
   const saveDescription = useCallback(
@@ -251,11 +254,12 @@ export function SortableLessonItem({
         submitEvent({
           type: "update-lesson-description",
           lessonId: lesson.id,
+          expectedRev: lesson.rev,
           description: value,
         });
       }
     },
-    [currentDescription, lesson.id, submitEvent]
+    [currentDescription, lesson.id, lesson.rev, submitEvent]
   );
 
   return (
@@ -364,6 +368,7 @@ export function SortableLessonItem({
                       submitEvent({
                         type: "set-lesson-authoring-status",
                         lessonId: lesson.id,
+                        expectedRev: lesson.rev,
                         status: "done",
                       });
                     }}
@@ -467,6 +472,7 @@ export function SortableLessonItem({
               submitEvent({
                 type: "update-lesson-description",
                 lessonId: lesson.id,
+                expectedRev: lesson.rev,
                 description,
               });
             }

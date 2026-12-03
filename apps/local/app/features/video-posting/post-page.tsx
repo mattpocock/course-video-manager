@@ -65,7 +65,11 @@ export function PostPage({
   includeCourseStructure: boolean;
   chapters: SectionWithWordCount[];
   pitchYoutubeTitle: string | null;
-  youtubeDraft: { title: string | null; description: string | null };
+  youtubeDraft: {
+    title: string | null;
+    description: string | null;
+    rev: number;
+  };
 }) {
   const { state, dispatch, activeUpload } = usePostPageReducer({
     videoId,

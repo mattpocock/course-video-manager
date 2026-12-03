@@ -49,7 +49,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
         return yield* service.renameSection(
           event.sectionId,
           newTitle,
-          "unchecked"
+          event.expectedRev
         );
       }
 
@@ -58,7 +58,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
         yield* lessonSectionOps.updateSectionDescription(
           event.sectionId,
           event.description.trim(),
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }
@@ -96,7 +96,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             title: event.newSlug,
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true, title: event.newSlug };
       }
@@ -108,7 +108,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             title: event.title.trim(),
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }
@@ -120,7 +120,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             description: event.description.trim(),
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }
@@ -132,7 +132,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             icon: event.icon,
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }
@@ -144,7 +144,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             priority: event.priority,
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }
@@ -156,7 +156,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             dependencies: event.dependencies,
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }
@@ -196,7 +196,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
           {
             authoringStatus: event.status,
           },
-          "unchecked"
+          event.expectedRev
         );
         return { success: true };
       }

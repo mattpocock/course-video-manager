@@ -28,11 +28,13 @@ export type CourseEditorEvent =
       type: "update-section-name";
       sectionId: string;
       title: string;
+      expectedRev: number;
     }
   | {
       type: "update-section-description";
       sectionId: string;
       description: string;
+      expectedRev: number;
     }
   | {
       type: "archive-section";
@@ -61,31 +63,37 @@ export type CourseEditorEvent =
       type: "update-lesson-name";
       lessonId: string;
       newSlug: string;
+      expectedRev: number;
     }
   | {
       type: "update-lesson-title";
       lessonId: string;
       title: string;
+      expectedRev: number;
     }
   | {
       type: "update-lesson-description";
       lessonId: string;
       description: string;
+      expectedRev: number;
     }
   | {
       type: "update-lesson-icon";
       lessonId: string;
       icon: "watch" | "code" | "discussion";
+      expectedRev: number;
     }
   | {
       type: "update-lesson-priority";
       lessonId: string;
       priority: 1 | 2 | 3;
+      expectedRev: number;
     }
   | {
       type: "update-lesson-dependencies";
       lessonId: string;
       dependencies: string[];
+      expectedRev: number;
     }
   | {
       type: "delete-lesson";
@@ -121,6 +129,7 @@ export type CourseEditorEvent =
       type: "set-lesson-authoring-status";
       lessonId: string;
       status: "todo" | "done";
+      expectedRev: number;
     }
   // --- Beat events ---
   | {
@@ -192,11 +201,16 @@ export interface CourseEditorService {
     opts?: { adjacentSectionId: string; position: "before" | "after" }
   ): Promise<{ success: true; sectionId: string }>;
 
-  updateSectionName(sectionId: string, title: string): Promise<unknown>;
+  updateSectionName(
+    sectionId: string,
+    title: string,
+    expectedRev: number
+  ): Promise<unknown>;
 
   updateSectionDescription(
     sectionId: string,
-    description: string
+    description: string,
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   archiveSection(sectionId: string): Promise<{ success: true }>;
@@ -218,32 +232,38 @@ export interface CourseEditorService {
 
   updateLessonName(
     lessonId: string,
-    newSlug: string
+    newSlug: string,
+    expectedRev: number
   ): Promise<{ success: true; path: string }>;
 
   updateLessonTitle(
     lessonId: string,
-    title: string
+    title: string,
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   updateLessonDescription(
     lessonId: string,
-    description: string
+    description: string,
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   updateLessonIcon(
     lessonId: string,
-    icon: "watch" | "code" | "discussion"
+    icon: "watch" | "code" | "discussion",
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   updateLessonPriority(
     lessonId: string,
-    priority: 1 | 2 | 3
+    priority: 1 | 2 | 3,
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   updateLessonDependencies(
     lessonId: string,
-    dependencies: string[]
+    dependencies: string[],
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   deleteLesson(lessonId: string): Promise<{ success: true }>;
@@ -267,7 +287,8 @@ export interface CourseEditorService {
 
   setLessonAuthoringStatus(
     lessonId: string,
-    status: "todo" | "done"
+    status: "todo" | "done",
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   // Beat operations
@@ -320,19 +341,21 @@ export function createCourseEditorService(
       }) as Promise<{ success: true; sectionId: string }>;
     },
 
-    async updateSectionName(sectionId, title) {
+    async updateSectionName(sectionId, title, expectedRev) {
       return send({
         type: "update-section-name",
         sectionId,
         title,
+        expectedRev,
       });
     },
 
-    async updateSectionDescription(sectionId, description) {
+    async updateSectionDescription(sectionId, description, expectedRev) {
       return send({
         type: "update-section-description",
         sectionId,
         description,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
@@ -375,51 +398,57 @@ export function createCourseEditorService(
       }) as Promise<{ success: true; lessonId: string; path: string }>;
     },
 
-    async updateLessonName(lessonId, newSlug) {
+    async updateLessonName(lessonId, newSlug, expectedRev) {
       return send({
         type: "update-lesson-name",
         lessonId,
         newSlug,
+        expectedRev,
       }) as Promise<{ success: true; path: string }>;
     },
 
-    async updateLessonTitle(lessonId, title) {
+    async updateLessonTitle(lessonId, title, expectedRev) {
       return send({
         type: "update-lesson-title",
         lessonId,
         title,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async updateLessonDescription(lessonId, description) {
+    async updateLessonDescription(lessonId, description, expectedRev) {
       return send({
         type: "update-lesson-description",
         lessonId,
         description,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async updateLessonIcon(lessonId, icon) {
+    async updateLessonIcon(lessonId, icon, expectedRev) {
       return send({
         type: "update-lesson-icon",
         lessonId,
         icon,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async updateLessonPriority(lessonId, priority) {
+    async updateLessonPriority(lessonId, priority, expectedRev) {
       return send({
         type: "update-lesson-priority",
         lessonId,
         priority,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async updateLessonDependencies(lessonId, dependencies) {
+    async updateLessonDependencies(lessonId, dependencies, expectedRev) {
       return send({
         type: "update-lesson-dependencies",
         lessonId,
         dependencies,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
@@ -464,11 +493,12 @@ export function createCourseEditorService(
       }) as Promise<{ success: true }>;
     },
 
-    async setLessonAuthoringStatus(lessonId, status) {
+    async setLessonAuthoringStatus(lessonId, status, expectedRev) {
       return send({
         type: "set-lesson-authoring-status",
         lessonId,
         status,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 

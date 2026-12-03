@@ -423,6 +423,7 @@ export function RouteModals({
     renameVideoState: {
       videoId: string;
       videoTitle: string;
+      videoRev: number;
     } | null;
     copyVideoState: {
       videoId: string;
@@ -575,6 +576,7 @@ export function RouteModals({
         <RenameVideoModal
           videoId={viewState.renameVideoState.videoId}
           currentName={viewState.renameVideoState.videoTitle}
+          currentRev={viewState.renameVideoState.videoRev}
           open={true}
           onOpenChange={(open) => {
             if (!open) dispatch({ type: "close-rename-video" });

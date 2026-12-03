@@ -10,8 +10,8 @@ const section: SectionForScripts = {
       title: "Routing",
       path: "routing",
       videos: [
-        { id: "v1", title: "Intro", script: "Welcome back." },
-        { id: "v2", title: "Deep dive", script: "" },
+        { id: "v1", title: "Intro", rev: 0, script: "Welcome back." },
+        { id: "v2", title: "Deep dive", rev: 0, script: "" },
       ],
     },
   ],

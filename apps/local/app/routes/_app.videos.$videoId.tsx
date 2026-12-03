@@ -64,6 +64,7 @@ export const loader = makeLoader({
         return {
           videoId,
           videoTitle: video.title,
+          videoRev: video.rev,
           videoFormat,
           lessonPath: null,
           sectionPath: null,
@@ -84,6 +85,7 @@ export const loader = makeLoader({
       return {
         videoId,
         videoTitle: video.title,
+        videoRev: video.rev,
         videoFormat,
         lessonPath: lesson.title,
         sectionPath: lesson.section.title,
@@ -139,6 +141,7 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
   const {
     videoId,
     videoTitle,
+    videoRev,
     videoFormat,
     lessonPath,
     sectionPath,
@@ -195,7 +198,7 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
   const revealFetcher = useFetcher();
   const { startExportUpload } = useUploadActions();
   const dialogs = useVideoDialogs();
-  const video = { id: videoId, title: videoTitle };
+  const video = { id: videoId, title: videoTitle, rev: videoRev };
   const videoGroups = videoMenuGroups({
     revealInFileSystem: () =>
       revealFetcher.submit(

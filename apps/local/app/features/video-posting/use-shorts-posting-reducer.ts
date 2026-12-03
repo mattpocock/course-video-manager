@@ -1,6 +1,12 @@
 import { useEffect } from "react";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { toast } from "@/components/ui/toast";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
+import {
+  postRowSave,
+  RowSaveFailed,
+  StaleWriteRefused,
+} from "@/lib/post-row-save";
 import type { PostedPlatforms } from "@/lib/short-status";
 import { createShortLinks, generateText } from "./posting-requests";
 import {
@@ -8,13 +14,15 @@ import {
   shortsPostingReducer,
 } from "./shorts-posting-reducer";
 
-/** The Shorts modal's Posting Queue route: same origin, a quick call. */
-const postToQueueRoute = (videoId: string, body: object) =>
-  fetch(`/api/videos/${videoId}/posting-queue`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+const queueRoute = (videoId: string) => `/api/videos/${videoId}/posting-queue`;
+
+const staleMessage = (error: unknown) =>
+  error instanceof StaleWriteRefused ? error.message : null;
+
+const refusalReason = (error: unknown) =>
+  error instanceof RowSaveFailed && error.status === 409
+    ? "name-taken"
+    : "failed";
 
 /** The Shorts posting modal's effect runner for `shortsPostingReducer`. */
 export function useShortsPostingReducer({
@@ -66,13 +74,15 @@ export function useShortsPostingReducer({
       fetch(`/api/videos/${effect.videoId}/posting-queue`)
         .then(async (res) => {
           if (!res.ok) throw new Error("Failed to load the Posting Queue");
-          const preview = (await res.json()) as {
+          const { rev, ...preview } = (await res.json()) as {
             description: string;
+            rev: number;
             verdict: shortsPostingReducer.Verdict;
           };
           dispatch({
             type: "queue-preview-loaded",
             videoId: effect.videoId,
+            rev,
             ...preview,
           });
         })
@@ -81,65 +91,81 @@ export function useShortsPostingReducer({
         );
     },
     "rename-short": (_state, effect, dispatch) => {
-      const formData = new FormData();
-      formData.set("name", effect.name);
-      fetch(`/api/videos/${effect.videoId}/rename`, {
-        method: "POST",
-        body: formData,
+      postRowSave({
+        key: `video:${effect.videoId}`,
+        baseRev: effect.expectedRev,
+        action: `/api/videos/${effect.videoId}/rename`,
+        fields: { name: effect.name },
       })
-        .then((res) => {
-          if (res.ok) {
-            dispatch({ type: "short-renamed", videoId: effect.videoId });
+        .then(() =>
+          dispatch({ type: "short-renamed", videoId: effect.videoId })
+        )
+        .catch((error: unknown) => {
+          const message = staleMessage(error);
+          if (message !== null) {
+            dispatch({
+              type: "rename-refused",
+              reason: "stale-write",
+              message,
+            });
             return;
           }
-          dispatch({
-            type: "rename-refused",
-            reason: res.status === 409 ? "name-taken" : "failed",
-          });
-        })
-        .catch(() => dispatch({ type: "rename-refused", reason: "failed" }));
+          dispatch({ type: "rename-refused", reason: refusalReason(error) });
+        });
     },
     "save-description": (_state, effect, dispatch) => {
-      postToQueueRoute(effect.videoId, {
-        intent: "save-description",
-        description: effect.description,
+      postRowSave({
+        key: `video:${effect.videoId}`,
+        baseRev: effect.expectedRev,
+        action: queueRoute(effect.videoId),
+        json: { intent: "save-description", description: effect.description },
       })
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to save the description");
+        .then(() =>
           dispatch({
             type: "description-saved",
             videoId: effect.videoId,
             description: effect.description,
-          });
-        })
-        .catch(() => dispatch({ type: "description-save-failed" }));
+          })
+        )
+        .catch((error: unknown) => {
+          const message = staleMessage(error);
+          dispatch(
+            message === null
+              ? { type: "description-save-failed" }
+              : {
+                  type: "description-save-failed",
+                  reason: "stale-write",
+                  message,
+                }
+          );
+        });
     },
     "add-to-posting-queue": (_state, effect, dispatch) => {
-      postToQueueRoute(effect.videoId, {
-        intent: "add",
-        title: effect.title,
-        description: effect.description,
+      postRowSave({
+        key: `video:${effect.videoId}`,
+        baseRev: effect.expectedRev,
+        action: queueRoute(effect.videoId),
+        json: {
+          intent: "add",
+          title: effect.title,
+          description: effect.description,
+        },
       })
-        .then(async (res) => {
-          if (!res.ok) {
-            dispatch({
-              type: "add-to-queue-failed",
-              reason: res.status === 409 ? "name-taken" : "failed",
-            });
-            return;
-          }
-          const { verdict } = (await res.json()) as {
-            verdict: shortsPostingReducer.Verdict;
-          };
+        .then((answer) =>
           dispatch({
             type: "add-to-queue-answered",
             videoId: effect.videoId,
-            verdict,
-          });
-        })
-        .catch(() =>
-          dispatch({ type: "add-to-queue-failed", reason: "failed" })
-        );
+            verdict: answer.verdict as shortsPostingReducer.Verdict,
+          })
+        )
+        .catch((error: unknown) => {
+          const message = staleMessage(error);
+          dispatch(
+            message === null
+              ? { type: "add-to-queue-failed", reason: refusalReason(error) }
+              : { type: "add-to-queue-failed", reason: "stale-write", message }
+          );
+        });
     },
     "close-modal": () => {
       onOpenChange(false);
@@ -157,6 +183,9 @@ export function useShortsPostingReducer({
     },
     "show-error": (_state, effect) => {
       toast.error(effect.title);
+    },
+    "show-stale-write": (_state, effect) => {
+      toastStaleWrite(effect.message);
     },
   });
 

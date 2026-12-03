@@ -136,7 +136,8 @@ describe("CourseEditorService — sections", () => {
 
       const result = await svc().updateSectionName(
         section.id,
-        "Getting Started"
+        "Getting Started",
+        0
       );
       expect(result).toMatchObject({
         success: true,

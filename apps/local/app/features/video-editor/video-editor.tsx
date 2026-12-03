@@ -77,6 +77,7 @@ export type VideoEditorProps = {
   cvmRecorder: VideoEditorContextType["cvmRecorder"];
   calibrationGate: VideoEditorContextType["calibrationGate"];
   videoTitle: string;
+  videoRev: number;
   lessonPath?: string;
   repoName?: string;
   repoId?: string;
@@ -439,6 +440,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
       sessions: sessions,
       sessionPanels,
       videoTitle: props.videoTitle,
+      videoRev: props.videoRev,
       videoId: props.videoId,
       repoName: props.repoName,
       lessonPath: props.lessonPath,

@@ -8,16 +8,19 @@ export function buildSectionRenameEvent({
   value,
   sectionTitle,
   sectionId,
+  sectionRev,
 }: {
   value: string;
   sectionTitle: string;
   sectionId: string;
+  sectionRev: number;
 }): CourseEditorEvent | null {
   const newTitle = value.trim();
   if (newTitle && newTitle !== sectionTitle) {
     return {
       type: "update-section-name",
       sectionId,
+      expectedRev: sectionRev,
       title: newTitle,
     };
   }
@@ -27,12 +30,14 @@ export function buildSectionRenameEvent({
 export function useSectionTitleEditor({
   sectionId,
   sectionTitle,
+  sectionRev,
   dispatch,
   submitEvent,
   editSectionId,
 }: {
   sectionId: string;
   sectionTitle: string;
+  sectionRev: number;
   dispatch: (action: courseViewReducer.Action) => void;
   submitEvent: (event: CourseEditorEvent) => void;
   editSectionId: string | null;
@@ -60,12 +65,13 @@ export function useSectionTitleEditor({
         value,
         sectionTitle,
         sectionId,
+        sectionRev,
       });
       if (event) {
         submitEvent(event);
       }
     },
-    [sectionId, sectionTitle, dispatch, submitEvent]
+    [sectionId, sectionTitle, sectionRev, dispatch, submitEvent]
   );
 
   const cancelEditing = useCallback(() => {

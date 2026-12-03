@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { makeAction, makeLoader } from "@/services/route-action.server";
+import { ExpectedRevSchema } from "@/services/expected-rev-schema";
 import {
   addShortToPostingQueue,
   previewShortPost,
@@ -20,33 +21,36 @@ const postingQueueRequest = Schema.Union(
   Schema.Struct({
     intent: Schema.Literal("save-description"),
     description: Schema.String,
+    expectedRev: ExpectedRevSchema,
   }),
   Schema.Struct({
     intent: Schema.Literal("add"),
     title: Schema.String,
     description: Schema.String,
+    expectedRev: ExpectedRevSchema,
   })
 );
 
 export const action = makeAction({
   input: "json",
-  errors: { VideoTitleTakenError: 409 },
+  errors: { VideoTitleTakenError: 409, StaleWriteError: 409 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
       const videoId = params.videoId!;
       const request = yield* Schema.decodeUnknown(postingQueueRequest)(payload);
       if (request.intent === "save-description") {
-        yield* saveShortDescription({
+        const rev = yield* saveShortDescription({
           videoId,
           description: request.description,
+          expectedRev: request.expectedRev,
         });
-        return { saved: true };
+        return { saved: true, rev };
       }
-      const verdict = yield* addShortToPostingQueue({
+      return yield* addShortToPostingQueue({
         videoId,
         title: request.title,
         description: request.description,
+        expectedRev: request.expectedRev,
       });
-      return { verdict };
     }),
 });
