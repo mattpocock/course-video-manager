@@ -485,6 +485,7 @@ export const videoWriteMethods = [
   "updateVideoDescription",
   "updateYoutubeDraft",
   "updateVideoFormat",
+  "updateVideoFields",
   // `cvm short create`: the Short and every Clip it copies or cuts, at once.
   "createShortFromRanges",
 ] as const;

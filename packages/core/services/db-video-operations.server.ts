@@ -27,6 +27,7 @@ import {
   writerChatWriteMethods,
 } from "./db-writer-chat-operations.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { makeUpdateVideoFields } from "./db-video-fields.server.js";
 import type { VideoFormat } from "../features/videos/video-format.js";
 import {
   requireDraftVersionForLesson,
@@ -555,6 +556,13 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     return { rev };
   });
 
+  const writeOps = createVideoWriteOps(db);
+
+  const updateVideoFields = makeUpdateVideoFields({
+    ...writeOps,
+    updateVideoTitle,
+  });
+
   const copyVideo = Effect.fn("copyVideo")(function* (opts: {
     sourceVideoId: string;
     newTitle: string;
@@ -670,7 +678,8 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     updateVideoTitle,
     copyVideo,
     updateVideoLesson,
-    ...createVideoWriteOps(db),
+    updateVideoFields,
+    ...writeOps,
     ...createWriterChatOps(db),
     ...createShortOperationsUnwrapped(db),
     ...createVideoNavigationOps({ getCourseNavigationData }),

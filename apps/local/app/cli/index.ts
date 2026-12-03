@@ -113,14 +113,14 @@ OUTPUT CONTRACT
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
-  as 'rev' by every get and every write. Every save bumps it, whoever makes it
-  (the app, an agent, a background Job); moves, reorders and archive/unarchive
-  leave it alone. Pass the Rev you last read with --expected-rev <n> on
-  'section rename', 'lesson update' and 'video update', and the write lands only
-  while the row is still at that Rev. Otherwise it is a Stale Write: exit 8,
-  _tag "StaleWriteError" with the row's currentRev, and nothing written. Read
-  the row again and redo your edit on what is there now; do not just retry
-  with the new Rev, or you overwrite the edit you were warned about. Without
+  as 'rev' by every get and every write. Every save bumps it, whether the app
+  or an agent makes it; moves, reorders and archive/unarchive leave it alone.
+  Pass the Rev you last read with --expected-rev <n> on 'section rename',
+  'lesson update' and 'video update', and the write lands only while the row
+  is still at that Rev. Otherwise it is a Stale Write: exit 8, _tag
+  "StaleWriteError" with the row's currentRev, and nothing written. Read the
+  row again and redo your edit on what is there now; do not just retry with
+  the new Rev, or you overwrite the edit you were warned about. Without
   --expected-rev a write is unchecked, and still bumps the Rev.
 
 WHERE THE DATA LIVES

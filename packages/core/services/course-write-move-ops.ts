@@ -28,7 +28,7 @@ export function createMoveOps(db: LessonSectionOperationsService) {
 
     for (let i = 0; i < plan.lessonUpdates.length; i++) {
       const u = plan.lessonUpdates[i]!;
-      yield* db.updateLessonSection(u.id, {
+      yield* db.setLessonPlacement(u.id, {
         sectionId: u.sectionId,
         order: -(i + 1) * 100000,
       });

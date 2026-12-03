@@ -278,8 +278,9 @@ Fields:
                       StaleWriteError with its currentRev, nothing written.
                       Read it again and redo the edit. Without the flag the
                       write is unchecked, and still bumps the Rev.
-                      With several fields, the Rev is checked once, before
-                      the first is written.
+                      Several fields land together or not at all: the Rev
+                      is checked once, and each field counts as one save,
+                      so the printed 'rev' goes up by one per field.
 
 Body and SEO description are the DB-owned fields the AI Hero auto-link publishes.
 Passing an empty string ("") stores an empty value (it does not clear to null).

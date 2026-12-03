@@ -13,6 +13,7 @@ import { DiagramComponentOperationsService } from "@/services/db-diagram-compone
 import { diagramComponentService, diagramService } from "./rpc-layer.diagram";
 import { clipService } from "./rpc-layer.clip";
 import { postingQueueService } from "./rpc-layer.short";
+import { videoService } from "./rpc-layer.video";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
@@ -175,65 +176,6 @@ const courseWriteService = (client: RpcClient) =>
       client.rpc.lesson.moveToSection.$post({ json })
     ),
   }) satisfies RemoteService<CourseWriteService>;
-
-const videoService = (client: RpcClient) =>
-  ({
-    _tag: "VideoOperationsService",
-    getAllStandaloneVideos: rpcMethod((json) =>
-      client.rpc.video.getAllStandaloneVideos.$post({ json })
-    ),
-    getArchivedStandaloneVideos: rpcMethod((json) =>
-      client.rpc.video.getArchivedStandaloneVideos.$post({ json })
-    ),
-    getVideoRowById: rpcMethod((json) =>
-      client.rpc.video.getVideoRowById.$post({ json })
-    ),
-    getVideoWithClipsById: rpcMethod((json) =>
-      client.rpc.video.getVideoWithClipsById.$post({ json })
-    ),
-    getVideoDeepById: rpcMethod((json) =>
-      client.rpc.video.getVideoDeepById.$post({ json })
-    ),
-    createVideo: rpcMethod((json) =>
-      client.rpc.video.createVideo.$post({ json })
-    ),
-    createStandaloneVideo: rpcMethod((json) =>
-      client.rpc.video.createStandaloneVideo.$post({ json })
-    ),
-    linkVideoToPitch: rpcMethod((json) =>
-      client.rpc.video.linkVideoToPitch.$post({ json })
-    ),
-    getRecordingSessionForCut: rpcMethod((json) =>
-      client.rpc.video.getRecordingSessionForCut.$post({ json })
-    ),
-    createShortFromRanges: rpcMethod((json) =>
-      client.rpc.video.createShortFromRanges.$post({ json })
-    ),
-    moveVideoToLesson: rpcMethod((json) =>
-      client.rpc.video.moveVideoToLesson.$post({ json })
-    ),
-    updateVideoTitle: rpcMethod((json) =>
-      client.rpc.video.updateVideoTitle.$post({ json })
-    ),
-    updateVideoBody: rpcMethod((json) =>
-      client.rpc.video.updateVideoBody.$post({ json })
-    ),
-    updateVideoDescription: rpcMethod((json) =>
-      client.rpc.video.updateVideoDescription.$post({ json })
-    ),
-    updateVideoScript: rpcMethod((json) =>
-      client.rpc.video.updateVideoScript.$post({ json })
-    ),
-    updateVideoFormat: rpcMethod((json) =>
-      client.rpc.video.updateVideoFormat.$post({ json })
-    ),
-    deleteVideo: rpcMethod((json) =>
-      client.rpc.video.deleteVideo.$post({ json })
-    ),
-    unarchiveVideo: rpcMethod((json) =>
-      client.rpc.video.unarchiveVideo.$post({ json })
-    ),
-  }) satisfies RemoteService<VideoOperationsService>;
 
 const overlayService = (client: RpcClient) =>
   ({

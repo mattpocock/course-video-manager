@@ -1,0 +1,80 @@
+import { Effect } from "effect";
+import type { VideoFormat } from "../features/videos/video-format.js";
+import type { ExpectedRev } from "./stale-write-guard.server.js";
+import type { createVideoWriteOps } from "./db-video-operations.write.server.js";
+
+type VideoFieldWrites<E, R> = Pick<
+  ReturnType<typeof createVideoWriteOps>,
+  | "updateVideoBody"
+  | "updateVideoDescription"
+  | "updateVideoScript"
+  | "updateVideoFormat"
+  | "getVideoRowById"
+> & {
+  updateVideoTitle: (opts: {
+    videoId: string;
+    title: string;
+    expectedRev: ExpectedRev;
+  }) => Effect.Effect<unknown, E, R>;
+};
+
+export const makeUpdateVideoFields = <E, R>(ops: VideoFieldWrites<E, R>) =>
+  Effect.fn("updateVideoFields")(function* (opts: {
+    videoId: string;
+    fields: {
+      title?: string;
+      body?: string;
+      description?: string;
+      script?: string;
+      format?: VideoFormat;
+    };
+    expectedRev: ExpectedRev;
+  }) {
+    const { videoId, fields } = opts;
+    const writes = [
+      fields.body === undefined
+        ? undefined
+        : (expectedRev: ExpectedRev) =>
+            ops.updateVideoBody({
+              videoId,
+              body: fields.body ?? null,
+              expectedRev,
+            }),
+      fields.description === undefined
+        ? undefined
+        : (expectedRev: ExpectedRev) =>
+            ops.updateVideoDescription({
+              videoId,
+              description: fields.description ?? null,
+              expectedRev,
+            }),
+      fields.script === undefined
+        ? undefined
+        : (expectedRev: ExpectedRev) =>
+            ops.updateVideoScript({
+              videoId,
+              script: fields.script ?? null,
+              expectedRev,
+            }),
+      fields.title === undefined
+        ? undefined
+        : (expectedRev: ExpectedRev) =>
+            ops.updateVideoTitle({
+              videoId,
+              title: fields.title ?? "",
+              expectedRev,
+            }),
+      fields.format === undefined
+        ? undefined
+        : (expectedRev: ExpectedRev) =>
+            ops.updateVideoFormat({
+              videoId,
+              format: fields.format ?? "landscape",
+              expectedRev,
+            }),
+    ].filter((write) => write !== undefined);
+    for (const [index, write] of writes.entries()) {
+      yield* write(index === 0 ? opts.expectedRev : "unchecked");
+    }
+    return yield* ops.getVideoRowById(videoId);
+  });

@@ -267,7 +267,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     return { rev };
   });
 
-  const updateLessonSection = Effect.fn("updateLessonSection")(function* (
+  const setLessonPlacement = Effect.fn("setLessonPlacement")(function* (
     lessonId: string,
     placement: { sectionId: string; order: number }
   ) {
@@ -572,7 +572,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     createLessons,
     createLesson,
     updateLesson,
-    updateLessonSection,
+    setLessonPlacement,
     deleteLesson,
     getArchivedLessonsBySectionId,
     unarchiveLesson,
@@ -597,7 +597,7 @@ const createLessonSectionOperations = (db: Database) =>
     "createLessons",
     "createLesson",
     "updateLesson",
-    "updateLessonSection",
+    "setLessonPlacement",
     "deleteLesson",
     "unarchiveLesson",
     "deleteSection",

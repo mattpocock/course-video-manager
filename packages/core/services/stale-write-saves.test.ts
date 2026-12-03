@@ -439,3 +439,81 @@ describe("Video moves", () => {
       }).pipe(Effect.provide(layer))
   );
 });
+
+describe("updateVideoFields", () => {
+  it.effect("checks the Rev once and lands every field together", () =>
+    Effect.gen(function* () {
+      const ids = yield* seed();
+      const svc = yield* VideoOperationsService;
+
+      const updated = yield* svc.updateVideoFields({
+        videoId: ids.video,
+        fields: { title: "Renamed", body: "body", script: "script" },
+        expectedRev: 0,
+      });
+
+      expect(updated).toMatchObject({
+        title: "Renamed",
+        body: "body",
+        script: "script",
+        rev: 3,
+      });
+    }).pipe(Effect.provide(layer))
+  );
+
+  it.effect("a stale Rev writes none of the fields", () =>
+    Effect.gen(function* () {
+      const ids = yield* seed();
+      const svc = yield* VideoOperationsService;
+      yield* svc.updateVideoScript({
+        videoId: ids.video,
+        script: "theirs",
+        expectedRev: 0,
+      });
+
+      const error = yield* Effect.flip(
+        svc.updateVideoFields({
+          videoId: ids.video,
+          fields: { body: "mine", script: "mine" },
+          expectedRev: 0,
+        })
+      );
+
+      expect(error._tag).toBe("StaleWriteError");
+      expect(yield* videoRow(ids.video)).toMatchObject({
+        body: null,
+        script: "theirs",
+        rev: 1,
+      });
+    }).pipe(Effect.provide(layer))
+  );
+
+  it.effect("a field refused part way rolls back the fields before it", () =>
+    Effect.gen(function* () {
+      const ids = yield* seed();
+      yield* Effect.promise(() =>
+        testDb.insert(schema.videos).values({
+          lessonId: ids.lesson,
+          title: "Taken",
+          originalFootagePath: "other.mp4",
+        })
+      );
+      const svc = yield* VideoOperationsService;
+
+      const error = yield* Effect.flip(
+        svc.updateVideoFields({
+          videoId: ids.video,
+          fields: { body: "mine", title: "Taken" },
+          expectedRev: 0,
+        })
+      );
+
+      expect(error._tag).toBe("VideoTitleTakenError");
+      expect(yield* videoRow(ids.video)).toMatchObject({
+        title: "Video",
+        body: null,
+        rev: 0,
+      });
+    }).pipe(Effect.provide(layer))
+  );
+});

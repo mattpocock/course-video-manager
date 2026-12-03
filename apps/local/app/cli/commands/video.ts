@@ -8,7 +8,6 @@ import {
 import { Args, Command, Options } from "@effect/cli";
 import { Effect, Option } from "effect";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import type { ExpectedRev } from "@cvm/core/services/stale-write-guard.server";
 import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
@@ -494,10 +493,7 @@ const updateCmd = Command.make(
   }) =>
     Effect.gen(function* () {
       const id = yield* ref;
-      let rev: ExpectedRev = yield* expectedRevOf(expectedRev, "video");
-      const landed = (saved: { rev: number | null }) => {
-        if (rev !== "unchecked") rev = saved.rev ?? rev;
-      };
+      const expected = yield* expectedRevOf(expectedRev, "video");
       const newName = Option.getOrUndefined(name);
       const inlineBody = Option.getOrUndefined(body);
       const bodyFilePath = Option.getOrUndefined(bodyFile);
@@ -553,53 +549,23 @@ const updateCmd = Command.make(
         .getVideoRowById(id)
         .pipe(Effect.catchTag("NotFoundError", () => notFound("video", id)));
 
-      if (newName !== undefined) {
-        landed(
-          yield* svc
-            .updateVideoTitle({ videoId: id, title: newName, expectedRev: rev })
-            .pipe(
-              Effect.catchTag("VideoTitleTakenError", (e) =>
-                parseError(e.message, "video")
-              )
-            )
-        );
-      }
-      if (newBody !== undefined) {
-        landed(
-          yield* svc.updateVideoBody({
-            videoId: id,
-            body: newBody,
-            expectedRev: rev,
-          })
-        );
-      }
-      if (newDescription !== undefined) {
-        landed(
-          yield* svc.updateVideoDescription({
-            videoId: id,
-            description: newDescription,
-            expectedRev: rev,
-          })
-        );
-      }
-      if (newScript !== undefined) {
-        landed(
-          yield* svc.updateVideoScript({
-            videoId: id,
-            script: newScript,
-            expectedRev: rev,
-          })
-        );
-      }
-      if (newFormat !== undefined) {
-        yield* svc.updateVideoFormat({
+      const updated = yield* svc
+        .updateVideoFields({
           videoId: id,
-          format: newFormat,
-          expectedRev: rev,
-        });
-      }
-
-      const updated = yield* svc.getVideoRowById(id);
+          fields: {
+            title: newName,
+            body: newBody,
+            description: newDescription,
+            script: newScript,
+            format: newFormat,
+          },
+          expectedRev: expected,
+        })
+        .pipe(
+          Effect.catchTag("VideoTitleTakenError", (e) =>
+            parseError(e.message, "video")
+          )
+        );
       yield* emitObject(updated);
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));
