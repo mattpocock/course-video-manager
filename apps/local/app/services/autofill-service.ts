@@ -1,5 +1,5 @@
 import { chapters as chaptersTable, videos } from "@/db/schema";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { Data, Effect, Schedule } from "effect";
 import {
   selectAutofillCandidates,
@@ -205,7 +205,11 @@ const makeAutofillService = (
               try: () =>
                 tx
                   .update(videos)
-                  .set({ description, updatedAt: new Date() })
+                  .set({
+                    description,
+                    updatedAt: new Date(),
+                    rev: sql`${videos.rev} + 1`,
+                  })
                   .where(eq(videos.id, input.videoId)),
               catch: (cause) => new UnknownDBServiceError({ cause }),
             });

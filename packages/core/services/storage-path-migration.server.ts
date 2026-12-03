@@ -1,4 +1,12 @@
-import { and, count, not, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  count,
+  getTableColumns,
+  not,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import {
   avCalibrations,
@@ -179,6 +187,13 @@ const reportColumn = async (
  * none is. The report is taken BEFORE the rewrite, so it says what was (or
  * would be) changed.
  */
+const bumpRevOf = (table: PgTable): SQL => {
+  const rev = getTableColumns(table)["rev"];
+  return rev === undefined
+    ? sql``
+    : sql`, ${sql.identifier(rev.name)} = ${rev} + 1`;
+};
+
 export const migrateStoragePaths = async (
   db: Database,
   opts: { readonly roots: readonly string[]; readonly apply: boolean }
@@ -207,7 +222,7 @@ export const migrateStoragePaths = async (
         for (const root of roots) {
           // `substr` is 1-based: skip `<root>/`.
           await tx.execute(
-            sql`UPDATE ${table} SET ${sql.identifier(column.name)} = substr(${column}, ${root.length + 2}) WHERE ${rewritable(column, root)}`
+            sql`UPDATE ${table} SET ${sql.identifier(column.name)} = substr(${column}, ${root.length + 2})${bumpRevOf(table)} WHERE ${rewritable(column, root)}`
           );
         }
       }

@@ -167,6 +167,16 @@ describe("migrateStoragePaths", () => {
     expect(cal!.scriptFilePath).toBe("raw-footage/cal/browser-trace.json");
   });
 
+  it("bumps the Rev of a Video whose footage path it rewrites, once", async () => {
+    await seed();
+
+    await migrateStoragePaths(db(), { roots: ROOTS, apply: true });
+    await migrateStoragePaths(db(), { roots: ROOTS, apply: true });
+
+    const [video] = await testDb.select().from(schema.videos);
+    expect(video?.rev).toBe(1);
+  });
+
   it("leaves thumbnails alone and reports them for #2105", async () => {
     await seed();
 

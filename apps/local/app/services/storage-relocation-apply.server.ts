@@ -1,7 +1,7 @@
 import path from "node:path";
 import { FileSystem } from "@effect/platform";
 import { Effect } from "effect";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   avCalibrations,
   clips,
@@ -127,7 +127,10 @@ export const applyRelocation = (
           for (const v of updates.videos) {
             await tx
               .update(videos)
-              .set({ originalFootagePath: v.originalFootagePath })
+              .set({
+                originalFootagePath: v.originalFootagePath,
+                rev: sql`${videos.rev} + 1`,
+              })
               .where(eq(videos.id, v.id));
           }
           for (const a of updates.calibrations) {

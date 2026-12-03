@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect } from "effect";
+import { bumpRev } from "@cvm/core/services/stale-write-guard.server";
 import { eq } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 import { chapters as chaptersTable, videos as videosTable } from "@/db/schema";
@@ -118,6 +119,19 @@ describe("AutofillService — candidate rules", () => {
     expect(await Effect.runPromise(readChapters(testDb, videoId))).toHaveLength(
       0
     );
+  });
+
+  it("bumps the Video's Rev, so a tab saving at the old Rev is refused", async () => {
+    const { videoIds } = await runAutofill([
+      { path: "01-bump", videos: [{ description: null }] },
+    ]);
+    const videoId = videoIds["01-bump/Explainer"] ?? "";
+
+    expect((await Effect.runPromise(readVideo(testDb, videoId)))?.rev).toBe(1);
+    const refused = await Effect.runPromise(
+      Effect.flip(bumpRev(testDb, "video", videoId, 0))
+    );
+    expect(refused).toMatchObject({ _tag: "StaleWriteError", currentRev: 1 });
   });
 
   it("never overwrites a description that is already there", async () => {

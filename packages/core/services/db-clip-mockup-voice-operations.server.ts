@@ -94,6 +94,7 @@ const createClipMockupVoiceOperations = (db: Database) => {
           durationSeconds: input.speech.durationSeconds,
           voiceStatus: "ready",
           voiceError: null,
+          rev: sql`${clipMockups.rev} + 1`,
         })
         .where(
           and(
@@ -128,6 +129,7 @@ const createClipMockupVoiceOperations = (db: Database) => {
               durationSeconds: null,
               voiceStatus: "failed",
               voiceError: input.error,
+              rev: sql`${clipMockups.rev} + 1`,
             })
             .where(
               and(
