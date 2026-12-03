@@ -1,5 +1,6 @@
 import { Args, Command, Options } from "@effect/cli";
 import { entityIdArg, entityIdsOption } from "../entity-id";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import { Effect, Option } from "effect";
 import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
@@ -283,6 +284,7 @@ const updateCmd = Command.make(
     pitch: pitchOption,
     clearCourses: clearCoursesOption,
     clearPitches: clearPitchesOption,
+    expectedRev: expectedRevOption,
   },
   ({
     id,
@@ -294,6 +296,7 @@ const updateCmd = Command.make(
     pitch,
     clearCourses,
     clearPitches,
+    expectedRev,
   }) =>
     Effect.gen(function* () {
       const t = Option.getOrUndefined(title);
@@ -351,6 +354,7 @@ const updateCmd = Command.make(
           ? links.pitchIds
           : undefined;
 
+      const expected = yield* expectedRevOf(expectedRev, "deliverable");
       const svc = yield* DeliverableOperationsService;
       // updateDeliverable is a whole-row write, so merge the untouched fields
       // back in from the row we just read: this verb is a PATCH.
@@ -362,6 +366,7 @@ const updateCmd = Command.make(
         status: s ?? (existing.status as DeliverableStatus),
         courseIds,
         pitchIds,
+        expectedRev: expected,
       });
 
       yield* emitObject(shape(yield* requireActiveDeliverable(id)));

@@ -144,18 +144,22 @@ export function applyOptimisticEvent(
       return applyMoveLessonsToSection(loaderData, event);
     case "rename-beat":
       return withPatchedBeat(loaderData, event.beatId, () => ({
+        rev: event.expectedRev + 1,
         title: event.title,
       }));
     case "update-beat-description":
       return withPatchedBeat(loaderData, event.beatId, () => ({
+        rev: event.expectedRev + 1,
         description: event.description,
       }));
     case "set-beat-kind":
       return withPatchedBeat(loaderData, event.beatId, () => ({
+        rev: event.expectedRev + 1,
         kind: event.kind,
       }));
     case "set-beat-learning-goals":
       return withPatchedBeat(loaderData, event.beatId, () => ({
+        rev: event.expectedRev + 1,
         learningGoalIds: event.learningGoalIds,
       }));
     case "delete-beat":

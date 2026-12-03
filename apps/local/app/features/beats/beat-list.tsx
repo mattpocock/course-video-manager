@@ -14,7 +14,8 @@ import { useLocalStorageBoolean } from "@/hooks/use-local-storage";
 import { cn } from "@/lib/utils";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { Plus } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useCallback, useEffect } from "react";
+import { onRefusedBeatEdit, onRefusedBeatText } from "./refused-beat-edit";
 import { useRequestCreateBeat } from "./create-beat-dialog";
 import {
   BeatDropLine,
@@ -50,6 +51,7 @@ export type BeatListBeat = {
   /** In-app planning note. Surfaced only where `showDescriptions` is set. */
   description: string;
   order: string;
+  rev: number;
   /**
    * The Learning Goal(s) this Beat serves. Optional so callers without a join
    * (e.g. the pitch page's beats, which have no Section) keep compiling —
@@ -123,6 +125,7 @@ export function BeatList({
   sectionLearningGoals?: BeatLearningGoalOption[];
   className?: string;
 }) {
+  useEffect(() => onRefusedBeatEdit(), []);
   const ambientShowDescriptions = useShowBeatDescriptions();
   const showDescription = showDescriptions ?? ambientShowDescriptions;
   const beats = video.beats;
@@ -246,6 +249,7 @@ function BeatLearningGoalsControl({
             type: "set-beat-learning-goals",
             beatId: beat.id,
             learningGoalIds,
+            expectedRev: beat.rev,
           })
         }
       />
@@ -284,6 +288,16 @@ function BeatRow({
   const kind = beat.kind as BeatKind;
   const Icon = BEAT_KIND_ICONS[kind];
   const requestCreateBeat = useRequestCreateBeat();
+  const onTitleRefused = useCallback(
+    (reopen: (text: string) => void) =>
+      onRefusedBeatText(beat.id, "title", reopen),
+    [beat.id]
+  );
+  const onDescriptionRefused = useCallback(
+    (reopen: (text: string) => void) =>
+      onRefusedBeatText(beat.id, "description", reopen),
+    [beat.id]
+  );
   const [completed, setCompleted] = useLocalStorageBoolean(
     `beat-completion:${beat.id}`
   );
@@ -310,8 +324,14 @@ function BeatRow({
         placeholder={BEAT_KIND_LABELS[kind]}
         isReadOnly={isReadOnly}
         onSave={(title) =>
-          submitEvent({ type: "rename-beat", beatId: beat.id, title })
+          submitEvent({
+            type: "rename-beat",
+            beatId: beat.id,
+            title,
+            expectedRev: beat.rev,
+          })
         }
+        onRefused={onTitleRefused}
       />
       <BeatLearningGoalsControl
         beat={beat}
@@ -333,8 +353,10 @@ function BeatRow({
           type: "update-beat-description",
           beatId: beat.id,
           description,
+          expectedRev: beat.rev,
         })
       }
+      onRefused={onDescriptionRefused}
       className="ml-5 mt-0.5"
     />
   ) : null;
@@ -367,6 +389,7 @@ function BeatRow({
                 type: "set-beat-kind",
                 beatId: beat.id,
                 kind: nextKind,
+                expectedRev: beat.rev,
               }),
             onAddBefore: (kind) =>
               requestCreateBeat({

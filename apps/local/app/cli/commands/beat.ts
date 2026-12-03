@@ -30,6 +30,7 @@ import {
   MOVE_HELP,
   DELETE_HELP,
 } from "./beat.help";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
 
 // ---------------------------------------------------------------------------
 // Options / Args
@@ -362,7 +363,11 @@ const addCmd = Command.make(
       if (learningGoalIds.length === 0) {
         return yield* emitObject(beat);
       }
-      const linked = yield* svc.setBeatLearningGoals(beat.id, learningGoalIds);
+      const linked = yield* svc.setBeatLearningGoals(
+        beat.id,
+        learningGoalIds,
+        "unchecked"
+      );
       yield* emitObject(linked);
     })
 ).pipe(Command.withDescription(detail(ADD_HELP)));
@@ -376,8 +381,17 @@ const updateCmd = Command.make(
     kind: kindOption,
     learningGoal: learningGoalOption,
     clearLearningGoals: clearLearningGoalsOption,
+    expectedRev: expectedRevOption,
   },
-  ({ id, title, description, kind, learningGoal, clearLearningGoals }) =>
+  ({
+    id,
+    title,
+    description,
+    kind,
+    learningGoal,
+    clearLearningGoals,
+    expectedRev,
+  }) =>
     Effect.gen(function* () {
       const t = Option.getOrUndefined(title);
       const d = Option.getOrUndefined(description);
@@ -405,17 +419,19 @@ const updateCmd = Command.make(
         );
       }
 
+      const expected = yield* expectedRevOf(expectedRev, "beat");
       const svc = yield* BeatOperationsService;
-      let row = yield* requireActiveBeat(id);
-      if (t !== undefined) row = yield* svc.renameBeat(id, t);
-      if (d !== undefined) row = yield* svc.setBeatDescription(id, d);
-      if (k !== undefined) row = yield* svc.setBeatKind(id, k);
-      if (clearLearningGoals) {
-        row = yield* svc.setBeatLearningGoals(id, []);
-      } else if (learningGoal.length > 0) {
-        const learningGoalIds = yield* resolveLearningGoalIds(learningGoal);
-        row = yield* svc.setBeatLearningGoals(id, learningGoalIds);
-      }
+      yield* requireActiveBeat(id);
+      const learningGoalIds = clearLearningGoals
+        ? []
+        : learningGoal.length > 0
+          ? yield* resolveLearningGoalIds(learningGoal)
+          : undefined;
+      const row = yield* svc.updateBeat(
+        id,
+        { title: t, description: d, kind: k, learningGoalIds },
+        expected
+      );
       yield* emitObject(row);
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));

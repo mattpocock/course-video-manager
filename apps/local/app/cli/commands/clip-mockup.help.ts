@@ -313,6 +313,10 @@ different Videos. Requires --clip-mockups-json.
 Flags:
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
+  --expected-rev <n>         the 'rev' you last read, for a file of ONE
+                             entry. Saved since? Stale Write: exit 8,
+                             StaleWriteError, nothing written. Omitted: the
+                             write is unchecked, and still bumps the Rev.
 
 Each entry names ONE Clip Mockup, and at least one change:
   "id"             the Clip Mockup id, as printed by 'list'/'get'; OR
@@ -331,6 +335,7 @@ Each entry names ONE Clip Mockup, and at least one change:
                    This is the redraw loop: "number 14 is too dense" — edit the
                    page, list it here.
   "image"          a new PNG, copied in under a FRESH name, as 'add' does.
+  "expectedRev"    optional: --expected-rev for this entry alone.
 
 On a SHORT a new "html" or "image" is a Code moment's screen square, composed
 into a 1080x1920 frame exactly as 'add' does. Clip Mockup 1 of a Short is its
@@ -354,9 +359,9 @@ still pending is queued again only if no Job already queued or running will
 voice its line: a new picture alone queues nothing. Returns AT ONCE: no voice
 is waited for.
 
-Prints every updated row as NDJSON, in file order, with imageFile and
-audioFile (absolute paths) beside imagePath and audioPath, and its voice
-(voiceStatus, voiceError, durationEstimated).
+Prints every updated row as NDJSON, in file order, its new 'rev' included,
+with imageFile and audioFile (absolute paths) beside imagePath and audioPath,
+and its voice (voiceStatus, voiceError, durationEstimated).
 
 Example — notes.json:
   [

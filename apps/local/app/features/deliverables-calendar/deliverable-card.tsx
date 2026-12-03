@@ -1,6 +1,11 @@
 import { deepLinkAnchor } from "@/features/entity-links/use-deep-link-focus";
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useRevalidator } from "react-router";
+import {
+  saveDeliverable,
+  saveDeliverableStatus,
+  toastDeliverableSaveFailed,
+} from "./deliverable-saves";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -39,6 +44,7 @@ export interface DeliverableForCard {
   notes: string | null;
   date: string;
   status: "planned" | "done" | "cancelled";
+  rev: number;
   linkedCourses: LinkedCourse[];
   linkedPitches: LinkedPitch[];
 }
@@ -208,28 +214,24 @@ export function DeliverableCard({
 }) {
   overdueCutoffStr ??= todayStr;
   const [editing, setEditing] = useState(false);
-  const linkFetcher = useFetcher();
-  const statusFetcher = useFetcher();
+  const { revalidate } = useRevalidator();
   const archiveFetcher = useFetcher();
   const duplicateFetcher = useFetcher();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   function submitLinkUpdate(courseIds: string[], pitchIds: string[]) {
-    const fd = new FormData();
-    fd.set("title", d.title);
-    fd.set("date", d.date);
-    fd.set("notes", d.notes ?? "");
-    fd.set("status", d.status);
-    for (const id of courseIds) fd.append("courseIds", id);
-    for (const id of pitchIds) fd.append("pitchIds", id);
-    linkFetcher
-      .submit(fd, {
-        method: "post",
-        action: `/api/deliverables/${d.id}/update`,
-      })
-      .catch(() => {
-        toast.error("Failed to update the deliverable's links");
-      });
+    saveDeliverable(d, {
+      title: d.title,
+      date: d.date,
+      notes: d.notes ?? "",
+      status: d.status,
+      courseIds,
+      pitchIds,
+    })
+      .then(() => revalidate())
+      .catch(
+        toastDeliverableSaveFailed("Failed to update the deliverable's links")
+      );
   }
 
   if (editing) {
@@ -251,16 +253,11 @@ export function DeliverableCard({
   const done = d.status === "done";
 
   const setStatus = (status: "planned" | "done" | "cancelled") => {
-    const fd = new FormData();
-    fd.set("status", status);
-    statusFetcher
-      .submit(fd, {
-        method: "post",
-        action: `/api/deliverables/${d.id}/update-status`,
-      })
-      .catch(() => {
-        toast.error("Failed to update the deliverable's status");
-      });
+    saveDeliverableStatus(d, status)
+      .then(() => revalidate())
+      .catch(
+        toastDeliverableSaveFailed("Failed to update the deliverable's status")
+      );
   };
 
   const duplicate = () => {

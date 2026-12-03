@@ -216,6 +216,7 @@ const beatService = (client: RpcClient) =>
       client.rpc.beat.getBeatById.$post({ json })
     ),
     createBeat: rpcMethod((json) => client.rpc.beat.createBeat.$post({ json })),
+    updateBeat: rpcMethod((json) => client.rpc.beat.updateBeat.$post({ json })),
     renameBeat: rpcMethod((json) => client.rpc.beat.renameBeat.$post({ json })),
     setBeatDescription: rpcMethod((json) =>
       client.rpc.beat.setBeatDescription.$post({ json })

@@ -166,6 +166,15 @@ FLAGS
   --pitch <id>         Repeatable. REPLACES the whole Pitch link set.
   --clear-courses      Remove every Course link (rejects --course alongside it).
   --clear-pitches      Remove every Pitch link (rejects --pitch alongside it).
+  --expected-rev <n>   The Rev you last read: the 'rev' every get and write
+                       prints. The write lands only while the Deliverable is
+                       still at that Rev. If anything saved it since (the app,
+                       another agent), it is a Stale Write: exit 8, _tag
+                       StaleWriteError with its currentRev, nothing written.
+                       Read it again and redo the edit. Without the flag the
+                       write is unchecked, and still bumps the Rev.
+
+An update bumps the Deliverable's Rev; archive leaves it alone.
 
 An unknown id — or an archived one, since archived is deleted-equivalent here —
 is a not-found (exit 2). Nothing un-archives a Deliverable: not this CLI, not
@@ -177,7 +186,8 @@ EXAMPLES
   cvm deliverable update --status planned <id>       # reopen it
   cvm deliverable update --title "Ship v2" --notes "slipped a week" <id>
   cvm deliverable update --pitch <pitch-a> --pitch <pitch-b> <id>
-  cvm deliverable update --clear-pitches <id>`;
+  cvm deliverable update --clear-pitches <id>
+  cvm deliverable update --expected-rev 2 --status done <id>`;
 
 export const ARCHIVE_HELP = `WRITE. Archive a Deliverable — the only way to hide one.
 

@@ -6,9 +6,9 @@ import type { RemoteRuntime } from "../runtime.js";
 /**
  * The `beat` verb group: `cvm beat list | add | update | move | delete`.
  *
- * `update` is four routes because it is four service methods — the CLI
- * applies whichever of --title / --description / --kind / --learning-goal it
- * was given, and the API is its transport, not a patch endpoint.
+ * `update` is one route, `updateBeat`, so every flag it was given lands in one
+ * guarded write with one Rev check. `add` links Learning Goals through
+ * `setBeatLearningGoals`.
  */
 export const beatRoutes = (runtime: RemoteRuntime) =>
   new Hono()
@@ -25,6 +25,7 @@ export const beatRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, BeatOperationsService, "getBeatById")
     )
     .post("/createBeat", forward(runtime, BeatOperationsService, "createBeat"))
+    .post("/updateBeat", forward(runtime, BeatOperationsService, "updateBeat"))
     .post("/renameBeat", forward(runtime, BeatOperationsService, "renameBeat"))
     .post(
       "/setBeatDescription",

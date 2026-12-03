@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useCallback } from "react";
 import { Link, useFetcher, useSearchParams, useSubmit } from "react-router";
+import { usePitchRanking } from "@/features/pitches/use-pitch-ranking";
 import { courseEditorFetcherKeyForEvent } from "@/features/course-view/optimistic-applier";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { BeatDndProvider } from "@/features/beats/beat-dnd-context";
@@ -69,6 +70,7 @@ interface PitchVideo {
     title: string;
     description: string;
     order: string;
+    rev: number;
   }[];
 }
 
@@ -122,6 +124,7 @@ export const loader = makeLoader({
           state: pitchRaw.state,
           priority: pitchRaw.priority,
           effort: pitchRaw.effort,
+          rev: pitchRaw.rev,
         },
         videos,
         hasExportedVideoMap,
@@ -256,8 +259,7 @@ export default function PitchDetailRoute(props: Route.ComponentProps) {
   const { pitch: initialPitch, videos, hasExportedVideoMap } = props.loaderData;
   const [searchParams] = useSearchParams();
   const backLink = pitchBackLink(searchParams.get("from"));
-  const priorityFetcher = useFetcher();
-  const effortFetcher = useFetcher();
+  const ranking = usePitchRanking(initialPitch);
   const createVideoFetcher = useFetcher<{ id: string }>();
   const addVideo = () => {
     createVideoFetcher.submit(
@@ -275,14 +277,17 @@ export default function PitchDetailRoute(props: Route.ComponentProps) {
     redirectTo: backLink.href,
   });
 
-  const { state: form, dispatch: formDispatch } = usePitchFormReducer({
-    title: initialPitch.title,
-    description: initialPitch.description,
-    youtubeTitle: initialPitch.youtubeTitle,
-    youtubeThumbnailDescription: initialPitch.youtubeThumbnailDescription,
-    newsletterTitle: initialPitch.newsletterTitle,
-    tweet: initialPitch.tweet,
-  });
+  const { state: form, dispatch: formDispatch } = usePitchFormReducer(
+    {
+      title: initialPitch.title,
+      description: initialPitch.description,
+      youtubeTitle: initialPitch.youtubeTitle,
+      youtubeThumbnailDescription: initialPitch.youtubeThumbnailDescription,
+      newsletterTitle: initialPitch.newsletterTitle,
+      tweet: initialPitch.tweet,
+    },
+    initialPitch.rev
+  );
   const {
     title,
     description,
@@ -291,10 +296,8 @@ export default function PitchDetailRoute(props: Route.ComponentProps) {
     newsletterTitle,
     tweet,
   } = form.fields;
-  const priority = (Number(priorityFetcher.formData?.get("value")) ||
-    initialPitch.priority) as Priority;
-  const effort = (Number(effortFetcher.formData?.get("value")) ||
-    initialPitch.effort) as Effort;
+  const priority = ranking.priority as Priority;
+  const effort = ranking.effort as Effort;
 
   // A Video that also belongs to a Lesson copies links naming its place.
   const findLessonPlace = useCallback<FindLessonPlace>(
@@ -370,28 +373,9 @@ export default function PitchDetailRoute(props: Route.ComponentProps) {
           <PitchStateBadge state={initialPitch.state} showLabel />
           <PrioritySelector
             priority={priority}
-            onSelect={(p) => {
-              priorityFetcher.submit(
-                { field: "priority", value: String(p) },
-                {
-                  method: "post",
-                  action: `/api/pitches/${initialPitch.id}/update`,
-                }
-              );
-            }}
+            onSelect={ranking.pickPriority}
           />
-          <EffortSelector
-            effort={effort}
-            onSelect={(e) => {
-              effortFetcher.submit(
-                { field: "effort", value: String(e) },
-                {
-                  method: "post",
-                  action: `/api/pitches/${initialPitch.id}/update`,
-                }
-              );
-            }}
-          />
+          <EffortSelector effort={effort} onSelect={ranking.pickEffort} />
         </div>
 
         <div className="space-y-8">

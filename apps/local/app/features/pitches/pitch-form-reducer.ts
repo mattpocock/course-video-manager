@@ -38,6 +38,7 @@ export namespace pitchFormReducer {
     | { type: "edit-pause-elapsed"; editId: number }
     | { type: "pitch-field-saved" }
     | { type: "pitch-field-save-failed" }
+    | { type: "pitch-field-save-refused"; message: string }
     | { type: "saved-shown-elapsed"; editId: number };
 
   export type Effect =
@@ -45,7 +46,8 @@ export namespace pitchFormReducer {
     | ({ type: "save-pitch-field" } & Save)
     | { type: "reload-pitch" }
     | { type: "wait-before-hiding-saved"; editId: number }
-    | { type: "show-error"; message: string };
+    | { type: "show-error"; message: string }
+    | { type: "show-stale-write"; message: string };
 }
 
 type State = pitchFormReducer.State;
@@ -69,12 +71,13 @@ const send = (state: State, save: pitchFormReducer.Save, exec: Exec): State => {
   return { ...state, inFlight: state.inFlight + 1 };
 };
 
+type Failure = { type: "show-error" | "show-stale-write"; message: string };
+
 /** A save was answered: once nothing is left to save, say how it went. */
-const settle = (state: State, ok: boolean, exec: Exec): State => {
+const settle = (state: State, failure: Failure | null, exec: Exec): State => {
+  const ok = failure === null;
   const next = { ...state, inFlight: Math.max(0, state.inFlight - 1) };
-  if (!ok) {
-    exec({ type: "show-error", message: "Couldn't save the Pitch" });
-  }
+  if (failure) exec(failure);
   if (next.inFlight > 0 || next.waiting) return next;
   if (!ok) return { ...next, saveState: "idle" };
   exec({ type: "reload-pitch" });
@@ -112,9 +115,19 @@ export const pitchFormReducer: EffectReducer<
       if (action.editId !== state.editId || !state.waiting) return state;
       return send({ ...state, waiting: null }, state.waiting, exec);
     case "pitch-field-saved":
-      return settle(state, true, exec);
+      return settle(state, null, exec);
     case "pitch-field-save-failed":
-      return settle(state, false, exec);
+      return settle(
+        state,
+        { type: "show-error", message: "Couldn't save the Pitch" },
+        exec
+      );
+    case "pitch-field-save-refused":
+      return settle(
+        state,
+        { type: "show-stale-write", message: action.message },
+        exec
+      );
     case "saved-shown-elapsed":
       if (action.editId !== state.editId || state.saveState !== "saved") {
         return state;

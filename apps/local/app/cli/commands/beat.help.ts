@@ -157,15 +157,26 @@ Flags:
                            Learning Goal id is a not-found (exit 2).
   --clear-learning-goals   detach every Learning Goal from this Beat. Mutually
                            exclusive with --learning-goal.
+  --expected-rev <n>       the Rev you last read: the 'rev' every list, add and
+                           update prints. The write lands only while the Beat
+                           is still at that Rev. If anything saved it since
+                           (the app, another agent), it is a Stale Write: exit
+                           8, _tag StaleWriteError with its currentRev, nothing
+                           written. Read it again and redo the edit. Without
+                           the flag the write is unchecked, and still bumps
+                           the Rev.
 
-Echoes the updated Beat row. An unknown or already-deleted id is a not-found
-(exit 2). Flags must come BEFORE the <id> (a flag after it exits 3).
+Every flag lands in one write, so the Rev is checked once and bumped once.
+Echoes the updated Beat row, its new 'rev' included; move and delete leave
+the Rev alone. An unknown or already-deleted id is a not-found (exit 2). Flags
+must come BEFORE the <id> (a flag after it exits 3).
 
 Examples:
   cvm beat update --title "Setup" seg_456
   cvm beat update --kind walkthrough --description "Step through it" seg_456
   cvm beat update --learning-goal goal_1 --learning-goal goal_2 seg_456
-  cvm beat update --clear-learning-goals seg_456`;
+  cvm beat update --clear-learning-goals seg_456
+  cvm beat update --expected-rev 3 --title "Setup" seg_456`;
 
 export const MOVE_HELP = `Reposition a Beat within its plan, or move it into another Video. Requires
 --video <targetVideoId> (pass the Beat's CURRENT video to reorder in place,

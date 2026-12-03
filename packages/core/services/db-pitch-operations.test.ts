@@ -58,14 +58,19 @@ describe("listPitches", () => {
         const pitchOps = yield* PitchOperationsService;
 
         const p1 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p1.id, "title", "First");
+        yield* pitchOps.updatePitchField(p1.id, "title", "First", "unchecked");
 
         const p2 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p2.id, "title", "Second");
+        yield* pitchOps.updatePitchField(p2.id, "title", "Second", "unchecked");
 
         const p3 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p3.id, "title", "Archived");
-        yield* pitchOps.updatePitchField(p3.id, "archived", true);
+        yield* pitchOps.updatePitchField(
+          p3.id,
+          "title",
+          "Archived",
+          "unchecked"
+        );
+        yield* pitchOps.updatePitchField(p3.id, "archived", true, "unchecked");
 
         const list = yield* pitchOps.listPitches();
 
@@ -82,7 +87,12 @@ describe("listPitches", () => {
       yield* pitchOps.createPitch();
 
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "Has a title");
+      yield* pitchOps.updatePitchField(
+        p2.id,
+        "title",
+        "Has a title",
+        "unchecked"
+      );
 
       const list = yield* pitchOps.listPitches();
       expect(list).toHaveLength(1);
@@ -114,7 +124,8 @@ describe("updatePitchField", () => {
       const updated = yield* pitchOps.updatePitchField(
         created.id,
         "title",
-        "New Title"
+        "New Title",
+        "unchecked"
       );
 
       expect(updated.title).toBe("New Title");
@@ -129,7 +140,7 @@ describe("updatePitchField", () => {
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       const result = yield* pitchOps
-        .updatePitchField("nonexistent-id", "title", "Nope")
+        .updatePitchField("nonexistent-id", "title", "Nope", "unchecked")
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
     }).pipe(Effect.provide(testLayer))
@@ -140,13 +151,24 @@ describe("updatePitchField", () => {
       const pitchOps = yield* PitchOperationsService;
       const created = yield* pitchOps.createPitch();
 
-      yield* pitchOps.updatePitchField(created.id, "title", "My Pitch");
+      yield* pitchOps.updatePitchField(
+        created.id,
+        "title",
+        "My Pitch",
+        "unchecked"
+      );
       yield* pitchOps.updatePitchField(
         created.id,
         "description",
-        "A description"
+        "A description",
+        "unchecked"
       );
-      yield* pitchOps.updatePitchField(created.id, "youtubeTitle", "YT Title");
+      yield* pitchOps.updatePitchField(
+        created.id,
+        "youtubeTitle",
+        "YT Title",
+        "unchecked"
+      );
 
       const fetched = yield* pitchOps.getPitch(created.id);
       expect(fetched.title).toBe("My Pitch");
@@ -162,16 +184,16 @@ describe("listPitches with filters", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "P1");
-      yield* pitchOps.updatePitchField(p1.id, "priority", 1);
+      yield* pitchOps.updatePitchField(p1.id, "title", "P1", "unchecked");
+      yield* pitchOps.updatePitchField(p1.id, "priority", 1, "unchecked");
 
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "P2");
-      yield* pitchOps.updatePitchField(p2.id, "priority", 2);
+      yield* pitchOps.updatePitchField(p2.id, "title", "P2", "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "priority", 2, "unchecked");
 
       const p3 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p3.id, "title", "P3");
-      yield* pitchOps.updatePitchField(p3.id, "priority", 3);
+      yield* pitchOps.updatePitchField(p3.id, "title", "P3", "unchecked");
+      yield* pitchOps.updatePitchField(p3.id, "priority", 3, "unchecked");
 
       const highOnly = yield* pitchOps.listPitches({ priority: [1] });
       expect(highOnly).toHaveLength(1);
@@ -186,10 +208,10 @@ describe("listPitches with filters", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "Active");
+      yield* pitchOps.updatePitchField(p1.id, "title", "Active", "unchecked");
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "Archived");
-      yield* pitchOps.updatePitchField(p2.id, "archived", true);
+      yield* pitchOps.updatePitchField(p2.id, "title", "Archived", "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "archived", true, "unchecked");
 
       const nonArchived = yield* pitchOps.listPitches({ archived: false });
       expect(nonArchived).toHaveLength(1);
@@ -204,9 +226,9 @@ describe("listPitches with filters", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "A");
+      yield* pitchOps.updatePitchField(p1.id, "title", "A", "unchecked");
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "B");
+      yield* pitchOps.updatePitchField(p2.id, "title", "B", "unchecked");
 
       const list = yield* pitchOps.listPitches({ state: [] });
       expect(list).toHaveLength(2);
@@ -218,11 +240,11 @@ describe("listPitches with filters", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "A");
-      yield* pitchOps.updatePitchField(p1.id, "priority", 1);
+      yield* pitchOps.updatePitchField(p1.id, "title", "A", "unchecked");
+      yield* pitchOps.updatePitchField(p1.id, "priority", 1, "unchecked");
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "B");
-      yield* pitchOps.updatePitchField(p2.id, "priority", 3);
+      yield* pitchOps.updatePitchField(p2.id, "title", "B", "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "priority", 3, "unchecked");
 
       const list = yield* pitchOps.listPitches({ priority: [] });
       expect(list).toHaveLength(2);
@@ -285,10 +307,20 @@ describe("listPitchesWithVideos", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "Has videos");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "Has videos",
+        "unchecked"
+      );
       const video = yield* pitchOps.createVideoFromPitch(pitch.id);
       const bare = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(bare.id, "title", "No videos");
+      yield* pitchOps.updatePitchField(
+        bare.id,
+        "title",
+        "No videos",
+        "unchecked"
+      );
 
       const list = yield* pitchOps.listPitchesWithVideos();
       expect(list).toHaveLength(2);
@@ -308,7 +340,12 @@ describe("listPitchesWithVideos", () => {
         const pitchOps = yield* PitchOperationsService;
 
         const pitch = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(pitch.id, "title", "With clips");
+        yield* pitchOps.updatePitchField(
+          pitch.id,
+          "title",
+          "With clips",
+          "unchecked"
+        );
         yield* pitchOps.createVideoFromPitch(pitch.id);
 
         const list = yield* pitchOps.listPitchesWithVideos();
@@ -321,7 +358,12 @@ describe("listPitchesWithVideos", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "Has archived");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "Has archived",
+        "unchecked"
+      );
       const video1 = yield* pitchOps.createVideoFromPitch(pitch.id);
       yield* pitchOps.createVideoFromPitch(pitch.id);
       yield* Effect.promise(() =>

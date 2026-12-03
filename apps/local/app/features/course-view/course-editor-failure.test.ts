@@ -15,6 +15,7 @@ describe("readCourseEditorRefusal", () => {
     ).toEqual({
       kind: "stale-write",
       message: "This Lesson changed elsewhere. Reload to see the latest.",
+      event: null,
     });
   });
 
@@ -24,6 +25,7 @@ describe("readCourseEditorRefusal", () => {
     ).toEqual({
       kind: "version-not-draft",
       message: VERSION_NOT_DRAFT_MESSAGE,
+      event: null,
     });
   });
 
@@ -33,6 +35,7 @@ describe("readCourseEditorRefusal", () => {
     ).toEqual({
       kind: "divergence",
       message: "Section path 01-intro is taken",
+      event: null,
     });
   });
 
@@ -56,5 +59,28 @@ describe("course editor refusals reach the page", () => {
     reportCourseEditorResult({ refused: "Section path 01-intro is taken" });
 
     expect(heard).toEqual(["stale-write"]);
+  });
+});
+
+describe("a refusal carries the event it refused", () => {
+  it("so a Beat editor can open again holding the unsaved text", () => {
+    const refused: unknown[] = [];
+    const stop = onCourseEditorRefusal((conflict) =>
+      refused.push(conflict.event)
+    );
+    const event = {
+      type: "rename-beat" as const,
+      beatId: "b1",
+      title: "Mine",
+      expectedRev: 2,
+    };
+
+    reportCourseEditorResult(
+      { refused: "This Beat changed elsewhere. Reload to see the latest." },
+      event
+    );
+    stop();
+
+    expect(refused).toEqual([event]);
   });
 });

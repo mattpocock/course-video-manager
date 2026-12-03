@@ -148,22 +148,26 @@ export type CourseEditorEvent =
       type: "rename-beat";
       beatId: string;
       title: string;
+      expectedRev: number;
     }
   | {
       type: "update-beat-description";
       beatId: string;
       description: string;
+      expectedRev: number;
     }
   | {
       type: "set-beat-kind";
       beatId: string;
       kind: BeatKind;
+      expectedRev: number;
     }
   | {
       type: "set-beat-learning-goals";
       beatId: string;
       /** Replaces the Beat's full set of Learning Goal ids. */
       learningGoalIds: string[];
+      expectedRev: number;
     }
   | {
       type: "delete-beat";
@@ -299,18 +303,28 @@ export interface CourseEditorService {
     beforeBeatId?: string | null
   ): Promise<{ success: true; beatId: string }>;
 
-  renameBeat(beatId: string, title: string): Promise<{ success: true }>;
+  renameBeat(
+    beatId: string,
+    title: string,
+    expectedRev: number
+  ): Promise<{ success: true }>;
 
   setBeatDescription(
     beatId: string,
-    description: string
+    description: string,
+    expectedRev: number
   ): Promise<{ success: true }>;
 
-  setBeatKind(beatId: string, kind: BeatKind): Promise<{ success: true }>;
+  setBeatKind(
+    beatId: string,
+    kind: BeatKind,
+    expectedRev: number
+  ): Promise<{ success: true }>;
 
   setBeatLearningGoals(
     beatId: string,
-    learningGoalIds: string[]
+    learningGoalIds: string[],
+    expectedRev: number
   ): Promise<{ success: true }>;
 
   deleteBeat(beatId: string): Promise<{ success: true }>;
@@ -513,35 +527,39 @@ export function createCourseEditorService(
       }) as Promise<{ success: true; beatId: string }>;
     },
 
-    async renameBeat(beatId, title) {
+    async renameBeat(beatId, title, expectedRev) {
       return send({
         type: "rename-beat",
         beatId,
         title,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async setBeatDescription(beatId, description) {
+    async setBeatDescription(beatId, description, expectedRev) {
       return send({
         type: "update-beat-description",
         beatId,
         description,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async setBeatKind(beatId, kind) {
+    async setBeatKind(beatId, kind, expectedRev) {
       return send({
         type: "set-beat-kind",
         beatId,
         kind,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 
-    async setBeatLearningGoals(beatId, learningGoalIds) {
+    async setBeatLearningGoals(beatId, learningGoalIds, expectedRev) {
       return send({
         type: "set-beat-learning-goals",
         beatId,
         learningGoalIds,
+        expectedRev,
       }) as Promise<{ success: true }>;
     },
 

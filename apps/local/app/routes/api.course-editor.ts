@@ -2,7 +2,7 @@ import { handleCourseEditorEvent } from "@/services/course-editor-service-handle
 import { CourseEditorEventSchema } from "@/services/course-editor-service.schemas";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { makeAction } from "@/services/route-action.server";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { data } from "react-router";
 import {
   reportCourseEditorResult,
@@ -41,8 +41,18 @@ export const action = makeAction({
 
 const oneSaveAtATime = oneAtATime();
 
-export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+export async function clientAction({
+  request,
+  serverAction,
+}: Route.ClientActionArgs) {
+  const sent: unknown = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  const event = Option.getOrNull(
+    Schema.decodeUnknownOption(CourseEditorEventSchema)(sent)
+  );
   const result = await oneSaveAtATime(serverAction);
-  reportCourseEditorResult(result);
+  reportCourseEditorResult(result, event);
   return result;
 }

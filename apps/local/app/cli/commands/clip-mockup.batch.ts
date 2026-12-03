@@ -89,11 +89,20 @@ export interface UpdateEntry {
   readonly target: UpdateTarget;
   readonly line: string | undefined;
   readonly frame: FrameSource | undefined;
+  readonly expectedRev: number | undefined;
 }
 
 const ADD_KEYS = new Set(["say", "html", "image", "scene", "chapter"]);
 const SCENES: ReadonlyArray<ShortScene> = ["camera", "code"];
-const UPDATE_KEYS = new Set(["id", "video", "at", "say", "html", "image"]);
+const UPDATE_KEYS = new Set([
+  "id",
+  "video",
+  "at",
+  "say",
+  "html",
+  "image",
+  "expectedRev",
+]);
 
 /** Read the file (or STDIN for "-") and the directory its paths are relative to. */
 const readEntries = (source: string) =>
@@ -290,6 +299,18 @@ export const readAddEntries = (source: string) =>
     return parsed;
   });
 
+const readExpectedRev = (value: unknown, n: number) =>
+  Effect.gen(function* () {
+    if (value === undefined) return undefined;
+    if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+      return value;
+    }
+    return yield* parseError(
+      `entry ${n}: "expectedRev" must be a whole number, 0 or more`,
+      ENTITY
+    );
+  });
+
 /** Read and check an `update` file. */
 export const readUpdateEntries = (source: string) =>
   Effect.gen(function* () {
@@ -302,6 +323,7 @@ export const readUpdateEntries = (source: string) =>
       const video = yield* text("video");
       const say = yield* text("say");
       const at = record.at;
+      const expectedRev = yield* readExpectedRev(record.expectedRev, n);
       if (
         at !== undefined &&
         !(typeof at === "number" && Number.isInteger(at))
@@ -346,6 +368,7 @@ export const readUpdateEntries = (source: string) =>
         target,
         line: say === undefined ? undefined : yield* requireLine(say, n),
         frame,
+        expectedRev,
       });
     }
     yield* requireFramesExist(parsed.map((e) => e.frame));

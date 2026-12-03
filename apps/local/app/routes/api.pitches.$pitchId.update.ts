@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { makeAction } from "@/services/route-action.server";
 import { data } from "react-router";
+import { ExpectedRevFieldSchema } from "@/services/expected-rev-schema";
 
 const updatableFields = [
   "title",
@@ -13,19 +14,20 @@ const updatableFields = [
   "tweet",
   "priority",
   "effort",
-  "archived",
 ] as const;
 
 const updateSchema = Schema.Struct({
   field: Schema.Literal(...updatableFields),
   value: Schema.String,
+  expectedRev: ExpectedRevFieldSchema,
 });
 
 export const action = makeAction({
   input: "formData",
+  errors: { StaleWriteError: 409 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
-      const { field, value } =
+      const { field, value, expectedRev } =
         yield* Schema.decodeUnknown(updateSchema)(payload);
 
       const pitchOps = yield* PitchOperationsService;
@@ -40,13 +42,12 @@ export const action = makeAction({
           );
         }
       }
-      if (field === "archived") coerced = value === "true";
-
       const pitch = yield* pitchOps.updatePitchField(
         params.pitchId!,
         field,
-        coerced
+        coerced,
+        expectedRev
       );
-      return data({ pitch });
+      return data({ pitch, rev: pitch.rev });
     }),
 });

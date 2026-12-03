@@ -1,4 +1,5 @@
-export type RowKey = `${"section" | "lesson" | "video"}:${string}`;
+export type RowKey =
+  `${"section" | "lesson" | "video" | "pitch" | "deliverable"}:${string}`;
 
 export type SendWithRev<T extends { rev: number }> = (
   expectedRev: number
