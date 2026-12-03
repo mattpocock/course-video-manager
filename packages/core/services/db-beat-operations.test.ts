@@ -150,11 +150,12 @@ describe("setBeatDescription", () => {
       yield* Effect.promise(() => makeVideo("video-1"));
       const beatOps = yield* BeatOperationsService;
       const created = yield* beatOps.createBeat("video-1", "quest");
-      yield* beatOps.renameBeat(created.id, "Closures");
+      yield* beatOps.renameBeat(created.id, "Closures", "unchecked");
 
       const updated = yield* beatOps.setBeatDescription(
         created.id,
-        "Explain the stack vs the heap before the demo."
+        "Explain the stack vs the heap before the demo.",
+        "unchecked"
       );
 
       expect(updated.description).toBe(
@@ -175,10 +176,11 @@ describe("setBeatLearningGoals", () => {
       const beatOps = yield* BeatOperationsService;
       const created = yield* beatOps.createBeat("video-1");
 
-      const updated = yield* beatOps.setBeatLearningGoals(created.id, [
-        "goal-1",
-        "goal-2",
-      ]);
+      const updated = yield* beatOps.setBeatLearningGoals(
+        created.id,
+        ["goal-1", "goal-2"],
+        "unchecked"
+      );
 
       expect(new Set(updated.learningGoalIds)).toEqual(
         new Set(["goal-1", "goal-2"])
@@ -193,11 +195,13 @@ describe("setBeatLearningGoals", () => {
       yield* Effect.promise(() => makeLearningGoal("goal-2"));
       const beatOps = yield* BeatOperationsService;
       const created = yield* beatOps.createBeat("video-1");
-      yield* beatOps.setBeatLearningGoals(created.id, ["goal-1"]);
+      yield* beatOps.setBeatLearningGoals(created.id, ["goal-1"], "unchecked");
 
-      const updated = yield* beatOps.setBeatLearningGoals(created.id, [
-        "goal-2",
-      ]);
+      const updated = yield* beatOps.setBeatLearningGoals(
+        created.id,
+        ["goal-2"],
+        "unchecked"
+      );
 
       expect(updated.learningGoalIds).toEqual(["goal-2"]);
     }).pipe(Effect.provide(testLayer))
@@ -210,10 +214,11 @@ describe("setBeatLearningGoals", () => {
       const beatOps = yield* BeatOperationsService;
       const created = yield* beatOps.createBeat("video-1");
 
-      const updated = yield* beatOps.setBeatLearningGoals(created.id, [
-        "goal-1",
-        "goal-1",
-      ]);
+      const updated = yield* beatOps.setBeatLearningGoals(
+        created.id,
+        ["goal-1", "goal-1"],
+        "unchecked"
+      );
 
       expect(updated.learningGoalIds).toEqual(["goal-1"]);
     }).pipe(Effect.provide(testLayer))
@@ -226,7 +231,7 @@ describe("setBeatLearningGoals", () => {
       yield* Effect.promise(() => makeLearningGoal("goal-1"));
       const beatOps = yield* BeatOperationsService;
       const created = yield* beatOps.createBeat("video-1");
-      yield* beatOps.setBeatLearningGoals(created.id, ["goal-1"]);
+      yield* beatOps.setBeatLearningGoals(created.id, ["goal-1"], "unchecked");
 
       const moved = yield* beatOps.moveBeat(created.id, "video-2", null);
 
@@ -242,7 +247,11 @@ describe("setBeatLearningGoals", () => {
         yield* Effect.promise(() => makeLearningGoal("goal-1"));
         const beatOps = yield* BeatOperationsService;
         const created = yield* beatOps.createBeat("video-1");
-        yield* beatOps.setBeatLearningGoals(created.id, ["goal-1"]);
+        yield* beatOps.setBeatLearningGoals(
+          created.id,
+          ["goal-1"],
+          "unchecked"
+        );
 
         // Simulate a Learning Goal archived without its join row cleaned up.
         yield* Effect.promise(() =>
@@ -290,7 +299,11 @@ describe("deleteBeat", () => {
         yield* Effect.promise(() => makeLearningGoal("goal-1"));
         const beatOps = yield* BeatOperationsService;
         const created = yield* beatOps.createBeat("video-1");
-        yield* beatOps.setBeatLearningGoals(created.id, ["goal-1"]);
+        yield* beatOps.setBeatLearningGoals(
+          created.id,
+          ["goal-1"],
+          "unchecked"
+        );
 
         yield* beatOps.deleteBeat(created.id);
 
@@ -312,8 +325,8 @@ describe("deleteBeat", () => {
         const beatOps = yield* BeatOperationsService;
         const a = yield* beatOps.createBeat("video-1");
         const b = yield* beatOps.createBeat("video-1");
-        yield* beatOps.setBeatLearningGoals(a.id, ["goal-1"]);
-        yield* beatOps.setBeatLearningGoals(b.id, ["goal-1"]);
+        yield* beatOps.setBeatLearningGoals(a.id, ["goal-1"], "unchecked");
+        yield* beatOps.setBeatLearningGoals(b.id, ["goal-1"], "unchecked");
 
         yield* beatOps.deleteBeat(a.id);
 

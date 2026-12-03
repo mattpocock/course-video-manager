@@ -328,6 +328,7 @@ const createCourseOperations = (db: Database) => {
                                 description: true,
                                 order: true,
                                 videoId: true,
+                                rev: true,
                               },
                               orderBy: asc(beats.order),
                               where: eq(beats.archived, false),

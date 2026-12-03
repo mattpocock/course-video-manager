@@ -60,7 +60,12 @@ describe("state derivation via listPitches", () => {
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       const p = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p.id, "title", "Idle pitch");
+      yield* pitchOps.updatePitchField(
+        p.id,
+        "title",
+        "Idle pitch",
+        "unchecked"
+      );
 
       const list = yield* pitchOps.listPitches();
       expect(list).toHaveLength(1);
@@ -72,7 +77,12 @@ describe("state derivation via listPitches", () => {
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "Scheduled pitch");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "Scheduled pitch",
+        "unchecked"
+      );
       const del = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "planned" })
       );
@@ -89,7 +99,12 @@ describe("state derivation via listPitches", () => {
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "Shipped pitch");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "Shipped pitch",
+        "unchecked"
+      );
       const del = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "done" })
       );
@@ -106,7 +121,12 @@ describe("state derivation via listPitches", () => {
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "Mixed pitch");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "Mixed pitch",
+        "unchecked"
+      );
       const d1 = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "done" })
       );
@@ -129,7 +149,12 @@ describe("state derivation via listPitches", () => {
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "Cancelled pitch");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "Cancelled pitch",
+        "unchecked"
+      );
       const del = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "cancelled" })
       );
@@ -147,10 +172,15 @@ describe("state derivation via listPitches", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const pIdle = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pIdle.id, "title", "Idle");
+      yield* pitchOps.updatePitchField(pIdle.id, "title", "Idle", "unchecked");
 
       const pScheduled = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pScheduled.id, "title", "Scheduled");
+      yield* pitchOps.updatePitchField(
+        pScheduled.id,
+        "title",
+        "Scheduled",
+        "unchecked"
+      );
       const d1 = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "planned" })
       );
@@ -159,7 +189,12 @@ describe("state derivation via listPitches", () => {
       );
 
       const pShipped = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pShipped.id, "title", "Shipped");
+      yield* pitchOps.updatePitchField(
+        pShipped.id,
+        "title",
+        "Shipped",
+        "unchecked"
+      );
       const d2 = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "done" })
       );
@@ -183,10 +218,15 @@ describe("state derivation via listPitches", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const pIdle2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pIdle2.id, "title", "Idle");
+      yield* pitchOps.updatePitchField(pIdle2.id, "title", "Idle", "unchecked");
 
       const pShipped = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pShipped.id, "title", "Shipped");
+      yield* pitchOps.updatePitchField(
+        pShipped.id,
+        "title",
+        "Shipped",
+        "unchecked"
+      );
       const del = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "done" })
       );
@@ -209,7 +249,12 @@ describe("state derivation via listPitchesWithVideos", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "With video");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "With video",
+        "unchecked"
+      );
       yield* pitchOps.createVideoFromPitch(pitch.id);
       const del = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "planned" })
@@ -254,7 +299,12 @@ describe("archived deliverables are excluded from state derivation", () => {
         const deliverableOps = yield* DeliverableOperationsService;
 
         const pitch = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(pitch.id, "title", "Emptied pitch");
+        yield* pitchOps.updatePitchField(
+          pitch.id,
+          "title",
+          "Emptied pitch",
+          "unchecked"
+        );
         const del = yield* Effect.promise(() =>
           seedDeliverable(testDb, { status: "planned" })
         );
@@ -277,7 +327,12 @@ describe("archived deliverables are excluded from state derivation", () => {
         const deliverableOps = yield* DeliverableOperationsService;
 
         const pitch = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(pitch.id, "title", "Not deleted");
+        yield* pitchOps.updatePitchField(
+          pitch.id,
+          "title",
+          "Not deleted",
+          "unchecked"
+        );
         const del = yield* Effect.promise(() =>
           seedDeliverable(testDb, { status: "done" })
         );
@@ -328,7 +383,12 @@ describe("archived deliverables are excluded from state derivation", () => {
       const deliverableOps = yield* DeliverableOperationsService;
 
       const pitch = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(pitch.id, "title", "With video");
+      yield* pitchOps.updatePitchField(
+        pitch.id,
+        "title",
+        "With video",
+        "unchecked"
+      );
       yield* pitchOps.createVideoFromPitch(pitch.id);
       const del = yield* Effect.promise(() =>
         seedDeliverable(testDb, { status: "planned" })

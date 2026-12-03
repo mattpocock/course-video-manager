@@ -91,6 +91,7 @@ export const loader = makeLoader({
           notes: d.notes,
           date: d.date,
           status: d.status as "planned" | "done" | "cancelled",
+          rev: d.rev,
           archived: d.archived,
           createdAt: d.createdAt.toISOString(),
           linkedCourses: d.deliverablesCourses.map((dc) => ({

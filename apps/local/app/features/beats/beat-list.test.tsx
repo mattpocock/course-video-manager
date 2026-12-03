@@ -10,6 +10,7 @@ const beat = (overrides: Partial<BeatListBeat> = {}): BeatListBeat => ({
   title: "Why fractional indexing beats integer positions",
   description: "",
   order: "a0",
+  rev: 0,
   learningGoalIds: [],
   ...overrides,
 });

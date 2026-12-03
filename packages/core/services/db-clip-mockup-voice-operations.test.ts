@@ -99,7 +99,7 @@ describe("ClipMockupVoiceOperationsService", () => {
       const row = yield* createPending("Old words.");
       const ops = yield* ClipMockupOperationsService;
       yield* ops.updateClipMockups([
-        { id: row.id, say: { line: "New words." } },
+        { id: row.id, expectedRev: "unchecked", say: { line: "New words." } },
       ]);
       const voice = yield* ClipMockupVoiceOperationsService;
 

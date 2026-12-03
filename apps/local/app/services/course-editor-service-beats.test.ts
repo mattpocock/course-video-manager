@@ -68,7 +68,8 @@ describe("CourseEditorService — beats", () => {
 
       const result = await svc().setBeatDescription(
         beat.id,
-        "What I'll cover in this part"
+        "What I'll cover in this part",
+        0
       );
       expect(result).toEqual({ success: true });
 
@@ -82,7 +83,7 @@ describe("CourseEditorService — beats", () => {
       const { beat, section } = await createBeat();
       const goal = await createLearningGoal(section.id);
 
-      const result = await svc().setBeatLearningGoals(beat.id, [goal.id]);
+      const result = await svc().setBeatLearningGoals(beat.id, [goal.id], 0);
       expect(result).toEqual({ success: true });
 
       const links = await db().query.beatLearningGoals.findMany({
@@ -95,9 +96,9 @@ describe("CourseEditorService — beats", () => {
       const { beat, section } = await createBeat();
       const goalA = await createLearningGoal(section.id);
       const goalB = await createLearningGoal(section.id);
-      await svc().setBeatLearningGoals(beat.id, [goalA.id]);
+      await svc().setBeatLearningGoals(beat.id, [goalA.id], 0);
 
-      await svc().setBeatLearningGoals(beat.id, [goalB.id]);
+      await svc().setBeatLearningGoals(beat.id, [goalB.id], 1);
 
       const links = await db().query.beatLearningGoals.findMany({
         where: (s, { eq }) => eq(s.beatId, beat.id),

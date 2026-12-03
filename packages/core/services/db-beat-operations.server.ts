@@ -14,6 +14,8 @@ import {
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { generateNKeysBetween } from "fractional-indexing";
 import { Effect } from "effect";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -215,73 +217,74 @@ export const createBeatOperations = (db: Database) => {
       return withLearningGoalIds(updated);
     });
 
-  const renameBeat = Effect.fn("renameBeat")(function* (
+  const updateBeat = Effect.fn("updateBeat")(function* (
     id: string,
-    title: string
+    fields: {
+      readonly title?: string;
+      readonly description?: string;
+      readonly kind?: BeatKind;
+      readonly learningGoalIds?: readonly string[];
+    },
+    expectedRev: ExpectedRev
   ) {
-    yield* makeDbCall(() =>
-      db.update(beats).set({ title }).where(eq(beats.id, id))
-    );
+    const rev = yield* bumpRev(db, "beat", id, expectedRev);
+    if (rev === null) {
+      return yield* new NotFoundError({ type: "beat", params: { id } });
+    }
+    const { learningGoalIds, ...columns } = fields;
+    if (Object.values(columns).some((value) => value !== undefined)) {
+      yield* makeDbCall(() =>
+        db.update(beats).set(columns).where(eq(beats.id, id))
+      );
+    }
+    if (learningGoalIds !== undefined) {
+      const uniqueIds = [...new Set(learningGoalIds)];
+      yield* makeDbCall(() =>
+        db.delete(beatLearningGoals).where(eq(beatLearningGoals.beatId, id))
+      );
+      if (uniqueIds.length > 0) {
+        yield* makeDbCall(() =>
+          db.insert(beatLearningGoals).values(
+            uniqueIds.map((learningGoalId) => ({
+              beatId: id,
+              learningGoalId,
+            }))
+          )
+        );
+      }
+    }
     return yield* requireBeat(id);
   });
+
+  const renameBeat = (id: string, title: string, expectedRev: ExpectedRev) =>
+    updateBeat(id, { title }, expectedRev);
 
   /**
    * Set a Beat's free-text planning Beat Description (default `""`). Purely
    * an in-app authoring aid — never published. The description rides on the
    * beat row, so moving a Beat between Videos preserves it automatically.
    */
-  const setBeatDescription = Effect.fn("setBeatDescription")(function* (
+  const setBeatDescription = (
     id: string,
-    description: string
-  ) {
-    yield* makeDbCall(() =>
-      db.update(beats).set({ description }).where(eq(beats.id, id))
-    );
-    return yield* requireBeat(id);
-  });
+    description: string,
+    expectedRev: ExpectedRev
+  ) => updateBeat(id, { description }, expectedRev);
 
-  const setBeatKind = Effect.fn("setBeatKind")(function* (
-    id: string,
-    kind: BeatKind
-  ) {
-    yield* makeDbCall(() =>
-      db.update(beats).set({ kind }).where(eq(beats.id, id))
-    );
-    return yield* requireBeat(id);
-  });
+  const setBeatKind = (id: string, kind: BeatKind, expectedRev: ExpectedRev) =>
+    updateBeat(id, { kind }, expectedRev);
 
   /**
-   * Replace the full set of Learning Goals a Beat serves (delete-then-insert,
-   * same shape as {@link createDeliverableOperations}'s course/pitch links —
-   * there is no incremental add/remove verb, only "set"). An empty array
-   * clears every link; it is the caller's job (the CLI / editor mutation) to
-   * decide whether that is allowed, since the "every Beat needs >=1 Learning
-   * Goal" rule is a Section-scoped warning, not a DB constraint (a Beat's
-   * Video can be standalone/pitch-bound with no Section, and moving a Beat
-   * across Videos must never fail on this join).
+   * Replace the full set of Learning Goals a Beat serves. There is no
+   * incremental add/remove verb, only "set". An empty array clears every
+   * link; it is the caller's job (the CLI / editor mutation) to decide whether
+   * that is allowed, since the "every Beat needs >=1 Learning Goal" rule is a
+   * Section-scoped warning, not a DB constraint.
    */
-  const setBeatLearningGoals = Effect.fn("setBeatLearningGoals")(function* (
+  const setBeatLearningGoals = (
     id: string,
-    learningGoalIds: readonly string[]
-  ) {
-    yield* requireBeat(id);
-    const uniqueIds = [...new Set(learningGoalIds)];
-
-    yield* makeDbCall(() =>
-      db.delete(beatLearningGoals).where(eq(beatLearningGoals.beatId, id))
-    );
-    if (uniqueIds.length > 0) {
-      yield* makeDbCall(() =>
-        db
-          .insert(beatLearningGoals)
-          .values(
-            uniqueIds.map((learningGoalId) => ({ beatId: id, learningGoalId }))
-          )
-      );
-    }
-
-    return yield* requireBeat(id);
-  });
+    learningGoalIds: readonly string[],
+    expectedRev: ExpectedRev
+  ) => updateBeat(id, { learningGoalIds }, expectedRev);
 
   /**
    * Archive a Beat. Also removes its `beatLearningGoals` join rows (same
@@ -353,6 +356,7 @@ export const createBeatOperations = (db: Database) => {
     listBeatsByScope,
     getBeatById: requireBeat,
     createBeat,
+    updateBeat,
     renameBeat,
     setBeatDescription,
     setBeatKind,
@@ -367,7 +371,13 @@ export class BeatOperationsService extends Effect.Service<BeatOperationsService>
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createBeatOperations(db);
+      return transactionalizeWrites(db, createBeatOperations, [
+        "updateBeat",
+        "renameBeat",
+        "setBeatDescription",
+        "setBeatKind",
+        "setBeatLearningGoals",
+      ]);
     }),
   }
 ) {}

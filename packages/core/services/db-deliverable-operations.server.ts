@@ -6,6 +6,8 @@ import {
 } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, eq } from "drizzle-orm";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { Effect } from "effect";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
@@ -106,7 +108,9 @@ export const createDeliverableOperations = (db: Database) => {
     function* (input: {
       id: string;
       status: "planned" | "done" | "cancelled";
+      expectedRev: ExpectedRev;
     }) {
+      yield* bumpRev(db, "deliverable", input.id, input.expectedRev);
       const results = yield* makeDbCall(() =>
         db
           .update(deliverables)
@@ -135,7 +139,9 @@ export const createDeliverableOperations = (db: Database) => {
     status: "planned" | "done" | "cancelled";
     courseIds?: readonly string[];
     pitchIds?: readonly string[];
+    expectedRev: ExpectedRev;
   }) {
+    yield* bumpRev(db, "deliverable", input.id, input.expectedRev);
     const results = yield* makeDbCall(() =>
       db
         .update(deliverables)
@@ -279,7 +285,10 @@ export class DeliverableOperationsService extends Effect.Service<DeliverableOper
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createDeliverableOperations(db);
+      return transactionalizeWrites(db, createDeliverableOperations, [
+        "updateDeliverableStatus",
+        "updateDeliverable",
+      ]);
     }),
   }
 ) {}

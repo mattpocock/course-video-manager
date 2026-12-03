@@ -1,4 +1,4 @@
-import { toast } from "@/components/ui/toast";
+import { toast, toastError } from "@/components/ui/toast";
 import { StaleWriteRefused } from "./post-row-save";
 
 export function toastStaleWrite(message: string): void {
@@ -13,3 +13,10 @@ export function toastIfStaleThenRethrow(error: unknown): never {
   if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
   throw error;
 }
+
+export const toastSaveFailed =
+  (fallback: string) =>
+  (error: unknown): void => {
+    if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
+    else toastError(error, fallback);
+  };

@@ -17,6 +17,7 @@ const makeBeat = (overrides: Partial<Beat> = {}): Beat =>
     title: "",
     description: "",
     order: "a0",
+    rev: 0,
     ...overrides,
   }) as Beat;
 
@@ -37,11 +38,13 @@ describe("rename-beat", () => {
       type: "rename-beat",
       beatId: "seg-1",
       title: "Closures",
+      expectedRev: 0,
     };
 
     const result = applyOptimisticEvent(data, event);
 
     expect(beatsOf(result)[0]!.title).toBe("Closures");
+    expect(beatsOf(result)[0]?.rev).toBe(1);
   });
 
   it("does not mutate the original loaderData", () => {
@@ -50,6 +53,7 @@ describe("rename-beat", () => {
       type: "rename-beat",
       beatId: "seg-1",
       title: "Closures",
+      expectedRev: 0,
     });
     expect(beatsOf(data)[0]!.title).toBe("");
   });
@@ -60,6 +64,7 @@ describe("rename-beat", () => {
       type: "rename-beat",
       beatId: "nope",
       title: "x",
+      expectedRev: 0,
     });
     expect(result).toBe(data);
   });
@@ -72,6 +77,7 @@ describe("update-beat-description", () => {
       type: "update-beat-description",
       beatId: "seg-1",
       description: "What I'll say in this part",
+      expectedRev: 0,
     });
     expect(beatsOf(result)[0]!.description).toBe("What I'll say in this part");
   });
@@ -82,6 +88,7 @@ describe("update-beat-description", () => {
       type: "update-beat-description",
       beatId: "nope",
       description: "x",
+      expectedRev: 0,
     });
     expect(result).toBe(data);
   });
@@ -96,6 +103,7 @@ describe("set-beat-kind", () => {
       type: "set-beat-kind",
       beatId: "seg-1",
       kind: "quest",
+      expectedRev: 0,
     });
     expect(beatsOf(result)[0]!.kind).toBe("quest");
   });

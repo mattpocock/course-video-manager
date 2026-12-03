@@ -74,6 +74,7 @@ export const loadVideoEditor = (videoId: string) =>
       title: s.title,
       description: s.description,
       order: s.order,
+      rev: s.rev,
     }));
 
     // For the side panel's read-only Animatic tab.

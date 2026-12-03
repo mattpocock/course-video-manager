@@ -30,6 +30,7 @@ import { CoursePublishReadService } from "@/services/course-publish-reads";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { makeLoader } from "@/services/route-action.server";
 import { formatDuration } from "@/lib/format-duration";
+import { usePitchRanking } from "@/features/pitches/use-pitch-ranking";
 import { Effect } from "effect";
 import { FileVideo, Lightbulb, Plus } from "lucide-react";
 import { useEffect } from "react";
@@ -87,6 +88,7 @@ interface PitchWithVideos {
   state: PitchState;
   priority: number;
   effort: number;
+  rev: number;
   videos: PitchVideo[];
 }
 
@@ -131,6 +133,7 @@ export const loader = async (args: Route.LoaderArgs) => {
           state: p.state,
           priority: p.priority,
           effort: p.effort,
+          rev: p.rev,
           videos: p.videos.map((v) => ({
             id: v.id,
             title: v.title,
@@ -396,8 +399,7 @@ function PitchRow({
 }) {
   const navigate = useNavigate();
   const createVideoFetcher = useFetcher<{ id: string }>();
-  const priorityFetcher = useFetcher();
-  const effortFetcher = useFetcher();
+  const ranking = usePitchRanking(pitch);
   const addVideo = () => {
     createVideoFetcher.submit(
       {},
@@ -413,10 +415,8 @@ function PitchRow({
     isAddingVideo: createVideoFetcher.state !== "idle",
   });
 
-  const optimisticPriority = (Number(priorityFetcher.formData?.get("value")) ||
-    pitch.priority) as Priority;
-  const optimisticEffort = (Number(effortFetcher.formData?.get("value")) ||
-    pitch.effort) as Effort;
+  const optimisticPriority = ranking.priority as Priority;
+  const optimisticEffort = ranking.effort as Effort;
 
   useEffect(() => {
     if (createVideoFetcher.state === "idle" && createVideoFetcher.data?.id) {
@@ -441,27 +441,11 @@ function PitchRow({
               </Link>
               <PrioritySelector
                 priority={optimisticPriority}
-                onSelect={(p) => {
-                  priorityFetcher.submit(
-                    { field: "priority", value: String(p) },
-                    {
-                      method: "post",
-                      action: `/api/pitches/${pitch.id}/update`,
-                    }
-                  );
-                }}
+                onSelect={ranking.pickPriority}
               />
               <EffortSelector
                 effort={optimisticEffort}
-                onSelect={(e) => {
-                  effortFetcher.submit(
-                    { field: "effort", value: String(e) },
-                    {
-                      method: "post",
-                      action: `/api/pitches/${pitch.id}/update`,
-                    }
-                  );
-                }}
+                onSelect={ranking.pickEffort}
               />
             </div>
             {pitch.description && (

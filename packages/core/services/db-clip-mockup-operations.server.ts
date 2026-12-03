@@ -7,6 +7,7 @@ import { generateNKeysBetween } from "fractional-indexing";
 import { orderKeyBeforeItem } from "../lib/sort-by-order.js";
 import { listAnimaticOrder, lockAnimatic } from "./db-animatic-order.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { createEnqueueJobOperations } from "./db-job-enqueue.server.js";
 import {
   CLIP_MOCKUP_VOICE_JOB_KIND,
@@ -77,6 +78,7 @@ export interface ClipMockupEdit {
    * a new `clip-mockup-voice` Job makes it. A `ready` voice is left alone.
    */
   readonly requeueVoice?: boolean;
+  readonly expectedRev: ExpectedRev;
 }
 
 type ClipMockupRow = typeof clipMockups.$inferSelect;
@@ -338,7 +340,8 @@ const createClipMockupOperations = (db: Database) => {
    * the disk writes the PNG first, and the old one is left where it is, because
    * an orphan PNG costs nothing.
    *
-   * No order key changes here, so no Animatic is locked.
+   * Each edit checks and bumps its own row's Rev; one stale edit refuses the
+   * whole batch. No order key changes here, so no Animatic is locked.
    */
   const updateClipMockups = Effect.fn("updateClipMockups")(function* (
     edits: ReadonlyArray<ClipMockupEdit>
@@ -369,9 +372,10 @@ const createClipMockupOperations = (db: Database) => {
           ? { voiceStatus: "pending", voiceError: null }
           : {}),
       };
-      // A re-queue of a voice that is already ready changes nothing.
+      yield* bumpRev(db, "clipMockup", edit.id, edit.expectedRev);
+      // A re-queue of a voice that is already ready changes nothing else.
       if (Object.keys(changes).length === 0) {
-        updated.push(current);
+        updated.push(yield* requireClipMockup(edit.id));
         continue;
       }
       const [row] = yield* makeDbCall(() =>

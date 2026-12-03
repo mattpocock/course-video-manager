@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
+import { useSaveDeliverableEdit } from "./deliverable-saves";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,7 +28,7 @@ import {
   PITCH_STATE_META,
   type PitchState,
 } from "@/components/status-icon-badge";
-import { after, now } from "@/packages/clock";
+import { now } from "@/packages/clock";
 
 export interface DeliverableForForm {
   id: string;
@@ -35,6 +36,7 @@ export interface DeliverableForForm {
   notes: string | null;
   date: string;
   status: "planned" | "done" | "cancelled";
+  rev: number;
   linkedCourses: LinkedCourse[];
   linkedPitches: LinkedPitch[];
 }
@@ -212,7 +214,11 @@ export function DeliverableForm({
   allPitches: PitchOption[];
 }) {
   const fetcher = useFetcher();
-  const isSubmitting = fetcher.state !== "idle";
+  const { submitting: isSubmitting, onSubmit } = useSaveDeliverableEdit(
+    d,
+    onClose,
+    fetcher.state !== "idle"
+  );
   const isEdit = !!d;
   const action = isEdit
     ? `/api/deliverables/${d.id}/update`
@@ -265,7 +271,7 @@ export function DeliverableForm({
       method="post"
       action={action}
       className="rounded-lg border border-foreground/20 p-4 bg-background space-y-3"
-      onSubmit={() => after(0, () => onClose())}
+      onSubmit={onSubmit}
     >
       <div className="grid grid-cols-2 gap-3">
         <input

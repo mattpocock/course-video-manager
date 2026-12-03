@@ -135,21 +135,25 @@ export const CourseEditorEventSchema = Schema.Union(
     type: Schema.Literal("rename-beat"),
     beatId: nonEmptyString,
     title: Schema.String,
+    expectedRev: ExpectedRevSchema,
   }),
   Schema.Struct({
     type: Schema.Literal("update-beat-description"),
     beatId: nonEmptyString,
     description: Schema.String,
+    expectedRev: ExpectedRevSchema,
   }),
   Schema.Struct({
     type: Schema.Literal("set-beat-kind"),
     beatId: nonEmptyString,
     kind: beatKind,
+    expectedRev: ExpectedRevSchema,
   }),
   Schema.Struct({
     type: Schema.Literal("set-beat-learning-goals"),
     beatId: nonEmptyString,
     learningGoalIds: Schema.Array(Schema.String),
+    expectedRev: ExpectedRevSchema,
   }),
   Schema.Struct({
     type: Schema.Literal("delete-beat"),

@@ -33,14 +33,24 @@ describe("effort field", () => {
         const pitchOps = yield* PitchOperationsService;
 
         const p1 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p1.id, "title", "P2 high-effort");
-        yield* pitchOps.updatePitchField(p1.id, "priority", 2);
-        yield* pitchOps.updatePitchField(p1.id, "effort", 3);
+        yield* pitchOps.updatePitchField(
+          p1.id,
+          "title",
+          "P2 high-effort",
+          "unchecked"
+        );
+        yield* pitchOps.updatePitchField(p1.id, "priority", 2, "unchecked");
+        yield* pitchOps.updatePitchField(p1.id, "effort", 3, "unchecked");
 
         const p2 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p2.id, "title", "P2 low-effort");
-        yield* pitchOps.updatePitchField(p2.id, "priority", 2);
-        yield* pitchOps.updatePitchField(p2.id, "effort", 1);
+        yield* pitchOps.updatePitchField(
+          p2.id,
+          "title",
+          "P2 low-effort",
+          "unchecked"
+        );
+        yield* pitchOps.updatePitchField(p2.id, "priority", 2, "unchecked");
+        yield* pitchOps.updatePitchField(p2.id, "effort", 1, "unchecked");
 
         const list = yield* pitchOps.listPitches();
         expect(list[0]!.title).toBe("P2 low-effort");
@@ -55,14 +65,24 @@ describe("effort field", () => {
         const pitchOps = yield* PitchOperationsService;
 
         const p1 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p1.id, "title", "P1 high-effort");
-        yield* pitchOps.updatePitchField(p1.id, "priority", 1);
-        yield* pitchOps.updatePitchField(p1.id, "effort", 3);
+        yield* pitchOps.updatePitchField(
+          p1.id,
+          "title",
+          "P1 high-effort",
+          "unchecked"
+        );
+        yield* pitchOps.updatePitchField(p1.id, "priority", 1, "unchecked");
+        yield* pitchOps.updatePitchField(p1.id, "effort", 3, "unchecked");
 
         const p2 = yield* pitchOps.createPitch();
-        yield* pitchOps.updatePitchField(p2.id, "title", "P3 low-effort");
-        yield* pitchOps.updatePitchField(p2.id, "priority", 3);
-        yield* pitchOps.updatePitchField(p2.id, "effort", 1);
+        yield* pitchOps.updatePitchField(
+          p2.id,
+          "title",
+          "P3 low-effort",
+          "unchecked"
+        );
+        yield* pitchOps.updatePitchField(p2.id, "priority", 3, "unchecked");
+        yield* pitchOps.updatePitchField(p2.id, "effort", 1, "unchecked");
 
         const list = yield* pitchOps.listPitches();
         expect(list[0]!.title).toBe("P1 high-effort");
@@ -75,16 +95,16 @@ describe("effort field", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "E1");
-      yield* pitchOps.updatePitchField(p1.id, "effort", 1);
+      yield* pitchOps.updatePitchField(p1.id, "title", "E1", "unchecked");
+      yield* pitchOps.updatePitchField(p1.id, "effort", 1, "unchecked");
 
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "E2");
-      yield* pitchOps.updatePitchField(p2.id, "effort", 2);
+      yield* pitchOps.updatePitchField(p2.id, "title", "E2", "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "effort", 2, "unchecked");
 
       const p3 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p3.id, "title", "E3");
-      yield* pitchOps.updatePitchField(p3.id, "effort", 3);
+      yield* pitchOps.updatePitchField(p3.id, "title", "E3", "unchecked");
+      yield* pitchOps.updatePitchField(p3.id, "effort", 3, "unchecked");
 
       const lowOnly = yield* pitchOps.listPitches({ effort: [1] });
       expect(lowOnly).toHaveLength(1);
@@ -99,19 +119,19 @@ describe("effort field", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "P1E1");
-      yield* pitchOps.updatePitchField(p1.id, "priority", 1);
-      yield* pitchOps.updatePitchField(p1.id, "effort", 1);
+      yield* pitchOps.updatePitchField(p1.id, "title", "P1E1", "unchecked");
+      yield* pitchOps.updatePitchField(p1.id, "priority", 1, "unchecked");
+      yield* pitchOps.updatePitchField(p1.id, "effort", 1, "unchecked");
 
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "P1E3");
-      yield* pitchOps.updatePitchField(p2.id, "priority", 1);
-      yield* pitchOps.updatePitchField(p2.id, "effort", 3);
+      yield* pitchOps.updatePitchField(p2.id, "title", "P1E3", "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "priority", 1, "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "effort", 3, "unchecked");
 
       const p3 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p3.id, "title", "P2E1");
-      yield* pitchOps.updatePitchField(p3.id, "priority", 2);
-      yield* pitchOps.updatePitchField(p3.id, "effort", 1);
+      yield* pitchOps.updatePitchField(p3.id, "title", "P2E1", "unchecked");
+      yield* pitchOps.updatePitchField(p3.id, "priority", 2, "unchecked");
+      yield* pitchOps.updatePitchField(p3.id, "effort", 1, "unchecked");
 
       const result = yield* pitchOps.listPitches({
         priority: [1],
@@ -127,11 +147,11 @@ describe("effort field", () => {
       const pitchOps = yield* PitchOperationsService;
 
       const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "A");
-      yield* pitchOps.updatePitchField(p1.id, "effort", 1);
+      yield* pitchOps.updatePitchField(p1.id, "title", "A", "unchecked");
+      yield* pitchOps.updatePitchField(p1.id, "effort", 1, "unchecked");
       const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "B");
-      yield* pitchOps.updatePitchField(p2.id, "effort", 3);
+      yield* pitchOps.updatePitchField(p2.id, "title", "B", "unchecked");
+      yield* pitchOps.updatePitchField(p2.id, "effort", 3, "unchecked");
 
       const list = yield* pitchOps.listPitches({ effort: [] });
       expect(list).toHaveLength(2);

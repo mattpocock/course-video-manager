@@ -33,6 +33,23 @@ describe("postRowSave", () => {
     expect(body instanceof FormData && body.get("script")).toBe("Hello");
   });
 
+  it("repeats a field given several values, as a form's checkboxes do", async () => {
+    answer({ id: "d1", rev: 3 }, 200);
+
+    await postRowSave({
+      key: "deliverable:d1",
+      baseRev: 2,
+      action: "/api/deliverables/d1/update",
+      fields: { title: "T", courseIds: ["c1", "c2"] },
+    });
+
+    const body = sentInit()?.body;
+    expect(body instanceof FormData && body.getAll("courseIds")).toEqual([
+      "c1",
+      "c2",
+    ]);
+  });
+
   it("sends JSON when asked, the Rev as a number", async () => {
     answer({ ok: true, rev: 1 }, 200);
 

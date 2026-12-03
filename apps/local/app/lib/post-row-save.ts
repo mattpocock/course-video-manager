@@ -20,7 +20,7 @@ type RowSave = {
   action: string;
   keepalive?: boolean;
 } & (
-  | { fields: Record<string, string>; json?: never }
+  | { fields: Record<string, string | readonly string[]>; json?: never }
   | { json: Record<string, unknown>; fields?: never }
 );
 
@@ -30,7 +30,9 @@ const requestBody = (save: RowSave, expectedRev: number): BodyInit => {
   }
   const form = new FormData();
   for (const [name, value] of Object.entries(save.fields)) {
-    form.append(name, value);
+    for (const each of typeof value === "string" ? [value] : value) {
+      form.append(name, each);
+    }
   }
   form.append("expectedRev", String(expectedRev));
   return form;

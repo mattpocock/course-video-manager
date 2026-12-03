@@ -120,4 +120,24 @@ describe("pitchFormReducer", () => {
       { type: "show-error", message: "Couldn't save the Pitch" },
     ]);
   });
+
+  it("a Stale Write gets its own toast, never Saved or a reload, and keeps the typed text", () => {
+    const tester = form()
+      .send(edit("tweet", "Mine"))
+      .send({ type: "edit-pause-elapsed", editId: 1 })
+      .resetExec()
+      .send({
+        type: "pitch-field-save-refused",
+        message: "This Pitch changed elsewhere. Reload to see the latest.",
+      });
+
+    expect(tester.getState().saveState).toBe("idle");
+    expect(tester.getState().fields.tweet).toBe("Mine");
+    expect(tester.getEffects()).toEqual([
+      {
+        type: "show-stale-write",
+        message: "This Pitch changed elsewhere. Reload to see the latest.",
+      },
+    ]);
+  });
 });

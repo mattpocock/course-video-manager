@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Inline, auto-growing Beat Description editor — the single component used
@@ -16,15 +16,26 @@ export function BeatDescriptionEditor({
   description,
   isReadOnly,
   onSave,
+  onRefused,
   className,
 }: {
   description: string;
   isReadOnly: boolean;
   onSave: (description: string) => void;
+  onRefused: (reopen: (text: string) => void) => () => void;
   className?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
+
+  useEffect(
+    () =>
+      onRefused((text) => {
+        setValue(text);
+        setEditing(true);
+      }),
+    [onRefused]
+  );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-grow: keep the textarea exactly as tall as its content.

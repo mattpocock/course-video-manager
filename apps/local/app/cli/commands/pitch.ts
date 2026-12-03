@@ -1,5 +1,6 @@
 import { Args, Command, Options } from "@effect/cli";
 import { entityIdArg } from "../entity-id";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import { Effect, Option } from "effect";
 import {
   PitchOperationsService,
@@ -180,12 +181,21 @@ Flags (all optional; same meanings as 'pitch create'):
   --title, --description, --youtube-title, --youtube-thumbnail,
   --newsletter-title, --tweet, --priority <n>, --effort <1|2|3>.
 
+  --expected-rev <n>  the Rev you last read: the 'rev' every get and write
+                      prints. The write lands only while the Pitch is still at
+                      that Rev. If anything saved it since (the app, another
+                      agent), it is a Stale Write: exit 8, _tag
+                      StaleWriteError with its currentRev, nothing written.
+                      Read it again and redo the edit. Without the flag the
+                      write is unchecked, and still bumps the Rev.
+
 An unknown or archived (deleted) pitch id is a not-found (exit 2). Flags must
-come BEFORE the <id>. Echoes the updated pitch row.
+come BEFORE the <id>. Echoes the updated pitch row, its new 'rev' included.
 
 Examples:
   cvm pitch update --title "New title" pit_123
-  cvm pitch update --priority 1 --effort 1 pit_123`;
+  cvm pitch update --priority 1 --effort 1 pit_123
+  cvm pitch update --expected-rev 5 --tweet "..." pit_123`;
 
 // ---------------------------------------------------------------------------
 // Verbs
@@ -378,8 +388,13 @@ const idArg = entityIdArg("pitch");
 
 const updateCmd = Command.make(
   "update",
-  { id: idArg, title: updateTitleOption, ...copyOptions },
-  ({ id, title, ...rest }) =>
+  {
+    id: idArg,
+    title: updateTitleOption,
+    expectedRev: expectedRevOption,
+    ...copyOptions,
+  },
+  ({ id, title, expectedRev, ...rest }) =>
     Effect.gen(function* () {
       const t = Option.getOrUndefined(title);
       if (t !== undefined && t.trim() === "") {
@@ -395,6 +410,7 @@ const updateCmd = Command.make(
         );
       }
 
+      const expected = yield* expectedRevOf(expectedRev, "pitch");
       const svc = yield* PitchOperationsService;
       // Existence + active guard (archived == deleted == not addressable).
       const existing = yield* svc
@@ -404,7 +420,7 @@ const updateCmd = Command.make(
         return yield* notFound("pitch", id);
       }
 
-      const updated = yield* svc.updatePitch(id, fields);
+      const updated = yield* svc.updatePitch(id, fields, expected);
       yield* emitObject(updated);
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));

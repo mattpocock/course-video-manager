@@ -5,6 +5,8 @@ import {
   draftIdOption,
   optionalDraftId,
 } from "../entity-id";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
+import type { ExpectedRev } from "@cvm/core/services/stale-write-guard.server";
 import { Effect, Option } from "effect";
 import {
   ClipMockupOperationsService,
@@ -366,14 +368,36 @@ const getCmd = Command.make("get", { ids: idsArg }, ({ ids }) =>
   })
 ).pipe(Command.withDescription(detail(GET_HELP)));
 
+const expectedRevsOf = (
+  entries: ReadonlyArray<UpdateEntry>,
+  flag: Option.Option<number>
+) =>
+  Effect.gen(function* () {
+    if (Option.isSome(flag) && entries.length !== 1) {
+      return yield* parseError(
+        `--expected-rev is one Clip Mockup's Rev, so it takes a file of one entry (got ${entries.length}); give each entry its own "expectedRev" instead`,
+        "clip-mockup"
+      );
+    }
+    if (Option.isSome(flag) && entries[0]?.expectedRev !== undefined) {
+      return yield* parseError(
+        'give the Rev once: --expected-rev or the entry\'s "expectedRev", not both',
+        "clip-mockup"
+      );
+    }
+    const fallback = yield* expectedRevOf(flag, "clip-mockup");
+    return entries.map((entry): ExpectedRev => entry.expectedRev ?? fallback);
+  });
+
 const updateCmd = Command.make(
   "update",
-  { file: clipMockupsJsonOption },
-  ({ file }) =>
+  { file: clipMockupsJsonOption, expectedRev: expectedRevOption },
+  ({ file, expectedRev }) =>
     Effect.gen(function* () {
       yield* requireLocalFrameStore;
 
       const entries = yield* readUpdateEntries(file);
+      const revs = yield* expectedRevsOf(entries, expectedRev);
       const rows = yield* resolveUpdateTargets(entries);
 
       // Both halves land under each row's parent Video's lineageId. The rows
@@ -434,6 +458,7 @@ const updateCmd = Command.make(
           ? {}
           : { say: { line: entries[i]!.line } }),
         requeueVoice: true,
+        expectedRev: revs[i] ?? "unchecked",
       }));
 
       // The same request re-queues every voice left pending.

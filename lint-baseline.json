@@ -2445,8 +2445,7 @@
     "local(no-comments)": 2
   },
   "apps/local/app/features/pitches/use-pitch-form-reducer.ts": {
-    "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 6
+    "local(no-comments)": 5
   },
   "apps/local/app/features/publish/pending-recovery-banner.tsx": {
     "local(no-comments)": 7,
@@ -4513,13 +4512,13 @@
   "apps/local/app/routes/_app.pitches.$pitchId.tsx": {
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 2,
-    "typescript(no-floating-promises)": 5,
+    "typescript(no-floating-promises)": 3,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/_app.pitches._index.tsx": {
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 2,
-    "typescript(no-floating-promises)": 6
+    "typescript(no-floating-promises)": 4
   },
   "apps/local/app/routes/_app.shorts._index.tsx": {
     "local(no-comments)": 5,

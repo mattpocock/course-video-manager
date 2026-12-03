@@ -3,6 +3,8 @@ import { clipLayersRelation } from "./clip-layers-relation.js";
 import { clips, pitches, beats, videos } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { Effect } from "effect";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
@@ -252,6 +254,7 @@ const createPitchOperations = (db: Database) => {
                   description: true,
                   order: true,
                   videoId: true,
+                  rev: true,
                 },
                 orderBy: asc(beats.order),
                 where: eq(beats.archived, false),
@@ -286,8 +289,10 @@ const createPitchOperations = (db: Database) => {
   const updatePitchField = Effect.fn("updatePitchField")(function* (
     id: string,
     field: string,
-    value: string | number | boolean
+    value: string | number | boolean,
+    expectedRev: ExpectedRev
   ) {
+    yield* bumpRev(db, "pitch", id, expectedRev);
     const results = yield* makeDbCall(() =>
       db
         .update(pitches)
@@ -319,9 +324,11 @@ const createPitchOperations = (db: Database) => {
    */
   const updatePitch = Effect.fn("updatePitch")(function* (
     id: string,
-    fields: PitchFields
+    fields: PitchFields,
+    expectedRev: ExpectedRev
   ) {
     const set = prunePitchFields(fields);
+    yield* bumpRev(db, "pitch", id, expectedRev);
 
     const results = yield* makeDbCall(() =>
       db
@@ -408,7 +415,10 @@ export class PitchOperationsService extends Effect.Service<PitchOperationsServic
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createPitchOperations(db);
+      return transactionalizeWrites(db, createPitchOperations, [
+        "updatePitchField",
+        "updatePitch",
+      ]);
     }),
   }
 ) {}

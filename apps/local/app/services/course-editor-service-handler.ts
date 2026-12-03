@@ -213,24 +213,33 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
       }
 
       case "rename-beat": {
-        yield* beatOps.renameBeat(event.beatId, event.title.trim());
+        yield* beatOps.renameBeat(
+          event.beatId,
+          event.title.trim(),
+          event.expectedRev
+        );
         return { success: true };
       }
 
       case "update-beat-description": {
-        yield* beatOps.setBeatDescription(event.beatId, event.description);
+        yield* beatOps.setBeatDescription(
+          event.beatId,
+          event.description,
+          event.expectedRev
+        );
         return { success: true };
       }
 
       case "set-beat-kind": {
-        yield* beatOps.setBeatKind(event.beatId, event.kind);
+        yield* beatOps.setBeatKind(event.beatId, event.kind, event.expectedRev);
         return { success: true };
       }
 
       case "set-beat-learning-goals": {
         yield* beatOps.setBeatLearningGoals(
           event.beatId,
-          event.learningGoalIds
+          event.learningGoalIds,
+          event.expectedRev
         );
         return { success: true };
       }

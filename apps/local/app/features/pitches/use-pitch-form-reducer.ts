@@ -8,27 +8,30 @@ import {
   selectWaitingSave,
 } from "./pitch-form-reducer";
 import { after } from "@/packages/clock";
+import { StaleWriteRefused } from "@/lib/post-row-save";
+import { savePitchField } from "./save-pitch-field";
+import { toastSaveFailed, toastStaleWrite } from "@/lib/stale-write-toast";
+import { useFirstRev } from "@/lib/use-first-rev";
 
 /** How long typing must pause before an edit saves. */
 const EDIT_PAUSE_MS = 600;
 /** How long Saved shows once everything has landed. */
 const SAVED_SHOWN_MS = 1200;
 
-const savePitchField = (save: pitchFormReducer.Save) => {
-  const body = new FormData();
-  body.set("field", save.field);
-  body.set("value", save.value);
-  return fetch(`/api/pitches/${save.pitchId}/update`, {
-    method: "POST",
-    body,
-    // A save sent as the page is left must still arrive.
-    keepalive: true,
-  });
-};
+const savePitchEdit = (save: pitchFormReducer.Save, baseRev: number) =>
+  savePitchField(save.pitchId, baseRev, save.field, save.value);
 
-/** The Pitch page's effect runner for `pitchFormReducer`. */
-export function usePitchFormReducer(fields: pitchFormReducer.Fields) {
+/**
+ * The Pitch page's effect runner for `pitchFormReducer`. Every save is
+ * checked against the Rev the page first loaded, followed through this tab's
+ * own saves.
+ */
+export function usePitchFormReducer(
+  fields: pitchFormReducer.Fields,
+  rev: number
+) {
   const revalidator = useRevalidator();
+  const loadedRev = useFirstRev(rev);
 
   const [state, dispatch] = useEffectReducer<
     pitchFormReducer.State,
@@ -42,13 +45,15 @@ export function usePitchFormReducer(fields: pitchFormReducer.Fields) {
       return cancelTimer;
     },
     "save-pitch-field": (_state, effect, dispatch) => {
-      savePitchField(effect)
-        .then((res) =>
-          dispatch({
-            type: res.ok ? "pitch-field-saved" : "pitch-field-save-failed",
-          })
-        )
-        .catch(() => dispatch({ type: "pitch-field-save-failed" }));
+      savePitchEdit(effect, loadedRev())
+        .then(() => dispatch({ type: "pitch-field-saved" }))
+        .catch((error: unknown) =>
+          dispatch(
+            error instanceof StaleWriteRefused
+              ? { type: "pitch-field-save-refused", message: error.message }
+              : { type: "pitch-field-save-failed" }
+          )
+        );
     },
     "reload-pitch": () => {
       void revalidator.revalidate();
@@ -62,19 +67,24 @@ export function usePitchFormReducer(fields: pitchFormReducer.Fields) {
     "show-error": (_state, effect) => {
       toast.error(effect.message);
     },
+    "show-stale-write": (_state, effect) => {
+      toastStaleWrite(effect.message);
+    },
   });
 
   // Bridge: leaving the page. Its pause timer is cleared as it unmounts, so
   // the edit still waiting on it is sent here.
   const stateRef = useRef(state);
   stateRef.current = state;
+  const loadedRevRef = useRef(loadedRev);
+  loadedRevRef.current = loadedRev;
   useEffect(
     () => () => {
       const waiting = selectWaitingSave(stateRef.current);
       if (!waiting) return;
-      savePitchField(waiting).catch(() => {
-        toast.error("Couldn't save the Pitch");
-      });
+      savePitchEdit(waiting, loadedRevRef.current()).catch(
+        toastSaveFailed("Couldn't save the Pitch")
+      );
     },
     []
   );

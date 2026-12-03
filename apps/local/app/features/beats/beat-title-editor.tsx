@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * Inline-editable Beat title. Click the title to edit; Enter or blur saves,
@@ -22,14 +22,25 @@ export function BeatTitleEditor({
   placeholder,
   isReadOnly,
   onSave,
+  onRefused,
 }: {
   title: string;
   placeholder: string;
   isReadOnly: boolean;
   onSave: (title: string) => void;
+  onRefused: (reopen: (text: string) => void) => () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
+
+  useEffect(
+    () =>
+      onRefused((text) => {
+        setValue(text);
+        setEditing(true);
+      }),
+    [onRefused]
+  );
 
   const start = () => {
     if (isReadOnly) return;

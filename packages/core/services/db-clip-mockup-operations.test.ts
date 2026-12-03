@@ -173,7 +173,7 @@ describe("updateClipMockups", () => {
       yield* voiceReady(row.id);
 
       const [updated] = yield* ops.updateClipMockups([
-        { id: row.id, say: { line: "Shorter." } },
+        { id: row.id, expectedRev: "unchecked", say: { line: "Shorter." } },
       ]);
 
       expect(updated!.line).toBe("Shorter.");
@@ -201,8 +201,8 @@ describe("updateClipMockups", () => {
       );
 
       const [requeued, untouched] = yield* ops.updateClipMockups([
-        { id: failed.id, requeueVoice: true },
-        { id: ready.id, requeueVoice: true },
+        { id: failed.id, expectedRev: "unchecked", requeueVoice: true },
+        { id: ready.id, expectedRev: "unchecked", requeueVoice: true },
       ]);
 
       expect(requeued!.voiceStatus).toBe("pending");
@@ -227,7 +227,7 @@ describe("updateClipMockups", () => {
       );
 
       const [updated] = yield* ops.updateClipMockups([
-        { id: row.id, say: { line: "Fixed." } },
+        { id: row.id, expectedRev: "unchecked", say: { line: "Fixed." } },
       ]);
 
       expect(updated!.voiceStatus).toBe("pending");
@@ -243,7 +243,7 @@ describe("updateClipMockups", () => {
       yield* voiceReady(row.id);
 
       const [updated] = yield* ops.updateClipMockups([
-        { id: row.id, imagePath: "b.png" },
+        { id: row.id, expectedRev: "unchecked", imagePath: "b.png" },
       ]);
 
       expect(updated!.imagePath).toBe("b.png");
@@ -261,8 +261,8 @@ describe("updateClipMockups", () => {
 
       const failure = yield* ops
         .updateClipMockups([
-          { id: row.id, imagePath: "b.png" },
-          { id: "nope", imagePath: "c.png" },
+          { id: row.id, expectedRev: "unchecked", imagePath: "b.png" },
+          { id: "nope", expectedRev: "unchecked", imagePath: "c.png" },
         ])
         .pipe(Effect.flip);
 

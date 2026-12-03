@@ -126,3 +126,89 @@ describe("course editor saves check the Rev", () => {
     });
   });
 });
+
+const seedBeat = async () => {
+  const ids = await seed();
+  const [video] = await testDb
+    .insert(schema.videos)
+    .values({
+      lessonId: ids.lessonId,
+      title: "video.mp4",
+      originalFootagePath: "/tmp/video.mp4",
+    })
+    .returning();
+  if (video === undefined) throw new Error("no video seeded");
+  const [beat] = await testDb
+    .insert(schema.beats)
+    .values({ videoId: video.id, order: "a0" })
+    .returning();
+  if (beat === undefined) throw new Error("no beat seeded");
+  return { ...ids, videoId: video.id, beatId: beat.id };
+};
+
+const beatRow = async (beatId: string) =>
+  testDb.query.beats.findFirst({ where: eq(schema.beats.id, beatId) });
+
+interface BeatSave {
+  name: string;
+  save: (
+    svc: CourseEditorService,
+    beatId: string,
+    expectedRev: number
+  ) => Promise<unknown>;
+}
+
+const BEAT_SAVES: BeatSave[] = [
+  {
+    name: "rename-beat",
+    save: (svc, id, rev) => svc.renameBeat(id, "Closures", rev),
+  },
+  {
+    name: "update-beat-description",
+    save: (svc, id, rev) => svc.setBeatDescription(id, "a note", rev),
+  },
+  {
+    name: "set-beat-kind",
+    save: (svc, id, rev) => svc.setBeatKind(id, "quest", rev),
+  },
+  {
+    name: "set-beat-learning-goals",
+    save: (svc, id, rev) => svc.setBeatLearningGoals(id, [], rev),
+  },
+];
+
+describe("Beat saves check the Rev", () => {
+  describe.each(BEAT_SAVES)("$name", ({ save }) => {
+    it("lands at the Rev the tab saw, and bumps it", async () => {
+      const { beatId } = await seedBeat();
+
+      await save(editorService, beatId, 0);
+
+      expect((await beatRow(beatId))?.rev).toBe(1);
+    });
+
+    it("is refused as a Stale Write when the Beat moved on", async () => {
+      const { beatId } = await seedBeat();
+      await testDb
+        .update(schema.beats)
+        .set({ rev: 3 })
+        .where(eq(schema.beats.id, beatId));
+      const before = await beatRow(beatId);
+
+      await expect(save(editorService, beatId, 2)).rejects.toThrow(
+        "This Beat changed elsewhere. Reload to see the latest."
+      );
+
+      expect(await beatRow(beatId)).toEqual(before);
+    });
+  });
+
+  it("move-beat and delete-beat leave the Rev alone", async () => {
+    const { beatId, videoId } = await seedBeat();
+
+    await editorService.moveBeat(beatId, videoId, null);
+    await editorService.deleteBeat(beatId);
+
+    expect((await beatRow(beatId))?.rev).toBe(0);
+  });
+});
