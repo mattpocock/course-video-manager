@@ -28,14 +28,14 @@ export function BeatTitleEditor({
   placeholder: string;
   isReadOnly: boolean;
   onSave: (title: string) => void;
-  onRefused?: (reopen: (text: string) => void) => () => void;
+  onRefused: (reopen: (text: string) => void) => () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
 
   useEffect(
     () =>
-      onRefused?.((text) => {
+      onRefused((text) => {
         setValue(text);
         setEditing(true);
       }),

@@ -22,7 +22,7 @@ export function BeatDescriptionEditor({
   description: string;
   isReadOnly: boolean;
   onSave: (description: string) => void;
-  onRefused?: (reopen: (text: string) => void) => () => void;
+  onRefused: (reopen: (text: string) => void) => () => void;
   className?: string;
 }) {
   const [editing, setEditing] = useState(false);
@@ -30,7 +30,7 @@ export function BeatDescriptionEditor({
 
   useEffect(
     () =>
-      onRefused?.((text) => {
+      onRefused((text) => {
         setValue(text);
         setEditing(true);
       }),
