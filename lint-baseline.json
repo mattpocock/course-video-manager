@@ -1833,7 +1833,6 @@
     "typescript(no-unsafe-assignment)": 1
   },
   "apps/local/app/features/course-view/use-optimistic-course.ts": {
-    "local(no-comments)": 3,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/course-view/video-context-menu.tsx": {
@@ -4679,7 +4678,6 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/api.course-editor.ts": {
-    "local(no-comments)": 1,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/routes/api.courses.$courseId.archive.ts": {

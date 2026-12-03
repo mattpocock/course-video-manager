@@ -179,7 +179,7 @@ export function SortableLessonItem({
         priority,
       });
     },
-    [lesson.id, submitEvent]
+    [lesson.id, lesson.rev, submitEvent]
   );
 
   // Dependency violation checking
@@ -245,7 +245,7 @@ export function SortableLessonItem({
         dependencies: newDeps,
       });
     },
-    [lesson.id, submitEvent]
+    [lesson.id, lesson.rev, submitEvent]
   );
 
   const saveDescription = useCallback(
@@ -259,7 +259,7 @@ export function SortableLessonItem({
         });
       }
     },
-    [currentDescription, lesson.id, submitEvent]
+    [currentDescription, lesson.id, lesson.rev, submitEvent]
   );
 
   return (
