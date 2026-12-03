@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { toSlug } from "./lesson-path-service.js";
 import { createMoveOps } from "./course-write-move-ops.js";
+import type { ExpectedRev } from "./stale-write-guard.server.js";
 
 export class CourseWriteService extends Effect.Service<CourseWriteService>()(
   "CourseWriteService",
@@ -78,10 +79,6 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
           order: insertOrder,
         });
 
-        yield* lessonSectionOps.updateLesson(newLesson!.id, {
-          authoringStatus: "todo",
-        });
-
         return { success: true, lessonId: newLesson!.id };
       });
 
@@ -103,17 +100,16 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
 
       const renameSection = Effect.fn("renameSection")(function* (
         sectionId: string,
-        newTitle: string
+        newTitle: string,
+        expectedRev: ExpectedRev
       ) {
-        const section =
-          yield* lessonSectionOps.getSectionWithHierarchyById(sectionId);
-
-        if (section.title === newTitle) {
-          return { success: true, title: section.title };
-        }
-
-        yield* lessonSectionOps.updateSectionTitle(sectionId, newTitle);
-        return { success: true, title: newTitle };
+        yield* lessonSectionOps.getSectionWithHierarchyById(sectionId);
+        const { rev } = yield* lessonSectionOps.updateSectionTitle(
+          sectionId,
+          newTitle,
+          expectedRev
+        );
+        return { success: true, title: newTitle, rev };
       });
 
       return {

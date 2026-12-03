@@ -34,6 +34,7 @@ export const action = makeAction({
         yield* videoOps.updateVideoScript({
           videoId,
           script: data.script || null,
+          expectedRev: "unchecked",
         });
         return { ok: true };
       }

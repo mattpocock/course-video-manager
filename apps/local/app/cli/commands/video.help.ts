@@ -271,11 +271,22 @@ Fields:
                       frame, the Source Crop narrowed about its centre to the
                       box's new aspect (never stretched), as 'short create'
                       does. Scene Layers are unchanged. Refused without a Draft.
+  --expected-rev <n>  the Rev you last read: the 'rev' every get and every
+                      write prints. The write lands only while the row is
+                      still at that Rev. If anything saved it since (the app,
+                      another agent), it is a Stale Write: exit 8, _tag
+                      StaleWriteError with its currentRev, nothing written.
+                      Read it again and redo the edit. Without the flag the
+                      write is unchecked, and still bumps the Rev.
+                      Several fields land together or not at all: the Rev
+                      is checked once, and each field counts as one save,
+                      so the printed 'rev' goes up by one per field.
 
 Body and SEO description are the DB-owned fields the AI Hero auto-link publishes.
 Passing an empty string ("") stores an empty value (it does not clear to null).
 An unknown id is a not-found (exit 2). Flags must come BEFORE the <id>. Echoes
-the updated video row.
+the updated video row, its new 'rev' included. An update bumps the Video's Rev;
+move, archive and unarchive leave it alone.
 
 Examples:
   cvm video update --name "02-refactor" vid_123
@@ -284,7 +295,8 @@ Examples:
   cvm video update --body-file ./notes.md vid_123
   some-tool | cvm video update --body-file - vid_123
   cvm video update --name "03-final" --description "The finished cut" vid_123
-  cvm video update --format short vid_123   # re-homes to standalone, moves Footage Layers`;
+  cvm video update --format short vid_123   # re-homes to standalone, moves Footage Layers
+  cvm video update --expected-rev 7 --script-file ./script.md vid_123`;
 
 export const ARCHIVE_HELP = `Archive a Video by id — the soft delete. The row stays in the database with
 'archived' flipped to true; nothing is destroyed, and its Clips, Chapters and

@@ -178,12 +178,22 @@ Flags (pass at least one — an update with none is invalid input, exit 3):
                               lessons). Publish writes "optional": true on its
                               course.json node, and nothing for a required
                               lesson. Any other value is invalid input (exit 3).
+  --expected-rev <n>          the Rev you last read: the 'rev' every get
+                              and every write prints. The write lands only
+                              while the row is still at that Rev. If anything
+                              saved it since (the app, another agent), it is a
+                              Stale Write: exit 8, _tag StaleWriteError with
+                              its currentRev, nothing written. Read it again
+                              and redo the edit. Without the flag the write is
+                              unchecked, and still bumps the Rev.
 
 This is a partial patch: only the flags you pass are changed; the rest are left
 as-is. Editing a lesson in a published (frozen) version is refused (exit 3);
 edits go to the Draft.
 
-Echoes the updated lesson with its Section/Version/Repo hierarchy (as 'get').
+Echoes the updated lesson with its Section/Version/Repo hierarchy (as 'get'),
+its new 'rev' included. An update bumps the Lesson's Rev; move, archive and
+unarchive leave it alone.
 
 Examples:
   cvm lesson update les_abc --title "A clearer title"
@@ -193,7 +203,8 @@ Examples:
   cvm lesson update les_abc --authoring-status todo
   cvm lesson update les_abc --title "Setup" --authoring-status todo
   cvm lesson update --priority 3 les_abc
-  cvm lesson update --optional true les_abc           # an Optional Lesson`;
+  cvm lesson update --optional true les_abc           # an Optional Lesson
+  cvm lesson update --expected-rev 4 --title "Setup" les_abc`;
 
 export const ARCHIVE_HELP = `WRITE. Archive a lesson — the only way to delete one.
 

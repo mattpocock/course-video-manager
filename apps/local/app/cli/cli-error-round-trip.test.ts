@@ -13,6 +13,7 @@ import {
   ClipNotZoomableError,
   NotFoundError,
   UnknownDBServiceError,
+  StaleWriteError,
   VersionNotDraftError,
 } from "@/services/db-service-errors";
 import { VERSION_NOT_DRAFT_MESSAGE } from "@/services/version-not-draft-message";
@@ -296,7 +297,7 @@ describe("VersionNotDraftError keeps its own message", () => {
 
     const error = await raised(
       Effect.flatMap(LessonSectionOperationsService, (svc) =>
-        svc.updateLesson(lessonId, { title: "edited after publish" })
+        svc.updateLesson(lessonId, { title: "edited after publish" }, 0)
       )
     );
 
@@ -327,6 +328,36 @@ describe("VersionNotDraftError keeps its own message", () => {
     const failure = one<{ _tag: string; message: string }>(stderr.trim());
     expect(failure._tag).toBe("VersionNotDraftError");
     expect(failure.message).toBe(VERSION_NOT_DRAFT_MESSAGE);
+  });
+});
+
+describe("a Stale Write arrives as itself", () => {
+  it("rebuilds the class with the Revs and its message", async () => {
+    const [video] = await testDb
+      .insert(schema.videos)
+      .values({ title: "standalone.mp4", originalFootagePath: "f.mp4", rev: 3 })
+      .returning();
+    if (video === undefined) throw new Error("insert returned no row");
+
+    const error = await raised(
+      Effect.flatMap(VideoOperationsService, (svc) =>
+        svc.updateVideoScript({
+          videoId: video.id,
+          script: "stale",
+          expectedRev: 2,
+        })
+      )
+    );
+
+    expect(error).toBeInstanceOf(StaleWriteError);
+    expect(error).toMatchObject({
+      noun: "video",
+      id: video.id,
+      expectedRev: 2,
+      currentRev: 3,
+      message:
+        "This Video changed elsewhere since it was loaded. Reload to see the latest.",
+    });
   });
 });
 

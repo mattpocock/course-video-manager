@@ -9,6 +9,7 @@ import { lessonPatch, OPTIONAL_VALUES } from "./lesson.patch";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import {
   detail,
   emitGet,
@@ -351,10 +352,20 @@ const updateCmd = Command.make(
     authoringStatus: updateAuthoringStatus,
     priority: updatePriority,
     optional: updateOptional,
+    expectedRev: expectedRevOption,
   },
-  ({ id: ref, title, description, authoringStatus, priority, optional }) =>
+  ({
+    id: ref,
+    title,
+    description,
+    authoringStatus,
+    priority,
+    optional,
+    expectedRev,
+  }) =>
     Effect.gen(function* () {
       const id = yield* ref;
+      const expected = yield* expectedRevOf(expectedRev, "lesson");
       const patch = lessonPatch({
         title,
         description,
@@ -394,7 +405,7 @@ const updateCmd = Command.make(
 
       yield* assertDraftLesson(lesson);
 
-      yield* svc.updateLesson(id, patch);
+      yield* svc.updateLesson(id, patch, expected);
 
       const updated = yield* svc.getLessonWithHierarchyById(id);
       yield* emitObject(updated);

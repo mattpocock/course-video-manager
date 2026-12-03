@@ -8381,14 +8381,14 @@
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 4,
+    "typescript(no-non-null-assertion)": 3,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/course-write-move-ops.ts": {
     "typescript(no-non-null-assertion)": 2
   },
   "packages/core/services/course-write-service.ts": {
-    "typescript(no-non-null-assertion)": 5
+    "typescript(no-non-null-assertion)": 4
   },
   "packages/core/services/db-agent-session-operations.server.ts": {
     "local(no-comments)": 13

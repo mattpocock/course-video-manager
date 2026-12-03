@@ -35,6 +35,7 @@ export const action = makeAction({
         yield* videoOps.updateVideoBody({
           videoId,
           body: data.body || null,
+          expectedRev: "unchecked",
         });
         return { ok: true };
       }
@@ -43,6 +44,7 @@ export const action = makeAction({
         yield* videoOps.updateVideoDescription({
           videoId,
           description: data.description || null,
+          expectedRev: "unchecked",
         });
         return { ok: true };
       }

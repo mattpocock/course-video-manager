@@ -74,6 +74,10 @@ export const videoRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, VideoOperationsService, "updateVideoScript")
     )
     .post(
+      "/updateVideoFields",
+      forward(runtime, VideoOperationsService, "updateVideoFields")
+    )
+    .post(
       "/updateVideoFormat",
       forward(runtime, VideoOperationsService, "updateVideoFormat")
     )
