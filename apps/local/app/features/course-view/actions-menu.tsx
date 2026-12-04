@@ -33,7 +33,7 @@ export function ActionsDropdown({
   const course: CourseMenuFacts = {
     id: currentCourse.id,
     archived: currentCourse.archived,
-    isLatestVersion: data.isLatestVersion,
+    isDraft: data.isDraft,
     hasVersion: !!data.selectedVersion,
     hasPreviousVersion: !!data.selectedVersion && data.versions.length > 1,
     hasLessons: currentCourse.sections.some((s) => s.lessons.length > 0),

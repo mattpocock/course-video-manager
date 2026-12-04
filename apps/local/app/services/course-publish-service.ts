@@ -185,8 +185,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         // Before the Submit, before any encoding — see `dropboxAppCredentials`.
         yield* dropboxAppCredentials;
 
-        const latestVersion =
-          yield* versionOps.getLatestCourseVersion(courseId);
+        const latestVersion = yield* versionOps.getDraftVersion(courseId);
         if (!latestVersion) {
           return yield* Effect.die(new Error("No version found for course"));
         }

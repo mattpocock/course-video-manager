@@ -25,8 +25,8 @@ export const loader = makeLoader({
       const lessonOps = yield* LessonSectionOperationsService;
 
       const course = yield* courseOps.getCourseById(params.courseId!);
-      const version = yield* versionOps.getLatestCourseVersion(course.id);
-      if (!version || version.commitState !== "draft") {
+      const version = yield* versionOps.getDraftVersion(course.id);
+      if (!version) {
         return { course, sections: [] };
       }
       const liveSections = yield* lessonOps.getSectionsByRepoVersionId(

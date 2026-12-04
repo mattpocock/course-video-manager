@@ -135,9 +135,8 @@ export default function Component(props: Route.ComponentProps) {
   );
 
   const courseWarningCount = useMemo(
-    () =>
-      loaderData.isLatestVersion ? countCourseWarnings(displaySections) : 0,
-    [displaySections, loaderData.isLatestVersion]
+    () => (loaderData.isDraft ? countCourseWarnings(displaySections) : 0),
+    [displaySections, loaderData.isDraft]
   );
 
   const {
@@ -309,15 +308,16 @@ export default function Component(props: Route.ComponentProps) {
                         )}
                       </div>
 
-                      {loaderData.selectedVersion &&
-                        !loaderData.isLatestVersion && <ReadOnlyBanner />}
+                      {loaderData.selectedVersion && !loaderData.isDraft && (
+                        <ReadOnlyBanner />
+                      )}
 
                       <div className="mb-10">
                         <StatsBar selectedCourse={currentCourse} />
                       </div>
 
                       <>
-                        {loaderData.isLatestVersion && (
+                        {loaderData.isDraft && (
                           <div className="mb-14">
                             <NextTodoCard
                               courseId={selectedCourseId}
@@ -390,60 +390,57 @@ export default function Component(props: Route.ComponentProps) {
                           submitDeleteVideo={submitDeleteVideo}
                         />
 
-                        {loaderData.selectedVersion &&
-                          loaderData.isLatestVersion && (
-                            <div className="mt-8 flex justify-center">
-                              <Button
-                                variant="outline"
-                                className="border-dashed"
-                                onClick={() =>
-                                  dispatch({
-                                    type: "set-create-section-modal-open",
-                                    open: true,
-                                  })
-                                }
-                              >
-                                <Plus className="w-4 h-4" />
-                                Add Section
-                              </Button>
-                            </div>
-                          )}
+                        {loaderData.selectedVersion && loaderData.isDraft && (
+                          <div className="mt-8 flex justify-center">
+                            <Button
+                              variant="outline"
+                              className="border-dashed"
+                              onClick={() =>
+                                dispatch({
+                                  type: "set-create-section-modal-open",
+                                  open: true,
+                                })
+                              }
+                            >
+                              <Plus className="w-4 h-4" />
+                              Add Section
+                            </Button>
+                          </div>
+                        )}
                       </>
 
-                      {loaderData.selectedVersion &&
-                        loaderData.isLatestVersion && (
-                          <CreateSectionModal
-                            repoVersionId={loaderData.selectedVersion.id}
-                            maxOrder={displaySections.length}
-                            open={isCreateSectionModalOpen}
-                            onOpenChange={(open) =>
-                              dispatch({
-                                type: "set-create-section-modal-open",
-                                open,
-                              })
-                            }
-                            onCreateSection={(title) => {
-                              const maxOrder = displaySections.reduce(
-                                (max, s) => Math.max(max, s.order ?? 0),
-                                0
-                              );
-                              submitEvent({
-                                type: "create-section",
-                                repoVersionId: loaderData.selectedVersion!.id,
-                                title,
-                                maxOrder,
-                                ...(insertAdjacentSectionId
-                                  ? {
-                                      adjacentSectionId:
-                                        insertAdjacentSectionId,
-                                      position:
-                                        insertSectionPosition ?? undefined,
-                                    }
-                                  : {}),
-                              });
-                            }}
-                          />
-                        )}
+                      {loaderData.selectedVersion && loaderData.isDraft && (
+                        <CreateSectionModal
+                          repoVersionId={loaderData.selectedVersion.id}
+                          maxOrder={displaySections.length}
+                          open={isCreateSectionModalOpen}
+                          onOpenChange={(open) =>
+                            dispatch({
+                              type: "set-create-section-modal-open",
+                              open,
+                            })
+                          }
+                          onCreateSection={(title) => {
+                            const maxOrder = displaySections.reduce(
+                              (max, s) => Math.max(max, s.order ?? 0),
+                              0
+                            );
+                            submitEvent({
+                              type: "create-section",
+                              repoVersionId: loaderData.selectedVersion!.id,
+                              title,
+                              maxOrder,
+                              ...(insertAdjacentSectionId
+                                ? {
+                                    adjacentSectionId: insertAdjacentSectionId,
+                                    position:
+                                      insertSectionPosition ?? undefined,
+                                  }
+                                : {}),
+                            });
+                          }}
+                        />
+                      )}
                     </>
                   ) : (
                     <div className="text-center py-12">

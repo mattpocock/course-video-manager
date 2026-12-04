@@ -46,7 +46,7 @@ export function courseViewEffect(input: {
     const versions = yield* versionOps.getCourseVersions(selectedCourseId);
 
     let selectedVersion: Awaited<
-      ReturnType<typeof versionOps.getLatestCourseVersion>
+      ReturnType<typeof versionOps.getDraftVersion>
     > extends Effect.Effect<infer R, infer _E, infer _Services>
       ? R
       : never = undefined;
@@ -58,8 +58,7 @@ export function courseViewEffect(input: {
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
         );
     } else {
-      selectedVersion =
-        yield* versionOps.getLatestCourseVersion(selectedCourseId);
+      selectedVersion = yield* versionOps.getDraftVersion(selectedCourseId);
     }
 
     const selectedCourse = yield* courseOps
@@ -199,19 +198,14 @@ export function courseViewEffect(input: {
       )
     );
 
-    const latestVersion = versions[0];
-    const isLatestVersion = !!(
-      selectedVersion &&
-      latestVersion &&
-      selectedVersion.id === latestVersion.id
-    );
+    const isDraft = selectedVersion?.commitState === "draft";
 
     return {
       courses,
       selectedCourse: slimCourse,
       versions,
       selectedVersion,
-      isLatestVersion,
+      isDraft,
       hasExportedVideoMap,
       lessonFsMaps,
       videoTranscripts,

@@ -364,7 +364,7 @@ export const resolveVersionId = (opts: {
       return version.id;
     }
 
-    const draft = yield* versionOps.getLatestCourseVersion(opts.courseId);
+    const draft = yield* versionOps.getDraftVersion(opts.courseId);
     if (draft === undefined) {
       return yield* notFound("version", opts.courseId);
     }

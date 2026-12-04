@@ -205,7 +205,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
                 course={{
                   id: course.id,
                   archived: false,
-                  isLatestVersion: true,
+                  isDraft: true,
                 }}
                 run={(action) => runCourseAction(course.id, action)}
               />

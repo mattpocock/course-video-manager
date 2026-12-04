@@ -1,7 +1,6 @@
 import { courses, courseVersions } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
-  NotLatestVersionError,
   PendingVersionExistsError,
   UnknownDBServiceError,
   VersionNameTakenError,
@@ -61,7 +60,6 @@ export const freezeAndCloneVersion = <A, E>(
 ): Effect.Effect<
   A,
   | E
-  | NotLatestVersionError
   | PendingVersionExistsError
   | VersionNameTakenError
   | VersionNotDraftError
@@ -113,7 +111,7 @@ export const freezeAndCloneVersion = <A, E>(
           });
         }
       }
-      // Clone first (its own latest + draft checks run against the untouched
+      // Clone first (its own source + Draft checks run against the untouched
       // source), then stamp the source as the Pending Version.
       const result = yield* copyVersionStructureInDb(transaction, input);
       yield* makeDbCall(() =>

@@ -371,7 +371,7 @@ export const freezeLatestVersion = (
   run(
     Effect.gen(function* () {
       const versionOps = yield* VersionOperationsService;
-      const latest = yield* versionOps.getLatestCourseVersion(course.id);
+      const latest = yield* versionOps.getDraftVersion(course.id);
       yield* versionOps.freezeAndCloneVersion({
         sourceVersionId: latest!.id,
         repoId: course.id,

@@ -414,7 +414,7 @@ describe("duplicateCourse", () => {
     ).rejects.toThrow();
   });
 
-  it("uses the latest version when multiple versions exist", async () => {
+  it("copies the Draft, not an older Published Version", async () => {
     const [course] = await testDb
       .insert(schema.courses)
       .values({ name: "Multi Version" })
@@ -422,7 +422,7 @@ describe("duplicateCourse", () => {
 
     const [oldVersion] = await testDb
       .insert(schema.courseVersions)
-      .values({ repoId: course!.id, name: "v1" })
+      .values({ repoId: course!.id, name: "v1", commitState: "published" })
       .returning();
 
     await testDb.insert(schema.sections).values({

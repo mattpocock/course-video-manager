@@ -33,7 +33,7 @@ function VideoThumbnailItem({
   revealVideoFetcher: ReturnType<typeof useFetcher>;
   submitDeleteVideo: (videoId: string) => void;
 }) {
-  const isReadOnly = !data.isLatestVersion;
+  const isReadOnly = !data.isDraft;
   const totalDuration = video.totalDuration;
   const showWarning = !isReadOnly && video.warnings.length > 0;
   const warningLabel = videoWarningLabel(video.warnings);

@@ -137,7 +137,7 @@ export function SortableLessonItem({
     opacity: isDragging ? 0.5 : isBulkDragPeer ? 0.4 : undefined,
   };
 
-  const isReadOnly = !data.isLatestVersion;
+  const isReadOnly = !data.isDraft;
   const { effective: visibility } = useCourseViewVisibility();
 
   const currentDescription = lesson.description ?? "";

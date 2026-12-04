@@ -103,7 +103,7 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
           );
         if (course === undefined) return undefined;
 
-        const draft = yield* versionSvc.getLatestCourseVersion(cid);
+        const draft = yield* versionSvc.getDraftVersion(cid);
         const sections = draft
           ? (yield* versionSvc.getVersionWithSections(draft.id)).sections.map(
               (s) => ({

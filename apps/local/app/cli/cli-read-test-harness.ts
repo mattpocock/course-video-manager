@@ -78,6 +78,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
       repoId: courseA!.id,
       name: "v1.0.0",
       description: "first publish",
+      commitState: "published",
       createdAt: toDate("2020-01-01T00:00:00Z"),
     })
     .returning();
