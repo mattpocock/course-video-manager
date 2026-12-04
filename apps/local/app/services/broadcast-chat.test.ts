@@ -111,6 +111,12 @@ afterEach(() => {
 const pick = (chat: BroadcastChat, p: Parameters<BroadcastChat["pick"]>[0]) =>
   runWithFakeYouTube(chat.pick(p));
 
+const pickOnClock = (
+  chat: BroadcastChat,
+  time: ReturnType<typeof handClock>,
+  p: Parameters<BroadcastChat["pick"]>[0]
+) => runWithFakeYouTube(Effect.withClock(chat.pick(p), time.clock));
+
 /** What a Streaming tab listening from now on hears. */
 const listen = (chat: BroadcastChat) => {
   const heard: BroadcastChatEvent[] = [];
@@ -333,15 +339,10 @@ describe("the Broadcast's live chat, owned by the app server", () => {
       log: (entry) => logged.push(entry),
     });
 
-    await runWithFakeYouTube(
-      Effect.withClock(
-        chat.pick({
-          broadcastId: "office-hours",
-          liveChatId: "chat-office-hours",
-        }),
-        time.clock
-      )
-    );
+    await pickOnClock(chat, time, {
+      broadcastId: "office-hours",
+      liveChatId: "chat-office-hours",
+    });
     await wakeUntil(time, () => openedAt.length === 6);
 
     expect(gaps(openedAt)).toEqual([20, 40, 80, 160, 160]);
@@ -463,15 +464,10 @@ describe("the Broadcast's live chat, owned by the app server", () => {
       if (e.type === "chat-message-received") heardAt.push(time.now());
     });
 
-    await runWithFakeYouTube(
-      Effect.withClock(
-        chat.pick({
-          broadcastId: "office-hours",
-          liveChatId: "chat-office-hours",
-        }),
-        time.clock
-      )
-    );
+    await pickOnClock(chat, time, {
+      broadcastId: "office-hours",
+      liveChatId: "chat-office-hours",
+    });
     await wakeUntil(time, () => heardAt.length === 3);
 
     expect(messagesHeard(heard)).toEqual([shown(1), shown(2), shown(3)]);
@@ -525,15 +521,10 @@ describe("the Broadcast's live chat, owned by the app server", () => {
         first!.destroy();
     });
 
-    await runWithFakeYouTube(
-      Effect.withClock(
-        chat.pick({
-          broadcastId: "office-hours",
-          liveChatId: "chat-office-hours",
-        }),
-        time.clock
-      )
-    );
+    await pickOnClock(chat, time, {
+      broadcastId: "office-hours",
+      liveChatId: "chat-office-hours",
+    });
     // Time moves only while the chat waits on it, until the stream is back.
     while ((await Promise.race([back, time.whenAsleep()])) !== "back") {
       time.wakeNext();
