@@ -14,7 +14,7 @@ import {
   youtube,
 } from "@/test-utils/fake-youtube-live";
 import { handClock } from "@/test-utils/hand-clock";
-import { delay, nowMs, after } from "@/packages/clock";
+import { delay, after } from "@/packages/clock";
 
 /**
  * The picked Broadcast's live chat, read by the app server from a YouTube
@@ -117,6 +117,19 @@ const listen = (chat: BroadcastChat) => {
   chat.subscribe((event) => heard.push(event));
   return heard;
 };
+
+const wakeUntil = async (
+  time: ReturnType<typeof handClock>,
+  done: () => boolean
+) => {
+  for (;;) {
+    await time.whenAsleep();
+    if (done()) return;
+    time.wakeNext();
+  }
+};
+
+const gaps = (times: number[]) => times.slice(1).map((at, i) => at - times[i]!);
 
 const messagesHeard = (heard: BroadcastChatEvent[]) =>
   heard.flatMap((e) =>
@@ -302,8 +315,11 @@ describe("the Broadcast's live chat, owned by the app server", () => {
 
   it("reopens a stream YouTube keeps ending with no chat after a growing pause, and logs each open with the opens so far", async () => {
     await storeGrant();
+    const time = handClock();
     // YouTube opens every stream connection, then ends it with no page.
+    const openedAt: number[] = [];
     const flap = (res: http.ServerResponse) => {
+      openedAt.push(time.now());
       holdOpen(res);
       after(5, () => res.end("]"));
       youtube.chatStreams.push(flap);
@@ -317,17 +333,18 @@ describe("the Broadcast's live chat, owned by the app server", () => {
       log: (entry) => logged.push(entry),
     });
 
-    await pick(chat, {
-      broadcastId: "office-hours",
-      liveChatId: "chat-office-hours",
-    });
-    await delay(600);
+    await runWithFakeYouTube(
+      Effect.withClock(
+        chat.pick({
+          broadcastId: "office-hours",
+          liveChatId: "chat-office-hours",
+        }),
+        time.clock
+      )
+    );
+    await wakeUntil(time, () => openedAt.length === 6);
 
-    // Pauses of 20, 40, 80, 160, 160… ms: about six opens in 0.6 s, where a
-    // pause that started over at 20 ms would open about twenty.
-    const opens = chatRequests().length;
-    expect(opens).toBeGreaterThanOrEqual(4);
-    expect(opens).toBeLessThanOrEqual(8);
+    expect(gaps(openedAt)).toEqual([20, 40, 80, 160, 160]);
     expect(logged.slice(0, 3)).toEqual([
       {
         broadcastId: "office-hours",
@@ -438,27 +455,32 @@ describe("the Broadcast's live chat, owned by the app server", () => {
         }),
       }
     );
+    const time = handClock();
     const chat = startChat();
     const heard = listen(chat);
     const heardAt: number[] = [];
     chat.subscribe((e) => {
-      if (e.type === "chat-message-received") heardAt.push(nowMs());
+      if (e.type === "chat-message-received") heardAt.push(time.now());
     });
 
-    await pick(chat, {
-      broadcastId: "office-hours",
-      liveChatId: "chat-office-hours",
-    });
-
-    await vi.waitFor(() =>
-      expect(messagesHeard(heard)).toEqual([shown(1), shown(2), shown(3)])
+    await runWithFakeYouTube(
+      Effect.withClock(
+        chat.pick({
+          broadcastId: "office-hours",
+          liveChatId: "chat-office-hours",
+        }),
+        time.clock
+      )
     );
+    await wakeUntil(time, () => heardAt.length === 3);
+
+    expect(messagesHeard(heard)).toEqual([shown(1), shown(2), shown(3)]);
     expect(
       chatRequests()
         .filter((r) => r.pathname === "/youtube/v3/liveChat/messages")
         .map((r) => r.searchParams.get("pageToken"))
     ).toEqual(["t1", "p1"]);
-    expect(heardAt[2]! - heardAt[1]!).toBeGreaterThanOrEqual(280);
+    expect(gaps(heardAt)[1]).toBe(300);
     expect(chat.snapshot().connection).toEqual({ state: "polling" });
   });
 
@@ -522,8 +544,7 @@ describe("the Broadcast's live chat, owned by the app server", () => {
     );
     expect(chat.snapshot().connection).toEqual({ state: "streaming" });
     // 20, 40, 80, then the cap of 100 (doubling on would give 160, 320).
-    const pauses = askedAt.slice(1).map((at, i) => at - askedAt[i]!);
-    expect(pauses).toEqual([20, 40, 80, 100, 100, 100]);
+    expect(gaps(askedAt)).toEqual([20, 40, 80, 100, 100, 100]);
     // Not one poll once the stream connection is back.
     const paths = chatRequests().map((r) => r.pathname);
     expect(paths.at(-1)).toBe("/youtube/v3/liveChat/messages/stream");
