@@ -21,6 +21,9 @@ import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 import { useEffect, useReducer } from "react";
 import { getFootageStats } from "@cvm/core/services/db-footage-stats.server";
+import { serverProfile } from "@/features/profile/profile-route-middleware.server";
+import { surfaceShown } from "@/features/profile/profile-surfaces";
+import { PlanningProfileIndicator } from "@/features/profile/planning-profile-indicator";
 import { Effect } from "effect";
 import {
   Outlet,
@@ -34,23 +37,26 @@ export const loader = makeLoader({
     Effect.gen(function* () {
       const db = yield* DrizzleService;
       const courseOps = yield* CourseOperationsService;
+      const profile = serverProfile;
       // The two reads run side by side, so the stats add only what they take
       // beyond the Courses query (a few ms; see db-footage-stats.server.ts).
       const [topCourses, footageStats, offlineRoots] = yield* Effect.all(
         [
           courseOps.getTopActiveCourses(3),
           // Days start at midnight where the app runs: the author's machine.
-          getFootageStats(db, {
-            now: new Date(),
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          }).pipe(
-            // A sidebar extra must not take every page down with it.
-            Effect.catchTag("UnknownDBServiceError", (error) =>
-              Effect.logWarning("Footage stats failed", error.cause).pipe(
-                Effect.as(null)
-              )
-            )
-          ),
+          !surfaceShown(profile, "footage-stats")
+            ? Effect.succeed(null)
+            : getFootageStats(db, {
+                now: new Date(),
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              }).pipe(
+                // A sidebar extra must not take every page down with it.
+                Effect.catchTag("UnknownDBServiceError", (error) =>
+                  Effect.logWarning("Footage stats failed", error.cause).pipe(
+                    Effect.as(null)
+                  )
+                )
+              ),
           // Cached and cheap: an unplugged drive shows as one banner on
           // every page, not as a page that fails.
           offlineStorageRoots,
@@ -61,6 +67,7 @@ export const loader = makeLoader({
         topCourses: topCourses.map((c) => ({ id: c.id, name: c.name })),
         footageStats,
         offlineRoots,
+        profile,
       };
     }),
 });
@@ -144,6 +151,7 @@ function OfflineStorageRootsBanner() {
 }
 
 export default function AppLayout() {
+  const { profile } = useLoaderData<typeof loader>();
   const matches = useMatches();
   const isFullscreen = matches.some(
     (m) => (m.handle as { fullscreen?: boolean } | undefined)?.fullscreen
@@ -164,7 +172,11 @@ export default function AppLayout() {
     <UploadProvider>
       <LiveStreamProvider>
         <GlobalSearchProvider>
-          <GlobalUploadProgress />
+          {profile === "planning" ? (
+            <PlanningProfileIndicator />
+          ) : (
+            <GlobalUploadProgress />
+          )}
           <div className="flex min-h-screen">
             <AppSidebar variant={isFullscreen ? "floating" : "rail"} />
             <div className="flex-1 min-w-0 flex flex-col">

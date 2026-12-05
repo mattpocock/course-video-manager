@@ -5,6 +5,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLoaderData,
   useLocation,
   useMatches,
   type ShouldRevalidateFunction,
@@ -41,6 +42,11 @@ import { removeRetiredStorage } from "@/lib/retired-storage";
 import { FeedbackModal } from "@/components/feedback-modal";
 import { Loader2, MessageSquarePlus } from "lucide-react";
 import { slowRequestMiddleware } from "@/services/slow-request-log.server";
+import {
+  profileRouteMiddleware,
+  serverProfile,
+} from "@/features/profile/profile-route-middleware.server";
+import { surfaceShown } from "@/features/profile/profile-surfaces";
 import { makeLoader } from "@/services/route-action.server";
 import { readTldrawLicenseKey } from "@/features/diagrams/tldraw-license-key.server";
 import type { RootLoaderData } from "@/features/diagrams/use-tldraw-license-key";
@@ -50,7 +56,10 @@ import { log } from "@/packages/log";
 import { after } from "@/packages/clock";
 
 // Every request, page or resource route, is timed here, once.
-export const middleware: Route.MiddlewareFunction[] = [slowRequestMiddleware];
+export const middleware: Route.MiddlewareFunction[] = [
+  slowRequestMiddleware,
+  profileRouteMiddleware,
+];
 
 // The tldraw licence key, for every tldraw component (useTldrawLicenseKey). It
 // is meant to reach the browser; unset, tldraw shows its default watermark.
@@ -58,6 +67,7 @@ export const loader = makeLoader({
   effect: () =>
     Effect.map(readTldrawLicenseKey, (tldrawLicenseKey): RootLoaderData => ({
       tldrawLicenseKey,
+      profile: serverProfile,
     })),
 });
 
@@ -126,8 +136,11 @@ export default function App() {
   // The teleprompter window is pointed at a camera lens, and the pop-out chat
   // is a presenter view on a second screen, so no app chrome belongs on them.
   const { pathname } = useLocation();
+  const { profile } = useLoaderData<typeof loader>();
   const isBareWindow =
-    pathname.startsWith("/teleprompter") || pathname.startsWith("/stream-chat");
+    pathname.startsWith("/teleprompter") ||
+    pathname.startsWith("/stream-chat") ||
+    !surfaceShown(profile, "feedback");
   // The Shorts studio's Post button sits in the bottom-right corner, right
   // where the feedback button floats, so lift the button clear of it there.
   const isShort = useMatches().some(

@@ -37,6 +37,7 @@ import {
   postingQueueTickIn,
 } from "./posting-queue-tick";
 import { readEnv } from "@/packages/env";
+import { readProfile } from "@/packages/env/profile";
 import { now } from "@/packages/clock";
 
 /**
@@ -77,6 +78,9 @@ const gitSha = (): string => {
 
 /** Why the sidecar must not start here, or `undefined` when it may. */
 const refusal = (): string | undefined => {
+  if (readProfile() === "planning") {
+    return "CVM_PROFILE=planning: this machine runs no Sidecar, so it never takes the sidecar_lease. Background Jobs run on the machine with the full profile.";
+  }
   const urls = judgeServiceUrlOverrides(process.env);
   if (urls.length > 0) {
     return `a service URL override would send production credentials to another host:\n${urls.map((r) => `  - ${r.message}`).join("\n")}`;

@@ -1,5 +1,5 @@
 import { FileSystem } from "@effect/platform";
-import { Effect, Option } from "effect";
+import { Config, Effect, Option } from "effect";
 import {
   computeExportHash,
   exportFilename,
@@ -14,9 +14,14 @@ export const loadExportStatusMap = (opts: {
   videos: { id: string; format: string; clips: ExportClip[] }[];
 }) =>
   Effect.gen(function* () {
-    const storageRoots = yield* storageRootsConfig;
+    const configured = yield* Config.option(storageRootsConfig);
 
     const hasExportedVideoMap: Record<string, boolean> = {};
+    if (Option.isNone(configured)) {
+      for (const video of opts.videos) hasExportedVideoMap[video.id] = false;
+      return hasExportedVideoMap;
+    }
+    const storageRoots = configured.value;
 
     yield* Effect.forEach(
       opts.videos,
