@@ -100,7 +100,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 ### Concurrent edits
 
 **Rev**:
-A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
+A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
 _Avoid_: Version, Revision (both are CourseVersion words)
 
 **Stale Write**:
@@ -571,11 +571,11 @@ A run of adjacent Lessons in a **Section**, linked by **Lesson Dependencies**, g
 _Avoid_: Dependency block, Cluster, Chain, Lesson group
 
 **Learning Goal Dependency**:
-A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started.
+A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started. An archived Learning Goal's dependencies are kept, but don't count until it is restored. A Commit carries the dependencies between the goals it carries.
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves.
+A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves. It belongs to the Course, not to its Draft or a Commit. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 
 **Unplaced Goal**:

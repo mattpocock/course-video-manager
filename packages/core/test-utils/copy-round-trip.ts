@@ -85,7 +85,12 @@ export async function generateTreeBelow(
   const below = tablesBelow(root);
   const inserted = new Map<PgTable, Row[]>();
   for (const table of topoOrder(below)) {
-    const edges = new Map(parentEdges(table).map((e) => [e.key, e]));
+    const edges = new Map(
+      parentEdges(table).map((e, _, all) => [
+        e.key,
+        { ...e, nth: all.filter((other) => other.to === e.to).indexOf(e) },
+      ])
+    );
     const rows: Row[] = [];
     for (let i = 0; i < ROWS_PER_TABLE; i++) {
       const row: Row = {};
@@ -98,7 +103,7 @@ export async function generateTreeBelow(
         else if (key === "id") value = crypto.randomUUID();
         else if (edge?.to === root) value = rootId;
         else if (edge && below.includes(edge.to)) {
-          value = inserted.get(edge.to)![i % ROWS_PER_TABLE]!.id;
+          value = inserted.get(edge.to)![(i + edge.nth) % ROWS_PER_TABLE]!.id;
         } else if (edge && !(name in overrides)) {
           throw new Error(
             `${name} points outside the ${shortName(root)} tree (${shortName(edge.to)}) — say what it holds in the overrides`

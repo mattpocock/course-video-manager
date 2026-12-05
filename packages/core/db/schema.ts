@@ -1410,6 +1410,53 @@ export const beatLearningGoals = createTable(
   ]
 );
 
+export const learningGoalDependencies = createTable(
+  "learning_goal_dependency",
+  {
+    dependentId: varchar("dependent_id", { length: 255 })
+      .notNull()
+      .references(() => learningGoals.id, { onDelete: "cascade" }),
+    prerequisiteId: varchar("prerequisite_id", { length: 255 })
+      .notNull()
+      .references(() => learningGoals.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", {
+      mode: "date",
+      withTimezone: true,
+    })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dependentId, table.prerequisiteId] }),
+    check(
+      "learning_goal_dependency_not_self",
+      sql`${table.dependentId} <> ${table.prerequisiteId}`
+    ),
+    index("learning_goal_dependency_prerequisite_id_idx").on(
+      table.prerequisiteId
+    ),
+  ]
+);
+
+export const planningDiagrams = createTable("planning_diagram", {
+  id: varchar("id", { length: 255 })
+    .notNull()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  courseId: varchar("course_id", { length: 255 })
+    .notNull()
+    .unique("planning_diagram_course_id_uniq")
+    .references(() => courses.id, { onDelete: "cascade" }),
+  document: jsonb("document").$type<unknown>().notNull(),
+  rev: integer("rev").notNull().default(0),
+  updatedAt: timestamp("updated_at", {
+    mode: "date",
+    withTimezone: true,
+  })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
 export namespace DB {
   export interface Clip extends Omit<InferSelectModel<typeof clips>, "id"> {
     id: DatabaseId;

@@ -414,6 +414,13 @@
       "when": 1796301176582,
       "tag": "0058_stale_write_rev",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796504717692,
+      "tag": "0059_learning_goal_dependency_planning_diagram",
+      "breakpoints": true
     }
   ]
 }
