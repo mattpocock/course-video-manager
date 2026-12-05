@@ -35,7 +35,7 @@
         {
           "id": "9c8b7a6d-3333-4eee-afff-000000000001",
           "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
-          "title": "A prototype-only synthetic goal",
+          "title": "A browser-only synthetic goal",
           "priority": 2
         }
       ],

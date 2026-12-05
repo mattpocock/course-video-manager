@@ -1,17 +1,15 @@
 import { Effect, Schema } from "effect";
 import { data } from "react-router";
-import { PrototypeImportSchema } from "@/features/planning-diagram/goal-write-schema";
-import { importPlanningPrototype } from "@/features/planning-diagram/planning-prototype-import.server";
+import { LegacyImportSchema } from "@/features/planning-diagram/goal-write-schema";
+import { importPlanningLegacy } from "@/features/planning-diagram/planning-legacy-import.server";
 import { makeAction } from "@/services/route-action.server";
 
 export const action = makeAction({
   input: "json",
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
-      const request = yield* Schema.decodeUnknown(PrototypeImportSchema)(
-        payload
-      );
-      const answer = yield* importPlanningPrototype(
+      const request = yield* Schema.decodeUnknown(LegacyImportSchema)(payload);
+      const answer = yield* importPlanningLegacy(
         params.courseId ?? "",
         request
       );

@@ -114,7 +114,7 @@
     {
       "file": "apps/local/app/features/planning-diagram/planning-persistence.ts",
       "count": 2,
-      "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal; and POSTs the author's one-time import of this browser's prototype diagram to the app's own planning-import route action when he confirms it. Not outbound."
+      "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal; and POSTs the author's one-time import of the diagram this browser kept before the database did to the app's own planning-import route action when he confirms it. Not outbound."
     },
     {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",

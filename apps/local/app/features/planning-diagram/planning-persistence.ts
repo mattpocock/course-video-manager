@@ -15,11 +15,11 @@ import {
   type PlanningDocumentStore,
 } from "@/packages/planning-diagram/document-store";
 import type {
-  PrototypeData,
-  PrototypeImport,
-  PrototypeImportAnswer,
-  PrototypeStorage,
-} from "./prototype-import";
+  LegacyData,
+  LegacyImport,
+  LegacyImportAnswer,
+  LegacyStorage,
+} from "./legacy-import";
 
 const SaveAnswer = Schema.Union(
   Schema.Struct({ ok: Schema.Literal(true), rev: Schema.Number }),
@@ -74,21 +74,18 @@ export function autosaveCanvas(
   };
 }
 
-const prototypeKeys = (courseId: string) => ({
+const legacyKeys = (courseId: string) => ({
   store: `planning-diagram:${courseId}:store`,
   canvas: `planning-diagram:${courseId}:canvas`,
 });
 
-export function readPrototypeStorage(courseId: string): PrototypeStorage {
-  const keys = prototypeKeys(courseId);
+export function readLegacyStorage(courseId: string): LegacyStorage {
+  const keys = legacyKeys(courseId);
   return { store: readStored(keys.store), canvas: readStored(keys.canvas) };
 }
 
-export function forgetReadPrototypeStorage(
-  courseId: string,
-  read: PrototypeData
-) {
-  const keys = prototypeKeys(courseId);
+export function forgetReadLegacyStorage(courseId: string, read: LegacyData) {
+  const keys = legacyKeys(courseId);
   removeStoredByPrefix([
     ...(read.dependencies === null ? [] : [keys.store]),
     ...(read.document === null ? [] : [keys.canvas]),
@@ -112,10 +109,10 @@ const ImportAnswer = Schema.Union(
   Schema.Struct({ ok: Schema.Literal(false), refused: Schema.String })
 );
 
-export async function importPrototype(
+export async function importLegacy(
   courseId: string,
-  request: PrototypeImport
-): Promise<PrototypeImportAnswer> {
+  request: LegacyImport
+): Promise<LegacyImportAnswer> {
   const url = `/api/courses/${encodeURIComponent(courseId)}/planning-import`;
   const response = await httpRequest(url, {
     method: "POST",

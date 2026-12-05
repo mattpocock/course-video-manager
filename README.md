@@ -60,11 +60,9 @@ footage drives, ffmpeg, Docker or Windows tools are used.
    CVM_PROFILE=planning
    ```
 
-   That is all the planning profile needs. Optional extras:
-   `TLDRAW_LICENSE_KEY` (without it tldraw shows its watermark) and
-   `PLANNING_SEED_GRAPH` (a JSON file of Learning Goal dependencies to seed the
-   Planning Diagram with). Leave out every filming, export and posting
-   variable, and `CVM_LOCAL_MACHINE`.
+   That is all the planning profile needs. One optional extra:
+   `TLDRAW_LICENSE_KEY` (without it tldraw shows its watermark). Leave out
+   every filming, export and posting variable, and `CVM_LOCAL_MACHINE`.
 
 3. Start it:
 
@@ -129,7 +127,7 @@ Settings, by what needs them (see `.env.example` for each):
 | Publishing          | `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REMOTE_PATH`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` |
 | YouTube and streams | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `YOUTUBE_STREAM_KEY`                                                           |
 | Posting Shorts      | `BUFFER_API_TOKEN`, `BUFFER_CHANNEL_ID`                                                                                    |
-| Diagrams            | `TLDRAW_LICENSE_KEY`, `DIAGRAM_THUMBNAILS_DIR`, `PLANNING_SEED_GRAPH`                                                      |
+| Diagrams            | `TLDRAW_LICENSE_KEY`, `DIAGRAM_THUMBNAILS_DIR`                                                                             |
 | Thumbnails          | `REMOVE_BG_API_KEY`                                                                                                        |
 
 The recorder's ffmpeg is built with `pnpm --filter @cvm/local ffmpeg:install`.

@@ -30,7 +30,7 @@ const seed: PlanningSeed = {
 };
 
 const STORE_KEY = "planning-diagram:course-1:store";
-const PROTOTYPE_STORE = JSON.stringify({
+const LEGACY_STORE = JSON.stringify({
   revision: 3,
   writer: "an-old-tab",
   snapshot: {
@@ -40,7 +40,7 @@ const PROTOTYPE_STORE = JSON.stringify({
 });
 
 const CANVAS_KEY = "planning-diagram:course-1:canvas";
-const PROTOTYPE_CANVAS = JSON.stringify({
+const LEGACY_CANVAS = JSON.stringify({
   schema: { schemaVersion: 2, sequences: {} },
   store: {
     "shape:old-a": {
@@ -54,9 +54,9 @@ const PROTOTYPE_CANVAS = JSON.stringify({
 
 afterAll(() => removeStoredByPrefix([STORE_KEY, CANVAS_KEY]));
 
-it("starts with every goal unplaced, leaving the browser's prototype data untouched, when the Course has no saved diagram", async () => {
-  writeStored(STORE_KEY, PROTOTYPE_STORE);
-  writeStored(CANVAS_KEY, PROTOTYPE_CANVAS);
+it("starts with every goal unplaced, leaving the browser's legacy data untouched, when the Course has no saved diagram", async () => {
+  writeStored(STORE_KEY, LEGACY_STORE);
+  writeStored(CANVAS_KEY, LEGACY_CANVAS);
   const router = createMemoryRouter(
     [
       {
@@ -89,6 +89,6 @@ it("starts with every goal unplaced, leaving the browser's prototype data untouc
 
   await expect.element(page.getByText(/1 dependency/)).toBeInTheDocument();
   await expect.element(page.getByText("2 unplaced")).toBeInTheDocument();
-  expect(readStored(STORE_KEY)).toBe(PROTOTYPE_STORE);
-  expect(readStored(CANVAS_KEY)).toBe(PROTOTYPE_CANVAS);
+  expect(readStored(STORE_KEY)).toBe(LEGACY_STORE);
+  expect(readStored(CANVAS_KEY)).toBe(LEGACY_CANVAS);
 });
