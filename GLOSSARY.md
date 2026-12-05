@@ -114,7 +114,7 @@ Whether the author considers a **Lesson** todo or done.
 _Avoid_: TODO flag, Completion
 
 **Marked Ready** / **Marked TODO**:
-The changelog groups for Lessons whose **Lesson Authoring Status** changed between **Published Commits**.
+The changelog groups for Lessons whose **Lesson Authoring Status** changed between two **Commits**, matched by **Lineage**.
 _Avoid_: Completed, Reopened
 
 ### Video and clips
