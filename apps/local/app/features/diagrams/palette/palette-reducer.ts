@@ -5,8 +5,11 @@ import type {
 } from "use-effect-reducer";
 import type { CvmIconShape } from "@/features/diagrams/cvm-icon-shape";
 import {
+  hostCommandId,
+  hostRootActions,
   matchesComponentName,
   visibleRootActions,
+  type HostCommandRow,
   type RootAction,
 } from "./palette-model";
 import {
@@ -82,6 +85,8 @@ export namespace paletteReducer {
     recentIcons: string[];
     /** The host edits a Diagram (the playground), as of the last summon. */
     hostsDiagram: boolean;
+    savesComponents: boolean;
+    hostCommands: HostCommandRow[];
     /** The library, in the server's recency order. */
     components: ComponentSummary[];
     /** The component the rename page is renaming. */
@@ -107,6 +112,8 @@ export namespace paletteReducer {
         selectedIcon: CvmIconShape | null;
         recentIcons: string[];
         hostsDiagram: boolean;
+        savesComponents: boolean;
+        hostCommands: HostCommandRow[];
       }
     /** A click away, or the summon key pressed while it is open. */
     | { type: "palette-dismissed" }
@@ -156,6 +163,7 @@ export namespace paletteReducer {
 
   export type Effect =
     | { type: "run-root-command"; command: RootCommand }
+    | { type: "run-host-command"; id: string }
     | { type: "insert-icon"; name: string }
     | { type: "record-icon-use"; name: string }
     | { type: "replace-icon"; shapeId: CvmIconShape["id"]; name: string }
@@ -186,6 +194,8 @@ export const createInitialPaletteState = (): State => ({
   selectedIcon: null,
   recentIcons: [],
   hostsDiagram: false,
+  savesComponents: false,
+  hostCommands: [],
   components: [],
   componentUnderEdit: null,
   diagramHits: [],
@@ -207,12 +217,15 @@ export function currentPage(nav: PaletteNav): PageKey {
 
 export const selectPage = (state: State) => currentPage(state.nav);
 
-export const selectRootActions = (state: State) =>
-  visibleRootActions({
+export const selectRootActions = (state: State) => [
+  ...hostRootActions(state.hostCommands),
+  ...visibleRootActions({
     hasSelection: state.hasSelection,
     hasSingleIcon: !!state.selectedIcon,
     hostsDiagram: state.hostsDiagram,
-  });
+    canSaveSelection: state.hasSelection && state.savesComponents,
+  }),
+];
 
 /** Client-side filtering PRESERVES the server's recency ordering. */
 export const selectComponents = (state: State) =>
@@ -353,6 +366,8 @@ const on: Handlers = {
       selectedIcon: action.selectedIcon,
       recentIcons: action.recentIcons,
       hostsDiagram: action.hostsDiagram,
+      savesComponents: action.savesComponents,
+      hostCommands: action.hostCommands,
       busy: false,
       spinnerDelay: null,
     };
@@ -383,6 +398,11 @@ const on: Handlers = {
   "root-action-picked": (state, action, exec) => {
     const { action: row } = action;
     if (row.opens) return { ...state, nav: pushed(state.nav, row.opens) };
+    const hostId = hostCommandId(row);
+    if (hostId !== null) {
+      exec({ type: "run-host-command", id: hostId });
+      return closed(state);
+    }
     if (ROOT_COMMANDS.includes(row.id)) {
       exec({ type: "run-root-command", command: row.id as RootCommand });
     }

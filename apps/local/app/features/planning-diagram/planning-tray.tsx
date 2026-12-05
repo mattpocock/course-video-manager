@@ -1,0 +1,159 @@
+import { useValue } from "tldraw";
+import { CheckCircle2, GripVertical, LayoutList, Plus } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import type { PlanningRuntime } from "./planning-runtime";
+import {
+  SECTION_COLOURS,
+  SECTION_COLOUR_NAMES,
+  type SectionColourName,
+} from "./section-colours";
+
+export const GOAL_DRAG_TYPE = "application/x-cvm-learning-goal";
+
+export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
+  const view = useValue(
+    "planning-diagram: tray",
+    () => {
+      const { sections, goals } = runtime.state.get();
+      const unplaced = runtime.drift.get().unplacedGoals;
+      return {
+        unplacedCount: unplaced.length,
+        sections: sections.map((section) => ({
+          section,
+          colourName: runtime.colourOf(section.id),
+          total: goals.filter((g) => g.sectionId === section.id).length,
+          unplaced: unplaced.filter((g) => g.sectionId === section.id),
+        })),
+      };
+    },
+    [runtime]
+  );
+
+  return (
+    <aside className="flex w-72 shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-200">
+      <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-3">
+        <h2 className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+          Unplaced goals
+        </h2>
+        <span className="rounded-full bg-zinc-800 px-1.5 text-[11px] text-zinc-300 tabular-nums">
+          {view.unplacedCount}
+        </span>
+        {view.unplacedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => runtime.placeMissingGoals()}
+            className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+            title="Place every unplaced goal in a tidy column"
+          >
+            <LayoutList className="size-3.5" />
+            Place all
+          </button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
+        {view.sections.map(({ section, colourName, total, unplaced }) => (
+          <section key={section.id} className="space-y-1.5">
+            <div className="flex items-center gap-2 px-1">
+              <ColourSwatch
+                colourName={colourName}
+                onPick={(colour) =>
+                  runtime.setSectionColour(section.id, colour)
+                }
+              />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100">
+                {section.title || "Untitled Section"}
+              </span>
+              <span className="text-[11px] text-zinc-500 tabular-nums">
+                {total - unplaced.length}/{total}
+              </span>
+              <button
+                type="button"
+                title="New learning goal in this Section"
+                onClick={() => runtime.createGoal(section.id)}
+                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+            {unplaced.map((goal) => (
+              <button
+                key={goal.id}
+                type="button"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                onClick={() => runtime.placeGoal(goal.id)}
+                title="Click to place in view, or drag onto the canvas"
+                className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
+                style={{
+                  borderLeftColor: SECTION_COLOURS[colourName],
+                  borderLeftWidth: 3,
+                }}
+              >
+                <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
+                <span className="line-clamp-2">
+                  {goal.title || "Untitled goal"}
+                </span>
+              </button>
+            ))}
+          </section>
+        ))}
+        {view.unplacedCount === 0 && (
+          <p className="flex items-center gap-2 px-1 text-xs text-zinc-500">
+            <CheckCircle2 className="size-3.5 text-emerald-500" />
+            Every goal is on the diagram.
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function ColourSwatch({
+  colourName,
+  onPick,
+}: {
+  colourName: SectionColourName;
+  onPick: (colour: SectionColourName) => void;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title="Change this Section's colour"
+          className="size-3.5 shrink-0 rounded-full ring-2 ring-zinc-950 ring-offset-1 ring-offset-zinc-700 hover:ring-offset-zinc-400"
+          style={{ backgroundColor: SECTION_COLOURS[colourName] }}
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-auto border-zinc-700 bg-zinc-900 p-2"
+      >
+        <div className="grid grid-cols-5 gap-1.5">
+          {SECTION_COLOUR_NAMES.map((name) => (
+            <button
+              key={name}
+              type="button"
+              title={name}
+              onClick={() => onPick(name)}
+              className={cn(
+                "size-6 rounded-full",
+                name === colourName &&
+                  "ring-2 ring-white ring-offset-2 ring-offset-zinc-900"
+              )}
+              style={{ backgroundColor: SECTION_COLOURS[name] }}
+            />
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

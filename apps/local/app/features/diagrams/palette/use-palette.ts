@@ -26,6 +26,7 @@ import {
   type PageKey,
 } from "./palette-reducer";
 import type { DiagramInsertTarget, DiagramTarget } from "./diagram-hits";
+import type { HostCommandRow } from "./palette-model";
 import { paletteKeyCommand } from "./palette-shortcuts";
 import type { ThumbnailDiagramSource } from "@cvm/core/lib/thumbnail-diagram-sources";
 import { log } from "@/packages/log";
@@ -46,6 +47,10 @@ export type DiagramPaletteHandlers = {
   onRecentreDiagram: () => void;
 };
 
+export type HostPaletteCommand = HostCommandRow & { run: () => void };
+
+export const NO_HOST_COMMANDS = (): readonly HostPaletteCommand[] => [];
+
 export type PaletteHandlers = {
   /** Null in an editor with no Diagram of its own. */
   diagram: DiagramPaletteHandlers | null;
@@ -63,6 +68,8 @@ export type PaletteHandlers = {
    * unpreserved DiagramSnapshot, and that snapshot is the source.
    */
   onInsertSource: ((source: ThumbnailDiagramSource) => void) | null;
+  hostCommands: () => readonly HostPaletteCommand[];
+  savesComponents: boolean;
 };
 
 /**
@@ -100,6 +107,12 @@ export function usePalette(opts: {
         "recentre-diagram": handlers.onRecentreDiagram,
       }[command];
       void run();
+    },
+    "run-host-command": (_state, { id }) => {
+      handlersRef.current
+        .hostCommands()
+        .find((command) => command.id === id)
+        ?.run();
     },
     "insert-icon": (_state, { name }, dispatch) => {
       const editor = editorRef.current;
@@ -248,6 +261,10 @@ export function usePalette(opts: {
         selectedIcon: singleSelectedIcon(selected),
         recentIcons: readRecentIcons(),
         hostsDiagram: handlersRef.current.diagram !== null,
+        savesComponents: handlersRef.current.savesComponents,
+        hostCommands: handlersRef.current
+          .hostCommands()
+          .map(({ id, label, hint, icon }) => ({ id, label, hint, icon })),
       });
     },
     [editorRef, dispatch]

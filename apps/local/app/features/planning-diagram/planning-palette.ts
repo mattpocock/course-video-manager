@@ -1,0 +1,64 @@
+import type { Editor } from "tldraw";
+import type { HostPaletteCommand } from "@/features/diagrams/palette/use-palette";
+import { isLearningGoalShape } from "./learning-goal-shape-type";
+import type { PlanningRuntime } from "./planning-runtime";
+
+const count = (n: number) => ` (${n})`;
+
+export function planningPaletteCommands(
+  editor: Editor,
+  runtime: PlanningRuntime
+): HostPaletteCommand[] {
+  const drift = runtime.drift.get();
+  const selected = editor.getOnlySelectedShape() ?? undefined;
+  const sectionId = isLearningGoalShape(selected)
+    ? (runtime.goal(selected.props.goalId)?.sectionId ??
+      selected.props.sectionId)
+    : runtime.state.get().sections[0]?.id;
+  const commands: (HostPaletteCommand | false)[] = [
+    drift.ghostDependencies.length > 0 && {
+      id: "add-missing-arrows",
+      label: `Add all missing arrows${count(drift.ghostDependencies.length)}`,
+      hint: "Draw every dependency the database has between placed goals",
+      icon: "move-right",
+      run: () => runtime.addAllMissingArrows(),
+    },
+    drift.unplacedGoals.length > 0 && {
+      id: "add-missing-goals",
+      label: `Add missing learning goals${count(drift.unplacedGoals.length)}`,
+      hint: "Place every unplaced goal in a tidy column",
+      icon: "layout-list",
+      run: () => runtime.placeMissingGoals(),
+    },
+    drift.invalidArrows.length > 0 && {
+      id: "delete-invalid-arrows",
+      label: `Delete all invalid arrows${count(drift.invalidArrows.length)}`,
+      hint: "Remove arrows whose goal or dependency was deleted",
+      icon: "trash-2",
+      run: () => runtime.deleteAllInvalidArrows(),
+    },
+    drift.deletedGoalBoxes.length > 0 && {
+      id: "remove-deleted-goals",
+      label: `Remove deleted goals from diagram${count(drift.deletedGoalBoxes.length)}`,
+      hint: "Take the red boxes off the canvas",
+      icon: "eraser",
+      run: () =>
+        runtime.removeFromDiagram(drift.deletedGoalBoxes.map((b) => b.shapeId)),
+    },
+    drift.renamedBoxes.length > 0 && {
+      id: "accept-renames",
+      label: `Accept all renames${count(drift.renamedBoxes.length)}`,
+      hint: "Clear the Renamed badges",
+      icon: "check",
+      run: () => runtime.acknowledgeAllRenames(),
+    },
+    sectionId !== undefined && {
+      id: "new-goal",
+      label: "New learning goal",
+      hint: "A new goal in the selected goal's Section, in the middle of the view",
+      icon: "plus",
+      run: () => runtime.createGoal(sectionId),
+    },
+  ];
+  return commands.filter((command) => command !== false);
+}

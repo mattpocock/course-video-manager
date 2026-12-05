@@ -1,9 +1,11 @@
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import {
   Tldraw,
   type Editor,
+  type TLAnyShapeUtilConstructor,
   type TLCameraOptions,
   type TLComponents,
+  type TLUiOverrides,
 } from "tldraw";
 import "tldraw/tldraw.css";
 import { CVM_SHAPE_UTILS } from "./cvm-shape-utils";
@@ -41,6 +43,8 @@ export function DiagramEditor({
   paletteHandlers,
   cameraOptions,
   components,
+  extraShapeUtils,
+  overrides,
   children,
 }: {
   /**
@@ -57,12 +61,21 @@ export function DiagramEditor({
    * draws its photo as the Background and its Cutout in front of the shapes.
    */
   components?: TLComponents;
+  extraShapeUtils?: readonly TLAnyShapeUtilConstructor[];
+  overrides?: TLUiOverrides;
   /** Host chrome drawn over the canvas, inside the shape-error boundary. */
   children?: ReactNode;
 }) {
   const licenseKey = useTldrawLicenseKey();
   const status = usePlaygroundStatus();
   const editorRef = useRef<Editor | null>(null);
+  const shapeUtils = useMemo(
+    () =>
+      extraShapeUtils
+        ? [...CVM_SHAPE_UTILS, ...extraShapeUtils]
+        : CVM_SHAPE_UTILS,
+    [extraShapeUtils]
+  );
 
   const handleMount = useCallback(
     (editor: Editor) => {
@@ -100,7 +113,8 @@ export function DiagramEditor({
           acceptedImageMimeTypes={EMPTY_MIME_TYPES}
           acceptedVideoMimeTypes={EMPTY_MIME_TYPES}
           embeds={EMPTY_EMBEDS}
-          shapeUtils={CVM_SHAPE_UTILS}
+          shapeUtils={shapeUtils}
+          overrides={overrides}
           cameraOptions={cameraOptions}
           components={components}
         />

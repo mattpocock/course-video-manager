@@ -1,0 +1,57 @@
+import { FileSystem } from "@effect/platform";
+import { Config, Effect, Option } from "effect";
+import { CourseOperationsService } from "@/services/db-course-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import { parseDependencyGraph } from "@/packages/planning-diagram/seed-graph";
+import type {
+  LearningGoalDependency,
+  PlanningSeed,
+} from "@/packages/planning-diagram/store";
+
+const readSeedGraph: Effect.Effect<
+  LearningGoalDependency[],
+  never,
+  FileSystem.FileSystem
+> = Effect.gen(function* () {
+  const path = yield* Config.option(Config.string("PLANNING_SEED_GRAPH")).pipe(
+    Effect.map(Option.filter((value) => value.trim().length > 0)),
+    Effect.orElseSucceed(() => Option.none<string>())
+  );
+  if (Option.isNone(path)) return [];
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.readFileString(path.value).pipe(
+    Effect.map(parseDependencyGraph),
+    Effect.catchAll((error) =>
+      Effect.logWarning("Couldn't read PLANNING_SEED_GRAPH", error).pipe(
+        Effect.as([])
+      )
+    )
+  );
+});
+
+export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
+  courseId: string
+) {
+  const courseOps = yield* CourseOperationsService;
+  const goalOps = yield* LearningGoalOperationsService;
+  const course = yield* courseOps.getCourseNavigationData(courseId);
+  const sections = (course.versions[0]?.sections ?? []).map((section) => ({
+    id: section.id,
+    title: section.title,
+  }));
+  const goalsBySection = yield* Effect.forEach(
+    sections,
+    (section) => goalOps.listLearningGoalsBySectionId(section.id),
+    { concurrency: 4 }
+  );
+  const seed: PlanningSeed = {
+    sections,
+    goals: goalsBySection.flat().map((goal) => ({
+      id: goal.id,
+      sectionId: goal.sectionId,
+      title: goal.title,
+    })),
+    dependencies: yield* readSeedGraph,
+  };
+  return { course: { id: course.id, name: course.name }, seed };
+});
