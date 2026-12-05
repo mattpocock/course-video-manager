@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { ClipMockupCommentOperationsService } from "./db-clip-mockup-comment-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import * as schema from "../db/schema.js";
-import type { CourseVersionCommitState } from "../db/schema.js";
+import type { CommitState } from "../db/schema.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -28,7 +28,7 @@ beforeEach(async () => {
 });
 
 /** A Video in a Course Version of the given state, with one of each parent. */
-const makeAnimatic = (commitState: CourseVersionCommitState = "draft") =>
+const makeAnimatic = (commitState: CommitState = "draft") =>
   Effect.promise(async () => {
     const [course] = await testDb
       .insert(schema.courses)

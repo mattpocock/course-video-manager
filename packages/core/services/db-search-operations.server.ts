@@ -16,7 +16,7 @@ import {
   type VideoFormat,
 } from "../features/videos/video-format.js";
 import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
-import { isDraftVersion } from "./draft-version.js";
+import { isDraftRow } from "./draft-row.js";
 import { Effect } from "effect";
 import { escapeLike } from "../lib/escape-like.js";
 
@@ -313,7 +313,7 @@ const createSearchOperations = (db: Database) => {
             with: {
               versions: {
                 columns: { id: true },
-                where: isDraftVersion,
+                where: isDraftRow,
                 with: { sections: sectionWith },
               },
             },
@@ -332,7 +332,7 @@ const createSearchOperations = (db: Database) => {
           with: {
             versions: {
               columns: { id: true },
-              where: isDraftVersion,
+              where: isDraftRow,
               with: { sections: sectionWith },
             },
           },

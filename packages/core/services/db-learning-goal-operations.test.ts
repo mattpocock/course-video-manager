@@ -11,7 +11,7 @@ import {
   learningGoals,
   sections,
   videos,
-  type CourseVersionCommitState,
+  type CommitState,
 } from "../db/schema.js";
 import { eq } from "drizzle-orm";
 import {
@@ -40,7 +40,7 @@ beforeEach(async () => {
 const makeSection = async (
   sectionId: string,
   order = 1,
-  commitState: CourseVersionCommitState = "draft"
+  commitState: CommitState = "draft"
 ) => {
   const [course] = await testDb
     .insert(courses)

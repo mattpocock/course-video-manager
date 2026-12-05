@@ -42,7 +42,7 @@ const seedCourse = async () => {
   );
   const row = async (
     name: string,
-    commitState: schema.CourseVersionCommitState,
+    commitState: schema.CommitState,
     createdAt: string
   ) =>
     only(

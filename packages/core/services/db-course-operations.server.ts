@@ -30,7 +30,7 @@ import {
   recordingSessionExportColumns,
 } from "./db-recording-session-relations.server.js";
 import { toSlug } from "./lesson-path-service.js";
-import { isDraftVersion } from "./draft-version.js";
+import { isDraftRow } from "./draft-row.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -166,7 +166,7 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: isDraftVersion,
+              where: isDraftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -259,9 +259,7 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: versionId
-                ? eq(courseVersions.id, versionId)
-                : isDraftVersion,
+              where: versionId ? eq(courseVersions.id, versionId) : isDraftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -420,7 +418,7 @@ const createCourseOperations = (db: Database) => {
         with: {
           versions: {
             columns: { id: true },
-            where: isDraftVersion,
+            where: isDraftRow,
             with: {
               sections: {
                 where: isNull(sections.archivedAt),

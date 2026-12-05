@@ -4,8 +4,8 @@ import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import {
-  requireDraftVersionForLearningGoal,
-  requireDraftVersionForSection,
+  requireDraftForLearningGoal,
+  requireDraftForSection,
 } from "./draft-guard.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
@@ -144,7 +144,7 @@ const createLearningGoalOperations = (db: Database) => {
     fields: LearningGoalFields = {},
     beforeLearningGoalId: string | null = null
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
 
     const existing = yield* listLearningGoalsBySectionId(sectionId);
     const order = computeOrder(existing, beforeLearningGoalId);
@@ -185,7 +185,7 @@ const createLearningGoalOperations = (db: Database) => {
     id: string,
     fields: LearningGoalFields
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     const set = pruneLearningGoalFields(fields);
 
     yield* makeDbCall(() =>
@@ -204,7 +204,7 @@ const createLearningGoalOperations = (db: Database) => {
     id: string,
     beforeLearningGoalId: string | null
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     const current = yield* requireLearningGoal(id);
 
     const siblings = yield* listLearningGoalsBySectionId(current.sectionId);
@@ -236,7 +236,7 @@ const createLearningGoalOperations = (db: Database) => {
   const deleteLearningGoal = Effect.fn("deleteLearningGoal")(function* (
     id: string
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     yield* makeDbCall(() =>
       db
         .update(learningGoals)
@@ -266,7 +266,7 @@ const createLearningGoalOperations = (db: Database) => {
     id: string,
     beatId: string
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     yield* requireLearningGoal(id);
     yield* makeDbCall(() =>
       db

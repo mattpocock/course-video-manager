@@ -9,8 +9,8 @@ import { UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import {
-  requireDraftVersionForClip,
-  requireDraftVersionForOverlay,
+  requireDraftForClip,
+  requireDraftForOverlay,
 } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import type { OverlayKind } from "../features/videos/overlay-kind.js";
@@ -142,7 +142,7 @@ const createOverlayOperationsUnwrapped = (db: Database) => {
     /** The Bullet Panel's content — already validated. Omitted for other kinds. */
     bullets?: BulletPanelBullet[] | null;
   }) {
-    yield* requireDraftVersionForClip(db, overlay.clipId);
+    yield* requireDraftForClip(db, overlay.clipId);
     const [created] = yield* makeDbCall(() =>
       db.insert(overlays).values(overlay).returning(overlayColumns)
     );
@@ -173,9 +173,9 @@ const createOverlayOperationsUnwrapped = (db: Database) => {
       bullets?: BulletPanelBullet[] | null;
     }
   ) {
-    yield* requireDraftVersionForOverlay(db, overlayId);
+    yield* requireDraftForOverlay(db, overlayId);
     if (patch.clipId !== undefined) {
-      yield* requireDraftVersionForClip(db, patch.clipId);
+      yield* requireDraftForClip(db, patch.clipId);
     }
     const [updated] = yield* makeDbCall(() =>
       db
@@ -194,7 +194,7 @@ const createOverlayOperationsUnwrapped = (db: Database) => {
   const deleteOverlay = Effect.fn("deleteOverlay")(function* (
     overlayId: string
   ) {
-    yield* requireDraftVersionForOverlay(db, overlayId);
+    yield* requireDraftForOverlay(db, overlayId);
     const [deleted] = yield* makeDbCall(() =>
       db
         .delete(overlays)

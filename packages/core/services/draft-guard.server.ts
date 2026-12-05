@@ -95,61 +95,61 @@ const markVersionChanged = (db: Database, versionId: string) =>
   );
 
 /** Guard a write scoped directly to a CourseVersion id. */
-export const requireDraftVersion = (db: Database, versionId: string) =>
+export const requireDraft = (db: Database, versionId: string) =>
   lockAndAssertDraft(db, versionId);
 
 /** Guard a write scoped to a Section. */
-export const requireDraftVersionForSection = Effect.fn(
-  "requireDraftVersionForSection"
-)(function* (db: Database, sectionId: string) {
-  const section = yield* makeDbCall(() =>
-    db.query.sections.findFirst({
-      where: eq(sections.id, sectionId),
-      columns: { repoVersionId: true },
-    })
-  );
-  if (!section) return;
-  yield* lockAndAssertDraft(db, section.repoVersionId);
-});
+export const requireDraftForSection = Effect.fn("requireDraftForSection")(
+  function* (db: Database, sectionId: string) {
+    const section = yield* makeDbCall(() =>
+      db.query.sections.findFirst({
+        where: eq(sections.id, sectionId),
+        columns: { repoVersionId: true },
+      })
+    );
+    if (!section) return;
+    yield* lockAndAssertDraft(db, section.repoVersionId);
+  }
+);
 
 /**
  * Guard a batch write scoped to Sections: every DISTINCT owning version is
  * locked and asserted, so a mixed-version batch cannot slip a non-Draft
  * write past a first-element-only check.
  */
-export const requireDraftVersionForSections = Effect.fn(
-  "requireDraftVersionForSections"
-)(function* (db: Database, sectionIds: readonly string[]) {
-  if (sectionIds.length === 0) return;
-  const rows = yield* makeDbCall(() =>
-    db.query.sections.findMany({
-      where: inArray(sections.id, sectionIds),
-      columns: { repoVersionId: true },
-    })
-  );
-  for (const versionId of new Set(rows.map((r) => r.repoVersionId))) {
-    yield* lockAndAssertDraft(db, versionId);
+export const requireDraftForSections = Effect.fn("requireDraftForSections")(
+  function* (db: Database, sectionIds: readonly string[]) {
+    if (sectionIds.length === 0) return;
+    const rows = yield* makeDbCall(() =>
+      db.query.sections.findMany({
+        where: inArray(sections.id, sectionIds),
+        columns: { repoVersionId: true },
+      })
+    );
+    for (const versionId of new Set(rows.map((r) => r.repoVersionId))) {
+      yield* lockAndAssertDraft(db, versionId);
+    }
   }
-});
+);
 
 /** Guard a write scoped to a Lesson. */
-export const requireDraftVersionForLesson = Effect.fn(
-  "requireDraftVersionForLesson"
-)(function* (db: Database, lessonId: string) {
-  const lesson = yield* makeDbCall(() =>
-    db.query.lessons.findFirst({
-      where: eq(lessons.id, lessonId),
-      columns: { id: true },
-      with: { section: { columns: { repoVersionId: true } } },
-    })
-  );
-  if (!lesson?.section) return;
-  yield* lockAndAssertDraft(db, lesson.section.repoVersionId);
-});
+export const requireDraftForLesson = Effect.fn("requireDraftForLesson")(
+  function* (db: Database, lessonId: string) {
+    const lesson = yield* makeDbCall(() =>
+      db.query.lessons.findFirst({
+        where: eq(lessons.id, lessonId),
+        columns: { id: true },
+        with: { section: { columns: { repoVersionId: true } } },
+      })
+    );
+    if (!lesson?.section) return;
+    yield* lockAndAssertDraft(db, lesson.section.repoVersionId);
+  }
+);
 
 /** Guard a write scoped to a Learning Goal. */
-export const requireDraftVersionForLearningGoal = Effect.fn(
-  "requireDraftVersionForLearningGoal"
+export const requireDraftForLearningGoal = Effect.fn(
+  "requireDraftForLearningGoal"
 )(function* (db: Database, learningGoalId: string) {
   const learningGoal = yield* makeDbCall(() =>
     db.query.learningGoals.findFirst({
@@ -163,49 +163,50 @@ export const requireDraftVersionForLearningGoal = Effect.fn(
 });
 
 /** Guard a batch write scoped to Lessons: every distinct owning version. */
-export const requireDraftVersionForLessons = Effect.fn(
-  "requireDraftVersionForLessons"
-)(function* (db: Database, lessonIds: readonly string[]) {
-  if (lessonIds.length === 0) return;
-  const rows = yield* makeDbCall(() =>
-    db.query.lessons.findMany({
-      where: inArray(lessons.id, lessonIds),
-      columns: { id: true },
-      with: { section: { columns: { repoVersionId: true } } },
-    })
-  );
-  const versionIds = new Set(
-    rows.flatMap((r) => (r.section ? [r.section.repoVersionId] : []))
-  );
-  for (const versionId of versionIds) {
-    yield* lockAndAssertDraft(db, versionId);
+export const requireDraftForLessons = Effect.fn("requireDraftForLessons")(
+  function* (db: Database, lessonIds: readonly string[]) {
+    if (lessonIds.length === 0) return;
+    const rows = yield* makeDbCall(() =>
+      db.query.lessons.findMany({
+        where: inArray(lessons.id, lessonIds),
+        columns: { id: true },
+        with: { section: { columns: { repoVersionId: true } } },
+      })
+    );
+    const versionIds = new Set(
+      rows.flatMap((r) => (r.section ? [r.section.repoVersionId] : []))
+    );
+    for (const versionId of versionIds) {
+      yield* lockAndAssertDraft(db, versionId);
+    }
   }
-});
+);
 
 /** Guard a write scoped to a Video (passes for standalone/pitch videos). */
-export const requireDraftVersionForVideo = Effect.fn(
-  "requireDraftVersionForVideo"
-)(function* (db: Database, videoId: string) {
-  const video = yield* makeDbCall(() =>
-    db.query.videos.findFirst({
-      where: eq(videos.id, videoId),
-      columns: { id: true },
-      with: {
-        lesson: {
-          columns: { id: true },
-          with: { section: { columns: { repoVersionId: true } } },
+export const requireDraftForVideo = Effect.fn("requireDraftForVideo")(
+  function* (db: Database, videoId: string) {
+    const video = yield* makeDbCall(() =>
+      db.query.videos.findFirst({
+        where: eq(videos.id, videoId),
+        columns: { id: true },
+        with: {
+          lesson: {
+            columns: { id: true },
+            with: { section: { columns: { repoVersionId: true } } },
+          },
         },
-      },
-    })
-  );
-  if (!video?.lesson?.section) return;
-  yield* lockAndAssertDraft(db, video.lesson.section.repoVersionId);
-});
+      })
+    );
+    if (!video?.lesson?.section) return;
+    yield* lockAndAssertDraft(db, video.lesson.section.repoVersionId);
+  }
+);
 
 /** Guard a write scoped to a Clip. */
-export const requireDraftVersionForClip = Effect.fn(
-  "requireDraftVersionForClip"
-)(function* (db: Database, clipId: string) {
+export const requireDraftForClip = Effect.fn("requireDraftForClip")(function* (
+  db: Database,
+  clipId: string
+) {
   const clip = yield* makeDbCall(() =>
     db.query.clips.findFirst({
       where: eq(clips.id, clipId),
@@ -213,58 +214,58 @@ export const requireDraftVersionForClip = Effect.fn(
     })
   );
   if (!clip) return;
-  yield* requireDraftVersionForVideo(db, clip.videoId);
+  yield* requireDraftForVideo(db, clip.videoId);
 });
 
 /** Guard a batch write scoped to Clips: every distinct owning video. */
-export const requireDraftVersionForClips = Effect.fn(
-  "requireDraftVersionForClips"
-)(function* (db: Database, clipIds: readonly string[]) {
-  if (clipIds.length === 0) return;
-  const rows = yield* makeDbCall(() =>
-    db.query.clips.findMany({
-      where: inArray(clips.id, clipIds),
-      columns: { videoId: true },
-    })
-  );
-  for (const videoId of new Set(rows.map((r) => r.videoId))) {
-    yield* requireDraftVersionForVideo(db, videoId);
+export const requireDraftForClips = Effect.fn("requireDraftForClips")(
+  function* (db: Database, clipIds: readonly string[]) {
+    if (clipIds.length === 0) return;
+    const rows = yield* makeDbCall(() =>
+      db.query.clips.findMany({
+        where: inArray(clips.id, clipIds),
+        columns: { videoId: true },
+      })
+    );
+    for (const videoId of new Set(rows.map((r) => r.videoId))) {
+      yield* requireDraftForVideo(db, videoId);
+    }
   }
-});
+);
 
 /** Guard a write scoped to a Chapter. */
-export const requireDraftVersionForChapter = Effect.fn(
-  "requireDraftVersionForChapter"
-)(function* (db: Database, chapterId: string) {
-  const chapter = yield* makeDbCall(() =>
-    db.query.chapters.findFirst({
-      where: eq(chapters.id, chapterId),
-      columns: { id: true, videoId: true },
-    })
-  );
-  if (!chapter) return;
-  yield* requireDraftVersionForVideo(db, chapter.videoId);
-});
+export const requireDraftForChapter = Effect.fn("requireDraftForChapter")(
+  function* (db: Database, chapterId: string) {
+    const chapter = yield* makeDbCall(() =>
+      db.query.chapters.findFirst({
+        where: eq(chapters.id, chapterId),
+        columns: { id: true, videoId: true },
+      })
+    );
+    if (!chapter) return;
+    yield* requireDraftForVideo(db, chapter.videoId);
+  }
+);
 
 /** Guard a batch write scoped to Chapters: every distinct owning video. */
-export const requireDraftVersionForChapters = Effect.fn(
-  "requireDraftVersionForChapters"
-)(function* (db: Database, chapterIds: readonly string[]) {
-  if (chapterIds.length === 0) return;
-  const rows = yield* makeDbCall(() =>
-    db.query.chapters.findMany({
-      where: inArray(chapters.id, chapterIds),
-      columns: { videoId: true },
-    })
-  );
-  for (const videoId of new Set(rows.map((r) => r.videoId))) {
-    yield* requireDraftVersionForVideo(db, videoId);
+export const requireDraftForChapters = Effect.fn("requireDraftForChapters")(
+  function* (db: Database, chapterIds: readonly string[]) {
+    if (chapterIds.length === 0) return;
+    const rows = yield* makeDbCall(() =>
+      db.query.chapters.findMany({
+        where: inArray(chapters.id, chapterIds),
+        columns: { videoId: true },
+      })
+    );
+    for (const videoId of new Set(rows.map((r) => r.videoId))) {
+      yield* requireDraftForVideo(db, videoId);
+    }
   }
-});
+);
 
 /** Guard a write scoped to a Clip web link. */
-export const requireDraftVersionForClipWebLink = Effect.fn(
-  "requireDraftVersionForClipWebLink"
+export const requireDraftForClipWebLink = Effect.fn(
+  "requireDraftForClipWebLink"
 )(function* (db: Database, linkId: string) {
   const link = yield* makeDbCall(() =>
     db.query.clipWebLinks.findFirst({
@@ -273,30 +274,30 @@ export const requireDraftVersionForClipWebLink = Effect.fn(
     })
   );
   if (!link) return;
-  yield* requireDraftVersionForClip(db, link.clipId);
+  yield* requireDraftForClip(db, link.clipId);
 });
 
 /** Guard a write scoped to an Overlay (resolved through its anchor Clip). */
-export const requireDraftVersionForOverlay = Effect.fn(
-  "requireDraftVersionForOverlay"
-)(function* (db: Database, overlayId: string) {
-  const overlay = yield* makeDbCall(() =>
-    db.query.overlays.findFirst({
-      where: eq(overlays.id, overlayId),
-      columns: { id: true, clipId: true },
-    })
-  );
-  if (!overlay) return;
-  yield* requireDraftVersionForClip(db, overlay.clipId);
-});
+export const requireDraftForOverlay = Effect.fn("requireDraftForOverlay")(
+  function* (db: Database, overlayId: string) {
+    const overlay = yield* makeDbCall(() =>
+      db.query.overlays.findFirst({
+        where: eq(overlays.id, overlayId),
+        columns: { id: true, clipId: true },
+      })
+    );
+    if (!overlay) return;
+    yield* requireDraftForClip(db, overlay.clipId);
+  }
+);
 
 /**
  * Guard a write scoped to a Posting Queue entry (resolved through its Short).
  * A Short is usually standalone, so this passes; one inside a Lesson is
  * written only while its Version is a Draft.
  */
-export const requireDraftVersionForPostingQueueEntry = Effect.fn(
-  "requireDraftVersionForPostingQueueEntry"
+export const requireDraftForPostingQueueEntry = Effect.fn(
+  "requireDraftForPostingQueueEntry"
 )(function* (db: Database, entryId: string) {
   const [entry] = yield* makeDbCall(() =>
     db
@@ -305,20 +306,21 @@ export const requireDraftVersionForPostingQueueEntry = Effect.fn(
       .where(eq(postingQueueEntries.id, entryId))
   );
   if (!entry) return;
-  yield* requireDraftVersionForVideo(db, entry.videoId);
+  yield* requireDraftForVideo(db, entry.videoId);
 });
-export const requireDraft = requireDraftVersion;
-export const requireDraftForSection = requireDraftVersionForSection;
-export const requireDraftForSections = requireDraftVersionForSections;
-export const requireDraftForLesson = requireDraftVersionForLesson;
-export const requireDraftForLearningGoal = requireDraftVersionForLearningGoal;
-export const requireDraftForLessons = requireDraftVersionForLessons;
-export const requireDraftForVideo = requireDraftVersionForVideo;
-export const requireDraftForClip = requireDraftVersionForClip;
-export const requireDraftForClips = requireDraftVersionForClips;
-export const requireDraftForChapter = requireDraftVersionForChapter;
-export const requireDraftForChapters = requireDraftVersionForChapters;
-export const requireDraftForClipWebLink = requireDraftVersionForClipWebLink;
-export const requireDraftForOverlay = requireDraftVersionForOverlay;
-export const requireDraftForPostingQueueEntry =
-  requireDraftVersionForPostingQueueEntry;
+
+export const requireDraftVersion = requireDraft;
+export const requireDraftVersionForSection = requireDraftForSection;
+export const requireDraftVersionForSections = requireDraftForSections;
+export const requireDraftVersionForLesson = requireDraftForLesson;
+export const requireDraftVersionForLearningGoal = requireDraftForLearningGoal;
+export const requireDraftVersionForLessons = requireDraftForLessons;
+export const requireDraftVersionForVideo = requireDraftForVideo;
+export const requireDraftVersionForClip = requireDraftForClip;
+export const requireDraftVersionForClips = requireDraftForClips;
+export const requireDraftVersionForChapter = requireDraftForChapter;
+export const requireDraftVersionForChapters = requireDraftForChapters;
+export const requireDraftVersionForClipWebLink = requireDraftForClipWebLink;
+export const requireDraftVersionForOverlay = requireDraftForOverlay;
+export const requireDraftVersionForPostingQueueEntry =
+  requireDraftForPostingQueueEntry;

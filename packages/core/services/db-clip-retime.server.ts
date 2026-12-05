@@ -8,7 +8,7 @@ import {
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { requireDraftVersionForClip } from "./draft-guard.server.js";
+import { requireDraftForClip } from "./draft-guard.server.js";
 import { writeTranscriptWords } from "./db-transcript-word-operations.server.js";
 import {
   retimeShift,
@@ -64,7 +64,7 @@ export const createClipRetimeOperationsUnwrapped = (db: Database) => {
     clipId: string,
     range: { sourceStartTime: number; sourceEndTime: number }
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
 
     // Read the OLD cut before overwriting it — the delta is the difference
     // between the two, and there is nowhere else to recover it from once the

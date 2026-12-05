@@ -26,7 +26,7 @@ import {
   UnknownDBServiceError,
 } from "./db-service-errors.js";
 import { writeTranscriptWords } from "./db-transcript-word-operations.server.js";
-import { requireDraftVersionForClip } from "./draft-guard.server.js";
+import { requireDraftForClip } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -58,7 +58,7 @@ export const createClipSplitOperationsUnwrapped = (db: Database) => {
     /** Neither side may be shorter: the recorder's minimum clip length. */
     minimumSeconds = 0
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     const source = yield* makeDbCall(() =>
       db.query.clips.findFirst({
         where: and(eq(clips.id, clipId), eq(clips.archived, false)),

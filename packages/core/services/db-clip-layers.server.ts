@@ -21,7 +21,7 @@ import {
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { requireDraftVersionForClips } from "./draft-guard.server.js";
+import { requireDraftForClips } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -100,7 +100,7 @@ export const createClipLayerOperationsUnwrapped = (db: Database) => {
 
     // The Draft guard's version-row lock first, then the Clip rows (sorted):
     // after the guard, as every Clip write's UPDATE is, so none deadlock.
-    yield* requireDraftVersionForClips(db, clipIds);
+    yield* requireDraftForClips(db, clipIds);
     yield* makeDbCall(() =>
       db
         .select({ id: clips.id })

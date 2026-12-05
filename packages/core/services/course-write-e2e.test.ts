@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { Effect, Layer } from "effect";
 import { CourseOperationsService } from "./db-course-operations.server.js";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import { CourseWriteService } from "./course-write-service.js";
@@ -26,13 +26,13 @@ const setup = async () => {
   const testLayer = Layer.mergeAll(
     CourseWriteService.Default,
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));
 
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));
 
@@ -52,7 +52,7 @@ const setup = async () => {
   }).pipe(Effect.provide(dbLayer), Effect.runPromise);
 
   const version = await Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     return yield* versionOps.createCourseVersion({
       repoId: repo.id,
       name: "v1",
@@ -117,7 +117,7 @@ const setup = async () => {
 
   const getVersionHasChanges = () =>
     Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const found = yield* versionOps.getCourseVersionById(version.id);
       return found.hasChanges;
     }).pipe(Effect.provide(dbLayer), Effect.runPromise);

@@ -95,8 +95,9 @@ export const courses = createTable(
  * mapping in `services/commit.ts` (issue #2825). A plain text column with no
  * check constraint, so a new value needs no migration.
  */
-export type CourseVersionCommitState =
+export type CommitState =
   "draft" | "committed" | "pending" | "published" | "publish_failed";
+export type CourseVersionCommitState = CommitState;
 
 export const courseVersions = createTable(
   "course_version",
@@ -111,7 +112,7 @@ export const courseVersions = createTable(
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
     commitState: text("commit_state")
-      .$type<CourseVersionCommitState>()
+      .$type<CommitState>()
       .notNull()
       .default("draft"),
     // Set true the moment a Draft accepts a section/lesson/video/clip write

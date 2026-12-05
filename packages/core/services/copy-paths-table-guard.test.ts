@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
 import { copyVideoImpl } from "./db-video-operations.copy.server.js";
@@ -40,11 +40,11 @@ import {
 // ---------------------------------------------------------------------------
 
 let testDb: TestDb;
-let versionLayer: Layer.Layer<VersionOperationsService>;
+let versionLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  versionLayer = VersionOperationsService.Default.pipe(
+  versionLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -195,7 +195,7 @@ const RUN_PATH: Record<
   commit: async ({ course }) => {
     const result = await Effect.runPromise(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v1",
