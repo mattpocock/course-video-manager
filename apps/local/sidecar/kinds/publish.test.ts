@@ -149,7 +149,7 @@ describe("the publish Job kind", () => {
         expect(yield* publishEvents(job.id)).toEqual([
           "stage validating",
           "stage committing",
-          // Past the Commit: from here a failure leaves the Commit in place.
+          // Past the Commit: from here a failure may leave its Publish in progress.
           "committed",
           "videos",
           "video-upload-queued video-b",

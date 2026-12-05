@@ -254,8 +254,8 @@ export const publishJobKind = defineJobKind({
         lessons: result.lessonCounts,
       });
       yield* Effect.logInfo("publish: done", {
-        commitId: result.commitId,
-        draftId: result.draftId,
+        publishedVersionId: result.commitId,
+        newDraftVersionId: result.draftId,
         lessons: result.lessonCounts,
       });
     }),

@@ -83,8 +83,8 @@ export const syncCommitBundleIntoDropbox = Effect.fn(
   yield* dropboxAppCredentials;
   const accessToken = yield* getValidDropboxAccessToken;
 
-  const commit = yield* versionOps.getDraftOrCommitById(input.commitId);
-  if (commit.repoId !== input.courseId || commit.commitState === "draft") {
+  const target = yield* versionOps.getDraftOrCommitById(input.commitId);
+  if (target.repoId !== input.courseId || target.commitState === "draft") {
     return yield* new PublishValidationError({
       unfrozenCourseVersionId: input.commitId,
     });
