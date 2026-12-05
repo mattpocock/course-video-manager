@@ -19,7 +19,7 @@ parent is archived its comments are hidden and cannot be written. Deleting a
 comment is a real delete: there is no archive and no restore.
 
 NOT LOCAL-ONLY, like 'clip-mockup-chapter': every verb here works from any box
-with a token. Every write needs the Video's Course Version to be a Draft
+with a token. Every write needs the Video to be in the Draft
 (VersionNotDraftError, exit 3, otherwise), like 'clip' and 'chapter'.
 
 Verbs:
@@ -51,8 +51,8 @@ export const ADD_HELP = `Pin a new comment to a Clip Mockup or a Clip Mockup Cha
 
 Requires --body <text> and EXACTLY ONE of --clip-mockup <id> /
 --clip-mockup-chapter <id>. Neither or both is invalid input (exit 3). An
-unknown or archived parent is a not-found (exit 2). A Course Version that is not
-a Draft refuses the write (exit 3).
+unknown or archived parent is a not-found (exit 2). A Video in a Commit refuses
+the write (exit 3).
 
 Echoes the created row.
 
@@ -76,8 +76,8 @@ Example:
 export const UPDATE_HELP = `Replace a comment's body. Requires --body <text>, then the BARE ID.
 
 The parent never changes: to move a note, delete it and add it again. Echoes
-the updated row. An unknown id is a not-found (exit 2); a Course Version that is
-not a Draft refuses the write (exit 3).
+the updated row. An unknown id is a not-found (exit 2); a Video in a Commit
+refuses the write (exit 3).
 
 Example:
   cvm clip-mockup-comment update --body "Say this much slower." cmt_abc`;
@@ -85,8 +85,8 @@ Example:
 export const DELETE_HELP = `Delete a comment for good. Takes a BARE ID.
 
 This is a real delete, not an archive: there is no restore. Echoes the row as it
-was. An unknown id is a not-found (exit 2); a Course Version that is not a Draft
-refuses the write (exit 3).
+was. An unknown id is a not-found (exit 2); a Video in a Commit refuses the
+write (exit 3).
 
 Example:
   cvm clip-mockup-comment delete cmt_abc`;

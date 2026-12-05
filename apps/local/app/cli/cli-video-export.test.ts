@@ -17,7 +17,7 @@ import * as schema from "@/db/schema";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { ExportError } from "@/services/course-publish-errors";
 import { SidecarContextTest } from "@/services/sidecar-context";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { buildProgram } from "@/cli/main";
@@ -60,8 +60,8 @@ const fakePublish = Layer.succeed(
 );
 
 const unusedVersions = Layer.succeed(
-  VersionOperationsService,
-  fromPartial<VersionOperationsService>({})
+  CommitOperationsService,
+  fromPartial<CommitOperationsService>({})
 );
 
 let testDb: TestDb;

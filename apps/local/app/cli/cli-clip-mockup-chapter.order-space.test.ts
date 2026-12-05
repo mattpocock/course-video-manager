@@ -38,8 +38,8 @@ import { readEnv } from "@/packages/env";
 // the inverse of the sibling, which proves the chapter verbs are not — and
 // owns the frame directory the frames go in.
 //
-// No Draft Course Version guard is seeded, because the noun has none: the
-// standalone Video every case writes to belongs to no Course Version at all,
+// No Draft guard is seeded, because the noun has none: the
+// standalone Video every case writes to belongs to no Draft or Commit at all,
 // and every write still lands.
 // ===========================================================================
 

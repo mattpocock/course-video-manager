@@ -3,7 +3,7 @@ import { Effect, Option } from "effect";
 import { resolveDraftId, type DraftEntity } from "./stale-id";
 import type { NotFoundError } from "./errors";
 import type { CliOutput } from "./output";
-import type { VersionOperationsService } from "@/services/db-version-operations.server";
+import type { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   resolveEntityId,
   type EntityType,
@@ -24,7 +24,7 @@ import {
 type Expected = EntityType | ReadonlyArray<EntityType>;
 
 /**
- * Sections, Lessons and Videos get fresh ids with every Course Version, so
+ * Sections, Lessons and Videos get fresh ids in every Commit, so
  * their arguments are declared with {@link draftIdArg} / {@link draftIdOption}
  * instead, which resolve a stale id or a `lineageId` to the Draft's id. The
  * plain builders refuse them at the type level so that cannot be forgotten.
@@ -100,7 +100,7 @@ export const entityIdsOption = (
 export type DraftId = Effect.Effect<
   string,
   NotFoundError,
-  VersionOperationsService | CliOutput
+  CommitOperationsService | CliOutput
 >;
 
 /** A positional argument naming one Section, Lesson or Video. */
@@ -127,7 +127,7 @@ export const optionalDraftId = (
 ): Effect.Effect<
   string | undefined,
   NotFoundError,
-  VersionOperationsService | CliOutput
+  CommitOperationsService | CliOutput
 > =>
   Option.match(ref, {
     onNone: () => Effect.succeed(undefined),

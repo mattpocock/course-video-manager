@@ -45,16 +45,16 @@ interface Section {
 
 interface SectionSeed {
   courseId: string;
-  draftVersionId: string;
-  /** An OLDER (frozen/published) version, for the Draft-guard tests. */
-  publishedVersionId: string;
-  /** Sections in the Draft version, seeded order. */
+  draftId: string;
+  /** An older Commit, for the Draft-guard tests. */
+  publishedCommitId: string;
+  /** Sections in the Draft, seeded order. */
   sec1: string;
   sec2: string;
   sec3: string;
-  /** An already-archived section in the Draft version. */
+  /** An already-archived section in the Draft. */
   archivedSectionId: string;
-  /** A section in an OLDER (frozen/published) version. */
+  /** A section in an older Commit. */
   publishedSectionId: string;
 }
 
@@ -73,7 +73,7 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
       createdAt: toDate("2024-01-01T00:00:00Z"),
     })
     .returning();
-  const [draftVersion] = await db
+  const [draft] = await db
     .insert(schema.courseVersions)
     .values({
       repoId: course!.id,
@@ -84,21 +84,21 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
 
   const [sec1] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "01-alpha", order: 1 })
+    .values({ repoVersionId: draft!.id, title: "01-alpha", order: 1 })
     .returning();
   const [sec2] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "02-beta", order: 2 })
+    .values({ repoVersionId: draft!.id, title: "02-beta", order: 2 })
     .returning();
   const [sec3] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "03-gamma", order: 3 })
+    .values({ repoVersionId: draft!.id, title: "03-gamma", order: 3 })
     .returning();
 
   const [archivedSection] = await db
     .insert(schema.sections)
     .values({
-      repoVersionId: draftVersion!.id,
+      repoVersionId: draft!.id,
       title: "04-gone",
       order: 4,
       archivedAt: toDate("2024-05-01T00:00:00Z"),
@@ -112,8 +112,8 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
 
   return {
     courseId: course!.id,
-    draftVersionId: draftVersion!.id,
-    publishedVersionId: oldVersion!.id,
+    draftId: draft!.id,
+    publishedCommitId: oldVersion!.id,
     sec1: sec1!.id,
     sec2: sec2!.id,
     sec3: sec3!.id,
@@ -122,11 +122,11 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
   };
 };
 
-/** Ordered section ids of a Version (as `section list`, sorted by order). */
-const orderOf = async (repoVersionId: string): Promise<string[]> =>
+/** Ordered section ids of the Draft or a Commit (as `section list`, sorted by order). */
+const orderOf = async (draftOrCommitId: string): Promise<string[]> =>
   (
     ndjson(
-      (await run(["section", "list", "--course-version", repoVersionId])).stdout
+      (await run(["section", "list", "--commit", draftOrCommitId])).stdout
     ) as Section[]
   ).map((s) => s.id);
 
@@ -154,10 +154,10 @@ describe("section create", () => {
     expect(stderr).toBe("");
     expect(stdout).toMatch(/^\{\n/); // single pretty object, not NDJSON
     const section = one<Section>(stdout);
-    expect(section.repoVersionId).toBe(s.draftVersionId);
+    expect(section.repoVersionId).toBe(s.draftId);
     expect(section.title).toBe("New Section");
     expect(section.order).toBeGreaterThan(3); // appended after the seed sections
-    expect(await orderOf(s.draftVersionId)).toEqual([
+    expect(await orderOf(s.draftId)).toEqual([
       s.sec1,
       s.sec2,
       s.sec3,
@@ -165,18 +165,21 @@ describe("section create", () => {
     ]);
   });
 
-  it("--course-version pins the same Draft version explicitly", async () => {
-    const { exitCode, stdout } = await run([
-      "section",
-      "create",
-      "--course-version",
-      s.draftVersionId,
-      "--title",
-      "Pinned",
-    ]);
-    expect(exitCode).toBe(0);
-    expect(one<Section>(stdout).repoVersionId).toBe(s.draftVersionId);
-  });
+  it.each(["--draft", "--course-version"])(
+    "%s names the same Draft explicitly",
+    async (flag) => {
+      const { exitCode, stdout } = await run([
+        "section",
+        "create",
+        flag,
+        s.draftId,
+        "--title",
+        "Pinned",
+      ]);
+      expect(exitCode).toBe(0);
+      expect(one<Section>(stdout).repoVersionId).toBe(s.draftId);
+    }
+  );
 
   it("--before places the new section before the anchor", async () => {
     const before = one<Section>(
@@ -193,7 +196,7 @@ describe("section create", () => {
         ])
       ).stdout
     );
-    const ids = await orderOf(s.draftVersionId);
+    const ids = await orderOf(s.draftId);
     expect(ids.indexOf(before.id)).toBeLessThan(ids.indexOf(s.sec2));
     expect(ids).toEqual([s.sec1, before.id, s.sec2, s.sec3]);
   });
@@ -213,7 +216,7 @@ describe("section create", () => {
         ])
       ).stdout
     );
-    const ids = await orderOf(s.draftVersionId);
+    const ids = await orderOf(s.draftId);
     expect(ids).toEqual([s.sec1, after.id, s.sec2, s.sec3]);
   });
 
@@ -237,7 +240,7 @@ describe("section create", () => {
     );
   });
 
-  it("neither --course nor --course-version => invalid input, exit 3", async () => {
+  it("neither --course nor --draft => invalid input, exit 3", async () => {
     const { exitCode, stderr } = await run([
       "section",
       "create",
@@ -267,12 +270,12 @@ describe("section create", () => {
     );
   });
 
-  it("creating in a published version is refused, exit 3", async () => {
+  it("creating in a Commit is refused, exit 3", async () => {
     const { exitCode, stderr } = await run([
       "section",
       "create",
-      "--course-version",
-      s.publishedVersionId,
+      "--draft",
+      s.publishedCommitId,
       "--title",
       "X",
     ]);
@@ -369,7 +372,7 @@ describe("section move", () => {
       s.sec3,
     ]);
     expect(exitCode).toBe(0);
-    expect(await orderOf(s.draftVersionId)).toEqual([s.sec3, s.sec1, s.sec2]);
+    expect(await orderOf(s.draftId)).toEqual([s.sec3, s.sec1, s.sec2]);
   });
 
   it("--after puts the section immediately after the anchor", async () => {
@@ -381,13 +384,13 @@ describe("section move", () => {
       s.sec1,
     ]);
     expect(exitCode).toBe(0);
-    expect(await orderOf(s.draftVersionId)).toEqual([s.sec2, s.sec3, s.sec1]);
+    expect(await orderOf(s.draftId)).toEqual([s.sec2, s.sec3, s.sec1]);
   });
 
   it("no anchor appends to the end of the Version", async () => {
     const { exitCode } = await run(["section", "move", s.sec1]);
     expect(exitCode).toBe(0);
-    expect(await orderOf(s.draftVersionId)).toEqual([s.sec2, s.sec3, s.sec1]);
+    expect(await orderOf(s.draftId)).toEqual([s.sec2, s.sec3, s.sec1]);
   });
 
   it("echoes the moved section with its Version/Course hierarchy", async () => {
@@ -400,7 +403,7 @@ describe("section move", () => {
     ]);
     const moved = one<{ id: string; repoVersion: { id: string } }>(stdout);
     expect(moved.id).toBe(s.sec1);
-    expect(moved.repoVersion.id).toBe(s.draftVersionId);
+    expect(moved.repoVersion.id).toBe(s.draftId);
   });
 
   it("rejects moving a section relative to itself (exit 3)", async () => {
@@ -423,7 +426,7 @@ describe("section move", () => {
       s.sec1,
     ]);
     expect(exitCode).toBe(2);
-    expect(await orderOf(s.draftVersionId)).toEqual([s.sec1, s.sec2, s.sec3]);
+    expect(await orderOf(s.draftId)).toEqual([s.sec1, s.sec2, s.sec3]);
   });
 
   it("reports a missing section as not-found (exit 2)", async () => {
@@ -462,7 +465,7 @@ describe("section archive", () => {
     expect(archived.archivedAt).not.toBeNull();
 
     expect((await run(["section", "get", s.sec1])).exitCode).toBe(2);
-    expect(await orderOf(s.draftVersionId)).toEqual([s.sec2, s.sec3]);
+    expect(await orderOf(s.draftId)).toEqual([s.sec2, s.sec3]);
   });
 
   it("archiving an already-archived section is not-found (exit 2)", async () => {

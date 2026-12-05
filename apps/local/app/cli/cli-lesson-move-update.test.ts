@@ -46,12 +46,12 @@ interface Lesson {
 
 interface MoveSeed {
   repoId: string;
-  draftVersionId: string;
+  draftId: string;
   sectionAId: string;
   sectionBId: string;
-  /** An archived (deleted) section in the Draft version. */
+  /** An archived (deleted) section in the Draft. */
   archivedSectionId: string;
-  /** A section in the OLDER (frozen) version. */
+  /** A section in the older Commit. */
   oldSectionId: string;
   /** Section A lessons, in seeded order. */
   a1: string;
@@ -59,7 +59,7 @@ interface MoveSeed {
   a3: string;
   /** Section B lesson. */
   b1: string;
-  /** A lesson living in an OLDER (published/frozen) version. */
+  /** A lesson living in the older Commit. */
   publishedLessonId: string;
 }
 
@@ -78,7 +78,7 @@ const addLesson = async (
 };
 
 /**
- * A course with two sections of lessons, plus an older Published Version
+ * A course with two sections of lessons, plus an older Commit
  * carrying one lesson (for the Draft-guard tests). The commit state is
  * authoritative: the draft row is `commitState: "draft"`, the frozen one
  * `"published"`.
@@ -98,7 +98,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
       createdAt: toDate("2024-01-01T00:00:00Z"),
     })
     .returning();
-  const [draftVersion] = await db
+  const [draft] = await db
     .insert(schema.courseVersions)
     .values({
       repoId: course!.id,
@@ -109,11 +109,11 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
 
   const [sectionA] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "01-alpha", order: 1 })
+    .values({ repoVersionId: draft!.id, title: "01-alpha", order: 1 })
     .returning();
   const [sectionB] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "02-beta", order: 2 })
+    .values({ repoVersionId: draft!.id, title: "02-beta", order: 2 })
     .returning();
 
   const a1 = await addLesson(db, sectionA!.id, "A One", 1);
@@ -124,7 +124,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
   const [archivedSection] = await db
     .insert(schema.sections)
     .values({
-      repoVersionId: draftVersion!.id,
+      repoVersionId: draft!.id,
       title: "03-gone",
       order: 3,
       archivedAt: toDate("2024-05-01T00:00:00Z"),
@@ -139,7 +139,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
 
   return {
     repoId: course!.id,
-    draftVersionId: draftVersion!.id,
+    draftId: draft!.id,
     sectionAId: sectionA!.id,
     sectionBId: sectionB!.id,
     archivedSectionId: archivedSection!.id,
@@ -425,7 +425,7 @@ describe("lesson move (cross-section)", () => {
       "lesson",
       "move",
       "--section",
-      s.oldSectionId, // exists, but in the frozen older version
+      s.oldSectionId, // exists, but in an older Commit
       s.a1,
     ]);
     expect(exitCode).toBe(2);
@@ -436,7 +436,7 @@ describe("lesson move (cross-section)", () => {
     const { exitCode, stderr } = await run([
       "lesson",
       "move",
-      s.publishedLessonId, // lives in the older, frozen version
+      s.publishedLessonId, // lives in the older Commit
     ]);
     // Its lineage has no copy in the Draft, so the id resolves to nothing
     // editable: a not-found that names its latest copy, never a write.

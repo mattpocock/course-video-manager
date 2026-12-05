@@ -11,7 +11,8 @@ import { Effect, Option } from "effect";
 import { sectionSearchCmd } from "./search";
 import { sectionLintCmd } from "./section-lint";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { isDraft } from "@cvm/core/services/commit";
 import {
   detail,
   emitGet,
@@ -21,7 +22,7 @@ import {
   notFound,
   parseError,
   rejectBothFlags,
-  resolveVersionId,
+  resolveDraftOrCommitId,
   withName,
 } from "@/cli/helpers";
 import {
@@ -36,13 +37,13 @@ import {
 } from "./section.help";
 
 /**
- * `cvm section` — Sections of a Course Version, now with write verbs.
+ * `cvm section` — Sections of a Course's Draft or of a Commit, with write verbs.
  *
- * A Section is a grouping of Lessons within a Course Version, ordered by a
- * fractional `order` (doublePrecision) index. Sections are version-scoped: the
- * same section appears once per Version, so every read is anchored to a Version
- * — by default the DRAFT Version (the single mutable, latest-by-createdAt
- * snapshot), or a pinned Published Version via --course-version.
+ * A Section is a grouping of Lessons within the Draft or a Commit, ordered by a
+ * fractional `order` (doublePrecision) index. The same Section has a copy in
+ * the Draft and in every Commit (one Lineage), so every list is anchored to one
+ * of them — by default the DRAFT (the one mutable working copy), or a pinned
+ * Commit via --commit.
  *
  * An empty Section (one with no Lessons) has no derived numbered path — its path
  * falls back to its title — and is skipped from the numbered course view; it
@@ -56,75 +57,88 @@ import {
  * create`/`archive`/`move` do. `move` writes the new order with
  * `batchUpdateSectionOrders`, the same way `cvm lesson move`'s within-section
  * reorder uses `batchUpdateLessonOrders` — a Section's only "parent" is the
- * Course Version itself, so `move` has no cross-parent re-homing case (no
+ * Draft itself, so `move` has no cross-parent re-homing case (no
  * `moveToSection` equivalent) the way `lesson move` does.
  */
 
 const ops = LessonSectionOperationsService;
 
 /**
- * Refuse a write that targets a non-Draft (Pending/Published) version.
+ * Refuse a write that targets a Commit rather than the Draft.
  *
- * Mirrors lesson.ts's `assertDraftVersion`: the version's `commitState` is
- * authoritative, so a stale id can never edit a snapshot. Rejection is
+ * Mirrors lesson.ts's `assertDraft`: the row's `commitState` is
+ * authoritative, so a stale id can never edit a Commit. Rejection is
  * invalid-input (exit 3), not not-found — the id resolves fine, it just isn't
  * editable. (The DB-mutation layer enforces the same rule with
  * VersionNotDraftError; this pre-check just gives a friendlier message.)
  */
-const assertDraftVersion = (versionId: string) =>
+const assertDraft = (draftOrCommitId: string) =>
   Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
-    const version = yield* versionOps.getCourseVersionById(versionId);
-    if (version.commitState !== "draft") {
+    const commitOps = yield* CommitOperationsService;
+    const row = yield* commitOps.getCourseVersionById(draftOrCommitId);
+    if (!isDraft(row)) {
       return yield* parseError(
-        "cannot edit a " +
-          version.commitState +
-          " version — edits go to the Draft",
+        "cannot edit a Commit — edits go to the Draft",
         "section"
       );
     }
   });
 
 /**
- * Resolve the repoVersionId for a version-scoped section read. Accepts either a
- * pinned --course-version or a --course (whose Draft Version is used). Exactly one must
- * be supplied; otherwise this fails with a ParseError (exit 3).
+ * Resolve the Draft or Commit a section verb is scoped to. Accepts either a
+ * pinned id (`--commit` on list, `--draft` on create) or a --course (whose
+ * Draft is used). Exactly one must be supplied; otherwise this fails with a
+ * ParseError (exit 3).
  */
-const resolveScopedVersion = (
-  version: Option.Option<string>,
-  course: Option.Option<string>
+const resolveScope = (
+  pinned: Option.Option<string>,
+  course: Option.Option<string>,
+  usage: { readonly verb: "list" | "create"; readonly pinFlag: string }
 ) =>
   Effect.gen(function* () {
-    const v = Option.getOrUndefined(version);
+    const p = Option.getOrUndefined(pinned);
     const c = Option.getOrUndefined(course);
-    if (v !== undefined) {
-      // Validate the pinned version (courseId is unused when a pin is present).
-      return yield* resolveVersionId({ courseId: c ?? v, version });
+    if (p !== undefined) {
+      // Validate the pinned id (courseId is unused when a pin is present).
+      return yield* resolveDraftOrCommitId({
+        courseId: c ?? p,
+        commit: pinned,
+      });
     }
     if (c !== undefined) {
-      return yield* resolveVersionId({ courseId: c });
+      return yield* resolveDraftOrCommitId({ courseId: c });
     }
     return yield* parseError(
-      "section list requires --course-version <id> or --course <id>",
+      `section ${usage.verb} requires ${usage.pinFlag} <id> or --course <id>`,
       "section"
     );
   });
 
-const version = Options.text("course-version").pipe(Options.optional);
+const commit = Options.text("commit").pipe(
+  Options.withAlias("course-version"),
+  Options.optional
+);
+const draft = Options.text("draft").pipe(
+  Options.withAlias("course-version"),
+  Options.optional
+);
 const course = entityIdOption("course", "course").pipe(Options.optional);
 
 const listCmd = Command.make(
   "list",
-  { version, course, full: fullOption },
-  ({ version, course, full }) =>
+  { commit, course, full: fullOption },
+  ({ commit, course, full }) =>
     Effect.gen(function* () {
       const svc = yield* ops;
-      const repoVersionId = yield* resolveScopedVersion(version, course);
-      const sections = yield* svc.getSectionsByRepoVersionId(repoVersionId);
+      const draftOrCommitId = yield* resolveScope(commit, course, {
+        verb: "list",
+        pinFlag: "--commit",
+      });
+      const sections = yield* svc.getSectionsByRepoVersionId(draftOrCommitId);
       const named = sections.map(withName);
       // Compact by default: id/name is what a caller almost always wants
       // (pick a section to act on), plus the stable lineageId — the id to
-      // store, since `id` changes with every Course Version; 'order' is omitted — the NDJSON stream is
+      // store, since `id` differs in the Draft and every Commit; 'order' is omitted — the NDJSON stream is
       // already sorted by it, so the field would only repeat the row's own
       // position. --full adds order back plus description and the internal
       // lineage/version-linkage columns.
@@ -257,7 +271,7 @@ const treeCmd = Command.make(
 ).pipe(Command.withDescription(detail(TREE_HELP)));
 
 // ---------------------------------------------------------------------------
-// create --course-version <id>|--course <id> --title <t> [--before|--after <id>]
+// create --draft <id>|--course <id> --title <t> [--before|--after <id>]
 // ---------------------------------------------------------------------------
 
 const createTitle = Options.text("title").pipe(
@@ -279,13 +293,13 @@ const createAfter = draftIdOption("after", "section").pipe(
 const createCmd = Command.make(
   "create",
   {
-    version,
+    draft,
     course,
     title: createTitle,
     before: createBefore,
     after: createAfter,
   },
-  ({ version, course, title, before, after }) =>
+  ({ draft, course, title, before, after }) =>
     Effect.gen(function* () {
       const b = yield* optionalDraftId(before);
       const a = yield* optionalDraftId(after);
@@ -296,11 +310,14 @@ const createCmd = Command.make(
         entity: "section",
       });
 
-      const repoVersionId = yield* resolveScopedVersion(version, course);
-      yield* assertDraftVersion(repoVersionId);
+      const draftId = yield* resolveScope(draft, course, {
+        verb: "create",
+        pinFlag: "--draft",
+      });
+      yield* assertDraft(draftId);
 
       const svc = yield* ops;
-      const siblings = yield* svc.getSectionsByRepoVersionId(repoVersionId);
+      const siblings = yield* svc.getSectionsByRepoVersionId(draftId);
       const maxOrder =
         siblings.length > 0 ? Math.max(...siblings.map((s) => s.order)) : 0;
       let insertOrder = maxOrder + 1;
@@ -319,7 +336,7 @@ const createCmd = Command.make(
       }
 
       const [section] = yield* svc.createSections({
-        repoVersionId,
+        repoVersionId: draftId,
         sections: [
           { sectionPathWithNumber: title, sectionNumber: insertOrder },
         ],
@@ -358,7 +375,7 @@ const renameCmd = Command.make(
       if (section.archivedAt !== null)
         return yield* notFoundOrStale("section", id);
 
-      yield* assertDraftVersion(section.repoVersionId);
+      yield* assertDraft(section.repoVersionId);
 
       yield* svc.updateSectionTitle(id, title, expected);
 
@@ -409,7 +426,7 @@ const moveCmd = Command.make(
         );
       if (section.archivedAt !== null)
         return yield* notFoundOrStale("section", id);
-      yield* assertDraftVersion(section.repoVersionId);
+      yield* assertDraft(section.repoVersionId);
 
       if (anchorId === id) {
         return yield* parseError(
@@ -454,7 +471,7 @@ const archiveCmd = Command.make("archive", { id: archiveId }, ({ id: ref }) =>
     const svc = yield* ops;
 
     // Read the row first — once archived it is deleted-equivalent, so this is
-    // the last chance to fetch it (and the draft guard needs its version id).
+    // the last chance to fetch it (and the draft guard needs its owner's id).
     const section = yield* svc
       .getSectionWithHierarchyById(id)
       .pipe(
@@ -462,7 +479,7 @@ const archiveCmd = Command.make("archive", { id: archiveId }, ({ id: ref }) =>
       );
     if (section.archivedAt !== null)
       return yield* notFoundOrStale("section", id);
-    yield* assertDraftVersion(section.repoVersionId);
+    yield* assertDraft(section.repoVersionId);
 
     const archivedAt = new Date();
     yield* svc.archiveSection(id);

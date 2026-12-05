@@ -5,12 +5,11 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { detail, emitGet, emitNdjson } from "@/cli/helpers";
 import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
 
-export const COMMIT_HELP = `Read Commits — the immutable, named snapshots of a Course.
+export const COMMIT_HELP = `Read Commits — the immutable, named copies of a Course's Draft.
 
 A Commit captures a whole Course tree (Sections, Lessons, Videos) and never
 changes. The DRAFT is the Course's one mutable working copy, and it is NOT a
-Commit: these verbs never show it (read it with 'cvm course get' or
-'cvm version list'). Every Course has one Branch, its MAIN BRANCH: the Draft,
+Commit: these verbs never show it (read it with 'cvm course get'). Every Course has one Branch, its MAIN BRANCH: the Draft,
 with the newest Commit as its head. History is linear: a Commit's parent is
 the Course's previous Commit.
 
@@ -21,7 +20,7 @@ Commit. A failed Publish deletes nothing: its Commit shows "failed".
 working.
 
 OUTPUT FIELDS
-  id           Commit id (use this to pin --course-version on other nouns).
+  id           Commit id (use this to pin --commit on other nouns).
   courseId     id of the owning Course.
   name         The Commit's name (a Published one's is its publish name).
   description  The Commit's description.
@@ -56,7 +55,8 @@ EXAMPLES
 const GET_HELP = `Fetch one or more Commits by id (variadic, ids only).
 
 Each result is the Commit plus its Sections (id, path, order, description),
-but not the Lessons or Videos inside them ('cvm version tree' descends). One
+but not the Lessons or Videos inside them ('cvm course tree --commit <id>
+<courseId>' descends). One
 id => one pretty JSON object; several => NDJSON of the found Commits, with any
 missing ids reported on stderr and exit code 2. The Draft's id is not a Commit
 and is reported missing.

@@ -1,6 +1,6 @@
 import { HelpDoc, Options } from "@effect/cli";
 import { Effect, Option } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import type { UnknownDBServiceError } from "@/services/db-service-errors";
 import { CliOutput } from "./output";
 import type { StaleIdExplanation } from "./stale-id";
@@ -114,7 +114,8 @@ export const rejectBothFlags = (params: {
 /**
  * Recursively omit the `memory` field from any embedded `repo` relation
  * (drizzle's name for the owning Course row: `section.repoVersion.repo`,
- * `video.lesson.section.repoVersion.repo`, and so on). The hierarchy-walking
+ * `video.lesson.section.repoVersion.repo`, and so on — the relation keeps its
+ * column-era name until the final migration). The hierarchy-walking
  * `get`/`move`/write-echo commands (section, lesson, video) pull all the way
  * up to the course row for its `id`/`name`/`slug`, but the course's free-text
  * `memory` field (authoring notes / style guide) routinely runs 1000+ chars —
@@ -255,7 +256,7 @@ export const emitGet = <A, E, R, R2 = never>(params: {
   readonly includeMemory?: boolean;
   /**
    * Say why a missing id is missing, when there is more to say than "absent"
-   * — e.g. {@link explainStaleId} for ids from an older Course Version. Its
+   * — e.g. {@link explainStaleId} for ids from a Commit. Its
    * message and `currentId` ride along on the NotFoundError.
    */
   readonly explainMissing?: (
@@ -323,48 +324,49 @@ export const emitGet = <A, E, R, R2 = never>(params: {
   });
 
 // ---------------------------------------------------------------------------
-// Version resolution (draft-by-default, --version to pin)
+// Draft-or-Commit resolution (the Draft by default, --commit to pin)
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve the version id for a version-scoped read.
+ * Resolve the id of the tree a structure read walks: the Draft or a Commit.
  *
- * - `version` omitted / None  -> the DRAFT version (latest by createdAt) of the
- *   course. No draft -> NotFoundError("version", courseId), exit 2.
- * - `version` provided        -> validated against the db; unknown id ->
- *   NotFoundError("version", id), exit 2.
+ * - `commit` omitted / None  -> the course's DRAFT. No Draft ->
+ *   NotFoundError("version", courseId), exit 2.
+ * - `commit` provided        -> validated against the db; unknown id ->
+ *   NotFoundError("version", id), exit 2. The Draft's own id is accepted too.
  *
- * `version` is typed to accept the Option produced by `Options.optional` as
- * well as a plain string / undefined, so it drops straight in from an
- * @effect/cli `--version` option.
+ * The `"version"` entity in those errors is the CLI's output contract, kept
+ * until the contract step. `commit` is typed to accept the Option produced by
+ * `Options.optional` as well as a plain string / undefined, so it drops
+ * straight in from an @effect/cli `--commit` option.
  */
-export const resolveVersionId = (opts: {
+export const resolveDraftOrCommitId = (opts: {
   readonly courseId: string;
-  readonly version?: Option.Option<string> | string | undefined;
+  readonly commit?: Option.Option<string> | string | undefined;
 }): Effect.Effect<
   string,
   NotFoundError | UnknownDBServiceError,
-  VersionOperationsService
+  CommitOperationsService
 > =>
   Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
+    const commitOps = yield* CommitOperationsService;
     const pinned =
-      opts.version === undefined
+      opts.commit === undefined
         ? undefined
-        : typeof opts.version === "string"
-          ? opts.version
-          : Option.getOrUndefined(opts.version);
+        : typeof opts.commit === "string"
+          ? opts.commit
+          : Option.getOrUndefined(opts.commit);
 
     if (pinned !== undefined) {
-      const version = yield* versionOps
+      const row = yield* commitOps
         .getCourseVersionById(pinned)
         .pipe(
           Effect.catchTag("NotFoundError", () => notFound("version", pinned))
         );
-      return version.id;
+      return row.id;
     }
 
-    const draft = yield* versionOps.getDraftVersion(opts.courseId);
+    const draft = yield* commitOps.getDraft(opts.courseId);
     if (draft === undefined) {
       return yield* notFound("version", opts.courseId);
     }

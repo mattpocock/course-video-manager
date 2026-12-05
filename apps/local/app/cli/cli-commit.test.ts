@@ -48,7 +48,7 @@ describe("cvm commit list", () => {
     expect(stderr).toBe("");
     expect(ndjson(stdout)).toEqual([
       {
-        id: s.publishedVersionId,
+        id: s.publishedCommitId,
         courseId: s.courseAId,
         name: "v1.0.0",
         description: "first publish",
@@ -72,13 +72,13 @@ describe("cvm commit get", () => {
     const { stdout, stderr, exitCode } = await run([
       "commit",
       "get",
-      s.publishedVersionId,
+      s.publishedCommitId,
     ]);
 
     expect(exitCode).toBe(0);
     expect(stderr).toBe("");
     expect(JSON.parse(stdout)).toMatchObject({
-      id: s.publishedVersionId,
+      id: s.publishedCommitId,
       courseId: s.courseAId,
       name: "v1.0.0",
       publishStatus: "landed",
@@ -91,7 +91,7 @@ describe("cvm commit get", () => {
     const { stdout, stderr, exitCode } = await run([
       "commit",
       "get",
-      s.draftVersionId,
+      s.draftId,
     ]);
 
     expect(exitCode).toBe(2);
@@ -99,7 +99,7 @@ describe("cvm commit get", () => {
     expect(JSON.parse(stderr.trim())).toMatchObject({
       _tag: "NotFoundError",
       entity: "commit",
-      id: s.draftVersionId,
+      id: s.draftId,
     });
   });
 });
@@ -115,8 +115,8 @@ describe("cvm version, beside it", () => {
 
     expect(exitCode).toBe(0);
     expect(ndjson(stdout)).toMatchObject([
-      { id: s.draftVersionId },
-      { id: s.publishedVersionId },
+      { id: s.draftId },
+      { id: s.publishedCommitId },
     ]);
   });
 });
@@ -125,13 +125,13 @@ describe("the /rpc/commit routes", () => {
   it("read the Draft", async () => {
     const draft = await call((svc) => svc.getDraft(s.courseAId));
 
-    expect(draft?.id).toBe(s.draftVersionId);
+    expect(draft?.id).toBe(s.draftId);
   });
 
   it("read one Commit by id, and not the Draft", async () => {
-    const commit = await call((svc) => svc.getCommitById(s.publishedVersionId));
+    const commit = await call((svc) => svc.getCommitById(s.publishedCommitId));
     const draftError = await call((svc) =>
-      Effect.flip(svc.getCommitById(s.draftVersionId))
+      Effect.flip(svc.getCommitById(s.draftId))
     );
 
     expect(commit.name).toBe("v1.0.0");
@@ -143,7 +143,7 @@ describe("the /rpc/commit routes", () => {
       svc.findDraftSuccessor("section", s.oldSectionId)
     );
     const viaVersion = await call((svc) =>
-      svc.findVersionSuccessor("section", s.oldSectionId)
+      svc.findDraftSuccessor("section", s.oldSectionId)
     );
 
     expect(viaCommit).toEqual(viaVersion);

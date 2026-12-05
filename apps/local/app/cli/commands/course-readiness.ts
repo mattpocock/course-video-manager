@@ -12,7 +12,12 @@ import {
   NEEDS_FINISHED_VIDEOS_DIRECTORY,
   requireLocalMachine,
 } from "@/cli/local-only";
-import { detail, emitObject, notFound, resolveVersionId } from "@/cli/helpers";
+import {
+  detail,
+  emitObject,
+  notFound,
+  resolveDraftOrCommitId,
+} from "@/cli/helpers";
 import {
   PLACEHOLDER_FLOOR_BANDS,
   placeholderFloorFromBand,
@@ -39,11 +44,10 @@ import {
 
 const courseId = entityIdArg("course", "courseId");
 
-const versionOpt = Options.text("course-version").pipe(
+const commitOpt = Options.text("commit").pipe(
+  Options.withAlias("course-version"),
   Options.optional,
-  Options.withDescription(
-    "pin a specific CourseVersion (default: the course's Draft Version)"
-  )
+  Options.withDescription("pin a Commit (default: the course's Draft)")
 );
 
 const excludeTodoOpt = Options.boolean("exclude-todo").pipe(
@@ -70,7 +74,8 @@ equivalent — see WHAT ACTUALLY BLOCKS A PUBLISH.
 
 ADDRESSING
   The positional argument is the COURSE id (find it via 'cvm course list'). By
-  default the course's DRAFT VERSION is measured; --course-version pins another.
+  default the course's DRAFT is measured; --commit <id> pins a Commit
+  (--course-version <id> is the old spelling and still works).
 
 THE TO-DO TOGGLE
   A publish ships every Lesson by default; --exclude-todo withholds Lessons whose
@@ -132,8 +137,9 @@ LOCAL-ONLY
 
 OUTPUT (one pretty JSON object)
   courseId              The Course measured.
-  versionId             The CourseVersion actually measured (resolved Draft, or
-                        whatever --course-version pinned).
+  versionId             The id of the tree actually measured: the Draft, or
+                        the Commit --commit pinned. (The field keeps its name
+                        until the rename is finished.)
   includesTodoLessons   Whether to-do Lessons are counted as shipping.
   placeholderFloor      Only present when --placeholders was given: the band
                         asked for, mirrored back.
@@ -177,7 +183,7 @@ OUTPUT (one pretty JSON object)
                         toggle withholds it).
   counts                One integer per list above, for a cheap glance.
   progress              Toggle-INDEPENDENT authoring counts over the whole
-                        version tree (including Lessons no publish would ship,
+                        measured tree (including Lessons no publish would ship,
                         because those are the work still to do):
                           sections
                           lessons { total, todo, done }
@@ -193,7 +199,7 @@ NOTE ON FLAG ORDER
 EXAMPLES
   cvm course readiness course_123
   cvm course readiness --exclude-todo course_123
-  cvm course readiness --course-version ver_abc course_123
+  cvm course readiness --commit ver_abc course_123
   cvm course readiness --placeholders p2 course_123
   # What would a P2 floor announce, and what would it still drop?
   cvm course readiness --placeholders p2 course_123 |
@@ -211,11 +217,11 @@ export const readinessCmd = Command.make(
   "readiness",
   {
     courseId,
-    version: versionOpt,
+    commit: commitOpt,
     excludeTodo: excludeTodoOpt,
     placeholders: placeholdersOpt,
   },
-  ({ courseId, version, excludeTodo, placeholders }) => {
+  ({ courseId, commit, excludeTodo, placeholders }) => {
     const includeTodoLessons = !excludeTodo;
     // An absent flag is not the same question as `--placeholders none`. Absent
     // means "do not ask about the floor at all", and the output is then exactly
@@ -234,9 +240,9 @@ export const readinessCmd = Command.make(
         return yield* notFound("course", courseId);
       }
 
-      const versionId = yield* resolveVersionId({ courseId, version });
+      const treeId = yield* resolveDraftOrCommitId({ courseId, commit });
       const readiness = yield* validatePublishability(
-        versionId,
+        treeId,
         band === undefined ? null : placeholderFloorFromBand(band)
       );
       const position = includeTodoLessons

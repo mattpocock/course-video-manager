@@ -160,7 +160,7 @@ export interface WriteSeed {
 }
 
 /**
- * Minimal fixture for the write-verb suites: one course → draft version →
+ * Minimal fixture for the write-verb suites: one course → its Draft →
  * section → lesson → lesson-bound video, plus a standalone video and an active
  * + archived pitch. Enough to exercise every create/move/update/link path.
  */
@@ -169,7 +169,7 @@ export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
     .insert(schema.courses)
     .values({ name: "Alpha", slug: "alpha" })
     .returning();
-  const [draftVersion] = await db
+  const [draft] = await db
     .insert(schema.courseVersions)
     .values({
       repoId: course!.id,
@@ -179,7 +179,7 @@ export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
     .returning();
   const [draftSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "01-intro", order: 1 })
+    .values({ repoVersionId: draft!.id, title: "01-intro", order: 1 })
     .returning();
   const [lesson] = await db
     .insert(schema.lessons)

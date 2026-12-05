@@ -158,12 +158,12 @@ const limitOpt = Options.integer("limit").pipe(
 // ---------------------------------------------------------------------------
 
 const TOP_HELP = `Search DOWN THE TREE for a case-insensitive, literal substring, across EVERY
-active course's Draft Version, PLUS every Standalone Video (a Video in no
+active course's Draft, PLUS every Standalone Video (a Video in no
 Lesson, in either Video Format, so every Short too, and those made from a
 Pitch), PLUS all pitches. Matching is a plain substring (no tokenising, regex
 or fuzzy); '%' and '_' in the query are literal.
 
-WHAT IS SEARCHED (archived records are never returned; Draft Version only)
+WHAT IS SEARCHED (archived records are never returned; the Draft only)
   course    name, slug
   section   path, description
   lesson    path, title, description
