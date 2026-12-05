@@ -29,7 +29,6 @@ import {
 import {
   Box,
   getSnapshot,
-  loadSnapshot,
   useEditor,
   useValue,
   type Editor,
@@ -38,11 +37,15 @@ import {
   type TLStoreSnapshot,
 } from "tldraw";
 import { DiagramEditor } from "@/features/diagrams/diagram-editor";
+import { loadDiagramDocument } from "@/features/diagrams/foreign-shapes";
 import {
   PlaygroundStatusProvider,
   type PlaygroundStatus,
 } from "@/features/diagrams/playground-status";
-import type { PaletteHandlers } from "@/features/diagrams/palette/use-palette";
+import {
+  NO_HOST_COMMANDS,
+  type PaletteHandlers,
+} from "@/features/diagrams/palette/use-palette";
 import { goToUrl } from "@/features/diagrams/palette/go-to-url";
 import { toast } from "@/components/ui/toast";
 import {
@@ -97,6 +100,8 @@ const STATUS: PlaygroundStatus = {
 const PALETTE_HANDLERS: Omit<PaletteHandlers, "onInsertSource"> = {
   diagram: null,
   keysFrom: "canvas",
+  hostCommands: NO_HOST_COMMANDS,
+  savesComponents: true,
   onGoToDiagram: (target) => {
     // Leaving the page would leave the Thumbnail: a Diagram opens in the
     // playground beside it, and another Thumbnail in a creator beside it.
@@ -344,10 +349,8 @@ export function ThumbnailDiagramEditor({
   const handleMount = useCallback(
     (editor: Editor) => {
       if (initial.current) {
-        loadSnapshot(editor.store, {
-          // Written by this editor's own getSnapshot, as a tldraw document.
-          document: initial.current as TLStoreSnapshot,
-        });
+        // Written by this editor's own getSnapshot, as a tldraw document.
+        loadDiagramDocument(editor, initial.current as TLStoreSnapshot);
       }
       const faceHistory = attachFaceHistory(
         editor,

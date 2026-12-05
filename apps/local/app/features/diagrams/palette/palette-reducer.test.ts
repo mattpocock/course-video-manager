@@ -29,6 +29,8 @@ const summoned = (
   selectedIcon: selection.selectedIcon ?? null,
   recentIcons: [],
   hostsDiagram: selection.hostsDiagram ?? true,
+  savesComponents: true,
+  hostCommands: [],
 });
 
 const row = (id: string) => {

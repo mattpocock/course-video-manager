@@ -52,7 +52,8 @@ points at `app/packages`.
 The rules above are about `apps/local/app/packages/` — packages that are plain
 directories reached through the app's `@/*` tsconfig alias, with no
 `package.json` of their own. Present members: `clap-detection`, `clap-step`,
-`clip-source`, `clock`, `course-json`, `env`, `http`, `log`, `mic-eq`, `random`,
+`clip-source`, `clock`, `course-json`, `env`, `http`, `log`, `mic-eq`,
+`planning-diagram`, `random`,
 `scene-layout`, `storage`.
 
 A deep module with consumers OUTSIDE `apps/local` cannot live here, because

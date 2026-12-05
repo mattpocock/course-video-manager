@@ -1,0 +1,69 @@
+import type {
+  LearningGoalDependency,
+  PlanningGoal,
+} from "@/packages/planning-diagram/store";
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+export function layeredLayout(
+  goals: readonly PlanningGoal[],
+  dependencies: readonly LearningGoalDependency[],
+  spacing: {
+    columnGap: number;
+    rowGap: number;
+    boxWidth: number;
+    boxHeight: number;
+  }
+): Map<string, Point> {
+  const prerequisites = new Map<string, string[]>();
+  for (const { prerequisiteId, dependentId } of dependencies) {
+    prerequisites.set(dependentId, [
+      ...(prerequisites.get(dependentId) ?? []),
+      prerequisiteId,
+    ]);
+  }
+  const depths = new Map<string, number>();
+  const depthOf = (goalId: string, visiting: Set<string>): number => {
+    const known = depths.get(goalId);
+    if (known !== undefined) return known;
+    if (visiting.has(goalId)) return 0;
+    visiting.add(goalId);
+    const depth = Math.max(
+      0,
+      ...(prerequisites.get(goalId) ?? []).map(
+        (id) => depthOf(id, visiting) + 1
+      )
+    );
+    visiting.delete(goalId);
+    depths.set(goalId, depth);
+    return depth;
+  };
+  const rows = new Map<number, number>();
+  const positions = new Map<string, Point>();
+  for (const goal of goals) {
+    const depth = depthOf(goal.id, new Set());
+    const row = rows.get(depth) ?? 0;
+    rows.set(depth, row + 1);
+    positions.set(goal.id, {
+      x: depth * (spacing.boxWidth + spacing.columnGap),
+      y: row * (spacing.boxHeight + spacing.rowGap),
+    });
+  }
+  return positions;
+}
+
+export function columnLayout(
+  goalIds: readonly string[],
+  origin: Point,
+  spacing: { rowGap: number; boxHeight: number }
+): Map<string, Point> {
+  return new Map(
+    goalIds.map((goalId, row) => [
+      goalId,
+      { x: origin.x, y: origin.y + row * (spacing.boxHeight + spacing.rowGap) },
+    ])
+  );
+}

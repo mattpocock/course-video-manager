@@ -1,6 +1,7 @@
 import type { PageKey } from "./palette-reducer";
 
-export type PaletteGroup = "Insert" | "Navigate" | "Snapshot" | "Diagram";
+export type PaletteGroup =
+  "Planning" | "Insert" | "Navigate" | "Snapshot" | "Diagram";
 
 export type RootAction = {
   id: string;
@@ -31,7 +32,33 @@ export type PaletteSelection = {
  * edits a Thumbnail Diagram, which has no snapshots, name or tuned camera
  * (ADR 0060), so every action on the Diagram is absent there.
  */
-export type PaletteConditions = PaletteSelection & { hostsDiagram: boolean };
+export type PaletteConditions = PaletteSelection & {
+  hostsDiagram: boolean;
+  canSaveSelection: boolean;
+};
+
+export type HostCommandRow = {
+  id: string;
+  label: string;
+  hint: string;
+  icon: string;
+};
+
+const HOST_ROW_PREFIX = "host:";
+
+export function hostRootActions(rows: readonly HostCommandRow[]): RootAction[] {
+  return rows.map((row) => ({
+    ...row,
+    id: `${HOST_ROW_PREFIX}${row.id}`,
+    group: "Planning",
+  }));
+}
+
+export function hostCommandId(row: RootAction): string | null {
+  return row.id.startsWith(HOST_ROW_PREFIX)
+    ? row.id.slice(HOST_ROW_PREFIX.length)
+    : null;
+}
 
 /**
  * The v1 action list, grouped rather than flat-and-frequency-ordered: the
@@ -87,7 +114,7 @@ export const ROOT_ACTIONS: RootAction[] = [
     opens: "nameComponent",
     // Absent rather than greyed out: the list stays short and everything in it
     // is actionable.
-    requires: "hasSelection",
+    requires: "canSaveSelection",
   },
   {
     id: "go-to-diagram",
@@ -152,6 +179,7 @@ export const ROOT_ACTIONS: RootAction[] = [
 
 /** Root rows render in this order, under these headings. */
 export const GROUP_ORDER: PaletteGroup[] = [
+  "Planning",
   "Insert",
   "Navigate",
   "Snapshot",

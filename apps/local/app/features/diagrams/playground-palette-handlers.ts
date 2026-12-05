@@ -6,7 +6,10 @@ import {
 } from "@/features/diagrams/snapshot-list";
 import type { PlaygroundStatus } from "@/features/diagrams/playground-status";
 import { goToUrl } from "@/features/diagrams/palette/go-to-url";
-import type { PaletteHandlers } from "@/features/diagrams/palette/use-palette";
+import {
+  NO_HOST_COMMANDS,
+  type PaletteHandlers,
+} from "@/features/diagrams/palette/use-palette";
 
 /**
  * The Diagram Playground's mirror layer: maps each palette action onto the
@@ -104,6 +107,8 @@ export function usePlaygroundPaletteHandlers(
       keysFrom: "anywhere",
       // A Diagram records no sources: its inserts are its own drawing.
       onInsertSource: null,
+      hostCommands: NO_HOST_COMMANDS,
+      savesComponents: true,
       onGoToDiagram: async (target) => {
         // Every existing flow that leaves the current diagram flushes first;
         // without this, up to 500ms of edits is lost on every jump.

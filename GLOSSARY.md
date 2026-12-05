@@ -565,6 +565,14 @@ _Avoid_: Broken dependency, Invalid order
 A run of adjacent Lessons in a **Section**, linked by **Lesson Dependencies**, grouped visually.
 _Avoid_: Dependency block, Cluster, Chain, Lesson group
 
+**Learning Goal Dependency**:
+A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started.
+_Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
+
+**Planning Diagram**:
+A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves.
+_Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
+
 ### Remote access
 
 **API Token**:

@@ -1,0 +1,250 @@
+import { react, type Editor, type TLShapeId } from "tldraw";
+import type {
+  LearningGoalDependency,
+  PlanningStore,
+} from "@/packages/planning-diagram/store";
+import { arrowDependency, goalBoxes } from "./canvas-facts";
+import { isLearningGoalShape } from "./learning-goal-shape-type";
+
+const MID_GESTURE_PATHS = [
+  "select.dragging_handle",
+  "select.pointing_handle",
+  "select.translating",
+  "arrow.pointing",
+];
+
+const isMidGesture = (editor: Editor) =>
+  MID_GESTURE_PATHS.some((path) => editor.isIn(path));
+
+const sameDependency = (
+  a: LearningGoalDependency | null,
+  b: LearningGoalDependency | null
+) =>
+  a?.prerequisiteId === b?.prerequisiteId && a?.dependentId === b?.dependentId;
+
+export interface PlanningSync {
+  confirmGoalDeletion(goalIds: readonly string[]): void;
+  adoptNewGoal(goalId: string): void;
+  replay(run: () => void): void;
+  dispose(): void;
+}
+
+export function attachPlanningSync(
+  editor: Editor,
+  deps: {
+    store: PlanningStore;
+    onCycleRefused: (loop: readonly string[]) => void;
+    onEraseGoals: (shapeIds: TLShapeId[]) => void;
+  }
+): PlanningSync {
+  const { store } = deps;
+  const committed = new Map<TLShapeId, LearningGoalDependency>();
+  for (const shape of editor.getCurrentPageShapes()) {
+    if (shape.type !== "arrow") continue;
+    const dependency = arrowDependency(editor, shape.id);
+    if (dependency) committed.set(shape.id, dependency);
+  }
+  const dirtyArrows = new Set<TLShapeId>();
+  const replayedArrows = new Set<TLShapeId>();
+  let latestDrawnArrow: TLShapeId | null = null;
+  const markDirty = (arrowId: TLShapeId) => {
+    dirtyArrows.add(arrowId);
+    if (replaying) replayedArrows.add(arrowId);
+  };
+  const removedByCanvas = new Set<string>();
+  const addedByCanvas = new Set<string>();
+  const stored = (d: LearningGoalDependency) =>
+    store.getState().dependencies.some((other) => sameDependency(other, d));
+  const key = (d: LearningGoalDependency) =>
+    `${d.prerequisiteId}→${d.dependentId}`;
+  const confirmed = new Set<string>();
+  const createdByCanvas = new Set<string>();
+  const deletedByCanvas = new Set<string>();
+  let replaying = false;
+  const forgetCanvasHistory = (goalId: string) => {
+    createdByCanvas.delete(goalId);
+    deletedByCanvas.delete(goalId);
+  };
+  const goalLive = (goalId: string) =>
+    store.getState().goals.some((goal) => goal.id === goalId);
+
+  const flushArrows = () => {
+    if (dirtyArrows.size === 0 || isMidGesture(editor)) return;
+    const arrowIds = [...dirtyArrows];
+    dirtyArrows.clear();
+    for (const arrowId of arrowIds) syncArrow(arrowId);
+    replayedArrows.clear();
+  };
+
+  const drawnElsewhere = (
+    arrowId: TLShapeId,
+    dependency: LearningGoalDependency
+  ) =>
+    [...committed].some(
+      ([otherId, other]) =>
+        otherId !== arrowId && sameDependency(other, dependency)
+    );
+
+  const syncArrow = (arrowId: TLShapeId) => {
+    const current = arrowDependency(editor, arrowId);
+    const previous = committed.get(arrowId) ?? null;
+    if (sameDependency(current, previous)) return;
+    committed.delete(arrowId);
+    const undoesOwnWrite = (written: Set<string>, d: LearningGoalDependency) =>
+      !replayedArrows.has(arrowId) || written.has(key(d));
+    if (
+      previous &&
+      !drawnElsewhere(arrowId, previous) &&
+      undoesOwnWrite(addedByCanvas, previous)
+    ) {
+      const goneWithGoal =
+        deletedByCanvas.has(previous.prerequisiteId) ||
+        deletedByCanvas.has(previous.dependentId);
+      if (stored(previous) || goneWithGoal) removedByCanvas.add(key(previous));
+      store.removeDependency(previous);
+    }
+    if (!current) return;
+    if (!undoesOwnWrite(removedByCanvas, current)) {
+      if (stored(current)) committed.set(arrowId, current);
+      return;
+    }
+    linkArrow(arrowId, current);
+  };
+
+  const linkArrow = (arrowId: TLShapeId, current: LearningGoalDependency) => {
+    const existed = stored(current);
+    const result = store.addDependency(current);
+    if (result.ok) {
+      if (latestDrawnArrow === arrowId) latestDrawnArrow = null;
+      if (!existed) addedByCanvas.add(key(current));
+      committed.set(arrowId, current);
+      return;
+    }
+    if (result.reason !== "cycle") return;
+    refuseArrow(arrowId);
+    deps.onCycleRefused(result.loop);
+  };
+
+  const refuseArrow = (arrowId: TLShapeId) => {
+    const drawnLast = latestDrawnArrow === arrowId;
+    latestDrawnArrow = null;
+    if (drawnLast && !replayedArrows.has(arrowId)) editor.bail();
+    if (!editor.getShape(arrowId)) return;
+    editor.run(() => editor.deleteShapes([arrowId]), { history: "ignore" });
+  };
+
+  const cleanups = [
+    editor.sideEffects.registerBeforeCreateHandler("shape", (shape) => {
+      if (!isLearningGoalShape(shape) || replaying) return shape;
+      const taken = goalBoxes(editor).some(
+        (box) => box.props.goalId === shape.props.goalId
+      );
+      if (!taken) return shape;
+      const original = store
+        .getState()
+        .goals.find((g) => g.id === shape.props.goalId);
+      const added = store.addGoal({
+        sectionId: original?.sectionId ?? shape.props.sectionId,
+        title: shape.props.seenTitle,
+      });
+      if (!added.ok) return shape;
+      createdByCanvas.add(added.goal.id);
+      return {
+        ...shape,
+        props: {
+          ...shape.props,
+          goalId: added.goal.id,
+          sectionId: added.goal.sectionId,
+        },
+      };
+    }),
+    editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
+      if (shape.type === "arrow") {
+        markDirty(shape.id);
+        latestDrawnArrow = !replaying && editor.isIn("arrow") ? shape.id : null;
+        return;
+      }
+      if (!isLearningGoalShape(shape)) return;
+      const { goalId } = shape.props;
+      if (replaying && deletedByCanvas.has(goalId) && !goalLive(goalId)) {
+        store.restoreGoal({
+          id: shape.props.goalId,
+          sectionId: shape.props.sectionId,
+          title: shape.props.seenTitle,
+        });
+      }
+    }),
+    editor.sideEffects.registerBeforeDeleteHandler("shape", (shape) => {
+      if (!isLearningGoalShape(shape) || !editor.isIn("eraser")) return;
+      if (!goalLive(shape.props.goalId) || confirmed.has(shape.props.goalId))
+        return;
+      deps.onEraseGoals([shape.id]);
+      return false;
+    }),
+    editor.sideEffects.registerAfterDeleteHandler("shape", (shape) => {
+      if (shape.type === "arrow") {
+        markDirty(shape.id);
+        return;
+      }
+      if (!isLearningGoalShape(shape)) return;
+      const { goalId } = shape.props;
+      const deletes =
+        confirmed.has(goalId) ||
+        (replaying &&
+          (createdByCanvas.has(goalId) || deletedByCanvas.has(goalId)));
+      confirmed.delete(goalId);
+      if (!deletes) {
+        if (!replaying) forgetCanvasHistory(goalId);
+        return;
+      }
+      if (!goalLive(goalId)) return;
+      store.deleteGoal(goalId);
+      deletedByCanvas.add(goalId);
+    }),
+    editor.sideEffects.registerAfterChangeHandler("shape", (prev, next) => {
+      if (!isLearningGoalShape(prev) || !isLearningGoalShape(next)) return;
+      if (prev.props.seenTitle === next.props.seenTitle) return;
+      const goal = store
+        .getState()
+        .goals.find((g) => g.id === next.props.goalId);
+      if (!goal || goal.title === next.props.seenTitle) return;
+      store.renameGoal(goal.id, next.props.seenTitle);
+    }),
+    editor.sideEffects.registerAfterCreateHandler("binding", (binding) => {
+      if (binding.type === "arrow") markDirty(binding.fromId);
+    }),
+    editor.sideEffects.registerAfterChangeHandler("binding", (_prev, next) => {
+      if (next.type === "arrow") markDirty(next.fromId);
+    }),
+    editor.sideEffects.registerAfterDeleteHandler("binding", (binding) => {
+      if (binding.type === "arrow") markDirty(binding.fromId);
+    }),
+    editor.sideEffects.registerOperationCompleteHandler(() => {
+      flushArrows();
+    }),
+    react("planning-diagram: flush arrows after a gesture", () => {
+      if (!isMidGesture(editor))
+        editor.timers.requestAnimationFrame(flushArrows);
+    }),
+  ];
+
+  return {
+    confirmGoalDeletion(goalIds) {
+      for (const goalId of goalIds) confirmed.add(goalId);
+    },
+    adoptNewGoal(goalId) {
+      createdByCanvas.add(goalId);
+    },
+    replay(run) {
+      replaying = true;
+      try {
+        run();
+      } finally {
+        replaying = false;
+      }
+    },
+    dispose() {
+      for (const cleanup of cleanups) cleanup();
+    },
+  };
+}

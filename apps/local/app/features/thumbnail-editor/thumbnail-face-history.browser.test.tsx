@@ -82,17 +82,18 @@ const draw = (id: string) => {
   });
 };
 
-/** tldraw's store listeners run a frame after the change. */
-const nextFrame = () =>
-  new Promise<void>((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-  );
+/**
+ * Delivers the store's pending changes to its listeners now, as tldraw's own
+ * `dispose` does. Left to itself tldraw delivers them on a later frame, paced
+ * by the wall clock, so waiting a fixed number of frames races it.
+ */
+const deliverChanges = () => editor.store._flushHistory();
 
 const shapes = () =>
   [...editor.getCurrentPageShapeIds()].map((id) => id.replace("shape:", ""));
 
 describe("one undo history for the face and the drawing", () => {
-  it("undoes a face move, a nudge and a retake, interleaved with drawing edits", async () => {
+  it("undoes a face move, a nudge and a retake, interleaved with drawing edits", () => {
     draw("a");
     history.recordFace(face("photo", 70), "new-step"); // a move
     draw("b");
@@ -100,54 +101,54 @@ describe("one undo history for the face and the drawing", () => {
     history.recordFace(face("retake", 72.5), "new-step"); // a retake
 
     history.undo();
-    await nextFrame();
+    deliverChanges();
     expect(restored.at(-1)).toEqual(face("photo", 72.5));
     history.undo();
-    await nextFrame();
+    deliverChanges();
     expect(restored.at(-1)).toEqual(face("photo", 70));
     expect(shapes()).toEqual(["a", "b"]);
     history.undo();
-    await nextFrame();
+    deliverChanges();
     expect(shapes()).toEqual(["a"]);
     history.undo();
-    await nextFrame();
+    deliverChanges();
     expect(restored.at(-1)).toEqual(face("photo", 50));
     history.undo();
-    await nextFrame();
+    deliverChanges();
     expect(shapes()).toEqual([]);
 
     history.redo();
     history.redo();
-    await nextFrame();
+    deliverChanges();
     expect(restored.at(-1)).toEqual(face("photo", 70));
   });
 
-  it("one slider drag undoes in one step", async () => {
+  it("one slider drag undoes in one step", () => {
     history.recordFace(face("photo", 55), "new-step");
     history.recordFace(face("photo", 60), "same-step");
     history.recordFace(face("photo", 65), "same-step");
 
     history.undo();
-    await nextFrame();
+    deliverChanges();
 
     expect(restored).toEqual([face("photo", 50)]);
   });
 
-  it("does not report back the face it was told to record", async () => {
+  it("does not report back the face it was told to record", () => {
     history.recordFace(face("photo", 70), "new-step");
     draw("a");
-    await nextFrame();
+    deliverChanges();
 
     expect(restored).toEqual([]);
   });
 
-  it("a silent write is not undone by undoing the step before it", async () => {
+  it("a silent write is not undone by undoing the step before it", () => {
     // A first capture: the face moves while its background is removed.
     history.recordFace(face("photo", 70, null), "new-step");
     history.recordFace(face("photo", 70, "cutout"), "silent");
 
     history.undo();
-    await nextFrame();
+    deliverChanges();
 
     expect(restored).toEqual([]);
   });

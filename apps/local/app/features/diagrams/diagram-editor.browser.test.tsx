@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Editor, TLShapeId } from "tldraw";
 import { DiagramEditor } from "./diagram-editor";
 import { PlaygroundStatusProvider } from "./playground-status";
-import type { PaletteHandlers } from "./palette/use-palette";
+import { NO_HOST_COMMANDS, type PaletteHandlers } from "./palette/use-palette";
 
 /**
  * The shared Diagram Editor is what makes the thumbnail editor "the same
@@ -33,6 +33,8 @@ const handlers: PaletteHandlers = {
   onGoToDiagram: noop,
   keysFrom: "anywhere",
   onInsertSource: null,
+  hostCommands: NO_HOST_COMMANDS,
+  savesComponents: true,
 };
 
 let editor: Editor;

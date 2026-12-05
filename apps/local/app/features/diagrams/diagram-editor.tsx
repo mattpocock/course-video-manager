@@ -1,12 +1,19 @@
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import {
   Tldraw,
+  defaultHandleExternalTldrawContent,
   type Editor,
+  type TLAnyShapeUtilConstructor,
   type TLCameraOptions,
   type TLComponents,
+  type TLUiOverrides,
 } from "tldraw";
 import "tldraw/tldraw.css";
 import { CVM_SHAPE_UTILS } from "./cvm-shape-utils";
+import {
+  contentWithoutForeignShapes,
+  foreignShapeRules,
+} from "./foreign-shapes";
 import { useTldrawLicenseKey } from "./use-tldraw-license-key";
 import { DiagramEditorBoundary } from "./unknown-shape-boundary";
 import { usePlaygroundStatus } from "./playground-status";
@@ -25,7 +32,8 @@ const UNSUPPORTED_CONTENT =
  * so the Diagram Playground and the thumbnail editor are the same editor, not
  * lookalikes (ADR 0060). It owns tldraw's configuration (dark, CVM's custom
  * shapes, the licence key), the vector-and-text-only rule (no image, video or
- * embed shape, and a pasted or dropped file is refused), and the Cmd+K / Cmd+F
+ * embed shape, and a pasted or dropped file is refused), pasted shapes it
+ * can't draw turned into plain boxes, and the Cmd+K / Cmd+F
  * command palette with its Icons, Diagram Components and diagram search.
  *
  * The host keeps everything else: its camera (through `onMount`, or fixed
@@ -41,6 +49,8 @@ export function DiagramEditor({
   paletteHandlers,
   cameraOptions,
   components,
+  extraShapeUtils,
+  overrides,
   children,
 }: {
   /**
@@ -57,12 +67,21 @@ export function DiagramEditor({
    * draws its photo as the Background and its Cutout in front of the shapes.
    */
   components?: TLComponents;
+  extraShapeUtils?: readonly TLAnyShapeUtilConstructor[];
+  overrides?: TLUiOverrides;
   /** Host chrome drawn over the canvas, inside the shape-error boundary. */
   children?: ReactNode;
 }) {
   const licenseKey = useTldrawLicenseKey();
   const status = usePlaygroundStatus();
   const editorRef = useRef<Editor | null>(null);
+  const shapeUtils = useMemo(
+    () =>
+      extraShapeUtils
+        ? [...CVM_SHAPE_UTILS, ...extraShapeUtils]
+        : CVM_SHAPE_UTILS,
+    [extraShapeUtils]
+  );
 
   const handleMount = useCallback(
     (editor: Editor) => {
@@ -72,6 +91,15 @@ export function DiagramEditor({
       // and tldraw's own answer is a toast of its own: say it here instead.
       editor.registerExternalContentHandler("files", () => {
         status.reportError(UNSUPPORTED_CONTENT);
+      });
+      editor.registerExternalContentHandler("tldraw", ({ content, point }) => {
+        void defaultHandleExternalTldrawContent(editor, {
+          content: contentWithoutForeignShapes(
+            content,
+            foreignShapeRules(editor)
+          ),
+          point,
+        });
       });
       editor.sideEffects.registerBeforeCreateHandler("shape", (shape) => {
         if (
@@ -100,7 +128,8 @@ export function DiagramEditor({
           acceptedImageMimeTypes={EMPTY_MIME_TYPES}
           acceptedVideoMimeTypes={EMPTY_MIME_TYPES}
           embeds={EMPTY_EMBEDS}
-          shapeUtils={CVM_SHAPE_UTILS}
+          shapeUtils={shapeUtils}
+          overrides={overrides}
           cameraOptions={cameraOptions}
           components={components}
         />
