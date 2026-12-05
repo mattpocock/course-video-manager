@@ -45,7 +45,7 @@ export const explainStaleId =
         const archived = successor.archived ? ` (archived there)` : "";
         return {
           currentId: successor.id,
-          message: `${entity} ${id} belongs to a Commit that no longer exists; ${where}${archived}`,
+          message: `${entity} ${id} was in a Commit that has since been discarded; ${where}${archived}`,
         };
       }),
       Effect.orElseSucceed(() => undefined)

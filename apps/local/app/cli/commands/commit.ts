@@ -5,7 +5,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { detail, emitGet, emitNdjson } from "@/cli/helpers";
 import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
 
-export const COMMIT_HELP = `Read Commits — the immutable, named snapshots of a Course.
+export const COMMIT_HELP = `Read Commits — the immutable, named copies of a Course's Draft.
 
 A Commit captures a whole Course tree (Sections, Lessons, Videos) and never
 changes. The DRAFT is the Course's one mutable working copy, and it is NOT a

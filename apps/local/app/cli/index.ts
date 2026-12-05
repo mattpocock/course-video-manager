@@ -47,7 +47,7 @@ whether it reads or writes.
 DOMAIN MODEL
   A Course is the primary entity. It has one Draft (its mutable working copy,
   the only thing that accepts writes) and zero or more Commits (immutable,
-  named snapshots of the Draft; see 'cvm commit --help'), each with a Publish
+  named copies of the Draft; see 'cvm commit --help'), each with a Publish
   Status (none, in progress, landed or failed; at most one in progress per
   Course). The Course's Main Branch is its Draft with the newest Commit as
   head. Structure reads default to the Draft.

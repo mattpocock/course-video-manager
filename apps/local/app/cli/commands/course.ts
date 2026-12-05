@@ -275,7 +275,7 @@ export const COURSE_HELP = `Course — the primary domain entity: a structured c
 lessons, and videos, released by Publishing a Commit.
 
 A Course has one Draft (mutable — the only thing accepting writes) and zero
-or more Commits (immutable, named snapshots of the Draft). Each Commit has a
+or more Commits (immutable, named copies of the Draft). Each Commit has a
 Publish Status: none, in progress (at most one per Course), landed or failed.
 Structure reads (tree, transcripts) default to the Draft.
 

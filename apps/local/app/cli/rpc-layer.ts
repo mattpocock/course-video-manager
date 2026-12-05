@@ -87,7 +87,7 @@ const courseService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<CourseOperationsService>;
 
-const versionService = (client: RpcClient) =>
+const commitService = (client: RpcClient) =>
   ({
     _tag: "VersionOperationsService",
     getCourseVersions: rpcMethod((json) =>
@@ -477,7 +477,7 @@ export const makeRemoteLayer = (
   return Layer.mergeAll(
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
-    remoteLayer(CommitOperationsService, versionService, client),
+    remoteLayer(CommitOperationsService, commitService, client),
     remoteLayer(LessonSectionOperationsService, lessonSectionService, client),
     remoteLayer(LearningGoalOperationsService, learningGoalService, client),
     remoteLayer(VideoOperationsService, videoService, client),

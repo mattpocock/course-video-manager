@@ -40,7 +40,7 @@ VERBS
   list --section <id> [--archived]
                         All active (or, with --archived, archived) lessons in
                         a Section (NDJSON, identity-rich).
-  get <id...>           One or more lessons with their Section/Version/Repo
+  get <id...>           One or more lessons with their Section/Draft/Course
                         hierarchy. Variadic: many ids => NDJSON.
   tree <id> [--depth N] Skeleton tree lesson -> videos -> clips.
   create --section <id> --title <t> [--before|--after <lessonId>]
@@ -192,7 +192,7 @@ This is a partial patch: only the flags you pass are changed; the rest are left
 as-is. Editing a lesson in a Commit is refused (exit 3);
 edits go to the Draft.
 
-Echoes the updated lesson with its Section/Version/Repo hierarchy (as 'get'),
+Echoes the updated lesson with its Section/Draft/Course hierarchy (as 'get'),
 its new 'rev' included. An update bumps the Lesson's Rev; move, archive and
 unarchive leave it alone.
 
@@ -214,7 +214,7 @@ appearing in 'list' (see 'list --archived') and 'tree', 'get' returns
 not-found, and 'update'/'move'/'archive' can no longer address it. Editing a
 Commit is refused (exit 3); archiving only ever targets
 the Draft. Echoes the archived lesson (shaped like 'get', with archived: true)
-one last time — the lesson's own Section/Version/Repo hierarchy included,
+one last time — the lesson's own Section/Draft/Course hierarchy included,
 since 'archive' does not re-fetch after the write.
 
 Undo it with 'cvm lesson unarchive <id>' (the UI's Archived Lessons page does
@@ -261,7 +261,7 @@ not-found (exit 2). Editing a Commit is refused (exit 3).
 CORRECTNESS: moving/reordering a lesson renumbers path prefixes to keep derived
 paths correct.
 
-Echoes the moved lesson with its Section/Version/Repo hierarchy (as 'get').
+Echoes the moved lesson with its Section/Draft/Course hierarchy (as 'get').
 
 Examples:
   cvm lesson move les_abc --before les_def          # reorder within section

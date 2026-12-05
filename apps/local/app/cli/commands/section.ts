@@ -93,7 +93,7 @@ const assertDraft = (draftOrCommitId: string) =>
 const resolveScope = (
   pinned: Option.Option<string>,
   course: Option.Option<string>,
-  pinFlag: "--commit" | "--draft"
+  usage: { readonly verb: "list" | "create"; readonly pinFlag: string }
 ) =>
   Effect.gen(function* () {
     const p = Option.getOrUndefined(pinned);
@@ -109,7 +109,7 @@ const resolveScope = (
       return yield* resolveDraftOrCommitId({ courseId: c });
     }
     return yield* parseError(
-      `section ${pinFlag === "--commit" ? "list" : "create"} requires ${pinFlag} <id> or --course <id>`,
+      `section ${usage.verb} requires ${usage.pinFlag} <id> or --course <id>`,
       "section"
     );
   });
@@ -130,7 +130,10 @@ const listCmd = Command.make(
   ({ commit, course, full }) =>
     Effect.gen(function* () {
       const svc = yield* ops;
-      const draftOrCommitId = yield* resolveScope(commit, course, "--commit");
+      const draftOrCommitId = yield* resolveScope(commit, course, {
+        verb: "list",
+        pinFlag: "--commit",
+      });
       const sections = yield* svc.getSectionsByRepoVersionId(draftOrCommitId);
       const named = sections.map(withName);
       // Compact by default: id/name is what a caller almost always wants
@@ -307,7 +310,10 @@ const createCmd = Command.make(
         entity: "section",
       });
 
-      const draftId = yield* resolveScope(draft, course, "--draft");
+      const draftId = yield* resolveScope(draft, course, {
+        verb: "create",
+        pinFlag: "--draft",
+      });
       yield* assertDraft(draftId);
 
       const svc = yield* ops;
