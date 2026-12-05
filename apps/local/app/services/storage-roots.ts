@@ -15,6 +15,7 @@ import {
   VERIFY_RUN_DIR_ENV_KEY,
 } from "@/packages/storage/server";
 import { resolveRepoEnvValue } from "@/packages/env";
+import { parseProfile, PROFILE_ENV_KEY } from "@/packages/env/profile";
 import { log } from "@/packages/log";
 
 /**
@@ -157,6 +158,10 @@ export const readStorageRootsOrNone = (): readonly string[] => {
  * or invalid (the process must not start), and `offline` lists the roots that
  * are not there right now (an unplugged drive: a warning, not a refusal —
  * files on the other roots still work).
+ *
+ * On the planning profile (`CVM_PROFILE=planning`, a machine with no
+ * footage) an unset `STORAGE_ROOTS` is no refusal: there are no roots, and
+ * every route that would read one is a 404 there.
  */
 export const judgeStorageRoots = (
   env: Readonly<Record<string, string | undefined>>,
@@ -165,6 +170,9 @@ export const judgeStorageRoots = (
 ): { refusal: string | undefined; offline: string[] } => {
   const raw = env[STORAGE_ROOTS_ENV_KEY];
   if (raw === undefined || raw.trim() === "") {
+    if (parseProfile(env[PROFILE_ENV_KEY]) === "planning") {
+      return { refusal: undefined, offline: [] };
+    }
     return {
       refusal: `${STORAGE_ROOTS_ENV_KEY} is not set. Add it to .env — the drives CVM's files are on, in order, e.g. ${STORAGE_ROOTS_ENV_KEY}=/mnt/d (see .env.example and ADR 0040).`,
       offline: [],

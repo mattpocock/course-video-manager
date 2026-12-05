@@ -46,6 +46,7 @@ import { DiagramThumbnailStoreLive } from "./diagram-thumbnail-store.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { assertServiceUrlOverrides } from "./service-url-guard";
 import { assertStorageRoots } from "./storage-roots";
+import { readProfile } from "@/packages/env/profile";
 
 const CloudinaryMarkdownLayer = CloudinaryMarkdownService.Default.pipe(
   Layer.provide(CloudinaryService.Default)
@@ -117,6 +118,7 @@ const publishReadLayerOn = (coreLayer: ReturnType<typeof coreLayerOn>) =>
 const autofillLayerOn = (coreLayer: ReturnType<typeof coreLayerOn>) =>
   AutofillService.DefaultWithoutDependencies.pipe(Layer.provide(coreLayer));
 
+readProfile();
 // Before any service is built: a base-URL override in .env that names a host
 // other than the service's own (or loopback) would send it the real token.
 assertServiceUrlOverrides(process.env);

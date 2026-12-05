@@ -10,6 +10,7 @@ import {
   isMainCheckout,
   liveDeskAddresses,
 } from "./live-desk/live-desk";
+import { parseProfile, PROFILE_ENV_KEY } from "./app/packages/env/profile";
 
 // On CI (GitHub Actions sets CI=true) match the fork count to the runner's
 // core count — the suite is CPU-bound, so spawning more forks than cores just
@@ -68,6 +69,9 @@ function liveDeskDefine(mode: string): Record<string, string> {
   const { hub } = liveDeskAddresses({
     mainCheckout: isMainCheckout(path.resolve(".")),
     explicit: loadEnv(mode, WORKSPACE_ROOT, "VITE_"),
+    profile: parseProfile(
+      loadEnv(mode, WORKSPACE_ROOT, PROFILE_ENV_KEY)[PROFILE_ENV_KEY]
+    ),
   });
   return {
     [`import.meta.env.${HUB_URL_ENV_KEY}`]: JSON.stringify(hub),

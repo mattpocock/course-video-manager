@@ -1,6 +1,7 @@
 import { DEAD_DESK_URL } from "live-desk/live-desk";
 import { RECORDER_SERVICE_PORT } from "recorder-service/protocol";
 import { realDrivesForbidden } from "@/packages/storage/server";
+import { parseProfile, PROFILE_ENV_KEY } from "@/packages/env/profile";
 
 /**
  * Where an app server's recorder client connects. Matt's recorder service is
@@ -13,6 +14,9 @@ import { realDrivesForbidden } from "@/packages/storage/server";
  *
  * So:
  *
+ * - A planning-profile machine (`CVM_PROFILE=planning`, a laptop) never
+ *   reaches a recorder service at all: the dead address, whatever it asks
+ *   for, so nothing launches the service or Windows capture there.
  * - An agent's process (`realDrivesForbidden`: a verify-cvm run, a
  *   `cvm_verify_*` database, `CVM_NO_REAL_DRIVES=1`) never gets the real
  *   service, whatever its checkout: a verify clone is a full `git clone`,
@@ -26,6 +30,7 @@ export const recorderServiceUrl = (o: {
   env: Readonly<Record<string, string | undefined>>;
   mainCheckout: () => boolean;
 }): string => {
+  if (parseProfile(o.env[PROFILE_ENV_KEY]) === "planning") return DEAD_DESK_URL;
   const explicit = o.env.RECORDER_SERVICE_URL?.trim() || undefined;
   if (realDrivesForbidden(o.env)) {
     return explicit && !isRealService(explicit) ? explicit : DEAD_DESK_URL;

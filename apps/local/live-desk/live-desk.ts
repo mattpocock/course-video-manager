@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
 import { join, relative, resolve, isAbsolute } from "node:path";
+import type { Profile } from "../app/packages/env/profile";
 
 /**
  * Matt's live desk: the Stream Deck forwarder hub his button presses go
@@ -81,10 +82,13 @@ export const isMainCheckout = (
 export const liveDeskAddresses = (opts: {
   mainCheckout: boolean;
   explicit: Record<string, string | undefined>;
+  profile: Profile;
 }): { hub: string } => ({
   hub:
-    opts.explicit[HUB_URL_ENV_KEY] ||
-    (opts.mainCheckout ? LIVE_HUB_URL : DEAD_DESK_URL),
+    opts.profile === "planning"
+      ? DEAD_DESK_URL
+      : opts.explicit[HUB_URL_ENV_KEY] ||
+        (opts.mainCheckout ? LIVE_HUB_URL : DEAD_DESK_URL),
 });
 
 /**
@@ -95,11 +99,13 @@ export const liveDeskAddresses = (opts: {
  */
 export const forwarderRefusal = (
   cwd: string,
-  o: { scratchRoots?: readonly string[] } = {}
+  o: { scratchRoots?: readonly string[]; profile?: Profile } = {}
 ): string | undefined =>
-  isMainCheckout(cwd, o)
-    ? undefined
-    : "Stream Deck forwarder not started: this is not the main checkout of the repo. " +
-      "The forwarder is Matt's live desk (WS 5172, HTTP 5174) and runs only from his main checkout, " +
-      "so a worktree can never take its ports or relay his Stream Deck presses. " +
-      "This worktree's editor is pointed at a dead address instead; nothing else is affected.";
+  o.profile === "planning"
+    ? "Stream Deck forwarder not started: CVM_PROFILE=planning. A planning machine has no Stream Deck or recorder."
+    : isMainCheckout(cwd, o)
+      ? undefined
+      : "Stream Deck forwarder not started: this is not the main checkout of the repo. " +
+        "The forwarder is Matt's live desk (WS 5172, HTTP 5174) and runs only from his main checkout, " +
+        "so a worktree can never take its ports or relay his Stream Deck presses. " +
+        "This worktree's editor is pointed at a dead address instead; nothing else is affected.";

@@ -123,8 +123,8 @@ export const withQueryLog = (
  */
 export const createTestDb = async () => {
   const { template } = await provided();
-  const { pool, db, close } = await openDatabase(template, 4);
-  return { client: pool, testDb: db, close };
+  const { pool, db, close, url } = await openDatabase(template, 4);
+  return { client: pool, testDb: db, close, url };
 };
 
 /** Every public table, quoted — read once per database, the schema never changes mid-file. */

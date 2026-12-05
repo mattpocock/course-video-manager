@@ -20,6 +20,12 @@ describe("judgeStorageRoots (the startup check)", () => {
       judgeStorageRoots({ STORAGE_ROOTS: "/mnt/d,/mnt/e" }, online(["/mnt/d"]))
     ).toEqual({ refusal: undefined, offline: ["/mnt/e"] });
   });
+  it("starts with no STORAGE_ROOTS on the planning profile, a machine with no footage", () => {
+    expect(judgeStorageRoots({ CVM_PROFILE: "planning" }, online([]))).toEqual({
+      refusal: undefined,
+      offline: [],
+    });
+  });
 });
 
 describe("judgeStorageRoots on a verify run (CVM_VERIFY_RUN_DIR set)", () => {

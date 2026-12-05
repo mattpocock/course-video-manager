@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sidecarLease } from "@cvm/core/db/schema";
+import { createTestDb } from "@/test-utils/test-db";
 
 /**
  * The Sidecar's entry point, started the way `start:sidecar` starts it: a
@@ -11,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
  * (`CVM_SIDECAR_ENV_FILE`), and DATABASE_URL is set nowhere, so a run that
  * gets past every other check says "not started: DATABASE_URL is not set"
  * and exits 0 without touching a database.
+
  *
  * Guards against the `.env` being loaded after the modules that read it: the
  * Sidecar crash-looped on `InvalidStorageRootsError: STORAGE_ROOTS is not set`
@@ -46,12 +49,19 @@ const startSidecar = async (opts: {
   delete env.DATABASE_URL;
   delete env.DIRECT_DATABASE_URL;
   delete env.NODE_ENV;
+  delete env.CVM_PROFILE;
   const { stdout, stderr } = await promisify(execFile)(
     TSX,
     ["sidecar/run-sidecar.ts"],
     {
       cwd: APP_DIR,
-      env: { ...env, CVM_SIDECAR_ENV_FILE: envFile, ...opts.env },
+      env: {
+        ...env,
+        CVM_SIDECAR_ENV_FILE: envFile,
+        CVM_SIDECAR_SOCKET: path.join(dir, "sidecar.sock"),
+        CVM_SIDECAR_LOG_DIR: path.join(dir, "jobs"),
+        ...opts.env,
+      },
       timeout: 60_000,
     }
   );
@@ -79,4 +89,32 @@ describe("run-sidecar", () => {
     expect(output).not.toContain(fromDotEnv);
     expect(output).toContain("not started: DATABASE_URL is not set");
   }, 90_000);
+
+  describe("under the planning profile", () => {
+    it("refuses before any lease attempt: the sidecar_lease is never written", async () => {
+      const { testDb, url } = await createTestDb();
+      const output = await startSidecar({
+        dotEnv: "",
+        env: { CVM_PROFILE: "planning", DATABASE_URL: url },
+      });
+
+      expect(output).toContain(
+        "not started: CVM_PROFILE=planning: this machine runs no Sidecar"
+      );
+      expect(await testDb.select().from(sidecarLease)).toEqual([]);
+    }, 90_000);
+
+    it("stops on an unknown profile, naming it, as the app server does", async () => {
+      const failed = await startSidecar({
+        dotEnv: "",
+        env: { CVM_PROFILE: "planing" },
+      }).then(
+        () => "",
+        (error: { stdout: string; stderr: string }) =>
+          error.stdout + error.stderr
+      );
+
+      expect(failed).toContain('CVM_PROFILE="planing" is not a profile');
+    }, 90_000);
+  });
 });

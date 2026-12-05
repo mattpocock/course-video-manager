@@ -72,13 +72,17 @@ describe("isMainCheckout", () => {
 
 describe("liveDeskAddresses", () => {
   it("gives the main checkout the live desk", () => {
-    expect(liveDeskAddresses({ mainCheckout: true, explicit: {} })).toEqual({
+    expect(
+      liveDeskAddresses({ mainCheckout: true, explicit: {}, profile: "full" })
+    ).toEqual({
       hub: "ws://localhost:5172",
     });
   });
 
   it("gives every other checkout the dead address", () => {
-    expect(liveDeskAddresses({ mainCheckout: false, explicit: {} })).toEqual({
+    expect(
+      liveDeskAddresses({ mainCheckout: false, explicit: {}, profile: "full" })
+    ).toEqual({
       hub: DEAD_DESK_URL,
     });
   });
@@ -86,10 +90,21 @@ describe("liveDeskAddresses", () => {
   it("keeps an explicit override wherever it runs", () => {
     const explicit = { VITE_STREAM_DECK_HUB_URL: "ws://127.0.0.1:9" };
     for (const mainCheckout of [true, false]) {
-      expect(liveDeskAddresses({ mainCheckout, explicit })).toEqual({
+      expect(
+        liveDeskAddresses({ mainCheckout, explicit, profile: "full" })
+      ).toEqual({
         hub: "ws://127.0.0.1:9",
       });
     }
+  });
+});
+
+describe("liveDeskAddresses on the planning profile", () => {
+  it("gives even the main checkout the dead address, over any override", () => {
+    const explicit = { VITE_STREAM_DECK_HUB_URL: "ws://localhost:5172" };
+    expect(
+      liveDeskAddresses({ mainCheckout: true, explicit, profile: "planning" })
+    ).toEqual({ hub: "ws://127.0.0.1:9" });
   });
 });
 
@@ -101,5 +116,14 @@ describe("forwarderRefusal", () => {
     expect(forwarderRefusal(join(worktree, "apps/local"))).toMatch(
       /not the main checkout/
     );
+  });
+
+  it("never starts on the planning profile, even in the main checkout", () => {
+    expect(
+      forwarderRefusal(join(main, "apps/local"), {
+        scratchRoots: [],
+        profile: "planning",
+      })
+    ).toMatch(/CVM_PROFILE=planning/);
   });
 });

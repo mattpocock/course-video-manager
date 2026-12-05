@@ -28,4 +28,25 @@ describe("errorBoundaryCopy", () => {
       description: "Something went wrong on our end. Please try again later.",
     });
   });
+
+  it("says a page is off the planning profile, rather than missing", () => {
+    const error = new ErrorResponseImpl(
+      404,
+      "",
+      "Not available on the planning profile: /storage. This machine runs Courses only."
+    );
+
+    expect(errorBoundaryCopy(error)).toEqual({
+      status: 404,
+      title: "Not available on the planning profile",
+      description:
+        "Not available on the planning profile: /storage. This machine runs Courses only.",
+    });
+  });
+
+  it("keeps the generic copy for any other 404", () => {
+    const error = new ErrorResponseImpl(404, "", "Error: No route matches URL");
+
+    expect(errorBoundaryCopy(error).title).toBe("Page not found");
+  });
 });

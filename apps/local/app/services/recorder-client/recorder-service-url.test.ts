@@ -19,6 +19,16 @@ describe("recorderServiceUrl", () => {
     expect(url({})).toBe(REAL_RECORDER_SERVICE_URL);
   });
 
+  it("never gives a planning-profile machine the real service, whatever it asks for", () => {
+    expect(url({ CVM_PROFILE: "planning" })).toBe(DEAD_DESK_URL);
+    expect(
+      url({
+        CVM_PROFILE: "planning",
+        RECORDER_SERVICE_URL: REAL_RECORDER_SERVICE_URL,
+      })
+    ).toBe(DEAD_DESK_URL);
+  });
+
   it("gives any other checkout the dead address", () => {
     expect(url({}, false)).toBe(DEAD_DESK_URL);
   });

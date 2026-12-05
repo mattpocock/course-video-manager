@@ -42,6 +42,11 @@ import type { appSidebarReducer } from "./app-sidebar-reducer";
 import { useAppSidebarReducer } from "./use-app-sidebar-reducer";
 import { NEW_SHORT_ACTION, newShortFormData } from "@/lib/new-short";
 import { toastOnReject } from "@/components/ui/toast";
+import {
+  surfaceShown,
+  type SidebarEntry,
+} from "@/features/profile/profile-surfaces";
+import type { Profile } from "@/packages/env/profile";
 
 import {
   NEW_STREAM_VIDEO_ACTION,
@@ -65,6 +70,7 @@ export interface SidebarCourse {
 export interface AppSidebarData {
   topCourses: SidebarCourse[];
   footageStats: FootageStatsData | null;
+  profile: Profile;
 }
 
 interface AppSidebarProps {
@@ -77,6 +83,8 @@ export function AppSidebar({ variant }: AppSidebarProps) {
   const footageStats = data?.footageStats;
 
   const location = useLocation();
+  const shown = (entry: SidebarEntry) =>
+    surfaceShown(data?.profile ?? "full", entry);
 
   const courseMatch = location.pathname.match(/^\/courses\/([^/]+)/);
   const selectedCourseId = courseMatch?.[1] ?? null;
@@ -147,83 +155,89 @@ export function AppSidebar({ variant }: AppSidebarProps) {
 
   const content = (
     <div className="space-y-3 flex-1 overflow-y-auto">
-      <button
-        type="button"
-        onClick={openGlobalSearch}
-        className="w-full rounded-lg border bg-card flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-accent/40 transition-colors text-left"
-      >
-        <span className="flex items-center gap-2 min-w-0">
-          <Search className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-medium">Search</span>
-        </span>
-        <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-          Ctrl K
-        </kbd>
-      </button>
+      {shown("search") && (
+        <button
+          type="button"
+          onClick={openGlobalSearch}
+          className="w-full rounded-lg border bg-card flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-accent/40 transition-colors text-left"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Search className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium">Search</span>
+          </span>
+          <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            Ctrl K
+          </kbd>
+        </button>
+      )}
 
       <EntityCard
         icon={<CalendarDays className="w-4 h-4 text-muted-foreground" />}
         label="Deliverables"
+        shown={shown("deliverables")}
         href="/"
         active={onDeliverablesPath}
       />
 
-      <div className="rounded-lg border bg-card p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <FolderGit2 className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Courses</span>
+      {shown("courses") && (
+        <div className="rounded-lg border bg-card p-3">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <FolderGit2 className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm font-medium">Courses</span>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={() => dispatch({ type: "add-course-clicked" })}
+              aria-label="Add course"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </Button>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={() => dispatch({ type: "add-course-clicked" })}
-            aria-label="Add course"
+          <div className="space-y-0.5">
+            {topCourses.map((course) => (
+              <ContextMenu key={course.id}>
+                <ContextMenuTrigger asChild>
+                  <Link
+                    to={`/courses/${course.id}`}
+                    preventScrollReset
+                    className={cn(
+                      "block w-full text-left text-sm px-2 py-1.5 rounded-md hover:bg-accent transition-colors truncate",
+                      selectedCourseId === course.id &&
+                        "bg-muted text-foreground/90"
+                    )}
+                  >
+                    {course.name}
+                  </Link>
+                </ContextMenuTrigger>
+                <CourseMenuContent
+                  menu="context"
+                  course={{
+                    id: course.id,
+                    archived: false,
+                    isDraft: true,
+                  }}
+                  run={(action) => runCourseAction(course.id, action)}
+                />
+              </ContextMenu>
+            ))}
+          </div>
+          <Link
+            to="/archived-courses"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mt-2 px-2 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
-          </Button>
+            <Archive className="w-3 h-3" />
+            Archived Courses
+          </Link>
         </div>
-        <div className="space-y-0.5">
-          {topCourses.map((course) => (
-            <ContextMenu key={course.id}>
-              <ContextMenuTrigger asChild>
-                <Link
-                  to={`/courses/${course.id}`}
-                  preventScrollReset
-                  className={cn(
-                    "block w-full text-left text-sm px-2 py-1.5 rounded-md hover:bg-accent transition-colors truncate",
-                    selectedCourseId === course.id &&
-                      "bg-muted text-foreground/90"
-                  )}
-                >
-                  {course.name}
-                </Link>
-              </ContextMenuTrigger>
-              <CourseMenuContent
-                menu="context"
-                course={{
-                  id: course.id,
-                  archived: false,
-                  isDraft: true,
-                }}
-                run={(action) => runCourseAction(course.id, action)}
-              />
-            </ContextMenu>
-          ))}
-        </div>
-        <Link
-          to="/archived-courses"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mt-2 px-2 transition-colors"
-        >
-          <Archive className="w-3 h-3" />
-          Archived Courses
-        </Link>
-      </div>
+      )}
 
       <EntityCard
         icon={<Lightbulb className="w-4 h-4 text-muted-foreground" />}
         label="Pitches"
+        shown={shown("pitches")}
         href="/pitches"
         active={onPitchesPath}
         onAdd={() => {
@@ -241,6 +255,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<PenTool className="w-4 h-4 text-muted-foreground" />}
         label="Diagrams"
+        shown={shown("diagrams")}
         onClick={() => openPlayground()}
         onAdd={() => dispatch({ type: "create-diagram-clicked" })}
         addDisabled={state.creatingDiagram}
@@ -249,6 +264,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<Clapperboard className="w-4 h-4 text-muted-foreground" />}
         label="Shorts"
+        shown={shown("shorts")}
         href="/shorts"
         active={onShortsPath}
         onAdd={() => {
@@ -266,6 +282,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<RadioIcon className="w-4 h-4 text-muted-foreground" />}
         label="Streaming"
+        shown={shown("streaming")}
         href="/streaming"
         active={location.pathname.startsWith("/streaming")}
         onAdd={() => {
@@ -283,6 +300,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<VideoIcon className="w-4 h-4 text-muted-foreground" />}
         label="Videos"
+        shown={shown("videos")}
         href="/videos"
         active={onVideosPath}
         onAdd={() => dispatch({ type: "add-video-clicked" })}
@@ -291,12 +309,14 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<MonitorSmartphone className="w-4 h-4 text-muted-foreground" />}
         label="Space Desk"
+        shown={shown("space-desk")}
         onClick={() => dispatch({ type: "spacedesk-clicked" })}
       />
 
       <EntityCard
         icon={<Mic className="w-4 h-4 text-muted-foreground" />}
         label="AV Calibration"
+        shown={shown("av-calibration")}
         href="/av-calibration"
         active={location.pathname.startsWith("/av-calibration")}
       />
@@ -304,6 +324,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<FileVideo className="w-4 h-4 text-muted-foreground" />}
         label="Imported Footage"
+        shown={shown("imported-footage")}
         href="/imported-footage"
         active={location.pathname.startsWith("/imported-footage")}
       />
@@ -311,6 +332,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<HardDrive className="w-4 h-4 text-muted-foreground" />}
         label="Storage"
+        shown={shown("storage")}
         href="/storage"
         active={location.pathname.startsWith("/storage")}
       />
@@ -318,6 +340,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
       <EntityCard
         icon={<KeyRound className="w-4 h-4 text-muted-foreground" />}
         label="API Tokens"
+        shown={shown("api-tokens")}
         href="/api-tokens"
         active={location.pathname.startsWith("/api-tokens")}
       />
@@ -325,7 +348,9 @@ export function AppSidebar({ variant }: AppSidebarProps) {
   );
 
   // Pinned below the nav list, which scrolls on its own.
-  const footer = data && <FootageStats stats={footageStats ?? null} />;
+  const footer = data && shown("footage-stats") && (
+    <FootageStats stats={footageStats ?? null} />
+  );
 
   return (
     <>
@@ -389,6 +414,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
 interface EntityCardProps {
   icon: React.ReactNode;
   label: string;
+  shown: boolean;
   href?: string;
   onClick?: () => void;
   active?: boolean;
@@ -399,12 +425,14 @@ interface EntityCardProps {
 function EntityCard({
   icon,
   label,
+  shown,
   href,
   onClick,
   active,
   onAdd,
   addDisabled,
 }: EntityCardProps) {
+  if (!shown) return null;
   const inner = (
     <>
       <div className="flex items-center gap-2 min-w-0">
