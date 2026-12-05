@@ -52,6 +52,11 @@ const EXIT_CODES: Record<string, number> = {
   // A write refused because it targeted a non-Draft (Pending/Published)
   // version — invalid input, like PublishValidationError.
   VersionNotDraftError: 3,
+  NotDraftError: 3,
+  VersionNameTakenError: 4,
+  CommitNameTakenError: 4,
+  VersionCopyIncompleteError: 4,
+  CommitCopyIncompleteError: 4,
   // An Agent Session upload broke a content rule (a skill body or tool
   // result, an absolute path, a secret) or matched several Agent Sessions.
   // Invalid input: `reasons` says what to fix.

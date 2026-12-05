@@ -108,6 +108,22 @@ const versionService = (client: RpcClient) =>
     resolveEntityRef: rpcMethod((json) =>
       client.rpc.version.resolveEntityRef.$post({ json })
     ),
+    getCommits: rpcMethod((json) =>
+      client.rpc.commit.getCommits.$post({ json })
+    ),
+    getCommitById: rpcMethod((json) =>
+      client.rpc.commit.getCommitById.$post({ json })
+    ),
+    getCommitWithSections: rpcMethod((json) =>
+      client.rpc.commit.getCommitWithSections.$post({ json })
+    ),
+    getDraft: rpcMethod((json) => client.rpc.commit.getDraft.$post({ json })),
+    getMainBranch: rpcMethod((json) =>
+      client.rpc.commit.getMainBranch.$post({ json })
+    ),
+    findDraftSuccessor: rpcMethod((json) =>
+      client.rpc.commit.findDraftSuccessor.$post({ json })
+    ),
   }) satisfies RemoteService<VersionOperationsService>;
 
 /**

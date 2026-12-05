@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded in part by 0059-commits-replace-course-versions
 supersedes: 0016-videos-on-ghost-lessons
 ---
 
 # Courses are DB-only; retire on-disk repo backing
+
+> **Superseded in part (#2822).** Where this ADR treats the changelog as a history of Published Versions, [ADR 0059](0059-commits-replace-course-versions.md) replaces it: the changelog diffs two Commits by Lineage and lists Commits with their Publish Status.
 
 Courses were originally backed by a local git repo on disk: sections and lessons were folders, structure was parsed from the tree, and Publish wrote sidecar files alongside the videos. We retired that backing entirely (#1207): course structure now lives only in the database, and the CVM CLI replaced the course-editing agent and its virtual filesystem as the day-to-day editing surface.
 

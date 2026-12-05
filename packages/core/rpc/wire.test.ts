@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  CommitCopyIncompleteError,
+  CommitNameTakenError,
   CourseNameTakenError,
+  NotDraftError,
   NotFoundError,
   UnknownDBServiceError,
+  VersionCopyIncompleteError,
+  VersionNameTakenError,
   VersionNotDraftError,
 } from "../services/db-service-errors.js";
 import { VERSION_NOT_DRAFT_MESSAGE } from "../services/version-not-draft-message.js";
@@ -85,4 +90,62 @@ describe("the error round trip", () => {
     );
     expect(encodeRpcError("boom")._tag).toBe("UnknownDBServiceError");
   });
+});
+
+describe("a renamed error round-trips under both tags", () => {
+  const renamed = [
+    {
+      oldError: new VersionNotDraftError({
+        versionId: "ver_1",
+        commitState: "published",
+      }),
+      newError: new NotDraftError({
+        versionId: "ver_1",
+        commitState: "published",
+      }),
+      fields: { versionId: "ver_1" },
+    },
+    {
+      oldError: new VersionNameTakenError({
+        repoId: "course_1",
+        name: "v1.0.0",
+        existingVersionId: "ver_1",
+      }),
+      newError: new CommitNameTakenError({
+        repoId: "course_1",
+        name: "v1.0.0",
+        existingVersionId: "ver_1",
+      }),
+      fields: { name: "v1.0.0" },
+    },
+    {
+      oldError: new VersionCopyIncompleteError({
+        table: "lessons",
+        sourceCount: 3,
+        copyCount: 2,
+        sourceVersionId: "ver_1",
+      }),
+      newError: new CommitCopyIncompleteError({
+        table: "lessons",
+        sourceCount: 3,
+        copyCount: 2,
+        sourceVersionId: "ver_1",
+      }),
+      fields: { table: "lessons" },
+    },
+  ] as const;
+
+  for (const { oldError, newError, fields } of renamed) {
+    it(`${oldError._tag} and ${newError._tag}`, () => {
+      const oldBack = decodeRpcError(encodeRpcError(oldError));
+      const newBack = decodeRpcError(encodeRpcError(newError));
+
+      expect(oldBack).toBeInstanceOf(oldError.constructor);
+      expect(newBack).toBeInstanceOf(newError.constructor);
+      expect(oldBack._tag).toBe(oldError._tag);
+      expect(newBack._tag).toBe(newError._tag);
+      expect(oldBack).toMatchObject({ ...fields, message: oldError.message });
+      expect(newBack).toMatchObject({ ...fields, message: oldError.message });
+    });
+  }
 });

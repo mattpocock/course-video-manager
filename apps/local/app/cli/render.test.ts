@@ -48,3 +48,31 @@ describe("renderToExitCode, on an Offline Storage Root", () => {
     expect(out.stderr()).not.toContain("ENODEV");
   });
 });
+
+describe("renderToExitCode, on a renamed error", () => {
+  const exitCodeOf = async (tag: string) => {
+    const out = makeTestCliOutput();
+    const exitCode = await Effect.runPromise(
+      renderToExitCode(Effect.fail({ _tag: tag, message: "refused" })).pipe(
+        Effect.provide(out.layer)
+      )
+    );
+    const rendered: unknown = JSON.parse(out.stderr());
+    return { exitCode, rendered };
+  };
+
+  it.each([
+    ["VersionNotDraftError", "NotDraftError", 3],
+    ["VersionNameTakenError", "CommitNameTakenError", 4],
+    ["VersionCopyIncompleteError", "CommitCopyIncompleteError", 4],
+  ])("%s and %s both exit %i", async (oldTag, newTag, code) => {
+    const old = await exitCodeOf(oldTag);
+    const renamed = await exitCodeOf(newTag);
+
+    expect(old).toMatchObject({ exitCode: code, rendered: { _tag: oldTag } });
+    expect(renamed).toMatchObject({
+      exitCode: code,
+      rendered: { _tag: newTag },
+    });
+  });
+});

@@ -24,4 +24,6 @@ A real **Lesson** whose **Lesson Authoring Status** is `todo` is published into 
 
 ## Lineage, not path
 
+> **Replaced (#2822).** [ADR 0059](0059-commits-replace-course-versions.md) replaces this pointer rule with **Lineage matching**: the changelog matches Sections, Lessons and Videos across any two Commits by Lineage, not by following `previousVersionLessonId`.
+
 Transition buckets follow `previousVersionLessonId`, not the lesson's path. A lesson that is renamed _and_ flips status in the same publish is rendered in the transition bucket (with its new path), not in **Renamed**. This matches how the rest of the changelog handles lineage and keeps the status signal from being masked by a rename.

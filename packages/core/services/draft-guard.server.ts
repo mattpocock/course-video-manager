@@ -307,3 +307,18 @@ export const requireDraftVersionForPostingQueueEntry = Effect.fn(
   if (!entry) return;
   yield* requireDraftVersionForVideo(db, entry.videoId);
 });
+export const requireDraft = requireDraftVersion;
+export const requireDraftForSection = requireDraftVersionForSection;
+export const requireDraftForSections = requireDraftVersionForSections;
+export const requireDraftForLesson = requireDraftVersionForLesson;
+export const requireDraftForLearningGoal = requireDraftVersionForLearningGoal;
+export const requireDraftForLessons = requireDraftVersionForLessons;
+export const requireDraftForVideo = requireDraftVersionForVideo;
+export const requireDraftForClip = requireDraftVersionForClip;
+export const requireDraftForClips = requireDraftVersionForClips;
+export const requireDraftForChapter = requireDraftVersionForChapter;
+export const requireDraftForChapters = requireDraftVersionForChapters;
+export const requireDraftForClipWebLink = requireDraftVersionForClipWebLink;
+export const requireDraftForOverlay = requireDraftVersionForOverlay;
+export const requireDraftForPostingQueueEntry =
+  requireDraftVersionForPostingQueueEntry;

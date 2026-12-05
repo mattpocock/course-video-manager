@@ -7,6 +7,7 @@ import { clipMockupChapterRoutes } from "./routes/clip-mockup-chapter.js";
 import { clipMockupCommentRoutes } from "./routes/clip-mockup-comment.js";
 import { clipMockupRoutes } from "./routes/clip-mockup.js";
 import { clipRoutes } from "./routes/clip.js";
+import { commitRoutes } from "./routes/commit.js";
 import { courseRoutes } from "./routes/course.js";
 import { deliverableRoutes } from "./routes/deliverable.js";
 import { diagramComponentRoutes } from "./routes/diagram-component.js";
@@ -54,6 +55,7 @@ export const createApp = (runtime: RemoteRuntime) =>
     .route("/rpc/search", searchRoutes(runtime))
     .route("/rpc/course", courseRoutes(runtime))
     .route("/rpc/version", versionRoutes(runtime))
+    .route("/rpc/commit", commitRoutes(runtime))
     .route("/rpc/section", sectionRoutes(runtime))
     .route("/rpc/learning-goal", learningGoalRoutes(runtime))
     .route("/rpc/lesson", lessonRoutes(runtime))

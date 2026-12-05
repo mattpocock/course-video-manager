@@ -32,6 +32,22 @@ _Avoid_: Version (too vague), Revision
 The one CourseVersion of a course that can still change.
 _Avoid_: Current version, Working version
 
+**Commit**:
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Today every Pending and Published Version is a Commit.
+_Avoid_: Snapshot, Revision, Checkpoint
+
+**Draft**:
+A Course's one mutable working copy, and the only thing that accepts writes. It is never a Commit. Today it is the Draft Version.
+_Avoid_: Working tree, Workspace
+
+**Branch**:
+A name, a head **Commit** and a **Draft**. Every Course has exactly one Branch, its **Main Branch**.
+_Avoid_: Ref, Fork, Stream
+
+**Main Branch**:
+A Course's one **Branch**, named `main`. It keeps the author's Draft, and its head is the Course's newest Commit.
+_Avoid_: Trunk, Master, Default branch
+
 **Lineage**:
 What makes a **Section**, **Lesson** or **Video** "the same one" across CourseVersions, even though each version has its own copy.
 _Avoid_: Stable id, Original id
@@ -42,7 +58,7 @@ _Avoid_: Frozen version, In-flight version
 
 **Published Version**:
 An immutable, named CourseVersion whose release landed.
-_Avoid_: Released version, Committed version
+_Avoid_: Released version
 
 **Submit**:
 Turning the Draft into a Pending Version with a name and description, and starting a fresh Draft from it.
@@ -58,7 +74,7 @@ _Avoid_: Rollback, Delete version
 
 **Publish**:
 The whole release flow: **Submit**, render and upload the videos, then **Promote**.
-_Avoid_: Commit, Deploy, Push
+_Avoid_: Deploy, Push
 
 **Bundle**:
 What a **Publish** produces: one immutable release holding every shipping Video and a description of the course.

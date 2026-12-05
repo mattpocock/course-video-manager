@@ -22,6 +22,7 @@ import { createVersionPathOps } from "./db-version-paths.server.js";
 import { createVersionCopyOps } from "./db-version-copy.server.js";
 import { createVersionSuccessorOps } from "./db-version-successor.server.js";
 import { createEntityRefOps } from "./db-entity-ref.server.js";
+import { createCommitOps } from "./db-commit-ops.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -364,6 +365,13 @@ const createVersionOperations = (db: Database) => {
   );
 
   return {
+    ...createCommitOps({
+      getCourseVersions,
+      getDraftVersion,
+      getCourseVersionById,
+      getVersionWithSections,
+      findVersionSuccessor: successorOps.findVersionSuccessor,
+    }),
     getCourseVersions,
     getDraftVersion,
     getCourseVersionById,

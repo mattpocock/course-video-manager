@@ -62,6 +62,15 @@ export class VersionNotDraftError extends Data.TaggedError(
   }
 }
 
+export class NotDraftError extends Data.TaggedError("NotDraftError")<{
+  versionId: string;
+  commitState: string;
+}> {
+  override get message() {
+    return VERSION_NOT_DRAFT_MESSAGE;
+  }
+}
+
 /**
  * Promote and Discard act only on a Pending Version — Promote marks it
  * Published once the Dropbox `course.json` rename (the receipt) lands,
@@ -92,16 +101,29 @@ export class PendingVersionExistsError extends Data.TaggedError(
  * transaction, so nothing is written — the Draft stays a Draft and no new
  * Version exists. A copy-path bug, never a user error.
  */
-export class VersionCopyIncompleteError extends Data.TaggedError(
-  "VersionCopyIncompleteError"
-)<{
+interface CopyIncompleteFields {
   table: string;
   sourceCount: number;
   copyCount: number;
   sourceVersionId: string;
-}> {
+}
+
+const copyIncompleteMessage = (e: CopyIncompleteFields) =>
+  `Submit refused: copying Version ${e.sourceVersionId} would carry ${e.copyCount} of its ${e.sourceCount} "${e.table}" row(s) into the new Draft. Nothing was changed. This is a bug in the version copy (packages/core/services/db-version-copy.server.ts).`;
+
+export class VersionCopyIncompleteError extends Data.TaggedError(
+  "VersionCopyIncompleteError"
+)<CopyIncompleteFields> {
   override get message() {
-    return `Submit refused: copying Version ${this.sourceVersionId} would carry ${this.copyCount} of its ${this.sourceCount} "${this.table}" row(s) into the new Draft. Nothing was changed. This is a bug in the version copy (packages/core/services/db-version-copy.server.ts).`;
+    return copyIncompleteMessage(this);
+  }
+}
+
+export class CommitCopyIncompleteError extends Data.TaggedError(
+  "CommitCopyIncompleteError"
+)<CopyIncompleteFields> {
+  override get message() {
+    return copyIncompleteMessage(this);
   }
 }
 
@@ -111,15 +133,28 @@ export class VersionCopyIncompleteError extends Data.TaggedError(
  * Publishes of one name queued before either ran cannot both land — the
  * CLI's pre-enqueue check alone could not see the first one's name yet.
  */
-export class VersionNameTakenError extends Data.TaggedError(
-  "VersionNameTakenError"
-)<{
+interface NameTakenFields {
   repoId: string;
   name: string;
   existingVersionId: string;
-}> {
+}
+
+const nameTakenMessage = (e: NameTakenFields) =>
+  `version name "${e.name}" is already used by another version of this course (${e.existingVersionId})`;
+
+export class VersionNameTakenError extends Data.TaggedError(
+  "VersionNameTakenError"
+)<NameTakenFields> {
   override get message() {
-    return `version name "${this.name}" is already used by another version of this course (${this.existingVersionId})`;
+    return nameTakenMessage(this);
+  }
+}
+
+export class CommitNameTakenError extends Data.TaggedError(
+  "CommitNameTakenError"
+)<NameTakenFields> {
+  override get message() {
+    return nameTakenMessage(this);
   }
 }
 
