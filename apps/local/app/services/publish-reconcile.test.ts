@@ -17,7 +17,7 @@ import {
   FAKE_ACCESS_TOKEN,
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
@@ -52,7 +52,7 @@ const setup = async () => {
 
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LinkAuthOperationsService.Default,
     JobOperationsService.Default
   ).pipe(
@@ -79,11 +79,10 @@ const setup = async () => {
       const course = yield* (yield* CourseOperationsService).createCourse({
         name: COURSE_NAME,
       });
-      const version =
-        yield* (yield* VersionOperationsService).createCourseVersion({
-          repoId: course.id,
-          name: "",
-        });
+      const version = yield* (yield* CommitOperationsService).createDraft({
+        repoId: course.id,
+        name: "",
+      });
       return { course, version };
     }).pipe(Effect.provide(dbLayer))
   );
@@ -91,7 +90,7 @@ const setup = async () => {
   const commitAndStartPublish = () =>
     run(
       Effect.gen(function* () {
-        const ops = yield* VersionOperationsService;
+        const ops = yield* CommitOperationsService;
         const { commit } = yield* ops.commitDraft({
           courseId: seeded.course.id,
           name: "v1.0.0",
@@ -112,14 +111,14 @@ const setup = async () => {
 
   const inProgress = () =>
     run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
+      Effect.flatMap(CommitOperationsService, (ops) =>
         ops.getPublishInProgress(seeded.course.id)
       )
     ).then(Either.getOrThrow);
 
   const publishStatus = (commitId: string) =>
     run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
+      Effect.flatMap(CommitOperationsService, (ops) =>
         ops.getCommitById(commitId)
       )
     ).then((r) => {
@@ -129,7 +128,7 @@ const setup = async () => {
 
   const startPublish = (commitId: string) =>
     run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
+      Effect.flatMap(CommitOperationsService, (ops) =>
         ops.startPublish({ courseId: seeded.course.id, commitId })
       )
     );

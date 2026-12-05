@@ -19,7 +19,7 @@ import {
 import { placeSpeechAsClips } from "@/services/clip-service-speech.server";
 import { speechToClipBounds } from "@/services/silence-detection";
 import type { Database } from "@/services/drizzle-service.server";
-import { requireDraftVersionForVideo } from "@/services/draft-guard.server";
+import { requireDraftForVideo } from "@/services/draft-guard.server";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 import { pairMicOffsetMs } from "@/services/av-calibration.server";
 import { DEFAULT_MIC_OFFSET_MS } from "@cvm/core/features/videos/recorder";
@@ -118,7 +118,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
     // nor is anything after it: the editor is told, not retried.
     const refused = yield* withDbTransaction(db, (tx) =>
       Effect.gen(function* () {
-        yield* requireDraftVersionForVideo(tx, event.videoId);
+        yield* requireDraftForVideo(tx, event.videoId);
         // It starts with its pair's Mic Offset, fixed from here on: a later
         // AV Calibration never changes it (only Mic Settings does).
         const micOffsetMs =

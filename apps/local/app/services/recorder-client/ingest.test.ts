@@ -29,7 +29,7 @@ import {
   testDb,
   start,
 } from "../clip-service-test-setup";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { ingestRecorderEvent, type AskEditor } from "./ingest.server";
 import { requireRecordableVideo } from "./record-guard.server";
 import { createRecorderEventSequencer } from "./sequencer";
@@ -607,7 +607,7 @@ describe("recorder ingest", () => {
   });
 
   it("refuses a Recording Session on a Video outside the Draft, and says so", async () => {
-    const { videoIds } = await seedCourseVersion(
+    const { videoIds } = await seedDraft(
       testDb,
       [{ path: "01-frozen", videos: [{ description: null, clips: [] }] }],
       { commitState: "published" }
@@ -644,7 +644,7 @@ describe("recorder ingest", () => {
       .where(eq(videos.id, video.id));
     expect(await canRecord(video.id)).toBe("ok");
 
-    const { videoIds } = await seedCourseVersion(
+    const { videoIds } = await seedDraft(
       testDb,
       [{ path: "01-frozen", videos: [{ description: null, clips: [] }] }],
       { commitState: "published" }

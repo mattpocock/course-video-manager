@@ -1,6 +1,6 @@
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import { Effect, Option } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   computeExportHash,
   exportFilename,
@@ -102,7 +102,7 @@ export const validatePublishability = Effect.fn("validatePublishability")(
     versionId: string,
     placeholderFloor: PlaceholderFloor = ANNOUNCE_NOTHING
   ) {
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const version = yield* versionOps.getVersionWithSections(versionId);
     return yield* validateVersionPublishability(version, placeholderFloor);
   }
@@ -110,7 +110,7 @@ export const validatePublishability = Effect.fn("validatePublishability")(
 
 /** A Version with its full tree, as `getVersionWithSections` returns it. */
 export type VersionTree = Effect.Effect.Success<
-  ReturnType<VersionOperationsService["getVersionWithSections"]>
+  ReturnType<CommitOperationsService["getVersionWithSections"]>
 >;
 
 /**

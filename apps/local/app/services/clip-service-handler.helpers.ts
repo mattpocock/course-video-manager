@@ -13,7 +13,7 @@ import type {
 } from "./clip-service";
 import type { Database } from "@/services/drizzle-service.server";
 import { UnknownDBServiceError } from "@/services/db-service-errors";
-import { requireDraftVersionForVideo } from "@/services/draft-guard.server";
+import { requireDraftForVideo } from "@/services/draft-guard.server";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 import { createVideoFromSelectionImpl } from "@/services/db-video-from-selection.server";
 import type { LogEvent } from "./video-editor-logger-service";
@@ -209,7 +209,7 @@ export const placeClips = (
 ) =>
   withDbTransaction(db, (tx) =>
     Effect.gen(function* () {
-      yield* requireDraftVersionForVideo(tx, input.videoId);
+      yield* requireDraftForVideo(tx, input.videoId);
       const inserted = yield* appendClipsAtInsertionPoint(tx, input);
       yield* touchVideoUpdatedAt(tx, input.videoId);
       return inserted;

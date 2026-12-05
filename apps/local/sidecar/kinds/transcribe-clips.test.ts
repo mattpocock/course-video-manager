@@ -18,7 +18,7 @@ import {
   type SidecarContext,
   SidecarContextTest,
 } from "@/services/sidecar-context";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import type { JobContext } from "../job-kind";
 import {
   CLIP_TRANSCRIPTION_EVENTS,
@@ -50,9 +50,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await truncateAllTables(testDb);
-  const seeded = await seedCourseVersion(testDb, [
-    { path: "01-intro", videos: [{}] },
-  ]);
+  const seeded = await seedDraft(testDb, [{ path: "01-intro", videos: [{}] }]);
   videoId = Object.values(seeded.videoIds)[0]!;
 });
 

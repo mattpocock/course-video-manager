@@ -3,7 +3,7 @@ import { writeAlreadyExportedVideo } from "@/test-utils/exported-video-fixture";
 import { Cause, Effect, Exit, Layer } from "effect";
 import fs from "node:fs";
 import path from "node:path";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoExportService } from "@/services/video-export-service";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { FFmpegError } from "@/services/ffmpeg-run";
@@ -34,7 +34,7 @@ const publishStatusOf = (
   commitId: string
 ) =>
   run(
-    Effect.flatMap(VersionOperationsService, (versionOps) =>
+    Effect.flatMap(CommitOperationsService, (versionOps) =>
       versionOps.getCommitById(commitId)
     ).pipe(Effect.map(publishStatusOfCommit))
   );
@@ -79,8 +79,8 @@ describe("CoursePublishService — publish", () => {
     );
     expect(fs.existsSync(expectedPath)).toBe(true);
 
-    expect(result).toHaveProperty("publishedVersionId");
-    expect(result).toHaveProperty("newDraftVersionId");
+    expect(result).toHaveProperty("commitId");
+    expect(result).toHaveProperty("draftId");
   });
 
   it("skips exporting stage when all videos are already exported", async () => {
@@ -125,19 +125,17 @@ describe("CoursePublishService — publish", () => {
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { outcome, versions };
       })
     );
 
     expect(result.versions).toHaveLength(2);
     const published = result.versions.find(
-      (v) => v.id === result.outcome.publishedVersionId
+      (v) => v.id === result.outcome.commitId
     );
-    const draft = result.versions.find(
-      (v) => v.id === result.outcome.newDraftVersionId
-    );
+    const draft = result.versions.find((v) => v.id === result.outcome.draftId);
     expect(published).toMatchObject({
       name: "v1.0",
       commitState: "published",
@@ -204,8 +202,8 @@ describe("CoursePublishService — publish", () => {
               Effect.succeed({ error: true as const, errorDetails: error })
             )
           );
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { outcome, versions };
       })
     );
@@ -261,8 +259,8 @@ describe("CoursePublishService — publish", () => {
               Effect.succeed({ error: true as const, errorDetails: error })
             )
           );
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { outcome, versions };
       })
     );
@@ -403,8 +401,8 @@ describe("CoursePublishService — publish", () => {
             placeholderFloor: ANNOUNCE_NOTHING,
           })
         );
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { exit, versions };
       })
     );

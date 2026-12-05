@@ -13,7 +13,7 @@ import {
   makeAutofillTestLayer,
   readChapters,
   readVideo,
-  seedCourseVersion,
+  seedDraft,
   type LessonSpec,
 } from "@/test-utils/autofill-service-test-setup";
 import { createFakeTextGeneration } from "@/test-utils/fake-text-generation";
@@ -43,7 +43,7 @@ const runAutofill = async (
     commitState?: "draft" | "pending" | "published";
   }
 ) => {
-  const seeded = await seedCourseVersion(testDb, lessons, {
+  const seeded = await seedDraft(testDb, lessons, {
     commitState: opts?.commitState,
   });
   const fake = opts?.fake ?? createFakeTextGeneration();
@@ -53,7 +53,7 @@ const runAutofill = async (
   const run = () =>
     Effect.gen(function* () {
       const autofill = yield* AutofillService;
-      return yield* autofill.autofillCourseVersion({
+      return yield* autofill.autofillDraft({
         versionId: seeded.versionId,
         includeTodoLessons: opts?.includeTodoLessons ?? true,
         onVideoStarted: (candidate) => started.push(candidate.videoId),
@@ -364,7 +364,7 @@ describe("AutofillService — failure isolation", () => {
   });
 });
 
-describe("AutofillService — progress and the Draft Version", () => {
+describe("AutofillService — progress and the Draft", () => {
   it("reports progress per Video as the run proceeds", async () => {
     const { started, settled, videoIds } = await runAutofill([
       { path: "01-a", videos: [{ description: null, openingChapter: "I" }] },
@@ -377,8 +377,8 @@ describe("AutofillService — progress and the Draft Version", () => {
     expect(settled.map((r) => r.status)).toEqual(["filled", "filled"]);
   });
 
-  it("refuses to write to anything but the Draft Version", async () => {
-    const seeded = await seedCourseVersion(
+  it("refuses to write to anything but the Draft", async () => {
+    const seeded = await seedDraft(
       testDb,
       [{ path: "01-frozen", videos: [{ description: null }] }],
       { commitState: "published" }
@@ -388,7 +388,7 @@ describe("AutofillService — progress and the Draft Version", () => {
     const exit = await Effect.runPromiseExit(
       Effect.gen(function* () {
         const autofill = yield* AutofillService;
-        return yield* autofill.autofillCourseVersion({
+        return yield* autofill.autofillDraft({
           versionId: seeded.versionId,
           includeTodoLessons: true,
         });
@@ -416,7 +416,7 @@ describe("AutofillService — the author's edits win", () => {
           .where(eq(videosTable.id, videoId));
       },
     });
-    const seeded = await seedCourseVersion(testDb, [
+    const seeded = await seedDraft(testDb, [
       {
         path: "01-racing",
         videos: [{ description: null, openingChapter: "Intro" }],
@@ -426,7 +426,7 @@ describe("AutofillService — the author's edits win", () => {
 
     const result = await Effect.runPromise(
       Effect.flatMap(AutofillService, (autofill) =>
-        autofill.autofillCourseVersion({
+        autofill.autofillDraft({
           versionId: seeded.versionId,
           includeTodoLessons: true,
         })
@@ -462,14 +462,14 @@ describe("AutofillService — the author's edits win", () => {
         });
       },
     });
-    const seeded = await seedCourseVersion(testDb, [
+    const seeded = await seedDraft(testDb, [
       { path: "01-racing", videos: [{ description: "Already written" }] },
     ]);
     videoId = seeded.videoIds["01-racing/Explainer"]!;
 
     await Effect.runPromise(
       Effect.flatMap(AutofillService, (autofill) =>
-        autofill.autofillCourseVersion({
+        autofill.autofillDraft({
           versionId: seeded.versionId,
           includeTodoLessons: true,
         })

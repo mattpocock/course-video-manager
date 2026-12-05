@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
 import { generateReleasePreview } from "./changelog-service";
 import {
@@ -27,7 +27,7 @@ export const previewRelease = Effect.fn("previewRelease")(function* (input: {
   courseId: string;
   courseName: string;
 }) {
-  const versionOps = yield* VersionOperationsService;
+  const versionOps = yield* CommitOperationsService;
   const commits = yield* versionOps.getCommits(input.courseId);
   const head = commits[0];
   if (head === undefined) return null;

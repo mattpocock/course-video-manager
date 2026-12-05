@@ -5,7 +5,7 @@ import {
   type QuizIdUse,
 } from "@/features/article-writer/quiz-ids";
 
-/** Every quiz id used in one course version, with the video that uses it. */
+/** Every quiz id used in one Draft or Commit, with the video that uses it. */
 export const loadCourseQuizIdUses = Effect.fn("loadCourseQuizIdUses")(
   function* (versionId: string) {
     const courseOps = yield* CourseOperationsService;

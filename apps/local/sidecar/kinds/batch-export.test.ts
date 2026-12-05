@@ -5,7 +5,7 @@ import { NodeContext } from "@effect/platform-node";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
 import { CoursePublishService } from "@/services/course-publish-service";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { SidecarContextTest } from "@/services/sidecar-context";
 import { VideoEditorLoggerService } from "@/services/video-editor-logger-service";
 import type { EmitPublishDetailEvent } from "@/services/course-publish-export-events";
@@ -73,7 +73,7 @@ const layer = (batch: ReturnType<typeof fakeBatch>) =>
     batch,
     SidecarContextTest,
     NodeContext.layer,
-    Layer.succeed(VersionOperationsService, {} as VersionOperationsService),
+    Layer.succeed(CommitOperationsService, {} as CommitOperationsService),
     Layer.succeed(VideoEditorLoggerService, {} as VideoEditorLoggerService),
     JobOperationsService.Default.pipe(
       Layer.provide(Layer.succeed(DrizzleService, testDb as any))

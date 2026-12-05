@@ -8,7 +8,7 @@ import {
   type PlaceholderFloor,
 } from "@/packages/course-json";
 import { computeBundleAddress } from "./course-publish-bundle-address";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { ExportError, PublishValidationError } from "./course-publish-errors";
 import type { EmitPublishDetailEvent } from "./course-publish-export-events";
 import {
@@ -42,19 +42,19 @@ const resolveDropboxCourseDir = (courseName: string) =>
     Effect.map((remotePath) => `${remotePath}/${courseName}`)
   );
 
-export const syncFrozenCourseVersionToDropbox = Effect.fn(
-  "syncFrozenCourseVersionToDropbox"
+export const syncCommitBundleIntoDropbox = Effect.fn(
+  "syncCommitBundleIntoDropbox"
 )(function* (input: {
   courseId: string;
-  courseVersionId: string;
+  commitId: string;
   includeTodoLessons: boolean;
   /**
    * The lowest Lesson Priority band whose unshippable Lessons are announced as
    * Placeholder Lessons. REQUIRED: `ANNOUNCE_NOTHING` is the announce-nothing
    * position, so every caller states which release it wants rather than leaving
    * it to whatever `undefined` does here. The floor is a per-browser,
-   * per-Course preference and is deliberately not recorded on the Published
-   * Version (ADR 0029), which is why the caller, not this function, decides.
+   * per-Course preference and is deliberately not recorded on the Commit
+   * (ADR 0029), which is why the caller, not this function, decides.
    */
   placeholderFloor: PlaceholderFloor;
   /**
@@ -75,7 +75,7 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
   awaitVideoReady: (videoId: string) => Effect.Effect<void, ExportError>;
 }) {
   const effectFs = yield* FileSystem.FileSystem;
-  const versionOps = yield* VersionOperationsService;
+  const versionOps = yield* CommitOperationsService;
   const storageRoots = yield* storageRootsConfig;
   // Resolved here, beside the other config this sync needs, rather than only
   // inside the token refresh — which runs on the rare branch where the stored
@@ -83,21 +83,16 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
   yield* dropboxAppCredentials;
   const accessToken = yield* getValidDropboxAccessToken;
 
-  const targetVersion = yield* versionOps.getCourseVersionById(
-    input.courseVersionId
-  );
-  if (
-    targetVersion.repoId !== input.courseId ||
-    targetVersion.commitState === "draft"
-  ) {
+  const target = yield* versionOps.getDraftOrCommitById(input.commitId);
+  if (target.repoId !== input.courseId || target.commitState === "draft") {
     return yield* new PublishValidationError({
-      unfrozenCourseVersionId: input.courseVersionId,
+      unfrozenCourseVersionId: input.commitId,
     });
   }
 
   const repoWithSections = yield* versionOps.getCourseWithSectionsByVersion({
     repoId: input.courseId,
-    versionId: input.courseVersionId,
+    versionId: input.commitId,
   });
 
   // The ASSET SET: only the Lessons that ship an .mp4. A Placeholder Lesson
@@ -136,7 +131,7 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
   const { assetBasePath } = computeBundleAddress({
     schemaJson,
     courseId: input.courseId,
-    courseVersionId: input.courseVersionId,
+    commitId: input.commitId,
     courseName: repoWithSections.name,
     includeTodoLessons: input.includeTodoLessons,
     placeholderFloor: input.placeholderFloor,
@@ -494,7 +489,7 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
   // byte count, and those are only known once the bytes have gone past.
   const courseJsonDoc = yield* buildCourseJson({
     courseId: input.courseId,
-    courseVersionId: input.courseVersionId,
+    courseVersionId: input.commitId,
     courseName: repoWithSections.name,
     assetBasePath,
     sections: repoWithSections.sections,
