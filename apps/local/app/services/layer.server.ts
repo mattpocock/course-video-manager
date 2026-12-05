@@ -19,6 +19,7 @@ import { FFmpegCommandsService } from "./ffmpeg-commands";
 import { CoursePublishReadService } from "./course-publish-reads";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
@@ -61,6 +62,7 @@ const coreLayerOn = (
   Layer.mergeAll(
     ClipOperationsService.Default,
     CourseOperationsService.Default,
+    LearningGoalOperationsService.Default,
     VideoOperationsService.Default,
     VersionOperationsService.Default,
     LessonSectionOperationsService.Default,
