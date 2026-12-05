@@ -40,7 +40,7 @@ import {
 } from "@/packages/storage/client";
 import {
   isPostingJobKind,
-  mayLeavePendingVersion,
+  mayLeavePublishInProgress,
   publishPageHref,
 } from "./job-wire";
 
@@ -617,14 +617,14 @@ export const postRetryOf = (job: jobsReducer.JobView): PostRetry | null => {
 };
 
 /**
- * Where a settled Publish's Pending Version is Promoted or Discarded, by hand
- * (plan section 7.2), or `null` when it cannot have left one: still running,
+ * Where a settled Publish's Commit, left in progress, is reconciled (plan
+ * section 7.2), or `null` when it cannot have left one: still running,
  * succeeded, failed before the Commit, or failed in a way the service already
- * Discarded.
+ * marked failed.
  */
 export const publishRecoveryHrefOf = (
   job: jobsReducer.JobView
 ): string | null => {
   if (job.kind !== "publish" || !job.subjectId) return null;
-  return mayLeavePendingVersion(job) ? publishPageHref(job.subjectId) : null;
+  return mayLeavePublishInProgress(job) ? publishPageHref(job.subjectId) : null;
 };

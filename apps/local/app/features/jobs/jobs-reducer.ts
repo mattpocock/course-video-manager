@@ -71,7 +71,7 @@ export namespace jobsReducer {
     postCheck: PostCheckView | null;
     /**
      * A Publish got past the Commit this attempt (`committed`): a failure from
-     * here may leave a Pending Version (`mayLeavePendingVersion`).
+     * here may leave its Publish in progress (`mayLeavePublishInProgress`).
      */
     committed: boolean;
     /** The author asked it to stop; it ends `cancelled` once it has cleaned up. */
@@ -205,9 +205,9 @@ export namespace jobsReducer {
     | StreamFact<"job-cancelled", { message: string | null }>
     | StreamFact<"job-posted", { result: Record<string, unknown> }>
     | StreamFact<"job-result-reported", { result: Record<string, unknown> }>
-    /** A Publish's Commit landed: a Pending Version exists until Promote. */
+    /** A Publish's Commit exists and its Publish is in progress until it lands. */
     | StreamFact<"job-committed">
-    /** A Publish's Promote landed: the Versions it made, and its Lesson counts. */
+    /** A Publish landed: the Versions it names, and its Lesson counts. */
     | StreamFact<"job-published", { result: Record<string, unknown> }>
     | StreamFact<
         "job-post-checked",

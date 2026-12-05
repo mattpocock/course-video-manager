@@ -17,7 +17,7 @@ import {
   PublishBlockers,
   splitAutofillClearable,
 } from "@/features/publish/publish-blockers";
-import { PendingRecoveryBanner } from "@/features/publish/pending-recovery-banner";
+import { PublishReconcileBanner } from "@/features/publish/publish-reconcile-banner";
 import { PlaceholderFloorPanel } from "@/features/publish/placeholder-floor-panel";
 import {
   readVersionBase,
@@ -40,7 +40,11 @@ import { selectAutofillCandidates } from "@/services/autofill-candidates";
 import { CoursePublishReadService } from "@/services/course-publish-reads";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
-import { classifyPendingRecovery } from "@/services/pending-recovery.server";
+import {
+  readInProgressPublish,
+  reconcilePublish,
+} from "@/services/publish-reconcile.server";
+import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 import { commitFromPublishPage } from "@/services/publish-page-commit.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
 import { makeAction, makeLoader } from "@/services/route-action.server";
@@ -74,8 +78,8 @@ export const loader = makeLoader({
         return yield* Effect.die(data("No version found", { status: 404 }));
       }
 
-      const headCommit =
-        allVersions.find((v) => v.commitState !== "draft") ?? null;
+      const commits = allVersions.filter(isCommit);
+      const headCommit = commits[0] ?? null;
       const head =
         headCommit === null
           ? null
@@ -89,7 +93,7 @@ export const loader = makeLoader({
                 id: headCommit.id,
                 name: headCommit.name,
                 description: headCommit.description,
-                published: headCommit.commitState === "published",
+                publishStatus: publishStatusOf(headCommit),
                 lintCount: {
                   withTodo: readiness.withTodo.courseViewLintCount,
                   withoutTodo: readiness.withoutTodo.courseViewLintCount,
@@ -97,11 +101,12 @@ export const loader = makeLoader({
               };
             });
 
-      // The previous release's name (allVersions is sorted newest first).
+      // The previous release's name (commits are sorted newest first).
       const previousVersion =
-        allVersions.find(
-          (v) => v.commitState === "published" || v.commitState === "pending"
-        ) ?? null;
+        commits.find((c) => {
+          const status = publishStatusOf(c);
+          return status === "landed" || status === "in_progress";
+        }) ?? null;
 
       // One read of the Draft's tree, shared by the validation gate
       // and by the Autofill and lesson statuses below.
@@ -149,10 +154,10 @@ export const loader = makeLoader({
           ])
         ) as Record<PlaceholderFloorBand, LessonPublishStatuses>;
 
-      // Reconcile-on-load (#1404): detect a crash-stranded Pending Version and
-      // classify it against the Dropbox course.json receipt. Read-only — the
-      // Promote / Discard transitions run in this route's action.
-      const pendingRecovery = yield* classifyPendingRecovery({
+      // Reconcile-on-load (#1404, #2825): find a Publish left in progress and
+      // read it against the Dropbox course.json receipt. Read-only — the
+      // banner asks this route's action to reconcile it.
+      const inProgressPublish = yield* readInProgressPublish({
         courseId: params.courseId!,
         courseName: course.name,
       });
@@ -166,7 +171,7 @@ export const loader = makeLoader({
       };
       return {
         course,
-        pendingRecovery,
+        inProgressPublish,
         draft: draftMeta,
         head,
         previousVersionName: previousVersion?.name ?? null,
@@ -191,42 +196,34 @@ export const loader = makeLoader({
 });
 
 /**
- * The Commit (`commitFromPublishPage`), and the Promote / Discard transitions
- * for a crash-stranded Pending Version (#1404). Both lifecycle verbs act only
- * on a `pending` row (compare-and-set in the DB), so a stale banner or
- * double-click cannot touch a Draft or Published Version — it just gets a 409.
+ * The Commit (`commitFromPublishPage`), and the reconcile of a Publish left in
+ * progress (#1404, #2825). Landing or failing it is a compare-and-set on a
+ * Commit in progress, so a stale banner or double-click cannot move a Commit
+ * that already landed or failed — it just gets a 409.
  */
 export const action = makeAction({
   input: "formData",
-  errors: { VersionNotPendingError: 409 },
+  errors: {
+    PublishNotInProgressError: 409,
+    PublishReconcileRefusedError: 409,
+  },
   effect: ({ payload, params }) =>
     Effect.gen(function* () {
-      const { intent, versionId, name, description } = payload as {
+      const { intent, name, description } = payload as {
         intent?: unknown;
-        versionId?: unknown;
         name?: unknown;
         description?: unknown;
       };
+      const courseId = params.courseId ?? "";
       if (intent === "commit") {
         return yield* commitFromPublishPage({
-          courseId: params.courseId ?? "",
+          courseId,
           name: typeof name === "string" ? name : "",
           description: typeof description === "string" ? description : "",
         });
       }
-      if (typeof versionId !== "string" || versionId === "") {
-        return yield* Effect.die(data("Missing versionId", { status: 400 }));
-      }
-      const versionOps = yield* VersionOperationsService;
-      if (intent === "promote-pending") {
-        const promoted = yield* versionOps.promotePendingVersion(versionId);
-        return { promotedVersionId: promoted.id };
-      }
-      if (intent === "discard-pending") {
-        const discarded = yield* versionOps.discardPendingVersion(versionId, {
-          restoreDraftChanges: false,
-        });
-        return { discardedVersionId: discarded.id };
+      if (intent === "reconcile") {
+        return { reconciled: yield* reconcilePublish({ courseId }) };
       }
       return yield* Effect.die(data("Unknown intent", { status: 400 }));
     }),
@@ -235,7 +232,7 @@ export const action = makeAction({
 export default function Component(props: Route.ComponentProps) {
   const {
     course,
-    pendingRecovery,
+    inProgressPublish,
     previousVersionName,
     draft,
     head,
@@ -263,8 +260,8 @@ export default function Component(props: Route.ComponentProps) {
 
   // This Course's Publish, a Job the Sidecar runs: one started in this tab,
   // or one still running when the tab was reopened, holds the button and
-  // hides the Promote / Discard banner — its Pending Version is in flight,
-  // not stranded. Once it is interrupted, the banner is the way out.
+  // hides the reconcile banner — its Publish is in flight, not cut off. Once
+  // it is interrupted, the banner reconciles it.
   const publishJob = latestJobFor(jobs, "publish", course.id);
   const hasActivePublish = !!publishJob && !isFinishedJob(publishJob);
   // This Course's Autofill, the hidden first step of a Publish: a Job the
@@ -308,7 +305,7 @@ export default function Component(props: Route.ComponentProps) {
   // The rule lives in a pure function so it can be tested without rendering
   // this page.
   const action = decidePublishAction({
-    pendingRecovery: pendingRecovery !== null,
+    publishInProgress: inProgressPublish !== null,
     hasBlockers: remainingBlockers > 0,
     hasVersionDescription: description.trim().length > 0,
     autofillRunning: hasActiveAutofill,
@@ -356,13 +353,13 @@ export default function Component(props: Route.ComponentProps) {
 
         <h1 className="text-2xl font-bold mb-2">Publish {course.name}</h1>
 
-        {/* Reconcile-on-load banner (#1404). Suppressed while this Course's
-            Publish Job is live — its Pending Version is in flight, not
-            stranded, and the Publish will Promote or Discard itself. An
-            interrupted Publish is never re-run on its own (plan §7.2): this
-            banner is where its Pending Version is reconciled, by hand. */}
+        {/* Reconcile-on-load banner (#1404, #2825). Suppressed while this
+            Course's Publish Job is live — its Publish is in flight, not cut
+            off, and lands or fails on its own. An interrupted Publish is
+            never re-run on its own (plan §7.2): this banner reconciles it
+            against the receipt. */}
         {!hasActivePublish && (
-          <PendingRecoveryBanner recovery={pendingRecovery} />
+          <PublishReconcileBanner inProgress={inProgressPublish} />
         )}
 
         {previousVersionName && (
@@ -442,7 +439,7 @@ export default function Component(props: Route.ComponentProps) {
               <p className="text-sm text-muted-foreground">
                 {includeTodoLessons
                   ? "Every lesson will publish — including lessons still marked to-do, which may be unreviewed. They are exported, mirrored to the team's Dropbox, and listed in course.json exactly like finished lessons."
-                  : "Lessons still marked to-do are withheld from this publish: omitted from the current course.json and its immutable Dropbox bundle. Earlier bundles stay intact for rollback. Sections left with no remaining lessons disappear from the current manifest. Nothing is lost because every lesson stays saved in full in the Published Version, and turning this back on and republishing restores it."}
+                  : "Lessons still marked to-do are withheld from this publish: omitted from the current course.json and its immutable Dropbox bundle. Earlier bundles stay intact for rollback. Sections left with no remaining lessons disappear from the current manifest. Nothing is lost because every lesson stays saved in full in the Published Commit, and turning this back on and republishing restores it."}
               </p>
             </div>
           </div>
@@ -492,7 +489,7 @@ export default function Component(props: Route.ComponentProps) {
         <HeadCommitPanel
           head={head}
           includeTodoLessons={includeTodoLessons}
-          pendingRecovery={pendingRecovery !== null}
+          publishInProgress={inProgressPublish !== null}
           autofillRunning={hasActiveAutofill}
           publishRunning={publishRunning}
           onPublish={handlePublishHead}

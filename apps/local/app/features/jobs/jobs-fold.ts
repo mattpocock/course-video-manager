@@ -192,7 +192,7 @@ export const applyStreamAction = (
       return {
         ...job,
         status: "interrupted",
-        // A Publish's own words: the Promote/Discard it waits for (§7.2).
+        // A Publish's own words: the reconcile it waits for (§7.2).
         errorMessage:
           job.kind === "publish" ? PUBLISH_INTERRUPTED_MESSAGE : action.message,
         errorTag: action.tag,

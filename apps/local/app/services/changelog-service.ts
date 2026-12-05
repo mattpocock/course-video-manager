@@ -1,3 +1,4 @@
+import { storedStateOf } from "@cvm/core/services/commit";
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import {
   type VersionWithStructure,
@@ -165,10 +166,13 @@ function renderVideoChanges(
 
 export function generateChangelog(versions: VersionWithStructure[]): string {
   // Only non-Draft versions appear in the changelog. The commit state is
-  // authoritative (no more "has a name = published" inference); a Pending
-  // Version is included so the publish-page preview covers the release it is
-  // about to land.
-  versions = versions.filter((v) => v.commitState !== "draft");
+  // authoritative (no more "has a name = published" inference); a Commit with
+  // its Publish in progress is included so the publish-page preview covers the
+  // release it is about to land; one whose Publish failed was never released.
+  versions = versions.filter(
+    (v) =>
+      v.commitState !== "draft" && v.commitState !== storedStateOf("failed")
+  );
 
   if (versions.length === 0) {
     return "# Changelog\n\nNo versions found.\n";

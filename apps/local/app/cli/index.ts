@@ -46,10 +46,9 @@ whether it reads or writes.
 
 DOMAIN MODEL
   A Course is the primary entity. Its structure is snapshotted into Course
-  Versions, whose commitState is authoritative: one Draft Version (editable),
-  zero or more Commits (immutable, named, never released), at most one
-  Pending Version (a Commit mid-publish), and zero or more Published Versions
-  (immutable). Version-scoped reads default to the Draft.
+  Versions: one Draft Version (editable) and zero or more Commits (immutable,
+  named), each with a Publish Status (none, in progress, landed or failed; at
+  most one in progress per Course). Version-scoped reads default to the Draft.
   In the newer language (see 'cvm commit --help'), the Draft is the Course's
   one mutable working copy, every frozen row is a Commit, and the Course's
   Main Branch is its Draft with the newest Commit as head.
@@ -272,9 +271,9 @@ WRITES
                                      stored snapshot to a PNG (LOCAL-ONLY)
     course  commit                   Record the Draft as a named Commit
                                      (--name); releases nothing
-    course  publish                  Release the head Commit, land it in Dropbox,
-                                     Promote it to Published (--commit <id>,
-                                     or --name vX.Y.Z to Commit the Draft)
+    course  publish                  Release the head Commit, land it in Dropbox
+                                     (--commit <id>, or --name vX.Y.Z to
+                                     Commit the Draft first)
   See each noun's --help for the authoritative contract.
 
   Publish is heavier than the other writes: it also touches the filesystem

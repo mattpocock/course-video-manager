@@ -5,6 +5,9 @@ import {
   CourseNameTakenError,
   NotDraftError,
   NotFoundError,
+  PendingVersionExistsError,
+  PublishInProgressError,
+  PublishNotInProgressError,
   UnknownDBServiceError,
   VersionCopyIncompleteError,
   VersionNameTakenError,
@@ -148,4 +151,45 @@ describe("a renamed error round-trips under both tags", () => {
       expect(newBack).toMatchObject({ ...fields, message: oldError.message });
     });
   }
+});
+
+describe("the Publish Status errors (#2825)", () => {
+  it("PublishInProgressError round-trips with its message, and its old tag still decodes", () => {
+    const refused = new PublishInProgressError({
+      courseId: "course_1",
+      commitId: "commit_1",
+    });
+    const back = decodeRpcError(encodeRpcError(refused));
+    expect(back).toBeInstanceOf(PublishInProgressError);
+    expect(back).toMatchObject({
+      courseId: "course_1",
+      commitId: "commit_1",
+      message: refused.message,
+    });
+    expect(refused.message).toContain("cvm course publish reconcile course_1");
+
+    const old = decodeRpcError(
+      encodeRpcError(
+        new PendingVersionExistsError({
+          repoId: "course_1",
+          pendingVersionId: "commit_1",
+        })
+      )
+    );
+    expect(old).toBeInstanceOf(PendingVersionExistsError);
+  });
+
+  it("PublishNotInProgressError round-trips with its Publish Status", () => {
+    const refused = new PublishNotInProgressError({
+      commitId: "commit_1",
+      publishStatus: "landed",
+    });
+    const back = decodeRpcError(encodeRpcError(refused));
+    expect(back).toBeInstanceOf(PublishNotInProgressError);
+    expect(back).toMatchObject({
+      publishStatus: "landed",
+      message:
+        "commit_1 has no Publish in progress (its Publish Status is landed)",
+    });
+  });
 });

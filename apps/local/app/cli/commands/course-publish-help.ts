@@ -96,36 +96,36 @@ THE PLACEHOLDER FLOOR (--placeholders)
 VALIDATION
   The Commit's course view must be lint-clean for the effective output. If it is
   not, the publish is refused with a PublishValidationError — nothing is
-  uploaded, and the Commit is handled as in FAILURE HANDLING. An Unexported Video blocks nothing: Publish renders it
+  uploaded, and the Commit is handled as in PUBLISH STATUS AND FAILURE HANDLING. An Unexported Video blocks nothing: Publish renders it
   itself as its export stage. Only if that render FAILS does the publish stop,
-  with a PublishValidationError naming the failed video ids (and the Pending
-  Version already Discarded).
+  with a PublishValidationError naming the failed video ids (and the Commit's
+  Publish already failed).
 
-FAILURE HANDLING
-  Which Commit a failure touches depends on the way in. Without --commit, the
-  Commit this Publish made is Discarded and the Draft keeps its uncommitted
-  changes, so the name is free to publish again. With --commit, the Commit
-  goes back to what it was (never Published, or Published) and is never
-  deleted: fix the cause and publish it again. The same holds for a
-  --commit Publish cut off mid-run: Discarding its stranded Pending Version
-  ('cvm course publish discard', or the publish page) puts the Commit back as
-  never Published.
+PUBLISH STATUS AND FAILURE HANDLING
+  Every Commit shows a Publish Status ('cvm commit list'): none, in progress,
+  landed or failed. Starting a Publish sets the Commit in progress, and a
+  second Publish of the Course while one is in progress is refused. The Draft
+  stays put.
 
-  The Publish marks the Commit a Pending Version; the Draft stays put.
   Publish then exports any Unexported Video and the landing uploads it to
   Dropbox, ending in the atomic course.json rename (the receipt): the release
-  lands. An export is measured when it is made: a file more than a second
-  shorter than its Clips ask for is a truncated encode, so that export FAILS
-  rather than shipping — and a failed export auto-Discards the Pending Version
-  and exits 3 with PublishValidationError. A short file already sitting at the
-  export address is treated the same way: it is re-rendered rather than trusted,
-  and only a second short encode fails the Publish. A caught landing failure
-  likewise auto-Discards: a sync failure is retried once in-flight first;
-  missing asset files Discard immediately, naming the missing videos. Either way
-  the command exits 4 with PublishCommitFailedError — nothing is lost, your
-  edits are safe in the Draft, so fix the cause and publish again. The
-  upload is content-addressed, so a re-publish re-uploads nothing that already
-  landed. A Publish interrupted partway is never resumed: see below.
+  lands, and the Commit's Publish Status becomes landed. An export is measured
+  when it is made: a file more than a second shorter than its Clips ask for is
+  a truncated encode, so that export FAILS rather than shipping — and the
+  Publish fails, exit 3 with PublishValidationError. A short file already
+  sitting at the export address is treated the same way: it is re-rendered
+  rather than trusted, and only a second short encode fails the Publish. A
+  caught landing failure fails it too: a sync failure is retried once
+  in-flight first; missing asset files fail it at once, naming the missing
+  videos. Either way the command exits 4 with PublishCommitFailedError.
+
+  Every caught failure, either way in, sets the Commit's Publish Status to
+  failed and deletes nothing. The Commit stays, so fix the cause and Publish
+  it again with --commit while it is the head. After a Commit and Publish,
+  the Draft already matches that Commit, so its name is taken: re-Publish
+  it, rather than Commit and Publish again. The upload is content-addressed,
+  so a re-publish re-uploads nothing that already landed. A Publish
+  interrupted partway is never resumed: see below.
 
   Edits racing a publish are safe: a write to the Draft serializes with the
   Commit and lands either before the copy (carried into the release) or after
@@ -133,12 +133,12 @@ FAILURE HANDLING
   the Draft's row of the same Lineage, with a note on stderr naming it.
 
   A Publish cut off mid-run (its Sidecar stopped or died) ends "interrupted"
-  and is NEVER re-run on its own. If it got past the Commit it strands a Pending
-  Version; the web publish page reconciles it on load (Promote if the release
-  landed, else one-click Discard). From the CLI, 'cvm course publish
-  discard <courseId>' Discards it, refusing one whose receipt landed or whose
-  Publish is still running. With --wait the cut-off run ends
-  PublishInterruptedError, exit 4.
+  and is NEVER re-run on its own. If it got past the Commit, the Commit is
+  left in progress; the web publish page reconciles it on load against the
+  receipt (landed if the receipt names it, else failed). From the CLI, 'cvm
+  course publish reconcile <courseId>' does the same, refusing while the
+  Publish is still running or when the receipt cannot be read. With --wait
+  the cut-off run ends PublishInterruptedError, exit 4.
 
   A short network drop is not a cut-off: the Sidecar keeps the Publish running
   while its database is unreachable, for up to five minutes, and the Publish's

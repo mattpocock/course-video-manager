@@ -7,7 +7,7 @@ import {
   PublishCommitFailedError,
   PublishValidationError,
 } from "@/services/course-publish-errors";
-import { mayLeavePendingVersion } from "@/features/jobs/job-wire";
+import { mayLeavePublishInProgress } from "@/features/jobs/job-wire";
 import {
   NotHeadCommitError,
   type NotHeadCommitReason,
@@ -32,8 +32,8 @@ export class PublishJobFailedError extends Data.TaggedError(
 
 /**
  * A Publish Job cut off mid-run (its sidecar stopped or died). It is never
- * run again on its own: a Pending Version it left is reconciled by hand on
- * the publish page (plan §7.2).
+ * run again on its own: a Commit it left in progress is reconciled on the
+ * publish page or by `cvm course publish reconcile` (plan §7.2).
  */
 export class PublishInterruptedError extends Data.TaggedError(
   "PublishInterruptedError"
@@ -165,15 +165,15 @@ const rebuildFailure = (
     return new PublishValidationError({});
   }
   const message = errorMessageOf(jobError);
-  const leftPending = mayLeavePendingVersion({
+  const leftInProgress = mayLeavePublishInProgress({
     status: "failed",
     committed: events.some((e) => e.type === "committed"),
     errorTag: errorTagOf(jobError),
   });
   return new PublishJobFailedError({
     jobId,
-    message: leftPending
-      ? `${message}. It failed after the Commit, so its Pending Version may be waiting on the web publish page (/courses/${job.subjectId ?? "<courseId>"}/publish): Promote or Discard it there, then publish again.`
+    message: leftInProgress
+      ? `${message}. It failed after the Commit, so the Commit may be left with its Publish in progress: reconcile it with \`cvm course publish reconcile ${job.subjectId ?? "<courseId>"}\` or on the web publish page (/courses/${job.subjectId ?? "<courseId>"}/publish), then publish again.`
       : message,
     cause: errorTagOf(jobError),
   });
@@ -232,7 +232,7 @@ export const waitForPublishJob = Effect.fn("waitForPublishJob")(
           return yield* new PublishInterruptedError({
             jobId: job.id,
             message:
-              "The Publish was cut off before it finished, and is never re-run on its own. If it got past the Commit, its Pending Version is waiting on the web publish page (/courses/<courseId>/publish): Promote or Discard it there, then publish again.",
+              "The Publish was cut off before it finished, and is never re-run on its own. If it got past the Commit, the Commit is left with its Publish in progress: reconcile it with `cvm course publish reconcile <courseId>` or on the web publish page (/courses/<courseId>/publish), then publish again.",
           });
         case "queued": {
           if (!warnedNoSidecar) {

@@ -27,8 +27,8 @@ import { runSidecar, type SidecarTiming } from "./sidecar";
  * - 1 attempt (every browser failure was `UPLOAD_FATAL_ERROR`);
  * - one at a time, in the `publish` lane (the service's semaphore is gone);
  * - not put back by a deliberate stop (section 7.5's rule does not apply),
- *   nor re-run after a crash: a run cut off after the Commit leaves a Pending
- *   Version that only the author Promotes or Discards (section 7.2);
+ *   nor re-run after a crash: a run cut off after the Commit leaves its
+ *   Publish in progress, reconciled on the publish page (section 7.2);
  * - no Retry: the author starts a new Publish from the page or the CLI.
  *
  * If this file fails, a Publish can run twice on its own.
@@ -176,7 +176,9 @@ describe("a Publish Job in the sidecar", () => {
           maxAttempts: 1,
           error: {
             tag: "JobInterrupted",
-            message: expect.stringContaining("Promote or Discard"),
+            message: expect.stringContaining(
+              "reconciles it against the receipt"
+            ),
           },
         });
         expect(yield* eventTypes(job.id)).not.toContain("requeued");
@@ -228,7 +230,7 @@ describe("a Publish Job in the sidecar", () => {
         });
         // A Publish's own words, not a post's: it was never a post.
         const message = (after?.error as { message?: string }).message ?? "";
-        expect(message).toContain("Promote or Discard");
+        expect(message).toContain("reconciles it against the receipt");
         expect(message).toContain("publish page");
         expect(message).not.toContain("post was cut off");
       }).pipe(Effect.provide(layer()))

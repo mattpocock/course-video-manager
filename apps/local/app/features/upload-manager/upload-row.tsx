@@ -55,8 +55,8 @@ export function UploadRow({
   /** A failed or interrupted post's check and Retry; `null` otherwise. */
   post?: PostRowControls | null;
   /**
-   * A Publish that was cut off, or failed past its Commit without Discarding: the
-   * publish page, where its Pending Version is Promoted or Discarded by hand.
+   * A Publish that was cut off, or failed past its Commit without being marked
+   * failed: the publish page, where its Commit's Publish is reconciled.
    * `null` otherwise (`publishRecoveryHrefOf`).
    */
   publishRecoveryHref?: string | null;
@@ -322,8 +322,8 @@ function UploadStatusDetail({
 
 /**
  * A Publish that was cut off, or failed past its Commit (plan §7.2): it never runs
- * again on its own, and a Pending Version it may have left is reconciled on
- * the publish page.
+ * again on its own, and a Commit it may have left in progress is reconciled
+ * on the publish page.
  */
 function PublishRecoveryDetail({
   message,
@@ -348,7 +348,7 @@ function PublishRecoveryDetail({
             onFollowLink();
           }}
         >
-          Promote or Discard on the publish page
+          Reconcile on the publish page
         </Link>
         {logHref && (
           <a

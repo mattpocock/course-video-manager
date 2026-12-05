@@ -169,8 +169,8 @@ export const publishPageReducer: EffectReducer<
       }
       if (!state.publishWasRunning) return state;
       // The Publish settled while the page was open (a failed Autofill fails
-      // it too). An interrupted one may have left a Pending Version, and the
-      // Promote / Discard banner reads it from the loader.
+      // it too). An interrupted one may have left its Publish in progress, and
+      // the reconcile banner reads it from the loader.
       exec({ type: "revalidate-readiness" });
       return { ...state, publishWasRunning: false };
   }

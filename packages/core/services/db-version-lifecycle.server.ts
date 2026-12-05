@@ -1,16 +1,22 @@
 import { type Database } from "./drizzle-service.server.js";
-import { courseVersions, jobs } from "../db/schema.js";
+import { courseVersions } from "../db/schema.js";
 import {
   NotFoundError,
   NotHeadCommitError,
   type NotHeadCommitReason,
-  PendingVersionExistsError,
+  PublishInProgressError,
+  PublishNotInProgressError,
   UnknownDBServiceError,
-  VersionNotPendingError,
 } from "./db-service-errors.js";
+import {
+  isCommit,
+  publishStatusOf,
+  storedStateOf,
+  type PublishStatus,
+} from "./commit.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { Effect } from "effect";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -19,17 +25,18 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
-export type PublishableState = "committed" | "published";
-
 export type StartPublishInput = {
   readonly courseId: string;
   readonly commitId: string;
 };
 
-const PUBLISHABLE_STATES: ReadonlyArray<PublishableState> = [
-  "committed",
-  "published",
+const STARTABLE_FROM: ReadonlyArray<PublishStatus> = [
+  "none",
+  "landed",
+  "failed",
 ];
+
+const IN_PROGRESS = storedStateOf("in_progress");
 
 export const startPublishIn = (
   transaction: Database,
@@ -40,7 +47,6 @@ export const startPublishIn = (
     const target = yield* makeDbCall(() =>
       transaction.query.courseVersions.findFirst({
         where: eq(courseVersions.id, input.commitId),
-        columns: { id: true, repoId: true, commitState: true },
       })
     );
     if (!target) {
@@ -70,83 +76,58 @@ export const startPublishIn = (
     if (target.repoId !== input.courseId) {
       return yield* refuse("other-course");
     }
-    if (target.commitState === "draft") {
+    if (!isCommit(target)) {
       return yield* refuse("draft");
     }
     if (head?.id !== target.id) {
       return yield* refuse("older-commit");
     }
-    const existingPending = yield* makeDbCall(() =>
+    const inProgress = yield* makeDbCall(() =>
       transaction.query.courseVersions.findFirst({
         where: and(
           eq(courseVersions.repoId, input.courseId),
-          eq(courseVersions.commitState, "pending")
+          eq(courseVersions.commitState, IN_PROGRESS)
         ),
         columns: { id: true },
       })
     );
-    if (existingPending) {
-      return yield* new PendingVersionExistsError({
-        repoId: input.courseId,
-        pendingVersionId: existingPending.id,
-      });
-    }
-    const previousState = PUBLISHABLE_STATES.find(
-      (state) => state === target.commitState
-    );
-    if (previousState === undefined) {
-      return yield* new NotFoundError({
-        type: "startPublish",
-        params: input,
-        message: `${input.commitId} is ${target.commitState}, so no Publish can start from it`,
+    if (inProgress) {
+      return yield* new PublishInProgressError({
+        courseId: input.courseId,
+        commitId: inProgress.id,
       });
     }
     const [started] = yield* makeDbCall(() =>
       transaction
         .update(courseVersions)
-        .set({ commitState: "pending" })
+        .set({ commitState: IN_PROGRESS })
         .where(
           and(
             eq(courseVersions.id, input.commitId),
-            eq(courseVersions.commitState, previousState)
+            inArray(
+              courseVersions.commitState,
+              STARTABLE_FROM.map(storedStateOf)
+            )
           )
         )
         .returning()
     );
-    if (!started) {
+    if (!started || !isCommit(started)) {
       return yield* new UnknownDBServiceError({
         cause: `The Commit ${input.commitId} changed state while its Publish started`,
       });
     }
-    return { commit: started, previousState };
+    return { commit: started };
   });
 
 /**
- * The Pending-side lifecycle verbs (issues #1348/#1401), split out of
- * db-version-operations.server.ts for the repo's per-file token budget (same
- * pattern as db-video-operations.write.server.ts). Spread into
- * VersionOperationsService's returned object, so callers see them as ordinary
- * service methods. Commit lives in db-version-mutation.server.ts; these start
- * a Commit's Publish, end it, and read the commitState.
+ * A Commit's Publish Status, after its Publish starts (issues #1348/#2825).
+ * Split out of db-version-operations.server.ts for the repo's per-file token
+ * budget, and spread into VersionOperationsService's returned object. Commit
+ * lives in db-version-mutation.server.ts; these start a Commit's Publish and
+ * end it, landed or failed. Nothing here deletes a Commit.
  */
 export const createVersionLifecycleOps = (db: Database) => {
-  const getVersionRow = Effect.fn("getVersionRow")(function* (
-    versionId: string
-  ) {
-    const version = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
-        where: eq(courseVersions.id, versionId),
-      })
-    );
-    if (!version) {
-      return yield* new NotFoundError({
-        type: "getVersionRow",
-        params: { versionId },
-      });
-    }
-    return version;
-  });
-
   const startPublish = Effect.fn("startPublish")(function* (
     input: StartPublishInput
   ) {
@@ -155,163 +136,73 @@ export const createVersionLifecycleOps = (db: Database) => {
     );
   });
 
-  const abandonPublish = Effect.fn("abandonPublish")(function* (
-    commitId: string,
-    previousState: PublishableState
-  ) {
-    const [abandoned] = yield* makeDbCall(() =>
-      db
-        .update(courseVersions)
-        .set({ commitState: previousState })
-        .where(
-          and(
-            eq(courseVersions.id, commitId),
-            eq(courseVersions.commitState, "pending")
-          )
-        )
-        .returning()
-    );
-    if (!abandoned) {
-      const version = yield* getVersionRow(commitId);
-      return yield* new VersionNotPendingError({
-        versionId: commitId,
-        commitState: version.commitState,
-      });
-    }
-    return abandoned;
-  });
-
-  /**
-   * Promote (issue #1348): the Pending → Published transition, recorded after
-   * the Dropbox `course.json` atomic rename (the external receipt) lands the
-   * release. Acts only on a Pending row; anything else is a lifecycle bug.
-   */
-  const promotePendingVersion = Effect.fn("promotePendingVersion")(function* (
-    versionId: string
-  ) {
-    const [promoted] = yield* makeDbCall(() =>
-      db
-        .update(courseVersions)
-        .set({ commitState: "published" })
-        .where(
-          and(
-            eq(courseVersions.id, versionId),
-            eq(courseVersions.commitState, "pending")
-          )
-        )
-        .returning()
-    );
-
-    if (!promoted) {
-      const version = yield* getVersionRow(versionId);
-      return yield* new VersionNotPendingError({
-        versionId,
-        commitState: version.commitState,
-      });
-    }
-
-    return promoted;
-  });
-
-  /**
-   * Discard (issues #1348/#1401): delete a Pending Version whose release did
-   * not land. Deletes ONLY a `pending` row — a Draft or Published Version can
-   * never be discarded — and cascades to its sections/lessons/videos, which
-   * are the Commit's copies. The Draft they were copied from is untouched,
-   * archived rows and all, so nothing the author made is lost.
-   */
-  const discardPendingVersion = Effect.fn("discardPendingVersion")(function* (
-    versionId: string,
-    options: { readonly restoreDraftChanges: boolean }
-  ) {
-    const version = yield* getVersionRow(versionId);
-    if (version.commitState !== "pending") {
-      return yield* new VersionNotPendingError({
-        versionId,
-        commitState: version.commitState,
-      });
-    }
-
-    yield* withDbTransaction(db, (transaction) =>
-      Effect.gen(function* () {
-        const thisPending = and(
-          eq(courseVersions.id, versionId),
-          eq(courseVersions.commitState, "pending")
-        );
-        const existedBeforeItsPublish = yield* makeDbCall(() =>
-          transaction
-            .select({ id: jobs.id })
-            .from(jobs)
-            .where(
-              and(
-                eq(jobs.kind, "publish"),
-                sql`${jobs.params}->>'commitId' = ${versionId}`
-              )
+  const endPublish = (commitId: string, outcome: "landed" | "failed") =>
+    Effect.gen(function* () {
+      const [ended] = yield* makeDbCall(() =>
+        db
+          .update(courseVersions)
+          .set({ commitState: storedStateOf(outcome) })
+          .where(
+            and(
+              eq(courseVersions.id, commitId),
+              eq(courseVersions.commitState, IN_PROGRESS)
             )
-            .limit(1)
-        );
-        yield* makeDbCall(() =>
-          existedBeforeItsPublish.length > 0
-            ? transaction
-                .update(courseVersions)
-                .set({ commitState: "committed" })
-                .where(thisPending)
-            : transaction.delete(courseVersions).where(thisPending)
-        );
-        if (options.restoreDraftChanges) {
-          yield* makeDbCall(() =>
-            transaction
-              .update(courseVersions)
-              .set({ hasChanges: true })
-              .where(
-                and(
-                  eq(courseVersions.repoId, version.repoId),
-                  eq(courseVersions.commitState, "draft")
-                )
-              )
-          );
-        }
-      })
-    );
-
-    return version;
-  });
-
-  /** The newest Published Version of a course, by commit state — not position. */
-  const getLatestPublishedVersion = Effect.fn("getLatestPublishedVersion")(
-    function* (repoId: string) {
-      return yield* makeDbCall(() =>
+          )
+          .returning()
+      );
+      if (ended && isCommit(ended)) return ended;
+      const row = yield* makeDbCall(() =>
         db.query.courseVersions.findFirst({
-          where: and(
-            eq(courseVersions.repoId, repoId),
-            eq(courseVersions.commitState, "published")
-          ),
-          orderBy: desc(courseVersions.createdAt),
+          where: eq(courseVersions.id, commitId),
         })
       );
-    }
-  );
+      if (!row) {
+        return yield* new NotFoundError({
+          type: "endPublish",
+          params: { commitId },
+        });
+      }
+      return yield* new PublishNotInProgressError({
+        commitId,
+        publishStatus: isCommit(row) ? publishStatusOf(row) : null,
+      });
+    });
 
-  /** The course's Pending Version, if one exists (at most one per course). */
-  const getPendingVersion = Effect.fn("getPendingVersion")(function* (
-    repoId: string
+  /**
+   * The `course.json` receipt landed (the Dropbox atomic rename), so the
+   * Commit's Publish Status becomes landed.
+   */
+  const landPublish = Effect.fn("landPublish")(function* (commitId: string) {
+    return yield* endPublish(commitId, "landed");
+  });
+
+  /**
+   * The Publish did not land. The Commit stays, failed, and can be Published
+   * again while it is the head.
+   */
+  const failPublish = Effect.fn("failPublish")(function* (commitId: string) {
+    return yield* endPublish(commitId, "failed");
+  });
+
+  /** The Course's Commit with a Publish in progress, if any (at most one). */
+  const getPublishInProgress = Effect.fn("getPublishInProgress")(function* (
+    courseId: string
   ) {
-    return yield* makeDbCall(() =>
+    const row = yield* makeDbCall(() =>
       db.query.courseVersions.findFirst({
         where: and(
-          eq(courseVersions.repoId, repoId),
-          eq(courseVersions.commitState, "pending")
+          eq(courseVersions.repoId, courseId),
+          eq(courseVersions.commitState, IN_PROGRESS)
         ),
       })
     );
+    return row !== undefined && isCommit(row) ? row : undefined;
   });
 
   return {
     startPublish,
-    abandonPublish,
-    promotePendingVersion,
-    discardPendingVersion,
-    getLatestPublishedVersion,
-    getPendingVersion,
+    landPublish,
+    failPublish,
+    getPublishInProgress,
   };
 };

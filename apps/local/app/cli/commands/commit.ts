@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { detail, emitGet, emitNdjson } from "@/cli/helpers";
+import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
 
 export const COMMIT_HELP = `Read Commits — the immutable, named snapshots of a Course.
 
@@ -14,7 +15,8 @@ with the newest Commit as its head. History is linear: a Commit's parent is
 the Course's previous Commit.
 
 A Commit is made by 'cvm course commit' (or the publish page's Commit), and
-by every Publish, which Commits the Draft and then releases that Commit.
+by every Commit and Publish, which Commits the Draft and then releases that
+Commit. A failed Publish deletes nothing: its Commit shows "failed".
 'cvm version list|get' read the same rows, the Draft included, and keep
 working.
 
@@ -23,8 +25,12 @@ OUTPUT FIELDS
   courseId     id of the owning Course.
   name         The Commit's name (a Published one's is its publish name).
   description  The Commit's description.
-  commitState  "committed" (never released) | "pending" (its Publish is
-               still running) | "published".
+  publishStatus
+               The outcome of the Commit's latest Publish: "none" (never
+               Published) | "in_progress" (a Publish is running, or was cut
+               off: 'cvm course publish reconcile') | "landed" | "failed"
+               (Publish it again while it is the head). Not to be confused
+               with a Lesson's Publish Status ('cvm course readiness').
   createdAt    When the Commit was made.
   isHead       true for the Main Branch's head, the newest Commit (list only).
 
@@ -61,19 +67,12 @@ EXAMPLES
 
 const courseOpt = entityIdOption("course", "course");
 
-export const toCommitJson = (commit: {
-  id: string;
-  repoId: string;
-  name: string;
-  description: string;
-  commitState: string;
-  createdAt: Date | string;
-}) => ({
+export const toCommitJson = (commit: Commit) => ({
   id: commit.id,
   courseId: commit.repoId,
   name: commit.name,
   description: commit.description,
-  commitState: commit.commitState,
+  publishStatus: publishStatusOf(commit),
   createdAt: commit.createdAt,
 });
 

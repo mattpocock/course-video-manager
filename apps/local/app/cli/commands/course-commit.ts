@@ -34,7 +34,7 @@ OPTIONS
 
 OUTPUT
   The new Commit as one pretty JSON object, in 'cvm commit get' fields:
-  id, courseId, name, description, commitState ("committed"), createdAt.
+  id, courseId, name, description, publishStatus ("none"), createdAt.
 
 EXIT CODES
   0  Committed.

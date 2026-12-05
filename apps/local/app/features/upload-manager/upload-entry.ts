@@ -37,7 +37,7 @@ export type BufferStage =
 // stage the server emits and the client has no band for is a compile error
 // here rather than an undefined lookup at run time. `PublishStage` was
 // restated, drifted, and lost `complete` — which the Publish emits after the
-// Promote, so every successful Publish ended in "Cannot read properties of
+// landing, so every successful Publish ended in "Cannot read properties of
 // undefined (reading 'start')".
 export type ExportStage = ExportServiceStage;
 export type RenderVerticalStage = RenderVerticalServiceStage;

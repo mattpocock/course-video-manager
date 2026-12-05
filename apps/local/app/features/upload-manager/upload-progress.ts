@@ -56,7 +56,7 @@ export const PUBLISH_STAGE_BANDS: Record<PublishStage, StageBand> = {
   committing: { start: 4, width: 0 },
   exporting: { start: 10, width: 0 },
   uploading: { start: 10, width: 0 },
-  // The Promote has landed and the `complete` event is one step behind this
+  // The Publish has landed and the `complete` event is one step behind this
   // one. 100 stays reserved for that event: the Job's success.
   complete: { start: 99, width: 0 },
 };

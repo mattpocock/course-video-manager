@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   decideHeadPublishAction,
   decidePublishAction,
+  describePublishStatus,
   type HeadPublishActionInput,
   type PublishActionInput,
 } from "./publish-action";
 
 const input = (overrides: Partial<PublishActionInput> = {}) =>
   decidePublishAction({
-    pendingRecovery: false,
+    publishInProgress: false,
     hasBlockers: false,
     hasVersionDescription: true,
     autofillRunning: false,
@@ -17,8 +18,8 @@ const input = (overrides: Partial<PublishActionInput> = {}) =>
   });
 
 describe("the publish page's Publish button", () => {
-  it("is hidden while a Pending Version is at rest", () => {
-    expect(input({ pendingRecovery: true })).toEqual({ kind: "hidden" });
+  it("is hidden while a Publish is left in progress", () => {
+    expect(input({ publishInProgress: true })).toEqual({ kind: "hidden" });
   });
 
   it("publishes when nothing the Autofill leaves behind blocks it", () => {
@@ -63,7 +64,7 @@ describe("the publish page's Publish button", () => {
 const head = (overrides: Partial<HeadPublishActionInput> = {}) =>
   decideHeadPublishAction({
     head: { name: "v1.2.0", lintCount: 0 },
-    pendingRecovery: false,
+    publishInProgress: false,
     autofillRunning: false,
     publishRunning: false,
     ...overrides,
@@ -83,8 +84,8 @@ describe("the publish page's Publish of the head Commit", () => {
     expect(head({ head: null })).toEqual({ kind: "hidden" });
   });
 
-  it("is hidden while a Pending Version is at rest", () => {
-    expect(head({ pendingRecovery: true })).toEqual({ kind: "hidden" });
+  it("is hidden while a Publish is left in progress", () => {
+    expect(head({ publishInProgress: true })).toEqual({ kind: "hidden" });
   });
 
   it("is held, saying why, while the head Commit is not lint-clean", () => {
@@ -100,5 +101,16 @@ describe("the publish page's Publish of the head Commit", () => {
   it("is held while a Publish or its Autofill runs", () => {
     expect(head({ publishRunning: true })).toMatchObject({ enabled: false });
     expect(head({ autofillRunning: true })).toMatchObject({ enabled: false });
+  });
+});
+
+describe("the head Commit's Publish Status, as the panel says it", () => {
+  it.each([
+    ["none", "never Published"],
+    ["in_progress", "Publish in progress"],
+    ["landed", "Published"],
+    ["failed", "last Publish failed: Publish it again"],
+  ] as const)("%s reads %s", (status, words) => {
+    expect(describePublishStatus(status)).toBe(words);
   });
 });

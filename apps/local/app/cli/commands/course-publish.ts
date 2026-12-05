@@ -29,21 +29,21 @@ import {
 } from "@/packages/course-json";
 import { enqueueJob, JOB_KIND_SPECS } from "../../../sidecar/job-specs";
 import { waitForPublishJob } from "./course-publish-wait";
-import { discardCmd } from "./course-publish-discard";
+import { discardAliasCmd, reconcileCmd } from "./course-publish-reconcile";
 import { PUBLISH_HELP } from "./course-publish-help";
 
 /**
  * `cvm course publish <courseId> --name vX.Y.Z` — the ONE write verb that
  * leaves the database.
  *
- * Publish (see GLOSSARY.md) runs the Version lifecycle: it Commits the Draft
- * (a named copy; the Draft stays put) and marks that Commit Pending; any
- * Unexported Video is then rendered while the landing mirrors the
- * Pending Version's shippable output to Dropbox (`.mp4`s + `course.json` +
+ * Publish (see GLOSSARY.md) releases the head Commit (Committing the Draft
+ * first, without --commit) and sets its Publish Status in progress; any
+ * Unexported Video is then rendered while the landing mirrors the Commit's
+ * shippable output to Dropbox (`.mp4`s + `course.json` +
  * `course.schema.json`) — the two overlap, a Video uploading as soon as its
  * own export finishes — ending in the atomic `course.json` rename (the
- * receipt): the release lands. Promote then marks it Published. A caught
- * landing failure — or a failed export — auto-Discards the Pending Version.
+ * receipt): the release lands, and so does the Publish Status. A caught
+ * landing failure — or a failed export — sets it failed; nothing is deleted.
  *
  * The command runs none of that itself. It ENQUEUES a `publish` Job, which the
  * Sidecar runs (`sidecar/kinds/publish.ts`, plan §3 of
@@ -326,7 +326,8 @@ const runPublish = ({
 };
 
 /**
- * `publish` is also the parent of `publish discard` (#2621). `@effect/cli`
+ * `publish` is also the parent of `publish reconcile` and its alias
+ * `publish discard` (#2621, #2825). `@effect/cli`
  * parses a parent's own options and args before it looks for a subcommand, so
  * the ones a Publish needs are optional to the PARSER and required here: a
  * missing one fails with the parser's own `MissingValue`, which renders as it
@@ -375,5 +376,5 @@ export const publishCmd = Command.make(
   }
 ).pipe(
   Command.withDescription(detail(PUBLISH_HELP)),
-  Command.withSubcommands([discardCmd])
+  Command.withSubcommands([reconcileCmd, discardAliasCmd])
 );

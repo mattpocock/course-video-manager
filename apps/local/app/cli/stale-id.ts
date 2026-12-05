@@ -16,8 +16,8 @@ export interface StaleIdExplanation {
  * Explain a Section or Lesson id that no longer resolves, if it was one of an
  * older Course Version's.
  *
- * Every Commit copies the Draft with fresh ids, and a Discarded Pending
- * Version takes its ids with it — so an id an agent read off a Commit can
+ * Every Commit copies the Draft with fresh ids, and a Commit Discarded
+ * before #2825 took its ids with it — so an id an agent read off a Commit can
  * stop resolving while its content lives on in the Draft. A bare
  * NotFoundError there reads as "deleted"; this names the id to retry with.
  *

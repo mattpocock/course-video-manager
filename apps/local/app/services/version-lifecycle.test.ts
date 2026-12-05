@@ -12,6 +12,7 @@ import { LessonSectionOperationsService } from "@/services/db-lesson-section-ope
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { clips as clipsTable } from "@/db/schema";
+import { publishStatusOf } from "@cvm/core/services/commit";
 
 let testDb: TestDb;
 
@@ -117,7 +118,7 @@ const commitTree = async (commitId: string) => {
   return { section, lesson, video, clip: only(video.clips) };
 };
 
-describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => {
+describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
   it("Commit records a named Commit and leaves the Draft where it was", async () => {
     const { course, version, section, run } = await setup();
 
@@ -150,7 +151,7 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
     });
   });
 
-  it("starting a Publish refuses while a Pending Version already exists", async () => {
+  it("starting a Publish refuses while another is in progress", async () => {
     const { course, run } = await setup();
 
     const tag = await run(
@@ -164,7 +165,7 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
       })
     );
 
-    expect(tag).toBe("PendingVersionExistsError");
+    expect(tag).toBe("PublishInProgressError");
   });
 
   it("starting a Publish refuses the Draft", async () => {
@@ -181,70 +182,80 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
     expect(tag).toBe("NotHeadCommitError");
   });
 
-  it("Promote publishes a Pending Version and refuses anything else", async () => {
+  it("a Commit's Publish Status goes none, in progress, landed", async () => {
+    const { course, run } = await setup();
+
+    const statuses = await run(
+      Effect.gen(function* () {
+        const versionOps = yield* VersionOperationsService;
+        const { commit: made } = yield* commit(course.id);
+        const statusOf = () =>
+          versionOps
+            .getCommitById(made.id)
+            .pipe(Effect.map((c) => publishStatusOf(c)));
+        const before = yield* statusOf();
+        yield* versionOps.startPublish({
+          courseId: course.id,
+          commitId: made.id,
+        });
+        const during = yield* statusOf();
+        yield* versionOps.landPublish(made.id);
+        const after = yield* statusOf();
+        return [before, during, after];
+      })
+    );
+
+    expect(statuses).toEqual(["none", "in_progress", "landed"]);
+  });
+
+  it("landing or failing refuses a Commit with no Publish in progress", async () => {
     const { course, version, run } = await setup();
 
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
         const made = yield* commitAndPublish(course.id);
-        const promoted = yield* versionOps.promotePendingVersion(made.id);
-        // Second promote: no longer pending.
-        const repeatTag = yield* failureTag(
-          versionOps.promotePendingVersion(made.id)
-        );
-        const draftTag = yield* failureTag(
-          versionOps.promotePendingVersion(version.id)
-        );
-        return { promoted, repeatTag, draftTag };
+        yield* versionOps.landPublish(made.id);
+        return {
+          landAgain: yield* failureTag(versionOps.landPublish(made.id)),
+          failLanded: yield* failureTag(versionOps.failPublish(made.id)),
+          landDraft: yield* failureTag(versionOps.landPublish(version.id)),
+        };
       })
     );
 
-    expect(result.promoted.commitState).toBe("published");
-    expect(result.repeatTag).toBe("VersionNotPendingError");
-    expect(result.draftTag).toBe("VersionNotPendingError");
+    expect(result).toEqual({
+      landAgain: "PublishNotInProgressError",
+      failLanded: "PublishNotInProgressError",
+      landDraft: "PublishNotInProgressError",
+    });
   });
 
-  it("Discard deletes only a Pending Version, and never touches the Draft", async () => {
+  it("a failed Publish keeps its Commit, failed, and the head can be Published again", async () => {
     const { course, version, run } = await setup();
 
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        const discarded = yield* commitAndPublish(course.id);
-        yield* versionOps.discardPendingVersion(discarded.id, {
-          restoreDraftChanges: false,
+        const made = yield* commitAndPublish(course.id);
+        yield* versionOps.failPublish(made.id);
+        const failed = yield* versionOps.getCommitById(made.id);
+        yield* versionOps.startPublish({
+          courseId: course.id,
+          commitId: made.id,
         });
-        const afterDiscard = yield* versionOps.getCourseVersions(course.id);
-
-        // The Draft must refuse Discard…
-        const draftTag = yield* failureTag(
-          versionOps.discardPendingVersion(version.id, {
-            restoreDraftChanges: false,
-          })
-        );
-
-        // …and so must a Published Version.
-        const published = yield* commitAndPublish(course.id);
-        yield* versionOps.promotePendingVersion(published.id);
-        const publishedTag = yield* failureTag(
-          versionOps.discardPendingVersion(published.id, {
-            restoreDraftChanges: false,
-          })
-        );
-
-        return { afterDiscard, draftTag, publishedTag };
+        yield* versionOps.landPublish(made.id);
+        const landed = yield* versionOps.getCommitById(made.id);
+        const versions = yield* versionOps.getCourseVersions(course.id);
+        return { failed, landed, versions };
       })
     );
 
-    expect(result.afterDiscard).toHaveLength(1);
-    expect(result.afterDiscard[0]).toMatchObject({
-      id: version.id,
-      name: "",
-      commitState: "draft",
-    });
-    expect(result.draftTag).toBe("VersionNotPendingError");
-    expect(result.publishedTag).toBe("VersionNotPendingError");
+    expect(publishStatusOf(result.failed)).toBe("failed");
+    expect(publishStatusOf(result.landed)).toBe("landed");
+    expect(result.versions.map((v) => v.id).sort()).toEqual(
+      [version.id, result.landed.id].sort()
+    );
   });
 });
 
@@ -253,7 +264,7 @@ describe("write-closure (VersionNotDraftError)", () => {
     Effect.gen(function* () {
       const made = yield* commitAndPublish(courseId);
       const versionOps = yield* VersionOperationsService;
-      yield* versionOps.promotePendingVersion(made.id);
+      yield* versionOps.landPublish(made.id);
       return made;
     });
 

@@ -56,7 +56,7 @@ export function GlobalUploadProgress() {
       onRetry: () => retryJob(job.id),
     };
   };
-  /** A Publish that may have left a Pending Version: where it is reconciled. */
+  /** A Publish that may have left its Commit in progress: where it is reconciled. */
   const publishRecoveryHref = (uploadId: string): string | null => {
     const job = jobs.jobs[jobIdOfRow(uploadId)];
     return job ? publishRecoveryHrefOf(job) : null;

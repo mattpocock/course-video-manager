@@ -10,8 +10,10 @@
  * ones it leaves behind do, and those are the author's work.
  */
 
+import type { PublishStatus } from "@cvm/core/services/commit";
+
 export type PublishAction =
-  /** A **Pending Version** at rest — the recovery banner owns the page. */
+  /** A Publish left in progress — the reconcile banner owns the page. */
   | { readonly kind: "hidden" }
   | {
       readonly kind: "publish";
@@ -20,14 +22,14 @@ export type PublishAction =
     };
 
 export interface PublishActionInput {
-  /** A crash-stranded Pending Version is waiting to be reconciled. */
-  readonly pendingRecovery: boolean;
+  /** A Publish left in progress is waiting to be reconciled. */
+  readonly publishInProgress: boolean;
   /**
    * Anything in **Publish Readiness** that refuses a release and that the
    * Autofill will not clear (`splitAutofillClearable`'s `mine`).
    */
   readonly hasBlockers: boolean;
-  /** A Published Version always carries a description. */
+  /** A Published Commit always carries a description. */
   readonly hasVersionDescription: boolean;
   readonly autofillRunning: boolean;
   readonly publishRunning: boolean;
@@ -42,9 +44,9 @@ const runningLabel = (input: PublishActionInput) => {
 export const decidePublishAction = (
   input: PublishActionInput
 ): PublishAction => {
-  // A stranded Pending Version is the only decision on the page: a second
-  // Publish would collide with the at-most-one-pending invariant anyway.
-  if (input.pendingRecovery) return { kind: "hidden" };
+  // A Publish left in progress is the only decision on the page: a second
+  // Publish would be refused by the one-in-progress rule anyway.
+  if (input.publishInProgress) return { kind: "hidden" };
 
   // The label always describes what the button WOULD do, even when it can't.
   return {
@@ -69,7 +71,7 @@ export type HeadPublishAction =
 
 export interface HeadPublishActionInput {
   readonly head: { readonly name: string; readonly lintCount: number } | null;
-  readonly pendingRecovery: boolean;
+  readonly publishInProgress: boolean;
   readonly autofillRunning: boolean;
   readonly publishRunning: boolean;
 }
@@ -77,7 +79,7 @@ export interface HeadPublishActionInput {
 export const decideHeadPublishAction = (
   input: HeadPublishActionInput
 ): HeadPublishAction => {
-  if (input.head === null || input.pendingRecovery) return { kind: "hidden" };
+  if (input.head === null || input.publishInProgress) return { kind: "hidden" };
   const { name, lintCount } = input.head;
   const blocked =
     lintCount > 0
@@ -90,4 +92,17 @@ export const decideHeadPublishAction = (
       blocked === null && !input.publishRunning && !input.autofillRunning,
     blocked,
   };
+};
+
+export const describePublishStatus = (status: PublishStatus): string => {
+  switch (status) {
+    case "none":
+      return "never Published";
+    case "in_progress":
+      return "Publish in progress";
+    case "landed":
+      return "Published";
+    case "failed":
+      return "last Publish failed: Publish it again";
+  }
 };

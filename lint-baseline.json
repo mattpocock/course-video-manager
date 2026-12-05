@@ -670,9 +670,6 @@
     "local(no-comments)": 14,
     "typescript(no-non-null-assertion)": 3
   },
-  "apps/local/app/cli/commands/course-publish-discard.ts": {
-    "local(no-comments)": 5
-  },
   "apps/local/app/cli/commands/course-publish-wait.test.ts": {
     "local(no-comments)": 8,
     "local(no-unsafe-as)": 1,
@@ -2446,10 +2443,6 @@
   },
   "apps/local/app/features/pitches/use-pitch-form-reducer.ts": {
     "local(no-comments)": 5
-  },
-  "apps/local/app/features/publish/pending-recovery-banner.tsx": {
-    "local(no-comments)": 7,
-    "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/publish/placeholder-floor-panel.tsx": {
     "local(no-comments)": 4,
@@ -5685,9 +5678,9 @@
   "apps/local/app/services/course-publish-service-commit-order.test.ts": {
     "local(fs-writes)": 1,
     "local(no-comments)": 14,
-    "local(no-unsafe-as)": 2,
-    "typescript(no-explicit-any)": 3,
-    "typescript(no-unsafe-argument)": 3,
+    "local(no-unsafe-as)": 1,
+    "typescript(no-explicit-any)": 2,
+    "typescript(no-unsafe-argument)": 2,
     "typescript(no-unsafe-member-access)": 1
   },
   "apps/local/app/services/course-publish-service-cvm-recorder.test.ts": {
@@ -5725,13 +5718,13 @@
   "apps/local/app/services/course-publish-service-publish.test.ts": {
     "eslint(no-unused-vars)": 1,
     "local(fs-writes)": 1,
-    "local(no-comments)": 12,
-    "local(no-unsafe-as)": 8,
-    "typescript(no-explicit-any)": 10,
+    "local(no-comments)": 11,
+    "local(no-unsafe-as)": 6,
+    "typescript(no-explicit-any)": 8,
     "typescript(no-unsafe-argument)": 2,
-    "typescript(no-unsafe-assignment)": 5,
+    "typescript(no-unsafe-assignment)": 4,
     "typescript(no-unsafe-call)": 1,
-    "typescript(no-unsafe-member-access)": 16,
+    "typescript(no-unsafe-member-access)": 14,
     "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/services/course-publish-service-reexport.test.ts": {
@@ -6143,24 +6136,6 @@
   "apps/local/app/services/overlay-timeline.ts": {
     "local(no-comments)": 1
   },
-  "apps/local/app/services/pending-discard.test.ts": {
-    "local(no-comments)": 1,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-explicit-any)": 3,
-    "typescript(no-unsafe-argument)": 1,
-    "typescript(no-unsafe-member-access)": 13,
-    "typescript(no-unsafe-return)": 1
-  },
-  "apps/local/app/services/pending-recovery.server.ts": {
-    "local(no-comments)": 4,
-    "local(no-unsafe-as)": 2
-  },
-  "apps/local/app/services/pending-recovery.test.ts": {
-    "local(no-comments)": 3,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-explicit-any)": 2,
-    "typescript(no-unsafe-argument)": 1
-  },
   "apps/local/app/services/preview-gains.server.ts": {
     "local(no-comments)": 8
   },
@@ -6175,6 +6150,18 @@
   },
   "apps/local/app/services/prompt-cache.ts": {
     "local(no-comments)": 3
+  },
+  "apps/local/app/services/publish-receipt.test.ts": {
+    "local(no-comments)": 3,
+    "local(no-unsafe-as)": 1,
+    "typescript(no-explicit-any)": 2,
+    "typescript(no-unsafe-argument)": 1
+  },
+  "apps/local/app/services/publish-reconcile.test.ts": {
+    "local(no-comments)": 1,
+    "local(no-unsafe-as)": 1,
+    "typescript(no-explicit-any)": 1,
+    "typescript(no-unsafe-argument)": 1
   },
   "apps/local/app/services/recorder-client/calibration-commands.ts": {
     "local(no-comments)": 7,
@@ -6541,7 +6528,7 @@
     "local(no-comments)": 13
   },
   "apps/local/app/services/version-lifecycle.test.ts": {
-    "local(no-comments)": 5,
+    "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 6,
     "typescript(no-non-null-assertion)": 5,
@@ -7527,7 +7514,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "apps/local/sidecar/kinds/publish.ts": {
-    "local(no-comments)": 29,
+    "local(no-comments)": 28,
     "local(no-unsafe-as)": 1,
     "typescript(no-unsafe-return)": 1
   },
@@ -8946,7 +8933,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-lifecycle.server.ts": {
-    "local(no-comments)": 5
+    "local(no-comments)": 4
   },
   "packages/core/services/db-version-lineage.test.ts": {
     "local(no-unsafe-as)": 1,

@@ -187,7 +187,23 @@ describe("on a box that is not the author's", () => {
     expect(result.stdout).toBe("");
   });
 
-  it("refuses cvm course publish discard", async () => {
+  it("refuses cvm course publish reconcile", async () => {
+    const result = await run([
+      "course",
+      "publish",
+      "reconcile",
+      await courseIdOf(),
+    ]);
+
+    expect(result.exitCode).toBe(7);
+    expect(failureOf(result)).toMatchObject({
+      _tag: "LocalOnlyCommandError",
+      command: "cvm course publish reconcile",
+    });
+    expect(result.stdout).toBe("");
+  });
+
+  it("refuses cvm course publish discard, the alias of reconcile", async () => {
     const result = await run([
       "course",
       "publish",

@@ -5,7 +5,6 @@ import path from "node:path";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
 import { VideoExportService } from "@/services/video-export-service";
 import { CoursePublishService } from "@/services/course-publish-service";
-import { FFmpegError } from "@/services/ffmpeg-run";
 import { computeExportHash, toExportClips } from "@/services/export-hash";
 import { courseVersions as courseVersionsTable } from "@/db/schema";
 import {
@@ -19,6 +18,7 @@ import {
   soundExportDurationProbe,
 } from "@/test-utils/fake-video-processing";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
+import { publishStatusOf } from "@cvm/core/services/commit";
 
 setupPublishServiceTests();
 
@@ -70,7 +70,7 @@ describe("CoursePublishService — Commit before export", () => {
     expect(await exportHashesFor(publishedVersionId)).toEqual(before);
   });
 
-  it("Commits before exporting, so encoding operates on a Pending Commit", async () => {
+  it("Commits before exporting, so encoding operates on a Commit with its Publish in progress", async () => {
     // The Draft legally accepts Clip, Video and Section writes — and a
     // Video's title is its path inside the bundle. So the Commit has to
     // happen before a single frame is encoded.
@@ -126,7 +126,7 @@ describe("CoursePublishService — Commit before export", () => {
 
   it("reports the Commit once it has landed, naming the Commit it made", async () => {
     // The publish Job kind turns this into its `committed` Job Event: from
-    // then on, a failure may leave a Pending Version for the author.
+    // then on, a failure may leave its Publish in progress, to reconcile.
     const { course, run } = await setup();
     const timeline: string[] = [];
     const { publishedVersionId } = await run(
@@ -180,20 +180,19 @@ describe("CoursePublishService — Commit before export", () => {
     expect(committed).toHaveLength(1);
   });
 
-  it("Discards the Pending Commit when export fails, leaving the Draft where it was", async () => {
-    const failingMock = Layer.succeed(VideoExportService, {
-      exportVideoClips: () =>
-        Effect.fail(
-          new FFmpegError({ cause: null, message: "ffmpeg crashed" })
-        ),
-    } as any);
+  it("marks the Commit failed when export fails, and the head Publishes again once it exports", async () => {
+    let encoderBroken = true;
     const { course, version, run } = await setup({
-      mockVideoProcessing: failingMock,
+      renderDurationInSeconds: (render) =>
+        encoderBroken
+          ? render.requestedDurationInSeconds - 5
+          : render.requestedDurationInSeconds,
     });
 
-    const versions = await run(
+    const failed = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
+        let commitId = "";
         yield* svc
           .publish({
             courseId: course.id,
@@ -201,16 +200,39 @@ describe("CoursePublishService — Commit before export", () => {
             versionDescription: "First release",
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
+            onCommitted: (committed) => {
+              commitId = committed.commitId;
+            },
           })
           .pipe(Effect.catchTag("PublishValidationError", () => Effect.void));
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.getCourseVersions(course.id);
+        const commit = yield* versionOps.getCommitById(commitId);
+        const versions = yield* versionOps.getCourseVersions(course.id);
+        return { commit, versions };
       })
     );
 
-    // The Commit runs first, so a failed export leaves a Pending Commit
-    // behind. It must be Discarded, not left at rest for manual reconciliation.
-    expect(versions).toHaveLength(1);
-    expect(versions[0]).toMatchObject({ id: version.id, commitState: "draft" });
+    // The Commit runs first, so a failed export finds a Commit in progress.
+    // It is marked failed, never deleted, and the Draft stays where it was.
+    expect(publishStatusOf(failed.commit)).toBe("failed");
+    expect(failed.versions.map((v) => v.id).sort()).toEqual(
+      [version.id, failed.commit.id].sort()
+    );
+
+    encoderBroken = false;
+    const landed = await run(
+      Effect.gen(function* () {
+        const svc = yield* CoursePublishService;
+        yield* svc.publish({
+          courseId: course.id,
+          commitId: failed.commit.id,
+          includeTodoLessons: true,
+          placeholderFloor: ANNOUNCE_NOTHING,
+        });
+        const versionOps = yield* VersionOperationsService;
+        return yield* versionOps.getCommitById(failed.commit.id);
+      })
+    );
+    expect(publishStatusOf(landed)).toBe("landed");
   });
 });

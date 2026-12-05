@@ -21,6 +21,7 @@ import {
   soundExportDurationProbe,
 } from "@/test-utils/fake-video-processing";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
+import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 
 setupPublishServiceTests();
 
@@ -244,8 +245,10 @@ describe("CoursePublishService — export/upload pipelining", () => {
     // The other encodes were stopped, not left running (or never begun).
     expect(started.length).toBeGreaterThan(0);
     expect(interrupted.sort()).toEqual(started.sort());
-    // And the Pending Commit was Discarded, as before.
-    expect(result.versions.map((v) => v.commitState)).toEqual(["draft"]);
+    // And the Commit's Publish failed; the Commit is kept.
+    expect(
+      result.versions.map((v) => (isCommit(v) ? publishStatusOf(v) : "draft"))
+    ).toEqual(["failed", "draft"]);
   }, 30_000);
 
   it("garbage-collects stale exports only after every upload has finished", async () => {
