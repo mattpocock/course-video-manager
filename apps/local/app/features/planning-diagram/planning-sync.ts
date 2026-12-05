@@ -3,7 +3,7 @@ import type {
   LearningGoalDependency,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { arrowDependency, goalBoxes } from "./canvas-facts";
+import { arrowDependency, arrowSelfGoal, goalBoxes } from "./canvas-facts";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { trayDeletionReplay } from "./tray-deletions";
 
@@ -96,6 +96,11 @@ export function attachPlanningSync(
     );
 
   const syncArrow = (arrowId: TLShapeId) => {
+    if (refusedSelfArrow(arrowId) && !committed.has(arrowId)) return;
+    syncArrowDependency(arrowId);
+  };
+
+  const syncArrowDependency = (arrowId: TLShapeId) => {
     const current = arrowDependency(editor, arrowId);
     const previous = committed.get(arrowId) ?? null;
     if (sameDependency(current, previous)) return;
@@ -134,6 +139,15 @@ export function attachPlanningSync(
     if (result.reason !== "cycle") return;
     refuseArrow(arrowId);
     deps.onCycleRefused(result.loop);
+  };
+
+  const refusedSelfArrow = (arrowId: TLShapeId) => {
+    if (arrowDependency(editor, arrowId)) return false;
+    const self = arrowSelfGoal(editor, arrowId);
+    if (self === null) return false;
+    refuseArrow(arrowId);
+    deps.onCycleRefused([self, self]);
+    return true;
   };
 
   const refuseArrow = (arrowId: TLShapeId) => {

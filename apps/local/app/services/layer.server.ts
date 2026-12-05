@@ -19,6 +19,7 @@ import { FFmpegCommandsService } from "./ffmpeg-commands";
 import { CoursePublishReadService } from "./course-publish-reads";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
@@ -64,6 +65,7 @@ const coreLayerOn = (
     ClipOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
+    LearningGoalDependencyOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default,

@@ -1,6 +1,7 @@
 import { Either, Option, Schema } from "effect";
 import { httpRequest } from "@/packages/http";
 import type {
+  DependencyWriteAnswer,
   GoalDatabase,
   GoalWriteAnswer,
   SectionWrite,
@@ -16,8 +17,20 @@ export interface PlanningDraft {
 }
 
 const Answer = Schema.Union(
-  Schema.Struct({ ok: Schema.Literal(true) }),
+  Schema.Struct({
+    ok: Schema.Literal(true),
+    refusedLoops: Schema.optional(Schema.Array(Schema.Array(Schema.String))),
+  }),
   Schema.Struct({ ok: Schema.Literal(false), refused: Schema.String })
+);
+
+const DependencyAnswer = Schema.Union(
+  Schema.Struct({ ok: Schema.Literal(true) }),
+  Schema.Struct({ ok: Schema.Literal(false), refused: Schema.String }),
+  Schema.Struct({
+    ok: Schema.Literal(false),
+    loop: Schema.Array(Schema.String),
+  })
 );
 
 const Refusal = Schema.Struct({ refused: Schema.String });
@@ -50,8 +63,22 @@ export function planningGoalDatabase(
   courseId: string,
   draft: () => PlanningDraft | null
 ): GoalDatabase {
-  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-goals`;
+  const course = `/api/courses/${encodeURIComponent(courseId)}`;
+  const url = `${course}/planning-goals`;
   return {
+    async writeDependency(write): Promise<DependencyWriteAnswer> {
+      const response = await httpRequest(`${course}/planning-dependencies`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(write),
+      });
+      const body: unknown = await response.json().catch(() => null);
+      const answer = Schema.decodeUnknownEither(DependencyAnswer)(body);
+      if (Either.isRight(answer) && (response.ok || response.status === 409)) {
+        return answer.right;
+      }
+      throw new Error(`Saving the arrow failed (${response.status})`);
+    },
     async write(write): Promise<GoalWriteAnswer> {
       const response = await httpRequest(url, {
         method: "POST",

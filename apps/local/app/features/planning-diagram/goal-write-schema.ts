@@ -1,5 +1,8 @@
 import { Schema } from "effect";
-import type { GoalWrite } from "@/packages/planning-diagram/database-store";
+import type {
+  DependencyWrite,
+  GoalWrite,
+} from "@/packages/planning-diagram/database-store";
 
 const Goal = Schema.Struct({
   id: Schema.String,
@@ -28,3 +31,12 @@ export const GoalWriteSchema: Schema.Schema<GoalWrite> = Schema.Union(
   Schema.Struct({ type: Schema.Literal("delete"), goalId: Schema.String }),
   Schema.Struct({ type: Schema.Literal("restore"), goal: Goal })
 );
+
+export const DependencyWriteSchema: Schema.Schema<DependencyWrite> =
+  Schema.Struct({
+    type: Schema.Literal("add-dependency", "remove-dependency"),
+    dependency: Schema.Struct({
+      prerequisiteId: Schema.String,
+      dependentId: Schema.String,
+    }),
+  });
