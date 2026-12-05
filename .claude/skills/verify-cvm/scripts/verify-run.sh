@@ -213,6 +213,11 @@ launch_sidecar() {
     log "sidecar:  none — production is read-only, so a sidecar could not hold its lease"
     return 0
   fi
+  if [ "${CVM_PROFILE:-}" = planning ]; then
+    log "sidecar:  none — CVM_PROFILE=planning runs no Sidecar"
+    echo "profile:   planning" >> "$dir/run.txt"
+    return 0
+  fi
   for e in "${SERVER_ENV[@]}"; do
     case "$e" in CVM_LOG_SQL=*|PGAPPNAME=*) ;; *) SIDECAR_ENV+=("$e") ;; esac
   done
@@ -255,6 +260,7 @@ stop_sidecar() {
 doctor_sidecar() {
   local dir="$1" pid socket health lease clone fail=0
   if [ "$(run_mode "$dir")" != test-clone ]; then log "ok   no sidecar: production is read-only"; return 0; fi
+  if grep -q '^profile:   planning$' "$dir/run.txt" 2>/dev/null; then log "ok   no sidecar: CVM_PROFILE=planning runs none"; return 0; fi
   pid="$(run_sidecar_pid "$dir")"; socket="$(run_sidecar_socket "$dir")"
   clone="$(run_clone_name "$dir")"
   if [ -z "$pid" ]; then log "FAIL no sidecar was started for this run"; return 1; fi

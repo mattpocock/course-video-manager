@@ -188,6 +188,9 @@ curl -s --unix-socket "$S" http://sidecar/jobs/<job id>     # the Job and its Jo
 A `--production` run has no sidecar: its connections are read-only, so a
 sidecar could not hold its lease.
 
+To check the planning profile, launch with `CVM_PROFILE=planning $V launch`.
+That run has no sidecar either: the planning profile runs none.
+
 ## Your run id is the only handle
 
 **Every verb after `launch` takes the run id as its first argument** —
