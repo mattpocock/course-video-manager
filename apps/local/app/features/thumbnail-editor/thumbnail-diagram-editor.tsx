@@ -29,7 +29,6 @@ import {
 import {
   Box,
   getSnapshot,
-  loadSnapshot,
   useEditor,
   useValue,
   type Editor,
@@ -38,6 +37,7 @@ import {
   type TLStoreSnapshot,
 } from "tldraw";
 import { DiagramEditor } from "@/features/diagrams/diagram-editor";
+import { loadDiagramDocument } from "@/features/diagrams/foreign-shapes";
 import {
   PlaygroundStatusProvider,
   type PlaygroundStatus,
@@ -349,10 +349,8 @@ export function ThumbnailDiagramEditor({
   const handleMount = useCallback(
     (editor: Editor) => {
       if (initial.current) {
-        loadSnapshot(editor.store, {
-          // Written by this editor's own getSnapshot, as a tldraw document.
-          document: initial.current as TLStoreSnapshot,
-        });
+        // Written by this editor's own getSnapshot, as a tldraw document.
+        loadDiagramDocument(editor, initial.current as TLStoreSnapshot);
       }
       const faceHistory = attachFaceHistory(
         editor,

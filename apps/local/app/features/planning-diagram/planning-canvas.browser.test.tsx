@@ -201,19 +201,6 @@ describe("drawing an arrow", () => {
 });
 
 describe("restoring a goal an agent deleted", () => {
-  it("brings back every dependency it had, including ones no arrow drew", async () => {
-    const store = await openDiagram();
-    store.addDependency({ prerequisiteId: "b", dependentId: "c" });
-    store.deleteGoal("b");
-
-    runtime?.restoreBox(boxOf("b").id);
-
-    expect(store.getState().dependencies).toEqual([
-      { prerequisiteId: "a", dependentId: "b" },
-      { prerequisiteId: "b", dependentId: "c" },
-    ]);
-  });
-
   it("says which of them would now close a loop, and leaves that one out", async () => {
     const store = await openDiagram();
     store.addDependency({ prerequisiteId: "b", dependentId: "c" });

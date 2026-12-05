@@ -141,16 +141,16 @@ export function createInMemoryPlanningStore(
     deleteGoal(goalId) {
       const goal = state.goals.find((g) => g.id === goalId);
       if (!goal) return { ok: false, reason: "missing-goal", goalId };
-      const names = (d: LearningGoalDependency) =>
+      const touchesGoal = (d: LearningGoalDependency) =>
         d.prerequisiteId === goalId || d.dependentId === goalId;
       deleted.set(goalId, {
         goal,
-        dependencies: state.dependencies.filter(names),
+        dependencies: state.dependencies.filter(touchesGoal),
       });
       commit({
         ...state,
         goals: state.goals.filter((g) => g.id !== goalId),
-        dependencies: state.dependencies.filter((d) => !names(d)),
+        dependencies: state.dependencies.filter((d) => !touchesGoal(d)),
       });
       return { ok: true };
     },

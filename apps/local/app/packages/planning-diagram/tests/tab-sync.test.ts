@@ -21,7 +21,7 @@ const seed: PlanningSeed = {
 
 function sharedStorage() {
   let value: SharedPlanningSnapshot | null = null;
-  const tabs: { listeners: Set<() => void>; heard: number }[] = [];
+  const tabs: { listeners: Set<() => void> }[] = [];
   let pending: (() => void)[] = [];
   return {
     current: () => value,
@@ -29,7 +29,7 @@ function sharedStorage() {
       value = null;
     },
     slot(): PlanningSlot {
-      const tab = { listeners: new Set<() => void>(), heard: 0 };
+      const tab = { listeners: new Set<() => void>() };
       tabs.push(tab);
       return {
         read: () => value,

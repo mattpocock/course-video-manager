@@ -1,4 +1,5 @@
 import {
+  loadSnapshot,
   toRichText,
   type Editor,
   type SerializedSchema,
@@ -159,4 +160,10 @@ export function documentWithoutForeignShapes(
       ])
     ),
   };
+}
+
+export function loadDiagramDocument(editor: Editor, document: TLStoreSnapshot) {
+  loadSnapshot(editor.store, {
+    document: documentWithoutForeignShapes(document, foreignShapeRules(editor)),
+  });
 }
