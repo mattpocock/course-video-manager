@@ -17,14 +17,14 @@ TRANSCRIPT (see 'video transcript').
 
 A Standalone Video has no lesson association (lessonId = NULL) and is used for
 reference or temporary content; it may be packaged by a Pitch. A lesson-bound
-Video belongs to a Lesson inside a Section of a Course Version.
+Video belongs to a Lesson inside a Section of a Course's Draft or a Commit.
 
-IDS. A lesson-bound Video's 'id' differs in every Course Version (each Commit
+IDS. A lesson-bound Video's 'id' differs in the Draft and every Commit (each Commit
 copies the Draft with fresh ids; the Draft keeps its own); its 'lineageId'
 never does. STORE THE
 lineageId. Every verb that takes a Video id (here, and --video on clip, beat,
 chapter, overlay, file, clip-mockup …) also takes the lineageId, and resolves an
-id from an older Version to the same Video in the current Draft, with a one-line
+id from a Commit to the same Video in the current Draft, with a one-line
 note on stderr naming the id it used. A Standalone Video's id never changes.
 
 Every Video has a Video Format (the 'format' field): one of 'landscape' (a
@@ -99,7 +99,7 @@ export const GET_HELP = `Get one or more Videos by id (variadic): the video row,
 little parent context. NO Clips.
 
 Accepts ANY video id — standalone OR lesson-bound. Returns the video row, its
-non-archived Chapters, a clipCount, and its Lesson / Section / Course Version
+non-archived Chapters, a clipCount, and its Lesson / Section / Draft or Commit
 when lesson-bound.
 
 Clips are deliberately left out: on a filmed Video they run to hundreds of KB
@@ -310,9 +310,8 @@ Works on ANY Video:
                   'list' covers pitch-free Standalone Videos — but it is still
                   readable by id.)
   Lesson-bound    drops out of its Lesson (and out of 'lesson tree' /
-                  'lesson get'). Its owning Course Version must be the DRAFT:
-                  archiving a Video in a Pending or Published Version is refused
-                  with VersionNotDraftError (exit 3), same as every other
+                  'lesson get'). It must be in the DRAFT: archiving a Video
+                  in a Commit is refused with VersionNotDraftError (exit 3), same as every other
                   structural write.
 
 'video unarchive' undoes it. An archived
@@ -334,8 +333,8 @@ The Video goes back where it was:
                   the Lesson or its Section has itself been archived, there is
                   nowhere live to go back to, so the Video comes back as a
                   Standalone Video instead; 'video move --lesson' re-homes it.
-                  Its Course Version must be the DRAFT (VersionNotDraftError,
-                  exit 3), as for 'archive'.
+                  It must be in the DRAFT (VersionNotDraftError, exit 3), as
+                  for 'archive'.
 
 Unarchiving a Video that is not archived is invalid input (exit 3); an unknown
 id is a not-found (exit 2). Echoes the restored row — check 'lessonId' to see

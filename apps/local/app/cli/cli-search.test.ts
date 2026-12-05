@@ -122,7 +122,7 @@ describe("search", () => {
     expect(stdout).toBe("");
   });
 
-  it("searches the Draft version only (published-version section excluded)", async () => {
+  it("searches the Draft only (a Commit's section excluded)", async () => {
     const { stdout, exitCode } = await run(["search", "00-old"]);
     expect(exitCode).toBe(0);
     expect(stdout).toBe("");

@@ -1,7 +1,7 @@
 import { Args, Command, Options } from "@effect/cli";
 import { entityIdOption } from "../entity-id";
 import { Effect } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   detail,
   emitGet,
@@ -12,104 +12,91 @@ import {
 } from "@/cli/helpers";
 
 /**
- * `cvm version` — read CourseVersions, the immutable/draft SNAPSHOTS of a
- * Course's section/lesson/video structure.
+ * `cvm version` — the old name for reading Commits, kept as an alias until the
+ * contract step (#2831) so a session that read the old help still works.
  *
- * Ubiquitous language (see GLOSSARY.md, keep in sync by hand):
- *   - A CourseVersion is a snapshot of a Course's structure at a point in time.
- *   - The DRAFT VERSION is the single mutable version currently being edited;
- *     it is always the latest by createdAt and has an empty name/description.
- *   - A PUBLISHED VERSION is immutable, carries a name + description (set by the
- *     Publish flow), and cannot be deleted.
- * Versions are top-level here: address them by id, list them per-course.
+ * It reads the same rows as `cvm commit`, the Draft included, and keeps its
+ * old output shape (`commitState`, `isDraft`) and its `tree` verb. Its help
+ * points at the replacements; see GLOSSARY.md for Commit and Draft.
  */
-export const VERSION_HELP = `Read CourseVersions — the snapshots of a Course's section/lesson/video structure.
+export const VERSION_HELP = `OLD NAME, kept until the rename is finished: use 'cvm commit' instead.
 
-A CourseVersion is a capture of a whole Course tree. Its commitState field is
-the stored lifecycle state: each Course has exactly one DRAFT VERSION
-(commitState "draft" — mutable, empty name/description) and zero or more
-Commits (immutable, named). A Commit's commitState stores its Publish Status:
-"committed" (none), "pending" (in progress, at most one per Course),
-"published" (landed) or "publish_failed" (failed). 'cvm commit list' shows
-publishStatus directly. Only the Draft accepts writes. "Version-scoped" reads
-elsewhere in cvm default to the Draft; here you read the version rows
-themselves.
+'cvm version' reads a Course's Draft and its Commits in one list. It keeps
+working, with its old output, so a script written against it does not break.
+The replacements:
 
-OUTPUT FIELDS
-  id           CourseVersion id (use this to pin --course-version on other nouns).
+  version list --course <id>   ->  cvm commit list --course <id>  (the Commits,
+                                   with publishStatus and isHead), and
+                                   cvm course get <id>  (draftVersionId is the
+                                   Draft's id)
+  version get <id...>          ->  cvm commit get <id...>
+  version tree <id>            ->  cvm course tree --commit <id> <courseId>
+
+OUTPUT FIELDS (unchanged)
+  id           the Draft's or a Commit's id (pin it with --commit elsewhere).
   repoId       id of the owning Course (the "course id").
-  name         Empty "" for the Draft Version; the publish name otherwise.
-  description  Empty "" for the Draft Version; the publish description otherwise.
-  createdAt    When the version was created.
+  name         Empty "" for the Draft; the Commit's name otherwise.
+  description  Empty "" for the Draft; the Commit's description otherwise.
+  createdAt    When the row was created.
   commitState  "draft" | "committed" | "pending" | "published" |
-               "publish_failed" — the stored state (see above).
-  isDraft      true for the single Draft Version of the course (list only).
-  hasChanges   true once a section/lesson/video/clip write has landed on this
-               Draft since it was created (cloned drafts start false) — "does
-               this Draft need a Publish?" without diffing against the last
-               Published Version. Meaningless on a Pending/Published Version.
+               "publish_failed": the stored state. A Commit's is its Publish
+               Status (none, in progress, landed, failed), which
+               'cvm commit list' prints as publishStatus.
+  isDraft      true for the Course's one Draft (list only).
+  hasChanges   true once a section/lesson/video/clip write has landed on the
+               Draft since its last Commit: "does the Draft need a Commit?"
+               Meaningless on a Commit.
 
 VERBS
-  list --course <courseId>     All versions of a course, newest first (NDJSON).
-  get <id...>                  One or more versions by id (+ shallow sections).
-  tree [--depth N|all] <id>    Version -> sections -> lessons -> videos skeleton.
+  list --course <courseId>     The Draft and every Commit, newest first (NDJSON).
+  get <id...>                  One or more rows by id (+ shallow sections).
+  tree [--depth N|all] <id>    Row -> sections -> lessons -> videos skeleton.
 
 NOTE ON FLAG ORDER
   Options must come BEFORE positional ids (e.g. 'tree --depth all <id>', NOT
   'tree <id> --depth all') — a flag placed after the id is rejected (exit 3).
 
 EXAMPLES
-  cvm version list --course course_123
-  cvm version list --course course_123 | jq 'select(.isDraft) | .id'
-  cvm version get ver_abc ver_def
-  cvm version tree --depth all ver_abc
-  # Find the draft, then walk its tree:
-  V=$(cvm version list --course course_123 | jq -r 'select(.isDraft).id')
-  cvm version tree --depth 2 "$V"`;
+  cvm commit list --course course_123          # instead of 'version list'
+  cvm version list --course course_123 | jq 'select(.isDraft) | .id'`;
 
-const LIST_HELP = `List every CourseVersion of a course, newest first.
+const LIST_HELP = `OLD NAME: use 'cvm commit list --course <id>' (and 'cvm course get <id>' for
+the Draft's id).
 
-Requires --course <courseId>. Output is NDJSON (one compact version object per
-line), identity-rich so you can map a publish name -> version id in one call.
-Each row carries commitState plus an isDraft convenience flag
-(commitState === "draft") and hasChanges (true once the Draft has an
-unpublished write; see the noun help for details).
-A course with no versions prints nothing and exits 0.
+Lists the Course's Draft and every Commit, newest first, as NDJSON. Each row
+carries commitState plus isDraft (commitState === "draft") and hasChanges.
+A course with no rows prints nothing and exits 0.
 
 EXAMPLES
-  cvm version list --course course_123
   cvm version list --course course_123 | jq -r '[.id, .name] | @tsv'`;
 
-const GET_HELP = `Fetch one or more CourseVersions by id (variadic, ids only).
+const GET_HELP = `OLD NAME: use 'cvm commit get <id...>'.
 
-Shallow + fixed depth: each result is the version row plus its IMMEDIATE children
-— the version's Sections (id, path, order, description) — but NOT the lessons or
-videos inside them (use 'tree' to descend). One id => one pretty JSON object;
-multiple ids => NDJSON of the found versions, with any missing ids reported on
-stderr and exit code 2.
+Fetches the Draft or Commits by id (variadic, ids only), each with its
+Sections (id, path, order, description) but not the lessons or videos inside
+them. One id => one pretty JSON object; multiple ids => NDJSON of the found
+rows, with any missing ids reported on stderr and exit code 2. Unlike
+'cvm commit get', the Draft's id is found too.
 
 EXAMPLES
-  cvm version get ver_abc
   cvm version get ver_abc ver_def | jq '.sections | length'`;
 
-const TREE_HELP = `Print the SKELETON of a CourseVersion: version -> sections -> lessons -> videos.
+const TREE_HELP = `OLD NAME: use 'cvm course tree --commit <id> <courseId>'.
 
-Each node is {id, kind, name, children} only — no full entity fields (use 'get'
-on a specific id for those). Archived sections/lessons/clips are never shown.
-  kind "version"  name = publish name ("" for the Draft)
+Prints the SKELETON of the Draft or a Commit: row -> sections -> lessons ->
+videos. Each node is {id, kind, name, children} only. Archived
+sections/lessons/clips are never shown.
+  kind "version"  name = the Commit's name ("" for the Draft)
   kind "section"  name = section path
   kind "lesson"   name = lesson title (falls back to its path)
   kind "video"    name = video title
 
 DEPTH
-  --depth defaults to 1 (the version plus its direct children = sections).
-  --depth 2 adds lessons; --depth 3 adds videos. --depth all expands the whole
-  subtree. A depth that is not a positive integer or "all" exits 3. The --depth
-  flag MUST precede the id ('tree --depth 2 <id>', not 'tree <id> --depth 2').
+  --depth defaults to 1 (the row plus its sections). --depth 2 adds lessons;
+  --depth 3 adds videos. --depth all expands the whole subtree. A depth that is
+  not a positive integer or "all" exits 3. The --depth flag MUST precede the id.
 
 EXAMPLES
-  cvm version tree ver_abc
-  cvm version tree --depth all ver_abc
   cvm version tree --depth all ver_abc | jq '.children[].name'`;
 
 // ---------------------------------------------------------------------------
@@ -122,7 +109,7 @@ const courseOpt = entityIdOption("course", "course").pipe(
 
 const listCmd = Command.make("list", { course: courseOpt }, ({ course }) =>
   Effect.gen(function* () {
-    const versions = yield* Effect.flatMap(VersionOperationsService, (svc) =>
+    const versions = yield* Effect.flatMap(CommitOperationsService, (svc) =>
       svc.getCourseVersions(course)
     );
     yield* emitNdjson(
@@ -152,7 +139,7 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
     entity: "version",
     ids,
     fetch: (id) =>
-      Effect.flatMap(VersionOperationsService, (svc) =>
+      Effect.flatMap(CommitOperationsService, (svc) =>
         svc.getVersionWithSections(id)
       ).pipe(
         // The CLI owns not-found: turn the domain NotFoundError into undefined
@@ -218,7 +205,7 @@ const treeCmd = Command.make(
         maxDepth = n;
       }
 
-      const version = yield* Effect.flatMap(VersionOperationsService, (svc) =>
+      const version = yield* Effect.flatMap(CommitOperationsService, (svc) =>
         svc.getVersionWithSections(id)
       ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
 

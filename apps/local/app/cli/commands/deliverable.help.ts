@@ -12,7 +12,7 @@ ALL Deliverables across past and future dates, used for both forward planning
 and inventory.
 
 A Deliverable's 'date' is the ONLY date-of-intent in the CVM schema — no Course,
-CourseVersion, Section, Lesson, Video or Pitch carries a deadline. If you are
+Commit, Section, Lesson, Video or Pitch carries a deadline. If you are
 scheduling work, this noun is the deadline surface.
 
 A Deliverable's OWN state is never derived — its Deliverable Status is authored

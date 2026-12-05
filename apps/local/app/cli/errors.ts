@@ -26,7 +26,7 @@ export class NotFoundError extends Data.TaggedError("NotFoundError")<{
   /** Present for multi-id `get` partial failure: every missing id. */
   readonly ids?: ReadonlyArray<string>;
   /**
-   * Present when a missing id belonged to an OLDER Course Version: what to do
+   * Present when a missing id belonged to a Commit: what to do
    * instead, in words, plus the Draft's equivalent id(s) to retry with
    * (`currentId` for a single id, `currentIds` old -> new for several).
    */

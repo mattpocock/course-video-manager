@@ -15,7 +15,7 @@ import { LessonSectionOperationsService } from "@/services/db-lesson-section-ope
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { cliLayer } from "./layer";
 import { readEnv } from "@/packages/env";
@@ -98,7 +98,7 @@ const GROUPS = [
   },
   {
     group: "version",
-    tag: VersionOperationsService,
+    tag: CommitOperationsService,
     method: "getCourseVersions",
     args: ["course_1"],
     path: "/rpc/version/getCourseVersions",

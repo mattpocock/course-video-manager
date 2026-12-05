@@ -34,8 +34,8 @@ TWO DELIBERATE DIFFERENCES from 'cvm chapter', and both are on purpose:
   including the Remote Box. 'cvm clip-mockup-chapter list' works where
   'cvm clip-mockup list' beside it is refused.
 
-  NO DRAFT COURSE VERSION. Every 'clip' and 'chapter' write needs the owning
-  Course Version to be a Draft. No write here does. Clip Mockups sit outside
+  NO DRAFT NEEDED. Every 'clip' and 'chapter' write needs the Video to be in
+  the Draft. No write here does. Clip Mockups sit outside
   that write-closure, and their grouping follows the thing it groups.
 
 Do NOT confuse a Clip Mockup Chapter (the plan's dividers, before filming) with
@@ -96,7 +96,7 @@ before number 14's row" is one call. Read the ids with
 Echoes the created row. An unknown --video or an unknown anchor is a not-found
 (exit 2); passing both --before and --after is invalid input (exit 3).
 
-No Draft Course Version is needed, and the verb is not local-only.
+The Video need not be in the Draft, and the verb is not local-only.
 
 Examples:
   cvm clip-mockup-chapter add --video vid_123 --title "The problem"
@@ -128,8 +128,8 @@ lookup by title: a Chapter has no
 position for --at to count to, and titles are not unique. A title is a label
 only, so renaming moves nothing and regroups nothing.
 
-Echoes the updated row. An unknown or archived id is a not-found (exit 2). No
-Draft Course Version is needed, and the verb is not local-only.
+Echoes the updated row. An unknown or archived id is a not-found (exit 2). The
+Video need not be in the Draft, and the verb is not local-only.
 
 Example:
   cvm clip-mockup-chapter update --title "Getting started" cmc_abc`;
@@ -152,7 +152,7 @@ Mockups the Chapter leaves behind are absorbed into the Chapter above them, and
 the ones it lands in front of become its own. Nothing is re-parented.
 
 An unknown anchor, or a Chapter that does not exist or is archived, is a
-not-found (exit 2). No Draft Course Version is needed, and the verb is not
+not-found (exit 2). The Video need not be in the Draft, and the verb is not
 local-only.
 
 Examples:
@@ -175,8 +175,8 @@ An organisational verb can never destroy hours of frames and speech.
 An unknown or archived id is a not-found (exit 2) naming it, and nothing is
 archived. Echoes the archived row for one id; for several, NDJSON, one
 archived row per line, in the order given.
-Immediate, no confirmation (agent-facing tool). No Draft Course Version is
-needed, and the verb is not local-only.
+Immediate, no confirmation (agent-facing tool). The Video need not be in the
+Draft, and the verb is not local-only.
 
 Examples:
   cvm clip-mockup-chapter delete cmc_abc
