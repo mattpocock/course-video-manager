@@ -45,14 +45,13 @@ Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
 
 DOMAIN MODEL
-  A Course is the primary entity. Its structure is snapshotted into Course
-  Versions: one Draft Version (editable) and zero or more Commits (immutable,
-  named), each with a Publish Status (none, in progress, landed or failed; at
-  most one in progress per Course). Version-scoped reads default to the Draft.
-  In the newer language (see 'cvm commit --help'), the Draft is the Course's
-  one mutable working copy, every frozen row is a Commit, and the Course's
-  Main Branch is its Draft with the newest Commit as head.
-  A Version contains Sections (directory-backed groupings), each containing
+  A Course is the primary entity. It has one Draft (its mutable working copy,
+  the only thing that accepts writes) and zero or more Commits (immutable,
+  named snapshots of the Draft; see 'cvm commit --help'), each with a Publish
+  Status (none, in progress, landed or failed; at most one in progress per
+  Course). The Course's Main Branch is its Draft with the newest Commit as
+  head. Structure reads default to the Draft.
+  The Draft and each Commit contain Sections (directory-backed groupings), each containing
   Learning Goals (the pre-Beat planning artifact — what a learner should come
   away knowing, authored before its Lessons/Videos/Beats are scaffolded) and
   Lessons. A Lesson contains Videos; a Video is an ordered sequence of Clips
@@ -70,9 +69,10 @@ ADDRESSING (output is for agents)
   Typical workflow: 'cvm <noun> list' to find an id, then 'cvm <noun> get <id>',
   or 'cvm <noun> tree <id>' then pipe to jq to drill in.
 
-VERSIONS
-  Version-scoped reads (course / section / lesson / tree) default to the Draft
-  Version. Pass --course-version <id> to pin a Published Version snapshot.
+DRAFT OR COMMIT
+  Structure reads (course tree, course readiness, section list) default to the
+  Draft. Pass --commit <id> to pin a Commit ('cvm commit list' finds ids).
+  --course-version <id> is the old spelling and still works.
 
 PUBLISH READINESS
   'cvm course readiness <courseId>' answers "what stands between this course and
@@ -206,7 +206,7 @@ WRITES
                                      ONE order key space, so membership is
                                      implicit — a Clip Mockup belongs to the
                                      last Chapter above it). NOT local-only and
-                                     needs NO Draft Version, unlike
+                                     needs NO Draft, unlike
                                      'clip-mockup' and 'chapter'. Addressed by
                                      BARE <id> only: there is no --at, and
                                      'move' REQUIRES an anchor; 'delete' takes
@@ -215,7 +215,7 @@ WRITES
             add/update/delete        pin the author's notes to one Clip Mockup
                                      or one Clip Mockup Chapter.
                                      'list --video <id>' reads them all. NOT
-                                     local-only; needs a Draft Version;
+                                     local-only; needs the Draft;
                                      'delete' is a HARD delete
     footage transcribe               cache a raw footage file's transcript on
                                      disk (LOCAL-ONLY; feeds 'clip add')
@@ -290,7 +290,7 @@ NOUNS
 
 SEARCH
   search <query>   Case-insensitive substring search DOWN THE TREE across every
-                   active course's Draft Version + every Standalone Video
+                   active course's Draft + every Standalone Video
                    (Landscape and Short) + all pitches (--type to narrow
                    result kinds). Scoped variants: 'cvm course|section|lesson
                    search <id> <query>' confine the walk to that subtree.`;

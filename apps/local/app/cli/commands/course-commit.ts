@@ -25,11 +25,11 @@ row of the same Lineage instead, with a note on stderr naming it.
 
 ADDRESSING
   The positional argument is the COURSE id (find it via 'cvm course list').
-  The Course's Draft is what gets Committed; you never pass a version id.
+  The Course's Draft is what gets Committed; you never pass its id.
 
 OPTIONS
   --name <name>           Required, non-empty. Unique among the Course's
-                          Commits (a Published Version's name counts).
+                          Commits (a Published Commit's name counts).
   --description <text>    Optional; defaults to "".
 
 OUTPUT

@@ -30,7 +30,7 @@ import * as schema from "@/db/schema";
 //     lesson-bound one out of its Lesson entirely;
 //   - an archived Video is still READABLE by id, so re-archiving one is
 //     invalid input (exit 3), not the not-found `lesson archive` answers with;
-//   - the Draft guard still applies: a Video in a published Version is frozen.
+//   - the Draft guard still applies: a Video in a Commit is frozen.
 // ===========================================================================
 
 let testDb: TestDb;

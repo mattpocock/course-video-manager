@@ -180,7 +180,7 @@ Imported Footage is an ordinary Clip with no Recording Session: its picture and
 sound replace the author's for that stretch, and its Clip Origin is 'cli' too.
 
 Immediate — no confirmation (agent-facing tool). Like every clip write it needs
-the owning CourseVersion to be a Draft (a non-Draft is refused).
+its Video to be in the Draft (a Commit's is refused).
 
 Examples:
   cvm footage transcribe raw-footage/take.mkv
@@ -212,7 +212,7 @@ most other archived nouns ('beat delete' has no restore, for contrast): find a w
 clip with 'clip list --archived' / 'clip get --archived', then bring it back here.
 
 Immediately, no confirmation prompt (this is an agent-facing tool). Like every clip write it needs
-the owning CourseVersion to be a Draft (a non-Draft is refused).
+its Video to be in the Draft (a Commit's is refused).
 
 Examples:
   cvm clip restore clip_abc

@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { NotFoundError, notFound } from "./errors";
 import { CliOutput } from "./output";
 
 /**
- * Why an id is missing, when the answer is "it belonged to an older Course
- * Version": the Draft's equivalent id and a sentence saying so.
+ * Why an id is missing, when the answer is "it belonged to a Commit": the
+ * Draft's equivalent id and a sentence saying so.
  */
 export interface StaleIdExplanation {
   readonly currentId: string;
@@ -13,8 +13,8 @@ export interface StaleIdExplanation {
 }
 
 /**
- * Explain a Section or Lesson id that no longer resolves, if it was one of an
- * older Course Version's.
+ * Explain a Section or Lesson id that no longer resolves, if it was one of a
+ * Commit's.
  *
  * Every Commit copies the Draft with fresh ids, and a Commit Discarded
  * before #2825 took its ids with it — so an id an agent read off a Commit can
@@ -31,21 +31,21 @@ export const explainStaleId =
   ): Effect.Effect<
     StaleIdExplanation | undefined,
     never,
-    VersionOperationsService
+    CommitOperationsService
   > =>
-    Effect.flatMap(VersionOperationsService, (svc) =>
-      svc.findVersionSuccessor(entity, id)
+    Effect.flatMap(CommitOperationsService, (svc) =>
+      svc.findDraftSuccessor(entity, id)
     ).pipe(
       Effect.map((successor) => {
         if (successor === null) return undefined;
         const where =
           successor.commitState === "draft"
             ? `its equivalent in the current Draft is ${successor.id}`
-            : `its latest copy is ${successor.id}, in a ${successor.commitState} version (the Draft has no copy of it)`;
+            : `its latest copy is ${successor.id}, in a Commit (the Draft has no copy of it)`;
         const archived = successor.archived ? ` (archived there)` : "";
         return {
           currentId: successor.id,
-          message: `${entity} ${id} belongs to an older Course Version that no longer exists; ${where}${archived}`,
+          message: `${entity} ${id} belongs to a Commit that no longer exists; ${where}${archived}`,
         };
       }),
       Effect.orElseSucceed(() => undefined)
@@ -53,13 +53,13 @@ export const explainStaleId =
 
 /**
  * Fail with the CLI NotFoundError for `id`, carrying the Draft's equivalent id
- * when `id` belonged to an older Course Version (see {@link explainStaleId}).
+ * when `id` belonged to a Commit (see {@link explainStaleId}).
  * The drop-in for `notFound(entity, id)` on a Section's or Lesson's own id.
  */
 export const notFoundOrStale = (
   entity: "section" | "lesson",
   id: string
-): Effect.Effect<never, NotFoundError, VersionOperationsService> =>
+): Effect.Effect<never, NotFoundError, CommitOperationsService> =>
   Effect.flatMap(explainStaleId(entity)(id), (why) =>
     Effect.fail(
       why === undefined
@@ -68,7 +68,7 @@ export const notFoundOrStale = (
     )
   );
 
-/** The nouns whose ids change with every Course Version. */
+/** The nouns whose ids differ in the Draft and every Commit. */
 export type DraftEntity = "section" | "lesson" | "video";
 
 /**
@@ -79,7 +79,7 @@ export type DraftEntity = "section" | "lesson" | "video";
  * - A current id passes through untouched.
  * - A stable `lineageId` resolves silently: it is the id callers are told to
  *   store, so resolving it is the normal case.
- * - An id from an older Course Version resolves to the Draft's row of the same
+ * - An id from a Commit resolves to the Draft's row of the same
  *   lineage, with a one-line note on STDERR naming the id it resolved to.
  * - A reference whose lineage has no row in the Draft fails NotFound, naming
  *   its latest copy.
@@ -90,8 +90,8 @@ export type DraftEntity = "section" | "lesson" | "video";
 export const resolveDraftId = (
   entity: DraftEntity,
   ref: string
-): Effect.Effect<string, NotFoundError, VersionOperationsService | CliOutput> =>
-  Effect.flatMap(VersionOperationsService, (svc) =>
+): Effect.Effect<string, NotFoundError, CommitOperationsService | CliOutput> =>
+  Effect.flatMap(CommitOperationsService, (svc) =>
     svc.resolveEntityRef(entity, ref)
   ).pipe(
     Effect.orElseSucceed(() => ({ kind: "unknown" }) as const),
@@ -102,12 +102,12 @@ export const resolveDraftId = (
         const where =
           latest.commitState === "draft"
             ? `its copy in the current Draft is ${latest.id}${latest.archived ? " (archived)" : ""}`
-            : `the current Draft has no copy of it; ${latest.id === ref ? "it lives only" : `its latest copy is ${latest.id},`} in a ${latest.commitState} version${latest.archived ? " (archived there)" : ""}`;
+            : `the current Draft has no copy of it; ${latest.id === ref ? "it lives only" : `its latest copy is ${latest.id},`} in a Commit${latest.archived ? " (archived there)" : ""}`;
         return Effect.fail(
           new NotFoundError({
             entity,
             id: ref,
-            message: `${entity} ${ref} belongs to an older Course Version; ${where}`,
+            message: `${entity} ${ref} belongs to a Commit; ${where}`,
             ...(latest.commitState === "draft" ? { currentId: latest.id } : {}),
           })
         );
@@ -119,7 +119,7 @@ export const resolveDraftId = (
       return Effect.as(
         Effect.flatMap(CliOutput, (out) =>
           out.stderr(
-            `note: ${entity} ${ref} is from an older Course Version; resolved to ${r.id} in the current Draft (store its stable lineageId ${r.lineageId} instead)\n`
+            `note: ${entity} ${ref} is from a Commit; resolved to ${r.id} in the current Draft (store its stable lineageId ${r.lineageId} instead)\n`
           )
         ),
         r.id

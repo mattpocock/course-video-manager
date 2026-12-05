@@ -13,11 +13,11 @@ import {
 import { toDate } from "@/packages/clock";
 
 // ===========================================================================
-// An id from an OLDER Course Version resolves to the Draft's equivalent.
+// An id from a Commit resolves to the Draft's equivalent.
 //
 // A Commit copies the Draft with fresh ids, so a Section, Lesson or Video id
-// read off a Commit or an older Course Version is not the Draft's. Every copy
-// keeps its `lineageId`, and a Discarded Pending Version's ids survive only
+// read off a Commit is not the Draft's. Every copy keeps its `lineageId`, and
+// the ids of a Commit Discarded before #2825 survive only
 // in the copy's `previousVersionSectionId` / `previousVersionLessonId`. Any
 // command taking one of these ids resolves it (resolveDraftId), and the
 // stable `lineageId` is accepted wherever the id is.
@@ -156,13 +156,13 @@ beforeEach(async () => {
   };
 });
 
-describe("ids from an older Course Version", () => {
+describe("ids from a Commit", () => {
   it("section get resolves a Discarded version's id, with a note", async () => {
     const res = await run(["section", "get", "section-from-discarded-version"]);
 
     expect(res.exitCode).toBe(0);
     expect(JSON.parse(res.stdout).id).toBe(seed.draftSectionId);
-    expect(res.stderr).toMatch(/^note: .*older Course Version/);
+    expect(res.stderr).toMatch(/^note: .* is from a Commit;/);
     expect(res.stderr).toContain(seed.draftSectionId);
     expect(res.stderr.trim().split("\n")).toHaveLength(1);
   });
@@ -205,7 +205,7 @@ describe("ids from an older Course Version", () => {
     expect(res.stdout).toContain(seed.draftLessonId);
   });
 
-  it("video get resolves an older version's video id by lineage", async () => {
+  it("video get resolves a Commit's video id by lineage", async () => {
     const res = await run(["video", "get", seed.publishedVideoId]);
 
     expect(res.exitCode).toBe(0);

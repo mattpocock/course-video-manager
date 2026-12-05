@@ -7,7 +7,7 @@ import { DeliverableOperationsService } from "@/services/db-deliverable-operatio
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import {
   ClipNotZoomableError,
@@ -157,7 +157,7 @@ describe("every verb group rebuilds the error the service raised", () => {
 
   it("version", async () => {
     const error = await raised(
-      Effect.flatMap(VersionOperationsService, (svc) =>
+      Effect.flatMap(CommitOperationsService, (svc) =>
         svc.getCourseVersionById("ver_does_not_exist")
       )
     );

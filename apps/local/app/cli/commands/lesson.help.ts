@@ -3,13 +3,14 @@
  * to keep that command module under the repo's per-file token budget. These
  * are domain-teaching prose strings consumed only by Command.withDescription.
  */
-export const LESSON_HELP = `lesson — a Lesson: the leaf authoring unit inside a Section of a Course Version.
+export const LESSON_HELP = `lesson — a Lesson: the leaf authoring unit inside a Section of a Course's Draft or a Commit.
 
 WHAT IT IS
   A Lesson belongs to one Section (sectionId) and contains Videos. Each Video is
-  an ordered sequence of Clips. A lesson id is already version-scoped: every
-  Course Version owns its own lesson rows (Publish copies structure forward), so
-  there is no --course-version flag here — address the lesson you want by its id.
+  an ordered sequence of Clips. A lesson id already says which tree it is in:
+  the Draft and every Commit own their own lesson rows (a Commit copies the
+  Draft), so there is no --commit flag here — address the lesson you want by
+  its id.
 
 KEY FIELDS
   authoringStatus  Where a lesson sits in the authoring workflow: "todo"
@@ -57,12 +58,12 @@ VERBS
                         (--type lesson|video|beat).
 
 WRITES honour correctness: reordering or moving a lesson renumbers path prefixes.
-Writes only ever target the Draft (latest) version.
+Writes only ever target the Draft.
 
-IDS. A Lesson's 'id' differs in every Course Version (each Commit copies the
+IDS. A Lesson's 'id' differs in the Draft and every Commit (each Commit copies the
 Draft with fresh ids; the Draft keeps its own); its 'lineageId' never does. STORE THE lineageId. Every
-verb that takes a Lesson id also takes the lineageId, and resolves an id from an
-older Version to the same Lesson in the current Draft, with a one-line note on
+verb that takes a Lesson id also takes the lineageId, and resolves an id from a
+Commit to the same Lesson in the current Draft, with a one-line note on
 stderr naming the id it used. An id whose Lesson has no copy in the Draft is a
 not-found (exit 2) naming its latest copy.
 
@@ -90,7 +91,7 @@ Example:
   cvm lesson list --section sec_123 | jq -c '{id, title, authoringStatus}'`;
 
 export const GET_HELP = `Fetch one or more Lessons by id, each with its parent hierarchy
-(Section -> Course Version -> Repo).
+(Section -> Draft or Commit -> Repo).
 
 'get' is ID-only and variadic. One id => a single pretty-printed JSON object.
 Multiple ids => NDJSON of the found lessons. A missing id renders a NotFoundError
@@ -188,7 +189,7 @@ Flags (pass at least one — an update with none is invalid input, exit 3):
                               unchecked, and still bumps the Rev.
 
 This is a partial patch: only the flags you pass are changed; the rest are left
-as-is. Editing a lesson in a published (frozen) version is refused (exit 3);
+as-is. Editing a lesson in a Commit is refused (exit 3);
 edits go to the Draft.
 
 Echoes the updated lesson with its Section/Version/Repo hierarchy (as 'get'),
@@ -211,7 +212,7 @@ export const ARCHIVE_HELP = `WRITE. Archive a lesson — the only way to delete 
 Sets archived = true. The lesson drops out of this CLI's normal views: it stops
 appearing in 'list' (see 'list --archived') and 'tree', 'get' returns
 not-found, and 'update'/'move'/'archive' can no longer address it. Editing a
-published (frozen) version is refused (exit 3); archiving only ever targets
+Commit is refused (exit 3); archiving only ever targets
 the Draft. Echoes the archived lesson (shaped like 'get', with archived: true)
 one last time — the lesson's own Section/Version/Repo hierarchy included,
 since 'archive' does not re-fetch after the write.
@@ -230,9 +231,9 @@ Sets archived back to false. The lesson returns to its Section with its
 Videos, as it was:
   position   its original slot, when no live lesson has taken that order
              since; otherwise the END of the Section ('move' repositions it).
-  Version    only the DRAFT's lesson changes, and the Draft is marked as
-             having changes, exactly as 'archive' does. A Pending or
-             Published Version is refused (exit 3).
+  Draft      only the DRAFT's lesson changes, and the Draft is marked as
+             having changes, exactly as 'archive' does. A Commit's lesson is
+             refused (exit 3).
 
 Refused (exit 3) when the lesson is not archived, when its Section has been
 archived (there is nowhere to go back to), or when a live lesson in the
@@ -255,7 +256,7 @@ export const MOVE_HELP = `Reposition a lesson: reorder it within its Section, or
 
 --before/--after are mutually exclusive. Within-section, the anchor must be a
 sibling; cross-section, it must live in the destination section — otherwise
-not-found (exit 2). Editing a published (frozen) version is refused (exit 3).
+not-found (exit 2). Editing a Commit is refused (exit 3).
 
 CORRECTNESS: moving/reordering a lesson renumbers path prefixes to keep derived
 paths correct.
