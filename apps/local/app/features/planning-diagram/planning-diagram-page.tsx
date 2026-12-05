@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
-  loadSnapshot,
   useValue,
   type Editor,
   type TLComponents,
@@ -21,6 +20,11 @@ import { useEffectStore, useSelector } from "@/hooks/effect-store";
 import { log } from "@/packages/log";
 import { randomInt } from "@/packages/random";
 import { createDatabasePlanningStore } from "@/packages/planning-diagram/database-store";
+import {
+  createPlanningDocumentStore,
+  type PlanningDocumentStore,
+  type SavedPlanningDocument,
+} from "@/packages/planning-diagram/document-store";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
@@ -34,7 +38,12 @@ import {
   planningPageReducer,
 } from "./planning-page-reducer";
 import { planningPaletteCommands } from "./planning-palette";
-import { autosaveCanvas, readSavedCanvas } from "./planning-persistence";
+import {
+  autosaveCanvas,
+  loadCanvasDocument,
+  planningDocumentDatabase,
+  readCanvasDocument,
+} from "./planning-persistence";
 import {
   createPlanningRuntime,
   type PlanningRuntime,
@@ -76,12 +85,14 @@ export function PlanningDiagramPage({
   courseName,
   seed,
   draft,
+  diagram,
   revalidate,
 }: {
   courseId: string;
   courseName: string;
   seed: PlanningSeed;
   draft: PlanningDraft | null;
+  diagram: SavedPlanningDocument;
   revalidate: () => void;
 }) {
   const revalidateRef = useRef(revalidate);
@@ -107,6 +118,10 @@ export function PlanningDiagramPage({
     })
   );
   useEffect(() => store.adoptDatabase(seed), [store, seed]);
+  const diagramRef = useRef(diagram);
+  diagramRef.current = diagram;
+  const documentsRef = useRef<PlanningDocumentStore | null>(null);
+  useEffect(() => documentsRef.current?.adoptDatabase(diagram), [diagram]);
   const [runtime, setRuntime] = useState<PlanningRuntime | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const originalActions = useRef<
@@ -191,34 +206,48 @@ export function PlanningDiagramPage({
   const handleMount = useCallback(
     (editor: Editor) => {
       editorRef.current = editor;
-      const saved = readSavedCanvas(courseId);
-      let restored = false;
-      if (saved) {
-        try {
-          loadSnapshot(editor.store, { document: saved });
-          restored = true;
-        } catch (error) {
-          log.error("Couldn't load the saved Planning Diagram", error);
-          toast.error(
-            "Couldn't load this browser's saved diagram, so it starts afresh."
-          );
-        }
-      }
-      const created = createPlanningRuntime(editor, {
-        store,
-        onLoopRefused: toastLoopRefused,
-        onDeleteRequested: (request) =>
-          dispatch({ type: "delete-requested", request }),
+      const startRuntime = () => {
+        const created = createPlanningRuntime(editor, {
+          store,
+          onLoopRefused: toastLoopRefused,
+          onDeleteRequested: (request) =>
+            dispatch({ type: "delete-requested", request }),
+        });
+        runtimeRef.current = created;
+        setRuntime(created);
+      };
+      const documents = createPlanningDocumentStore({
+        saved: diagramRef.current,
+        read: () => readCanvasDocument(editor),
+        apply: (document) => {
+          const running = runtimeRef.current;
+          running?.dispose();
+          try {
+            loadCanvasDocument(editor, document);
+          } catch (error) {
+            log.error("Couldn't load the saved Planning Diagram", error);
+            toast.error("Couldn't load the saved Planning Diagram.");
+          }
+          editor.clearHistory();
+          editor.zoomToFit();
+          if (running) startRuntime();
+        },
+        database: planningDocumentDatabase(courseId),
+        onRefused: toastStaleWrite,
+        onFailed: (error) => {
+          log.error("Couldn't save the Planning Diagram", error);
+          toast.error("Couldn't save the Planning Diagram's layout.");
+        },
+        revalidate: () => revalidateRef.current(),
       });
-      if (restored) editor.zoomToFit();
-      else created.layOutEverything();
+      documentsRef.current = documents;
+      startRuntime();
       editor.clearHistory();
-      runtimeRef.current = created;
-      setRuntime(created);
-      const stopSaving = autosaveCanvas(editor, courseId);
+      const stopSaving = autosaveCanvas(editor, documents);
       return () => {
         stopSaving();
-        created.dispose();
+        documentsRef.current = null;
+        runtimeRef.current?.dispose();
         runtimeRef.current = null;
         editorRef.current = null;
         setRuntime(null);

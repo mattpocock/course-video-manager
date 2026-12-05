@@ -40,3 +40,11 @@ export const DependencyWriteSchema: Schema.Schema<DependencyWrite> =
       dependentId: Schema.String,
     }),
   });
+
+export const PlanningDocumentSaveSchema = Schema.Struct({
+  document: Schema.Struct({
+    store: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+    schema: Schema.Unknown,
+  }),
+  rev: Schema.Int.pipe(Schema.nonNegative()),
+});
