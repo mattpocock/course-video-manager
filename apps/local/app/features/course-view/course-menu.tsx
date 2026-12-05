@@ -28,7 +28,7 @@ export type CourseMenuAction =
 export interface CourseMenuFacts {
   id: string;
   archived: boolean;
-  /** False while a read-only, non-Draft Version is selected. */
+  /** False while a read-only Commit is selected. */
   isDraft: boolean;
   hasVersion?: boolean;
   hasPreviousVersion?: boolean;

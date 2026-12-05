@@ -39,7 +39,7 @@ import { useLocalStorageOneOf } from "@/hooks/use-local-storage";
 import { selectAutofillCandidates } from "@/services/autofill-candidates";
 import { CoursePublishReadService } from "@/services/course-publish-reads";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   readInProgressPublish,
   reconcilePublish,
@@ -59,17 +59,17 @@ export const loader = makeLoader({
   effect: ({ params }) =>
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const commitOps = yield* CommitOperationsService;
       const publishService = yield* CoursePublishReadService;
 
       const [course, allVersions] = yield* Effect.all(
         [
           courseOps.getCourseById(params.courseId!),
           // Metadata only: the page reads the Draft's id and meta and
-          // the previous Version's name. Loading every Version's full tree
+          // the previous Commit's name. Loading every Commit's full tree
           // (every Clip and Chapter of every past release) here cost seconds
           // and grew with each publish.
-          versionOps.getCourseVersions(params.courseId!),
+          commitOps.getDraftAndCommits(params.courseId!),
         ],
         { concurrency: "unbounded" }
       );
@@ -85,7 +85,7 @@ export const loader = makeLoader({
         headCommit === null
           ? null
           : yield* Effect.gen(function* () {
-              const headTree = yield* versionOps.getVersionWithSections(
+              const headTree = yield* commitOps.getVersionWithSections(
                 headCommit.id
               );
               const readiness =
@@ -111,7 +111,7 @@ export const loader = makeLoader({
 
       // One read of the Draft's tree, shared by the validation gate
       // and by the Autofill and lesson statuses below.
-      const versionTree = yield* versionOps.getVersionWithSections(draft.id);
+      const versionTree = yield* commitOps.getVersionWithSections(draft.id);
       // Validation is computed for BOTH toggle positions in a single pass so the
       // publish page can flip instantly with no server round-trip. `withTodo` is
       // the default (everything ships); `withoutTodo` is what ships when to-do

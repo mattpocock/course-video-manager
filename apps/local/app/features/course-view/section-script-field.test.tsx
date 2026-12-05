@@ -57,9 +57,9 @@ describe("SectionScriptField folding", () => {
     expect(render({ script: "", collapsed: true })).toContain("No script yet");
   });
 
-  // Reading a published version is exactly when folding earns its keep, so it
+  // Reading a Commit is exactly when folding earns its keep, so it
   // must not ride along with the edit affordances that read-only strips out.
-  it("still folds on a read-only version", () => {
+  it("still folds on a read-only Commit", () => {
     const html = render({
       script: "So today we build a router.",
       collapsed: true,

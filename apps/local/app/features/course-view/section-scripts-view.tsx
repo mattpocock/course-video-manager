@@ -24,7 +24,7 @@ const COLLAPSED_SCRIPTS_KEY = "collapsed-scripts";
  * Reads are seeded from the section loader (which re-attaches `script` for this
  * one section — see the route loader) via the pure {@link buildSectionScripts}
  * view model; writes still go per-video through `/api/videos/:videoId/script`.
- * Read-only on non-draft versions, matching the grid's ReadOnlyBanner.
+ * Read-only on a Commit, matching the grid's ReadOnlyBanner.
  *
  * Long sections read as a wall of prose, so each script folds to a one-line
  * preview (and the header folds them all at once). Which ones are folded is

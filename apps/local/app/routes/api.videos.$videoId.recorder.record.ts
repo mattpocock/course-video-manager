@@ -16,7 +16,7 @@ const startRecordingSchema = Schema.Struct({
 /**
  * Record: the recorder service starts a Recording Session in a folder of its
  * own beside the old OBS recordings. Answers once it is recording; a refusal
- * is a 409 with the reason: the Video's Version is not the Draft, no AV
+ * is a 409 with the reason: the Video is in a Commit, not the Draft, no AV
  * Calibration passed in the last 7 days (ADR 0038), or the recorder said no
  * (it checks the mic).
  */

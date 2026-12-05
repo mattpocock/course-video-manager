@@ -147,7 +147,7 @@ describe("a Publish Job", () => {
       status: "success",
       progress: 100,
       publishStage: null,
-      newDraftVersionId: "version-2",
+      draftId: "version-2",
     });
     expect(children.map((c) => c.status)).toEqual(["success", "success"]);
     expect(tester.getEffects()).toContainEqual({
@@ -157,7 +157,7 @@ describe("a Publish Job", () => {
       toast: {
         shape: "publish",
         courseId: "course-1",
-        newDraftVersionId: "version-2",
+        draftId: "version-2",
       },
     });
   });
@@ -279,7 +279,7 @@ describe("a Publish Job", () => {
     });
   });
 
-  describe("points at Promote / Discard only when a Pending Version may be left", () => {
+  describe("points at the publish page only when a Commit may be left with its Publish in progress", () => {
     const recoveryHref = (tester: ReturnType<typeof newTester>) => {
       const job = tester.getState().jobs[JOB_ID];
       return job ? publishRecoveryHrefOf(job) : null;
@@ -329,7 +329,7 @@ describe("a Publish Job", () => {
       expect(recoveryHref(tester)).toBe("/courses/course-1/publish");
     });
 
-    it("a Publish that fails before the Commit leaves nothing Pending: no link", () => {
+    it("a Publish that fails before the Commit leaves no Commit to reconcile: no link", () => {
       const tester = newTester()
         .send(publish("started", { attempt: 1 }))
         .send(publish("stage", { stage: "validating" }))

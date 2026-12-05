@@ -185,7 +185,7 @@ describe("showJobSucceededToast", () => {
   describe("publish", () => {
     it("goes to the new Draft", () => {
       const { headline, options } = show(
-        { shape: "publish", courseId: "c1", newDraftVersionId: "ver-2" },
+        { shape: "publish", courseId: "c1", draftId: "ver-2" },
         "Generics"
       );
       expect(headline).toBe('"Generics" published successfully');
@@ -198,7 +198,7 @@ describe("showJobSucceededToast", () => {
       const { options } = show({
         shape: "publish",
         courseId: "c1",
-        newDraftVersionId: null,
+        draftId: null,
       });
       expect(options.action).toBeUndefined();
     });

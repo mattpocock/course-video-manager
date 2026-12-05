@@ -13,7 +13,7 @@ import { VIDEO_WARNING_LABELS } from "./video-warning-labels";
  * after the Video's name, in the same style as the Lesson row's warning
  * marker. Hovering it lists the Video's warnings, one per line, in the plain
  * words from {@link VIDEO_WARNING_LABELS}. Renders nothing when the Video has
- * no warnings, when the course is read-only (an old version — nothing to
+ * no warnings, when the course is read-only (a Commit — nothing to
  * fix), or when the "Video warnings" display toggle is off.
  */
 export function VideoWarningIndicator({

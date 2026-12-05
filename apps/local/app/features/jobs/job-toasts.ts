@@ -131,14 +131,11 @@ export function showJobSucceededToast(
       });
       return;
     case "publish": {
-      const { courseId, newDraftVersionId } = decided;
+      const { courseId, draftId } = decided;
       toast.success(`"${title}" published successfully`, {
         duration: Infinity,
-        action: newDraftVersionId
-          ? goTo(
-              "Go to Draft",
-              `/courses/${courseId}?versionId=${newDraftVersionId}`
-            )
+        action: draftId
+          ? goTo("Go to Draft", `/courses/${courseId}?versionId=${draftId}`)
           : undefined,
       });
       return;

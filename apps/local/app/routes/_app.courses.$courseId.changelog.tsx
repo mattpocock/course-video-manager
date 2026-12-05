@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useFocusRevalidate } from "@/hooks/use-focus-revalidate";
 import { generateChangelog } from "@/services/changelog-service";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft } from "lucide-react";
@@ -15,12 +15,12 @@ export const loader = makeLoader({
   effect: ({ params }) =>
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const commitOps = yield* CommitOperationsService;
 
       const [repo, commits] = yield* Effect.all(
         [
           courseOps.getCourseById(params.courseId!),
-          versionOps.getCommitsWithStructure(params.courseId!),
+          commitOps.getCommitsWithStructure(params.courseId!),
         ],
         { concurrency: "unbounded" }
       );
