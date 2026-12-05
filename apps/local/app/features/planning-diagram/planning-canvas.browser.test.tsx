@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react/pure";
 import { page, userEvent } from "@vitest/browser/context";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -15,6 +15,8 @@ import { goalBoxes } from "./canvas-facts";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
+import { PlanningTray } from "./planning-tray";
+import { PRIORITY_STYLES } from "@/components/priority-selector";
 import {
   createPlanningRuntime,
   type PlanningDeleteRequest,
@@ -320,6 +322,50 @@ describe("editing a box's text", () => {
       .element(page.getByText("Infer a renamed return"))
       .toBeVisible();
   });
+
+  const startEditing = async (title: string) => {
+    await userEvent.dblClick(page.getByText(title));
+    const input = page.getByRole("textbox", { name: "Learning goal title" });
+    await expect.element(input).toHaveFocus();
+  };
+
+  it("clicking outside the box saves the edit", async () => {
+    const store = await openDiagram();
+
+    await startEditing("Write a synthetic generic");
+    await userEvent.keyboard("Write a clicked-away generic");
+    await userEvent.click(page.getByText("Read a synthetic annotation"));
+
+    expect(goalOf(store, "b")?.title).toBe("Write a clicked-away generic");
+    await expect
+      .element(page.getByText("Write a clicked-away generic"))
+      .toBeVisible();
+  });
+
+  it("the edit ending any other way saves it too", async () => {
+    const store = await openDiagram();
+
+    await startEditing("Infer a synthetic return");
+    await userEvent.keyboard("Infer an ended return");
+    editor.setEditingShape(null);
+    await nextFrame();
+
+    expect(goalOf(store, "c")?.title).toBe("Infer an ended return");
+  });
+
+  it("Escape cancels the edit, and an unchanged title writes nothing", async () => {
+    const store = await openDiagram();
+    const renames = vi.spyOn(store, "renameGoal");
+
+    await startEditing("Read a synthetic annotation");
+    await userEvent.keyboard("Read a cancelled annotation{Escape}");
+    expect(goalOf(store, "a")?.title).toBe("Read a synthetic annotation");
+
+    await startEditing("Write a synthetic generic");
+    editor.setEditingShape(null);
+    await nextFrame();
+    expect(renames).not.toHaveBeenCalled();
+  });
 });
 
 describe("Move to Section", () => {
@@ -416,5 +462,81 @@ describe("a goal's priority", () => {
 
     expect(goalOf(store, "a")?.priority).toBe(2);
     expect(goalOf(store, "b")?.priority).toBe(2);
+  });
+});
+
+describe("the right-click menu on an unplaced goal", () => {
+  let tray: { unmount: () => void } | null = null;
+  afterEach(() => {
+    tray?.unmount();
+    tray = null;
+  });
+  const unplaceB = async () => {
+    runtime?.unplace([boxOf("b").id]);
+    await nextFrame();
+    const current = runtime;
+    if (!current) throw new Error("no runtime");
+    tray = render(
+      <div
+        style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000 }}
+      >
+        <PlanningTray runtime={current} />
+      </div>
+    );
+  };
+  const trayRow = (title: string) =>
+    page.getByRole("complementary").getByRole("button", { name: title });
+
+  it("offers Delete Learning Goal, which asks first like the canvas", async () => {
+    await openDiagram();
+    await unplaceB();
+
+    await userEvent.click(trayRow("Write a synthetic generic"), {
+      button: "right",
+    });
+    await page.getByText("Delete Learning Goal…").click();
+
+    expect(deleteRequests).toEqual([
+      {
+        via: "tray",
+        shapeIds: [],
+        goals: [{ goalId: "b", title: "Write a synthetic generic" }],
+      },
+    ]);
+  });
+
+  it("deletes the goal with its dependencies, and undo puts it back in the tray", async () => {
+    const store = await openDiagram();
+    await unplaceB();
+
+    runtime?.deleteUnplacedGoals(["b"]);
+    await nextFrame();
+
+    expect(goalOf(store, "b")).toBeUndefined();
+    expect(store.getState().dependencies).toEqual([]);
+    await expect
+      .element(trayRow("Write a synthetic generic"))
+      .not.toBeInTheDocument();
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+
+    expect(goalOf(store, "b")).toBeDefined();
+    expect(store.getState().dependencies).toEqual(seed.dependencies);
+    expect(runtime?.drift.get().unplacedGoals.map((g) => g.id)).toEqual(["b"]);
+
+    runtime?.replay(() => editor.redo());
+    await nextFrame();
+
+    expect(goalOf(store, "b")).toBeUndefined();
+  });
+
+  it("shows the goal's priority in the app's P1/P2/P3 colours", async () => {
+    await openDiagram();
+    await unplaceB();
+
+    await expect
+      .element(trayRow("Write a synthetic generic").getByText("P2"))
+      .toHaveClass(PRIORITY_STYLES[2]);
   });
 });

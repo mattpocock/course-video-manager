@@ -104,6 +104,8 @@ export function AppSidebar({ variant }: AppSidebarProps) {
         const state: CourseMenuIntent = { courseMenuAction: action };
         return void navigate(`/courses/${courseId}`, { state });
       }
+      case "open-planning-diagram":
+        return void navigate(`/courses/${courseId}/planning`);
       case "preview-changelog":
         return void navigate(`/courses/${courseId}/changelog`);
       case "view-archived-lessons":

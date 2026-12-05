@@ -122,6 +122,11 @@ export function PlanningDiagramPage({
       "unplace-shapes": (_state, { request }) => {
         runtimeRef.current?.unplace(request.shapeIds);
       },
+      "delete-unplaced-goals": (_state, { request }) => {
+        runtimeRef.current?.deleteUnplacedGoals(
+          request.goals.map((goal) => goal.goalId)
+        );
+      },
       "run-delete-action": (_state, { action, request }) => {
         const editor = editorRef.current;
         if (!editor) return;

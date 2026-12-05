@@ -124,7 +124,8 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
 
   const saveTitle = (value: string) => {
     const title = value.trim();
-    if (title === "" || title === view.title) return;
+    const current = runtime.goal(shape.props.goalId)?.title ?? view.title;
+    if (title === "" || title === current) return;
     editor.markHistoryStoppingPoint("planning: rename goal");
     editor.updateShape({
       id: shape.id,
@@ -201,12 +202,30 @@ function GoalTitleInput({
 }) {
   const editor = useEditor();
   const input = useRef<HTMLTextAreaElement>(null);
-  const cancelled = useRef(false);
+  const finished = useRef(false);
+  const draft = useRef(title);
+  const save = useRef(onSave);
+  save.current = onSave;
   useEffect(() => {
     editor.timers.requestAnimationFrame(() => {
       input.current?.focus();
       input.current?.select();
     });
+    const cancelOnEscapeBeforeTldraw = (e: KeyboardEvent) => {
+      if (e.key === "Escape") finished.current = true;
+    };
+    window.addEventListener("keydown", cancelOnEscapeBeforeTldraw, {
+      capture: true,
+    });
+    const saveWhenEditEndsWithoutBlur = () => {
+      if (!finished.current) save.current(draft.current);
+    };
+    return () => {
+      window.removeEventListener("keydown", cancelOnEscapeBeforeTldraw, {
+        capture: true,
+      });
+      saveWhenEditEndsWithoutBlur();
+    };
   }, [editor]);
   return (
     <textarea
@@ -214,19 +233,22 @@ function GoalTitleInput({
       aria-label="Learning goal title"
       defaultValue={title}
       onPointerDown={stopEventPropagation}
+      onChange={(e) => {
+        draft.current = e.currentTarget.value;
+      }}
       onBlur={(e) => {
-        if (!cancelled.current) onSave(e.currentTarget.value);
+        if (!finished.current) onSave(e.currentTarget.value);
       }}
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           onSave(e.currentTarget.value);
-          cancelled.current = true;
+          finished.current = true;
           onDone();
         }
         if (e.key === "Escape") {
-          cancelled.current = true;
+          finished.current = true;
           onDone();
         }
       }}

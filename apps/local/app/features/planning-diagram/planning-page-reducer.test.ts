@@ -84,6 +84,35 @@ describe("deleting boxes", () => {
   });
 });
 
+describe("deleting a goal from the Unplaced goals tray", () => {
+  const trayRequest: PlanningDeleteRequest = {
+    via: "tray",
+    shapeIds: [],
+    goals: [{ goalId: "a", title: "Goal a" }],
+  };
+
+  it("asks first, then deletes the unplaced goals on yes", () => {
+    const t = tester().send({ type: "delete-requested", request: trayRequest });
+    expect(t.getEffects()).toEqual([]);
+
+    t.send({ type: "delete-confirmed" });
+
+    expect(t.getState().deleteRequest).toBeNull();
+    expect(t.getEffects()).toEqual([
+      { type: "delete-unplaced-goals", request: trayRequest },
+    ]);
+  });
+
+  it("has no box to remove from the diagram, so that choice does nothing", () => {
+    const t = tester()
+      .send({ type: "delete-requested", request: trayRequest })
+      .send({ type: "unplace-chosen" });
+
+    expect(t.getState().deleteRequest).toEqual(trayRequest);
+    expect(t.getEffects()).toEqual([]);
+  });
+});
+
 describe("the dev panel", () => {
   it("keeps the latest simulated agent edits, newest first", () => {
     const t = tester();

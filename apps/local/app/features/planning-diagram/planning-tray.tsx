@@ -5,6 +5,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ActionMenuContent } from "@/features/action-menu/action-menu";
+import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { cn } from "@/lib/utils";
 import type { PlanningRuntime } from "./planning-runtime";
 import { PriorityBadge } from "./priority-badge";
@@ -82,24 +85,41 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
               </button>
             </div>
             {unplaced.map((goal) => (
-              <button
-                key={goal.id}
-                type="button"
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
-                  e.dataTransfer.effectAllowed = "copy";
-                }}
-                onClick={() => runtime.placeGoal(goal.id)}
-                title="Click to place in view, or drag onto the canvas"
-                className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
-              >
-                <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
-                <span className="min-w-0 flex-1 break-words">
-                  {goal.title || "Untitled goal"}
-                </span>
-                <PriorityBadge priority={goal.priority} />
-              </button>
+              <ContextMenu key={goal.id}>
+                <ContextMenuTrigger asChild>
+                  <button
+                    type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
+                      e.dataTransfer.effectAllowed = "copy";
+                    }}
+                    onClick={() => runtime.placeGoal(goal.id)}
+                    title="Click to place in view, or drag onto the canvas"
+                    className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
+                  >
+                    <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
+                    <span className="min-w-0 flex-1 break-words">
+                      {goal.title || "Untitled goal"}
+                    </span>
+                    <PriorityBadge priority={goal.priority} />
+                  </button>
+                </ContextMenuTrigger>
+                <ActionMenuContent
+                  menu="context"
+                  groups={{
+                    danger: [
+                      {
+                        ...STANDARD_ACTIONS.delete,
+                        label: "Delete Learning Goal",
+                        opensDialog: true,
+                        onSelect: () =>
+                          runtime.requestUnplacedDeletion([goal.id]),
+                      },
+                    ],
+                  }}
+                />
+              </ContextMenu>
             ))}
           </section>
         ))}

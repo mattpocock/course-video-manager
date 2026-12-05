@@ -5,6 +5,7 @@ import type {
 } from "@/packages/planning-diagram/store";
 import { arrowDependency, goalBoxes } from "./canvas-facts";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
+import { trayDeletionReplay } from "./tray-deletions";
 
 const MID_GESTURE_PATHS = [
   "select.dragging_handle",
@@ -241,6 +242,22 @@ export function attachPlanningSync(
         store.moveGoal(goal.id, sectionId);
       if (prev.props.priority !== priority && goal.priority !== priority)
         store.setGoalPriority(goal.id, priority);
+    }),
+    editor.sideEffects.registerAfterChangeHandler("document", (prev, next) => {
+      if (!replaying) return;
+      const replay = trayDeletionReplay(prev, next);
+      if (!replay) return;
+      if ("restore" in replay) {
+        for (const goal of replay.restore) {
+          const restored = store.restoreGoal(goal);
+          if (!restored.ok) continue;
+          for (const loop of restored.refusedLoops) deps.onCycleRefused(loop);
+        }
+        return;
+      }
+      for (const goal of replay.delete) {
+        if (goalLive(goal.id) && !placed(goal.id)) store.deleteGoal(goal.id);
+      }
     }),
     editor.sideEffects.registerAfterCreateHandler("binding", (binding) => {
       if (binding.type === "arrow") markDirty(binding.fromId);

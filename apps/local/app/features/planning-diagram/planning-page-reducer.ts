@@ -21,6 +21,7 @@ export namespace planningPageReducer {
   export type Effect =
     | { type: "erase-shapes"; request: PlanningDeleteRequest }
     | { type: "unplace-shapes"; request: PlanningDeleteRequest }
+    | { type: "delete-unplaced-goals"; request: PlanningDeleteRequest }
     | {
         type: "run-delete-action";
         action: "delete";
@@ -50,10 +51,16 @@ const merged = (
   };
 };
 
-const deleteEffect = (request: PlanningDeleteRequest): Effect =>
-  request.via === "erase"
-    ? { type: "erase-shapes", request }
-    : { type: "run-delete-action", action: request.via, request };
+const deleteEffect = (request: PlanningDeleteRequest): Effect => {
+  switch (request.via) {
+    case "erase":
+      return { type: "erase-shapes", request };
+    case "tray":
+      return { type: "delete-unplaced-goals", request };
+    case "delete":
+      return { type: "run-delete-action", action: request.via, request };
+  }
+};
 
 export const planningPageReducer: EffectReducer<State, Action, Effect> = (
   state,
@@ -74,7 +81,8 @@ export const planningPageReducer: EffectReducer<State, Action, Effect> = (
       exec(deleteEffect(state.deleteRequest));
       return { ...state, deleteRequest: null };
     case "unplace-chosen":
-      if (!state.deleteRequest) return state;
+      if (!state.deleteRequest || state.deleteRequest.via === "tray")
+        return state;
       exec({ type: "unplace-shapes", request: state.deleteRequest });
       return { ...state, deleteRequest: null };
     case "delete-cancelled":

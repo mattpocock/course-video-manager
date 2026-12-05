@@ -22,6 +22,10 @@ export function PlanningDeleteDialog({
 }) {
   const count = request?.goals.length ?? 0;
   const noun = count === 1 ? "learning goal" : `${count} learning goals`;
+  const them = count === 1 ? "it" : "them";
+  const its = count === 1 ? "its" : "their";
+  const theGoals = count === 1 ? "the goal" : "the goals";
+  const unplaced = request?.via === "tray";
   return (
     <Dialog
       open={request !== null}
@@ -29,14 +33,22 @@ export function PlanningDeleteDialog({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Remove {noun} from the diagram?</DialogTitle>
+          <DialogTitle>
+            {unplaced ? `Delete ${noun}?` : `Remove ${noun} from the diagram?`}
+          </DialogTitle>
           <DialogDescription>
-            Remove from Diagram puts {count === 1 ? "it" : "them"} back in
-            Unplaced goals, keeping {count === 1 ? "its" : "their"}{" "}
-            dependencies. Delete deletes{" "}
-            {count === 1 ? "the goal" : "the goals"} and{" "}
-            {count === 1 ? "its" : "their"} dependencies from the database.
-            Ctrl+Z undoes either.
+            {unplaced ? (
+              <>
+                Delete deletes {theGoals} and {its} dependencies from the
+                database. Ctrl+Z undoes it.
+              </>
+            ) : (
+              <>
+                Remove from Diagram puts {them} back in Unplaced goals, keeping{" "}
+                {its} dependencies. Delete deletes {theGoals} and {its}{" "}
+                dependencies from the database. Ctrl+Z undoes either.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border bg-muted/40 p-2 text-sm">
@@ -47,15 +59,17 @@ export function PlanningDeleteDialog({
           ))}
         </ul>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
+          <Button variant="outline" onClick={onCancel} autoFocus={unplaced}>
             Cancel
           </Button>
           <Button variant="destructive" onClick={onConfirm}>
             {count === 1 ? "Delete learning goal" : "Delete learning goals"}
           </Button>
-          <Button onClick={onUnplace} autoFocus>
-            Remove from Diagram
-          </Button>
+          {!unplaced && (
+            <Button onClick={onUnplace} autoFocus>
+              Remove from Diagram
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
