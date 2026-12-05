@@ -540,3 +540,93 @@ describe("the right-click menu on an unplaced goal", () => {
       .toHaveClass(PRIORITY_STYLES[2]);
   });
 });
+
+describe("the Section menu in the tray", () => {
+  let tray: { unmount: () => void } | null = null;
+  afterEach(() => {
+    tray?.unmount();
+    tray = null;
+  });
+  const openTray = async () => {
+    const store = await openDiagram();
+    const current = runtime;
+    if (!current) throw new Error("no runtime");
+    tray = render(
+      <div
+        style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000 }}
+      >
+        <PlanningTray runtime={current} />
+      </div>
+    );
+    return store;
+  };
+  const sectionHeader = (title: string) =>
+    page
+      .getByRole("complementary")
+      .getByRole("heading", { name: title, exact: true });
+  const sectionTitles = (store: PlanningStore) =>
+    store.getState().sections.map((s) => s.title);
+
+  it("moves a Section down and up, and can't move past either end", async () => {
+    const store = await openTray();
+
+    await userEvent.click(sectionHeader("Synthetic Section"), {
+      button: "right",
+    });
+    await expect
+      .element(page.getByRole("menuitem", { name: "Move Up" }))
+      .toHaveAttribute("data-disabled");
+    await page.getByRole("menuitem", { name: "Move Down" }).click();
+
+    expect(sectionTitles(store)).toEqual([
+      "Second Synthetic Section",
+      "Synthetic Section",
+    ]);
+
+    await userEvent.click(sectionHeader("Synthetic Section"), {
+      button: "right",
+    });
+    await expect
+      .element(page.getByRole("menuitem", { name: "Move Down" }))
+      .toHaveAttribute("data-disabled");
+    await page.getByRole("menuitem", { name: "Move Up" }).click();
+
+    expect(sectionTitles(store)).toEqual([
+      "Synthetic Section",
+      "Second Synthetic Section",
+    ]);
+  });
+
+  it("adds a Section after the one right-clicked, named in a dialog", async () => {
+    const store = await openTray();
+
+    await userEvent.click(sectionHeader("Synthetic Section"), {
+      button: "right",
+    });
+    await page.getByRole("menuitem", { name: "Add Section After" }).click();
+    await page.getByLabelText("Title").fill("Inserted Synthetic Section");
+    await page.getByRole("button", { name: "Create Section" }).click();
+
+    expect(sectionTitles(store)).toEqual([
+      "Synthetic Section",
+      "Inserted Synthetic Section",
+      "Second Synthetic Section",
+    ]);
+    await expect
+      .element(sectionHeader("Inserted Synthetic Section"))
+      .toBeInTheDocument();
+  });
+
+  it("adds a Section at the end from the tray's foot", async () => {
+    const store = await openTray();
+
+    await page
+      .getByRole("complementary")
+      .getByRole("button", { name: "Add Section" })
+      .click();
+    await page.getByLabelText("Title").fill("Last Synthetic Section");
+    await page.getByRole("button", { name: "Create Section" }).click();
+
+    expect(sectionTitles(store).at(-1)).toBe("Last Synthetic Section");
+  });
+});

@@ -11,8 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import { after } from "@/packages/clock";
 
 export function CreateSectionModal(props: {
-  draftId: string;
-  maxOrder: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreateSection: (title: string) => void;
