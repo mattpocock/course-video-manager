@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { staleWriteMessage } from "@/services/stale-write-message";
 import type {
   GoalWrite,
@@ -13,10 +14,34 @@ const CHANGED_ELSEWHERE: GoalWriteAnswer = {
   refused: staleWriteMessage("Learning Goal"),
 };
 
+export const placeInCourse = Effect.fn("placeInCourse")(
+  function* (courseId: string, of: { goalId: string } | { sectionId: string }) {
+    const goals = yield* LearningGoalOperationsService;
+    const sections = yield* LessonSectionOperationsService;
+    const sectionId =
+      "sectionId" in of
+        ? of.sectionId
+        : yield* goals
+            .getLearningGoalById(of.goalId)
+            .pipe(Effect.map((goal) => goal.sectionId));
+    const section = yield* sections.getSectionWithHierarchyById(sectionId);
+    return section.repoVersion.repoId === courseId ? "here" : "elsewhere";
+  },
+  Effect.catchTag("NotFoundError", () => Effect.succeed("missing" as const))
+);
+
 export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
+  courseId: string,
   write: GoalWrite
 ) {
   const goals = yield* LearningGoalOperationsService;
+  const place = yield* placeInCourse(
+    courseId,
+    write.type === "create" || write.type === "restore"
+      ? { sectionId: write.goal.sectionId }
+      : { goalId: write.goalId }
+  );
+  if (place === "elsewhere") return CHANGED_ELSEWHERE;
   const isLive = (goalId: string) =>
     goals.getLearningGoalById(goalId).pipe(
       Effect.map((goal) => !goal.archived),
@@ -58,9 +83,14 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
         if (!(yield* isLive(write.goalId))) return MADE;
         yield* goals.deleteLearningGoal(write.goalId);
         return MADE;
-      case "restore":
-        yield* goals.restoreLearningGoal(write.goal);
-        return MADE;
+      case "restore": {
+        const restored = yield* goals.restoreLearningGoal(write.goal);
+        const answer: GoalWriteAnswer = {
+          ok: true,
+          refusedLoops: restored.refusedLoops,
+        };
+        return answer;
+      }
     }
   });
 

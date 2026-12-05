@@ -34,12 +34,7 @@ import {
   planningPageReducer,
 } from "./planning-page-reducer";
 import { planningPaletteCommands } from "./planning-palette";
-import {
-  autosaveCanvas,
-  forgetPlanningState,
-  localPlanningSlot,
-  readSavedCanvas,
-} from "./planning-persistence";
+import { autosaveCanvas, readSavedCanvas } from "./planning-persistence";
 import {
   createPlanningRuntime,
   type PlanningRuntime,
@@ -68,6 +63,11 @@ const STATUS: PlaygroundStatus = {
 type DeleteAction = "delete";
 type HistoryAction = "undo" | "redo";
 
+const toastLoopRefused = (loop: string | undefined) =>
+  toast.error(
+    `Not linked: that arrow would close a loop.${loop ? ` ${loop}` : ""}`
+  );
+
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
@@ -88,14 +88,15 @@ export function PlanningDiagramPage({
   revalidateRef.current = revalidate;
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const runtimeRef = useRef<PlanningRuntime | null>(null);
   const [store] = useState(() =>
     createDatabasePlanningStore({
       seed,
-      slot: localPlanningSlot(courseId, seed),
-      tabId: crypto.randomUUID(),
       newId: () => crypto.randomUUID(),
       database: planningGoalDatabase(courseId, () => draftRef.current),
       onRefused: toastStaleWrite,
+      onLoopRefused: (loop) =>
+        toastLoopRefused(runtimeRef.current?.describeLoop(loop)),
       onFailed: (error) => {
         log.error("Couldn't save a learning goal edit", error);
         toast.error(
@@ -105,11 +106,9 @@ export function PlanningDiagramPage({
       revalidate: () => revalidateRef.current(),
     })
   );
-  useEffect(() => store.listen(), [store]);
-  useEffect(() => store.adoptGoals(seed), [store, seed]);
+  useEffect(() => store.adoptDatabase(seed), [store, seed]);
   const [runtime, setRuntime] = useState<PlanningRuntime | null>(null);
   const editorRef = useRef<Editor | null>(null);
-  const runtimeRef = useRef<PlanningRuntime | null>(null);
   const originalActions = useRef<
     Partial<Record<DeleteAction, (source: TLUiEventSource) => void>>
   >({});
@@ -207,8 +206,7 @@ export function PlanningDiagramPage({
       }
       const created = createPlanningRuntime(editor, {
         store,
-        onLoopRefused: (loop) =>
-          toast.error(`Not linked: that arrow would close a loop. ${loop}`),
+        onLoopRefused: toastLoopRefused,
         onDeleteRequested: (request) =>
           dispatch({ type: "delete-requested", request }),
       });
@@ -259,11 +257,6 @@ export function PlanningDiagramPage({
     });
   };
 
-  const reseed = () => {
-    forgetPlanningState(courseId);
-    window.location.reload();
-  };
-
   return (
     <PlaygroundStatusProvider value={STATUS}>
       <PlanningRuntimeProvider value={runtime}>
@@ -310,7 +303,6 @@ export function PlanningDiagramPage({
                   <PlanningDevPanel
                     activity={agentActivity}
                     onSimulate={simulate}
-                    onReseed={reseed}
                     onClose={() => dispatch({ type: "dev-panel-toggled" })}
                   />
                 )}

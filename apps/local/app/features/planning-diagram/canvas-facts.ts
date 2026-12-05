@@ -30,6 +30,20 @@ export function arrowDependency(
   return { prerequisiteId, dependentId };
 }
 
+export function arrowSelfGoal(
+  editor: Editor,
+  arrowId: TLShapeId
+): string | null {
+  const arrow = editor.getShape(arrowId);
+  if (arrow?.type !== "arrow") return null;
+  const goals = editor.getBindingsFromShape(arrow, "arrow").flatMap((b) => {
+    const target = editor.getShape(b.toId);
+    return isLearningGoalShape(target) ? [target.props.goalId] : [];
+  });
+  const [first, second] = goals;
+  return goals.length === 2 && first === second ? (first ?? null) : null;
+}
+
 export function readCanvasFacts(editor: Editor): CanvasFacts<TLShapeId> {
   const shapes = editor.getCurrentPageShapes();
   return {

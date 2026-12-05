@@ -4,7 +4,9 @@ import { Effect, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
 import { eq } from "drizzle-orm";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@/db/schema";
 import {
@@ -23,6 +25,8 @@ let testDb: TestDb;
 let testLayer: Layer.Layer<
   | CourseOperationsService
   | LearningGoalOperationsService
+  | LearningGoalDependencyOperationsService
+  | LessonSectionOperationsService
   | NodeContext.NodeContext
 >;
 
@@ -31,6 +35,8 @@ beforeAll(async () => {
   testLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
+    LearningGoalDependencyOperationsService.Default,
+    LessonSectionOperationsService.Default,
     NodeContext.layer
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
@@ -69,14 +75,22 @@ describe("writePlanningGoal", () => {
   it.effect("renames, re-prioritises and moves a goal", () =>
     Effect.gen(function* () {
       expect(
-        yield* writePlanningGoal({ type: "rename", goalId: "a", title: "Read" })
+        yield* writePlanningGoal("course-1", {
+          type: "rename",
+          goalId: "a",
+          title: "Read",
+        })
       ).toEqual({ ok: true });
-      yield* writePlanningGoal({
+      yield* writePlanningGoal("course-1", {
         type: "set-priority",
         goalId: "a",
         priority: 1,
       });
-      yield* writePlanningGoal({ type: "move", goalId: "a", sectionId: "s2" });
+      yield* writePlanningGoal("course-1", {
+        type: "move",
+        goalId: "a",
+        sectionId: "s2",
+      });
 
       expect(yield* row("a")).toMatchObject({
         title: "Read",
@@ -90,8 +104,10 @@ describe("writePlanningGoal", () => {
     Effect.gen(function* () {
       const goal = { id: "new-1", sectionId: "s2", title: "New", priority: 3 };
 
-      yield* writePlanningGoal({ type: "create", goal });
-      expect(yield* writePlanningGoal({ type: "create", goal })).toEqual({
+      yield* writePlanningGoal("course-1", { type: "create", goal });
+      expect(
+        yield* writePlanningGoal("course-1", { type: "create", goal })
+      ).toEqual({
         ok: true,
       });
 
@@ -106,10 +122,10 @@ describe("writePlanningGoal", () => {
 
   it.effect("deletes a goal and brings it back", () =>
     Effect.gen(function* () {
-      yield* writePlanningGoal({ type: "delete", goalId: "a" });
+      yield* writePlanningGoal("course-1", { type: "delete", goalId: "a" });
       expect((yield* row("a"))?.archived).toBe(true);
 
-      yield* writePlanningGoal({
+      yield* writePlanningGoal("course-1", {
         type: "restore",
         goal: { id: "a", sectionId: "s1", title: "Read a type", priority: 2 },
       });
@@ -132,7 +148,7 @@ describe("writePlanningGoal", () => {
         { type: "move", goalId: "a", sectionId: "s2" },
         { type: "rename", goalId: "never-existed", title: "x" },
       ] as const) {
-        expect(yield* writePlanningGoal(write)).toEqual({
+        expect(yield* writePlanningGoal("course-1", write)).toEqual({
           ok: false,
           refused: CHANGED_ELSEWHERE,
         });
@@ -146,7 +162,7 @@ describe("writePlanningGoal", () => {
 
   it.effect("refuses a Section that no longer exists", () =>
     Effect.gen(function* () {
-      const answer = yield* writePlanningGoal({
+      const answer = yield* writePlanningGoal("course-1", {
         type: "create",
         goal: { id: "new-1", sectionId: "gone", title: "New", priority: 2 },
       });
@@ -166,7 +182,7 @@ describe("writePlanningGoal", () => {
             .where(eq(schema.courseVersions.id, "version-1"))
         );
 
-        const answer = yield* writePlanningGoal({
+        const answer = yield* writePlanningGoal("course-1", {
           type: "rename",
           goalId: "a",
           title: "x",

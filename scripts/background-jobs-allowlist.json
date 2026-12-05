@@ -108,8 +108,8 @@
   "network": [
     {
       "file": "apps/local/app/features/planning-diagram/planning-goal-database.ts",
-      "count": 1,
-      "reason": "Browser: POSTs one Planning Diagram goal edit to the app's own planning-goals route action while the author is on the diagram, and answers its refusal. Not outbound."
+      "count": 2,
+      "reason": "Browser: POSTs one Planning Diagram goal edit, or one arrow between goal boxes, to the app's own planning-goals or planning-dependencies route action while the author is on the diagram, and answers its refusal. Not outbound."
     },
     {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",
