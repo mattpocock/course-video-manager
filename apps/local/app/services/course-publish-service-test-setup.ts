@@ -127,7 +127,8 @@ const withDraftVideoIds = (
       VideoExportService.make({
         ...inner,
         exportVideoClips: (exportOpts) =>
-          Effect.promise(() => draftVideoIdOf(exportOpts.videoId)).pipe(
+          Effect.tryPromise(() => draftVideoIdOf(exportOpts.videoId)).pipe(
+            Effect.orDie,
             Effect.tap((draftVideoId) => {
               exportedAs.set(draftVideoId, exportOpts.videoId);
             }),

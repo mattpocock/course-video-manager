@@ -60,11 +60,16 @@ export const commitCmd = Command.make(
   { name, description, courseId: entityIdArg("course") },
   ({ name, description, courseId }) =>
     Effect.gen(function* () {
-      if (name.trim().length === 0) {
+      const trimmedName = name.trim();
+      if (trimmedName.length === 0) {
         return yield* parseError("commit needs a non-empty --name", "course");
       }
       const { commit } = yield* Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.commitDraft({ courseId, name, description })
+        svc.commitDraft({
+          courseId,
+          name: trimmedName,
+          description: description.trim(),
+        })
       );
       yield* emitObject(toCommitJson(commit));
     })

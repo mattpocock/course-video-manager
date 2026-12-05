@@ -7,15 +7,15 @@ import {
 } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { commitFromPublishPage } from "./publish-page-commit.server";
 
 let testDb: TestDb;
-let layer: Layer.Layer<VersionOperationsService>;
+let layer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  layer = VersionOperationsService.Default.pipe(
+  layer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
 });

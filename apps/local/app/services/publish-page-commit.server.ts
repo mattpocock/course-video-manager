@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import type { PublishPageCommitResult } from "@/features/publish/commit-action";
 
 const refused = (reason: string): PublishPageCommitResult => ({
@@ -23,8 +23,8 @@ export const commitFromPublishPage = (input: {
     if (name.length === 0) {
       return refused("A Commit needs a name.");
     }
-    const versionOps = yield* VersionOperationsService;
-    const { commit } = yield* versionOps.commitDraft({
+    const commitOps = yield* CommitOperationsService;
+    const { commit } = yield* commitOps.commitDraft({
       courseId: input.courseId,
       name,
       description: input.description.trim(),
