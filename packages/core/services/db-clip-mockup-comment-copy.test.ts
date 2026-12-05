@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { copyVideoImpl } from "./db-video-operations.copy.server.js";
 import {
@@ -20,12 +20,12 @@ import * as schema from "../db/schema.js";
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VersionOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = VersionOperationsService.Default.pipe(
+  testLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -108,7 +108,7 @@ describe("Clip Mockup Comments in a copy", () => {
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v2",

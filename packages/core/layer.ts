@@ -18,7 +18,7 @@ import { OverlayOperationsService } from "./services/db-overlay-operations.serve
 import { PitchOperationsService } from "./services/db-pitch-operations.server.js";
 import { PostingQueueOperationsService } from "./services/db-posting-queue-operations.server.js";
 import { SearchOperationsService } from "./services/db-search-operations.server.js";
-import { VersionOperationsService } from "./services/db-version-operations.server.js";
+import { CommitOperationsService } from "./services/db-commit-operations.server.js";
 import { VideoOperationsService } from "./services/db-video-operations.server.js";
 
 /**
@@ -38,7 +38,7 @@ export const domainServicesLayer = Layer.mergeAll(
   ApiTokenOperationsService.Default,
   SearchOperationsService.Default,
   CourseOperationsService.Default,
-  VersionOperationsService.Default,
+  CommitOperationsService.Default,
   LessonSectionOperationsService.Default,
   LearningGoalOperationsService.Default,
   VideoOperationsService.Default,

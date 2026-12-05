@@ -11,7 +11,7 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
       const lessonSectionOps = yield* LessonSectionOperationsService;
 
       const addSection = Effect.fn("addSection")(function* (
-        repoVersionId: string,
+        draftOrCommitId: string,
         title: string,
         maxOrder: number = 0,
         opts?: { adjacentSectionId: string; position: "before" | "after" }
@@ -20,7 +20,9 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
 
         if (opts) {
           const sections =
-            yield* lessonSectionOps.getSectionsByRepoVersionId(repoVersionId);
+            yield* lessonSectionOps.getSectionsByDraftOrCommitId(
+              draftOrCommitId
+            );
           const adjIdx = sections.findIndex(
             (s) => s.id === opts.adjacentSectionId
           );
@@ -37,7 +39,7 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
         }
 
         const [newSection] = yield* lessonSectionOps.createSections({
-          repoVersionId,
+          repoVersionId: draftOrCommitId,
           sections: [
             {
               sectionPathWithNumber: title,

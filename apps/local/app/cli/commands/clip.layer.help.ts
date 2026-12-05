@@ -21,7 +21,7 @@ Shape, the same on a Short and on Landscape: any mix (a Scene Layer alone, Foota
 over it, or Footage Layers only). A Clip has at least one Layer and at most one Scene Layer,
 and the Scene Layer is always the bottom Layer (index 0). Anything else is refused (exit 3),
 as are a Source Crop outside 0-1, a Placement with no area, a volume outside 0-1, camera/screen on a Clip with no Recording Session, an unknown
-Footage path, and a Clip whose Version is not a Draft. Every Layer field is in the Export
+Footage path, and a Clip whose Video is not in the Draft. Every Layer field is in the Export
 Hash: changing one marks the Video for re-export. A Clip Zoom zooms only the Scene Layer:
 a Clip with none can't take one, and removing a zoomed Clip's Scene Layer drops its zoom.
 

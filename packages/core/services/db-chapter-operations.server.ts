@@ -5,8 +5,8 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import {
-  requireDraftVersionForChapter,
-  requireDraftVersionForVideo,
+  requireDraftForChapter,
+  requireDraftForVideo,
 } from "./draft-guard.server.js";
 import {
   compareOrderStrings,
@@ -36,7 +36,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     name: string,
     order: string
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     const [chapter] = yield* makeDbCall(() =>
       db
         .insert(chapters)
@@ -68,7 +68,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       | { type: "after-clip"; databaseClipId: string }
       | { type: "after-chapter"; chapterId: string }
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     // Get all non-archived clips and chapters for this video, ordered
     const allClips = yield* makeDbCall(() =>
       db.query.clips.findMany({
@@ -174,7 +174,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       targetItemId: string,
       targetItemType: "clip" | "chapter"
     ) {
-      yield* requireDraftVersionForVideo(db, videoId);
+      yield* requireDraftForVideo(db, videoId);
       // Get all non-archived clips and chapters for this video, ordered
       const allClips = yield* makeDbCall(() =>
         db.query.clips.findMany({
@@ -280,7 +280,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       name?: string;
     }
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     const [chapter] = yield* makeDbCall(() =>
       db
         .update(chapters)
@@ -302,7 +302,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
   const archiveChapter = Effect.fn("archiveChapter")(function* (
     chapterId: string
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     const chapterExists = yield* makeDbCall(() =>
       db.query.chapters.findFirst({
         where: eq(chapters.id, chapterId),
@@ -330,7 +330,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     chapterId: string,
     direction: "up" | "down"
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     // Get the chapter to know what video we're working with
     const chapter = yield* makeDbCall(() =>
       db.query.chapters.findFirst({
@@ -483,7 +483,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     name: string,
     beforeItemId: string | null
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     const items = yield* mergedTimeline(videoId);
 
     const order = orderKeyBeforeItem(items, beforeItemId);
@@ -518,7 +518,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     chapterId: string,
     beforeItemId: string | null
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     const chapter = yield* getChapterById(chapterId);
 
     const items = (yield* mergedTimeline(chapter.videoId)).filter(

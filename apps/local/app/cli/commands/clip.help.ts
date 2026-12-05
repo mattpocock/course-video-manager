@@ -121,8 +121,8 @@ Across Videos: --video <targetVideoId> moves the clip onto that Video's timeline
 --after are then optional and resolve against the TARGET Video's timeline; with neither, the clip
 is appended to the END of the target's timeline. Only the clip's Video and order change — its id,
 text, scene, profile, Diagram Snapshot, Transcript Words and Web Links all travel with it.
-Nothing is copied or deleted and no transcript is needed. Both the clip's current Version and the
-target Video's Version must be Drafts. A clip that anchors Overlays is refused (exit 3): an
+Nothing is copied or deleted and no transcript is needed. Both the clip's current Video and the
+target Video must be in the Draft. A clip that anchors Overlays is refused (exit 3): an
 Overlay cannot move to another Video, so delete them first. --video naming the clip's own Video
 is a plain reposition (and then needs --before / --after).
 
@@ -180,7 +180,7 @@ Imported Footage is an ordinary Clip with no Recording Session: its picture and
 sound replace the author's for that stretch, and its Clip Origin is 'cli' too.
 
 Immediate — no confirmation (agent-facing tool). Like every clip write it needs
-the owning CourseVersion to be a Draft (a non-Draft is refused).
+its Video to be in the Draft (a Commit's is refused).
 
 Examples:
   cvm footage transcribe raw-footage/take.mkv
@@ -212,7 +212,7 @@ most other archived nouns ('beat delete' has no restore, for contrast): find a w
 clip with 'clip list --archived' / 'clip get --archived', then bring it back here.
 
 Immediately, no confirmation prompt (this is an agent-facing tool). Like every clip write it needs
-the owning CourseVersion to be a Draft (a non-Draft is refused).
+its Video to be in the Draft (a Commit's is refused).
 
 Examples:
   cvm clip restore clip_abc
@@ -325,4 +325,4 @@ A Short's captions are each clip's text timed by its words, and its Short Export
 so the Short is stale after this and its next render (or Posting Slot) draws the corrected text.
 
 Refused with exit 3, writing nothing, when --find is empty or not in the clip's text. Not-found
-(exit 2) for an unknown or archived clip. Like every clip write, the clip's Version must be a draft.`;
+(exit 2) for an unknown or archived clip. Like every clip write, the clip's Video must be in the Draft.`;

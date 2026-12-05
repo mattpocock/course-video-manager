@@ -40,8 +40,8 @@ export const ndjson = (stdout: string): unknown[] =>
 export interface ReadSeed {
   courseAId: string;
   courseBArchivedId: string;
-  draftVersionId: string;
-  publishedVersionId: string;
+  draftId: string;
+  publishedCommitId: string;
   draftSectionId: string;
   oldSectionId: string;
   lessonId: string;
@@ -72,7 +72,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
     })
     .returning();
 
-  const [publishedVersion] = await db
+  const [publishedCommit] = await db
     .insert(schema.courseVersions)
     .values({
       repoId: courseA!.id,
@@ -82,7 +82,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
       createdAt: toDate("2020-01-01T00:00:00Z"),
     })
     .returning();
-  const [draftVersion] = await db
+  const [draft] = await db
     .insert(schema.courseVersions)
     .values({
       repoId: courseA!.id,
@@ -93,12 +93,12 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
 
   const [oldSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: publishedVersion!.id, title: "00-old", order: 1 })
+    .values({ repoVersionId: publishedCommit!.id, title: "00-old", order: 1 })
     .returning();
 
   const [draftSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "01-intro", order: 1 })
+    .values({ repoVersionId: draft!.id, title: "01-intro", order: 1 })
     .returning();
 
   const [lesson] = await db
@@ -179,7 +179,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
   const [archivedSection] = await db
     .insert(schema.sections)
     .values({
-      repoVersionId: draftVersion!.id,
+      repoVersionId: draft!.id,
       title: "99-deleted",
       order: 99,
       archivedAt: toDate("2024-02-01T00:00:00Z"),
@@ -237,8 +237,8 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
   return {
     courseAId: courseA!.id,
     courseBArchivedId: courseB!.id,
-    draftVersionId: draftVersion!.id,
-    publishedVersionId: publishedVersion!.id,
+    draftId: draft!.id,
+    publishedCommitId: publishedCommit!.id,
     draftSectionId: draftSection!.id,
     oldSectionId: oldSection!.id,
     lessonId: lesson!.id,

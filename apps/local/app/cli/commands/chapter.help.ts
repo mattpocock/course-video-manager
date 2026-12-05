@@ -27,7 +27,7 @@ Verbs:
   chapter delete <id>                       archive the chapter (soft delete; no restore)
 
 All writes are immediate — no confirmation, no dry-run (agent-facing tool). Like
-every clip/chapter write they need the owning CourseVersion to be a Draft.`;
+every clip/chapter write they need the Video to be in the Draft.`;
 
 export const LIST_HELP = `List every active (non-archived) Chapter on a Video, in timeline order.
 
@@ -67,7 +67,7 @@ With neither flag the chapter is appended to the END of the timeline.
 
 Echoes the created chapter row. An unknown --video is a not-found (exit 2);
 passing both --before and --after is invalid input (exit 3). Immediate, no
-confirmation (agent-facing tool); needs the owning CourseVersion to be a Draft.
+confirmation (agent-facing tool); needs the Video to be in the Draft.
 
 Examples:
   cvm chapter add --video vid_123 --title "Introduction"
@@ -77,7 +77,7 @@ Examples:
 export const UPDATE_HELP = `Rename a Chapter. Requires --title <t> (the new title). Echoes the updated row.
 
 An unknown or archived id is a not-found (exit 2). Immediate, no confirmation
-(agent-facing tool); needs the owning CourseVersion to be a Draft.
+(agent-facing tool); needs the Video to be in the Draft.
 
 Example:
   cvm chapter update chap_abc --title "Getting started"`;
@@ -88,7 +88,7 @@ Requires exactly one of --before / --after <id>, where <id> is another item on
 the SAME video (a Clip OR a Chapter, since they share one order space). Jumps
 straight to the position in one call. An unknown anchor, or a chapter that does
 not exist / is archived, is a not-found (exit 2); passing both flags or neither
-is invalid input (exit 3). Needs the owning CourseVersion to be a Draft.
+is invalid input (exit 3). Needs the Video to be in the Draft.
 
 Examples:
   cvm chapter move chap_abc --before chap_def
@@ -100,7 +100,7 @@ Sets 'archived: true'. Archived chapters are ALWAYS filtered out (no --archived
 flag, no 'chapter get' access, no restore) — same one-way convention as
 'beat delete' (UNLIKE 'clip delete', which supports --archived viewing and
 'clip restore'). Immediate, no confirmation (agent-facing tool); needs the
-owning CourseVersion to be a Draft. Echoes the archived row.
+Video to be in the Draft. Echoes the archived row.
 
 Example:
   cvm chapter delete chap_abc`;

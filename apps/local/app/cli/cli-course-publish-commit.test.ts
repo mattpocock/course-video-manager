@@ -8,7 +8,7 @@ import * as schema from "@/db/schema";
 import { Effect, Layer } from "effect";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeTestCliOutput } from "./output";
 import { renderToExitCode } from "./render";
 import { toDate } from "@/packages/clock";
@@ -42,7 +42,7 @@ const plan = async (courseId: string, commitId: string) => {
   const out = makeTestCliOutput();
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default
+    CommitOperationsService.Default
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
@@ -84,13 +84,13 @@ const insertCommit = async (courseId: string, name: string, at: string) => {
 
 describe("cvm course publish --commit", () => {
   it("plans the head Commit's Publish under the Commit's own name", async () => {
-    const result = await plan(s.courseAId, s.publishedVersionId);
+    const result = await plan(s.courseAId, s.publishedCommitId);
 
     expect(result).toEqual({
       exitCode: 0,
       error: null,
       planned: {
-        commitId: s.publishedVersionId,
+        commitId: s.publishedCommitId,
         name: "v1.0.0",
         description: "first publish",
       },
@@ -104,20 +104,20 @@ describe("cvm course publish --commit", () => {
       "2022-01-01T00:00:00Z"
     );
 
-    const result = await plan(s.courseAId, s.publishedVersionId);
+    const result = await plan(s.courseAId, s.publishedCommitId);
 
     expect(result.exitCode).toBe(3);
     expect(result.planned).toBeNull();
     expect(result.error).toMatchObject({
       _tag: "NotHeadCommitError",
       reason: "older-commit",
-      commitId: s.publishedVersionId,
+      commitId: s.publishedCommitId,
       headCommitId: head.id,
     });
   });
 
   it("refuses the Draft, exit 3", async () => {
-    const result = await plan(s.courseAId, s.draftVersionId);
+    const result = await plan(s.courseAId, s.draftId);
 
     expect(result.exitCode).toBe(3);
     expect(result.error).toMatchObject({
@@ -154,7 +154,7 @@ describe("cvm course publish --commit", () => {
       "course",
       "publish",
       "--commit",
-      s.publishedVersionId,
+      s.publishedCommitId,
       "--name",
       "v2.0.0",
       s.courseAId,

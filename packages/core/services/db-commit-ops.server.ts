@@ -1,23 +1,29 @@
 import { Effect } from "effect";
-import type { courseVersions } from "../db/schema.js";
 import {
   NotFoundError,
   type UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { isCommit, isDraft, mainBranchOf, type Branch } from "./commit.js";
+import {
+  isCommit,
+  isDraft,
+  mainBranchOf,
+  type Branch,
+  type DraftOrCommitRow,
+} from "./commit.js";
 
-type Row = typeof courseVersions.$inferSelect;
-
-interface VersionReaders<WithSections extends Row, Successor> {
-  readonly getCourseVersions: (
+interface DraftAndCommitReaders<
+  WithSections extends DraftOrCommitRow,
+  Successor,
+> {
+  readonly getDraftAndCommits: (
     repoId: string
-  ) => Effect.Effect<Row[], UnknownDBServiceError>;
-  readonly getDraftVersion: (
+  ) => Effect.Effect<DraftOrCommitRow[], UnknownDBServiceError>;
+  readonly findDraftRow: (
     repoId: string
-  ) => Effect.Effect<Row | undefined, UnknownDBServiceError>;
-  readonly getCourseVersionById: (
+  ) => Effect.Effect<DraftOrCommitRow | undefined, UnknownDBServiceError>;
+  readonly getDraftOrCommitById: (
     versionId: string
-  ) => Effect.Effect<Row, NotFoundError | UnknownDBServiceError>;
+  ) => Effect.Effect<DraftOrCommitRow, NotFoundError | UnknownDBServiceError>;
   readonly getVersionWithSections: (
     versionId: string
   ) => Effect.Effect<WithSections, NotFoundError | UnknownDBServiceError>;
@@ -31,18 +37,21 @@ const notACommit = (type: string, commitId: string) =>
     message: `${commitId} is not a Commit (it may be the Draft)`,
   });
 
-export const createCommitOps = <WithSections extends Row, Successor>(
-  readers: VersionReaders<WithSections, Successor>
+export const createCommitOps = <
+  WithSections extends DraftOrCommitRow,
+  Successor,
+>(
+  readers: DraftAndCommitReaders<WithSections, Successor>
 ) => {
   const getCommits = Effect.fn("getCommits")(function* (courseId: string) {
-    const rows = yield* readers.getCourseVersions(courseId);
+    const rows = yield* readers.getDraftAndCommits(courseId);
     return rows.filter(isCommit);
   });
 
   const getCommitById = Effect.fn("getCommitById")(function* (
     commitId: string
   ) {
-    const row = yield* readers.getCourseVersionById(commitId);
+    const row = yield* readers.getDraftOrCommitById(commitId);
     if (!isCommit(row)) {
       return yield* notACommit("getCommitById", commitId);
     }
@@ -60,7 +69,7 @@ export const createCommitOps = <WithSections extends Row, Successor>(
   });
 
   const getDraft = Effect.fn("getDraft")(function* (courseId: string) {
-    const row = yield* readers.getDraftVersion(courseId);
+    const row = yield* readers.findDraftRow(courseId);
     return row !== undefined && isDraft(row) ? row : undefined;
   });
 

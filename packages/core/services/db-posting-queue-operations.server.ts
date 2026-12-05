@@ -28,7 +28,7 @@ import {
   UnknownDBServiceError,
 } from "./db-service-errors.js";
 import { createPostingQueueChanges } from "./db-posting-queue-changes.server.js";
-import { requireDraftVersionForVideo } from "./draft-guard.server.js";
+import { requireDraftForVideo } from "./draft-guard.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 
@@ -300,7 +300,7 @@ export const createPostingQueueOperations = (db: Database) => {
       yield* withDbTransaction(db, (tx) =>
         Effect.gen(function* () {
           for (const e of newEntries) {
-            yield* requireDraftVersionForVideo(tx, e.videoId);
+            yield* requireDraftForVideo(tx, e.videoId);
           }
           yield* makeDbCall(() =>
             tx.insert(postingQueueEntries).values(
@@ -335,7 +335,7 @@ export const createPostingQueueOperations = (db: Database) => {
           )
         );
         for (const entry of entries) {
-          yield* requireDraftVersionForVideo(tx, entry.videoId);
+          yield* requireDraftForVideo(tx, entry.videoId);
           yield* makeDbCall(() =>
             tx
               .update(postingQueueEntries)

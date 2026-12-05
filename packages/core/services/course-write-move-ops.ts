@@ -47,7 +47,7 @@ export function createMoveOps(db: LessonSectionOperationsService) {
   ) {
     const lesson = yield* db.getLessonWithHierarchyById(lessonId);
 
-    const dbSections = yield* db.getSectionsWithLessonsByRepoVersionId(
+    const dbSections = yield* db.getSectionsWithLessonsByDraftOrCommitId(
       lesson.section.repoVersionId
     );
     const plan = planLessonMove({
@@ -69,7 +69,7 @@ export function createMoveOps(db: LessonSectionOperationsService) {
 
     const lesson = yield* db.getLessonWithHierarchyById(lessonIds[0]!);
 
-    const dbSections = yield* db.getSectionsWithLessonsByRepoVersionId(
+    const dbSections = yield* db.getSectionsWithLessonsByDraftOrCommitId(
       lesson.section.repoVersionId
     );
     const plan = planLessonsMove({

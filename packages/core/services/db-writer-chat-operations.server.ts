@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { writerChats } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
-import { requireDraftVersionForVideo } from "./draft-guard.server.js";
+import { requireDraftForVideo } from "./draft-guard.server.js";
 import { type Database } from "./drizzle-service.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -48,7 +48,7 @@ export const createWriterChatOps = (db: Database) => {
     mode: string;
     messages: unknown[];
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     yield* makeDbCall(() =>
       db
         .insert(writerChats)
@@ -66,7 +66,7 @@ export const createWriterChatOps = (db: Database) => {
     fieldId: string;
     chats: WriterChatsByMode;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     yield* makeDbCall(() =>
       db
         .delete(writerChats)

@@ -13,7 +13,7 @@ import { DrizzleService } from "@/services/drizzle-service.server";
 import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   NotHeadCommitError,
   type NotHeadCommitReason,
@@ -57,7 +57,7 @@ import { PUBLISH_HELP } from "./course-publish-help";
  *   The version name MUST be a lowercase-'v' prefixed semver — `v1.2.3`,
  *   optionally with a `-prerelease` and/or `+build` suffix. We validate the
  *   SHAPE here (exit 3 on a bad name) and additionally refuse a name already
- *   worn by a Published Version of this course. That check is only a fast
+ *   worn by a Commit of this course. That check is only a fast
  *   path: the name is written at the Commit, inside the Job, so the Commit
  *   checks it again under the course lock (`CommitNameTakenError` →
  *   `PublishValidationError`) — two Publishes of one name queued back to back
@@ -84,7 +84,7 @@ export const isValidPublishVersionName = (name: string): boolean =>
  */
 const publishLayer = Layer.mergeAll(
   CourseOperationsService.Default,
-  VersionOperationsService.Default,
+  CommitOperationsService.Default,
   JobOperationsService.Default,
   NodeContext.layer
 ).pipe(
@@ -107,7 +107,7 @@ const nameOpt = Options.text("name").pipe(
 
 const descriptionOpt = Options.text("description").pipe(
   Options.withDescription(
-    "free-text description carried on the Published Version (required)"
+    "free-text description carried on the Commit (required)"
   )
 );
 
@@ -152,14 +152,14 @@ export { PUBLISH_HELP };
 
 const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
-    const target = yield* versionOps
+    const commitOps = yield* CommitOperationsService;
+    const target = yield* commitOps
       .getCourseVersionById(commitId)
       .pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
     if (target === undefined) {
       return yield* notFound("commit", commitId);
     }
-    const [head] = yield* versionOps.getCommits(courseId);
+    const [head] = yield* commitOps.getCommits(courseId);
     const refuse = (reason: NotHeadCommitReason) =>
       new NotHeadCommitError({
         courseId,
@@ -201,9 +201,9 @@ export const planPublish = Effect.fn("planPublish")(function* (
     };
   }
 
-  const versionOps = yield* VersionOperationsService;
-  const versions = yield* versionOps.getCourseVersions(courseId);
-  if (versions.some((v) => v.name === what.name)) {
+  const commitOps = yield* CommitOperationsService;
+  const commits = yield* commitOps.getCommits(courseId);
+  if (commits.some((c) => c.name === what.name)) {
     return yield* parseError(
       `version name "${what.name}" is already used by a Commit of this course`,
       "course"

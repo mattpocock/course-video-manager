@@ -4,8 +4,8 @@ import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import {
-  requireDraftVersionForLearningGoal,
-  requireDraftVersionForSection,
+  requireDraftForLearningGoal,
+  requireDraftForSection,
 } from "./draft-guard.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
@@ -154,7 +154,7 @@ const createLearningGoalOperations = (db: Database) => {
     beforeLearningGoalId: string | null = null,
     options: { id?: string } = {}
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
     const section = yield* makeDbCall(() =>
       db.query.sections.findFirst({
         where: eq(sections.id, sectionId),
@@ -208,7 +208,7 @@ const createLearningGoalOperations = (db: Database) => {
     id: string,
     fields: LearningGoalFields
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     const set = pruneLearningGoalFields(fields);
 
     yield* makeDbCall(() =>
@@ -227,7 +227,7 @@ const createLearningGoalOperations = (db: Database) => {
     id: string,
     beforeLearningGoalId: string | null
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     const current = yield* requireLearningGoal(id);
 
     const siblings = yield* listLearningGoalsBySectionId(current.sectionId);
@@ -248,7 +248,7 @@ const createLearningGoalOperations = (db: Database) => {
 
   const moveLearningGoalToSection = Effect.fn("moveLearningGoalToSection")(
     function* (id: string, sectionId: string) {
-      yield* requireDraftVersionForLearningGoal(db, id);
+      yield* requireDraftForLearningGoal(db, id);
       const current = yield* requireLearningGoal(id);
       if (current.sectionId === sectionId) return current;
       const [from, to] = yield* Effect.forEach(
@@ -296,7 +296,7 @@ const createLearningGoalOperations = (db: Database) => {
         { id: goal.id }
       );
     }
-    yield* requireDraftVersionForLearningGoal(db, goal.id);
+    yield* requireDraftForLearningGoal(db, goal.id);
     if (row.archived) {
       const siblings = yield* listLearningGoalsBySectionId(row.sectionId);
       const order = (siblings.at(-1)?.order ?? 0) + 1;
@@ -323,7 +323,7 @@ const createLearningGoalOperations = (db: Database) => {
   const deleteLearningGoal = Effect.fn("deleteLearningGoal")(function* (
     id: string
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     yield* makeDbCall(() =>
       db
         .update(learningGoals)
@@ -353,7 +353,7 @@ const createLearningGoalOperations = (db: Database) => {
     id: string,
     beatId: string
   ) {
-    yield* requireDraftVersionForLearningGoal(db, id);
+    yield* requireDraftForLearningGoal(db, id);
     yield* requireLearningGoal(id);
     yield* makeDbCall(() =>
       db

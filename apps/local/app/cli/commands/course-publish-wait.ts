@@ -216,7 +216,7 @@ export const waitForPublishJob = Effect.fn("waitForPublishJob")(
             return yield* new PublishResultLostError({
               jobId: job.id,
               message:
-                "The Publish Job succeeded, but its result (the published and Draft version ids) was never recorded. The release is out: see it on the web publish page (/courses/<courseId>/publish); `cvm course get <courseId>` gives the draftVersionId. Do NOT publish again.",
+                "The Publish Job succeeded, but its result (the published Commit's id and the Draft's id) was never recorded. The release is out: see it on the web publish page (/courses/<courseId>/publish); `cvm course get <courseId>` gives the draftVersionId. Do NOT publish again.",
             });
           }
           return {

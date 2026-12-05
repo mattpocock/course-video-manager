@@ -10,7 +10,7 @@ import {
 } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { eq } from "drizzle-orm";
 import {
   buildCourseJson,
@@ -74,7 +74,7 @@ beforeEach(async () => {
   s = await seedRead(testDb);
 });
 
-/** Every Course Version row, so a refused publish can be shown to have written nothing. */
+/** The Draft and every Commit, so a refused publish can be shown to have written nothing. */
 const versionRows = () =>
   testDb.query.courseVersions.findMany({
     columns: { id: true, name: true, commitState: true },
@@ -103,7 +103,7 @@ describe("cvm course publish --placeholders", () => {
       expect(res.exitCode).toBe(3);
       expect(JSON.parse(res.stderr)._tag).toBe("ParseError");
       expect(res.stdout).toBe("");
-      // Nothing Committed, nothing frozen, no Pending Version left behind: the
+      // Nothing Committed, no Publish left in progress: the
       // command body never ran at all.
       expect(await versionRows()).toEqual(before);
     }
@@ -156,7 +156,7 @@ describe("cvm course publish --placeholders", () => {
 
 describe("the manifest a floor produces, against what readiness reported", () => {
   const dbLayer = () =>
-    VersionOperationsService.Default.pipe(
+    CommitOperationsService.Default.pipe(
       Layer.provide(Layer.succeed(DrizzleService, testDb as never))
     );
 
@@ -168,10 +168,10 @@ describe("the manifest a floor produces, against what readiness reported", () =>
   const manifestAt = async (band: "none" | "p1" | "p2" | "p3") =>
     Effect.runPromise(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const tree = yield* versionOps.getCourseWithSectionsByVersion({
           repoId: s.courseAId,
-          versionId: s.draftVersionId,
+          versionId: s.draftId,
         });
         const videoAssets = new Map(
           tree.sections.flatMap((section) =>
@@ -185,7 +185,7 @@ describe("the manifest a floor produces, against what readiness reported", () =>
         );
         return yield* buildCourseJson({
           courseId: s.courseAId,
-          courseVersionId: s.draftVersionId,
+          courseVersionId: s.draftId,
           courseName: tree.name,
           assetBasePath: "versions/test-assets",
           sections: tree.sections,

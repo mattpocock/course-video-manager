@@ -20,7 +20,7 @@ import { OverlayOperationsService } from "@/services/db-overlay-operations.serve
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import {
   callRpc,
@@ -87,7 +87,7 @@ const courseService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<CourseOperationsService>;
 
-const versionService = (client: RpcClient) =>
+const commitService = (client: RpcClient) =>
   ({
     _tag: "VersionOperationsService",
     getCourseVersions: rpcMethod((json) =>
@@ -124,7 +124,7 @@ const versionService = (client: RpcClient) =>
     findDraftSuccessor: rpcMethod((json) =>
       client.rpc.commit.findDraftSuccessor.$post({ json })
     ),
-  }) satisfies RemoteService<VersionOperationsService>;
+  }) satisfies RemoteService<CommitOperationsService>;
 
 /**
  * Sections and Lessons are two nouns to an agent but one service here, so this
@@ -433,7 +433,7 @@ const searchService = (client: RpcClient) =>
 export type RemoteServices =
   | SearchOperationsService
   | CourseOperationsService
-  | VersionOperationsService
+  | CommitOperationsService
   | LessonSectionOperationsService
   | LearningGoalOperationsService
   | VideoOperationsService
@@ -477,7 +477,7 @@ export const makeRemoteLayer = (
   return Layer.mergeAll(
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
-    remoteLayer(VersionOperationsService, versionService, client),
+    remoteLayer(CommitOperationsService, commitService, client),
     remoteLayer(LessonSectionOperationsService, lessonSectionService, client),
     remoteLayer(LearningGoalOperationsService, learningGoalService, client),
     remoteLayer(VideoOperationsService, videoService, client),

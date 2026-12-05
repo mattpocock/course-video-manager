@@ -7,7 +7,7 @@ import {
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { requireDraftVersionForVideo } from "./draft-guard.server.js";
+import { requireDraftForVideo } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
 /**
@@ -135,7 +135,7 @@ const createClipMockupCommentOperations = (db: Database) => {
   const createClipMockupComment = Effect.fn("createClipMockupComment")(
     function* (target: ClipMockupCommentTarget, body: string) {
       const videoId = yield* requireTargetVideoId(target);
-      yield* requireDraftVersionForVideo(db, videoId);
+      yield* requireDraftForVideo(db, videoId);
       const [row] = yield* makeDbCall(() =>
         db
           .insert(clipMockupComments)
@@ -161,7 +161,7 @@ const createClipMockupCommentOperations = (db: Database) => {
   const updateClipMockupComment = Effect.fn("updateClipMockupComment")(
     function* (id: string, values: { readonly body: string }) {
       const comment = yield* requireClipMockupComment(id);
-      yield* requireDraftVersionForVideo(db, comment.videoId);
+      yield* requireDraftForVideo(db, comment.videoId);
       yield* makeDbCall(() =>
         db
           .update(clipMockupComments)
@@ -176,7 +176,7 @@ const createClipMockupCommentOperations = (db: Database) => {
   const deleteClipMockupComment = Effect.fn("deleteClipMockupComment")(
     function* (id: string) {
       const comment = yield* requireClipMockupComment(id);
-      yield* requireDraftVersionForVideo(db, comment.videoId);
+      yield* requireDraftForVideo(db, comment.videoId);
       yield* makeDbCall(() =>
         db.delete(clipMockupComments).where(eq(clipMockupComments.id, id))
       );

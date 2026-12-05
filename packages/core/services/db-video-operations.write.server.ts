@@ -13,8 +13,8 @@ import {
 } from "../features/videos/video-format.js";
 import { layerRowInVideoFormat } from "../features/videos/clip-layer.js";
 import {
-  requireDraftVersionForLesson,
-  requireDraftVersionForVideo,
+  requireDraftForLesson,
+  requireDraftForVideo,
 } from "./draft-guard.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 
@@ -61,7 +61,7 @@ export const createVideoWriteOps = (db: Database) => {
     videoId: string;
     pitchId: string;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
@@ -91,8 +91,8 @@ export const createVideoWriteOps = (db: Database) => {
     videoId: string;
     lessonId: string;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
-    yield* requireDraftVersionForLesson(db, opts.lessonId);
+    yield* requireDraftForVideo(db, opts.videoId);
+    yield* requireDraftForLesson(db, opts.lessonId);
     const current = yield* makeDbCall(() =>
       db.query.videos.findFirst({
         where: eq(videos.id, opts.videoId),
@@ -161,7 +161,7 @@ export const createVideoWriteOps = (db: Database) => {
   const unarchiveVideo = Effect.fn("unarchiveVideo")(function* (
     videoId: string
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     const current = yield* makeDbCall(() =>
       db.query.videos.findFirst({
         where: eq(videos.id, videoId),
@@ -226,7 +226,7 @@ export const createVideoWriteOps = (db: Database) => {
     body: string | null;
     expectedRev: ExpectedRev;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const [updated] = yield* makeDbCall(() =>
       db
@@ -251,7 +251,7 @@ export const createVideoWriteOps = (db: Database) => {
     script: string | null;
     expectedRev: ExpectedRev;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const [updated] = yield* makeDbCall(() =>
       db
@@ -277,7 +277,7 @@ export const createVideoWriteOps = (db: Database) => {
       description: string | null;
       expectedRev: ExpectedRev;
     }) {
-      yield* requireDraftVersionForVideo(db, opts.videoId);
+      yield* requireDraftForVideo(db, opts.videoId);
       yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
       const [updated] = yield* makeDbCall(() =>
         db
@@ -305,7 +305,7 @@ export const createVideoWriteOps = (db: Database) => {
     description: string;
     expectedRev: ExpectedRev;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const [updated] = yield* makeDbCall(() =>
       db
@@ -412,7 +412,7 @@ export const createVideoWriteOps = (db: Database) => {
     format: VideoFormat;
     expectedRev: ExpectedRev;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const before = yield* makeDbCall(() =>
       db.query.videos.findFirst({
@@ -468,7 +468,7 @@ export const createVideoWriteOps = (db: Database) => {
  * db-video-operations.server.ts) that transactionalizeWrites wraps so guard +
  * write share one transaction (issue #1403). Standalone-only writes
  * (createStandaloneVideo, unlinkVideoFromPitch)
- * touch no CourseVersion and stay unwrapped.
+ * touch no Draft or Commit and stay unwrapped.
  */
 export const videoWriteMethods = [
   "createVideo",

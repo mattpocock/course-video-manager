@@ -31,9 +31,8 @@ import {
  * are a directory on the author's machine. A divider is a row, so no verb here
  * has that guard and every one works on the Remote Box. The `--help` says so.
  *
- * NO DRAFT COURSE VERSION GUARD either, for the same reason the Clip Mockup
- * service has none: the guard protects the published Course Version
- * write-closure, which Clip Mockups sit outside, and their grouping follows the
+ * NO DRAFT GUARD either, for the same reason the Clip Mockup service has
+ * none: the guard protects the Commits' write-closure, which Clip Mockups sit outside, and their grouping follows the
  * thing it groups.
  *
  * Positions are resolved by `./animatic-position`, over the merged Clip Mockup +

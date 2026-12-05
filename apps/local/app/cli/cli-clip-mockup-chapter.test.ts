@@ -31,8 +31,8 @@ import { readEnv } from "@/packages/env";
 // local and owns the frame directory. The two files are siblings rather than
 // one because together they are over the token budget.
 //
-// No Draft Course Version guard is seeded, because the noun has none: the
-// standalone Video every case writes to belongs to no Course Version at all,
+// No Draft guard is seeded, because the noun has none: the
+// standalone Video every case writes to belongs to no Draft or Commit at all,
 // and every write still lands.
 // ===========================================================================
 

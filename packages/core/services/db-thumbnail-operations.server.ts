@@ -10,7 +10,7 @@ import {
   type ThumbnailDiagramSource,
 } from "../lib/thumbnail-diagram-sources.js";
 import { extractSceneText } from "../lib/extract-scene-text/index.js";
-import { requireDraftVersionForVideo } from "./draft-guard.server.js";
+import { requireDraftForVideo } from "./draft-guard.server.js";
 import {
   collapseVersionCopies,
   type ThumbnailDiagramDocument,
@@ -59,7 +59,7 @@ const createThumbnailOperations = (db: Database) => {
   }) {
     const record = yield* withDbTransaction(db, (tx) =>
       Effect.gen(function* () {
-        yield* requireDraftVersionForVideo(tx, params.videoId);
+        yield* requireDraftForVideo(tx, params.videoId);
         const [row] = yield* makeDbCall(() =>
           tx
             .insert(thumbnails)
@@ -129,7 +129,7 @@ const createThumbnailOperations = (db: Database) => {
               .for("update")
           );
           if (!existing) return undefined;
-          yield* requireDraftVersionForVideo(tx, existing.videoId);
+          yield* requireDraftForVideo(tx, existing.videoId);
           const [row] = yield* makeDbCall(() =>
             tx
               .update(thumbnails)
