@@ -23,7 +23,7 @@ export type SucceededToast =
   | { shape: "buffer"; videoId: string }
   | { shape: "ai-hero"; videoId: string; slug: string | null }
   | { shape: "skills-changelog"; videoId: string; slug: string | null }
-  | { shape: "publish"; courseId: string; newDraftVersionId: string | null }
+  | { shape: "publish"; courseId: string; draftId: string | null }
   | { shape: "autofill"; courseId: string }
   | { shape: "generic"; did: string; revealVideoId: string | null };
 
@@ -79,7 +79,7 @@ export const succeededToastOf = (job: jobsReducer.JobView): SucceededToast => {
       return {
         shape: "publish",
         courseId: entry.courseId,
-        newDraftVersionId: entry.newDraftVersionId,
+        draftId: entry.draftId,
       };
     case "autofill":
       return { shape: "autofill", courseId: entry.courseId };

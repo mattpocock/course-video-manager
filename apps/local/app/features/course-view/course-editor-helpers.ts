@@ -19,10 +19,7 @@ type DragItem = {
 export function createSectionDragHandler(
   submitEvent: (event: CourseEditorEvent) => void
 ) {
-  return (
-      sections: { id: string; lessons: DragItem[] }[],
-      _repoVersionId: string
-    ) =>
+  return (sections: { id: string; lessons: DragItem[] }[], _draftId: string) =>
     (event: DragEndEvent) => {
       const { active, over } = event;
       if (!over || active.id === over.id) return;

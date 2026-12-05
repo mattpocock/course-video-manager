@@ -93,7 +93,7 @@ export function SectionGrid({
         dependencies?: string[] | null;
       }[];
     }[],
-    repoVersionId: string
+    draftId: string
   ) => (event: DragEndEvent) => void;
   priorityFilter: number[];
   iconFilter: string[];

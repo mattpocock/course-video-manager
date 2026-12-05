@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArchiveRestore, ArrowLeft } from "lucide-react";
@@ -13,19 +13,19 @@ export const meta: Route.MetaFunction = () => {
 };
 
 /**
- * The Draft Version's archived Lessons, by Section. Only the Draft accepts
- * writes, so it is the only Version whose Lessons can be unarchived; Lessons
+ * The Draft's archived Lessons, by Section. Only the Draft accepts
+ * writes, so its Lessons are the only ones that can be unarchived; Lessons
  * of an archived Section have nowhere to go back to and are left out.
  */
 export const loader = makeLoader({
   effect: ({ params }) =>
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const lessonOps = yield* LessonSectionOperationsService;
 
       const course = yield* courseOps.getCourseById(params.courseId!);
-      const version = yield* versionOps.getDraftVersion(course.id);
+      const version = yield* versionOps.getDraft(course.id);
       if (!version) {
         return { course, sections: [] };
       }

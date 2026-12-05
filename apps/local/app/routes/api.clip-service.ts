@@ -14,9 +14,9 @@ import { makeAction } from "@/services/route-action.server";
 export const action = makeAction({
   input: "json",
   errors: {
-    // Write-closure: writes into a Pending/Published version are refused.
+    // Write-closure: writes into a Commit are refused.
     VersionNotDraftError: 409,
-    // A mic offset change on a Recording Session a non-Draft Version shares.
+    // A mic offset change on a Recording Session a Commit shares.
     MicOffsetSharedWithFrozenVersionError: 409,
   },
   effect: ({ payload }) =>

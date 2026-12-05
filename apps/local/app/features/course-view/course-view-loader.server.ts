@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import type { DraftOrCommitRow } from "@cvm/core/services/commit";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   loadExportStatusMap,
   loadLessonFsMaps,
@@ -39,26 +40,22 @@ export function courseViewEffect(input: {
   return Effect.gen(function* () {
     const { courseId: selectedCourseId, selectedVersionId, viewMode } = input;
     const courseOps = yield* CourseOperationsService;
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
 
     const courses = yield* courseOps.getCourses();
 
-    const versions = yield* versionOps.getCourseVersions(selectedCourseId);
+    const versions = yield* versionOps.getDraftAndCommits(selectedCourseId);
 
-    let selectedVersion: Awaited<
-      ReturnType<typeof versionOps.getDraftVersion>
-    > extends Effect.Effect<infer R, infer _E, infer _Services>
-      ? R
-      : never = undefined;
+    let selectedVersion: DraftOrCommitRow | undefined = undefined;
 
     if (selectedVersionId) {
       selectedVersion = yield* versionOps
-        .getCourseVersionById(selectedVersionId)
+        .getDraftOrCommitById(selectedVersionId)
         .pipe(
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
         );
     } else {
-      selectedVersion = yield* versionOps.getDraftVersion(selectedCourseId);
+      selectedVersion = yield* versionOps.getDraft(selectedCourseId);
     }
 
     const selectedCourse = yield* courseOps

@@ -22,7 +22,7 @@ export function usePublishPageReducer() {
     "start-publish": (_state, effect) => {
       // The Autofill is its own Job, never a stage inside the Publish (ADR
       // 0024): the Publish waits on it and fails with it, so a model failure
-      // can never strand a Pending Version. A Video it could not fill still
+      // can never strand a Commit mid-Publish. A Video it could not fill still
       // blocks, and the Publish is refused at validation, before the Commit.
       const autofillJobId =
         effect.autofillVersionId === null

@@ -39,7 +39,7 @@ import { useLocalStorageOneOf } from "@/hooks/use-local-storage";
 import { selectAutofillCandidates } from "@/services/autofill-candidates";
 import { CoursePublishReadService } from "@/services/course-publish-reads";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   readInProgressPublish,
   reconcilePublish,
@@ -59,7 +59,7 @@ export const loader = makeLoader({
   effect: ({ params }) =>
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const publishService = yield* CoursePublishReadService;
 
       const [course, allVersions] = yield* Effect.all(
@@ -69,7 +69,7 @@ export const loader = makeLoader({
           // the previous Version's name. Loading every Version's full tree
           // (every Clip and Chapter of every past release) here cost seconds
           // and grew with each publish.
-          versionOps.getCourseVersions(params.courseId!),
+          versionOps.getDraftAndCommits(params.courseId!),
         ],
         { concurrency: "unbounded" }
       );

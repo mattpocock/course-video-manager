@@ -84,7 +84,7 @@ export interface UploadContextType {
    */
   startAnimaticExport: (videoId: string, title: string) => string;
   /**
-   * Export every Video of a Course Version that is not yet exported: a
+   * Export every Video of a Draft or Commit that is not yet exported: a
    * background Job the Sidecar runs, drawn as one row per Video.
    */
   startBatchExportUpload: (

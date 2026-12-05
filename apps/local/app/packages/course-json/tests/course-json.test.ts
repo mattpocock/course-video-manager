@@ -19,7 +19,7 @@ import {
 } from "./course-json-fixtures";
 
 describe("buildCourseJson", () => {
-  it("emits schemaVersion 4 with the immutable Course Version id", async () => {
+  it("emits schemaVersion 4 with the immutable Commit id as courseVersionId", async () => {
     const result = await run(makeInput([]));
     expect(result.schemaVersion).toBe(4);
     expect(result.courseVersionId).toBe("course-version-1");

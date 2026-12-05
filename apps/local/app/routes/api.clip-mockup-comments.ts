@@ -79,7 +79,7 @@ export const action = makeAction({
         Effect.succeed({
           ok: false,
           message:
-            "Not saved: this Video's Course Version is not a Draft. Open the Draft to comment.",
+            "Not saved: this Video is in a Commit, not the Draft. Open the Draft to comment.",
         } satisfies ClipMockupCommentWriteResult)
       )
     ),

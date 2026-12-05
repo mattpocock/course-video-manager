@@ -57,7 +57,7 @@ describe("UploadRow progress indicator", () => {
       progress: 5,
       uploadType: "publish",
       publishStage: "validating",
-      newDraftVersionId: null,
+      draftId: null,
       courseId: "c1",
     });
 

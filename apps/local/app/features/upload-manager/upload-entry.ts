@@ -116,7 +116,7 @@ export interface ExportUploadEntry extends BaseUploadEntry {
 export interface PublishUploadEntry extends BaseUploadEntry {
   uploadType: "publish";
   publishStage: PublishStage | null;
-  newDraftVersionId: string | null;
+  draftId: string | null;
   courseId: string;
 }
 

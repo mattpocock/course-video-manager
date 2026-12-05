@@ -49,7 +49,7 @@ describe("LessonDescriptionField", () => {
     ).not.toContain("Add description");
   });
 
-  // Read-only is a published version of the course: still worth reading, never
+  // Read-only is a Commit of the course: still worth reading, never
   // worth clicking, so the text stays and the click-to-edit affordance goes.
   it("shows a read-only description without the click-to-edit affordance", () => {
     const html = render({
