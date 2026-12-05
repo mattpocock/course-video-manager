@@ -41,13 +41,15 @@ You need Linux, or Windows with WSL2 (Ubuntu), Node 22 and git. No GPU,
 footage drives, ffmpeg, Docker or Windows tools are used.
 
 1. Clone the repo and install. `corepack` gives you the pnpm version the repo
-   pins (`packageManager`: pnpm 9.12.3):
+   pins (`packageManager`: pnpm 9.12.3). The environment variable stops
+   `onnxruntime-node` downloading its CUDA build, which needs a GPU this
+   profile never uses (only the filming rig's Clip Mockup voice runs on it):
 
    ```sh
    git clone https://github.com/mattpocock/course-video-manager.git
    cd course-video-manager
    corepack enable
-   pnpm install
+   npm_config_onnxruntime_node_install_cuda=skip pnpm install
    ```
 
 2. Create `.env` at the repo root with two variables, replacing the
