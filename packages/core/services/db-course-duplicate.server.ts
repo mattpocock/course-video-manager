@@ -51,8 +51,8 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
 };
 
 /**
- * Deep-copies a course's latest draft version into a brand-new course: a single
- * fresh draft version, then every non-archived section (and its Learning
+ * Deep-copies a course's Draft into a brand-new course: a single
+ * fresh Draft, then every non-archived section (and its Learning
  * Goals) → lesson → video and each video's clips (with their Web Links,
  * Transcript Words and Overlays), chapters, beats (with their Learning Goal
  * links), clip mockups, clip mockup chapters and thumbnails — all in ONE
@@ -396,7 +396,7 @@ export const makeDuplicateCourse = (db: Database) =>
               archived: input.archived ?? false,
             })
             .returning();
-          // A single fresh draft version
+          // A single fresh Draft
           const [newVersion] = await tx
             .insert(courseVersions)
             .values({ id: newVersionId, repoId: newCourseId, name: "v1.0" })

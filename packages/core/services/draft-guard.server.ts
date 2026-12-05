@@ -19,15 +19,15 @@ import { eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 
 /**
- * Write-closure guards for the CourseVersion lifecycle (issues #1348/#1403).
+ * Write-closure guards for the Draft and its Commits (issues #1348/#1403).
  *
- * Only a Draft Version (`commitState === "draft"`) accepts section / lesson /
- * video / clip writes; Pending and Published Versions are immutable. Each DB
- * write entry point resolves its target's owning CourseVersion through one of
- * these guards and fails with a typed VersionNotDraftError when the version is
- * not a Draft.
+ * Only the Draft (`commitState === "draft"`) accepts section / lesson /
+ * video / clip writes; every Commit is immutable. Each DB write entry point
+ * resolves its target's owning Draft or Commit through one of these guards
+ * and fails with a typed VersionNotDraftError when the owner is not the
+ * Draft.
  *
- * The commitState read is a `SELECT … FOR UPDATE` on the version row, held
+ * The commitState read is a `SELECT … FOR UPDATE` on the owner's row, held
  * until the enclosing transaction commits — so a guard is only race-safe when
  * it runs in the SAME transaction as the write it protects (see
  * transactionalizeWrites / withClipServiceWriteClosure). Commit takes the same
@@ -37,8 +37,8 @@ import { Effect } from "effect";
  * Resolution rules:
  * - A target that does not exist passes through — the write itself no-ops or
  *   raises its own NotFoundError, exactly as before the guard existed.
- * - A Video with no Lesson (standalone / pitch-bound) belongs to no
- *   CourseVersion, so no closure applies and the guard passes.
+ * - A Video with no Lesson (standalone / pitch-bound) belongs to no Draft
+ *   or Commit, so no closure applies and the guard passes.
  *
  * Because every section/lesson/video/clip write funnels through one of these
  * guards before it is allowed to proceed, this is also where the Draft's
@@ -94,7 +94,7 @@ const markVersionChanged = (db: Database, versionId: string) =>
       .where(eq(courseVersions.id, versionId))
   );
 
-/** Guard a write scoped directly to a CourseVersion id. */
+/** Guard a write scoped directly to a Draft or Commit id. */
 export const requireDraft = (db: Database, versionId: string) =>
   lockAndAssertDraft(db, versionId);
 

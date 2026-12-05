@@ -78,7 +78,7 @@ export const courses = createTable(
 );
 
 /**
- * The stored lifecycle of a course version row (ADR 0059): the Draft, or a
+ * The stored lifecycle of a Draft or Commit row (ADR 0059): the Draft, or a
  * Commit and its Publish.
  * - `draft`: the single mutable working copy per course — the only state
  *   that accepts section/lesson/video/clip writes.
@@ -118,7 +118,7 @@ export const courseVersions = createTable(
     // Set true the moment a Draft accepts a section/lesson/video/clip write
     // (see draft-guard.server.ts's lockAndAssertDraft, the single choke point
     // every such write passes through). Answers "does this Draft need a
-    // Publish?" without diffing against the last Published Version. Reset to
+    // Publish?" without diffing against the last Published Commit. Reset to
     // false by every Commit, in the Commit's own transaction. Meaningless on
     // a Commit (immutable): never read there. Existing rows
     // predate this column and read `false` regardless of prior edits — no

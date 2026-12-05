@@ -8487,9 +8487,6 @@
     "local(no-comments)": 1,
     "typescript(no-non-null-assertion)": 1
   },
-  "packages/core/services/db-commit-operations.server.ts": {
-    "local(no-comments)": 8
-  },
   "packages/core/services/db-course-duplicate.server.ts": {
     "local(no-comments)": 28,
     "typescript(no-non-null-assertion)": 5

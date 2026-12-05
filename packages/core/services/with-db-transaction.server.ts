@@ -42,9 +42,9 @@ export const withDbTransaction = <A, E>(
  * Wraps the named write methods of an ops factory so that each call runs in
  * its own transaction: the factory is re-instantiated with the transaction
  * handle, so the method's draft-guard (SELECT … FOR UPDATE on the owning
- * CourseVersion row) and its writes commit atomically. This closes the
+ * Draft's row) and its writes commit atomically. This closes the
  * clips-during-publish race (issue #1403): a write serializes against
- * Commit's version-row lock instead of check-then-writing around it.
+ * Commit's lock on the Draft's row instead of check-then-writing around it.
  * Read methods are returned untouched, bound to the original handle.
  */
 export const transactionalizeWrites = <T extends object>(

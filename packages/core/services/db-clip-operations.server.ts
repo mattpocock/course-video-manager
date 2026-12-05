@@ -168,8 +168,8 @@ const createClipOperationsUnwrapped = (db: Database) => {
   /**
    * The Videos that hold a stuck Clip: one in `transcribing` that no live
    * Job of `jobKind` holds, so nothing will ever settle it. Only Videos a
-   * write may touch (a Draft Version's, or in no Version): a Pending or
-   * Published Version is never written to, stuck Clip or not.
+   * write may touch (the Draft's, or standalone): a Commit is never written
+   * to, stuck Clip or not.
    */
   const listVideosWithStuckTranscriptions = Effect.fn(
     "listVideosWithStuckTranscriptions"

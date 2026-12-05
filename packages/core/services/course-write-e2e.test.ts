@@ -53,7 +53,7 @@ const setup = async () => {
 
   const version = await Effect.gen(function* () {
     const versionOps = yield* CommitOperationsService;
-    return yield* versionOps.createCourseVersion({
+    return yield* versionOps.createDraft({
       repoId: repo.id,
       name: "v1",
     });
@@ -118,7 +118,7 @@ const setup = async () => {
   const getVersionHasChanges = () =>
     Effect.gen(function* () {
       const versionOps = yield* CommitOperationsService;
-      const found = yield* versionOps.getCourseVersionById(version.id);
+      const found = yield* versionOps.getDraftOrCommitById(version.id);
       return found.hasChanges;
     }).pipe(Effect.provide(dbLayer), Effect.runPromise);
 
@@ -415,7 +415,7 @@ describe("CourseWriteService", () => {
   });
 
   describe("hasChanges", () => {
-    it("flips true once a write lands on the Draft Version", async () => {
+    it("flips true once a write lands on the Draft", async () => {
       const { run, repoVersionId, getVersionHasChanges } = await setup();
 
       expect(await getVersionHasChanges()).toBe(false);

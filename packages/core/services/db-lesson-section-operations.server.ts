@@ -313,7 +313,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
    * Videos, as it was. Archive leaves `order` untouched, so the Lesson returns
    * to its original slot when no live sibling has taken that order since,
    * and to the end of the Section otherwise. Draft-guarded like archive: only
-   * the Draft Version's row changes, and the Draft is marked Has Changes.
+   * the Draft's row changes, and the Draft is marked Has Changes.
    * Refused when its Section is archived (there is nowhere to go back to) or
    * a live sibling has taken its title (LessonPathTakenError).
    */

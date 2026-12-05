@@ -484,8 +484,8 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
   /**
    * Archive a Video — the soft delete behind both the UI's "delete video"
    * modal and `cvm video archive`. Works for ANY Video: a lesson-bound one is
-   * gated on its owning CourseVersion being a Draft, a Standalone one belongs
-   * to no version so the guard passes.
+   * gated on its owner being the Draft, a Standalone one belongs to no Draft
+   * or Commit so the guard passes.
    *
    * Returns the archived row (and NotFoundError when the id is absent) so a
    * caller can echo what the database now holds — that is what the CLI's write

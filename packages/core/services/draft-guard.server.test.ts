@@ -136,7 +136,7 @@ const makeClipWebLink = (clipId: string) =>
     return link!;
   });
 
-/** A course + Draft Version fixture, ready for a guard to be pointed at. */
+/** A course + Draft fixture, ready for a guard to be pointed at. */
 const draftFixture = () =>
   Effect.gen(function* () {
     const course = yield* makeCourse();
@@ -145,7 +145,7 @@ const draftFixture = () =>
   });
 
 describe("requireDraft", () => {
-  it.effect("marks a Draft Version as having changes", () =>
+  it.effect("marks the Draft as having changes", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
 
@@ -166,21 +166,23 @@ describe("requireDraft", () => {
     })
   );
 
-  it.effect("rejects a Pending Version and leaves it unmarked", () =>
-    Effect.gen(function* () {
-      const course = yield* makeCourse();
-      const version = yield* makeVersion(course.id, "pending");
+  it.effect(
+    "rejects a Commit with a Publish in progress and leaves it unmarked",
+    () =>
+      Effect.gen(function* () {
+        const course = yield* makeCourse();
+        const version = yield* makeVersion(course.id, "pending");
 
-      const result = yield* requireDraft(testDb as any, version.id).pipe(
-        Effect.either
-      );
+        const result = yield* requireDraft(testDb as any, version.id).pipe(
+          Effect.either
+        );
 
-      expect(result._tag).toBe("Left");
-      expect(yield* getHasChanges(version.id)).toBe(false);
-    })
+        expect(result._tag).toBe("Left");
+        expect(yield* getHasChanges(version.id)).toBe(false);
+      })
   );
 
-  it.effect("rejects a Published Version and leaves it unmarked", () =>
+  it.effect("rejects a Published Commit and leaves it unmarked", () =>
     Effect.gen(function* () {
       const course = yield* makeCourse();
       const version = yield* makeVersion(course.id, "published");
@@ -208,8 +210,8 @@ describe("requireDraft", () => {
   );
 });
 
-describe("requireDraftVersionForSection(s)", () => {
-  it.effect("marks the section's owning Draft Version", () =>
+describe("requireDraftForSection(s)", () => {
+  it.effect("marks the section's owning Draft", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
       const section = yield* makeSection(version.id);
@@ -259,8 +261,8 @@ describe("requireDraftVersionForSection(s)", () => {
   );
 });
 
-describe("requireDraftVersionForLesson(s)", () => {
-  it.effect("marks the lesson's owning Draft Version", () =>
+describe("requireDraftForLesson(s)", () => {
+  it.effect("marks the lesson's owning Draft", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
       const section = yield* makeSection(version.id);
@@ -283,31 +285,29 @@ describe("requireDraftVersionForLesson(s)", () => {
     })
   );
 
-  it.effect(
-    "rejects when one lesson in a batch belongs to a non-draft version",
-    () =>
-      Effect.gen(function* () {
-        const { version: draftVersion } = yield* draftFixture();
-        const draftSection = yield* makeSection(draftVersion.id);
-        const draftLesson = yield* makeLesson(draftSection.id);
+  it.effect("rejects when one lesson in a batch belongs to a Commit", () =>
+    Effect.gen(function* () {
+      const { version: draftVersion } = yield* draftFixture();
+      const draftSection = yield* makeSection(draftVersion.id);
+      const draftLesson = yield* makeLesson(draftSection.id);
 
-        const course = yield* makeCourse();
-        const publishedVersion = yield* makeVersion(course.id, "published");
-        const publishedSection = yield* makeSection(publishedVersion.id);
-        const publishedLesson = yield* makeLesson(publishedSection.id);
+      const course = yield* makeCourse();
+      const publishedVersion = yield* makeVersion(course.id, "published");
+      const publishedSection = yield* makeSection(publishedVersion.id);
+      const publishedLesson = yield* makeLesson(publishedSection.id);
 
-        const result = yield* requireDraftForLessons(testDb as any, [
-          draftLesson.id,
-          publishedLesson.id,
-        ]).pipe(Effect.either);
+      const result = yield* requireDraftForLessons(testDb as any, [
+        draftLesson.id,
+        publishedLesson.id,
+      ]).pipe(Effect.either);
 
-        expect(result._tag).toBe("Left");
-      })
+      expect(result._tag).toBe("Left");
+    })
   );
 });
 
 describe("requireDraftForLearningGoal", () => {
-  it.effect("marks the learning goal's owning Draft Version", () =>
+  it.effect("marks the learning goal's owning Draft", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
       const section = yield* makeSection(version.id);
@@ -348,7 +348,7 @@ describe("requireDraftForLearningGoal", () => {
 });
 
 describe("requireDraftForVideo", () => {
-  it.effect("marks the video's owning Draft Version (via its lesson)", () =>
+  it.effect("marks the video's owning Draft (via its lesson)", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
       const section = yield* makeSection(version.id);
@@ -374,8 +374,8 @@ describe("requireDraftForVideo", () => {
   );
 });
 
-describe("requireDraftVersionForClip(s)", () => {
-  it.effect("marks the clip's owning Draft Version (via its video)", () =>
+describe("requireDraftForClip(s)", () => {
+  it.effect("marks the clip's owning Draft (via its video)", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
       const section = yield* makeSection(version.id);
@@ -413,8 +413,8 @@ describe("requireDraftVersionForClip(s)", () => {
   );
 });
 
-describe("requireDraftVersionForChapter(s)", () => {
-  it.effect("marks the chapter's owning Draft Version (via its video)", () =>
+describe("requireDraftForChapter(s)", () => {
+  it.effect("marks the chapter's owning Draft (via its video)", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
       const section = yield* makeSection(version.id);
@@ -453,21 +453,19 @@ describe("requireDraftVersionForChapter(s)", () => {
 });
 
 describe("requireDraftForClipWebLink", () => {
-  it.effect(
-    "marks the link's owning Draft Version (via its clip and video)",
-    () =>
-      Effect.gen(function* () {
-        const { version } = yield* draftFixture();
-        const section = yield* makeSection(version.id);
-        const lesson = yield* makeLesson(section.id);
-        const video = yield* makeVideo(lesson.id);
-        const clip = yield* makeClip(video.id);
-        const link = yield* makeClipWebLink(clip.id);
+  it.effect("marks the link's owning Draft (via its clip and video)", () =>
+    Effect.gen(function* () {
+      const { version } = yield* draftFixture();
+      const section = yield* makeSection(version.id);
+      const lesson = yield* makeLesson(section.id);
+      const video = yield* makeVideo(lesson.id);
+      const clip = yield* makeClip(video.id);
+      const link = yield* makeClipWebLink(clip.id);
 
-        yield* requireDraftForClipWebLink(testDb as any, link.id);
+      yield* requireDraftForClipWebLink(testDb as any, link.id);
 
-        expect(yield* getHasChanges(version.id)).toBe(true);
-      })
+      expect(yield* getHasChanges(version.id)).toBe(true);
+    })
   );
 
   it.effect("passes through for a link id that does not exist", () =>
@@ -527,7 +525,7 @@ describe("transactional atomicity of the flip", () => {
       .then((r) => r[0]!);
 
     // Composed explicitly as two sequential SINGULAR guard calls, draft
-    // first, rather than one requireDraftVersionForLessons([draftLesson,
+    // first, rather than one requireDraftForLessons([draftLesson,
     // publishedLesson]) batch call: the batch resolves its distinct owning
     // versions via `db.query.lessons.findMany` with no ORDER BY, so which
     // lesson it visits first is unspecified. Sequencing it explicitly here
@@ -555,7 +553,7 @@ describe("transactional atomicity of the flip", () => {
 });
 
 describe("the Commit-language entry points", () => {
-  it("are the requireDraftVersion… functions under requireDraft… names", async () => {
+  it("keeps each old requireDraftVersion… name as its requireDraft… function", async () => {
     const guard = new Map(
       Object.entries(await import("./draft-guard.server.js"))
     );

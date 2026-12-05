@@ -36,7 +36,7 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-/** A CourseVersion (Draft by default — the only state that accepts writes) plus its Section. */
+/** A Draft (or, given a state, a Commit — the Draft is the only one that accepts writes) plus its Section. */
 const makeSection = async (
   sectionId: string,
   order = 1,
@@ -58,7 +58,7 @@ const makeSection = async (
   return version!;
 };
 
-/** Flip a Section's owning CourseVersion to Published, after any Draft-only setup. */
+/** Flip a Section's owning Draft to a Published Commit, after any Draft-only setup. */
 const publishVersionOf = async (sectionId: string) => {
   const [section] = await testDb
     .select({ repoVersionId: sections.repoVersionId })

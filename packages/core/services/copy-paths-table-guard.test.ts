@@ -30,7 +30,7 @@ import {
  * (version-copy-check.server.ts).
  *
  * This one derives, from the Drizzle schema's foreign keys, every table that
- * hangs below each copy path's root — a Course Version for Commit and
+ * hangs below each copy path's root — the Draft for Commit and
  * duplicateCourse, a Video for the Video-level paths — and demands a decision for
  * each in version-copy-manifest.ts: `copied`, or `notCopied` with the reason. A new child table fails here
  * until someone decides. The end-to-end test then holds each decision to the
@@ -55,7 +55,7 @@ beforeEach(async () => {
 
 const db = () => testDb as unknown as Database;
 
-/** One live row in every table below a Course Version. */
+/** One live row in every table below a Draft. */
 async function seedEveryTable() {
   const [course] = await testDb
     .insert(schema.courses)

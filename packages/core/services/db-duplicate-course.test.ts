@@ -229,7 +229,7 @@ describe("duplicateCourse", () => {
     expect(result.course.memory).toBe("Some course notes");
   });
 
-  it("creates exactly one draft version", async () => {
+  it("creates exactly one Draft", async () => {
     const { course } = await createFullCourseStructure();
 
     const result = await run(
@@ -414,7 +414,7 @@ describe("duplicateCourse", () => {
     ).rejects.toThrow();
   });
 
-  it("copies the Draft, not an older Published Version", async () => {
+  it("copies the Draft, not an older Published Commit", async () => {
     const [course] = await testDb
       .insert(schema.courses)
       .values({ name: "Multi Version" })

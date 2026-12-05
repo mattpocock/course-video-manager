@@ -21,7 +21,7 @@ import type { BulletPanelBullet } from "../features/videos/bullet-panel.js";
  * anchored to one Clip at a plain Clip-relative offset (see GLOSSARY.md,
  * "Overlays and transitions", and the `overlays` table's own doc comment).
  *
- * Overlays are addressed by id and listed per Video, never per Course Version:
+ * Overlays are addressed by id and listed per Video, never per Draft or Commit:
  * they hang off the live recorded timeline exactly as Clips do. Deletion is a
  * real DELETE — there is no archive and no restore.
  *

@@ -1,12 +1,12 @@
 import type { CommitState, courseVersions } from "../db/schema.js";
 
-type CourseVersionRow = typeof courseVersions.$inferSelect;
+type DraftOrCommitRow = typeof courseVersions.$inferSelect;
 
 type CommitStoredState = Exclude<CommitState, "draft">;
 
-export type Draft = CourseVersionRow & { readonly commitState: "draft" };
+export type Draft = DraftOrCommitRow & { readonly commitState: "draft" };
 
-export type Commit = CourseVersionRow & {
+export type Commit = DraftOrCommitRow & {
   readonly commitState: CommitStoredState;
 };
 
@@ -45,10 +45,10 @@ export interface Branch {
 
 export const MAIN_BRANCH_NAME = "main";
 
-export const isDraft = (row: CourseVersionRow): row is Draft =>
+export const isDraft = (row: DraftOrCommitRow): row is Draft =>
   row.commitState === "draft";
 
-export const isCommit = (row: CourseVersionRow): row is Commit =>
+export const isCommit = (row: DraftOrCommitRow): row is Commit =>
   row.commitState !== "draft";
 
 export const mainBranchOf = (

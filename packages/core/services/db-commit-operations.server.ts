@@ -31,9 +31,9 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
   });
 };
 
-const createVersionOperations = (db: Database) => {
+const createCommitOperations = (db: Database) => {
   const successorOps = createVersionSuccessorOps(db);
-  const getCourseVersions = Effect.fn("getCourseVersions")(function* (
+  const getDraftAndCommits = Effect.fn("getDraftAndCommits")(function* (
     repoId: string
   ) {
     const versions = yield* makeDbCall(() =>
@@ -45,9 +45,7 @@ const createVersionOperations = (db: Database) => {
     return versions;
   });
 
-  const getDraftVersion = Effect.fn("getDraftVersion")(function* (
-    repoId: string
-  ) {
+  const findDraftRow = Effect.fn("findDraftRow")(function* (repoId: string) {
     const version = yield* makeDbCall(() =>
       db.query.courseVersions.findFirst({
         where: and(eq(courseVersions.repoId, repoId), isDraftRow),
@@ -56,7 +54,7 @@ const createVersionOperations = (db: Database) => {
     return version;
   });
 
-  const getCourseVersionById = Effect.fn("getCourseVersionById")(function* (
+  const getDraftOrCommitById = Effect.fn("getDraftOrCommitById")(function* (
     versionId: string
   ) {
     const version = yield* makeDbCall(() =>
@@ -67,7 +65,7 @@ const createVersionOperations = (db: Database) => {
 
     if (!version) {
       return yield* new NotFoundError({
-        type: "getCourseVersionById",
+        type: "getDraftOrCommitById",
         params: { versionId },
       });
     }
@@ -114,7 +112,6 @@ const createVersionOperations = (db: Database) => {
                       overlays: overlayExportRelation,
                       recordingSession: clipRecordingSessionRelation,
                       layers: clipLayersRelation,
-                      // What course.json's `sessionExtract` is built from.
                       agentSessionEntries: {
                         columns: { id: false, clipId: false },
                       },
@@ -247,21 +244,22 @@ const createVersionOperations = (db: Database) => {
     };
   });
 
-  const createCourseVersion = Effect.fn("createCourseVersion")(
-    function* (input: { repoId: string; name: string }) {
-      const [version] = yield* makeDbCall(() =>
-        db.insert(courseVersions).values(input).returning()
-      );
+  const createDraft = Effect.fn("createDraft")(function* (input: {
+    repoId: string;
+    name: string;
+  }) {
+    const [version] = yield* makeDbCall(() =>
+      db.insert(courseVersions).values(input).returning()
+    );
 
-      if (!version) {
-        return yield* new UnknownDBServiceError({
-          cause: "No version was returned from the database",
-        });
-      }
-
-      return version;
+    if (!version) {
+      return yield* new UnknownDBServiceError({
+        cause: "No version was returned from the database",
+      });
     }
-  );
+
+    return version;
+  });
 
   const getVideoIdsForVersion = Effect.fn("getVideoIdsForVersion")(function* (
     versionId: string
@@ -301,32 +299,28 @@ const createVersionOperations = (db: Database) => {
 
   return {
     ...createCommitOps({
-      getCourseVersions,
-      getDraftVersion,
-      getCourseVersionById,
+      getDraftAndCommits,
+      findDraftRow,
+      getDraftOrCommitById,
       getVersionWithSections,
       findVersionSuccessor: successorOps.findVersionSuccessor,
     }),
-    getCourseVersions,
-    getDraftVersion,
-    getCourseVersionById,
+    getDraftAndCommits,
+    getDraftOrCommitById,
+    getCourseVersions: getDraftAndCommits,
+    getDraftVersion: findDraftRow,
+    getCourseVersionById: getDraftOrCommitById,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,
     getVersionWithSections,
-    createCourseVersion,
-    // commitDraft — Commit, the copy of the Draft
-    // (split for the file token budget).
+    createDraft,
+    createCourseVersion: createDraft,
     ...createVersionCopyOps(db),
-    // Publish Status: start, land, fail (issues #1348/#1401/#2825).
     ...createVersionLifecycleOps(db),
     getVideoIdsForVersion,
     ...createCommitStructureOps(db),
-    // resolveLessonDir / resolveSectionDir (split for the file token budget).
     ...createVersionPathOps(db),
-    // findVersionSuccessor — an older version's id to its Draft equivalent.
     ...successorOps,
-    // resolveEntityRef — any Section/Lesson/Video id or lineageId to the
-    // Draft's row: THE resolver every CLI id argument goes through.
     ...createEntityRefOps(db, successorOps.findVersionSuccessor),
   };
 };
@@ -336,7 +330,7 @@ export class CommitOperationsService extends Effect.Service<CommitOperationsServ
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createVersionOperations(db);
+      return createCommitOperations(db);
     }),
   }
 ) {}

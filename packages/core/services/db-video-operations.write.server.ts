@@ -468,7 +468,7 @@ export const createVideoWriteOps = (db: Database) => {
  * db-video-operations.server.ts) that transactionalizeWrites wraps so guard +
  * write share one transaction (issue #1403). Standalone-only writes
  * (createStandaloneVideo, unlinkVideoFromPitch)
- * touch no CourseVersion and stay unwrapped.
+ * touch no Draft or Commit and stay unwrapped.
  */
 export const videoWriteMethods = [
   "createVideo",

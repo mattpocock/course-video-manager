@@ -597,7 +597,7 @@ const createCourseOperations = (db: Database) => {
   });
 
   /**
-   * Every non-archived video's body in one course version.
+   * Every non-archived video's body in one Draft or Commit.
    *
    * Read by both readers of quiz ids: the writer, which needs to know which ids
    * are taken before it invents one, and the course lint, which refuses a

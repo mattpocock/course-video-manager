@@ -99,12 +99,10 @@ const seedDraftOlderThanPublished = async () => {
 };
 
 describe("reads that mean the Draft, with a newer non-Draft row", () => {
-  it("getDraftVersion returns the Draft", async () => {
+  it("getDraft returns the Draft", async () => {
     const { course, draft } = await seedDraftOlderThanPublished();
     const found = await run(
-      Effect.flatMap(CommitOperationsService, (s) =>
-        s.getDraftVersion(course.id)
-      )
+      Effect.flatMap(CommitOperationsService, (s) => s.getDraft(course.id))
     );
     expect(found?.id).toBe(draft.id);
   });
