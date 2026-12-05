@@ -5,18 +5,18 @@ import {
 } from "@/packages/planning-diagram/document-store";
 import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 
-export interface PrototypeStorage {
+export interface LegacyStorage {
   store: string | null;
   canvas: string | null;
 }
 
-export interface PrototypeData {
+export interface LegacyData {
   dependencies: readonly LearningGoalDependency[] | null;
   titles: ReadonlyMap<string, string>;
   document: PlanningDocument | null;
 }
 
-export interface PrototypeDatabase {
+export interface LegacyImportDatabase {
   goals: readonly { id: string; title: string }[];
   dependencies: readonly LearningGoalDependency[];
   layoutSaved: boolean;
@@ -27,15 +27,15 @@ export interface NamedDependency {
   dependent: string;
 }
 
-export interface PrototypeImportDiff {
+export interface LegacyImportDiff {
   added: NamedDependency[];
   removed: NamedDependency[];
   skipped: NamedDependency[];
   layout: "none" | "new" | "replaces";
-  request: PrototypeImportRequest;
+  request: LegacyImportRequest;
 }
 
-export interface PrototypeImportRequest {
+export interface LegacyImportRequest {
   add: LearningGoalDependency[];
   remove: LearningGoalDependency[];
   document: PlanningDocument | null;
@@ -95,7 +95,7 @@ const readCanvas = (raw: string | null): PlanningDocument | null => {
   }
 };
 
-export function readPrototypeData(raw: PrototypeStorage): PrototypeData | null {
+export function readLegacyData(raw: LegacyStorage): LegacyData | null {
   const store = readStore(raw.store);
   const document = readCanvas(raw.canvas);
   if (!store && !document) return null;
@@ -111,10 +111,10 @@ const key = (d: LearningGoalDependency) =>
 
 const UNKNOWN_GOAL = "A goal this browser no longer names";
 
-export function diffPrototypeImport(
-  browser: PrototypeData,
-  database: PrototypeDatabase
-): PrototypeImportDiff {
+export function diffLegacyImport(
+  browser: LegacyData,
+  database: LegacyImportDatabase
+): LegacyImportDiff {
   const live = new Map(database.goals.map((goal) => [goal.id, goal.title]));
   const titleOf = (goalId: string) =>
     live.get(goalId) ?? browser.titles.get(goalId) ?? UNKNOWN_GOAL;
@@ -160,11 +160,11 @@ export function diffPrototypeImport(
   };
 }
 
-export interface PrototypeImport extends PrototypeImportRequest {
+export interface LegacyImport extends LegacyImportRequest {
   rev: number;
 }
 
-export type PrototypeImportAnswer =
+export type LegacyImportAnswer =
   | {
       ok: true;
       rev: number | null;

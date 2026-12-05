@@ -10,9 +10,9 @@ import {
   writeStored,
 } from "@/hooks/use-local-storage";
 import { PlanningDiagramPage } from "./planning-diagram-page";
-import { readPrototypeData } from "./prototype-import";
-import SHARED_STORE from "./prototype-fixtures/shared-store.json?raw";
-import CANVAS from "./prototype-fixtures/canvas.json?raw";
+import { readLegacyData } from "./legacy-import";
+import SHARED_STORE from "./legacy-fixtures/shared-store.json?raw";
+import CANVAS from "./legacy-fixtures/canvas.json?raw";
 
 const COURSE = "7f3c2a10-5b4e-4c1d-9a8f-2e6d1b0c9a71";
 const STORE_KEY = `planning-diagram:${COURSE}:store`;
@@ -41,7 +41,7 @@ const seed: PlanningSeed = {
   ],
 };
 
-const parsedCanvas = readPrototypeData({
+const parsedCanvas = readLegacyData({
   store: null,
   canvas: CANVAS,
 })?.document;
@@ -111,7 +111,7 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
   render(<RouterProvider router={router} />);
 }
 
-function holdPrototypeData() {
+function holdLegacyData() {
   writeStored(STORE_KEY, SHARED_STORE);
   writeStored(CANVAS_KEY, CANVAS);
 }
@@ -120,7 +120,7 @@ const dialog = () => page.getByRole("dialog");
 
 describe("Save this browser's diagram to the database", () => {
   it("lists, by goal title, what it would add, remove and skip, and the layout", async () => {
-    holdPrototypeData();
+    holdLegacyData();
     openPage({ document: null, rev: 0 });
 
     await page.getByRole("button", { name: ACTION }).click();
@@ -140,7 +140,7 @@ describe("Save this browser's diagram to the database", () => {
     await expect
       .element(skipped)
       .toHaveTextContent(
-        "Infer a synthetic return → A prototype-only synthetic goal"
+        "Infer a synthetic return → A browser-only synthetic goal"
       );
     await expect
       .element(skipped)
@@ -154,7 +154,7 @@ describe("Save this browser's diagram to the database", () => {
   });
 
   it("says this browser's layout would replace the one already saved", async () => {
-    holdPrototypeData();
+    holdLegacyData();
     openPage({
       document: { schema: parsedCanvas?.schema, store: {} },
       rev: 3,
@@ -171,8 +171,8 @@ describe("Save this browser's diagram to the database", () => {
       .toBeInTheDocument();
   });
 
-  it("Confirm sends one import, clears this browser's prototype data and stops offering it", async () => {
-    holdPrototypeData();
+  it("Confirm sends one import, clears this browser's legacy data and stops offering it", async () => {
+    holdLegacyData();
     openPage({ document: null, rev: 0 });
 
     await page.getByRole("button", { name: ACTION }).click();
@@ -196,7 +196,7 @@ describe("Save this browser's diagram to the database", () => {
   });
 
   it("Cancel writes nothing and keeps offering it", async () => {
-    holdPrototypeData();
+    holdLegacyData();
     openPage();
 
     await page.getByRole("button", { name: ACTION }).click();
@@ -220,7 +220,7 @@ describe("Save this browser's diagram to the database", () => {
           "This Planning Diagram changed elsewhere. Reload to see the latest.",
       },
     };
-    holdPrototypeData();
+    holdLegacyData();
     openPage();
 
     await page.getByRole("button", { name: ACTION }).click();
@@ -234,7 +234,7 @@ describe("Save this browser's diagram to the database", () => {
     expect(readStored(CANVAS_KEY)).toBe(CANVAS);
   });
 
-  it("isn't offered when this browser holds no prototype data", async () => {
+  it("isn't offered when this browser holds no legacy data", async () => {
     openPage();
 
     await expect.element(page.getByText(/2 dependencies/)).toBeInTheDocument();

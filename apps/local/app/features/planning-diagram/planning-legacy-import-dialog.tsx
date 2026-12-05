@@ -7,12 +7,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { NamedDependency, PrototypeImportDiff } from "./prototype-import";
+import type { NamedDependency, LegacyImportDiff } from "./legacy-import";
 
-export const PROTOTYPE_IMPORT_ACTION =
+export const LEGACY_IMPORT_ACTION =
   "Save this browser's diagram to the database";
 
-const LAYOUT: Record<PrototypeImportDiff["layout"], string> = {
+const LAYOUT: Record<LegacyImportDiff["layout"], string> = {
   none: "This browser has no layout to save, so the database's stays as it is.",
   new: "No layout is saved in the database yet: this browser's will be saved.",
   replaces:
@@ -49,13 +49,13 @@ function DependencyList({
   );
 }
 
-export function PlanningPrototypeImportDialog({
+export function PlanningLegacyImportDialog({
   diff,
   saving,
   onConfirm,
   onCancel,
 }: {
-  diff: PrototypeImportDiff | null;
+  diff: LegacyImportDiff | null;
   saving: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -69,11 +69,12 @@ export function PlanningPrototypeImportDialog({
     <Dialog open={diff !== null} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{PROTOTYPE_IMPORT_ACTION}?</DialogTitle>
+          <DialogTitle>{LEGACY_IMPORT_ACTION}?</DialogTitle>
           <DialogDescription>
-            The arrows and layout you drew in the prototype live only in this
-            browser. Saving makes the database match them, then clears them from
-            this browser. Nothing is written until you save.
+            This browser still holds arrows and a layout from before the diagram
+            was saved in the database. Saving makes the database match them,
+            then clears them from this browser. Nothing is written until you
+            save.
           </DialogDescription>
         </DialogHeader>
         {diff && (

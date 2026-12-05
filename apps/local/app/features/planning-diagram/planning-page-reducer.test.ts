@@ -112,16 +112,3 @@ describe("deleting a goal from the Unplaced goals tray", () => {
     expect(t.getEffects()).toEqual([]);
   });
 });
-
-describe("the dev panel", () => {
-  it("keeps the latest simulated agent edits, newest first", () => {
-    const t = tester();
-    for (let i = 1; i <= 10; i++) {
-      t.send({ type: "agent-edit-simulated", description: `edit ${i}`, id: i });
-    }
-
-    const activity = t.getState().agentActivity;
-    expect(activity).toHaveLength(8);
-    expect(activity[0]).toEqual({ id: 10, description: "edit 10" });
-  });
-});

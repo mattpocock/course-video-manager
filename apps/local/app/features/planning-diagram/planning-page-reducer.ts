@@ -1,21 +1,17 @@
 import type { EffectReducer } from "use-effect-reducer";
 import type { PlanningDeleteRequest } from "./planning-runtime";
 import {
-  diffPrototypeImport,
-  type PrototypeData,
-  type PrototypeDatabase,
-  type PrototypeImportDiff,
-} from "./prototype-import";
-
-const AGENT_ACTIVITY_LIMIT = 8;
+  diffLegacyImport,
+  type LegacyData,
+  type LegacyImportDatabase,
+  type LegacyImportDiff,
+} from "./legacy-import";
 
 export namespace planningPageReducer {
   export interface State {
     deleteRequest: PlanningDeleteRequest | null;
-    devPanelOpen: boolean;
-    agentActivity: { id: number; description: string }[];
-    prototype: PrototypeData | null;
-    importDiff: PrototypeImportDiff | null;
+    legacy: LegacyData | null;
+    importDiff: LegacyImportDiff | null;
     importing: boolean;
   }
 
@@ -24,10 +20,8 @@ export namespace planningPageReducer {
     | { type: "delete-confirmed" }
     | { type: "unplace-chosen" }
     | { type: "delete-cancelled" }
-    | { type: "dev-panel-toggled" }
-    | { type: "agent-edit-simulated"; id: number; description: string }
-    | { type: "prototype-read"; prototype: PrototypeData | null }
-    | { type: "import-opened"; database: PrototypeDatabase }
+    | { type: "legacy-read"; legacy: LegacyData | null }
+    | { type: "import-opened"; database: LegacyImportDatabase }
     | { type: "import-cancelled" }
     | { type: "import-confirmed" }
     | { type: "import-saved" }
@@ -43,9 +37,9 @@ export namespace planningPageReducer {
         request: PlanningDeleteRequest;
       }
     | {
-        type: "import-prototype";
-        diff: PrototypeImportDiff;
-        prototype: PrototypeData;
+        type: "import-legacy";
+        diff: LegacyImportDiff;
+        legacy: LegacyData;
       };
 }
 
@@ -55,9 +49,7 @@ type Effect = planningPageReducer.Effect;
 
 export const createInitialPlanningPageState = (): State => ({
   deleteRequest: null,
-  devPanelOpen: false,
-  agentActivity: [],
-  prototype: null,
+  legacy: null,
   importDiff: null,
   importing: false,
 });
@@ -110,38 +102,27 @@ export const planningPageReducer: EffectReducer<State, Action, Effect> = (
       return { ...state, deleteRequest: null };
     case "delete-cancelled":
       return { ...state, deleteRequest: null };
-    case "dev-panel-toggled":
-      return { ...state, devPanelOpen: !state.devPanelOpen };
-    case "agent-edit-simulated":
-      return {
-        ...state,
-        agentActivity: [
-          { id: action.id, description: action.description },
-          ...state.agentActivity,
-        ].slice(0, AGENT_ACTIVITY_LIMIT),
-      };
-    case "prototype-read":
-      return { ...state, prototype: action.prototype };
+    case "legacy-read":
+      return { ...state, legacy: action.legacy };
     case "import-opened":
-      if (!state.prototype || state.importing) return state;
+      if (!state.legacy || state.importing) return state;
       return {
         ...state,
-        importDiff: diffPrototypeImport(state.prototype, action.database),
+        importDiff: diffLegacyImport(state.legacy, action.database),
       };
     case "import-cancelled":
       if (state.importing) return state;
       return { ...state, importDiff: null };
     case "import-confirmed":
-      if (!state.importDiff || !state.prototype || state.importing)
-        return state;
+      if (!state.importDiff || !state.legacy || state.importing) return state;
       exec({
-        type: "import-prototype",
+        type: "import-legacy",
         diff: state.importDiff,
-        prototype: state.prototype,
+        legacy: state.legacy,
       });
       return { ...state, importing: true };
     case "import-saved":
-      return { ...state, importing: false, importDiff: null, prototype: null };
+      return { ...state, importing: false, importDiff: null, legacy: null };
     case "import-failed":
       return { ...state, importing: false, importDiff: null };
   }

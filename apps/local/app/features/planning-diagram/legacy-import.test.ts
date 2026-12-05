@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  diffPrototypeImport,
-  readPrototypeData,
-  type PrototypeDatabase,
-} from "./prototype-import";
-import SHARED_STORE from "./prototype-fixtures/shared-store.json?raw";
-import PLAIN_STORE from "./prototype-fixtures/plain-store.json?raw";
-import CANVAS from "./prototype-fixtures/canvas.json?raw";
+  diffLegacyImport,
+  readLegacyData,
+  type LegacyImportDatabase,
+} from "./legacy-import";
+import SHARED_STORE from "./legacy-fixtures/shared-store.json?raw";
+import PLAIN_STORE from "./legacy-fixtures/plain-store.json?raw";
+import CANVAS from "./legacy-fixtures/canvas.json?raw";
 
 const A = "5e0f9a8b-2222-4ccc-9ddd-00000000000a";
 const B = "5e0f9a8b-2222-4ccc-9ddd-00000000000b";
@@ -24,8 +24,8 @@ const goals = [
 ];
 
 const database = (
-  overrides: Partial<PrototypeDatabase> = {}
-): PrototypeDatabase => ({
+  overrides: Partial<LegacyImportDatabase> = {}
+): LegacyImportDatabase => ({
   goals,
   dependencies: [],
   layoutSaved: false,
@@ -33,17 +33,17 @@ const database = (
 });
 
 const browser = (raw: { store?: string; canvas?: string }) => {
-  const data = readPrototypeData({
+  const data = readLegacyData({
     store: raw.store ?? null,
     canvas: raw.canvas ?? null,
   });
-  if (!data) throw new Error("no prototype data read");
+  if (!data) throw new Error("no legacy data read");
   return data;
 };
 
-describe("diffPrototypeImport, on the localStorage the prototype's own code wrote at 9ae65779 (and ac667e7d for the bare store)", () => {
+describe("diffLegacyImport, on the localStorage the page wrote up to 9ae65779 (and ac667e7d for the bare store)", () => {
   it("adds, by title, the dependencies the browser has that the database lacks", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ store: SHARED_STORE }),
       database({ dependencies: [{ prerequisiteId: A, dependentId: B }] })
     );
@@ -58,7 +58,7 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("removes, by title, the dependencies the database has that the browser lacks", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ store: SHARED_STORE }),
       database({
         dependencies: [
@@ -80,15 +80,12 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("skips, by the browser's titles, dependencies naming a goal the database no longer has", () => {
-    const diff = diffPrototypeImport(
-      browser({ store: SHARED_STORE }),
-      database()
-    );
+    const diff = diffLegacyImport(browser({ store: SHARED_STORE }), database());
 
     expect(diff.skipped).toEqual([
       {
         prerequisite: "Infer a synthetic return",
-        dependent: "A prototype-only synthetic goal",
+        dependent: "A browser-only synthetic goal",
       },
       {
         prerequisite: "Narrow a synthetic union",
@@ -102,7 +99,7 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("adds a deleted goal's dependency when the database has the goal again", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ store: SHARED_STORE }),
       database({ goals: [...goals, { id: D, title: "Narrow a union" }] })
     );
@@ -117,8 +114,8 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
     });
   });
 
-  it("reads the first prototype's bare store", () => {
-    const diff = diffPrototypeImport(
+  it("reads the oldest, bare store", () => {
+    const diff = diffLegacyImport(
       browser({ store: PLAIN_STORE }),
       database({ dependencies: [{ prerequisiteId: C, dependentId: E }] })
     );
@@ -134,7 +131,7 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("brings the browser's layout where the database has none", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ store: SHARED_STORE, canvas: CANVAS }),
       database()
     );
@@ -144,7 +141,7 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("says the browser's layout replaces the one the database has", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ store: SHARED_STORE, canvas: CANVAS }),
       database({ layoutSaved: true })
     );
@@ -153,7 +150,7 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("brings no layout when the browser has none", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ store: SHARED_STORE }),
       database({ layoutSaved: true })
     );
@@ -163,7 +160,7 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 
   it("changes no dependencies when the browser has only a layout", () => {
-    const diff = diffPrototypeImport(
+    const diff = diffLegacyImport(
       browser({ canvas: CANVAS }),
       database({ dependencies: [{ prerequisiteId: A, dependentId: B }] })
     );
@@ -176,14 +173,14 @@ describe("diffPrototypeImport, on the localStorage the prototype's own code wrot
   });
 });
 
-describe("readPrototypeData", () => {
-  it("finds nothing when the browser holds no prototype data", () => {
-    expect(readPrototypeData({ store: null, canvas: null })).toBeNull();
+describe("readLegacyData", () => {
+  it("finds nothing when the browser holds no legacy data", () => {
+    expect(readLegacyData({ store: null, canvas: null })).toBeNull();
   });
 
   it("finds nothing in data it can't read", () => {
     expect(
-      readPrototypeData({ store: "{not json", canvas: '{"store":1}' })
+      readLegacyData({ store: "{not json", canvas: '{"store":1}' })
     ).toBeNull();
   });
 });

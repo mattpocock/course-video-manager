@@ -2,20 +2,17 @@ import { Effect } from "effect";
 import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 import { writePlanningDependency } from "./planning-dependency-writes.server";
 import { savePlanningDiagramDocument } from "./planning-diagram-writes.server";
-import type {
-  PrototypeImport,
-  PrototypeImportAnswer,
-} from "./prototype-import";
+import type { LegacyImport, LegacyImportAnswer } from "./legacy-import";
 
-export const importPlanningPrototype = Effect.fn("importPlanningPrototype")(
-  function* (courseId: string, request: PrototypeImport) {
+export const importPlanningLegacy = Effect.fn("importPlanningLegacy")(
+  function* (courseId: string, request: LegacyImport) {
     let rev: number | null = null;
     if (request.document) {
       const saved = yield* savePlanningDiagramDocument(courseId, {
         document: request.document,
         rev: request.rev,
       });
-      if (!saved.ok) return saved satisfies PrototypeImportAnswer;
+      if (!saved.ok) return saved satisfies LegacyImportAnswer;
       rev = saved.rev;
     }
 
@@ -37,7 +34,7 @@ export const importPlanningPrototype = Effect.fn("importPlanningPrototype")(
       if ("loop" in answer) refusedLoops.push([...answer.loop]);
       else notImported.push(write.dependency);
     }
-    const imported: PrototypeImportAnswer = {
+    const imported: LegacyImportAnswer = {
       ok: true,
       rev,
       refusedLoops,

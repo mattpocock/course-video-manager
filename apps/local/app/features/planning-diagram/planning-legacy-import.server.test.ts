@@ -17,7 +17,7 @@ import {
 } from "@/test-utils/test-db";
 import { writePlanningDependency } from "./planning-dependency-writes.server";
 import { savePlanningDiagramDocument } from "./planning-diagram-writes.server";
-import { importPlanningPrototype } from "./planning-prototype-import.server";
+import { importPlanningLegacy } from "./planning-legacy-import.server";
 import { loadPlanningSeed } from "./planning-seed.server";
 
 let testDb: TestDb;
@@ -55,14 +55,12 @@ beforeEach(async () => {
     name: "Draft",
     commitState: "draft",
   });
-  await testDb
-    .insert(schema.sections)
-    .values({
-      id: "s1",
-      repoVersionId: "version-1",
-      title: "Basics",
-      order: 1,
-    });
+  await testDb.insert(schema.sections).values({
+    id: "s1",
+    repoVersionId: "version-1",
+    title: "Basics",
+    order: 1,
+  });
   await testDb.insert(schema.learningGoals).values([
     { id: "a", sectionId: "s1", title: "Read a type", order: 1 },
     { id: "b", sectionId: "s1", title: "Write a type", order: 2 },
@@ -87,7 +85,7 @@ const loaded = () =>
     }))
   );
 
-describe("importPlanningPrototype", () => {
+describe("importPlanningLegacy", () => {
   it.effect(
     "adds and removes the dependencies and saves the browser's layout",
     () =>
@@ -97,7 +95,7 @@ describe("importPlanningPrototype", () => {
           dependency: ca,
         });
 
-        const answer = yield* importPlanningPrototype("course-1", {
+        const answer = yield* importPlanningLegacy("course-1", {
           add: [ab, bc],
           remove: [ca],
           document: doc("browser"),
@@ -121,7 +119,7 @@ describe("importPlanningPrototype", () => {
     "reports a dependency that would close a loop, and imports the rest",
     () =>
       Effect.gen(function* () {
-        const answer = yield* importPlanningPrototype("course-1", {
+        const answer = yield* importPlanningLegacy("course-1", {
           add: [ab, bc, ca],
           remove: [],
           document: null,
@@ -152,7 +150,7 @@ describe("importPlanningPrototype", () => {
             .where(eq(schema.learningGoals.id, "c"))
         );
 
-        const answer = yield* importPlanningPrototype("course-1", {
+        const answer = yield* importPlanningLegacy("course-1", {
           add: [ab, bc, { prerequisiteId: "a", dependentId: "gone" }],
           remove: [],
           document: null,
@@ -182,7 +180,7 @@ describe("importPlanningPrototype", () => {
           dependency: ca,
         });
 
-        const answer = yield* importPlanningPrototype("course-1", {
+        const answer = yield* importPlanningLegacy("course-1", {
           add: [ab],
           remove: [ca],
           document: doc("desktop"),

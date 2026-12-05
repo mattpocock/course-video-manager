@@ -26,10 +26,9 @@ export type {
 
 /**
  * Where a Planning Diagram reads and writes a Course's Learning Goals, their
- * Sections and the Learning Goal Dependencies between them. Every writer (the
- * canvas, an agent, the dev panel) goes through it, so its rules hold for
- * all of them: above all, it never stores a dependency that would close a
- * loop.
+ * Sections and the Learning Goal Dependencies between them. Every edit the
+ * canvas makes goes through it, so its rules hold for all of them: above
+ * all, it never stores a dependency that would close a loop.
  *
  * Writes answer synchronously, so the canvas can refuse an arrow in the same
  * gesture. A real adapter keeps that shape by holding the Course's graph in
@@ -86,8 +85,9 @@ export interface NewSection {
 }
 
 /**
- * The prototype's store: a PlanningStore that can also hand over everything it
- * holds, and take another copy's over, so tabs can share one graph.
+ * A PlanningStore held wholly in memory, which can also hand over everything
+ * it holds and take a fresh copy over: the database store adopts each read of
+ * the database through it.
  */
 export interface InMemoryPlanningStore extends PlanningStore {
   snapshot(): PlanningSnapshot;
@@ -102,9 +102,12 @@ const sameDependency = (a: LearningGoalDependency, b: LearningGoalDependency) =>
   a.prerequisiteId === b.prerequisiteId && a.dependentId === b.dependentId;
 
 /**
- * The prototype's PlanningStore: the whole graph in memory, starting from
+ * The PlanningStore's rules over a graph held in memory, starting from
  * `seed`. Seed dependencies that would close a loop, or name a goal the seed
- * lacks, are dropped. `newId` names each new goal.
+ * lacks, are dropped. `newId` names each new goal or Section.
+ *
+ * It persists nothing. The database store builds on it for the page, and
+ * tests use it alone wherever a PlanningStore is needed.
  */
 export function createInMemoryPlanningStore(
   seed: PlanningSeed,

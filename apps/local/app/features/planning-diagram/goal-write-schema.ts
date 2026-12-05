@@ -58,7 +58,7 @@ const Dependency = Schema.Struct({
   dependentId: Schema.String,
 });
 
-export const PrototypeImportSchema = Schema.Struct({
+export const LegacyImportSchema = Schema.Struct({
   add: Schema.mutable(Schema.Array(Dependency)),
   remove: Schema.mutable(Schema.Array(Dependency)),
   document: Schema.NullOr(PlanningDocument),

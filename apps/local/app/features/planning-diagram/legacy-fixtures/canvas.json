@@ -130,7 +130,7 @@
       "type": "cvm-learning-goal",
       "props": {
         "goalId": "9c8b7a6d-3333-4eee-afff-000000000001",
-        "seenTitle": "A prototype-only synthetic goal",
+        "seenTitle": "A browser-only synthetic goal",
         "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
         "priority": 2,
         "w": 260,
