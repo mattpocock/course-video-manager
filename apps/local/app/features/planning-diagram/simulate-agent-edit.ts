@@ -20,9 +20,9 @@ const VERBS = ["Explain", "Apply", "Compare", "Recognise", "Debug", "Design"];
 const quote = (title: string) =>
   `“${title.length > 40 ? `${title.slice(0, 39)}…` : title}”`;
 
-type Pick = <T>(items: readonly T[]) => T | undefined;
+type PickOne = <T>(items: readonly T[]) => T | undefined;
 
-function addGoal(store: PlanningStore, anyOf: Pick): string | null {
+function addGoal(store: PlanningStore, anyOf: PickOne): string | null {
   const { goals, sections } = store.getState();
   const section = anyOf(sections);
   if (!section) return null;
@@ -31,7 +31,7 @@ function addGoal(store: PlanningStore, anyOf: Pick): string | null {
   return added.ok ? `Added ${quote(title)}` : null;
 }
 
-function renameGoal(store: PlanningStore, anyOf: Pick): string | null {
+function renameGoal(store: PlanningStore, anyOf: PickOne): string | null {
   const goal = anyOf(store.getState().goals);
   if (!goal) return null;
   const rest = goal.title.split(" ").slice(1).join(" ") || goal.title;
@@ -43,7 +43,7 @@ function renameGoal(store: PlanningStore, anyOf: Pick): string | null {
   return `Renamed ${quote(goal.title)}`;
 }
 
-function deleteGoal(store: PlanningStore, anyOf: Pick): string | null {
+function deleteGoal(store: PlanningStore, anyOf: PickOne): string | null {
   const goal = anyOf(store.getState().goals);
   if (!goal) return null;
   store.deleteGoal(goal.id);
@@ -53,7 +53,7 @@ function deleteGoal(store: PlanningStore, anyOf: Pick): string | null {
 const titleIn = (store: PlanningStore, goalId: string) =>
   quote(store.getState().goals.find((g) => g.id === goalId)?.title ?? goalId);
 
-function addDependency(store: PlanningStore, anyOf: Pick): string | null {
+function addDependency(store: PlanningStore, anyOf: PickOne): string | null {
   const { goals } = store.getState();
   for (let attempt = 0; attempt < 20; attempt++) {
     const a = anyOf(goals);
@@ -71,7 +71,7 @@ function addDependency(store: PlanningStore, anyOf: Pick): string | null {
   return null;
 }
 
-function deleteDependency(store: PlanningStore, anyOf: Pick): string | null {
+function deleteDependency(store: PlanningStore, anyOf: PickOne): string | null {
   const dependency = anyOf(store.getState().dependencies);
   if (!dependency) return null;
   const description = `Unlinked ${titleIn(store, dependency.prerequisiteId)} → ${titleIn(store, dependency.dependentId)}`;
@@ -81,7 +81,7 @@ function deleteDependency(store: PlanningStore, anyOf: Pick): string | null {
 
 const EDITS: Record<
   AgentEditKind,
-  (store: PlanningStore, anyOf: Pick) => string | null
+  (store: PlanningStore, anyOf: PickOne) => string | null
 > = {
   "add-goal": addGoal,
   "rename-goal": renameGoal,
@@ -95,7 +95,7 @@ export function simulateAgentEdit(
   kind: AgentEditKind,
   pick: (bound: number) => number
 ): string | null {
-  const anyOf: Pick = (items) =>
+  const anyOf: PickOne = (items) =>
     items.length === 0 ? undefined : items[pick(items.length)];
   return EDITS[kind](store, anyOf);
 }

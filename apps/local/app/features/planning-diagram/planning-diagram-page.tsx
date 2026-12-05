@@ -95,16 +95,19 @@ export function PlanningDiagramPage({
     planningPageReducer,
     createInitialPlanningPageState,
     {
-      "perform-delete": (_state, { request }) => {
+      "erase-shapes": (_state, { request }) => {
         const editor = editorRef.current;
         if (!editor) return;
         runtimeRef.current?.approveDeletion(request);
-        if (request.via === "erase") {
-          editor.deleteShapes(request.shapeIds);
-          return;
-        }
+        editor.markHistoryStoppingPoint("planning: erase");
+        editor.deleteShapes(request.shapeIds);
+      },
+      "run-delete-action": (_state, { action, request }) => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        runtimeRef.current?.approveDeletion(request);
         editor.select(...request.shapeIds);
-        originalActions.current[request.via]?.("kbd");
+        originalActions.current[action]?.("kbd");
       },
     }
   );

@@ -17,10 +17,13 @@ export namespace planningPageReducer {
     | { type: "dev-panel-toggled" }
     | { type: "agent-edit-simulated"; id: number; description: string };
 
-  export type Effect = {
-    type: "perform-delete";
-    request: PlanningDeleteRequest;
-  };
+  export type Effect =
+    | { type: "erase-shapes"; request: PlanningDeleteRequest }
+    | {
+        type: "run-delete-action";
+        action: "delete" | "cut";
+        request: PlanningDeleteRequest;
+      };
 }
 
 type State = planningPageReducer.State;
@@ -45,6 +48,11 @@ const merged = (
   };
 };
 
+const deleteEffect = (request: PlanningDeleteRequest): Effect =>
+  request.via === "erase"
+    ? { type: "erase-shapes", request }
+    : { type: "run-delete-action", action: request.via, request };
+
 export const planningPageReducer: EffectReducer<State, Action, Effect> = (
   state,
   action,
@@ -54,14 +62,14 @@ export const planningPageReducer: EffectReducer<State, Action, Effect> = (
     case "delete-requested": {
       const request = merged(state.deleteRequest, action.request);
       if (request.goals.length === 0) {
-        exec({ type: "perform-delete", request });
+        exec(deleteEffect(request));
         return { ...state, deleteRequest: null };
       }
       return { ...state, deleteRequest: request };
     }
     case "delete-confirmed":
       if (!state.deleteRequest) return state;
-      exec({ type: "perform-delete", request: state.deleteRequest });
+      exec(deleteEffect(state.deleteRequest));
       return { ...state, deleteRequest: null };
     case "delete-cancelled":
       return { ...state, deleteRequest: null };

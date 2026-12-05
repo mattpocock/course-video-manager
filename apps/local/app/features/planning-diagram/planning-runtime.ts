@@ -215,12 +215,14 @@ export function createPlanningRuntime(
     shapeIds: readonly TLShapeId[],
     via: PlanningDeleteVia
   ): PlanningDeleteRequest => {
-    const goals = shapeIds.flatMap((shapeId) => {
-      const shape = editor.getShape(shapeId);
-      if (!isLearningGoalShape(shape)) return [];
-      const live = goal(shape.props.goalId);
-      return live ? [{ goalId: live.id, title: live.title }] : [];
-    });
+    const goals = [...editor.getShapeAndDescendantIds([...shapeIds])].flatMap(
+      (shapeId) => {
+        const shape = editor.getShape(shapeId);
+        if (!isLearningGoalShape(shape)) return [];
+        const live = goal(shape.props.goalId);
+        return live ? [{ goalId: live.id, title: live.title }] : [];
+      }
+    );
     return { shapeIds: [...shapeIds], goals, via };
   };
 
@@ -246,6 +248,7 @@ export function createPlanningRuntime(
       }
     },
     removeFromDiagram(shapeIds) {
+      editor.markHistoryStoppingPoint("planning: remove from diagram");
       editor.deleteShapes([...shapeIds]);
     },
     restoreBox(shapeId) {
@@ -324,6 +327,7 @@ export function createPlanningRuntime(
     createGoal(sectionId) {
       const added = store.addGoal({ sectionId, title: "New learning goal" });
       if (!added.ok) return;
+      sync.adoptNewGoal(added.goal.id);
       editor.markHistoryStoppingPoint("planning: new goal");
       const id = createBox(added.goal, viewportSpot());
       editor.select(id);

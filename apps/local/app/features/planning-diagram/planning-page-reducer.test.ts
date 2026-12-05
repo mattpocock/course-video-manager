@@ -27,7 +27,11 @@ describe("deleting boxes", () => {
 
     expect(t.getState().deleteRequest).toBeNull();
     expect(t.getEffects()).toEqual([
-      { type: "perform-delete", request: request("delete", ["note"], []) },
+      {
+        type: "run-delete-action",
+        action: "delete",
+        request: request("delete", ["note"], []),
+      },
     ]);
   });
 
@@ -43,7 +47,11 @@ describe("deleting boxes", () => {
 
     expect(t.getState().deleteRequest).toBeNull();
     expect(t.getEffects()).toEqual([
-      { type: "perform-delete", request: request("cut", ["a"]) },
+      {
+        type: "run-delete-action",
+        action: "cut",
+        request: request("cut", ["a"]),
+      },
     ]);
   });
 
