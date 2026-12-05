@@ -20,9 +20,9 @@ import { transactionalizeWrites } from "./with-db-transaction.server.js";
  * moving a row can never leave a stale parent behind.
  *
  * NO DRAFT GUARD, AND THAT IS A BUG (owed work, not a design). Every write here
- * should call `requireDraftVersionForVideo`, as `ClipOperationsService`'s
+ * should call `requireDraftForVideo`, as `ClipOperationsService`'s
  * chapter writes do. Without it a stranded write goes straight through, and it
- * has: 57 Chapters and 190 Clip Mockups landed on a published Version, where
+ * has: 57 Chapters and 190 Clip Mockups landed on a Published Commit, where
  * nothing reads them. `ClipMockupOperationsService` owes the same guard. The
  * write-closure reasoning this omission rested on, and why it was wrong, is in
  * CODING_STANDARDS.md under "A write to anything a Version owns goes through

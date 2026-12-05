@@ -2,6 +2,7 @@ import {
   BaseBoxShapeUtil,
   HTMLContainer,
   T,
+  createShapePropsMigrationIds,
   createShapePropsMigrationSequence,
   stopEventPropagation,
   useEditor,
@@ -9,8 +10,10 @@ import {
   type RecordProps,
   type TLShapeId,
 } from "tldraw";
+import { useEffect, useRef } from "react";
 import { AlertTriangle, Check, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
 import { usePlanningRuntime } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
 import {
@@ -20,6 +23,11 @@ import {
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
 import { SECTION_COLOURS } from "./section-colours";
+import { PriorityBadge } from "./priority-badge";
+
+const versions = createShapePropsMigrationIds(LEARNING_GOAL_SHAPE_TYPE, {
+  AddPriority: 1,
+});
 
 export class LearningGoalShapeUtil extends BaseBoxShapeUtil<LearningGoalShape> {
   static override type = LEARNING_GOAL_SHAPE_TYPE;
@@ -28,12 +36,23 @@ export class LearningGoalShapeUtil extends BaseBoxShapeUtil<LearningGoalShape> {
     goalId: T.string,
     seenTitle: T.string,
     sectionId: T.string,
+    priority: T.number,
     w: T.nonZeroNumber,
     h: T.nonZeroNumber,
   };
 
   static override migrations = createShapePropsMigrationSequence({
-    sequence: [],
+    sequence: [
+      {
+        id: versions.AddPriority,
+        up: (props: Record<string, unknown>) => {
+          props["priority"] = DEFAULT_PRIORITY;
+        },
+        down: (props: Record<string, unknown>) => {
+          delete props["priority"];
+        },
+      },
+    ],
   });
 
   override getDefaultProps(): LearningGoalShape["props"] {
@@ -41,6 +60,7 @@ export class LearningGoalShapeUtil extends BaseBoxShapeUtil<LearningGoalShape> {
       goalId: "",
       seenTitle: "",
       sectionId: "",
+      priority: DEFAULT_PRIORITY,
       w: GOAL_BOX_WIDTH,
       h: GOAL_BOX_HEIGHT,
     };
@@ -80,6 +100,7 @@ function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
           : { kind: "ok" };
       return {
         title: goal?.title ?? shape.props.seenTitle,
+        priority: goal?.priority ?? shape.props.priority,
         sectionTitle: section?.title || "Section",
         colour: SECTION_COLOURS[runtime.colourOf(sectionId)],
         status,
@@ -101,9 +122,8 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
   if (!view || !runtime) return null;
   const deleted = view.status.kind === "deleted";
 
-  const commitTitle = (value: string) => {
+  const saveTitle = (value: string) => {
     const title = value.trim();
-    editor.setEditingShape(null);
     if (title === "" || title === view.title) return;
     editor.markHistoryStoppingPoint("planning: rename goal");
     editor.updateShape({
@@ -128,11 +148,6 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
             ? "border-red-500 bg-red-950/80 ring-2 ring-red-500/40"
             : "border-zinc-700"
         )}
-        style={
-          deleted
-            ? undefined
-            : { borderTopColor: view.colour, borderTopWidth: 3 }
-        }
       >
         <div className="flex min-w-0 items-center gap-1.5">
           <span
@@ -145,6 +160,7 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
             />
             <span className="truncate">{view.sectionTitle}</span>
           </span>
+          <PriorityBadge priority={view.priority} />
           {view.status.kind === "renamed" && (
             <RenamedBadge
               seenTitle={view.status.seenTitle}
@@ -153,21 +169,10 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
           )}
         </div>
         {isEditing ? (
-          <textarea
-            autoFocus
-            defaultValue={view.title}
-            onPointerDown={stopEventPropagation}
-            onFocus={(e) => e.currentTarget.select()}
-            onBlur={(e) => commitTitle(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                commitTitle(e.currentTarget.value);
-              }
-              if (e.key === "Escape") editor.setEditingShape(null);
-            }}
-            className="min-h-0 flex-1 resize-none rounded-md bg-zinc-800 px-1.5 py-1 text-[15px] leading-snug text-zinc-50 outline-none ring-1 ring-zinc-500"
+          <GoalTitleInput
+            title={view.title}
+            onSave={saveTitle}
+            onDone={() => editor.setEditingShape(null)}
           />
         ) : (
           <p
@@ -182,6 +187,51 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
         {deleted && <DeletedGoalActions shapeId={shape.id} runtime={runtime} />}
       </div>
     </HTMLContainer>
+  );
+}
+
+function GoalTitleInput({
+  title,
+  onSave,
+  onDone,
+}: {
+  title: string;
+  onSave: (value: string) => void;
+  onDone: () => void;
+}) {
+  const editor = useEditor();
+  const input = useRef<HTMLTextAreaElement>(null);
+  const cancelled = useRef(false);
+  useEffect(() => {
+    editor.timers.requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.select();
+    });
+  }, [editor]);
+  return (
+    <textarea
+      ref={input}
+      aria-label="Learning goal title"
+      defaultValue={title}
+      onPointerDown={stopEventPropagation}
+      onBlur={(e) => {
+        if (!cancelled.current) onSave(e.currentTarget.value);
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          onSave(e.currentTarget.value);
+          cancelled.current = true;
+          onDone();
+        }
+        if (e.key === "Escape") {
+          cancelled.current = true;
+          onDone();
+        }
+      }}
+      className="min-h-0 flex-1 resize-none rounded-md bg-zinc-800 px-1.5 py-1 text-[15px] leading-snug text-zinc-50 outline-none ring-1 ring-zinc-500"
+    />
   );
 }
 

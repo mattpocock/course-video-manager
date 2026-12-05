@@ -3,19 +3,19 @@
 The detail behind "A write to anything a Version owns goes through the Draft
 guard" in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md).
 
-A Section, a Lesson, a Video and everything hanging off them belong to a
-CourseVersion, and only the Draft accepts writes: a Commit, whatever its
+A Section, a Lesson, a Video and everything hanging off them belong to the
+Draft or to a Commit, and only the Draft accepts writes: a Commit, whatever its
 Publish Status, is immutable. `packages/core/services/draft-guard.server.ts` is the single
 place that decides this. Every DB write entry point resolves its target's owning
-Version through the `requireDraftVersionFor…` that matches the noun it is
-writing, and fails with a typed `VersionNotDraftError` when the Version is not a
+Draft or Commit through the `requireDraftFor…` that matches the noun it is
+writing, and fails with a typed `VersionNotDraftError` when the owner is not the
 Draft. The guard reads `commitState` with a `SELECT … FOR UPDATE`, so it is
 only race-safe inside the SAME transaction as the write it protects.
 
 **A NEW NOUN INHERITS THE GUARD FROM WHAT IT HANGS OFF.** If a row points at a
-Video, a Clip or a Section, then a Version owns it too, however far from the
-Course the noun feels while you are building it. Add its
-`requireDraftVersionFor<Noun>` beside the others and call it from every write —
+Video, a Clip or a Section, then the Draft or a Commit owns it too, however far
+from the Course the noun feels while you are building it. Add its
+`requireDraftFor<Noun>` beside the others and call it from every write —
 create, update, move and archive alike.
 
 The guard's second job is the one that gets missed: it is the only thing that
@@ -34,7 +34,7 @@ wrote 57 Chapters onto eleven of them the same way. Every one of those ~250
 writes succeeded and returned a row. The author opened the Animatic on the
 Draft, which is the Version the app shows, and saw no Chapters and no Chapter
 controls at all, because those controls hide themselves when a Video has none.
-`requireDraftVersionForVideo` would have refused the first write of the first
+`requireDraftForVideo` would have refused the first write of the first
 run and the whole thing would have stopped there. The write-closure reasoning
 was sound; it just did not account for a stranded write.
 
@@ -55,9 +55,9 @@ may take this route.
 ## The new names, during the rename
 
 "Commits replace CourseVersions" ([ADR 0059](adr/0059-commits-replace-course-versions.md)) is
-renaming this guard's language. Until its contract step, every
-`requireDraftVersion…` entry point also answers to `requireDraft…` (the same
-function), and `VersionNotDraftError` has a Commit-language twin,
+renaming this guard's language. The guard is declared as `requireDraft…`;
+until the contract step, each old `requireDraftVersion…` name stays exported as
+an alias of the same function, and `VersionNotDraftError` has a Commit-language twin,
 `NotDraftError`, with the same fields and message. The RPC wire decodes both
 tags and the CLI exits 3 on either. Services still raise the old tag; a migrate
 step moves them.
@@ -72,7 +72,7 @@ Rev has moved on. A writer that never loaded the row (a Sidecar Job, the Clip
 Mockup daemon) passes `"unchecked"`: it bumps without checking. A missing row
 passes through, as it does here.
 
-Call it AFTER the matching `requireDraftVersionFor…`, in the SAME transaction
+Call it AFTER the matching `requireDraftFor…`, in the SAME transaction
 as the write. The Draft guard locks the version row and the bump locks the
 entity row, so every write takes the two locks in the same order and none
 deadlock; and a write that fails rolls its bump back.

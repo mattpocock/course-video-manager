@@ -76,7 +76,7 @@ const COUNTED_ORIGIN: ClipOrigin = "video-editor";
  *   every number below. A Commit keeps its Clips' `video-editor`, but
  *   its Clips are frozen copies, so only the Draft's take counts.
  * - **How much**: the live Clips — not archived, not an Effect Clip, on a
- *   standalone Video or a Video of a Draft Version (a Commit holds frozen
+ *   standalone Video or a Video of the Draft (a Commit holds frozen
  *   copies) — each counted for `source_end_time -
  *   source_start_time`. The same stretch of Footage on two live Videos (a
  *   duplicated Course) counts once, dated by its earliest copy.

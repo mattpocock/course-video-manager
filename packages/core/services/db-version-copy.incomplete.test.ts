@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { sql } from "drizzle-orm";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -11,11 +11,11 @@ import {
 import * as schema from "../db/schema.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VersionOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = VersionOperationsService.Default.pipe(
+  testLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -93,7 +93,7 @@ describe("Commit refuses a copy that leaves a table short", () => {
 
     const error = await Effect.runPromise(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course!.id,
           name: "v1",

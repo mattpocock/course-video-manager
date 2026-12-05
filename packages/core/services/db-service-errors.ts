@@ -46,8 +46,8 @@ export class NotLatestVersionError extends Data.TaggedError(
 }> {}
 
 /**
- * Write-closure: only a Draft Version accepts section/lesson/video/clip
- * writes. A Pending or Published Version is immutable, and every DB-mutation
+ * Write-closure: only the Draft accepts section/lesson/video/clip
+ * writes. A Commit is immutable, and every DB-mutation
  * entry point rejects writes into one with this error (see issue #1348).
  */
 interface NotDraftFields {

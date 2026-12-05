@@ -56,7 +56,7 @@ const RECORDING_SESSION_TABLES: Record<string, CopyDecision> = {
   chat_highlight: { notCopied: SHARED_FOOTAGE },
 };
 
-/** Every table below a Course Version, decided for a whole-version copy. */
+/** Every table below a Draft or Commit, decided for a whole-tree copy. */
 const VERSION_TABLES: Record<string, CopyDecision> = {
   section: "copied",
   learning_goal: "copied",

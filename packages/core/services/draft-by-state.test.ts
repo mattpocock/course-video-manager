@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { CourseOperationsService } from "./db-course-operations.server.js";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { SearchOperationsService } from "./db-search-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
@@ -14,14 +14,14 @@ import { eq, sql } from "drizzle-orm";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  CourseOperationsService | VersionOperationsService | SearchOperationsService
+  CourseOperationsService | CommitOperationsService | SearchOperationsService
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     SearchOperationsService.Default
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
@@ -36,7 +36,7 @@ const run = <A, E>(
   eff: Effect.Effect<
     A,
     E,
-    CourseOperationsService | VersionOperationsService | SearchOperationsService
+    CourseOperationsService | CommitOperationsService | SearchOperationsService
   >
 ) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
@@ -99,12 +99,10 @@ const seedDraftOlderThanPublished = async () => {
 };
 
 describe("reads that mean the Draft, with a newer non-Draft row", () => {
-  it("getDraftVersion returns the Draft", async () => {
+  it("getDraft returns the Draft", async () => {
     const { course, draft } = await seedDraftOlderThanPublished();
     const found = await run(
-      Effect.flatMap(VersionOperationsService, (s) =>
-        s.getDraftVersion(course.id)
-      )
+      Effect.flatMap(CommitOperationsService, (s) => s.getDraft(course.id))
     );
     expect(found?.id).toBe(draft.id);
   });
@@ -214,7 +212,7 @@ describe("Commit copies the Course's Draft, found by state", () => {
   it("copies from the Draft even when a newer non-Draft row exists", async () => {
     const { course } = await seedDraftOlderThanPublished();
     const result = await run(
-      Effect.flatMap(VersionOperationsService, (s) =>
+      Effect.flatMap(CommitOperationsService, (s) =>
         s.commitDraft({ courseId: course.id, name: "v2", description: "" })
       )
     );
@@ -231,7 +229,7 @@ describe("Commit copies the Course's Draft, found by state", () => {
     );
     const error = await run(
       Effect.flip(
-        Effect.flatMap(VersionOperationsService, (s) =>
+        Effect.flatMap(CommitOperationsService, (s) =>
           s.commitDraft({ courseId: other.id, name: "v1", description: "" })
         )
       )

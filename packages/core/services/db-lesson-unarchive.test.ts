@@ -144,7 +144,7 @@ describe("unarchiveLesson", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("cannot touch a Lesson of a Published Version", () =>
+  it.effect("cannot touch a Lesson of a Published Commit", () =>
     Effect.gen(function* () {
       yield* seed("published");
       yield* Effect.promise(() =>

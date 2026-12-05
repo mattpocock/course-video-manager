@@ -33,7 +33,7 @@ type VideoDef = {
   archived?: boolean;
 };
 
-/** One Course Version; returns every Video's id by title. */
+/** One Draft or Commit; returns every Video's id by title. */
 const buildCourse = async (
   versionName: string,
   courseId: string | null,
@@ -187,7 +187,7 @@ describe("getNextVideoNeedingBody", () => {
       })
   );
 
-  it.effect("stays inside the current Video's Course Version", () =>
+  it.effect("stays inside the current Video's Draft or Commit", () =>
     Effect.gen(function* () {
       const older = yield* Effect.promise(() =>
         buildCourse("v1", null, [

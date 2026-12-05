@@ -135,12 +135,12 @@ Enforced by oxlint, tests too: `local/no-unsafe-as`, `no-non-null-assertion`,
 
 ### A write to anything a Version owns goes through the Draft guard
 
-Only a Draft CourseVersion accepts writes. Every DB write entry point calls the
-matching `requireDraftVersionFor…` in
+Only the Draft accepts writes, never a Commit. Every DB write entry point calls
+the matching `requireDraftFor…` in
 `packages/core/services/draft-guard.server.ts`, in the SAME transaction as the
 write, and fails with `VersionNotDraftError` otherwise. **A NEW NOUN INHERITS
-THE GUARD FROM WHAT IT HANGS OFF**: if a row reaches a CourseVersion through a
-Video, Clip or Section, add its `requireDraftVersionFor<Noun>` and call it from
+THE GUARD FROM WHAT IT HANGS OFF**: if a row reaches the Draft or a Commit
+through a Video, Clip or Section, add its `requireDraftFor<Noun>` and call it from
 every create, update, move and archive. The guard also catches **stranded
 writes** onto a superseded Version's rows. "Not part of the published artifact"
 is not an exemption; "no row above it reaches a CourseVersion" is. The ~250

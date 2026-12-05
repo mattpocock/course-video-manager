@@ -10,7 +10,7 @@ import {
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, desc, eq, inArray, isNull, not } from "drizzle-orm";
 import { Effect } from "effect";
-import { isDraftVersion } from "./draft-version.js";
+import { isDraftRow } from "./draft-row.js";
 import { toTranscriptItems } from "../lib/transcript-builder.js";
 import { projectVersionPaths } from "./path-projection.js";
 
@@ -92,7 +92,7 @@ export const createCommitStructureOps = (db: Database) => {
   const getCommitsWithStructure = Effect.fn("getCommitsWithStructure")(
     function* (courseId: string) {
       return yield* loadWithStructure(
-        and(eq(courseVersions.repoId, courseId), not(isDraftVersion))
+        and(eq(courseVersions.repoId, courseId), not(isDraftRow))
       );
     }
   );
@@ -104,7 +104,7 @@ export const createCommitStructureOps = (db: Database) => {
     return yield* loadWithStructure(
       and(
         eq(courseVersions.repoId, courseId),
-        not(isDraftVersion),
+        not(isDraftRow),
         inArray(courseVersions.id, [...commitIds])
       )
     );

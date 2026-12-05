@@ -3,7 +3,7 @@ import { clips, clipTranscriptWords } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { requireDraftVersionForClip } from "./draft-guard.server.js";
+import { requireDraftForClip } from "./draft-guard.server.js";
 import { retextTranscriptWords } from "../features/videos/retext-transcript-words.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
@@ -123,7 +123,7 @@ export const createTranscriptWordOperationsUnwrapped = (db: Database) => {
     clipId: string,
     words: ReadonlyArray<TranscriptWordInput>
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     yield* writeTranscriptWords(db, clipId, words);
     return yield* listTranscriptWords(clipId);
   });
@@ -137,7 +137,7 @@ export const createTranscriptWordOperationsUnwrapped = (db: Database) => {
     clipId: string,
     text: string
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     return yield* writeClipText(db, clipId, text);
   });
 
