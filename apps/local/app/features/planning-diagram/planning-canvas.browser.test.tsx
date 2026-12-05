@@ -26,11 +26,29 @@ const UTILS = [LearningGoalShapeUtil];
 const COMPONENTS: TLComponents = { ContextMenu: PlanningContextMenu };
 
 const seed: PlanningSeed = {
-  sections: [{ id: "section-1", title: "Synthetic Section" }],
+  sections: [
+    { id: "section-1", title: "Synthetic Section" },
+    { id: "section-2", title: "Second Synthetic Section" },
+  ],
   goals: [
-    { id: "a", sectionId: "section-1", title: "Read a synthetic annotation" },
-    { id: "b", sectionId: "section-1", title: "Write a synthetic generic" },
-    { id: "c", sectionId: "section-1", title: "Infer a synthetic return" },
+    {
+      id: "a",
+      sectionId: "section-1",
+      title: "Read a synthetic annotation",
+      priority: 2,
+    },
+    {
+      id: "b",
+      sectionId: "section-1",
+      title: "Write a synthetic generic",
+      priority: 2,
+    },
+    {
+      id: "c",
+      sectionId: "section-1",
+      title: "Infer a synthetic return",
+      priority: 2,
+    },
   ],
   dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
 };
@@ -89,6 +107,7 @@ const nextFrame = () =>
 
 let ids = 0;
 async function openDiagram(): Promise<PlanningStore> {
+  editor.menus.clearOpenMenus();
   runtime?.dispose();
   editor.run(() => editor.deleteShapes([...editor.getCurrentPageShapeIds()]), {
     history: "ignore",
@@ -200,6 +219,26 @@ describe("drawing an arrow", () => {
   });
 });
 
+describe("while an arrow is being dragged", () => {
+  it("doesn't call it invalid before the drag ends", async () => {
+    await openDiagram();
+    const from = centreOf(boxOf("b").id);
+    const to = centreOf(boxOf("c").id);
+    editor.setCurrentTool("arrow");
+    pointer("pointer_down", from);
+    pointer("pointer_move", { x: (from.x + to.x) / 2, y: from.y + 40 });
+    pointer("pointer_move", to);
+    await nextFrame();
+
+    expect(runtime?.drift.get().invalidArrows).toEqual([]);
+
+    pointer("pointer_up", to);
+    await nextFrame();
+    await nextFrame();
+    expect(runtime?.drift.get().invalidArrows).toEqual([]);
+  });
+});
+
 describe("restoring a goal an agent deleted", () => {
   it("says which of them would now close a loop, and leaves that one out", async () => {
     const store = await openDiagram();
@@ -261,5 +300,121 @@ describe("the right-click menu on a box", () => {
     await page.getByText("Pink", { exact: true }).click();
 
     expect(runtime?.colourOf("section-1")).toBe("pink");
+  });
+});
+
+const goalOf = (store: PlanningStore, goalId: string) =>
+  store.getState().goals.find((goal) => goal.id === goalId);
+
+describe("editing a box's text", () => {
+  it("double-clicking a box edits its goal's title in place", async () => {
+    const store = await openDiagram();
+
+    await userEvent.dblClick(page.getByText("Infer a synthetic return"));
+    const input = page.getByRole("textbox", { name: "Learning goal title" });
+    await expect.element(input).toHaveFocus();
+    await userEvent.keyboard("Infer a renamed return{Enter}");
+
+    expect(goalOf(store, "c")?.title).toBe("Infer a renamed return");
+    await expect
+      .element(page.getByText("Infer a renamed return"))
+      .toBeVisible();
+  });
+});
+
+describe("Move to Section", () => {
+  it("moves every selected goal, keeps their arrows, and undoes in one step", async () => {
+    const store = await openDiagram();
+    editor.select(boxOf("a").id, boxOf("b").id);
+
+    await userEvent.click(page.getByText("Read a synthetic annotation"), {
+      button: "right",
+    });
+    await page.getByText("Move to Section").hover();
+    await page.getByText("Second Synthetic Section", { exact: true }).click();
+
+    expect(goalOf(store, "a")?.sectionId).toBe("section-2");
+    expect(goalOf(store, "b")?.sectionId).toBe("section-2");
+    expect(store.getState().dependencies).toEqual(seed.dependencies);
+    expect(arrowCount()).toBe(1);
+    await expect
+      .element(page.getByText("Second Synthetic Section").first())
+      .toBeVisible();
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+
+    expect(goalOf(store, "a")?.sectionId).toBe("section-1");
+    expect(goalOf(store, "b")?.sectionId).toBe("section-1");
+  });
+});
+
+describe("taking a box off the canvas without deleting its goal", () => {
+  it("Cut sends its goal back to the tray, keeping its dependencies", async () => {
+    const store = await openDiagram();
+    editor.select(boxOf("b").id);
+
+    editor.deleteShapes([boxOf("b").id]);
+    await nextFrame();
+    await nextFrame();
+
+    expect(goalOf(store, "b")).toBeDefined();
+    expect(runtime?.drift.get().unplacedGoals.map((g) => g.id)).toEqual(["b"]);
+    expect(store.getState().dependencies).toEqual(seed.dependencies);
+    expect(arrowCount()).toBe(0);
+  });
+
+  it("placing the goal again brings back its arrows to placed goals", async () => {
+    const store = await openDiagram();
+    runtime?.unplace([boxOf("b").id]);
+    await nextFrame();
+
+    runtime?.placeGoal("b");
+    await nextFrame();
+    await nextFrame();
+
+    expect(arrowCount()).toBe(1);
+    expect(runtime?.drift.get().ghostDependencies).toEqual([]);
+    expect(store.getState().dependencies).toEqual(seed.dependencies);
+  });
+
+  it("undoing the placement sends it back without losing its dependencies", async () => {
+    const store = await openDiagram();
+    runtime?.unplace([boxOf("b").id]);
+    await nextFrame();
+    runtime?.placeGoal("b");
+    await nextFrame();
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+    await nextFrame();
+
+    expect(arrowCount()).toBe(0);
+    expect(store.getState().dependencies).toEqual(seed.dependencies);
+  });
+});
+
+describe("a goal's priority", () => {
+  it("shows on the box, and right-click sets it on every selected goal in one undo step", async () => {
+    const store = await openDiagram();
+    store.setGoalPriority("c", 5);
+    await nextFrame();
+    await expect.element(page.getByText("P5")).toBeVisible();
+    editor.select(boxOf("a").id, boxOf("b").id);
+
+    await userEvent.click(page.getByText("Read a synthetic annotation"), {
+      button: "right",
+    });
+    await page.getByText("Priority", { exact: true }).hover();
+    await page.getByText("P1", { exact: true }).click();
+
+    expect(goalOf(store, "a")?.priority).toBe(1);
+    expect(goalOf(store, "b")?.priority).toBe(1);
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+
+    expect(goalOf(store, "a")?.priority).toBe(2);
+    expect(goalOf(store, "b")?.priority).toBe(2);
   });
 });

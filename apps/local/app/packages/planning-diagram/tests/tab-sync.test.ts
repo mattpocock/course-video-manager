@@ -12,9 +12,9 @@ import {
 const seed: PlanningSeed = {
   sections: [{ id: "s1", title: "Basics" }],
   goals: [
-    { id: "a", sectionId: "s1", title: "Read a type" },
-    { id: "b", sectionId: "s1", title: "Write a type" },
-    { id: "c", sectionId: "s1", title: "Infer a type" },
+    { id: "a", sectionId: "s1", title: "Read a type", priority: 2 },
+    { id: "b", sectionId: "s1", title: "Write a type", priority: 2 },
+    { id: "c", sectionId: "s1", title: "Infer a type", priority: 2 },
   ],
   dependencies: [],
 };
@@ -104,7 +104,12 @@ describe("a Planning store shared across tabs", () => {
     const expected = {
       ...seed,
       goals: [
-        { id: "a", sectionId: "s1", title: "Read a type annotation" },
+        {
+          id: "a",
+          sectionId: "s1",
+          title: "Read a type annotation",
+          priority: 2,
+        },
         ...seed.goals.slice(1),
       ],
       dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
@@ -139,7 +144,12 @@ describe("a Planning store shared across tabs", () => {
     first.deleteGoal("b");
     storage.deliver();
 
-    second.restoreGoal({ id: "b", sectionId: "s1", title: "stale" });
+    second.restoreGoal({
+      id: "b",
+      sectionId: "s1",
+      title: "stale",
+      priority: 2,
+    });
 
     expect(second.getState().dependencies).toEqual([
       { prerequisiteId: "a", dependentId: "b" },

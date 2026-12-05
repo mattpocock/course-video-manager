@@ -38,10 +38,10 @@ describe("deleting boxes", () => {
   it("asks first when goals would be deleted, and deletes only on yes", () => {
     const t = tester().send({
       type: "delete-requested",
-      request: request("cut", ["a"]),
+      request: request("delete", ["a"]),
     });
     expect(t.getEffects()).toEqual([]);
-    expect(t.getState().deleteRequest).toEqual(request("cut", ["a"]));
+    expect(t.getState().deleteRequest).toEqual(request("delete", ["a"]));
 
     t.send({ type: "delete-confirmed" });
 
@@ -49,9 +49,20 @@ describe("deleting boxes", () => {
     expect(t.getEffects()).toEqual([
       {
         type: "run-delete-action",
-        action: "cut",
-        request: request("cut", ["a"]),
+        action: "delete",
+        request: request("delete", ["a"]),
       },
+    ]);
+  });
+
+  it("by default sends the goals back to the tray instead of deleting them", () => {
+    const t = tester()
+      .send({ type: "delete-requested", request: request("delete", ["a"]) })
+      .send({ type: "unplace-chosen" });
+
+    expect(t.getState().deleteRequest).toBeNull();
+    expect(t.getEffects()).toEqual([
+      { type: "unplace-shapes", request: request("delete", ["a"]) },
     ]);
   });
 

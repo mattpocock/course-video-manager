@@ -578,6 +578,10 @@ _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 
+**Unplaced Goal**:
+A **Learning Goal** with no box on the **Planning Diagram**.
+_Avoid_: Parked, Stashed, Unassigned
+
 ### Remote access
 
 **API Token**:

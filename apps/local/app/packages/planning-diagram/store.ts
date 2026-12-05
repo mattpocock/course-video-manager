@@ -38,14 +38,18 @@ export interface PlanningStore {
   getState(): PlanningState;
   /** Called after every change, from any writer. Returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
-  /** A new goal at the end of its Section. */
+  /** A new goal at the end of its Section, at priority 2 unless given one. */
   addGoal(goal: {
     sectionId: string;
     title: string;
+    priority?: number;
   }):
     | { ok: true; goal: PlanningGoal }
     | Exclude<PlanningWriteResult, { ok: true }>;
   renameGoal(goalId: string, title: string): PlanningWriteResult;
+  /** Moves the goal to another Section, keeping every dependency it has. */
+  moveGoal(goalId: string, sectionId: string): PlanningWriteResult;
+  setGoalPriority(goalId: string, priority: number): PlanningWriteResult;
   /** Deletes the goal and every dependency that names it. */
   deleteGoal(goalId: string): PlanningWriteResult;
   /**
@@ -71,6 +75,9 @@ export interface InMemoryPlanningStore extends PlanningStore {
   /** Replaces everything with `snapshot`, as-is, and tells subscribers. */
   adopt(snapshot: PlanningSnapshot): void;
 }
+
+/** A Learning Goal's priority when none is given, as in the database. */
+export const DEFAULT_PRIORITY = 2;
 
 const sameDependency = (a: LearningGoalDependency, b: LearningGoalDependency) =>
   a.prerequisiteId === b.prerequisiteId && a.dependentId === b.dependentId;
@@ -121,11 +128,11 @@ export function createInMemoryPlanningStore(
         listeners.delete(listener);
       };
     },
-    addGoal({ sectionId, title }) {
+    addGoal({ sectionId, title, priority = DEFAULT_PRIORITY }) {
       if (!hasSection(sectionId)) {
         return { ok: false, reason: "missing-section", sectionId };
       }
-      const goal = { id: options.newId(), sectionId, title };
+      const goal = { id: options.newId(), sectionId, title, priority };
       commit({ ...state, goals: [...state.goals, goal] });
       return { ok: true, goal };
     },
@@ -135,6 +142,31 @@ export function createInMemoryPlanningStore(
       commit({
         ...state,
         goals: state.goals.map((g) => (g.id === goalId ? { ...g, title } : g)),
+      });
+      return { ok: true };
+    },
+    moveGoal(goalId, sectionId) {
+      if (!hasGoal(goalId))
+        return { ok: false, reason: "missing-goal", goalId };
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId ? { ...g, sectionId } : g
+        ),
+      });
+      return { ok: true };
+    },
+    setGoalPriority(goalId, priority) {
+      if (!hasGoal(goalId))
+        return { ok: false, reason: "missing-goal", goalId };
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId ? { ...g, priority } : g
+        ),
       });
       return { ok: true };
     },

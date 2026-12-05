@@ -87,6 +87,8 @@ export function syncPlanningStoreAcrossTabs(
     subscribe: (listener) => store.subscribe(listener),
     addGoal: write(store.addGoal),
     renameGoal: write(store.renameGoal),
+    moveGoal: write(store.moveGoal),
+    setGoalPriority: write(store.setGoalPriority),
     deleteGoal: write(store.deleteGoal),
     restoreGoal: write(store.restoreGoal),
     addDependency: write(store.addDependency),
