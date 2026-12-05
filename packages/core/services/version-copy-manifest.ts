@@ -15,6 +15,8 @@ import type { Database } from "./drizzle-service.server.js";
  * is decided here, and holds each decision to what the path really does.
  * copy-paths.round-trip.test.ts then holds every `copied` table to carrying
  * every column. A NEW PATH THAT COPIES A CLIP OR A VIDEO BELONGS HERE.
+ * A table outside every path's tree (the Planning Diagram, which hangs off
+ * the Course, not its Draft) needs no decision: no path can reach it.
  * The lint rule local/clip-inserts fails any Clip insert outside the allowed
  * writers in its .oxlintrc.json override, so a copy path can't skip this file
  * unnoticed.
@@ -60,6 +62,7 @@ const RECORDING_SESSION_TABLES: Record<string, CopyDecision> = {
 const VERSION_TABLES: Record<string, CopyDecision> = {
   section: "copied",
   learning_goal: "copied",
+  learning_goal_dependency: "copied",
   lesson: "copied",
   video: "copied",
   clip: "copied",

@@ -8342,7 +8342,7 @@
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 4,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 17,
+    "typescript(no-non-null-assertion)": 15,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/copy-paths.round-trip.test.ts": {

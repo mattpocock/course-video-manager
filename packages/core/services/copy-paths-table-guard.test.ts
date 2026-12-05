@@ -69,13 +69,21 @@ async function seedEveryTable() {
     .insert(schema.sections)
     .values({ repoVersionId: version!.id, title: "Section", order: 1 })
     .returning();
-  const [goal] = await testDb
+  const sectionId = section!.id;
+  const [goal, prerequisite] = await testDb
     .insert(schema.learningGoals)
-    .values({ sectionId: section!.id, title: "Goal", order: 1 })
+    .values([
+      { sectionId, title: "Goal", order: 1 },
+      { sectionId, title: "Prerequisite", order: 2 },
+    ])
     .returning();
+  if (!goal || !prerequisite) throw new Error("No goals");
+  await testDb
+    .insert(schema.learningGoalDependencies)
+    .values({ dependentId: goal.id, prerequisiteId: prerequisite.id });
   const [lesson] = await testDb
     .insert(schema.lessons)
-    .values({ sectionId: section!.id, title: "Lesson", order: 1 })
+    .values({ sectionId, title: "Lesson", order: 1 })
     .returning();
   const [video] = await testDb
     .insert(schema.videos)
@@ -156,7 +164,7 @@ async function seedEveryTable() {
     .returning();
   await testDb
     .insert(schema.beatLearningGoals)
-    .values({ beatId: beat!.id, learningGoalId: goal!.id });
+    .values({ beatId: beat!.id, learningGoalId: goal.id });
   const [mockup] = await testDb
     .insert(schema.clipMockups)
     .values({
@@ -270,6 +278,12 @@ const sourceRootId = (
   COPY_PATHS[path].root === schema.videos ? seed.video.id : seed.version.id;
 
 describe("copy paths — table-level guard", () => {
+  it("no path reaches the Planning Diagram: it is the Course's, outside the Draft/Commit tree", () => {
+    for (const spec of Object.values(COPY_PATHS)) {
+      expect(tablesBelow(spec.root)).not.toContain(schema.planningDiagrams);
+    }
+  });
+
   for (const [path, spec] of Object.entries(COPY_PATHS) as Array<
     [PathName, (typeof COPY_PATHS)[PathName]]
   >) {

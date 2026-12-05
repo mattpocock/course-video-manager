@@ -11,6 +11,7 @@ import {
   thumbnails,
   videos,
   learningGoals,
+  learningGoalDependencies,
   beatLearningGoals,
 } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
@@ -32,6 +33,7 @@ import {
   clipChildrenWith,
   copyBeatLearningGoalValues,
   copyClipChildren,
+  copyLearningGoalDependencyValues,
   copyLearningGoalValues,
   insertInChunks,
 } from "./copy-child-rows.js";
@@ -387,6 +389,13 @@ export const createVersionCopyOps = (db: Database) => {
 
       yield* makeDbCall(() =>
         insertInChunks(transaction, beatLearningGoals, beatLinkValues)
+      );
+      yield* makeDbCall(async () =>
+        insertInChunks(
+          transaction,
+          learningGoalDependencies,
+          await copyLearningGoalDependencyValues(transaction, goalIds)
+        )
       );
 
       yield* assertCopyComplete(transaction, input.draftId, input.commitId);
