@@ -7,43 +7,78 @@ import {
   writeStored,
   removeStoredByPrefix,
 } from "@/hooks/use-local-storage";
-import type { PlanningState } from "@/packages/planning-diagram/store";
+import type {
+  PlanningSlot,
+  SharedPlanningSnapshot,
+} from "@/packages/planning-diagram/tab-sync";
 
 const canvasKey = (courseId: string) => `planning-diagram:${courseId}:canvas`;
 const storeKey = (courseId: string) => `planning-diagram:${courseId}:store`;
 
 const SAVE_DELAY_MS = 400;
 
-const StoredPlanningState = Schema.parseJson(
-  Schema.Struct({
-    sections: Schema.Array(
-      Schema.Struct({ id: Schema.String, title: Schema.String })
-    ),
-    goals: Schema.Array(
-      Schema.Struct({
-        id: Schema.String,
-        sectionId: Schema.String,
-        title: Schema.String,
-      })
-    ),
-    dependencies: Schema.Array(
-      Schema.Struct({
-        prerequisiteId: Schema.String,
-        dependentId: Schema.String,
-      })
-    ),
-  })
+const GoalSchema = Schema.Struct({
+  id: Schema.String,
+  sectionId: Schema.String,
+  title: Schema.String,
+});
+
+const DependencySchema = Schema.Struct({
+  prerequisiteId: Schema.String,
+  dependentId: Schema.String,
+});
+
+const PlanningStateSchema = Schema.Struct({
+  sections: Schema.Array(
+    Schema.Struct({ id: Schema.String, title: Schema.String })
+  ),
+  goals: Schema.Array(GoalSchema),
+  dependencies: Schema.Array(DependencySchema),
+});
+
+const StoredShared = Schema.parseJson(
+  Schema.Union(
+    Schema.Struct({
+      revision: Schema.Number,
+      writer: Schema.String,
+      snapshot: Schema.Struct({
+        state: PlanningStateSchema,
+        deleted: Schema.Array(
+          Schema.Struct({
+            goal: GoalSchema,
+            dependencies: Schema.Array(DependencySchema),
+          })
+        ),
+      }),
+    }),
+    PlanningStateSchema
+  )
 );
 
-export function readSavedPlanningState(courseId: string): PlanningState | null {
+function readShared(courseId: string): SharedPlanningSnapshot | null {
   const raw = readStored(storeKey(courseId));
   if (raw === null) return null;
-  const decoded = Schema.decodeUnknownEither(StoredPlanningState)(raw);
-  return Either.isRight(decoded) ? decoded.right : null;
+  const decoded = Schema.decodeUnknownEither(StoredShared)(raw);
+  if (Either.isLeft(decoded)) return null;
+  const stored = decoded.right;
+  return "snapshot" in stored
+    ? stored
+    : { revision: 0, writer: "", snapshot: { state: stored, deleted: [] } };
 }
 
-export function savePlanningState(courseId: string, state: PlanningState) {
-  writeStored(storeKey(courseId), JSON.stringify(state));
+export function localPlanningSlot(courseId: string): PlanningSlot {
+  const key = storeKey(courseId);
+  return {
+    read: () => readShared(courseId),
+    write: (shared) => writeStored(key, JSON.stringify(shared)),
+    subscribe(listener) {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === key || event.key === null) listener();
+      };
+      window.addEventListener("storage", onStorage);
+      return () => window.removeEventListener("storage", onStorage);
+    },
+  };
 }
 
 export function forgetPlanningState(courseId: string) {

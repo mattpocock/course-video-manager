@@ -22,9 +22,23 @@ export interface PlanningState {
 
 export type PlanningSeed = PlanningState;
 
+export interface DeletedGoalRecord {
+  goal: PlanningGoal;
+  dependencies: readonly LearningGoalDependency[];
+}
+
+export interface PlanningSnapshot {
+  state: PlanningState;
+  deleted: readonly DeletedGoalRecord[];
+}
+
 export type PlanningWriteRefusal =
   | { ok: false; reason: "cycle"; loop: string[] }
   | { ok: false; reason: "missing-goal"; goalId: string }
   | { ok: false; reason: "missing-section"; sectionId: string };
 
 export type PlanningWriteResult = { ok: true } | PlanningWriteRefusal;
+
+export type PlanningRestoreResult =
+  | { ok: true; refusedLoops: readonly (readonly string[])[] }
+  | Exclude<PlanningWriteRefusal, { reason: "cycle" }>;

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import { useBlocker, useNavigate } from "react-router";
-import { loadSnapshot, type Editor, type TLStoreSnapshot } from "tldraw";
+import { type Editor, type TLStoreSnapshot } from "tldraw";
+import { loadDiagramDocument } from "./foreign-shapes";
 import { diagramChannel } from "@/lib/diagram-protocol";
 import { FULL_SCREEN_REFUSED_HINT, readFullScreen } from "./full-screen";
 import {
@@ -142,7 +143,7 @@ export function useDiagramPlaygroundReducer() {
         const ed = editorRef.current;
         if (!ed) return;
         if (effect.scene) {
-          loadSnapshot(ed.store, { document: effect.scene });
+          loadDiagramDocument(ed, effect.scene);
           if (effect.centreFor) centreAndRememberFrame(ed, effect.centreFor);
         } else {
           clearCanvas(ed);

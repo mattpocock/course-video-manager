@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import {
   Tldraw,
+  defaultHandleExternalTldrawContent,
   type Editor,
   type TLAnyShapeUtilConstructor,
   type TLCameraOptions,
@@ -9,6 +10,10 @@ import {
 } from "tldraw";
 import "tldraw/tldraw.css";
 import { CVM_SHAPE_UTILS } from "./cvm-shape-utils";
+import {
+  contentWithoutForeignShapes,
+  foreignShapeRules,
+} from "./foreign-shapes";
 import { useTldrawLicenseKey } from "./use-tldraw-license-key";
 import { DiagramEditorBoundary } from "./unknown-shape-boundary";
 import { usePlaygroundStatus } from "./playground-status";
@@ -27,7 +32,8 @@ const UNSUPPORTED_CONTENT =
  * so the Diagram Playground and the thumbnail editor are the same editor, not
  * lookalikes (ADR 0060). It owns tldraw's configuration (dark, CVM's custom
  * shapes, the licence key), the vector-and-text-only rule (no image, video or
- * embed shape, and a pasted or dropped file is refused), and the Cmd+K / Cmd+F
+ * embed shape, and a pasted or dropped file is refused), pasted shapes it
+ * can't draw turned into plain boxes, and the Cmd+K / Cmd+F
  * command palette with its Icons, Diagram Components and diagram search.
  *
  * The host keeps everything else: its camera (through `onMount`, or fixed
@@ -85,6 +91,15 @@ export function DiagramEditor({
       // and tldraw's own answer is a toast of its own: say it here instead.
       editor.registerExternalContentHandler("files", () => {
         status.reportError(UNSUPPORTED_CONTENT);
+      });
+      editor.registerExternalContentHandler("tldraw", ({ content, point }) => {
+        void defaultHandleExternalTldrawContent(editor, {
+          content: contentWithoutForeignShapes(
+            content,
+            foreignShapeRules(editor)
+          ),
+          point,
+        });
       });
       editor.sideEffects.registerBeforeCreateHandler("shape", (shape) => {
         if (
