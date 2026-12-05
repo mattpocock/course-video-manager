@@ -1,4 +1,5 @@
 import { isRouteErrorResponse } from "react-router";
+import { PLANNING_404_TITLE } from "@/features/profile/profile-surfaces";
 
 /**
  * What the app's error page says for a thrown route error. A status other
@@ -13,6 +14,17 @@ export function errorBoundaryCopy(error: unknown): {
 } {
   const fallback = "An unexpected error occurred. Please try again.";
   if (isRouteErrorResponse(error)) {
+    if (
+      error.status === 404 &&
+      typeof error.data === "string" &&
+      error.data.startsWith(PLANNING_404_TITLE)
+    ) {
+      return {
+        status: 404,
+        title: PLANNING_404_TITLE,
+        description: error.data,
+      };
+    }
     if (error.status === 404) {
       return {
         status: 404,

@@ -1,7 +1,11 @@
 import { useRouteLoaderData } from "react-router";
+import type { Profile } from "@/packages/env/profile";
 
 /** What the root loader (root.tsx) returns. */
-export type RootLoaderData = { tldrawLicenseKey: string | undefined };
+export type RootLoaderData = {
+  tldrawLicenseKey: string | undefined;
+  profile: Profile;
+};
 
 /**
  * The tldraw licence key, for every `<Tldraw>` and `<TldrawImage>`'s

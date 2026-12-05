@@ -12,6 +12,7 @@ import {
 import { createConnectionLog } from "./connection-log";
 import { forwarderRefusal } from "../live-desk/live-desk";
 import { log } from "@/packages/log";
+import { readProfile } from "@/packages/env/profile";
 
 export const DEFAULT_WS_PORT = 5172;
 export const DEFAULT_HTTP_PORT = 5174;
@@ -158,7 +159,7 @@ export function startStreamDeckForwarder(opts?: {
 // when imported by tests — and only from the main checkout. Exits 0 when
 // refused so `pnpm dev` in a worktree carries on without it.
 if (!process.env.VITEST) {
-  const refusal = forwarderRefusal(process.cwd());
+  const refusal = forwarderRefusal(process.cwd(), { profile: readProfile() });
   if (refusal) {
     log.info(refusal);
   } else {

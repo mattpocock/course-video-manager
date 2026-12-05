@@ -603,6 +603,10 @@ _Avoid_: Server, Agent machine
 A command that needs the author's own machine and refuses to run on a **Remote Box**.
 _Avoid_: Offline command, Machine command, Disabled command
 
+**Profile**:
+Which of the app's surfaces a machine runs. The **full** profile, the default, runs everything. The **planning** profile, for a machine with no footage, runs only Courses, their structure, **Learning Goals**, the **Planning Diagram** and **API Tokens**: it runs no **Sidecar** and no recording, and it needs no **Storage Root**.
+_Avoid_: Mode, Flavour, Environment
+
 ### Background work
 
 **Job**:
