@@ -195,3 +195,18 @@ describe("the Planning Diagram document, saved in the database", () => {
     expect(page.revalidations()).toBe(1);
   });
 });
+
+describe("the Rev this page holds", () => {
+  it("is the loaded Rev, then each answered save's, then each adopted one's", async () => {
+    const page = openPage({ document: doc("saved"), rev: 4 });
+    expect(page.documents.rev()).toBe(4);
+
+    page.edit(doc("moved"));
+    page.documents.flush();
+    await page.documents.settled();
+    expect(page.documents.rev()).toBe(5);
+
+    page.documents.adoptDatabase({ document: doc("elsewhere"), rev: 9 });
+    expect(page.documents.rev()).toBe(9);
+  });
+});

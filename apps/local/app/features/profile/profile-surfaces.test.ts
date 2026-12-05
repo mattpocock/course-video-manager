@@ -23,6 +23,7 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/api/courses/c1/planning-goals")).toBe(true);
     expect(allowed("/api/courses/c1/planning-dependencies")).toBe(true);
     expect(allowed("/api/courses/c1/planning-diagram")).toBe(true);
+    expect(allowed("/api/courses/c1/planning-import")).toBe(true);
   });
 
   it("refuses filming, Footage, exports and posting, pages and APIs alike", () => {

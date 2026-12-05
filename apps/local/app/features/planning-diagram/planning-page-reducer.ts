@@ -1,5 +1,11 @@
 import type { EffectReducer } from "use-effect-reducer";
 import type { PlanningDeleteRequest } from "./planning-runtime";
+import {
+  diffPrototypeImport,
+  type PrototypeData,
+  type PrototypeDatabase,
+  type PrototypeImportDiff,
+} from "./prototype-import";
 
 const AGENT_ACTIVITY_LIMIT = 8;
 
@@ -8,6 +14,9 @@ export namespace planningPageReducer {
     deleteRequest: PlanningDeleteRequest | null;
     devPanelOpen: boolean;
     agentActivity: { id: number; description: string }[];
+    prototype: PrototypeData | null;
+    importDiff: PrototypeImportDiff | null;
+    importing: boolean;
   }
 
   export type Action =
@@ -16,7 +25,13 @@ export namespace planningPageReducer {
     | { type: "unplace-chosen" }
     | { type: "delete-cancelled" }
     | { type: "dev-panel-toggled" }
-    | { type: "agent-edit-simulated"; id: number; description: string };
+    | { type: "agent-edit-simulated"; id: number; description: string }
+    | { type: "prototype-read"; prototype: PrototypeData | null }
+    | { type: "import-opened"; database: PrototypeDatabase }
+    | { type: "import-cancelled" }
+    | { type: "import-confirmed" }
+    | { type: "import-saved" }
+    | { type: "import-failed" };
 
   export type Effect =
     | { type: "erase-shapes"; request: PlanningDeleteRequest }
@@ -26,6 +41,11 @@ export namespace planningPageReducer {
         type: "run-delete-action";
         action: "delete";
         request: PlanningDeleteRequest;
+      }
+    | {
+        type: "import-prototype";
+        diff: PrototypeImportDiff;
+        prototype: PrototypeData;
       };
 }
 
@@ -37,6 +57,9 @@ export const createInitialPlanningPageState = (): State => ({
   deleteRequest: null,
   devPanelOpen: false,
   agentActivity: [],
+  prototype: null,
+  importDiff: null,
+  importing: false,
 });
 
 const merged = (
@@ -97,5 +120,29 @@ export const planningPageReducer: EffectReducer<State, Action, Effect> = (
           ...state.agentActivity,
         ].slice(0, AGENT_ACTIVITY_LIMIT),
       };
+    case "prototype-read":
+      return { ...state, prototype: action.prototype };
+    case "import-opened":
+      if (!state.prototype || state.importing) return state;
+      return {
+        ...state,
+        importDiff: diffPrototypeImport(state.prototype, action.database),
+      };
+    case "import-cancelled":
+      if (state.importing) return state;
+      return { ...state, importDiff: null };
+    case "import-confirmed":
+      if (!state.importDiff || !state.prototype || state.importing)
+        return state;
+      exec({
+        type: "import-prototype",
+        diff: state.importDiff,
+        prototype: state.prototype,
+      });
+      return { ...state, importing: true };
+    case "import-saved":
+      return { ...state, importing: false, importDiff: null, prototype: null };
+    case "import-failed":
+      return { ...state, importing: false, importDiff: null };
   }
 };

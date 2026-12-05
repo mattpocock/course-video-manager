@@ -6,6 +6,7 @@ import {
   type TLStoreSnapshot,
 } from "tldraw";
 import { httpRequest } from "@/packages/http";
+import { readStored, removeStoredByPrefix } from "@/hooks/use-local-storage";
 import {
   isPlanningDocument,
   type DocumentDatabase,
@@ -13,6 +14,12 @@ import {
   type PlanningDocument,
   type PlanningDocumentStore,
 } from "@/packages/planning-diagram/document-store";
+import type {
+  PrototypeData,
+  PrototypeImport,
+  PrototypeImportAnswer,
+  PrototypeStorage,
+} from "./prototype-import";
 
 const SaveAnswer = Schema.Union(
   Schema.Struct({ ok: Schema.Literal(true), rev: Schema.Number }),
@@ -65,4 +72,60 @@ export function autosaveCanvas(
     stopListening();
     window.removeEventListener("pagehide", flush);
   };
+}
+
+const prototypeKeys = (courseId: string) => ({
+  store: `planning-diagram:${courseId}:store`,
+  canvas: `planning-diagram:${courseId}:canvas`,
+});
+
+export function readPrototypeStorage(courseId: string): PrototypeStorage {
+  const keys = prototypeKeys(courseId);
+  return { store: readStored(keys.store), canvas: readStored(keys.canvas) };
+}
+
+export function forgetReadPrototypeStorage(
+  courseId: string,
+  read: PrototypeData
+) {
+  const keys = prototypeKeys(courseId);
+  removeStoredByPrefix([
+    ...(read.dependencies === null ? [] : [keys.store]),
+    ...(read.document === null ? [] : [keys.canvas]),
+  ]);
+}
+
+const Dependency = Schema.Struct({
+  prerequisiteId: Schema.String,
+  dependentId: Schema.String,
+});
+
+const ImportAnswer = Schema.Union(
+  Schema.Struct({
+    ok: Schema.Literal(true),
+    rev: Schema.NullOr(Schema.Number),
+    refusedLoops: Schema.mutable(
+      Schema.Array(Schema.mutable(Schema.Array(Schema.String)))
+    ),
+    notImported: Schema.mutable(Schema.Array(Dependency)),
+  }),
+  Schema.Struct({ ok: Schema.Literal(false), refused: Schema.String })
+);
+
+export async function importPrototype(
+  courseId: string,
+  request: PrototypeImport
+): Promise<PrototypeImportAnswer> {
+  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-import`;
+  const response = await httpRequest(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  const answer = Schema.decodeUnknownEither(ImportAnswer)(body);
+  if (Either.isRight(answer) && (response.ok || response.status === 409)) {
+    return answer.right;
+  }
+  throw new Error(`Saving this browser's diagram failed (${response.status})`);
 }

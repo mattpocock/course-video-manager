@@ -7,7 +7,13 @@ import {
   type TLUiEventSource,
   type TLUiOverrides,
 } from "tldraw";
-import { ArrowLeft, Bot, Command, FlaskConical } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  Command,
+  DatabaseZap,
+  FlaskConical,
+} from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { DiagramEditor } from "@/features/diagrams/diagram-editor";
 import { goToUrl } from "@/features/diagrams/palette/go-to-url";
@@ -40,10 +46,22 @@ import {
 import { planningPaletteCommands } from "./planning-palette";
 import {
   autosaveCanvas,
+  forgetReadPrototypeStorage,
+  importPrototype,
   loadCanvasDocument,
   planningDocumentDatabase,
   readCanvasDocument,
+  readPrototypeStorage,
 } from "./planning-persistence";
+import {
+  PlanningPrototypeImportDialog,
+  PROTOTYPE_IMPORT_ACTION,
+} from "./planning-prototype-import-dialog";
+import {
+  readPrototypeData,
+  type PrototypeData,
+  type PrototypeImportDiff,
+} from "./prototype-import";
 import {
   createPlanningRuntime,
   type PlanningRuntime,
@@ -155,12 +173,92 @@ export function PlanningDiagramPage({
         editor.select(...request.shapeIds);
         originalActions.current[action]?.("kbd");
       },
+      "import-prototype": (_state, { diff, prototype }, send) => {
+        void importedPrototype(diff, prototype).then(
+          (saved) => send({ type: saved ? "import-saved" : "import-failed" }),
+          (error: unknown) => {
+            log.error("Couldn't save this browser's diagram", error);
+            toast.error(
+              "Couldn't save this browser's diagram. It's still in this browser."
+            );
+            send({ type: "import-failed" });
+          }
+        );
+      },
     }
   );
   const deleteRequest = useSelector(page, (s) => s.deleteRequest);
   const devPanelOpen = useSelector(page, (s) => s.devPanelOpen);
   const agentActivity = useSelector(page, (s) => s.agentActivity);
+  const hasPrototype = useSelector(page, (s) => s.prototype !== null);
+  const importDiff = useSelector(page, (s) => s.importDiff);
+  const importing = useSelector(page, (s) => s.importing);
   const { dispatch } = page;
+
+  useEffect(() => {
+    dispatch({
+      type: "prototype-read",
+      prototype: readPrototypeData(readPrototypeStorage(courseId)),
+    });
+  }, [courseId, dispatch]);
+
+  const openPrototypeImport = useCallback(async () => {
+    const documents = documentsRef.current;
+    documents?.flush();
+    await Promise.all([store.settled(), documents?.settled()]);
+    const { goals, dependencies } = store.getState();
+    dispatch({
+      type: "import-opened",
+      database: {
+        goals,
+        dependencies,
+        layoutSaved: (documents?.rev() ?? diagramRef.current.rev) > 0,
+      },
+    });
+  }, [store, dispatch]);
+  const openPrototypeImportRef = useRef(openPrototypeImport);
+  openPrototypeImportRef.current = openPrototypeImport;
+
+  async function importedPrototype(
+    diff: PrototypeImportDiff,
+    prototype: PrototypeData
+  ): Promise<boolean> {
+    const documents = documentsRef.current;
+    documents?.flush();
+    await documents?.settled();
+    const answer = await importPrototype(courseId, {
+      ...diff.request,
+      rev: documents?.rev() ?? diagramRef.current.rev,
+    });
+    if (!answer.ok) {
+      toastStaleWrite(answer.refused);
+      revalidateRef.current();
+      return false;
+    }
+    forgetReadPrototypeStorage(courseId, prototype);
+    if (answer.rev !== null && diff.request.document) {
+      documents?.adoptDatabase({
+        document: diff.request.document,
+        rev: answer.rev,
+      });
+    }
+    revalidateRef.current();
+    const describe = (loop: readonly string[]) =>
+      runtimeRef.current?.describeLoop(loop) ?? "";
+    const left = [
+      ...answer.refusedLoops.map(
+        (loop) => `Not saved, it would close a loop: ${describe(loop)}`
+      ),
+      ...(answer.notImported.length > 0
+        ? [
+            `${plural(answer.notImported.length, "dependency", "dependencies")} not saved: a goal changed elsewhere.`,
+          ]
+        : []),
+    ];
+    if (left.length === 0) toast.success("Saved this browser's diagram.");
+    else toast.warning(`Saved this browser's diagram. ${left.join(" ")}`);
+    return true;
+  }
 
   const overrides = useMemo<TLUiOverrides>(
     () => ({
@@ -268,12 +366,23 @@ export function PlanningDiagramPage({
       hostCommands: () => {
         const editor = editorRef.current;
         const current = runtimeRef.current;
-        return editor && current
-          ? planningPaletteCommands(editor, current)
-          : [];
+        if (!editor || !current) return [];
+        const commands = planningPaletteCommands(editor, current);
+        return page.getSnapshot().prototype
+          ? [
+              ...commands,
+              {
+                id: "save-prototype-diagram",
+                label: PROTOTYPE_IMPORT_ACTION,
+                hint: "Move the arrows and layout drawn in the prototype into the database, after showing what changes",
+                icon: "database-zap",
+                run: () => void openPrototypeImportRef.current(),
+              },
+            ]
+          : commands;
       },
     }),
-    []
+    [page]
   );
 
   const simulate = (kind: AgentEditKind) => {
@@ -296,6 +405,9 @@ export function PlanningDiagramPage({
             runtime={runtime}
             devPanelOpen={devPanelOpen}
             onToggleDevPanel={() => dispatch({ type: "dev-panel-toggled" })}
+            onImportPrototype={
+              hasPrototype ? () => void openPrototypeImport() : null
+            }
           />
           <div className="flex min-h-0 flex-1">
             {runtime && <PlanningTray runtime={runtime} />}
@@ -345,6 +457,12 @@ export function PlanningDiagramPage({
           onConfirm={() => dispatch({ type: "delete-confirmed" })}
           onCancel={() => dispatch({ type: "delete-cancelled" })}
         />
+        <PlanningPrototypeImportDialog
+          diff={importDiff}
+          saving={importing}
+          onConfirm={() => dispatch({ type: "import-confirmed" })}
+          onCancel={() => dispatch({ type: "import-cancelled" })}
+        />
       </PlanningRuntimeProvider>
     </PlaygroundStatusProvider>
   );
@@ -356,12 +474,14 @@ function PlanningHeader({
   runtime,
   devPanelOpen,
   onToggleDevPanel,
+  onImportPrototype,
 }: {
   courseId: string;
   courseName: string;
   runtime: PlanningRuntime | null;
   devPanelOpen: boolean;
   onToggleDevPanel: () => void;
+  onImportPrototype: (() => void) | null;
 }) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 px-3">
@@ -382,6 +502,16 @@ function PlanningHeader({
       <span className="ml-auto hidden items-center gap-1 text-xs text-zinc-500 lg:inline-flex">
         <Command className="size-3" />K on the canvas for fixes
       </span>
+      {onImportPrototype && (
+        <button
+          type="button"
+          onClick={onImportPrototype}
+          className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/50 bg-sky-500/10 px-2 py-1 text-xs text-sky-200 hover:bg-sky-500/20"
+        >
+          <DatabaseZap className="size-3.5" />
+          {PROTOTYPE_IMPORT_ACTION}
+        </button>
+      )}
       <button
         type="button"
         onClick={onToggleDevPanel}
