@@ -1,0 +1,44 @@
+{
+  "sections": [
+    {
+      "id": "0a1b2c3d-1111-4aaa-8bbb-000000000001",
+      "title": "Synthetic Section One"
+    },
+    {
+      "id": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+      "title": "Synthetic Section Two"
+    }
+  ],
+  "goals": [
+    {
+      "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000a",
+      "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000001",
+      "title": "Read a synthetic annotation"
+    },
+    {
+      "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000b",
+      "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000001",
+      "title": "Write a synthetic generic"
+    },
+    {
+      "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000c",
+      "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+      "title": "Infer a synthetic return"
+    },
+    {
+      "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000d",
+      "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+      "title": "Narrow a synthetic union"
+    }
+  ],
+  "dependencies": [
+    {
+      "prerequisiteId": "5e0f9a8b-2222-4ccc-9ddd-00000000000a",
+      "dependentId": "5e0f9a8b-2222-4ccc-9ddd-00000000000b"
+    },
+    {
+      "prerequisiteId": "5e0f9a8b-2222-4ccc-9ddd-00000000000b",
+      "dependentId": "5e0f9a8b-2222-4ccc-9ddd-00000000000c"
+    }
+  ]
+}

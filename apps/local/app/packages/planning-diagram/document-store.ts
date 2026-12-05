@@ -48,6 +48,8 @@ export interface PlanningDocumentStore {
   adoptDatabase(saved: SavedPlanningDocument): void;
   /** Resolves once every save sent so far has been answered. */
   settled(): Promise<void>;
+  /** The Rev of the document this page last read or saved. */
+  rev(): number;
 }
 
 export interface PlanningDocumentStoreOptions {
@@ -156,5 +158,6 @@ export function createPlanningDocumentStore(
       show(saved.document);
     },
     settled: () => queue,
+    rev: () => rev,
   };
 }

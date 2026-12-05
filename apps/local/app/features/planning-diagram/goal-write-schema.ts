@@ -41,10 +41,26 @@ export const DependencyWriteSchema: Schema.Schema<DependencyWrite> =
     }),
   });
 
+const PlanningDocument = Schema.Struct({
+  store: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+  schema: Schema.Unknown,
+});
+
+const Rev = Schema.Int.pipe(Schema.nonNegative());
+
 export const PlanningDocumentSaveSchema = Schema.Struct({
-  document: Schema.Struct({
-    store: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
-    schema: Schema.Unknown,
-  }),
-  rev: Schema.Int.pipe(Schema.nonNegative()),
+  document: PlanningDocument,
+  rev: Rev,
+});
+
+const Dependency = Schema.Struct({
+  prerequisiteId: Schema.String,
+  dependentId: Schema.String,
+});
+
+export const PrototypeImportSchema = Schema.Struct({
+  add: Schema.mutable(Schema.Array(Dependency)),
+  remove: Schema.mutable(Schema.Array(Dependency)),
+  document: Schema.NullOr(PlanningDocument),
+  rev: Rev,
 });

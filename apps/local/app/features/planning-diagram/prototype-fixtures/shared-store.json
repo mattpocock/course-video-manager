@@ -1,0 +1,74 @@
+{
+  "revision": 7,
+  "writer": "3b9d2c1e-aaaa-4bbb-8ccc-0000000000f1",
+  "snapshot": {
+    "state": {
+      "sections": [
+        {
+          "id": "0a1b2c3d-1111-4aaa-8bbb-000000000001",
+          "title": "Synthetic Section One"
+        },
+        {
+          "id": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+          "title": "Synthetic Section Two"
+        }
+      ],
+      "goals": [
+        {
+          "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000a",
+          "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000001",
+          "title": "Read a synthetic annotation",
+          "priority": 1
+        },
+        {
+          "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000b",
+          "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000001",
+          "title": "Write a synthetic generic",
+          "priority": 2
+        },
+        {
+          "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000c",
+          "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+          "title": "Infer a synthetic return",
+          "priority": 3
+        },
+        {
+          "id": "9c8b7a6d-3333-4eee-afff-000000000001",
+          "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+          "title": "A prototype-only synthetic goal",
+          "priority": 2
+        }
+      ],
+      "dependencies": [
+        {
+          "prerequisiteId": "5e0f9a8b-2222-4ccc-9ddd-00000000000a",
+          "dependentId": "5e0f9a8b-2222-4ccc-9ddd-00000000000b"
+        },
+        {
+          "prerequisiteId": "5e0f9a8b-2222-4ccc-9ddd-00000000000b",
+          "dependentId": "5e0f9a8b-2222-4ccc-9ddd-00000000000c"
+        },
+        {
+          "prerequisiteId": "5e0f9a8b-2222-4ccc-9ddd-00000000000c",
+          "dependentId": "9c8b7a6d-3333-4eee-afff-000000000001"
+        }
+      ]
+    },
+    "deleted": [
+      {
+        "goal": {
+          "id": "5e0f9a8b-2222-4ccc-9ddd-00000000000d",
+          "sectionId": "0a1b2c3d-1111-4aaa-8bbb-000000000002",
+          "title": "Narrow a synthetic union",
+          "priority": 2
+        },
+        "dependencies": [
+          {
+            "prerequisiteId": "5e0f9a8b-2222-4ccc-9ddd-00000000000d",
+            "dependentId": "5e0f9a8b-2222-4ccc-9ddd-00000000000a"
+          }
+        ]
+      }
+    ]
+  }
+}
