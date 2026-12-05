@@ -272,9 +272,9 @@ WRITES
                                      stored snapshot to a PNG (LOCAL-ONLY)
     course  commit                   Record the Draft as a named Commit
                                      (--name); releases nothing
-    course  publish                  Commit the Draft, land it in Dropbox,
-                                     Promote it to Published
-                                     (--name vX.Y.Z, a lowercase-'v' semver)
+    course  publish                  Release the head Commit, land it in Dropbox,
+                                     Promote it to Published (--commit <id>,
+                                     or --name vX.Y.Z to Commit the Draft)
   See each noun's --help for the authoritative contract.
 
   Publish is heavier than the other writes: it also touches the filesystem

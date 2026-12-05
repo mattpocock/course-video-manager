@@ -95,7 +95,10 @@ const setup = async () => {
           name: "v1.0.0",
           description: "First release",
         });
-        yield* versionOps.startPublish(commit.id);
+        yield* versionOps.startPublish({
+          courseId: commit.repoId,
+          commitId: commit.id,
+        });
         return commit.id;
       })
     );

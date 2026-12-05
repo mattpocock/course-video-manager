@@ -174,8 +174,12 @@ export const publishJobKind = defineJobKind({
       const result = yield* publishService
         .publish({
           courseId: params.courseId,
-          versionName: params.name,
-          versionDescription: params.description,
+          ...(params.commitId === undefined
+            ? {
+                versionName: params.name,
+                versionDescription: params.description,
+              }
+            : { commitId: params.commitId }),
           includeTodoLessons: params.includeTodoLessons,
           placeholderFloor: placeholderFloorFromBand(params.placeholders),
           onStageChange: (stage) =>
@@ -235,6 +239,8 @@ export const publishJobKind = defineJobKind({
                 cause,
               });
             },
+            NotHeadCommitError: (cause) =>
+              new PublishRefusedError({ message: cause.message, cause }),
             NotFoundError: (cause) =>
               new PublishRunError({ message: "Course not found", cause }),
           })

@@ -40,7 +40,8 @@ export function usePublishPageReducer() {
         effect.description,
         effect.includeTodoLessons,
         effect.placeholders,
-        autofillJobId
+        autofillJobId,
+        effect.commitId ?? undefined
       );
     },
     "open-course": (_state, effect) => {

@@ -688,7 +688,7 @@
     "local(no-comments)": 11
   },
   "apps/local/app/cli/commands/course-publish.ts": {
-    "local(no-comments)": 39
+    "local(no-comments)": 37
   },
   "apps/local/app/cli/commands/course-readiness.ts": {
     "local(no-comments)": 25
@@ -5795,7 +5795,7 @@
     "local(no-comments)": 9
   },
   "apps/local/app/services/course-publish-service.ts": {
-    "local(no-comments)": 113,
+    "local(no-comments)": 101,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/services/course-publish-ship-video.ts": {
@@ -6147,11 +6147,9 @@
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 3,
-    "typescript(no-unsafe-argument)": 2,
-    "typescript(no-unsafe-assignment)": 12,
-    "typescript(no-unsafe-call)": 19,
-    "typescript(no-unsafe-member-access)": 16,
-    "typescript(no-unsafe-return)": 2
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-member-access)": 13,
+    "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/services/pending-recovery.server.ts": {
     "local(no-comments)": 4,
@@ -8948,7 +8946,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-lifecycle.server.ts": {
-    "local(no-comments)": 7
+    "local(no-comments)": 5
   },
   "packages/core/services/db-version-lineage.test.ts": {
     "local(no-unsafe-as)": 1,

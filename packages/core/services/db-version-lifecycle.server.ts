@@ -1,20 +1,124 @@
 import { type Database } from "./drizzle-service.server.js";
-import { courseVersions } from "../db/schema.js";
+import { courseVersions, jobs } from "../db/schema.js";
 import {
   NotFoundError,
+  NotHeadCommitError,
+  type NotHeadCommitReason,
   PendingVersionExistsError,
   UnknownDBServiceError,
   VersionNotPendingError,
 } from "./db-service-errors.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
     try: fn,
     catch: (cause) => new UnknownDBServiceError({ cause }),
+  });
+
+export type PublishableState = "committed" | "published";
+
+export type StartPublishInput = {
+  readonly courseId: string;
+  readonly commitId: string;
+};
+
+const PUBLISHABLE_STATES: ReadonlyArray<PublishableState> = [
+  "committed",
+  "published",
+];
+
+export const startPublishIn = (
+  transaction: Database,
+  input: StartPublishInput
+) =>
+  Effect.gen(function* () {
+    yield* lockCourseForVersionMutation(transaction, input.courseId);
+    const target = yield* makeDbCall(() =>
+      transaction.query.courseVersions.findFirst({
+        where: eq(courseVersions.id, input.commitId),
+        columns: { id: true, repoId: true, commitState: true },
+      })
+    );
+    if (!target) {
+      return yield* new NotFoundError({
+        type: "startPublish",
+        params: input,
+        message: `No Commit ${input.commitId}`,
+      });
+    }
+    const head = yield* makeDbCall(() =>
+      transaction.query.courseVersions.findFirst({
+        where: and(
+          eq(courseVersions.repoId, input.courseId),
+          ne(courseVersions.commitState, "draft")
+        ),
+        orderBy: desc(courseVersions.createdAt),
+        columns: { id: true },
+      })
+    );
+    const refuse = (reason: NotHeadCommitReason) =>
+      new NotHeadCommitError({
+        courseId: input.courseId,
+        commitId: input.commitId,
+        headCommitId: head?.id ?? null,
+        reason,
+      });
+    if (target.repoId !== input.courseId) {
+      return yield* refuse("other-course");
+    }
+    if (target.commitState === "draft") {
+      return yield* refuse("draft");
+    }
+    if (head?.id !== target.id) {
+      return yield* refuse("older-commit");
+    }
+    const existingPending = yield* makeDbCall(() =>
+      transaction.query.courseVersions.findFirst({
+        where: and(
+          eq(courseVersions.repoId, input.courseId),
+          eq(courseVersions.commitState, "pending")
+        ),
+        columns: { id: true },
+      })
+    );
+    if (existingPending) {
+      return yield* new PendingVersionExistsError({
+        repoId: input.courseId,
+        pendingVersionId: existingPending.id,
+      });
+    }
+    const previousState = PUBLISHABLE_STATES.find(
+      (state) => state === target.commitState
+    );
+    if (previousState === undefined) {
+      return yield* new NotFoundError({
+        type: "startPublish",
+        params: input,
+        message: `${input.commitId} is ${target.commitState}, so no Publish can start from it`,
+      });
+    }
+    const [started] = yield* makeDbCall(() =>
+      transaction
+        .update(courseVersions)
+        .set({ commitState: "pending" })
+        .where(
+          and(
+            eq(courseVersions.id, input.commitId),
+            eq(courseVersions.commitState, previousState)
+          )
+        )
+        .returning()
+    );
+    if (!started) {
+      return yield* new UnknownDBServiceError({
+        cause: `The Commit ${input.commitId} changed state while its Publish started`,
+      });
+    }
+    return { commit: started, previousState };
   });
 
 /**
@@ -43,48 +147,38 @@ export const createVersionLifecycleOps = (db: Database) => {
     return version;
   });
 
-  const startPublish = Effect.fn("startPublish")(function* (commitId: string) {
+  const startPublish = Effect.fn("startPublish")(function* (
+    input: StartPublishInput
+  ) {
     return yield* withDbTransaction(db, (transaction) =>
-      Effect.gen(function* () {
-        const commit = yield* getVersionRow(commitId);
-        yield* lockCourseForVersionMutation(transaction, commit.repoId);
-        const existingPending = yield* makeDbCall(() =>
-          transaction.query.courseVersions.findFirst({
-            where: and(
-              eq(courseVersions.repoId, commit.repoId),
-              eq(courseVersions.commitState, "pending")
-            ),
-            columns: { id: true },
-          })
-        );
-        if (existingPending) {
-          return yield* new PendingVersionExistsError({
-            repoId: commit.repoId,
-            pendingVersionId: existingPending.id,
-          });
-        }
-        const [started] = yield* makeDbCall(() =>
-          transaction
-            .update(courseVersions)
-            .set({ commitState: "pending" })
-            .where(
-              and(
-                eq(courseVersions.id, commitId),
-                eq(courseVersions.commitState, "committed")
-              )
-            )
-            .returning()
-        );
-        if (!started) {
-          return yield* new NotFoundError({
-            type: "startPublish",
-            params: { commitId },
-            message: `${commitId} is not a Commit that was never Published`,
-          });
-        }
-        return started;
-      })
+      startPublishIn(transaction, input)
     );
+  });
+
+  const abandonPublish = Effect.fn("abandonPublish")(function* (
+    commitId: string,
+    previousState: PublishableState
+  ) {
+    const [abandoned] = yield* makeDbCall(() =>
+      db
+        .update(courseVersions)
+        .set({ commitState: previousState })
+        .where(
+          and(
+            eq(courseVersions.id, commitId),
+            eq(courseVersions.commitState, "pending")
+          )
+        )
+        .returning()
+    );
+    if (!abandoned) {
+      const version = yield* getVersionRow(commitId);
+      return yield* new VersionNotPendingError({
+        versionId: commitId,
+        commitState: version.commitState,
+      });
+    }
+    return abandoned;
   });
 
   /**
@@ -127,7 +221,8 @@ export const createVersionLifecycleOps = (db: Database) => {
    * archived rows and all, so nothing the author made is lost.
    */
   const discardPendingVersion = Effect.fn("discardPendingVersion")(function* (
-    versionId: string
+    versionId: string,
+    options: { readonly restoreDraftChanges: boolean }
   ) {
     const version = yield* getVersionRow(versionId);
     if (version.commitState !== "pending") {
@@ -137,15 +232,46 @@ export const createVersionLifecycleOps = (db: Database) => {
       });
     }
 
-    yield* makeDbCall(() =>
-      db.delete(courseVersions).where(
-        and(
+    yield* withDbTransaction(db, (transaction) =>
+      Effect.gen(function* () {
+        const thisPending = and(
           eq(courseVersions.id, versionId),
-          // Re-assert pending inside the DELETE itself so a concurrent
-          // Promote can never race this into deleting a Published row.
           eq(courseVersions.commitState, "pending")
-        )
-      )
+        );
+        const existedBeforeItsPublish = yield* makeDbCall(() =>
+          transaction
+            .select({ id: jobs.id })
+            .from(jobs)
+            .where(
+              and(
+                eq(jobs.kind, "publish"),
+                sql`${jobs.params}->>'commitId' = ${versionId}`
+              )
+            )
+            .limit(1)
+        );
+        yield* makeDbCall(() =>
+          existedBeforeItsPublish.length > 0
+            ? transaction
+                .update(courseVersions)
+                .set({ commitState: "committed" })
+                .where(thisPending)
+            : transaction.delete(courseVersions).where(thisPending)
+        );
+        if (options.restoreDraftChanges) {
+          yield* makeDbCall(() =>
+            transaction
+              .update(courseVersions)
+              .set({ hasChanges: true })
+              .where(
+                and(
+                  eq(courseVersions.repoId, version.repoId),
+                  eq(courseVersions.commitState, "draft")
+                )
+              )
+          );
+        }
+      })
     );
 
     return version;
@@ -182,6 +308,7 @@ export const createVersionLifecycleOps = (db: Database) => {
 
   return {
     startPublish,
+    abandonPublish,
     promotePendingVersion,
     discardPendingVersion,
     getLatestPublishedVersion,

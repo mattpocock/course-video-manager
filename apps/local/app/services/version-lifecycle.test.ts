@@ -89,7 +89,7 @@ const commitAndPublish = (courseId: string, name = "v1.0.0") =>
   Effect.gen(function* () {
     const versionOps = yield* VersionOperationsService;
     const { commit: made } = yield* commit(courseId, name);
-    yield* versionOps.startPublish(made.id);
+    yield* versionOps.startPublish({ courseId, commitId: made.id });
     return made;
   });
 
@@ -158,7 +158,9 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
         const versionOps = yield* VersionOperationsService;
         yield* commitAndPublish(course.id);
         const { commit: next } = yield* commit(course.id, "v1.0.1");
-        return yield* failureTag(versionOps.startPublish(next.id));
+        return yield* failureTag(
+          versionOps.startPublish({ courseId: course.id, commitId: next.id })
+        );
       })
     );
 
@@ -166,15 +168,17 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
   });
 
   it("starting a Publish refuses the Draft", async () => {
-    const { version, run } = await setup();
+    const { course, version, run } = await setup();
 
     const tag = await run(
       Effect.flatMap(VersionOperationsService, (versionOps) =>
-        failureTag(versionOps.startPublish(version.id))
+        failureTag(
+          versionOps.startPublish({ courseId: course.id, commitId: version.id })
+        )
       )
     );
 
-    expect(tag).toBe("NotFoundError");
+    expect(tag).toBe("NotHeadCommitError");
   });
 
   it("Promote publishes a Pending Version and refuses anything else", async () => {
@@ -208,19 +212,25 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
         const discarded = yield* commitAndPublish(course.id);
-        yield* versionOps.discardPendingVersion(discarded.id);
+        yield* versionOps.discardPendingVersion(discarded.id, {
+          restoreDraftChanges: false,
+        });
         const afterDiscard = yield* versionOps.getCourseVersions(course.id);
 
         // The Draft must refuse Discard…
         const draftTag = yield* failureTag(
-          versionOps.discardPendingVersion(version.id)
+          versionOps.discardPendingVersion(version.id, {
+            restoreDraftChanges: false,
+          })
         );
 
         // …and so must a Published Version.
         const published = yield* commitAndPublish(course.id);
         yield* versionOps.promotePendingVersion(published.id);
         const publishedTag = yield* failureTag(
-          versionOps.discardPendingVersion(published.id)
+          versionOps.discardPendingVersion(published.id, {
+            restoreDraftChanges: false,
+          })
         );
 
         return { afterDiscard, draftTag, publishedTag };

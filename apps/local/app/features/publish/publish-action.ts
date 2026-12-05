@@ -1,9 +1,10 @@
 /**
- * THE PUBLISH BUTTON.
+ * THE PUBLISH BUTTONS.
  *
- * The publish page has a single action, Publish, and this pure function
- * decides what it says and whether it can be pressed. The **Autofill** is a
- * hidden part of it (ADR 0024, amended): pressing Publish starts the Autofill
+ * The publish page releases by Commit and Publish, or by Publishing the head
+ * Commit as it stands. These pure functions decide what each button says and
+ * whether it can be pressed. The **Autofill** is a
+ * hidden part of Commit and Publish (ADR 0024, amended): pressing Publish starts the Autofill
  * first when there are **Autofill Candidates**, and the Publish waits on it.
  * So the blockers the Autofill will clear never disable the button — only the
  * ones it leaves behind do, and those are the author's work.
@@ -35,7 +36,7 @@ export interface PublishActionInput {
 const runningLabel = (input: PublishActionInput) => {
   if (input.autofillRunning) return "Filling…";
   if (input.publishRunning) return "Publishing…";
-  return "Publish";
+  return "Commit and Publish";
 };
 
 export const decidePublishAction = (
@@ -54,5 +55,39 @@ export const decidePublishAction = (
       input.hasVersionDescription &&
       !input.publishRunning &&
       !input.autofillRunning,
+  };
+};
+
+export type HeadPublishAction =
+  | { readonly kind: "hidden" }
+  | {
+      readonly kind: "publish-head";
+      readonly label: string;
+      readonly enabled: boolean;
+      readonly blocked: string | null;
+    };
+
+export interface HeadPublishActionInput {
+  readonly head: { readonly name: string; readonly lintCount: number } | null;
+  readonly pendingRecovery: boolean;
+  readonly autofillRunning: boolean;
+  readonly publishRunning: boolean;
+}
+
+export const decideHeadPublishAction = (
+  input: HeadPublishActionInput
+): HeadPublishAction => {
+  if (input.head === null || input.pendingRecovery) return { kind: "hidden" };
+  const { name, lintCount } = input.head;
+  const blocked =
+    lintCount > 0
+      ? `This Commit has ${lintCount} course ${lintCount === 1 ? "warning" : "warnings"}. Fix ${lintCount === 1 ? "it" : "them"} in the Draft, then Commit and Publish.`
+      : null;
+  return {
+    kind: "publish-head",
+    label: `Publish ${name}`,
+    enabled:
+      blocked === null && !input.publishRunning && !input.autofillRunning,
+    blocked,
   };
 };

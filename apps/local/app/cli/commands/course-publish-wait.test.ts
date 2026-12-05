@@ -167,6 +167,36 @@ describe("cvm course publish --wait", () => {
   );
 
   it.live(
+    "a Publish of a Commit that stopped being the head ends NotHeadCommitError, naming the head",
+    () =>
+      Effect.gen(function* () {
+        const job = yield* enqueue;
+        yield* runAsSidecar(
+          [
+            {
+              type: "publish-failed",
+              data: {
+                _tag: "NotHeadCommitError",
+                courseId: "course-1",
+                commitId: "commit-1",
+                headCommitId: "commit-2",
+                reason: "older-commit",
+              },
+            },
+          ],
+          "fail",
+          "PublishRefusedError"
+        );
+        const error = yield* follow(job.id, []).pipe(Effect.flip);
+        expect(error).toMatchObject({
+          _tag: "NotHeadCommitError",
+          headCommitId: "commit-2",
+          reason: "older-commit",
+        });
+      }).pipe(Effect.provide(layer()))
+  );
+
+  it.live(
     "a refused Publish still exits 3 when its publish-failed event was never written",
     () =>
       Effect.gen(function* () {

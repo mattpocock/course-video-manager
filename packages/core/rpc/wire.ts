@@ -49,6 +49,7 @@ const ERROR_CONSTRUCTORS: Record<
   VersionNotDraftError: DomainErrors.VersionNotDraftError,
   VersionNotPendingError: DomainErrors.VersionNotPendingError,
   PendingVersionExistsError: DomainErrors.PendingVersionExistsError,
+  NotHeadCommitError: DomainErrors.NotHeadCommitError,
   VersionNameTakenError: DomainErrors.VersionNameTakenError,
   VersionCopyIncompleteError: DomainErrors.VersionCopyIncompleteError,
   NotDraftError: DomainErrors.NotDraftError,

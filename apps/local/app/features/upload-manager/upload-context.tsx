@@ -101,7 +101,8 @@ export interface UploadContextType {
     /** The Placeholder Floor the publish page showed, as its band. */
     placeholders: PlaceholderFloorBand,
     /** The Autofill this Publish waits on, when one runs first. */
-    dependsOn?: string
+    dependsOn?: string,
+    commitId?: string
   ) => string;
   startAutofill: (
     courseId: string,
@@ -312,13 +313,15 @@ export function UploadProvider({
       description: string,
       includeTodoLessons: boolean,
       placeholders: PlaceholderFloorBand,
-      dependsOn?: string
+      dependsOn?: string,
+      commitId?: string
     ) =>
       startJob({
         kind: "publish",
         title: courseName,
         params: {
           courseId,
+          ...(commitId === undefined ? {} : { commitId }),
           name,
           description,
           includeTodoLessons,

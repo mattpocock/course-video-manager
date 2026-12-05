@@ -1,0 +1,67 @@
+import { Button } from "@/components/ui/button";
+import { decideHeadPublishAction } from "./publish-action";
+
+export interface HeadCommit {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly published: boolean;
+  readonly lintCount: {
+    readonly withTodo: number;
+    readonly withoutTodo: number;
+  };
+}
+
+export function HeadCommitPanel({
+  head,
+  includeTodoLessons,
+  pendingRecovery,
+  autofillRunning,
+  publishRunning,
+  onPublish,
+}: {
+  head: HeadCommit | null;
+  includeTodoLessons: boolean;
+  pendingRecovery: boolean;
+  autofillRunning: boolean;
+  publishRunning: boolean;
+  onPublish: (head: HeadCommit) => void;
+}) {
+  const action = decideHeadPublishAction({
+    head:
+      head === null
+        ? null
+        : {
+            name: head.name,
+            lintCount: includeTodoLessons
+              ? head.lintCount.withTodo
+              : head.lintCount.withoutTodo,
+          },
+    pendingRecovery,
+    autofillRunning,
+    publishRunning,
+  });
+  if (head === null || action.kind === "hidden") return null;
+
+  return (
+    <div className="mb-8 rounded-lg border border-border p-4 space-y-2">
+      <p className="font-medium">Publish the head Commit</p>
+      <p className="text-sm text-muted-foreground">
+        {head.name}
+        {head.description ? ` — ${head.description}` : ""}
+        {head.published ? " (already published)" : ""}. Releases this Commit as
+        it stands: no new Commit, and no Autofill.
+      </p>
+      <Button
+        variant="outline"
+        onClick={() => onPublish(head)}
+        disabled={!action.enabled}
+      >
+        {action.label}
+      </Button>
+      {action.blocked !== null && (
+        <p className="text-sm text-destructive">{action.blocked}</p>
+      )}
+    </div>
+  );
+}
