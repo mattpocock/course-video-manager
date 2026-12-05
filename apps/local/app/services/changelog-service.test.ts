@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { generateChangelog } from "./changelog-service";
 
-type VersionWithStructure = Parameters<typeof generateChangelog>[0][number];
+type CommitWithStructure = Parameters<typeof generateChangelog>[0][number];
 type Video =
-  VersionWithStructure["sections"][number]["lessons"][number]["videos"][number];
+  CommitWithStructure["sections"][number]["lessons"][number]["videos"][number];
 
 function makeVideo(videoTitle: string, clipTexts: string[] = []): Video {
   return {
     id: `video-${videoTitle}`,
+    lineageId: `video-${videoTitle}`,
     title: videoTitle,
     transcript: clipTexts.map((text) => ({ type: "clip", text })),
   };
@@ -16,13 +17,13 @@ function makeVideo(videoTitle: string, clipTexts: string[] = []): Video {
 function makeLesson(
   id: string,
   path: string,
-  previousVersionLessonId: string | null = null,
+  sameLineageAs: string | null = null,
   clipTexts: string[] = []
-): VersionWithStructure["sections"][number]["lessons"][number] {
+): CommitWithStructure["sections"][number]["lessons"][number] {
   return {
     id,
     path,
-    previousVersionLessonId,
+    lineageId: sameLineageAs ?? id,
     authoringStatus: "done",
     videos: clipTexts.length > 0 ? [makeVideo("Problem", clipTexts)] : [],
   };
@@ -31,13 +32,13 @@ function makeLesson(
 function makeLessonWithVideos(
   id: string,
   path: string,
-  previousVersionLessonId: string | null,
+  sameLineageAs: string | null,
   videos: Video[]
-): VersionWithStructure["sections"][number]["lessons"][number] {
+): CommitWithStructure["sections"][number]["lessons"][number] {
   return {
     id,
     path,
-    previousVersionLessonId,
+    lineageId: sameLineageAs ?? id,
     authoringStatus: "done",
     videos,
   };
@@ -46,12 +47,12 @@ function makeLessonWithVideos(
 function makeLessonWithEmptyVideo(
   id: string,
   path: string,
-  previousVersionLessonId: string | null = null
-): VersionWithStructure["sections"][number]["lessons"][number] {
+  sameLineageAs: string | null = null
+): CommitWithStructure["sections"][number]["lessons"][number] {
   return {
     id,
     path,
-    previousVersionLessonId,
+    lineageId: sameLineageAs ?? id,
     authoringStatus: "done",
     videos: [makeVideo("Problem")],
   };
@@ -60,17 +61,17 @@ function makeLessonWithEmptyVideo(
 function makeSection(
   id: string,
   path: string,
-  lessons: VersionWithStructure["sections"][number]["lessons"],
-  previousVersionSectionId: string | null = null
-): VersionWithStructure["sections"][number] {
-  return { id, path, previousVersionSectionId, lessons };
+  lessons: CommitWithStructure["sections"][number]["lessons"],
+  sameLineageAs: string | null = null
+): CommitWithStructure["sections"][number] {
+  return { id, lineageId: sameLineageAs ?? id, path, lessons };
 }
 
 function makeVersion(
   id: string,
   name: string,
-  sections: VersionWithStructure["sections"]
-): VersionWithStructure {
+  sections: CommitWithStructure["sections"]
+): CommitWithStructure {
   return {
     id,
     name,
@@ -508,15 +509,15 @@ describe("changelog-service", () => {
     });
   });
 
-  describe("draft version filtering", () => {
-    it("excludes draft versions (empty name) from changelog", () => {
+  describe("the Draft is not a Commit", () => {
+    it("leaves the Draft out of the changelog", () => {
       const publishedVersion = makeVersion("v1", "v1.0", [
         makeSection("s1", "01-intro", [
           makeLesson("l1", "01.01-welcome", null, ["Hello"]),
         ]),
       ]);
 
-      // Draft version has empty name
+      // The Draft (an empty name in these fixtures)
       const draftVersion = makeVersion("v2", "", [
         makeSection(
           "s2",
@@ -531,20 +532,19 @@ describe("changelog-service", () => {
 
       const changelog = generateChangelog([draftVersion, publishedVersion]);
 
-      // Draft should be filtered out — only published version appears
+      // Only the Commit appears
       expect(changelog).not.toContain("01.02-setup");
       expect(changelog).toContain("v1.0");
       expect(changelog).toContain("Initial version.");
     });
 
-    it("includes draft when name is overridden at publish time", () => {
+    it("diffs a new Commit against its parent", () => {
       const publishedVersion = makeVersion("v1", "v1.0", [
         makeSection("s1", "01-intro", [
           makeLesson("l1", "01.01-welcome", null, ["Hello"]),
         ]),
       ]);
 
-      // Simulates publish flow: draft name overridden to publish name
       const aboutToPublish = makeVersion("v2", "v2.0", [
         makeSection(
           "s2",
@@ -564,7 +564,7 @@ describe("changelog-service", () => {
       expect(changelog).toContain("01.02-setup");
     });
 
-    it("returns no versions found when only a draft exists", () => {
+    it("says there are no Commits when only the Draft exists", () => {
       const draftVersion = makeVersion("v1", "", [
         makeSection("s1", "01-intro", [
           makeLesson("l1", "01.01-welcome", null, ["Hello"]),
@@ -573,7 +573,7 @@ describe("changelog-service", () => {
 
       const changelog = generateChangelog([draftVersion]);
 
-      expect(changelog).toContain("No versions found.");
+      expect(changelog).toContain("No Commits yet.");
     });
   });
 

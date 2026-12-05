@@ -17,14 +17,14 @@ export const loader = makeLoader({
       const courseOps = yield* CourseOperationsService;
       const versionOps = yield* VersionOperationsService;
 
-      const [repo, versions] = yield* Effect.all(
+      const [repo, commits] = yield* Effect.all(
         [
           courseOps.getCourseById(params.courseId!),
-          versionOps.getAllVersionsWithStructure(params.courseId!),
+          versionOps.getCommitsWithStructure(params.courseId!),
         ],
         { concurrency: "unbounded" }
       );
-      const changelog = generateChangelog(versions);
+      const changelog = generateChangelog(commits);
 
       return {
         repo,

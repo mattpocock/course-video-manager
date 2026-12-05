@@ -4492,7 +4492,7 @@
   "apps/local/app/routes/_app.courses.$courseId.publish.tsx": {
     "local(no-comments)": 58,
     "local(no-unsafe-as)": 2,
-    "typescript(no-non-null-assertion)": 3
+    "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/_app.courses.$courseId.sections.$sectionId.tsx": {
     "local(no-comments)": 8,
@@ -5267,10 +5267,10 @@
   },
   "apps/local/app/services/changelog-service.test.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 18
+    "local(no-comments)": 17
   },
   "apps/local/app/services/changelog-service.ts": {
-    "local(no-comments)": 4,
+    "local(no-comments)": 3,
     "typescript(no-non-null-assertion)": 3
   },
   "apps/local/app/services/chat-card-face-clear.test.ts": {
@@ -8945,8 +8945,7 @@
     "local(no-comments)": 1
   },
   "packages/core/services/db-version-operations.server.ts": {
-    "local(no-comments)": 8,
-    "local(no-unsafe-as)": 1
+    "local(no-comments)": 8
   },
   "packages/core/services/db-version-paths.server.ts": {
     "local(no-comments)": 4

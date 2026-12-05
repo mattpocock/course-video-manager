@@ -1,8 +1,8 @@
-import { storedStateOf } from "@cvm/core/services/commit";
+import { publishStatusOf, type PublishStatus } from "@cvm/core/services/commit";
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import {
-  type VersionWithStructure,
-  type VersionChanges,
+  type CommitWithStructure,
+  type CommitChanges,
   type VideoChange,
   detectChanges,
 } from "./changelog-detection";
@@ -34,8 +34,8 @@ type SectionChanges = {
 };
 
 function organizeChangesBySection(
-  changes: VersionChanges,
-  currentVersion: VersionWithStructure
+  changes: CommitChanges,
+  currentVersion: CommitWithStructure
 ): Map<string, SectionChanges> {
   const sectionMap = new Map<string, SectionChanges>();
 
@@ -164,181 +164,224 @@ function renderVideoChanges(
   }
 }
 
-export function generateChangelog(versions: VersionWithStructure[]): string {
-  // Only non-Draft versions appear in the changelog. The commit state is
-  // authoritative (no more "has a name = published" inference); a Commit with
-  // its Publish in progress is included so the publish-page preview covers the
-  // release it is about to land; one whose Publish failed was never released.
-  versions = versions.filter(
-    (v) =>
-      v.commitState !== "draft" && v.commitState !== storedStateOf("failed")
-  );
+/** The changes from `older` to `newer`, bucketed by Section, as Markdown lines. */
+function renderChanges(
+  newer: CommitWithStructure,
+  older: CommitWithStructure,
+  lines: string[]
+): void {
+  const changes = detectChanges(newer, older);
 
-  if (versions.length === 0) {
-    return "# Changelog\n\nNo versions found.\n";
+  const hasChanges =
+    changes.newLessons.length > 0 ||
+    changes.renamedSections.length > 0 ||
+    changes.renamedLessons.length > 0 ||
+    changes.updatedLessons.length > 0 ||
+    changes.markedReady.length > 0 ||
+    changes.markedTodo.length > 0 ||
+    changes.deletedSections.length > 0 ||
+    changes.deletedLessons.length > 0;
+
+  if (!hasChanges) {
+    lines.push("No significant changes.");
+    lines.push("");
+    return;
   }
 
-  const lines: string[] = [
-    "# Changelog",
-    "",
-    "## Glossary",
-    "",
-    "- **New Lessons**: Newly added content. A `(TODO)` suffix means the lesson is intentionally incomplete on the authoring side — create a course-platform stub if none exists, and look for a `TODO.md` sentinel inside the lesson's folder.",
-    "- **Renamed**: The lesson or section name has changed.",
-    "- **Updated**: The video has been updated and the readme needs to be rewritten.",
-    "- **Marked Ready**: The lesson's authoring status flipped from TODO to done — it's now ready for the course-platform stub to be filled in.",
-    "- **Marked TODO**: The lesson's authoring status flipped from done back to TODO. Existing course-platform stubs should not be touched while this state holds.",
-    "- **Deleted**: The lesson or section has been removed.",
-    "",
-  ];
+  const sectionChanges = organizeChangesBySection(changes, newer);
 
-  for (let i = 0; i < versions.length; i++) {
-    const currentVersion = versions[i]!;
-    const previousVersion = versions[i + 1];
+  if (changes.deletedSections.length > 0) {
+    lines.push("### Deleted Sections");
+    lines.push("");
+    for (const section of changes.deletedSections) {
+      lines.push(`- ${formatCodePath(section.sectionPath)}`);
+    }
+    lines.push("");
+  }
 
-    lines.push(`## ${currentVersion.name}`);
+  for (const [sectionPath, sectionChange] of sectionChanges) {
+    if (changes.deletedSections.some((s) => s.sectionPath === sectionPath)) {
+      continue;
+    }
+
+    const hasLessonChanges =
+      sectionChange.newLessons.length > 0 ||
+      sectionChange.renamedLessons.length > 0 ||
+      sectionChange.updatedLessons.length > 0 ||
+      sectionChange.markedReady.length > 0 ||
+      sectionChange.markedTodo.length > 0 ||
+      sectionChange.deletedLessons.length > 0 ||
+      sectionChange.sectionRenamed;
+
+    if (!hasLessonChanges) continue;
+
+    const displayPath = sectionChange.sectionRenamed
+      ? sectionChange.sectionRenamed.newPath
+      : sectionPath;
+    lines.push(`### ${formatPathHumanReadable(displayPath)}`);
     lines.push("");
 
-    if (currentVersion.description) {
-      lines.push(currentVersion.description);
+    if (sectionChange.sectionRenamed) {
+      lines.push(
+        `*Renamed from ${formatCodePath(sectionChange.sectionRenamed.oldPath)}*`
+      );
       lines.push("");
     }
 
-    if (!previousVersion) {
+    if (sectionChange.newLessons.length > 0) {
+      lines.push("#### New Lessons");
+      lines.push("");
+      for (const lesson of sectionChange.newLessons) {
+        const suffix = isTodoLesson(lesson) ? " (TODO)" : "";
+        lines.push(`- ${formatCodePath(lesson.lessonPath)}${suffix}`);
+        for (const videoTitle of lesson.videoTitles) {
+          lines.push(`  - ${formatCodePath(videoTitle)}`);
+        }
+      }
+      lines.push("");
+    }
+
+    if (sectionChange.markedReady.length > 0) {
+      lines.push("#### Marked Ready");
+      lines.push("");
+      for (const lesson of sectionChange.markedReady) {
+        lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
+      }
+      lines.push("");
+    }
+
+    if (sectionChange.markedTodo.length > 0) {
+      lines.push("#### Marked TODO");
+      lines.push("");
+      for (const lesson of sectionChange.markedTodo) {
+        lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
+      }
+      lines.push("");
+    }
+
+    if (sectionChange.renamedLessons.length > 0) {
+      lines.push("#### Renamed");
+      lines.push("");
+      for (const lesson of sectionChange.renamedLessons) {
+        lines.push(
+          `- ${formatCodePath(lesson.oldPath)} → ${formatCodePath(lesson.newPath)}`
+        );
+      }
+      lines.push("");
+    }
+
+    if (sectionChange.updatedLessons.length > 0) {
+      lines.push("#### Updated");
+      lines.push("");
+      for (const lesson of sectionChange.updatedLessons) {
+        lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
+        renderVideoChanges(lesson.videoChanges, lines);
+      }
+      lines.push("");
+    }
+
+    if (sectionChange.deletedLessons.length > 0) {
+      lines.push("#### Deleted");
+      lines.push("");
+      for (const lesson of sectionChange.deletedLessons) {
+        lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
+        for (const videoTitle of lesson.videoTitles) {
+          lines.push(`  - ${formatCodePath(videoTitle)}`);
+        }
+      }
+      lines.push("");
+    }
+  }
+}
+
+const GLOSSARY_LINES = [
+  "## Glossary",
+  "",
+  "- **New Lessons**: Newly added content. A `(TODO)` suffix means the lesson is intentionally incomplete on the authoring side — create a course-platform stub if none exists, and look for a `TODO.md` sentinel inside the lesson's folder.",
+  "- **Renamed**: The lesson or section name has changed, or the lesson moved to another section.",
+  "- **Updated**: The video has been updated and the readme needs to be rewritten.",
+  "- **Marked Ready**: The lesson's authoring status flipped from TODO to done — it's now ready for the course-platform stub to be filled in.",
+  "- **Marked TODO**: The lesson's authoring status flipped from done back to TODO. Existing course-platform stubs should not be touched while this state holds.",
+  "- **Deleted**: The lesson or section has been removed.",
+  "",
+];
+
+const PUBLISH_STATUS_WORDS: Record<PublishStatus, string> = {
+  none: "never Published",
+  in_progress: "Publish in progress",
+  landed: "Published",
+  failed: "last Publish failed",
+};
+
+const isCommitTree = (
+  row: CommitWithStructure
+): row is CommitWithStructure & {
+  commitState: Exclude<CommitWithStructure["commitState"], "draft">;
+} => row.commitState !== "draft";
+
+function pushHeading(commit: CommitWithStructure, lines: string[]): void {
+  lines.push(`## ${commit.name}`);
+  lines.push("");
+  if (commit.description) {
+    lines.push(commit.description);
+    lines.push("");
+  }
+}
+
+/**
+ * The changelog page: every Commit, newest first, each diffed against its
+ * parent (the Course's previous Commit) and marked with its Publish Status.
+ * The Draft is not a Commit and never appears. `commits` is newest first.
+ */
+export function generateChangelog(rows: CommitWithStructure[]): string {
+  const commits = rows.filter(isCommitTree);
+
+  if (commits.length === 0) {
+    return "# Changelog\n\nNo Commits yet.\n";
+  }
+
+  const lines: string[] = ["# Changelog", "", ...GLOSSARY_LINES];
+
+  for (let i = 0; i < commits.length; i++) {
+    const commit = commits[i]!;
+    const parent = commits[i + 1];
+
+    pushHeading(commit, lines);
+    lines.push(
+      `*Publish Status: ${PUBLISH_STATUS_WORDS[publishStatusOf(commit)]}*`
+    );
+    lines.push("");
+
+    if (!parent) {
       lines.push("Initial version.");
       lines.push("");
       continue;
     }
-
-    const changes = detectChanges(currentVersion, previousVersion);
-
-    if (!changes) {
-      lines.push("No changes detected.");
-      lines.push("");
-      continue;
-    }
-
-    const hasChanges =
-      changes.newLessons.length > 0 ||
-      changes.renamedSections.length > 0 ||
-      changes.renamedLessons.length > 0 ||
-      changes.updatedLessons.length > 0 ||
-      changes.markedReady.length > 0 ||
-      changes.markedTodo.length > 0 ||
-      changes.deletedSections.length > 0 ||
-      changes.deletedLessons.length > 0;
-
-    if (!hasChanges) {
-      lines.push("No significant changes.");
-      lines.push("");
-      continue;
-    }
-
-    const sectionChanges = organizeChangesBySection(changes, currentVersion);
-
-    if (changes.deletedSections.length > 0) {
-      lines.push("### Deleted Sections");
-      lines.push("");
-      for (const section of changes.deletedSections) {
-        lines.push(`- ${formatCodePath(section.sectionPath)}`);
-      }
-      lines.push("");
-    }
-
-    for (const [sectionPath, sectionChange] of sectionChanges) {
-      if (changes.deletedSections.some((s) => s.sectionPath === sectionPath)) {
-        continue;
-      }
-
-      const hasLessonChanges =
-        sectionChange.newLessons.length > 0 ||
-        sectionChange.renamedLessons.length > 0 ||
-        sectionChange.updatedLessons.length > 0 ||
-        sectionChange.markedReady.length > 0 ||
-        sectionChange.markedTodo.length > 0 ||
-        sectionChange.deletedLessons.length > 0 ||
-        sectionChange.sectionRenamed;
-
-      if (!hasLessonChanges) continue;
-
-      const displayPath = sectionChange.sectionRenamed
-        ? sectionChange.sectionRenamed.newPath
-        : sectionPath;
-      lines.push(`### ${formatPathHumanReadable(displayPath)}`);
-      lines.push("");
-
-      if (sectionChange.sectionRenamed) {
-        lines.push(
-          `*Renamed from ${formatCodePath(sectionChange.sectionRenamed.oldPath)}*`
-        );
-        lines.push("");
-      }
-
-      if (sectionChange.newLessons.length > 0) {
-        lines.push("#### New Lessons");
-        lines.push("");
-        for (const lesson of sectionChange.newLessons) {
-          const suffix = isTodoLesson(lesson) ? " (TODO)" : "";
-          lines.push(`- ${formatCodePath(lesson.lessonPath)}${suffix}`);
-          for (const videoTitle of lesson.videoTitles) {
-            lines.push(`  - ${formatCodePath(videoTitle)}`);
-          }
-        }
-        lines.push("");
-      }
-
-      if (sectionChange.markedReady.length > 0) {
-        lines.push("#### Marked Ready");
-        lines.push("");
-        for (const lesson of sectionChange.markedReady) {
-          lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
-        }
-        lines.push("");
-      }
-
-      if (sectionChange.markedTodo.length > 0) {
-        lines.push("#### Marked TODO");
-        lines.push("");
-        for (const lesson of sectionChange.markedTodo) {
-          lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
-        }
-        lines.push("");
-      }
-
-      if (sectionChange.renamedLessons.length > 0) {
-        lines.push("#### Renamed");
-        lines.push("");
-        for (const lesson of sectionChange.renamedLessons) {
-          lines.push(
-            `- ${formatCodePath(lesson.oldPath)} → ${formatCodePath(lesson.newPath)}`
-          );
-        }
-        lines.push("");
-      }
-
-      if (sectionChange.updatedLessons.length > 0) {
-        lines.push("#### Updated");
-        lines.push("");
-        for (const lesson of sectionChange.updatedLessons) {
-          lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
-          renderVideoChanges(lesson.videoChanges, lines);
-        }
-        lines.push("");
-      }
-
-      if (sectionChange.deletedLessons.length > 0) {
-        lines.push("#### Deleted");
-        lines.push("");
-        for (const lesson of sectionChange.deletedLessons) {
-          lines.push(`- ${formatCodePath(lesson.lessonPath)}`);
-          for (const videoTitle of lesson.videoTitles) {
-            lines.push(`  - ${formatCodePath(videoTitle)}`);
-          }
-        }
-        lines.push("");
-      }
-    }
+    renderChanges(commit, parent, lines);
   }
 
+  return lines.join("\n");
+}
+
+/**
+ * The publish page's preview: everything Publishing `head` changes, against
+ * the live Commit. The two need not be adjacent, so the preview covers every
+ * Commit in between, including what a Revert undoes. `live` is null when
+ * nothing has been Published.
+ */
+export function generateReleasePreview(
+  head: CommitWithStructure,
+  live: CommitWithStructure | null
+): string {
+  const lines: string[] = [];
+  pushHeading(head, lines);
+  if (live === null) {
+    lines.push("Nothing is live yet: this is the first release.");
+    lines.push("");
+    return lines.join("\n");
+  }
+  lines.push(`Compared with ${live.name}, the live Commit.`);
+  lines.push("");
+  renderChanges(head, live, lines);
   return lines.join("\n");
 }

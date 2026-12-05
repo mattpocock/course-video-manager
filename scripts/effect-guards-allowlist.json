@@ -98,7 +98,7 @@
       "reason": "A footage sidecar that is not valid JSON is a cache miss, the same as a missing one."
     },
     {
-      "file": "apps/local/app/services/publish-reconcile.server.ts",
+      "file": "apps/local/app/services/publish-receipt.server.ts",
       "count": 1,
       "reason": "No Dropbox token means 'refuse to classify', handled on the next line; any auth failure must reach that branch."
     }
