@@ -113,7 +113,7 @@ describe("CoursePublishService — publish", () => {
     expect(draft).toMatchObject({ name: "", commitState: "draft" });
   });
 
-  it("Discards the Pending Version after one failed in-flight retry of the Commit", async () => {
+  it("Discards the Pending Version after one failed in-flight retry of the landing", async () => {
     const { course, run } = await setup();
 
     // Make the receipt upload fail persistently by having the fake Dropbox
@@ -305,7 +305,7 @@ describe("CoursePublishService — publish", () => {
       { stage: "normalizing-audio", percent: 50 },
     ]);
 
-    // The Commit sync's per-lesson upload percentage flows through too.
+    // The landing's per-lesson upload percentage flows through too.
     const progressEvents = events.filter((e) => e.event === "progress");
     expect(progressEvents.length).toBeGreaterThan(0);
     expect(progressEvents.at(-1)?.data.percentage).toBe(100);

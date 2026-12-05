@@ -7,8 +7,9 @@ import { toast } from "@/components/ui/toast";
 
 /**
  * The durable recovery surface for a crash-stranded Pending Version (#1404).
- * Receipt committed → the publish is already live externally, so Promote is
- * auto-submitted on render (never discard a committed version) and the banner
+ * Release landed (the receipt names it) → the publish is already live
+ * externally, so Promote is auto-submitted on render (never discard a landed
+ * release) and the banner
  * confirms recovery. Receipt absent → one-click Discard; the operator's edits
  * are safe in the current Draft and they republish normally.
  */
@@ -24,7 +25,7 @@ export function PendingRecoveryBanner({
   const [recoveredName, setRecoveredName] = useState<string | null>(null);
 
   useEffect(() => {
-    if (recovery?.receiptState === "committed" && !promoteSubmitted.current) {
+    if (recovery?.receiptState === "landed" && !promoteSubmitted.current) {
       promoteSubmitted.current = true;
       setRecoveredName(recovery.versionName);
       fetcher
@@ -53,8 +54,8 @@ export function PendingRecoveryBanner({
             : `Finalizing your interrupted publish of ${recoveredName}…`}
         </span>
         <p className="text-muted-foreground mt-1">
-          The last publish committed to Dropbox but was interrupted before it
-          was recorded here.{" "}
+          The last publish landed in Dropbox but was interrupted before it was
+          recorded here.{" "}
           {done ? "It is now marked Published." : "Marking it Published…"}
         </p>
       </div>
@@ -65,7 +66,7 @@ export function PendingRecoveryBanner({
 
   if (recovery.receiptState === "unreadable") {
     // Never offer Discard on a receipt we could not read — the mount may be
-    // down while the receipt (and a committed publish) actually exists.
+    // down while the receipt (and a landed release) actually exists.
     return (
       <div className="mb-8 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
         <div className="flex items-center gap-2 mb-2">
@@ -75,8 +76,8 @@ export function PendingRecoveryBanner({
           </span>
         </div>
         <p className="text-sm text-muted-foreground">
-          The Dropbox commit receipt (course.json) couldn&apos;t be read, so it
-          is unknown whether that publish committed. Check the Dropbox mount and
+          The Dropbox receipt (course.json) couldn&apos;t be read, so it is
+          unknown whether that publish landed. Check the Dropbox mount and
           reload this page.
         </p>
       </div>
@@ -92,7 +93,7 @@ export function PendingRecoveryBanner({
         </span>
       </div>
       <p className="text-sm text-muted-foreground mb-3">
-        It never committed — the course.json receipt was never written, so
+        It never landed — the course.json receipt was never written, so
         consumers still see the previous release. Your edits are safe in the
         current draft. Discard the unfinished version, then publish again
         normally.

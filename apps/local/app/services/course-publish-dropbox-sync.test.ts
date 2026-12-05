@@ -1,5 +1,5 @@
 /**
- * What a committed Bundle holds: course.json's shape, the files beside it,
+ * What a landed Bundle holds: course.json's shape, the files beside it,
  * archived Videos and withheld to-do Lessons. How the Videos get there —
  * addressing, concurrency, resuming — is course-publish-dropbox-upload's.
  */
@@ -57,7 +57,7 @@ describe("syncFrozenCourseVersionToDropbox (Dropbox HTTP API)", () => {
     }
   });
 
-  it("rejects bundle corruption without moving the commit marker", async () => {
+  it("rejects bundle corruption without moving the course.json receipt", async () => {
     const { sync } = await setupSync();
 
     await sync();

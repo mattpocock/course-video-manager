@@ -161,7 +161,7 @@ export const PUBLISH_INTERRUPTED_MESSAGE =
 /**
  * The tags a Publish Job fails with when the publish kind named the failure
  * itself (`sidecar/kinds/publish.ts`): refused (`PublishRefusedError`), or a
- * Commit failure the service already Discarded (`PublishRunError`). Neither
+ * landing failure the service already Discarded (`PublishRunError`). Neither
  * leaves a Pending Version. Any other tag past Submit (Promote failing, say)
  * may.
  */

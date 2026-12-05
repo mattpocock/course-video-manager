@@ -302,7 +302,7 @@ describe("a Publish Job's estimate", () => {
       history: lookup,
       now: T0,
     });
-    // Each Video: a 60s encode, then a 20s upload. The Publish: then a 30s commit.
+    // Each Video: a 60s encode, then a 20s upload. The Publish: then a 30s landing.
     expect(etas[`${publishJob.id}/video-a`]).toEqual({
       kind: "remaining",
       ms: 80_000,

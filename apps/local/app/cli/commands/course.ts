@@ -266,12 +266,12 @@ const transcriptsCmd = Command.make("transcripts", { id }, ({ id }) =>
 // course (parent)
 // ---------------------------------------------------------------------------
 
-const COURSE_HELP = `Course — the primary domain entity: a structured collection of versions,
+export const COURSE_HELP = `Course — the primary domain entity: a structured collection of versions,
 sections, lessons, and videos, published as immutable snapshots.
 
 A Course's structure is snapshotted into Course Versions, whose commitState is
 the authoritative lifecycle: a single Draft Version (mutable — the only state
-accepting writes), at most one Pending Version (Submitted, mid-Commit), and
+accepting writes), at most one Pending Version (Submitted, not yet landed), and
 zero or more Published Versions (immutable). Version-scoped reads (tree,
 transcripts) default to the Draft Version.
 

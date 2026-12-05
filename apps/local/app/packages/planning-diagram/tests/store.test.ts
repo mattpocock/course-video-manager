@@ -167,6 +167,74 @@ describe("goals", () => {
     });
   });
 
+  it("restoring a goal brings back every dependency it had when deleted, drawn or not", () => {
+    const store = makeStore({
+      dependencies: [
+        { prerequisiteId: "a", dependentId: "b" },
+        { prerequisiteId: "b", dependentId: "c" },
+      ],
+    });
+    store.deleteGoal("b");
+
+    const result = store.restoreGoal({ id: "b", sectionId: "s1", title: "x" });
+
+    expect(result).toEqual({ ok: true, refusedLoops: [] });
+    expect(store.getState().dependencies).toEqual([
+      { prerequisiteId: "a", dependentId: "b" },
+      { prerequisiteId: "b", dependentId: "c" },
+    ]);
+  });
+
+  it("restoring skips a recorded dependency whose other goal is gone", () => {
+    const store = makeStore({
+      dependencies: [
+        { prerequisiteId: "a", dependentId: "b" },
+        { prerequisiteId: "b", dependentId: "c" },
+      ],
+    });
+    store.deleteGoal("b");
+    store.deleteGoal("c");
+
+    store.restoreGoal({ id: "b", sectionId: "s1", title: "x" });
+
+    expect(store.getState().dependencies).toEqual([
+      { prerequisiteId: "a", dependentId: "b" },
+    ]);
+  });
+
+  it("restoring refuses a recorded dependency that would close a loop now, and names the loop", () => {
+    const store = makeStore({
+      dependencies: [
+        { prerequisiteId: "a", dependentId: "b" },
+        { prerequisiteId: "b", dependentId: "c" },
+      ],
+    });
+    store.deleteGoal("b");
+    store.addDependency({ prerequisiteId: "c", dependentId: "a" });
+
+    const result = store.restoreGoal({ id: "b", sectionId: "s1", title: "x" });
+
+    expect(result).toEqual({ ok: true, refusedLoops: [["b", "c", "a", "b"]] });
+    expect(store.getState().dependencies).toEqual([
+      { prerequisiteId: "c", dependentId: "a" },
+      { prerequisiteId: "a", dependentId: "b" },
+    ]);
+  });
+
+  it("restoring the same goal after a second delete uses the newest record", () => {
+    const store = makeStore({
+      dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
+    });
+    store.deleteGoal("b");
+    store.restoreGoal({ id: "b", sectionId: "s1", title: "x" });
+    store.removeDependency({ prerequisiteId: "a", dependentId: "b" });
+    store.deleteGoal("b");
+
+    store.restoreGoal({ id: "b", sectionId: "s1", title: "x" });
+
+    expect(store.getState().dependencies).toEqual([]);
+  });
+
   it("restores a goal it never had from the fallback", () => {
     const store = makeStore();
 

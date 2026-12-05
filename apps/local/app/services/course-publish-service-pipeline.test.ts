@@ -107,7 +107,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
   it("still reports the failed Video ids when one export fails mid-pipeline", async () => {
     // The upload pool is waiting on that Video's handoff when it fails. It has
     // to be released rather than left blocked, and the caller's error must
-    // still be the failed-export one rather than whatever the commit made of it.
+    // still be the failed-export one rather than whatever the landing made of it.
     // Resolved after setup, before the publish that first calls the mock.
     let doomedVideoId = "";
     const partiallyFailingProcessing = Layer.succeed(VideoExportService, {

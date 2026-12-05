@@ -1,4 +1,5 @@
-import { loadSnapshot, type Editor, type TLStoreSnapshot } from "tldraw";
+import { type Editor, type TLStoreSnapshot } from "tldraw";
+import { loadDiagramDocument } from "./foreign-shapes";
 import type { DiagramRenderResult } from "./diagram-render-contract";
 
 /**
@@ -34,7 +35,7 @@ export async function renderScenePng(
   scene: unknown
 ): Promise<DiagramRenderResult> {
   try {
-    loadSnapshot(editor.store, { document: scene as TLStoreSnapshot });
+    loadDiagramDocument(editor, scene as TLStoreSnapshot);
     const ids = Array.from(editor.getCurrentPageShapeIds());
     if (ids.length === 0) {
       return { ok: false, message: "the Diagram has no shapes to draw" };

@@ -74,6 +74,7 @@ export interface PlanningRuntime {
     via: PlanningDeleteVia
   ): PlanningDeleteRequest;
   approveDeletion(request: PlanningDeleteRequest): void;
+  requestDeletion(shapeIds: readonly TLShapeId[]): void;
   replay(run: () => void): void;
   dispose(): void;
 }
@@ -260,6 +261,7 @@ export function createPlanningRuntime(
         title: shape.props.seenTitle,
       });
       if (!restored.ok) return;
+      const loops = [...restored.refusedLoops];
       for (const arrow of readCanvasFacts(editor).arrows) {
         if (
           arrow.prerequisiteId !== shape.props.goalId &&
@@ -268,10 +270,10 @@ export function createPlanningRuntime(
           continue;
         }
         const result = store.addDependency(arrow);
-        if (!result.ok && result.reason === "cycle") {
-          deps.onLoopRefused(describeLoop(result.loop));
-        }
+        if (!result.ok && result.reason === "cycle") loops.push(result.loop);
       }
+      const described = new Set(loops.map(describeLoop));
+      for (const loop of described) deps.onLoopRefused(loop);
     },
     restoreArrow(arrowId) {
       const arrow = readCanvasFacts(editor).arrows.find(
@@ -363,6 +365,9 @@ export function createPlanningRuntime(
     deletionRequest,
     approveDeletion(request) {
       sync.confirmGoalDeletion(request.goals.map((g) => g.goalId));
+    },
+    requestDeletion(shapeIds) {
+      deps.onDeleteRequested(deletionRequest(shapeIds, "delete"));
     },
     replay: (run) => sync.replay(run),
     dispose() {

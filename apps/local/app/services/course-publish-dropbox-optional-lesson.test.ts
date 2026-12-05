@@ -1,5 +1,5 @@
 /**
- * The Optional Lesson through a real Dropbox commit: the Lesson's `optional`
+ * The Optional Lesson through a real Dropbox landing: the Lesson's `optional`
  * column reaches the published manifest as `"optional": true`, in a version 5
  * manifest beside the version 5 sidecar. A Course with no Optional Lesson is
  * held at version 4 by course-publish-dropbox-text-lesson.test.ts.

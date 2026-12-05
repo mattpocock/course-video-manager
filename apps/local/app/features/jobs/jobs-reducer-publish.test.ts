@@ -171,7 +171,7 @@ describe("a Publish Job", () => {
           message: "Export failed: ffmpeg exited 1",
         })
       )
-      // The Dropbox commit's in-service retry replays a Video's events.
+      // The landing's in-service retry replays a Video's events.
       .send(publish("video-upload-queued", { videoId: "video-a" }))
       .send(publish("video-failed", { videoId: "video-a", message: "again" }));
     expect(tester.getEffects()).toEqual([
@@ -193,7 +193,7 @@ describe("a Publish Job", () => {
 
   it("a failed Publish toasts its real cause once, with its log, and its unfinished Videos draw as failed", () => {
     const message =
-      "Publish discarded: the Dropbox commit failed (after one retry): DropboxApiError: 503. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable";
+      "Publish discarded: the release did not land in Dropbox (after one retry): DropboxApiError: 503. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable";
     const tester = newTester()
       .send(announced())
       .send(publish("video-succeeded", { videoId: "video-a" }))
@@ -341,7 +341,7 @@ describe("a Publish Job", () => {
       expect(recoveryHref(tester)).toBeNull();
     });
 
-    it("a failure the Publish already Discarded (export or Commit) offers no link", () => {
+    it("a failure the Publish already Discarded (export or landing) offers no link", () => {
       for (const tag of ["PublishRunError", "PublishRefusedError"]) {
         const tester = newTester()
           .send(publish("started", { attempt: 1 }))

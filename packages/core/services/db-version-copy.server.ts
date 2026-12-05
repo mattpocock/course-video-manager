@@ -434,7 +434,7 @@ export const createVersionCopyOps = (db: Database) => {
         // cloning, so no write can land on the source mid-freeze.
         yield* requireDraftVersion(transaction, input.sourceVersionId);
         const result = yield* copyVersionStructureInDb(transaction, input);
-        // This copy freezes its source without a Dropbox commit:
+        // This copy freezes its source without landing a release:
         // the old Draft becomes an immutable `published` snapshot (that is what
         // the positional model treated every non-latest version as), and the
         // clone becomes the course's single Draft.

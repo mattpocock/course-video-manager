@@ -24,9 +24,11 @@ import {
   createInMemoryPlanningStore,
   type PlanningSeed,
 } from "@/packages/planning-diagram/store";
+import { syncPlanningStoreAcrossTabs } from "@/packages/planning-diagram/tab-sync";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
+import { PlanningContextMenu } from "./planning-context-menu";
 import { PlanningDeleteDialog } from "./planning-delete-dialog";
 import { PlanningDevPanel } from "./planning-dev-panel";
 import {
@@ -37,9 +39,8 @@ import { planningPaletteCommands } from "./planning-palette";
 import {
   autosaveCanvas,
   forgetPlanningState,
+  localPlanningSlot,
   readSavedCanvas,
-  readSavedPlanningState,
-  savePlanningState,
 } from "./planning-persistence";
 import {
   createPlanningRuntime,
@@ -52,6 +53,7 @@ import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 const PLANNING_SHAPE_UTILS = [LearningGoalShapeUtil];
 
 const COMPONENTS: TLComponents = {
+  ContextMenu: PlanningContextMenu,
   OnTheCanvas: DriftOverlay,
   PageMenu: null,
 };
@@ -78,11 +80,16 @@ export function PlanningDiagramPage({
 }) {
   const store = useMemo(
     () =>
-      createInMemoryPlanningStore(readSavedPlanningState(courseId) ?? seed, {
-        newId: () => crypto.randomUUID(),
-      }),
+      syncPlanningStoreAcrossTabs(
+        createInMemoryPlanningStore(seed, {
+          newId: () => crypto.randomUUID(),
+        }),
+        localPlanningSlot(courseId),
+        { tabId: crypto.randomUUID() }
+      ),
     [courseId, seed]
   );
+  useEffect(() => store.listen(), [store]);
   const [runtime, setRuntime] = useState<PlanningRuntime | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const runtimeRef = useRef<PlanningRuntime | null>(null);
@@ -115,11 +122,6 @@ export function PlanningDiagramPage({
   const devPanelOpen = useSelector(page, (s) => s.devPanelOpen);
   const agentActivity = useSelector(page, (s) => s.agentActivity);
   const { dispatch } = page;
-
-  useEffect(() => {
-    savePlanningState(courseId, store.getState());
-    return store.subscribe(() => savePlanningState(courseId, store.getState()));
-  }, [courseId, store]);
 
   const overrides = useMemo<TLUiOverrides>(
     () => ({

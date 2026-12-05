@@ -9,7 +9,7 @@
 The Course Video Manager publishes a course as an immutable **Bundle** — the
 exported `.mp4` files, a `course.json` manifest and its generated
 `course.schema.json` sidecar — and then writes the `course.json` at the Dropbox
-course root as the commit receipt. Your sync reads that manifest.
+course root as the receipt that the release landed. Your sync reads that manifest.
 
 Today a **Lesson** reaches the manifest only when it is complete: it has a
 **Video** with an exported `.mp4`, a `body` and a `description`. A Lesson with

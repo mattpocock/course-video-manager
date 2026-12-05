@@ -83,7 +83,8 @@ export const courses = createTable(
  *   that accepts section/lesson/video/clip writes.
  * - `pending`: Submitted for publish — name/description stamped, a fresh
  *   Draft cloned. At most one Pending per course. A Pending is either
- *   Promoted (its Dropbox `course.json` rename committed) or Discarded.
+ *   Promoted (its release landed: the Dropbox `course.json` rename) or
+ *   Discarded.
  * - `published`: immutable, never deleted.
  * The database is authoritative for this state; no positional/name-based
  * inference (see issue #1348).

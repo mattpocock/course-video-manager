@@ -97,7 +97,7 @@ export const timingStage = (
       if (!stage) return "starting";
       if (stage === "exporting" || stage === "uploading") {
         // Once every Video has settled, what is left is the Publish's own
-        // commit — which is its own past, not its children's, to predict.
+        // landing — which is its own past, not its children's, to predict.
         return hasUnsettledChildren(upload.uploadId, uploads)
           ? "work"
           : "finalizing";
