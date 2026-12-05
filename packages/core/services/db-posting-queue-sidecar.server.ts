@@ -33,7 +33,7 @@ import {
   SLOT_PATTERNS,
 } from "../features/posting-queue/slot-schedule.js";
 import { createEnqueueJobOperations } from "./db-job-enqueue.server.js";
-import { requireDraftVersionForPostingQueueEntry } from "./draft-guard.server.js";
+import { requireDraftForPostingQueueEntry } from "./draft-guard.server.js";
 import {
   selectScheduleRows,
   toScheduleEntry,
@@ -222,7 +222,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
       const endedAt = new Date(Math.max(claimedAt.getTime(), ...times));
       yield* withDbTransaction(db, (tx) =>
         Effect.gen(function* () {
-          yield* requireDraftVersionForPostingQueueEntry(tx, entry.id);
+          yield* requireDraftForPostingQueueEntry(tx, entry.id);
           yield* makeDbCall(() =>
             tx
               .update(postingQueueEntries)
@@ -303,7 +303,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
         ) {
           return false;
         }
-        yield* requireDraftVersionForPostingQueueEntry(tx, input.claim.entryId);
+        yield* requireDraftForPostingQueueEntry(tx, input.claim.entryId);
         const posted = yield* postedChannels(tx, input.claim.videoId);
         yield* makeDbCall(() =>
           tx
@@ -436,7 +436,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
           ) {
             return;
           }
-          yield* requireDraftVersionForPostingQueueEntry(tx, entry.id);
+          yield* requireDraftForPostingQueueEntry(tx, entry.id);
           const latest = yield* latestPostingJobs(tx, entry.id);
           const posted = yield* postedChannels(tx, entry.videoId);
           const decided = decideChannelFailures({

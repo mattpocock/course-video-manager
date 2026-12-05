@@ -30,8 +30,8 @@ import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { makeUpdateVideoFields } from "./db-video-fields.server.js";
 import type { VideoFormat } from "../features/videos/video-format.js";
 import {
-  requireDraftVersionForLesson,
-  requireDraftVersionForVideo,
+  requireDraftForLesson,
+  requireDraftForVideo,
 } from "./draft-guard.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
@@ -422,7 +422,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
       originalFootagePath: string;
     }
   ) {
-    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* requireDraftForLesson(db, lessonId);
     yield* assertVideoTitleAvailable(lessonId, video.title);
 
     const videoResults = yield* makeDbCall(() =>
@@ -484,15 +484,15 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
   /**
    * Archive a Video — the soft delete behind both the UI's "delete video"
    * modal and `cvm video archive`. Works for ANY Video: a lesson-bound one is
-   * gated on its owning CourseVersion being a Draft, a Standalone one belongs
-   * to no version so the guard passes.
+   * gated on its owner being the Draft, a Standalone one belongs to no Draft
+   * or Commit so the guard passes.
    *
    * Returns the archived row (and NotFoundError when the id is absent) so a
    * caller can echo what the database now holds — that is what the CLI's write
    * verbs all do.
    */
   const deleteVideo = Effect.fn("deleteVideo")(function* (videoId: string) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     const [archivedVideo] = yield* makeDbCall(() =>
       db
         .update(videos)
@@ -516,7 +516,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     title: string;
     expectedRev: ExpectedRev;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
     const rev = yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
     const video = yield* makeDbCall(() =>
       db.query.videos.findFirst({
@@ -557,7 +557,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     copyScript: boolean;
     renameOld: boolean;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.sourceVideoId);
+    yield* requireDraftForVideo(db, opts.sourceVideoId);
     return yield* copyVideoImpl(db, opts);
   });
 
@@ -565,8 +565,8 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     videoId: string;
     lessonId: string;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
-    yield* requireDraftVersionForLesson(db, opts.lessonId);
+    yield* requireDraftForVideo(db, opts.videoId);
+    yield* requireDraftForLesson(db, opts.lessonId);
     yield* makeDbCall(() =>
       db
         .update(videos)

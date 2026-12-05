@@ -78,7 +78,7 @@ export const courses = createTable(
 );
 
 /**
- * The stored lifecycle of a course version row (ADR 0059): the Draft, or a
+ * The stored lifecycle of a Draft or Commit row (ADR 0059): the Draft, or a
  * Commit and its Publish.
  * - `draft`: the single mutable working copy per course — the only state
  *   that accepts section/lesson/video/clip writes.
@@ -95,8 +95,9 @@ export const courses = createTable(
  * mapping in `services/commit.ts` (issue #2825). A plain text column with no
  * check constraint, so a new value needs no migration.
  */
-export type CourseVersionCommitState =
+export type DraftOrCommitState =
   "draft" | "committed" | "pending" | "published" | "publish_failed";
+export type CourseVersionCommitState = DraftOrCommitState;
 
 export const courseVersions = createTable(
   "course_version",
@@ -111,13 +112,13 @@ export const courseVersions = createTable(
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
     commitState: text("commit_state")
-      .$type<CourseVersionCommitState>()
+      .$type<DraftOrCommitState>()
       .notNull()
       .default("draft"),
     // Set true the moment a Draft accepts a section/lesson/video/clip write
     // (see draft-guard.server.ts's lockAndAssertDraft, the single choke point
     // every such write passes through). Answers "does this Draft need a
-    // Publish?" without diffing against the last Published Version. Reset to
+    // Publish?" without diffing against the last Published Commit. Reset to
     // false by every Commit, in the Commit's own transaction. Meaningless on
     // a Commit (immutable): never read there. Existing rows
     // predate this column and read `false` regardless of prior edits — no

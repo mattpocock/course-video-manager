@@ -211,7 +211,7 @@ const createClipMockupOperations = (db: Database) => {
    * What addresses each Video's Exported Animatic — its Clip Mockups' two
    * file names and measured length, in Animatic order — across several
    * Videos in one read. The export garbage collector asks it for a whole
-   * Course Version at once.
+   * Draft or Commit at once.
    */
   const listAnimaticExportRowsByVideoIds = (videoIds: readonly string[]) =>
     videoIds.length === 0

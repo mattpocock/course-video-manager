@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -17,12 +17,12 @@ import {
 } from "../test-utils/cvm-recorder-clip.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VersionOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = VersionOperationsService.Default.pipe(
+  testLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -31,13 +31,13 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, VersionOperationsService>) =>
+const run = <A, E>(eff: Effect.Effect<A, E, CommitOperationsService>) =>
   Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
 const commitDraft = (repoId: string) =>
   run(
     Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       return yield* versionOps.commitDraft({
         courseId: repoId,
         name: "v2",
@@ -277,7 +277,7 @@ describe("getVersionWithSections — the publish read", () => {
 
     const loaded = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.getVersionWithSections(version.id);
       })
     );
@@ -333,7 +333,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
 
     const result = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v1",
@@ -379,7 +379,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
 
     const result = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v1",
@@ -470,7 +470,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
     // the kept take.
     const loaded = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.getVersionWithSections(commit.id);
       })
     );

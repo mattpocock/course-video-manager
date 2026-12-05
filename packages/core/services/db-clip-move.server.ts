@@ -8,8 +8,8 @@ import {
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import {
-  requireDraftVersionForClip,
-  requireDraftVersionForVideo,
+  requireDraftForClip,
+  requireDraftForVideo,
 } from "./draft-guard.server.js";
 import { orderKeyBeforeItem } from "../lib/sort-by-order.js";
 
@@ -56,7 +56,7 @@ export const createClipMoveOperationsUnwrapped = (
     clipId: string,
     beforeItemId: string | null
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     const clip = yield* getClipById(clipId);
 
     const items = (yield* listTimelineOrder(clip.videoId)).filter(
@@ -98,7 +98,7 @@ export const createClipMoveOperationsUnwrapped = (
     targetVideoId: string,
     beforeItemId: string | null
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     yield* getClipById(clipId);
 
     const anchored = yield* makeDbCall(() =>
@@ -126,7 +126,7 @@ export const createClipMoveOperationsUnwrapped = (
         params: { videoId: targetVideoId },
       });
     }
-    yield* requireDraftVersionForVideo(db, targetVideoId);
+    yield* requireDraftForVideo(db, targetVideoId);
 
     const items = (yield* listTimelineOrder(targetVideoId)).filter(
       (item) => item.id !== clipId

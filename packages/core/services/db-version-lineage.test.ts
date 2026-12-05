@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -10,12 +10,12 @@ import {
 import * as schema from "../db/schema.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VersionOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = VersionOperationsService.Default.pipe(
+  testLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -24,7 +24,7 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, VersionOperationsService>) =>
+const run = <A, E>(eff: Effect.Effect<A, E, CommitOperationsService>) =>
   Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
 describe("lineageId copy-forward", () => {
@@ -65,7 +65,7 @@ describe("lineageId copy-forward", () => {
 
     const result = await run(
       Effect.gen(function* () {
-        const ops = yield* VersionOperationsService;
+        const ops = yield* CommitOperationsService;
         return yield* ops.commitDraft({
           courseId: course!.id,
           name: "v2",

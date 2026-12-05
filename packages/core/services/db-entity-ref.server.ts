@@ -12,16 +12,16 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
-/** The version-scoped nouns whose ids change with every Course Version. */
+/** The nouns whose ids change with every Commit. */
 export type RefEntity = "section" | "lesson" | "video";
 
 /**
- * What a reference — an id from any Course Version, or the entity's stable
+ * What a reference — an id from the Draft or any Commit, or the entity's stable
  * `lineageId` — names in its course's current Draft.
  *
  * - `draft`: the Draft's row. `via` says how it was reached: `id` (the
  *   reference already was a current id), `lineage` (it was the `lineageId`)
- *   or `stale` (it was an id from an older Course Version). `archived` is the
+ *   or `stale` (it was an id from a Commit or an older Draft). `archived` is the
  *   Draft row's own state.
  * - `noDraftCopy`: the reference is real, but the Draft has nothing of its
  *   lineage. `latest` is the furthest copy that does exist.
@@ -43,7 +43,7 @@ interface Row {
   readonly lineageId: string;
   readonly versionId: string | null;
   readonly repoId: string | null;
-  /** Null only for a Standalone Video, which no Course Version owns. */
+  /** Null only for a Standalone Video, which no Draft or Commit owns. */
   readonly commitState: string | null;
   readonly archived: boolean;
 }
@@ -52,16 +52,16 @@ interface Row {
  * THE resolver for a Section, Lesson or Video reference. Every Commit copies
  * the Draft with fresh ids, and Drafts before Commits were cloned afresh at
  * each Publish, so an id can name a row outside the Draft. Each copy carries its `lineageId` unchanged, so the
- * lineage is what names "the same thing" across Versions and Drafts:
+ * lineage is what names "the same thing" across Commits and Drafts:
  *
  * 1. An id that still exists resolves to the Draft's row of the same lineage
  *    in the same course (itself, when it is already in the Draft).
  * 2. A `lineageId` resolves to the Draft's row of that lineage.
- * 3. A Section or Lesson id whose row is gone (its Pending Version was
- *    Discarded) is followed forward through its `previousVersion…Id` links
+ * 3. A Section or Lesson id whose row is gone (its Commit was deleted by a
+ *    Discard, before Publish Status) is followed forward through its `previousVersion…Id` links
  *    (`findVersionSuccessor`). Videos keep no such link.
  *
- * A Standalone Video belongs to no Course Version, so its id never goes stale.
+ * A Standalone Video belongs to no Draft or Commit, so its id never goes stale.
  */
 export const createEntityRefOps = (
   db: Database,

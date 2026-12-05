@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { ClipMockupCommentOperationsService } from "./db-clip-mockup-comment-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import * as schema from "../db/schema.js";
-import type { CourseVersionCommitState } from "../db/schema.js";
+import type { DraftOrCommitState } from "../db/schema.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -27,8 +27,8 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-/** A Video in a Course Version of the given state, with one of each parent. */
-const makeAnimatic = (commitState: CourseVersionCommitState = "draft") =>
+/** A Video in a Draft or Commit of the given state, with one of each parent. */
+const makeAnimatic = (commitState: DraftOrCommitState = "draft") =>
   Effect.promise(async () => {
     const [course] = await testDb
       .insert(schema.courses)
@@ -132,7 +132,7 @@ describe("createClipMockupComment", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("refuses a write on a published Version", () =>
+  it.effect("refuses a write on a Published Commit", () =>
     Effect.gen(function* () {
       const { clipMockup } = yield* makeAnimatic("published");
       const ops = yield* ClipMockupCommentOperationsService;
@@ -249,7 +249,7 @@ describe("updateClipMockupComment and deleteClipMockupComment", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("refuses an update on a published Version", () =>
+  it.effect("refuses an update on a Published Commit", () =>
     Effect.gen(function* () {
       const { video, clipMockup } = yield* makeAnimatic("published");
       const [row] = yield* Effect.promise(() =>

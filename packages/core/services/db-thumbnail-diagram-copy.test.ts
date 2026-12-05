@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { CourseOperationsService } from "./db-course-operations.server.js";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -17,13 +17,13 @@ import * as schema from "../db/schema.js";
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CourseOperationsService | VersionOperationsService>;
+let testLayer: Layer.Layer<CourseOperationsService | CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default
+    CommitOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)));
 });
 
@@ -32,7 +32,7 @@ beforeEach(async () => {
 });
 
 const run = <A, E>(
-  eff: Effect.Effect<A, E, CourseOperationsService | VersionOperationsService>
+  eff: Effect.Effect<A, E, CourseOperationsService | CommitOperationsService>
 ) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
 const drawing = {
@@ -100,7 +100,7 @@ const copies = {
   Commit: (fixture: { course: { id: string }; version: { id: string } }) =>
     run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: fixture.course.id,
           name: "v1",
