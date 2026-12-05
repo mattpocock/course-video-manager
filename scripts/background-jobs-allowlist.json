@@ -204,7 +204,7 @@
     {
       "file": "apps/local/app/features/jobs/use-jobs.ts",
       "count": 4,
-      "reason": "Browser: the Upload Manager's Retry, Cancel, Dismiss and stage history, each a call to the app's own route by the href job-wire.ts names (/api/jobs/\u2026). Not outbound."
+      "reason": "Browser: the Upload Manager's Retry, Cancel, Dismiss and stage history, each a call to the app's own route by the href job-wire.ts names (/api/jobs/…). Not outbound."
     },
     {
       "file": "apps/local/app/lib/post-action.ts",
