@@ -48,6 +48,7 @@ const PLANNING_SURFACES: readonly {
       "/api/courses/:id/rename-course",
       "/api/courses/:id/update-memory",
       "/api/courses/:id/archive",
+      "/api/courses/:id/planning-goals",
       "/api/lessons/:id/unarchive",
       "/api/videos/delete",
       "/api/videos/:id/script",

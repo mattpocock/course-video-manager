@@ -24,6 +24,11 @@ export interface PlanningSlot {
 export interface TabSyncedPlanningStore extends PlanningStore {
   /** Hears other tabs' writes until the returned function is called. */
   listen(): () => void;
+  /**
+   * Replaces the shared graph with `change` of the latest copy, and shares
+   * the result with the other tabs when it differs.
+   */
+  update(change: (current: PlanningSnapshot) => PlanningSnapshot): void;
 }
 
 /**
@@ -96,6 +101,14 @@ export function syncPlanningStoreAcrossTabs(
     listen() {
       pull();
       return slot.subscribe(pull);
+    },
+    update(change) {
+      pull();
+      const current = store.snapshot();
+      const next = change(current);
+      if (JSON.stringify(next) === JSON.stringify(current)) return;
+      store.adopt(next);
+      push();
     },
   };
 }

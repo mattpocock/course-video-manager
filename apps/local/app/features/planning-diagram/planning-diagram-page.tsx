@@ -20,11 +20,9 @@ import {
 import { useEffectStore, useSelector } from "@/hooks/effect-store";
 import { log } from "@/packages/log";
 import { randomInt } from "@/packages/random";
-import {
-  createInMemoryPlanningStore,
-  type PlanningSeed,
-} from "@/packages/planning-diagram/store";
-import { syncPlanningStoreAcrossTabs } from "@/packages/planning-diagram/tab-sync";
+import { createDatabasePlanningStore } from "@/packages/planning-diagram/database-store";
+import type { PlanningSeed } from "@/packages/planning-diagram/store";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
@@ -46,6 +44,7 @@ import {
   createPlanningRuntime,
   type PlanningRuntime,
 } from "./planning-runtime";
+import { planningGoalDatabase } from "./planning-goal-database";
 import { GOAL_DRAG_TYPE, PlanningTray } from "./planning-tray";
 import { simulateAgentEdit, type AgentEditKind } from "./simulate-agent-edit";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
@@ -73,23 +72,34 @@ export function PlanningDiagramPage({
   courseId,
   courseName,
   seed,
+  revalidate,
 }: {
   courseId: string;
   courseName: string;
   seed: PlanningSeed;
+  revalidate: () => void;
 }) {
-  const store = useMemo(
-    () =>
-      syncPlanningStoreAcrossTabs(
-        createInMemoryPlanningStore(seed, {
-          newId: () => crypto.randomUUID(),
-        }),
-        localPlanningSlot(courseId, seed),
-        { tabId: crypto.randomUUID() }
-      ),
-    [courseId, seed]
+  const revalidateRef = useRef(revalidate);
+  revalidateRef.current = revalidate;
+  const [store] = useState(() =>
+    createDatabasePlanningStore({
+      seed,
+      slot: localPlanningSlot(courseId, seed),
+      tabId: crypto.randomUUID(),
+      newId: () => crypto.randomUUID(),
+      database: planningGoalDatabase(courseId),
+      onRefused: toastStaleWrite,
+      onFailed: (error) => {
+        log.error("Couldn't save a learning goal edit", error);
+        toast.error(
+          "Couldn't save that learning goal edit. Showing the saved goals."
+        );
+      },
+      revalidate: () => revalidateRef.current(),
+    })
   );
   useEffect(() => store.listen(), [store]);
+  useEffect(() => store.adoptGoals(seed), [store, seed]);
   const [runtime, setRuntime] = useState<PlanningRuntime | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const runtimeRef = useRef<PlanningRuntime | null>(null);
