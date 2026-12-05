@@ -5,11 +5,11 @@
  * frame of it has been filmed. Every Lesson is a Placeholder Lesson, the Bundle
  * holds no `.mp4` at all, and the release must still travel the entire pipe —
  * the Commit, the empty upload pool, export garbage collection with nothing to
- * reclaim, the atomic `course.json` rename, and the promote.
+ * reclaim, the atomic `course.json` rename, and the landing.
  *
  * The Dropbox half of this (what lands in the Bundle directory, what the
  * manifest says) is pinned in `course-publish-dropbox-placeholder.test.ts`.
- * What is pinned HERE is the part only `publish` has: Commit and promote around
+ * What is pinned HERE is the part only `publish` has: Commit and land around
  * the landing, and the failure contract when the landing is refused.
  */
 
@@ -20,6 +20,7 @@ import path from "node:path";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
+import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 import {
   fakeDropbox,
   finishedVideosDir,
@@ -42,7 +43,7 @@ const syllabusOnlyCourse = async () => {
 };
 
 describe("CoursePublishService — a syllabus-only release", () => {
-  it("Commits, lands and promotes a release that ships no video at all", async () => {
+  it("Commits and lands a release that ships no video at all", async () => {
     const { course, version, run } = await syllabusOnlyCourse();
 
     const stages: string[] = [];
@@ -70,7 +71,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(stages).toContain("uploading");
     expect(stages).toContain("complete");
 
-    // Promote: the Pending Commit is Published and the Draft stands.
+    // The Commit landed and the Draft stands.
     const published = result.versions.find(
       (version) => version.id === result.outcome.publishedVersionId
     );
@@ -158,7 +159,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(receiptManifest().schemaVersion).toBe(4);
   }, 30_000);
 
-  it("auto-Discards a refused landing and leaves the syllabus safe in the Draft", async () => {
+  it("fails a refused landing, keeping the Commit, and leaves the syllabus safe in the Draft", async () => {
     const { course, run } = await syllabusOnlyCourse();
 
     // Refuse the one write that is the whole release: the receipt.
@@ -216,11 +217,12 @@ describe("CoursePublishService — a syllabus-only release", () => {
       error: true,
       errorDetails: { reason: "sync_failed" },
     });
-    // The Pending Version was Discarded; one Draft remains.
-    expect(result.versions).toHaveLength(1);
-    expect(result.versions[0]).toMatchObject({ commitState: "draft" });
+    // The Commit's Publish failed; nothing was deleted.
+    expect(
+      result.versions.map((v) => (isCommit(v) ? publishStatusOf(v) : "draft"))
+    ).toEqual(["failed", "draft"]);
 
-    // The author's edits are safe: the freshly cloned Draft still holds every
+    // The author's edits are safe: the Draft still holds every
     // Lesson of the syllabus that failed to land.
     const draftLessons = result.draft.sections.flatMap(
       (section: any) => section.lessons

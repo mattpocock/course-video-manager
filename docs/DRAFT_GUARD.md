@@ -4,8 +4,8 @@ The detail behind "A write to anything a Version owns goes through the Draft
 guard" in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md).
 
 A Section, a Lesson, a Video and everything hanging off them belong to a
-CourseVersion, and only the Draft accepts writes: a Commit (and so every
-Pending and Published Version) is immutable. `packages/core/services/draft-guard.server.ts` is the single
+CourseVersion, and only the Draft accepts writes: a Commit, whatever its
+Publish Status, is immutable. `packages/core/services/draft-guard.server.ts` is the single
 place that decides this. Every DB write entry point resolves its target's owning
 Version through the `requireDraftVersionFor…` that matches the noun it is
 writing, and fails with a typed `VersionNotDraftError` when the Version is not a

@@ -212,8 +212,8 @@ export function createShipVideo(deps: {
    * This is the case that used to have no answer: an earlier attempt put the
    * Video at its address, and the export it was made from has since been
    * collected — so the manifest's SHA256 could not be recovered and the whole
-   * Publish was discarded. It arises only where no export phase runs in front
-   * of this one, i.e. landing an already-Published Version again.
+   * Publish failed. It arises only where no export phase runs in front
+   * of this one, i.e. landing an already-Published Commit again.
    *
    * The previous Bundle answers it. The landed file's own Byte Hash finds the
    * previous manifest's entry for those exact bytes, and that entry owes the

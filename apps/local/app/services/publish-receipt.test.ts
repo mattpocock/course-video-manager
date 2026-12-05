@@ -1,7 +1,7 @@
 /**
- * Reconcile-on-load classification for a crash-stranded Pending Version
- * (issues #1350/#1404). The classifier correlates the course's Pending row
- * (at most one, by the partial unique index) against the root Dropbox
+ * The read behind reconciling a Publish cut off mid-run (issues #1350/#1404,
+ * #2825). It correlates the course's Commit with a Publish in progress (at
+ * most one, by the partial unique index) against the root Dropbox
  * `course.json` receipt downloaded via the Dropbox HTTP API.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
@@ -21,7 +21,7 @@ import { VersionOperationsService } from "@/services/db-version-operations.serve
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { classifyPendingRecovery } from "@/services/pending-recovery.server";
+import { readInProgressPublish } from "@/services/publish-reconcile.server";
 import { dropboxAuth } from "@/db/schema";
 import { nowMs, toDate } from "@/packages/clock";
 
@@ -105,7 +105,7 @@ const setup = async () => {
 
   const classify = () =>
     run(
-      classifyPendingRecovery({
+      readInProgressPublish({
         courseId: seeded.course.id,
         courseName: COURSE_NAME,
       })
@@ -121,34 +121,34 @@ const setup = async () => {
   return { ...seeded, run, commitAndStartPublish, classify, writeReceipt };
 };
 
-describe("classifyPendingRecovery (#1404)", () => {
-  it("returns null when the course has no Pending Version", async () => {
+describe("readInProgressPublish (#1404, #2825)", () => {
+  it("returns null when the course has no Publish in progress", async () => {
     const { classify } = await setup();
     expect(await classify()).toBeNull();
   });
 
-  it("classifies a Pending with no receipt as provably absent", async () => {
+  it("classifies a Publish in progress with no receipt as provably absent", async () => {
     const { commitAndStartPublish, classify } = await setup();
     const commitId = await commitAndStartPublish();
     expect(await classify()).toEqual({
-      versionId: commitId,
-      versionName: "v1.0.0",
+      commitId,
+      commitName: "v1.0.0",
       receiptState: "absent",
     });
   });
 
-  it("classifies a Pending whose receipt names it as landed", async () => {
+  it("classifies a Publish in progress whose receipt names it as landed", async () => {
     const { commitAndStartPublish, classify, writeReceipt } = await setup();
     const commitId = await commitAndStartPublish();
     writeReceipt(JSON.stringify({ courseVersionId: commitId }));
     expect(await classify()).toEqual({
-      versionId: commitId,
-      versionName: "v1.0.0",
+      commitId,
+      commitName: "v1.0.0",
       receiptState: "landed",
     });
   });
 
-  it("a receipt naming an earlier version is absent for this Pending", async () => {
+  it("a receipt naming an earlier version is absent for this Publish", async () => {
     const { commitAndStartPublish, classify, writeReceipt } = await setup();
     await commitAndStartPublish();
     writeReceipt(JSON.stringify({ courseVersionId: "some-older-id" }));
@@ -168,7 +168,7 @@ describe("classifyPendingRecovery (#1404)", () => {
     // Delete the auth row so getValidDropboxAccessToken fails.
     await testDb.delete(dropboxAuth);
     const result = await run(
-      classifyPendingRecovery({
+      readInProgressPublish({
         courseId: course.id,
         courseName: COURSE_NAME,
       })

@@ -39,16 +39,16 @@ const EXIT_CODES: Record<string, number> = {
   // structured fields (unexportedVideoIds, courseViewLintCount) reach the agent.
   PublishValidationError: 3,
   // The release did not land (after one in-flight retry for sync_failed);
-  // the Pending Version was auto-Discarded and the edits are safe in the new
-  // Draft (issue #1401). Internal-failure class: exit 4.
+  // the Commit is kept with Publish Status failed (issues #1401, #2825).
+  // Internal-failure class: exit 4.
   PublishCommitFailedError: 4,
   // A Publish Job succeeded but its `published` Job Event was never written,
   // so its ids are unknown. The release is out; the result is what failed.
   PublishResultLostError: 4,
-  // `cvm course publish discard` left the Pending Version alone: its Publish
-  // is still running, or its receipt landed or cannot be read. A state the
-  // caller must change first, like PublishValidationError.
-  PendingDiscardRefusedError: 3,
+  // `cvm course publish reconcile` left the Publish in progress: it is still
+  // running, or its receipt cannot be read. A state the caller must change
+  // first, like PublishValidationError.
+  PublishReconcileRefusedError: 3,
   NotHeadCommitError: 3,
   // A write refused because it targeted a non-Draft (Pending/Published)
   // version — invalid input, like PublishValidationError.

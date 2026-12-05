@@ -10,16 +10,17 @@ import {
   setupPublishableCourse as setup,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
+import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 
 setupPublishServiceTests();
 
 /**
- * Garbage collection runs after Promote and cannot fail the Publish: once
+ * Garbage collection runs after the Publish lands and cannot fail it: once
  * the `course.json` receipt has landed, a failure to reclaim a stale export
- * must not leave a Pending Version behind a failed Job.
+ * must not leave a Publish in progress behind a failed Job.
  */
 describe("publish: garbage collection after the receipt", () => {
-  it("Promotes even when a stale export cannot be removed", async () => {
+  it("lands even when a stale export cannot be removed", async () => {
     const { course, run } = await setup();
     // A stale export GC will try, and fail, to remove: a non-empty directory.
     const stale = path.join(finishedVideosDir, `${course.id}-0000stale.mp4`);
@@ -41,11 +42,13 @@ describe("publish: garbage collection after the receipt", () => {
         const versions = yield* versionOps.getCourseVersions(course.id);
         return {
           failed: exit._tag === "Left",
-          states: versions.map((v) => v.commitState).sort(),
+          statuses: versions
+            .map((v) => (isCommit(v) ? publishStatusOf(v) : "draft"))
+            .sort(),
         };
       })
     );
     expect(result.failed).toBe(false);
-    expect(result.states).not.toContain("pending");
+    expect(result.statuses).toEqual(["draft", "landed"]);
   });
 });

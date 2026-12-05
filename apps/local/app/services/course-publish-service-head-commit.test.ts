@@ -188,7 +188,7 @@ describe("Publish releases the Main Branch's head Commit", () => {
     expect(version.id).toBe(result.newDraftVersionId);
   });
 
-  it("a failed Publish of an existing Commit keeps the Commit, back as it was", async () => {
+  it("a failed Publish of an existing Commit keeps the Commit, failed", async () => {
     const { course, run } = await setup();
     const head = await commitDraft(run, course.id, "v1.0.0");
     fakeDropbox.failNextRequests({
@@ -203,7 +203,7 @@ describe("Publish releases the Main Branch's head Commit", () => {
     const rows = await commitRows(course.id);
     expect(rows.map((row) => [row.name, row.commitState])).toEqual([
       ["v1", "draft"],
-      ["v1.0.0", "committed"],
+      ["v1.0.0", "publish_failed"],
     ]);
   });
 });
@@ -265,7 +265,7 @@ describe("Commit and Publish, when the start of the release fails", () => {
     ]);
   });
 
-  it("a Commit and Publish that does not land leaves the Draft as it was", async () => {
+  it("a Commit and Publish that does not land keeps its Commit, failed, and the Draft where it was", async () => {
     const { course, version, run } = await setup();
     await testDb
       .update(courseVersionsTable)
@@ -290,8 +290,16 @@ describe("Commit and Publish, when the start of the release fails", () => {
     );
 
     expect(failed._tag).toBe("PublishCommitFailedError");
-    expect(await commitRows(course.id)).toEqual([
-      { id: version.id, name: "v1", commitState: "draft", hasChanges: true },
+    expect(
+      (await commitRows(course.id)).map((row) => ({
+        name: row.name,
+        commitState: row.commitState,
+        hasChanges: row.hasChanges,
+      }))
+    ).toEqual([
+      { name: "v1", commitState: "draft", hasChanges: false },
+      { name: "v1.0.0", commitState: "publish_failed", hasChanges: false },
     ]);
+    expect((await commitRows(course.id))[0]?.id).toBe(version.id);
   });
 });

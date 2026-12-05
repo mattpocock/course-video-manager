@@ -25,14 +25,15 @@ import {
  */
 export const VERSION_HELP = `Read CourseVersions — the snapshots of a Course's section/lesson/video structure.
 
-A CourseVersion is a frozen (or in-progress) capture of a whole Course tree. Its
-commitState field is the authoritative lifecycle state: each Course has exactly
-one DRAFT VERSION (commitState "draft" — mutable, empty name/description), zero
-or more Commits ("committed" — immutable, named, never released), at most one
-PENDING VERSION ("pending" — a Commit being published, not yet landed), and
-zero or more PUBLISHED VERSIONS ("published" — immutable, named, never
-deletable). Only the Draft accepts writes. "Version-scoped" reads elsewhere in
-cvm default to the Draft; here you read the version rows themselves.
+A CourseVersion is a capture of a whole Course tree. Its commitState field is
+the stored lifecycle state: each Course has exactly one DRAFT VERSION
+(commitState "draft" — mutable, empty name/description) and zero or more
+Commits (immutable, named). A Commit's commitState stores its Publish Status:
+"committed" (none), "pending" (in progress, at most one per Course),
+"published" (landed) or "publish_failed" (failed). 'cvm commit list' shows
+publishStatus directly. Only the Draft accepts writes. "Version-scoped" reads
+elsewhere in cvm default to the Draft; here you read the version rows
+themselves.
 
 OUTPUT FIELDS
   id           CourseVersion id (use this to pin --course-version on other nouns).
@@ -40,7 +41,8 @@ OUTPUT FIELDS
   name         Empty "" for the Draft Version; the publish name otherwise.
   description  Empty "" for the Draft Version; the publish description otherwise.
   createdAt    When the version was created.
-  commitState  "draft" | "pending" | "published" — the authoritative state.
+  commitState  "draft" | "committed" | "pending" | "published" |
+               "publish_failed" — the stored state (see above).
   isDraft      true for the single Draft Version of the course (list only).
   hasChanges   true once a section/lesson/video/clip write has landed on this
                Draft since it was created (cloned drafts start false) — "does

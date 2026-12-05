@@ -207,7 +207,7 @@ type NeverReRunFields = {
 /**
  * What a kind that is never run again on its own says once it ends
  * `interrupted`, in its own words: a post may have gone out; a Publish may
- * have left a Pending Version to Promote or Discard. `null` for every other
+ * have left its Commit's Publish in progress, to reconcile. `null` for every other
  * kind.
  */
 export const neverReRunMessageOf = (

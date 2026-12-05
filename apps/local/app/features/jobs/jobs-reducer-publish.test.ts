@@ -193,7 +193,7 @@ describe("a Publish Job", () => {
 
   it("a failed Publish toasts its real cause once, with its log, and its unfinished Videos draw as failed", () => {
     const message =
-      "Publish discarded: the release did not land in Dropbox (after one retry): DropboxApiError: 503. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable";
+      "Publish failed: the release did not land in Dropbox (after one retry): DropboxApiError: 503. Nothing was deleted: the Commit is kept, with Publish Status failed. Publish it again when Dropbox is reachable";
     const tester = newTester()
       .send(announced())
       .send(publish("video-succeeded", { videoId: "video-a" }))
@@ -285,7 +285,7 @@ describe("a Publish Job", () => {
       return job ? publishRecoveryHrefOf(job) : null;
     };
 
-    it("a Publish that fails after the Commit (its Promote failed) points at the publish page", () => {
+    it("a Publish that fails after the Commit (landing it failed) points at the publish page", () => {
       const tester = newTester()
         .send(publish("started", { attempt: 1 }))
         .send(publish("stage", { stage: "committing" }))
@@ -294,8 +294,8 @@ describe("a Publish Job", () => {
         .send(
           publish("failed", {
             error: {
-              tag: "VersionNotPendingError",
-              message: "version-1 is not pending",
+              tag: "PublishNotInProgressError",
+              message: "version-1 has no Publish in progress",
             },
           })
         );
@@ -348,7 +348,7 @@ describe("a Publish Job", () => {
           .send(publish("committed", { commitId: "version-1" }))
           .send(
             publish("failed", {
-              error: { tag, message: "Publish discarded: …" },
+              error: { tag, message: "Publish failed: …" },
             })
           );
         expect(recoveryHref(tester)).toBeNull();

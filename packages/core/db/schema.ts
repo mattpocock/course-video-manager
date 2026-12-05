@@ -85,14 +85,18 @@ export const courses = createTable(
  * - `committed`: a Commit (an immutable copy of the Draft, named) never
  *   Published.
  * - `pending`: a Commit with a Publish in progress. At most one per course.
- *   Promoted when its release lands (the Dropbox `course.json` rename), or
- *   Discarded.
- * - `published`: a Commit whose Publish landed. Immutable, never deleted.
+ *   Landed when its release lands (the Dropbox `course.json` rename), or
+ *   failed.
+ * - `published`: a Commit whose latest Publish landed.
+ * - `publish_failed`: a Commit whose latest Publish failed. Kept, never
+ *   deleted: it can be Published again while it is the head.
  * The database is authoritative for this state; no positional/name-based
- * inference (see issue #1348).
+ * inference (see issue #1348). Read it only through the Publish Status
+ * mapping in `services/commit.ts` (issue #2825). A plain text column with no
+ * check constraint, so a new value needs no migration.
  */
 export type CourseVersionCommitState =
-  "draft" | "committed" | "pending" | "published";
+  "draft" | "committed" | "pending" | "published" | "publish_failed";
 
 export const courseVersions = createTable(
   "course_version",
@@ -127,7 +131,7 @@ export const courseVersions = createTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [
-    // At most one Pending Version per course (issue #1348) — Publish checks
+    // At most one Publish in progress per course (issue #1348) — Publish checks
     // this in-transaction; the partial index makes the DB authoritative.
     uniqueIndex("course_version_one_pending_uniq")
       .on(table.repoId)

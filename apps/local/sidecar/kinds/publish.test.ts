@@ -254,7 +254,7 @@ describe("the publish Job kind", () => {
           .pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "PublishRunError" });
         expect((error as Error).message).toBe(
-          "Publish discarded: the release did not land in Dropbox (after one retry): DropboxApiError: 503 from upload_session/finish. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable"
+          "Publish failed: the release did not land in Dropbox (after one retry): DropboxApiError: 503 from upload_session/finish. Nothing was deleted: the Commit is kept, with Publish Status failed. Publish it again when Dropbox is reachable"
         );
         const ops = yield* JobOperationsService;
         const failed = (yield* ops.listJobEvents(job.id)).find(
@@ -263,7 +263,7 @@ describe("the publish Job kind", () => {
         expect(failed?.data).toMatchObject({
           _tag: "PublishCommitFailedError",
           reason: "sync_failed",
-          discardedVersionId: "version-1",
+          commitId: "version-1",
           newDraftVersionId: "version-2",
         });
       }).pipe(
@@ -273,11 +273,43 @@ describe("the publish Job kind", () => {
               () => {},
               Effect.fail(
                 new PublishCommitFailedError({
-                  discardedVersionId: "version-1",
+                  commitId: "version-1",
                   newDraftVersionId: "version-2",
                   reason: "sync_failed",
                   message:
                     "\nDropboxApiError: 503 from upload_session/finish\n    at …",
+                })
+              )
+            )
+          )
+        )
+      )
+  );
+
+  it.effect(
+    "missing video files fail the Job saying the Commit is kept, not discarded",
+    () =>
+      Effect.gen(function* () {
+        const { ctx } = yield* startPublish;
+        const error = yield* publishJobKind
+          .runRaw(PARAMS, ctx)
+          .pipe(Effect.flip);
+        expect(error).toMatchObject({
+          _tag: "PublishRunError",
+          message:
+            "Publish failed: 2 video file(s) were missing from the export directory (video-a, video-b). Nothing was deleted: the Commit is kept, with Publish Status failed. Re-export, then Publish it again",
+        });
+      }).pipe(
+        Effect.provide(
+          layer(
+            fakePublish(
+              () => {},
+              Effect.fail(
+                new PublishCommitFailedError({
+                  commitId: "version-1",
+                  newDraftVersionId: "version-2",
+                  reason: "missing_assets",
+                  missingVideoIds: ["video-a", "video-b"],
                 })
               )
             )

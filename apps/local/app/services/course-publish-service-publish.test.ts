@@ -14,8 +14,40 @@ import {
   setupPublishableCourse as setup,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
+import { publishStatusOf as publishStatusOfCommit } from "@cvm/core/services/commit";
+import { PublishCommitFailedError } from "./course-publish-errors";
 
 setupPublishServiceTests();
+
+const failedCommitIdOf = (outcome: object): string => {
+  if (
+    !("errorDetails" in outcome) ||
+    !(outcome.errorDetails instanceof PublishCommitFailedError)
+  ) {
+    throw new Error("expected the Publish to fail");
+  }
+  return outcome.errorDetails.commitId;
+};
+
+const publishStatusOf = (
+  run: Awaited<ReturnType<typeof setup>>["run"],
+  commitId: string
+) =>
+  run(
+    Effect.flatMap(VersionOperationsService, (versionOps) =>
+      versionOps.getCommitById(commitId)
+    ).pipe(Effect.map(publishStatusOfCommit))
+  );
+
+const republish = (courseId: string, commitId: string) =>
+  Effect.flatMap(CoursePublishService, (svc) =>
+    svc.publish({
+      courseId,
+      commitId,
+      includeTodoLessons: true,
+      placeholderFloor: ANNOUNCE_NOTHING,
+    })
+  );
 
 describe("CoursePublishService — publish", () => {
   it("auto-exports unexported videos and reports the exporting stage", async () => {
@@ -80,7 +112,7 @@ describe("CoursePublishService — publish", () => {
     expect(stages).toContain("uploading");
   });
 
-  it("Promotes the Pending Commit and leaves the Draft where it was on success", async () => {
+  it("lands the Commit and leaves the Draft where it was on success", async () => {
     const { course, version, run } = await setup();
 
     const result = await run(
@@ -113,12 +145,13 @@ describe("CoursePublishService — publish", () => {
     expect(draft).toMatchObject({ id: version.id, commitState: "draft" });
   });
 
-  it("Discards the Pending Version after one failed in-flight retry of the landing", async () => {
+  it("fails the Publish after one failed in-flight retry of the landing, keeping the Commit to Publish again", async () => {
     const { course, run } = await setup();
 
     // Make the receipt upload fail persistently by having the fake Dropbox
     // reject uploads to the course.json path.
     let uploadAttempts = 0;
+    let receiptRejected = true;
     const originalFetch = fakeDropbox.handleFetch;
     fakeDropbox.cleanup();
     vi.stubGlobal(
@@ -140,6 +173,7 @@ describe("CoursePublishService — publish", () => {
           ];
           const apiArg = rawArg ? JSON.parse(rawArg) : {};
           if (
+            receiptRejected &&
             apiArg.path?.endsWith("/course.json") &&
             apiArg.mode === "overwrite"
           ) {
@@ -187,20 +221,16 @@ describe("CoursePublishService — publish", () => {
     );
     // The retry schedule retries the receipt upload (with internal retries
     // for transient errors), then the outer publish retries the whole sync.
-    // The Pending Version was auto-Discarded.
-    expect(result.versions).toHaveLength(1);
-    expect(result.versions[0]).toMatchObject({
-      id: (result.outcome as any).errorDetails.newDraftVersionId,
-      commitState: "draft",
-    });
-    expect(
-      result.versions.some(
-        (v) => v.id === (result.outcome as any).errorDetails.discardedVersionId
-      )
-    ).toBe(false);
+    const commitId = failedCommitIdOf(result.outcome);
+    expect(await publishStatusOf(run, commitId)).toBe("failed");
+    expect(result.versions).toHaveLength(2);
+
+    receiptRejected = false;
+    await run(republish(course.id, commitId));
+    expect(await publishStatusOf(run, commitId)).toBe("landed");
   });
 
-  it("Discards immediately on missing assets, naming the missing videos", async () => {
+  it("fails at once on missing assets, naming the missing videos, and keeps the Commit to Publish again", async () => {
     const { course, version, video, exportHash, run } = await setup();
 
     writeAlreadyExportedVideo(
@@ -244,11 +274,13 @@ describe("CoursePublishService — publish", () => {
         missingVideoIds: [expect.not.stringContaining(video.id)],
       },
     });
-    expect(result.versions).toHaveLength(1);
-    expect(result.versions[0]).toMatchObject({
-      id: version.id,
-      commitState: "draft",
-    });
+    const commitId = failedCommitIdOf(result.outcome);
+    expect(await publishStatusOf(run, commitId)).toBe("failed");
+    expect(result.versions.map((v) => v.id)).toContain(version.id);
+    expect(result.versions).toHaveLength(2);
+
+    await run(republish(course.id, commitId));
+    expect(await publishStatusOf(run, commitId)).toBe("landed");
   });
 
   it("emits per-video export events and upload progress during publish", async () => {

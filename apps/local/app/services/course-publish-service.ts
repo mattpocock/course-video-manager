@@ -23,7 +23,7 @@ import {
   PublishValidationError,
 } from "./course-publish-errors";
 import { syncFrozenCourseVersionToDropbox } from "./course-publish-dropbox";
-import { PendingVersionExistsError } from "@/services/db-service-errors";
+import { PublishInProgressError } from "@/services/db-service-errors";
 import {
   runObservedExportLoop,
   type EmitPublishDetailEvent,
@@ -55,8 +55,8 @@ export type PublishOptions = PublishTarget & {
   placeholderFloor: PlaceholderFloor;
   // The coarse publish lifecycle stage (validating → … → complete).
   onStageChange?: (stage: PublishStage) => void;
-  // The Commit landed and its Publish started: from here until Promote, a
-  // failure the service does not Discard itself leaves it Pending.
+  // The Commit exists and its Publish started: from here until it lands, a
+  // failure the service does not mark failed itself leaves it in progress.
   onCommitted?: (committed: { commitId: string }) => void;
   // Per-video export events (same names/payloads as batchExport: `videos`,
   // `stage`, `complete`, `error` keyed by videoId) plus the landing's
@@ -200,14 +200,14 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         }
 
         onStageChange?.("committing");
-        const stranded = yield* versionOps.getPendingVersion(courseId);
-        if (stranded) {
-          return yield* new PendingVersionExistsError({
-            repoId: courseId,
-            pendingVersionId: stranded.id,
+        const inProgress = yield* versionOps.getPublishInProgress(courseId);
+        if (inProgress) {
+          return yield* new PublishInProgressError({
+            courseId,
+            commitId: inProgress.id,
           });
         }
-        const { commit, previousState } =
+        const { commit } =
           options.commitId === undefined
             ? yield* versionOps
                 .commitDraftAndStartPublish({
@@ -216,10 +216,6 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
                   description: options.versionDescription,
                 })
                 .pipe(
-                  Effect.map((started) => ({
-                    ...started,
-                    previousState: null,
-                  })),
                   Effect.catchTag("CommitNameTakenError", (cause) =>
                     Effect.fail(
                       new PublishValidationError({
@@ -235,23 +231,9 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         onCommitted?.({ commitId: commit.id });
 
         const endFailedPublish = (why: string) =>
-          previousState === null
-            ? Effect.logWarning(
-                `publish: discarding Pending Version ${commit.id}: ${why}`
-              ).pipe(
-                Effect.zipRight(
-                  versionOps.discardPendingVersion(commit.id, {
-                    restoreDraftChanges: draft.hasChanges,
-                  })
-                )
-              )
-            : Effect.logWarning(
-                `publish: Commit ${commit.id} did not land, back to ${previousState}: ${why}`
-              ).pipe(
-                Effect.zipRight(
-                  versionOps.abandonPublish(commit.id, previousState)
-                )
-              );
+          Effect.logWarning(
+            `publish: Commit ${commit.id} did not land, its Publish failed: ${why}`
+          ).pipe(Effect.zipRight(versionOps.failPublish(commit.id)));
 
         const validation = yield* validatePublishability(
           commit.id,
@@ -399,8 +381,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
 
         // Landing: the upload to Dropbox, ending in the atomic `course.json`
         // rename — the receipt; the release lands when it is written. A caught
-        // failure is TERMINAL for this Pending Version (issue #1401): retry
-        // the landing once in-flight (`sync_failed` only), then auto-Discard.
+        // failure is TERMINAL for this Publish (issue #1401): retry the
+        // landing once in-flight (`sync_failed` only), then mark it failed.
         // The sync is content-addressed and idempotent, so a later re-publish
         // re-uploads nothing that already landed.
         const landOnce = syncFrozenCourseVersionToDropbox({
@@ -432,8 +414,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           concurrency: 2,
         }).pipe(
           Effect.tapErrorTag("PublishValidationError", () =>
-            // A Pending Version exists by the time export can fail, so Discard
-            // it rather than strand it for manual reconciliation. The error
+            // The Publish is in progress by the time export can fail, so mark
+            // it failed rather than strand it for reconciliation. The error
             // the caller sees is the failed export, ahead of whatever the
             // landing made of it.
             endFailedPublish("an export failed")
@@ -442,7 +424,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         if (Exit.isFailure(landingExit)) {
           yield* endFailedPublish("the release did not land in Dropbox");
           return yield* new PublishCommitFailedError({
-            discardedVersionId: commit.id,
+            commitId: commit.id,
             newDraftVersionId: draft.id,
             reason: "sync_failed",
             // `sync_failed` names no cause; the Exit is the only place one is.
@@ -451,10 +433,10 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         }
         if (landingExit.value.missingVideos.length > 0) {
           // Missing assets are deterministic — retrying cannot conjure the
-          // files — so Discard immediately, naming the missing Videos.
+          // files — so fail immediately, naming the missing Videos.
           yield* endFailedPublish("video files are missing");
           return yield* new PublishCommitFailedError({
-            discardedVersionId: commit.id,
+            commitId: commit.id,
             newDraftVersionId: draft.id,
             reason: "missing_assets",
             missingVideoIds: landingExit.value.missingVideos.map(
@@ -463,13 +445,12 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           });
         }
 
-        // Promote: the receipt landed, so the Pending Version is Published.
-        yield* Effect.logInfo("publish: promoting", commit.id);
-        yield* versionOps.promotePendingVersion(commit.id);
-        yield* Effect.logInfo("publish: promoted", commit.id);
+        // The receipt landed, so the Commit's Publish Status is landed.
+        yield* versionOps.landPublish(commit.id);
+        yield* Effect.logInfo("publish: landed", commit.id);
 
         // Reclaim stale exports LAST, once every byte has gone past and the
-        // Version is Published. GC deletes any Exported Video whose Export
+        // Commit has landed. GC deletes any Exported Video whose Export
         // Hash is unreachable from current database state and cannot tell a
         // file being streamed to Dropbox from an abandoned one — so it must
         // never run while uploads are in flight. Nothing depends on it, so

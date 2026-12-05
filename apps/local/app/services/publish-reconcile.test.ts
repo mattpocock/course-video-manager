@@ -1,10 +1,11 @@
 /**
- * `cvm course publish discard` (#2621): Discard a stranded Pending Version
- * without the publish page, behind the same guards the page's banner has.
- * The `course.json` receipt is read from the in-memory Dropbox fake.
+ * Reconciling a Publish cut off mid-run (#2825): `cvm course publish
+ * reconcile` and the publish page's banner. The `course.json` receipt is read
+ * from the in-memory Dropbox fake: naming the Commit lands it, absent fails
+ * it, unreadable leaves it in progress.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Either, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
 import {
   createTestDb,
@@ -20,9 +21,9 @@ import { VersionOperationsService } from "@/services/db-version-operations.serve
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
-import { discardStrandedPendingVersion } from "@/services/pending-recovery.server";
-import { courseVersions, dropboxAuth } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { reconcilePublish } from "@/services/publish-reconcile.server";
+import { publishStatusOf } from "@cvm/core/services/commit";
+import { dropboxAuth } from "@/db/schema";
 import { nowMs, toDate } from "@/packages/clock";
 
 let testDb: TestDb;
@@ -36,7 +37,7 @@ afterEach(() => {
   fakeDropbox?.cleanup();
 });
 
-const COURSE_NAME = "discard-course";
+const COURSE_NAME = "reconcile-course";
 const DROPBOX_REMOTE_PATH = "/Courses";
 
 const setup = async () => {
@@ -59,7 +60,9 @@ const setup = async () => {
     Layer.merge(NodeContext.layer)
   );
 
-  const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
+  const run = <A, E>(
+    effect: Effect.Effect<A, E, Layer.Layer.Success<typeof dbLayer>>
+  ) =>
     Effect.runPromise(
       Effect.either(effect).pipe(
         Effect.provide(dbLayer),
@@ -68,7 +71,7 @@ const setup = async () => {
             new Map([["DROPBOX_REMOTE_PATH", DROPBOX_REMOTE_PATH]])
           )
         )
-      ) as Effect.Effect<any, never, never>
+      )
     );
 
   const seeded = await Effect.runPromise(
@@ -102,18 +105,34 @@ const setup = async () => {
       })
     ).then((r) => {
       if (r._tag === "Left") throw r.left;
-      return String(r.right);
+      return r.right;
     });
 
-  const discard = () =>
-    run(discardStrandedPendingVersion({ courseId: seeded.course.id }));
+  const reconcile = () => run(reconcilePublish({ courseId: seeded.course.id }));
 
-  const pending = () =>
+  const inProgress = () =>
     run(
       Effect.flatMap(VersionOperationsService, (ops) =>
-        ops.getPendingVersion(seeded.course.id)
+        ops.getPublishInProgress(seeded.course.id)
       )
-    ).then((r) => r.right);
+    ).then(Either.getOrThrow);
+
+  const publishStatus = (commitId: string) =>
+    run(
+      Effect.flatMap(VersionOperationsService, (ops) =>
+        ops.getCommitById(commitId)
+      )
+    ).then((r) => {
+      if (r._tag === "Left") throw r.left;
+      return publishStatusOf(r.right);
+    });
+
+  const startPublish = (commitId: string) =>
+    run(
+      Effect.flatMap(VersionOperationsService, (ops) =>
+        ops.startPublish({ courseId: seeded.course.id, commitId })
+      )
+    );
 
   const enqueuePublish = (
     status: "queued" | "running" | "interrupted",
@@ -159,103 +178,123 @@ const setup = async () => {
       Buffer.from(JSON.stringify({ courseVersionId: versionId }), "utf-8")
     );
 
-  const commitState = async (commitId: string) => {
-    const rows = await testDb
-      .select({ commitState: courseVersions.commitState })
-      .from(courseVersions)
-      .where(eq(courseVersions.id, commitId));
-    return rows[0]?.commitState ?? null;
-  };
-
   return {
     ...seeded,
-    commitState,
+    publishStatus,
+    startPublish,
     commitAndStartPublish,
-    discard,
-    pending,
+    reconcile,
+    inProgress,
     enqueuePublish,
     writeReceipt,
   };
 };
 
-describe("discardStrandedPendingVersion", () => {
-  it("Discards a Pending Version whose release never landed", async () => {
-    const { commitAndStartPublish, discard, pending } = await setup();
-    const commitId = await commitAndStartPublish();
-    expect((await discard()).right).toEqual({
-      discardedVersionId: commitId,
-      name: "v1.0.0",
-    });
-    expect(await pending()).toBeUndefined();
-  });
-
-  it("Discards one whose Publish was interrupted", async () => {
-    const { commitAndStartPublish, discard, pending, enqueuePublish } =
+describe("reconcilePublish", () => {
+  it("fails a Publish whose receipt is absent, keeps its Commit, and lets it be Published again", async () => {
+    const { commitAndStartPublish, reconcile, publishStatus, startPublish } =
       await setup();
-    await commitAndStartPublish();
-    await enqueuePublish("interrupted");
-    expect((await discard())._tag).toBe("Right");
-    expect(await pending()).toBeUndefined();
+    const commitId = await commitAndStartPublish();
+
+    expect(await reconcile()).toMatchObject({
+      _tag: "Right",
+      right: {
+        commitId,
+        name: "v1.0.0",
+        publishStatus: "failed",
+      },
+    });
+    expect(await publishStatus(commitId)).toBe("failed");
+    expect((await startPublish(commitId))._tag).toBe("Right");
   });
 
-  it("puts back, never deletes, a Commit that existed before its interrupted Publish", async () => {
-    const {
-      commitAndStartPublish,
-      discard,
-      pending,
-      enqueuePublish,
-      commitState,
-    } = await setup();
+  it("lands a Publish whose receipt names its Commit", async () => {
+    const { commitAndStartPublish, reconcile, publishStatus, writeReceipt } =
+      await setup();
+    const commitId = await commitAndStartPublish();
+    writeReceipt(commitId);
+
+    expect(await reconcile()).toMatchObject({
+      _tag: "Right",
+      right: {
+        commitId,
+        name: "v1.0.0",
+        publishStatus: "landed",
+      },
+    });
+    expect(await publishStatus(commitId)).toBe("landed");
+  });
+
+  it("fails a Publish whose receipt names another Commit", async () => {
+    const { commitAndStartPublish, reconcile, writeReceipt } = await setup();
+    await commitAndStartPublish();
+    writeReceipt("some-older-commit");
+
+    expect(await reconcile()).toMatchObject({
+      _tag: "Right",
+      right: {
+        publishStatus: "failed",
+      },
+    });
+  });
+
+  it("leaves it in progress, with a message, when the receipt cannot be read", async () => {
+    const { commitAndStartPublish, reconcile, publishStatus } = await setup();
+    const commitId = await commitAndStartPublish();
+    await testDb.delete(dropboxAuth);
+
+    const refused = await reconcile();
+    expect(refused).toMatchObject({
+      _tag: "Left",
+      left: {
+        _tag: "PublishReconcileRefusedError",
+        reason: "receipt-unreadable",
+      },
+    });
+    expect(Either.isLeft(refused) && refused.left.message).toContain(
+      "left in progress"
+    );
+    expect(await publishStatus(commitId)).toBe("in_progress");
+  });
+
+  it("reconciles one whose Publish Job was interrupted", async () => {
+    const { commitAndStartPublish, reconcile, enqueuePublish, inProgress } =
+      await setup();
     const commitId = await commitAndStartPublish();
     await enqueuePublish("interrupted", { commitId });
 
-    expect((await discard()).right).toEqual({
-      discardedVersionId: commitId,
-      name: "v1.0.0",
+    expect(await reconcile()).toMatchObject({
+      _tag: "Right",
+      right: {
+        publishStatus: "failed",
+      },
     });
-    expect(await pending()).toBeUndefined();
-    expect(await commitState(commitId)).toBe("committed");
+    expect(await inProgress()).toBeUndefined();
   });
 
   it.each(["queued", "running"] as const)(
     "refuses while this course's Publish is %s",
     async (status) => {
-      const { commitAndStartPublish, discard, pending, enqueuePublish } =
+      const { commitAndStartPublish, reconcile, inProgress, enqueuePublish } =
         await setup();
       await commitAndStartPublish();
       await enqueuePublish(status);
-      expect((await discard()).left).toMatchObject({
-        _tag: "PendingDiscardRefusedError",
-        reason: "publish-in-flight",
+      expect(await reconcile()).toMatchObject({
+        _tag: "Left",
+        left: {
+          _tag: "PublishReconcileRefusedError",
+          reason: "publish-in-flight",
+        },
       });
-      expect(await pending()).toBeDefined();
+      expect(await inProgress()).toBeDefined();
     }
   );
 
-  it("refuses one whose release landed: that one is Promoted", async () => {
-    const { commitAndStartPublish, discard, pending, writeReceipt } =
-      await setup();
-    writeReceipt(await commitAndStartPublish());
-    expect((await discard()).left).toMatchObject({
-      _tag: "PendingDiscardRefusedError",
-      reason: "release-landed",
+  it("says so when no Publish is in progress", async () => {
+    const { reconcile } = await setup();
+    expect(await reconcile()).toMatchObject({
+      _tag: "Left",
+      left: { _tag: "NotFoundError" },
     });
-    expect(await pending()).toBeDefined();
-  });
-
-  it("refuses when the receipt cannot be read", async () => {
-    const { commitAndStartPublish, discard, pending } = await setup();
-    await commitAndStartPublish();
-    await testDb.delete(dropboxAuth);
-    expect((await discard()).left).toMatchObject({
-      _tag: "PendingDiscardRefusedError",
-      reason: "receipt-unreadable",
-    });
-    expect(await pending()).toBeDefined();
-  });
-
-  it("says so when there is no Pending Version", async () => {
-    const { discard } = await setup();
-    expect((await discard()).left).toMatchObject({ _tag: "NotFoundError" });
   });
 });

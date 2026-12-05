@@ -16,17 +16,16 @@ export class PublishValidationError extends Data.TaggedError(
 /**
  * A caught landing failure: the release did not land in Dropbox. The tag keeps
  * "Commit" because it crosses the RPC wire and maps to exit 4 (spec #2819).
- * Per issue #1401 this is TERMINAL, not recoverable:
- * the Pending Version has already been auto-Discarded by the time this error
- * surfaces (after one in-flight retry for `sync_failed`; immediately for
- * `missing_assets`). Nothing is lost — the Committed content lives on,
- * unchanged, in the Draft — so recovery is simply "fix the cause and
- * publish again".
+ * Per issue #1401 this is TERMINAL for the run: by the time it surfaces
+ * (after one in-flight retry for `sync_failed`; immediately for
+ * `missing_assets`) the Commit's Publish Status is failed. Nothing is
+ * deleted: the Commit stays, so recovery is "fix the cause and Publish it
+ * again" while it is the head.
  */
 export class PublishCommitFailedError extends Data.TaggedError(
   "PublishCommitFailedError"
 )<{
-  discardedVersionId: string;
+  commitId: string;
   newDraftVersionId: string;
   reason: "sync_failed" | "missing_assets";
   missingVideoIds?: string[];

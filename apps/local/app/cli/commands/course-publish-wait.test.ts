@@ -210,7 +210,7 @@ describe("cvm course publish --wait", () => {
   );
 
   it.live(
-    "a Publish that failed after the Commit (its Promote failed) points at Promote / Discard on the publish page",
+    "a Publish that failed after the Commit (landing it failed) points at reconcile",
     () =>
       Effect.gen(function* () {
         const job = yield* enqueue;
@@ -219,31 +219,34 @@ describe("cvm course publish --wait", () => {
             { type: "committed", data: { commitId: "version-1" } },
             {
               type: "publish-failed",
-              data: { _tag: "VersionNotPendingError", versionId: "version-1" },
+              data: {
+                _tag: "PublishNotInProgressError",
+                commitId: "version-1",
+              },
             },
           ],
           "fail",
-          "VersionNotPendingError"
+          "PublishNotInProgressError"
         );
         const error = yield* follow(job.id, []).pipe(Effect.flip);
         expect(error).toMatchObject({
           _tag: "PublishJobFailedError",
-          cause: "VersionNotPendingError",
+          cause: "PublishNotInProgressError",
         });
-        expect(error.message).toContain("Promote or Discard");
+        expect(error.message).toContain("cvm course publish reconcile");
         expect(error.message).toContain("/courses/course-1/publish");
       }).pipe(Effect.provide(layer()))
   );
 
   it.live(
-    "a Publish that failed before the Commit gives no Promote / Discard hint",
+    "a Publish that failed before the Commit gives no reconcile hint",
     () =>
       Effect.gen(function* () {
         const job = yield* enqueue;
         yield* runAsSidecar([], "fail", "DatabaseError");
         const error = yield* follow(job.id, []).pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "PublishJobFailedError" });
-        expect(error.message).not.toContain("Promote or Discard");
+        expect(error.message).not.toContain("reconcile");
       }).pipe(Effect.provide(layer()))
   );
 
@@ -260,14 +263,14 @@ describe("cvm course publish --wait", () => {
   );
 
   it.live(
-    "a Publish cut off by a dead sidecar ends PublishInterruptedError, pointing at Promote / Discard",
+    "a Publish cut off by a dead sidecar ends PublishInterruptedError, pointing at reconcile",
     () =>
       Effect.gen(function* () {
         const job = yield* enqueue;
         yield* runAsSidecar([], "lose");
         const error = yield* follow(job.id, []).pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "PublishInterruptedError" });
-        expect(error.message).toContain("Promote or Discard");
+        expect(error.message).toContain("cvm course publish reconcile");
       }).pipe(Effect.provide(layer()))
   );
 });

@@ -36,7 +36,7 @@ beforeAll(async () => {
 });
 
 describe("cvm commit list", () => {
-  it("lists the Course's Commits, without its Draft, marking the head", async () => {
+  it("lists the Course's Commits with their Publish Status, without its Draft, marking the head", async () => {
     const { stdout, stderr, exitCode } = await run([
       "commit",
       "list",
@@ -52,7 +52,7 @@ describe("cvm commit list", () => {
         courseId: s.courseAId,
         name: "v1.0.0",
         description: "first publish",
-        commitState: "published",
+        publishStatus: "landed",
         createdAt: "2020-01-01T00:00:00.000Z",
         isHead: true,
       },
@@ -68,7 +68,7 @@ describe("cvm commit list", () => {
 });
 
 describe("cvm commit get", () => {
-  it("prints one Commit with its Sections", async () => {
+  it("prints one Commit with its Publish Status and Sections", async () => {
     const { stdout, stderr, exitCode } = await run([
       "commit",
       "get",
@@ -81,9 +81,10 @@ describe("cvm commit get", () => {
       id: s.publishedVersionId,
       courseId: s.courseAId,
       name: "v1.0.0",
-      commitState: "published",
+      publishStatus: "landed",
       sections: [{ path: "00-old" }],
     });
+    expect(JSON.parse(stdout)).not.toHaveProperty("commitState");
   });
 
   it("does not find the Draft: it is not a Commit (exit 2)", async () => {

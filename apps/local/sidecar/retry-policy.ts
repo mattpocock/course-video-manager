@@ -72,8 +72,8 @@ export type RetryingJobPolicy = {
        * `true` for a kind that must never run again on its own — not put back
        * by a deliberate stop (section 7.5 puts every other kind back at the
        * same attempt), not re-run by recovery after a crash. A Publish cut off
-       * halfway leaves a Pending Version that only the author may Promote or
-       * Discard (section 7.2), so it ends `interrupted` (`isNeverReRun`).
+       * halfway leaves its Commit's Publish in progress, to be reconciled
+       * (section 7.2), so it ends `interrupted` (`isNeverReRun`).
        */
       readonly neverRequeued: true;
       /**
@@ -145,7 +145,7 @@ export const UPLOAD_MANAGER_POLICIES = {
    * ran one at a time (the service's one-permit semaphore, now gone) — the
    * `publish` lane.
    * It is never put back after a stop either (`neverRequeued`): a run cut off
-   * after the Commit leaves a Pending Version for the author (section 7.2).
+   * after the Commit leaves its Publish in progress, to reconcile (section 7.2).
    */
   publish: {
     lane: "publish",

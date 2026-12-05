@@ -382,7 +382,7 @@ const createVersionOperations = (db: Database) => {
     // commitDraft — Commit, the copy of the Draft
     // (split for the file token budget).
     ...createVersionCopyOps(db),
-    // Promote / Discard + commitState readers (issues #1348/#1401).
+    // Publish Status: start, land, fail (issues #1348/#1401/#2825).
     ...createVersionLifecycleOps(db),
     getVideoIdsForVersion,
     getAllVersionsWithStructure,

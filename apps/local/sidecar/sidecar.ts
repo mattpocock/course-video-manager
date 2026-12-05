@@ -249,8 +249,8 @@ export const runSidecar = <R>(opts: {
             // spend one (a resumable kind's does not, #2167).
             // A POST is never put back (decision 5): it may already have gone
             // out, so it ends `interrupted` and waits for the author's Retry.
-            // Nor is a Publish (section 7.2): cut off after the Commit, it leaves a
-            // Pending Version only the author may Promote or Discard.
+            // Nor is a Publish (section 7.2): cut off after the Commit, it leaves
+            // the Commit's Publish in progress, to be reconciled.
             if (interrupted && stopping && !neverReRun) {
               return Effect.logWarning(
                 "job interrupted: the sidecar is stopping; it goes back to the queue at the same attempt"

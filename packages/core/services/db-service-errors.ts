@@ -1,5 +1,6 @@
 import { Data } from "effect";
 import { VERSION_NOT_DRAFT_MESSAGE } from "./version-not-draft-message.js";
+import type { PublishStatus } from "./commit.js";
 
 export class NotFoundError extends Data.TaggedError("NotFoundError")<{
   type: string;
@@ -73,21 +74,43 @@ export class NotDraftError extends Data.TaggedError(
 }
 
 /**
- * Promote and Discard act only on a Pending Version — Promote marks it
- * Published once the Dropbox `course.json` rename (the receipt) lands,
- * and Discard deletes it. Neither may ever touch a Draft or Published row.
+ * Landing or failing a Publish acts only on a Commit whose Publish is in
+ * progress: a compare-and-set, so a stale banner or a double-click cannot move
+ * a Commit that already landed or failed, or the Draft. `publishStatus` is
+ * null when the id is not a Commit.
  */
-export class VersionNotPendingError extends Data.TaggedError(
-  "VersionNotPendingError"
+export class PublishNotInProgressError extends Data.TaggedError(
+  "PublishNotInProgressError"
 )<{
-  versionId: string;
-  commitState: string;
-}> {}
+  commitId: string;
+  publishStatus: PublishStatus | null;
+}> {
+  override get message() {
+    return this.publishStatus === null
+      ? `${this.commitId} is not a Commit, so it has no Publish in progress`
+      : `${this.commitId} has no Publish in progress (its Publish Status is ${this.publishStatus})`;
+  }
+}
+
+interface PublishInProgressFields {
+  courseId: string;
+  commitId: string;
+}
+
+const publishInProgressMessage = (e: PublishInProgressFields) =>
+  `Publish refused: the Course already has a Publish in progress, of Commit ${e.commitId}. Wait for it to finish, or reconcile a cut-off one with 'cvm course publish reconcile ${e.courseId}' or on the publish page.`;
+
+export class PublishInProgressError extends Data.TaggedError(
+  "PublishInProgressError"
+)<PublishInProgressFields> {
+  override get message() {
+    return publishInProgressMessage(this);
+  }
+}
 
 /**
- * At most one Pending Version may exist per course. Publish refuses to stack a
- * second Pending on top of one left behind by a crash in the receipt→Promote
- * gap; reconcile-on-load (issue #1404) heals the stale one first.
+ * The old tag of `PublishInProgressError`, still decoded over the RPC wire
+ * until the contract step of ADR 0059. Nothing raises it.
  */
 export class PendingVersionExistsError extends Data.TaggedError(
   "PendingVersionExistsError"

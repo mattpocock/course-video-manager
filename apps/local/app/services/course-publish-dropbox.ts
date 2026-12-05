@@ -289,7 +289,7 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
 
   // Videos whose file never appeared. Under pipelining this is only knowable
   // per Video, after its handoff — so other Videos may already have shipped by
-  // the time one turns up missing. Harmless: the caller Discards without
+  // the time one turns up missing. Harmless: the caller fails it without
   // writing a manifest, and the half-written bundle is resumed rather than
   // rejected by the next attempt.
   const missingVideos: Array<{

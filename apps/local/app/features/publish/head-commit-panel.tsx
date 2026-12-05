@@ -1,11 +1,15 @@
 import { Button } from "@/components/ui/button";
-import { decideHeadPublishAction } from "./publish-action";
+import type { PublishStatus } from "@cvm/core/services/commit";
+import {
+  decideHeadPublishAction,
+  describePublishStatus,
+} from "./publish-action";
 
 export interface HeadCommit {
   readonly id: string;
   readonly name: string;
   readonly description: string;
-  readonly published: boolean;
+  readonly publishStatus: PublishStatus;
   readonly lintCount: {
     readonly withTodo: number;
     readonly withoutTodo: number;
@@ -15,14 +19,14 @@ export interface HeadCommit {
 export function HeadCommitPanel({
   head,
   includeTodoLessons,
-  pendingRecovery,
+  publishInProgress,
   autofillRunning,
   publishRunning,
   onPublish,
 }: {
   head: HeadCommit | null;
   includeTodoLessons: boolean;
-  pendingRecovery: boolean;
+  publishInProgress: boolean;
   autofillRunning: boolean;
   publishRunning: boolean;
   onPublish: (head: HeadCommit) => void;
@@ -37,7 +41,7 @@ export function HeadCommitPanel({
               ? head.lintCount.withTodo
               : head.lintCount.withoutTodo,
           },
-    pendingRecovery,
+    publishInProgress,
     autofillRunning,
     publishRunning,
   });
@@ -48,9 +52,18 @@ export function HeadCommitPanel({
       <p className="font-medium">Publish the head Commit</p>
       <p className="text-sm text-muted-foreground">
         {head.name}
-        {head.description ? ` — ${head.description}` : ""}
-        {head.published ? " (already published)" : ""}. Releases this Commit as
-        it stands: no new Commit, and no Autofill.
+        {head.description ? ` — ${head.description}` : ""}. Releases this Commit
+        as it stands: no new Commit, and no Autofill.
+      </p>
+      <p className="text-sm">
+        Publish Status:{" "}
+        <span
+          className={
+            head.publishStatus === "failed" ? "text-destructive" : undefined
+          }
+        >
+          {describePublishStatus(head.publishStatus)}
+        </span>
       </p>
       <Button
         variant="outline"

@@ -367,8 +367,8 @@ Bundle to Dropbox; on a clone both its hosts are the discard port or your
 loopback stub (`DROPBOX_API_URL`,
 `DROPBOX_CONTENT_URL`, above). Press it only with a stub running and both
 confirmed in `/proc/<pid>/environ` of the server **and** the sidecar; without
-one it fails at the landing and Discards its Pending Version, a fine failure
-path. Never press it on `--production`.
+one it fails at the landing and its Commit's Publish Status becomes failed
+(the Commit is kept), a fine failure path. Never press it on `--production`.
 
 **Autofill** on that same page calls Anthropic, and on a clone that call can
 only reach the discard port or your own loopback stub (`ANTHROPIC_BASE_URL`,

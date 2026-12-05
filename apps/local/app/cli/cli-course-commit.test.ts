@@ -73,7 +73,7 @@ describe("cvm course commit", () => {
       courseId: s.courseAId,
       name: "v1.1.0",
       description: "second cut",
-      commitState: "committed",
+      publishStatus: "none",
     });
     expect(commitId).not.toBe(s.draftVersionId);
     expect(await sectionIdsOf(s.draftVersionId)).toEqual(before);

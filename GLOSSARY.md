@@ -25,7 +25,7 @@ _Avoid_: Objective, Outcome
 ### Course versions
 
 **CourseVersion**:
-A snapshot of a course's section, lesson and video structure: the Draft, or a **Commit**, which may move on to Pending and then Published.
+A snapshot of a course's section, lesson and video structure: the Draft, or a **Commit**.
 _Avoid_: Version (too vague), Revision
 
 **Draft Version**:
@@ -33,7 +33,7 @@ The one CourseVersion of a course that can still change.
 _Avoid_: Current version, Working version
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Every Pending and Published Version is a Commit.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint
 
@@ -53,25 +53,17 @@ _Avoid_: Trunk, Master, Default branch
 What makes a **Section**, **Lesson** or **Video** "the same one" across Commits and the **Draft**, even though each has its own copy.
 _Avoid_: Stable id, Original id
 
-**Pending Version**:
-A **Commit** being published, whose release has not yet been confirmed as landed. It is either Promoted, or, if the release fails, Discarded when Commit and Publish made it and put back as it was when it existed before.
-_Avoid_: Frozen version, In-flight version
-
-**Published Version**:
-An immutable, named CourseVersion whose release landed.
-_Avoid_: Released version
-
-**Promote**:
-Turning a Pending Version into a Published Version once its release has landed.
-_Avoid_: Finalize, Confirm
-
-**Discard**:
-Ending a Pending Version whose release did not land. A **Commit** that Commit and Publish made is thrown away, its content living on in the Draft it was Committed from; a Commit that existed before its Publish is put back, never thrown away.
-_Avoid_: Rollback, Delete version
-
 **Publish**:
 Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, then land the receipt. Only the head can be Published, so a release only moves forward. Commit and Publish, the one-step release, Commits the Draft first and Publishes that Commit.
 _Avoid_: Deploy, Push, Rollback
+
+**Publish Status**:
+The outcome of a **Commit**'s latest **Publish**: none, in progress, landed or failed. A Course has at most one Publish in progress. A failed Publish deletes nothing: the Commit stays, and can be Published again while it is the head. A Publish cut off mid-run is reconciled against the receipt: landed if the receipt names the Commit, failed if it doesn't, and left in progress if the receipt can't be read. Not the **Lesson Publish Status**.
+_Avoid_: Pending, Promote, Discard, Commit state
+
+**Published Commit**:
+A **Commit** whose Publish Status is landed.
+_Avoid_: Published Version, Released version
 
 **Bundle**:
 What a **Publish** of a **Commit** produces: one immutable release holding every shipping Video and a description of the course.
@@ -79,10 +71,10 @@ _Avoid_: Asset folder, Release folder, Blob pool
 
 **Publish Readiness**:
 The answer to "what stands between this Course and shipping?": the outstanding work on the Lessons that would ship in full.
-_Avoid_: Publish status, Readiness check, Blockers
+_Avoid_: Readiness check, Blockers
 
 **Lesson Publish Status**:
-What a **Publish** does with one **Lesson**: ships it in full, ships it as a **Placeholder Lesson**, or withholds it.
+What a **Publish** does with one **Lesson**: ships it in full, ships it as a **Placeholder Lesson**, or withholds it. Not the Commit's **Publish Status**.
 _Avoid_: Publish Fate, Lesson state, Effective lesson
 
 **Placeholder Lesson**:
@@ -122,7 +114,7 @@ Whether the author considers a **Lesson** todo or done.
 _Avoid_: TODO flag, Completion
 
 **Marked Ready** / **Marked TODO**:
-The changelog groups for Lessons whose **Lesson Authoring Status** changed between **Published Versions**.
+The changelog groups for Lessons whose **Lesson Authoring Status** changed between **Published Commits**.
 _Avoid_: Completed, Reopened
 
 ### Video and clips

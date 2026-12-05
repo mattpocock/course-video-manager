@@ -270,11 +270,10 @@ const transcriptsCmd = Command.make("transcripts", { id }, ({ id }) =>
 export const COURSE_HELP = `Course — the primary domain entity: a structured collection of versions,
 sections, lessons, and videos, published as immutable snapshots.
 
-A Course's structure is snapshotted into Course Versions, whose commitState is
-the authoritative lifecycle: a single Draft Version (mutable — the only state
-accepting writes), zero or more Commits (immutable, named, never released), at
-most one Pending Version (a Commit being published, not yet landed), and zero
-or more Published Versions (immutable). Version-scoped reads (tree,
+A Course's structure is snapshotted into Course Versions: a single Draft
+Version (mutable — the only state accepting writes) and zero or more Commits
+(immutable, named). Each Commit has a Publish Status: none, in progress (at
+most one per Course), landed or failed. Version-scoped reads (tree,
 transcripts) default to the Draft Version.
 
 VERBS
@@ -292,8 +291,10 @@ VERBS
   publish <id>         WRITE: release the Main Branch's head Commit
                        (--commit <id>, head only), or Commit the Draft and
                        release that (--name vX.Y.Z), landing it in Dropbox.
-  publish discard <id> WRITE: Discard the course's stranded Pending Version
-                       (refused while its Publish runs, or once it landed).
+  publish reconcile <id>
+                       WRITE: reconcile a Publish cut off mid-run against the
+                       receipt: landed, or failed (refused while its Publish
+                       runs; 'publish discard' is an alias).
   search <id> <query>  Case-insensitive substring search down this course's
                        Draft subtree (--type course|section|lesson|video|beat).
 

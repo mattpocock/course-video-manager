@@ -17,10 +17,10 @@ export const PUBLISH_EVENTS = {
   /** The publish lifecycle stage (`PublishStage`): `{ stage }`. */
   stage: "stage",
   /**
-   * The Commit landed and its Publish started: `{ commitId }`. From here a
-   * failure the service did not Discard itself (Promote failing, say) leaves
-   * a Pending Version, so the row and `--wait` point at Promote or Discard
-   * (`mayLeavePendingVersion` in `job-wire.ts`).
+   * The Commit exists and its Publish started: `{ commitId }`. From here a
+   * failure the service did not mark failed itself (landing it failing, say)
+   * leaves the Publish in progress, so the row and `--wait` point at
+   * reconcile (`mayLeavePublishInProgress` in `job-wire.ts`).
    */
   committed: "committed",
   /** Every Video this Publish ships, before either pool starts: `{ videos: [{ id, title }] }`. */
@@ -36,7 +36,7 @@ export const PUBLISH_EVENTS = {
   videoSucceeded: "video-succeeded",
   /** Its export or its upload failed: `{ videoId, message }`. */
   videoFailed: "video-failed",
-  /** The Promote landed: `{ publishedVersionId, newDraftVersionId, lessons }`. */
+  /** The Publish landed: `{ publishedVersionId, newDraftVersionId, lessons }`. */
   published: "published",
   /**
    * Why the Publish stopped, as the error's own tag and fields — what the
@@ -68,6 +68,9 @@ export class PublishRefusedError extends Data.TaggedError(
   readonly message: string;
   readonly cause: unknown;
 }> {}
+
+const COMMIT_KEPT =
+  "Nothing was deleted: the Commit is kept, with Publish Status failed";
 
 const firstLine = (text: string | undefined) =>
   (text ?? "").split("\n").find((line) => line.trim() !== "") ?? "";
@@ -143,7 +146,7 @@ const reportInOrder = (events: {
 /**
  * **Publish** (#9 in docs/plans/background-jobs-sidecar.md): the same
  * `CoursePublishService.publish` the browser's Publish route ran — validate,
- * Commit, export and upload overlapped, the `course.json` receipt, Promote —
+ * Commit, export and upload overlapped, the `course.json` receipt, landed —
  * now driven by the sidecar, so closing the tab no longer stops it.
  *
  * - The `publish` lane runs one at a time: it replaced the one-permit
@@ -152,14 +155,14 @@ const reportInOrder = (events: {
  *   `UPLOAD_FATAL_ERROR`. Only a failure the service names — a
  *   `PublishValidationError` from a failed export, or a
  *   `PublishCommitFailedError` (`sync_failed`, `missing_assets`) — has
- *   already Discarded the Pending Version (issue #1401). Any other failure
- *   after the Commit (Promote itself failing, say) leaves it Pending, for the
- *   publish page's Promote or Discard: the `committed` event says the Commit
+ *   already marked the Commit's Publish failed (issue #1401). Any other
+ *   failure after the Commit (landing it failing, say) leaves it in progress,
+ *   for the publish page to reconcile: the `committed` event says the Commit
  *   happened, so the row and `--wait` can point there.
  * - Never run again on its own (`neverRequeued`), not even after a
- *   deliberate stop. A run cut off after the Commit leaves a Pending Version; the
- *   publish page reads its `course.json` receipt and offers Promote or
- *   Discard, by hand (section 7.2). Only the author starts another Publish.
+ *   deliberate stop. A run cut off after the Commit leaves it in progress; the
+ *   publish page reconciles it against its `course.json` receipt (section
+ *   7.2). Only the author starts another Publish.
  */
 export const publishJobKind = defineJobKind({
   ...UPLOAD_MANAGER_POLICIES.publish,
@@ -224,18 +227,17 @@ export const publishJobKind = defineJobKind({
                 cause,
               });
             },
-            // A caught landing failure has auto-Discarded the Pending Version
-            // (issue #1401): terminal, nothing to recover. The Draft it was
-            // Committed from is untouched.
+            // A caught landing failure has marked the Commit's Publish failed
+            // (#1401, #2825): kept either way in, Published again once fixed.
             PublishCommitFailedError: (cause) => {
               const missing = cause.missingVideoIds ?? [];
               return new PublishRunError({
                 message:
                   cause.reason === "missing_assets"
-                    ? `Publish discarded: ${missing.length} video file(s) were missing from the export directory (${missing.join(", ")}). Nothing was lost — your edits are safe in the Draft. Re-export and publish again`
+                    ? `Publish failed: ${missing.length} video file(s) were missing from the export directory (${missing.join(", ")}). ${COMMIT_KEPT}. Re-export, then Publish it again`
                     : // The route said only that the landing failed; the
                       // cause's first line is what the author can act on.
-                      `Publish discarded: the release did not land in Dropbox (after one retry): ${firstLine(cause.message) || "no cause recorded"}. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable`,
+                      `Publish failed: the release did not land in Dropbox (after one retry): ${firstLine(cause.message) || "no cause recorded"}. ${COMMIT_KEPT}. Publish it again when Dropbox is reachable`,
                 cause,
               });
             },
