@@ -46,6 +46,7 @@ import {
 } from "@/services/publish-reconcile.server";
 import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 import { commitFromPublishPage } from "@/services/publish-page-commit.server";
+import { previewRelease } from "@/services/publish-preview.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
@@ -157,10 +158,16 @@ export const loader = makeLoader({
       // Reconcile-on-load (#1404, #2825): find a Publish left in progress and
       // read it against the Dropbox course.json receipt. Read-only — the
       // banner asks this route's action to reconcile it.
-      const inProgressPublish = yield* readInProgressPublish({
-        courseId: params.courseId!,
-        courseName: course.name,
-      });
+      const [inProgressPublish, preview] = yield* Effect.all(
+        [
+          readInProgressPublish({
+            courseId: course.id,
+            courseName: course.name,
+          }),
+          previewRelease({ courseId: course.id, courseName: course.name }),
+        ],
+        { concurrency: "unbounded" }
+      );
 
       const draftMeta = {
         id: draft.id,
@@ -173,7 +180,19 @@ export const loader = makeLoader({
         course,
         inProgressPublish,
         draft: draftMeta,
-        head,
+        head:
+          head === null
+            ? null
+            : {
+                ...head,
+                preview:
+                  preview?.headCommitId === head.id
+                    ? {
+                        liveName: preview.live?.name ?? null,
+                        changelog: preview.changelog,
+                      }
+                    : null,
+              },
         previousVersionName: previousVersion?.name ?? null,
         withTodo: {
           courseViewLintCount: withTodo.courseViewLintCount,
