@@ -151,7 +151,7 @@ const makeAutofillService = (
 
   /**
    * Write a Video's two fields together. The draft guard runs inside the same
-   * transaction as the writes, so the Autofill serialises against **Submit**
+   * transaction as the writes, so the Autofill serialises against **Commit**
    * exactly as every other write does — an immutable version is never touched.
    */
   const commitVideo = (input: {

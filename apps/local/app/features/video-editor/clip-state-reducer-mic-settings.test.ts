@@ -130,7 +130,7 @@ describe("Mic Settings in the editor", () => {
     ]);
   });
 
-  it("an offset refused because a Submitted Version shares the Recording Session goes back, and the dialog says why", () => {
+  it("an offset refused because a Commit shares the Recording Session goes back, and the dialog says why", () => {
     const t = tester([
       cvmRecorderClip("a", "s1", [10, 20]),
       cvmRecorderClip("b", "s1", [25, 30]),

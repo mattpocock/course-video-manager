@@ -75,7 +75,7 @@ describe("a Publish Job", () => {
     ]);
 
     tester
-      .send(publish("stage", { stage: "cloning" }))
+      .send(publish("stage", { stage: "committing" }))
       .send(announced())
       .send(publish("video-upload-queued", { videoId: "video-b" }))
       .send(publish("stage", { stage: "exporting" }))
@@ -285,11 +285,11 @@ describe("a Publish Job", () => {
       return job ? publishRecoveryHrefOf(job) : null;
     };
 
-    it("a Publish that fails after Submit (its Promote failed) points at the publish page", () => {
+    it("a Publish that fails after the Commit (its Promote failed) points at the publish page", () => {
       const tester = newTester()
         .send(publish("started", { attempt: 1 }))
-        .send(publish("stage", { stage: "freezing" }))
-        .send(publish("submitted", { pendingVersionId: "version-1" }))
+        .send(publish("stage", { stage: "committing" }))
+        .send(publish("committed", { commitId: "version-1" }))
         .send(announced())
         .send(
           publish("failed", {
@@ -302,7 +302,7 @@ describe("a Publish Job", () => {
       expect(recoveryHref(tester)).toBe("/courses/course-1/publish");
     });
 
-    it("a reopened tab folds Submit from the snapshot and still points there", () => {
+    it("a reopened tab folds the Commit from the snapshot and still points there", () => {
       const at = "2026-10-09T12:00:00.000Z";
       const tester = newTester().send({
         type: "job-snapshot-received",
@@ -313,7 +313,7 @@ describe("a Publish Job", () => {
               job: publishJob,
               events: [
                 { id: 1, jobId: JOB_ID, type: "started", data: {}, at },
-                { id: 2, jobId: JOB_ID, type: "submitted", data: {}, at },
+                { id: 2, jobId: JOB_ID, type: "committed", data: {}, at },
                 {
                   id: 3,
                   jobId: JOB_ID,
@@ -329,7 +329,7 @@ describe("a Publish Job", () => {
       expect(recoveryHref(tester)).toBe("/courses/course-1/publish");
     });
 
-    it("a Publish that fails before Submit leaves nothing Pending: no link", () => {
+    it("a Publish that fails before the Commit leaves nothing Pending: no link", () => {
       const tester = newTester()
         .send(publish("started", { attempt: 1 }))
         .send(publish("stage", { stage: "validating" }))
@@ -345,7 +345,7 @@ describe("a Publish Job", () => {
       for (const tag of ["PublishRunError", "PublishRefusedError"]) {
         const tester = newTester()
           .send(publish("started", { attempt: 1 }))
-          .send(publish("submitted", { pendingVersionId: "version-1" }))
+          .send(publish("committed", { commitId: "version-1" }))
           .send(
             publish("failed", {
               error: { tag, message: "Publish discarded: …" },
@@ -355,14 +355,14 @@ describe("a Publish Job", () => {
       }
     });
 
-    it("a Publish still running offers no link, even past Submit", () => {
+    it("a Publish still running offers no link, even past the Commit", () => {
       const tester = newTester()
         .send(publish("started", { attempt: 1 }))
-        .send(publish("submitted", { pendingVersionId: "version-1" }));
+        .send(publish("committed", { commitId: "version-1" }));
       expect(recoveryHref(tester)).toBeNull();
     });
 
-    it("an interrupted Publish points there as before, Submit seen or not", () => {
+    it("an interrupted Publish points there as before, the Commit seen or not", () => {
       const tester = newTester()
         .send(publish("started", { attempt: 1 }))
         .send(publish("interrupted", { error: { tag: "JobInterrupted" } }));

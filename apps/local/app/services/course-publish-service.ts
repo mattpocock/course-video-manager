@@ -23,6 +23,7 @@ import {
   PublishValidationError,
 } from "./course-publish-errors";
 import { syncFrozenCourseVersionToDropbox } from "./course-publish-dropbox";
+import { PendingVersionExistsError } from "@/services/db-service-errors";
 import {
   runObservedExportLoop,
   type EmitPublishDetailEvent,
@@ -44,9 +45,9 @@ export type PublishOptions = {
   placeholderFloor: PlaceholderFloor;
   // The coarse publish lifecycle stage (validating → … → complete).
   onStageChange?: (stage: PublishStage) => void;
-  // Submit landed: from here until Promote, a failure the service does not
-  // Discard itself leaves this Pending Version for the author.
-  onSubmitted?: (submitted: { pendingVersionId: string }) => void;
+  // The Commit landed and its Publish started: from here until Promote, a
+  // failure the service does not Discard itself leaves it Pending.
+  onCommitted?: (committed: { commitId: string }) => void;
   // Per-video export events (same names/payloads as batchExport: `videos`,
   // `stage`, `complete`, `error` keyed by videoId) plus the landing's
   // `progress` percentage — pure observability.
@@ -177,16 +178,16 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           includeTodoLessons,
           placeholderFloor,
           onStageChange,
-          onSubmitted,
+          onCommitted,
           onDetailEvent,
         } = options;
         onStageChange?.("validating");
 
-        // Before the Submit, before any encoding — see `dropboxAppCredentials`.
+        // Before the Commit, before any encoding — see `dropboxAppCredentials`.
         yield* dropboxAppCredentials;
 
-        const latestVersion = yield* versionOps.getDraftVersion(courseId);
-        if (!latestVersion) {
+        const draft = yield* versionOps.getDraft(courseId);
+        if (!draft) {
           return yield* Effect.die(new Error("No version found for course"));
         }
 
@@ -194,7 +195,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         // release: no gate reads the floor (see course-publish-readiness), so it
         // cannot change whether a publish is refused.
         const validation = yield* validatePublishability(
-          latestVersion.id,
+          draft.id,
           placeholderFloor
         );
         const position = includeTodoLessons
@@ -207,40 +208,45 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           });
         }
 
-        // Submit FIRST. It is a pure database transaction with no dependency
+        // Commit FIRST. It is a pure database transaction with no dependency
         // on exports whatsoever, and it is what makes everything after it
-        // sound: a Draft Version legally accepts Clip, Video and Section
-        // writes, and a Video's title is its path inside the Dropbox bundle —
-        // so encoding or uploading from a Draft lets an edit landing mid-flight
-        // invalidate work already done.
-        onStageChange?.("freezing");
-        onStageChange?.("cloning");
-        const { version: newDraft } = yield* versionOps
-          .freezeAndCloneVersion({
-            sourceVersionId: latestVersion.id,
+        // sound: the Draft legally accepts Clip, Video and Section writes,
+        // and a Video's title is its path inside the Dropbox bundle — so
+        // encoding or uploading from the Draft lets an edit landing
+        // mid-flight invalidate work already done. The Commit cannot change.
+        onStageChange?.("committing");
+        const stranded = yield* versionOps.getPendingVersion(courseId);
+        if (stranded) {
+          return yield* new PendingVersionExistsError({
             repoId: courseId,
-            newVersionName: "",
-            sourceName: versionName,
-            sourceDescription: versionDescription,
+            pendingVersionId: stranded.id,
+          });
+        }
+        const { commit } = yield* versionOps
+          .commitDraft({
+            courseId,
+            name: versionName,
+            description: versionDescription,
           })
           .pipe(
-            // A name another Version already wears (a second Publish of the
+            // A name another Commit already wears (a second Publish of the
             // same name queued before the first ran) is bad input, not a
             // fault: the same validation error, so exit 3 and the same toast.
-            Effect.catchTag("VersionNameTakenError", (cause) =>
+            Effect.catchTag("CommitNameTakenError", (cause) =>
               Effect.fail(
                 new PublishValidationError({ versionNameTaken: cause.name })
               )
             )
           );
-        onSubmitted?.({ pendingVersionId: latestVersion.id });
+        yield* versionOps.startPublish(commit.id);
+        onCommitted?.({ commitId: commit.id });
 
         // Re-walk with titles so both halves are observable per Video — the
         // export step emits the same events the standalone batchExport does,
         // and the upload phase draws its task roster from the same walk. The
-        // Export Hash is untouched by Submit: the clone copies Clip
-        // filenames, source timings and order verbatim and never mutates the
-        // source rows, so this walk sees exactly what validation saw.
+        // Export Hash is untouched by the Commit: it copies Clip filenames,
+        // source timings and order verbatim, so this walk of the Commit sees
+        // exactly what validation saw in the Draft.
         //
         // Every Unexported Video this walk finds is exported. No encode is
         // ever cancelled on the strength of a copy that has not happened yet:
@@ -251,7 +257,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         // uploaded — so reuse now costs GPU time instead of a wrong Bundle
         // (issue #1562).
         const { unexportedVideos, shippingVideos } = yield* findShippingVideos(
-          latestVersion.id,
+          commit.id,
           includeTodoLessons
         );
 
@@ -368,14 +374,12 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         // re-uploads nothing that already landed.
         const discardPending = (why: string) =>
           Effect.logWarning(
-            `publish: discarding Pending Version ${latestVersion.id}: ${why}`
-          ).pipe(
-            Effect.zipRight(versionOps.discardPendingVersion(latestVersion.id))
-          );
+            `publish: discarding Pending Version ${commit.id}: ${why}`
+          ).pipe(Effect.zipRight(versionOps.discardPendingVersion(commit.id)));
 
         const landOnce = syncFrozenCourseVersionToDropbox({
           courseId,
-          courseVersionId: latestVersion.id,
+          courseVersionId: commit.id,
           includeTodoLessons,
           placeholderFloor,
           onDetailEvent,
@@ -412,8 +416,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         if (Exit.isFailure(landingExit)) {
           yield* discardPending("the release did not land in Dropbox");
           return yield* new PublishCommitFailedError({
-            discardedVersionId: latestVersion.id,
-            newDraftVersionId: newDraft.id,
+            discardedVersionId: commit.id,
+            newDraftVersionId: draft.id,
             reason: "sync_failed",
             // `sync_failed` names no cause; the Exit is the only place one is.
             message: Cause.pretty(landingExit.cause),
@@ -424,8 +428,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           // files — so Discard immediately, naming the missing Videos.
           yield* discardPending("video files are missing");
           return yield* new PublishCommitFailedError({
-            discardedVersionId: latestVersion.id,
-            newDraftVersionId: newDraft.id,
+            discardedVersionId: commit.id,
+            newDraftVersionId: draft.id,
             reason: "missing_assets",
             missingVideoIds: landingExit.value.missingVideos.map(
               (video) => video.videoId
@@ -434,9 +438,9 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         }
 
         // Promote: the receipt landed, so the Pending Version is Published.
-        yield* Effect.logInfo("publish: promoting", latestVersion.id);
-        yield* versionOps.promotePendingVersion(latestVersion.id);
-        yield* Effect.logInfo("publish: promoted", latestVersion.id);
+        yield* Effect.logInfo("publish: promoting", commit.id);
+        yield* versionOps.promotePendingVersion(commit.id);
+        yield* Effect.logInfo("publish: promoted", commit.id);
 
         // Reclaim stale exports LAST, once every byte has gone past and the
         // Version is Published. GC deletes any Exported Video whose Export
@@ -459,8 +463,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         onStageChange?.("complete");
 
         return {
-          publishedVersionId: latestVersion.id,
-          newDraftVersionId: newDraft.id,
+          publishedVersionId: commit.id,
+          newDraftVersionId: draft.id,
           // What this release did with every Lesson, counted: a headless run
           // sees no publish page, so this is its only report of what the floor
           // announced and what it left behind.

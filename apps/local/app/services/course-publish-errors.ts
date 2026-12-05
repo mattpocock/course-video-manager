@@ -9,7 +9,7 @@ export class PublishValidationError extends Data.TaggedError(
   exportFailureMessage?: string;
   missingVideoIds?: string[];
   unfrozenCourseVersionId?: string;
-  /** Submit found another Version of the course already wearing this name. */
+  /** The Commit found another Commit of the course already wearing this name. */
   versionNameTaken?: string;
 }> {}
 
@@ -19,8 +19,8 @@ export class PublishValidationError extends Data.TaggedError(
  * Per issue #1401 this is TERMINAL, not recoverable:
  * the Pending Version has already been auto-Discarded by the time this error
  * surfaces (after one in-flight retry for `sync_failed`; immediately for
- * `missing_assets`). Nothing is lost — the Submitted content lives on,
- * unchanged, in the new Draft — so recovery is simply "fix the cause and
+ * `missing_assets`). Nothing is lost — the Committed content lives on,
+ * unchanged, in the Draft — so recovery is simply "fix the cause and
  * publish again".
  */
 export class PublishCommitFailedError extends Data.TaggedError(

@@ -69,12 +69,7 @@ export type EmitPublishDetailEvent = (e: PublishDetailEvent) => void;
 
 // The coarse publish lifecycle stages, in emission order.
 export type PublishStage =
-  | "validating"
-  | "exporting"
-  | "uploading"
-  | "freezing"
-  | "cloning"
-  | "complete";
+  "validating" | "exporting" | "uploading" | "committing" | "complete";
 
 // Videos in flight at once, not encodes: however many Videos are in flight,
 // across every Job in the Sidecar, only `FfmpegPermitsService`'s encode slots

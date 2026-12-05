@@ -14,13 +14,13 @@ setupPublishServiceTests();
  * Two Publishes of one name, both enqueued before either ran (`cvm course
  * publish` then again with `--wait`; a retry after a `--wait` poll error; two
  * tabs; a tab and the CLI). Both pass the CLI's pre-enqueue name check, since
- * the name is only written at Submit. The lane then runs them one after the
- * other: the second must be refused at Submit, not released under the same
- * name.
+ * the name is only written at the Commit. The lane then runs them one after
+ * the other: the second must be refused at the Commit, not released under the
+ * same name.
  */
-describe("CoursePublishService — a publish name is checked at Submit", () => {
+describe("CoursePublishService — a publish name is checked at the Commit", () => {
   it("refuses the second of two queued Publishes of one name, as a validation error", async () => {
-    const { course, run } = await setup();
+    const { course, version, run } = await setup();
     const publishV1 = Effect.gen(function* () {
       const svc = yield* CoursePublishService;
       return yield* svc.publish({
@@ -48,15 +48,11 @@ describe("CoursePublishService — a publish name is checked at Submit", () => {
       _tag: "PublishValidationError",
       versionNameTaken: "v1.0.0",
     });
-    // One release of v1.0.0, and the Draft is still a Draft, still unnamed.
-    expect(
-      result.versions.map((v) => ({ name: v.name, state: v.commitState }))
-    ).toEqual(
-      expect.arrayContaining([
-        { name: "v1.0.0", state: "published" },
-        { name: "", state: "draft" },
-      ])
-    );
+    // One release of v1.0.0, and the Draft is still the Draft.
+    const draft = result.versions.find((v) => v.id === version.id);
+    const release = result.versions.find((v) => v.id !== version.id);
+    expect(draft?.commitState).toBe("draft");
+    expect(release).toMatchObject({ name: "v1.0.0", commitState: "published" });
     expect(result.versions).toHaveLength(2);
   });
 });

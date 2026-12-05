@@ -25,7 +25,7 @@ _Avoid_: Objective, Outcome
 ### Course versions
 
 **CourseVersion**:
-A snapshot of a course's section, lesson and video structure, which moves from Draft to Pending to Published.
+A snapshot of a course's section, lesson and video structure: the Draft, or a **Commit**, which may move on to Pending and then Published.
 _Avoid_: Version (too vague), Revision
 
 **Draft Version**:
@@ -33,7 +33,8 @@ The one CourseVersion of a course that can still change.
 _Avoid_: Current version, Working version
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Today every Pending and Published Version is a Commit.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Every Pending and Published Version is a Commit.
+As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint
 
 **Draft**:
@@ -49,31 +50,27 @@ A Course's one **Branch**, named `main`. It keeps the author's Draft, and its he
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
-What makes a **Section**, **Lesson** or **Video** "the same one" across CourseVersions, even though each version has its own copy.
+What makes a **Section**, **Lesson** or **Video** "the same one" across Commits and the **Draft**, even though each has its own copy.
 _Avoid_: Stable id, Original id
 
 **Pending Version**:
-A submitted CourseVersion whose release has not yet been confirmed as landed. It is either Promoted or Discarded.
+A **Commit** being published, whose release has not yet been confirmed as landed. It is either Promoted or Discarded.
 _Avoid_: Frozen version, In-flight version
 
 **Published Version**:
 An immutable, named CourseVersion whose release landed.
 _Avoid_: Released version
 
-**Submit**:
-Turning the Draft into a Pending Version with a name and description, and starting a fresh Draft from it.
-_Avoid_: Freeze, Snapshot
-
 **Promote**:
 Turning a Pending Version into a Published Version once its release has landed.
 _Avoid_: Finalize, Confirm
 
 **Discard**:
-Throwing away a Pending Version whose release did not land. Its content lives on in the fresh Draft.
+Throwing away a Pending Version whose release did not land. Its content lives on in the Draft it was Committed from.
 _Avoid_: Rollback, Delete version
 
 **Publish**:
-The whole release flow: **Submit**, render and upload the videos, then **Promote**.
+The whole release flow: **Commit** the Draft, render and upload that Commit's videos, then **Promote** it.
 _Avoid_: Deploy, Push
 
 **Bundle**:

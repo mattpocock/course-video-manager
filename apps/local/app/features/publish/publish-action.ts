@@ -42,7 +42,7 @@ export const decidePublishAction = (
   input: PublishActionInput
 ): PublishAction => {
   // A stranded Pending Version is the only decision on the page: a second
-  // Submit would collide with the at-most-one-pending invariant anyway.
+  // Publish would collide with the at-most-one-pending invariant anyway.
   if (input.pendingRecovery) return { kind: "hidden" };
 
   // The label always describes what the button WOULD do, even when it can't.

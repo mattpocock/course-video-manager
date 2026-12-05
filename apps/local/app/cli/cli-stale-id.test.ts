@@ -15,8 +15,8 @@ import { toDate } from "@/packages/clock";
 // ===========================================================================
 // An id from an OLDER Course Version resolves to the Draft's equivalent.
 //
-// Submit copies the Draft into a fresh Draft with fresh ids, so a stored
-// Section, Lesson or Video id goes stale with every Course Version. Every copy
+// A Commit copies the Draft with fresh ids, so a Section, Lesson or Video id
+// read off a Commit or an older Course Version is not the Draft's. Every copy
 // keeps its `lineageId`, and a Discarded Pending Version's ids survive only
 // in the copy's `previousVersionSectionId` / `previousVersionLessonId`. Any
 // command taking one of these ids resolves it (resolveDraftId), and the
@@ -120,7 +120,7 @@ beforeEach(async () => {
     .values({ repoVersionId: published!.id, title: "gone", order: 2 })
     .returning();
 
-  // A Video copied forward by Submit: fresh id, same lineage.
+  // A Video copied into a Commit: fresh id, same lineage.
   const [publishedLesson] = await testDb
     .insert(schema.lessons)
     .values({ sectionId: publishedSection!.id, title: "old", order: 1 })

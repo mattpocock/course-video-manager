@@ -11,7 +11,7 @@ import * as schema from "../db/schema.js";
 
 /**
  * Copying a Video copies each Thumbnail's Thumbnail Diagram, recording the
- * original as the source (ADR 0060), as Submit and Duplicate Course do. The
+ * original as the source (ADR 0060), as Commit and Duplicate Course do. The
  * copy has a fresh lineage, so its Thumbnails' paths are rebased onto it (the
  * route copies the Video Files themselves): verbatim, they would alias the
  * source's PNGs (#1674).

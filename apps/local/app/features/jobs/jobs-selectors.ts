@@ -619,7 +619,7 @@ export const postRetryOf = (job: jobsReducer.JobView): PostRetry | null => {
 /**
  * Where a settled Publish's Pending Version is Promoted or Discarded, by hand
  * (plan section 7.2), or `null` when it cannot have left one: still running,
- * succeeded, failed before Submit, or failed in a way the service already
+ * succeeded, failed before the Commit, or failed in a way the service already
  * Discarded.
  */
 export const publishRecoveryHrefOf = (

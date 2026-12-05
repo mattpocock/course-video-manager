@@ -103,7 +103,7 @@ describe("cvm course publish --placeholders", () => {
       expect(res.exitCode).toBe(3);
       expect(JSON.parse(res.stderr)._tag).toBe("ParseError");
       expect(res.stdout).toBe("");
-      // Nothing Submitted, nothing frozen, no Pending Version left behind: the
+      // Nothing Committed, nothing frozen, no Pending Version left behind: the
       // command body never ran at all.
       expect(await versionRows()).toEqual(before);
     }

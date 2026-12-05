@@ -144,13 +144,13 @@ const rebuildFailure = (
   const message = errorMessageOf(jobError);
   const leftPending = mayLeavePendingVersion({
     status: "failed",
-    submitted: events.some((e) => e.type === "submitted"),
+    committed: events.some((e) => e.type === "committed"),
     errorTag: errorTagOf(jobError),
   });
   return new PublishJobFailedError({
     jobId,
     message: leftPending
-      ? `${message}. It failed after Submit, so its Pending Version may be waiting on the web publish page (/courses/${job.subjectId ?? "<courseId>"}/publish): Promote or Discard it there, then publish again.`
+      ? `${message}. It failed after the Commit, so its Pending Version may be waiting on the web publish page (/courses/${job.subjectId ?? "<courseId>"}/publish): Promote or Discard it there, then publish again.`
       : message,
     cause: errorTagOf(jobError),
   });
@@ -193,7 +193,7 @@ export const waitForPublishJob = Effect.fn("waitForPublishJob")(
             return yield* new PublishResultLostError({
               jobId: job.id,
               message:
-                "The Publish Job succeeded, but its result (the published and new Draft version ids) was never recorded. The release is out: see it on the web publish page (/courses/<courseId>/publish); `cvm course get <courseId>` gives the new draftVersionId. Do NOT publish again.",
+                "The Publish Job succeeded, but its result (the published and Draft version ids) was never recorded. The release is out: see it on the web publish page (/courses/<courseId>/publish); `cvm course get <courseId>` gives the draftVersionId. Do NOT publish again.",
             });
           }
           return {
@@ -209,7 +209,7 @@ export const waitForPublishJob = Effect.fn("waitForPublishJob")(
           return yield* new PublishInterruptedError({
             jobId: job.id,
             message:
-              "The Publish was cut off before it finished, and is never re-run on its own. If it got past Submit, its Pending Version is waiting on the web publish page (/courses/<courseId>/publish): Promote or Discard it there, then publish again.",
+              "The Publish was cut off before it finished, and is never re-run on its own. If it got past the Commit, its Pending Version is waiting on the web publish page (/courses/<courseId>/publish): Promote or Discard it there, then publish again.",
           });
         case "queued": {
           if (!warnedNoSidecar) {

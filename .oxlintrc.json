@@ -620,7 +620,6 @@
         "packages/core/services/db-chapter-operations.server.ts",
         "packages/core/services/db-job-enqueue.server.ts",
         "packages/core/services/db-search-operations.server.ts",
-        "packages/core/services/db-version-copy.server.ts",
         "scripts/check-background-jobs-network.ts",
         "scripts/check-background-jobs.ts"
       ],
@@ -1294,7 +1293,7 @@
       "files": [
         // The shared copy helper: copyClipsOntoVideo / copyClipChildren.
         "packages/core/services/copy-child-rows.ts",
-        // Submit (COPY_PATHS.submit) and duplicateCourse
+        // Commit (COPY_PATHS.commit) and duplicateCourse
         // (COPY_PATHS.duplicateCourse): Version-level copies, children via
         // copyClipChildren.
         "packages/core/services/db-version-copy.server.ts",

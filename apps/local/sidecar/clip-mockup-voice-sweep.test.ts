@@ -53,44 +53,51 @@ const run = <A, E>(
 ) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
 
 describe("copying a Version's Clip Mockups", () => {
-  it("keeps a ready voice's WAV, leaves a failed one failed, and queues a Job for a pending one", async () => {
-    const { courseId, versionId, videoIds } = await seedCourseVersion(testDb, [
+  it("keeps a ready voice's WAV and a failed one failed in the Commit, and voices only the Draft's pending one", async () => {
+    const { courseId, videoIds } = await seedCourseVersion(testDb, [
       { path: "01-intro", videos: [{}] },
     ]);
     const videoId = Object.values(videoIds)[0]!;
-    await testDb.insert(schema.clipMockups).values([
-      {
-        videoId,
-        line: "Voiced already.",
-        imagePath: "a.png",
-        audioPath: "speech-a.wav",
-        durationSeconds: 2,
-        voiceStatus: "ready",
-        order: "a0",
-      },
-      {
-        videoId,
-        line: "Still being voiced.",
-        imagePath: "b.png",
-        voiceStatus: "pending",
-        order: "a1",
-      },
-      {
-        videoId,
-        line: "Gave up on.",
-        imagePath: "c.png",
-        voiceStatus: "failed",
-        voiceError: "Kokoro refused",
-        order: "a2",
-      },
-    ]);
+    const draftMockups = await testDb
+      .insert(schema.clipMockups)
+      .values([
+        {
+          videoId,
+          line: "Voiced already.",
+          imagePath: "a.png",
+          audioPath: "speech-a.wav",
+          durationSeconds: 2,
+          voiceStatus: "ready",
+          order: "a0",
+        },
+        {
+          videoId,
+          line: "Still being voiced.",
+          imagePath: "b.png",
+          voiceStatus: "pending",
+          order: "a1",
+        },
+        {
+          videoId,
+          line: "Gave up on.",
+          imagePath: "c.png",
+          voiceStatus: "failed",
+          voiceError: "Kokoro refused",
+          order: "a2",
+        },
+      ])
+      .returning();
+    const draftPending = draftMockups.find(
+      (m) => m.line === "Still being voiced."
+    );
+    if (!draftPending) throw new Error("seeded no pending Clip Mockup");
 
-    const { version } = await run(
+    const { commit } = await run(
       Effect.flatMap(VersionOperationsService, (ops) =>
-        ops.copyVersionStructure({
-          sourceVersionId: versionId,
-          repoId: courseId,
-          newVersionName: "",
+        ops.commitDraft({
+          courseId: courseId,
+          name: "v1",
+          description: "",
         })
       )
     );
@@ -114,7 +121,7 @@ describe("copying a Version's Clip Mockups", () => {
         schema.sections,
         eq(schema.sections.id, schema.lessons.sectionId)
       )
-      .where(eq(schema.sections.repoVersionId, version.id));
+      .where(eq(schema.sections.repoVersionId, commit.id));
     const ready = copied.find((r) => r.line === "Voiced already.")!;
     const pending = copied.find((r) => r.line === "Still being voiced.")!;
     const failed = copied.find((r) => r.line === "Gave up on.")!;
@@ -136,10 +143,11 @@ describe("copying a Version's Clip Mockups", () => {
           inArray(schema.jobs.status, ["queued", "running"])
         )
       );
+    expect(pending.voiceStatus).toBe("pending");
     expect(live.map((j) => j.params)).toEqual([
       {
-        clipMockupIds: [pending.id],
-        lines: { [pending.id]: "Still being voiced." },
+        clipMockupIds: [draftPending.id],
+        lines: { [draftPending.id]: "Still being voiced." },
       },
     ]);
   });

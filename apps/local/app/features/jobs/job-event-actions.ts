@@ -231,8 +231,8 @@ export const toJobsAction = (
             totalBytes: data.totalBytes,
           }
         : null;
-    case "submitted":
-      return { ...base, type: "job-submitted" };
+    case "committed":
+      return { ...base, type: "job-committed" };
     case "published":
       return { ...base, type: "job-published", result: { ...data } };
     case "video-handed-off":

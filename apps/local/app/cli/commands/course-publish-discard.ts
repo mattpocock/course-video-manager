@@ -41,11 +41,11 @@ const discardLayer = Layer.mergeAll(
 
 const DISCARD_HELP = `Discard the course's stranded Pending Version.
 
-A Publish cut off after Submit (its Sidecar stopped or died) ends
+A Publish cut off after its Commit (its Sidecar stopped or died) ends
 "interrupted" and leaves a Pending Version. While one exists, no new Publish
-can Submit. This Discards it, as the publish page's banner does: the Pending
-Version is deleted, and its content lives on in the Draft that Submit made
-(see Discard in GLOSSARY.md).
+can start. This Discards it, as the publish page's banner does: the Pending
+Version is deleted, and its content lives on in the Draft it was Committed
+from (see Discard in GLOSSARY.md).
 
 GUARDS (each refusal is PendingDiscardRefusedError, exit 3, nothing changed)
   reason "publish-in-flight"   this course's Publish is queued or running; it

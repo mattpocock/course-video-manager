@@ -144,7 +144,7 @@ const createClipMockupVoiceOperations = (db: Database) => {
 
   /**
    * Every Clip Mockup whose voice is `pending` but that no live voice Job
-   * names — a copy (a Version's Submit, a Course's duplicate, a Video's
+   * names — a copy (a Course's duplicate, a Video's
    * copy) is a new row no Job knows of. Only live rows of a live Video in a
    * Draft (or in no Version): a frozen Version's rows are not written.
    */

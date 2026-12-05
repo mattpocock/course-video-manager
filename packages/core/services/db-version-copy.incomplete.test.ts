@@ -45,8 +45,8 @@ const loseEveryOverlayInsert = async () => {
   );
 };
 
-describe("Submit refuses a copy that leaves a table short", () => {
-  it("fails with VersionCopyIncompleteError and rolls the whole Submit back", async () => {
+describe("Commit refuses a copy that leaves a table short", () => {
+  it("fails with CommitCopyIncompleteError and rolls the whole Commit back", async () => {
     const [course] = await testDb
       .insert(schema.courses)
       .values({ name: "Course" })
@@ -94,17 +94,16 @@ describe("Submit refuses a copy that leaves a table short", () => {
     const error = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version!.id,
-          repoId: course!.id,
-          sourceName: "v1",
-          sourceDescription: "",
+        return yield* versionOps.commitDraft({
+          courseId: course!.id,
+          name: "v1",
+          description: "",
         });
       }).pipe(Effect.flip, Effect.provide(testLayer))
     );
 
     expect(error).toMatchObject({
-      _tag: "VersionCopyIncompleteError",
+      _tag: "CommitCopyIncompleteError",
       table: "overlay",
       sourceCount: 1,
       copyCount: 0,

@@ -25,12 +25,12 @@ import {
  * The TABLE-level copy guard, for every copy path in COPY_PATHS. Hand-listed column
  * guards (db-duplicate-course-drift.test.ts) only see tables a path already
  * copies, which is how six child tables went uncopied by every path unnoticed.
- * Submit also has a schema-generated round trip
+ * Commit also has a schema-generated round trip
  * (db-version-copy.round-trip.test.ts) and checks itself at runtime
  * (version-copy-check.server.ts).
  *
  * This one derives, from the Drizzle schema's foreign keys, every table that
- * hangs below each copy path's root — a Course Version for Submit and
+ * hangs below each copy path's root — a Course Version for Commit and
  * duplicateCourse, a Video for the Video-level paths — and demands a decision for
  * each in version-copy-manifest.ts: `copied`, or `notCopied` with the reason. A new child table fails here
  * until someone decides. The end-to-end test then holds each decision to the
@@ -192,19 +192,18 @@ const RUN_PATH: Record<
   PathName,
   (seed: Awaited<ReturnType<typeof seedEveryTable>>) => Promise<string>
 > = {
-  submit: async ({ course, version }) => {
+  commit: async ({ course }) => {
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          sourceName: "v1",
-          sourceDescription: "",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
         });
       }).pipe(Effect.provide(versionLayer))
     );
-    return result.version.id;
+    return result.commit.id;
   },
   duplicateCourse: async ({ course }) => {
     const result = await Effect.runPromise(

@@ -84,18 +84,22 @@ const setup = async () => {
     })
   );
 
-  const submit = () =>
+  const commitAndStartPublish = () =>
     run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
-        ops.freezeAndCloneVersion({
-          sourceVersionId: seeded.version.id,
-          repoId: seeded.course.id,
-          newVersionName: "",
-          sourceName: "v1.0.0",
-          sourceDescription: "First release",
-        })
-      )
-    );
+      Effect.gen(function* () {
+        const ops = yield* VersionOperationsService;
+        const { commit } = yield* ops.commitDraft({
+          courseId: seeded.course.id,
+          name: "v1.0.0",
+          description: "First release",
+        });
+        yield* ops.startPublish(commit.id);
+        return commit.id;
+      })
+    ).then((r) => {
+      if (r._tag === "Left") throw r.left;
+      return String(r.right);
+    });
 
   const discard = () =>
     run(discardStrandedPendingVersion({ courseId: seeded.course.id }));
@@ -148,23 +152,31 @@ const setup = async () => {
       Buffer.from(JSON.stringify({ courseVersionId: versionId }), "utf-8")
     );
 
-  return { ...seeded, submit, discard, pending, enqueuePublish, writeReceipt };
+  return {
+    ...seeded,
+    commitAndStartPublish,
+    discard,
+    pending,
+    enqueuePublish,
+    writeReceipt,
+  };
 };
 
 describe("discardStrandedPendingVersion", () => {
   it("Discards a Pending Version whose release never landed", async () => {
-    const { submit, discard, pending, version } = await setup();
-    await submit();
+    const { commitAndStartPublish, discard, pending } = await setup();
+    const commitId = await commitAndStartPublish();
     expect((await discard()).right).toEqual({
-      discardedVersionId: version.id,
+      discardedVersionId: commitId,
       name: "v1.0.0",
     });
     expect(await pending()).toBeUndefined();
   });
 
   it("Discards one whose Publish was interrupted", async () => {
-    const { submit, discard, pending, enqueuePublish } = await setup();
-    await submit();
+    const { commitAndStartPublish, discard, pending, enqueuePublish } =
+      await setup();
+    await commitAndStartPublish();
     await enqueuePublish("interrupted");
     expect((await discard())._tag).toBe("Right");
     expect(await pending()).toBeUndefined();
@@ -173,8 +185,9 @@ describe("discardStrandedPendingVersion", () => {
   it.each(["queued", "running"] as const)(
     "refuses while this course's Publish is %s",
     async (status) => {
-      const { submit, discard, pending, enqueuePublish } = await setup();
-      await submit();
+      const { commitAndStartPublish, discard, pending, enqueuePublish } =
+        await setup();
+      await commitAndStartPublish();
       await enqueuePublish(status);
       expect((await discard()).left).toMatchObject({
         _tag: "PendingDiscardRefusedError",
@@ -185,9 +198,9 @@ describe("discardStrandedPendingVersion", () => {
   );
 
   it("refuses one whose release landed: that one is Promoted", async () => {
-    const { submit, discard, pending, writeReceipt, version } = await setup();
-    await submit();
-    writeReceipt(version.id);
+    const { commitAndStartPublish, discard, pending, writeReceipt } =
+      await setup();
+    writeReceipt(await commitAndStartPublish());
     expect((await discard()).left).toMatchObject({
       _tag: "PendingDiscardRefusedError",
       reason: "release-landed",
@@ -196,8 +209,8 @@ describe("discardStrandedPendingVersion", () => {
   });
 
   it("refuses when the receipt cannot be read", async () => {
-    const { submit, discard, pending } = await setup();
-    await submit();
+    const { commitAndStartPublish, discard, pending } = await setup();
+    await commitAndStartPublish();
     await testDb.delete(dropboxAuth);
     expect((await discard()).left).toMatchObject({
       _tag: "PendingDiscardRefusedError",

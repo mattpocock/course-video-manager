@@ -80,7 +80,7 @@ const publishRun = () => [
   event(publishJob, 0, "queued"),
   event(publishJob, 0, "started", { attempt: 1 }),
   event(publishJob, 500, "stage", { stage: "validating" }),
-  event(publishJob, 1_000, "stage", { stage: "cloning" }),
+  event(publishJob, 1_000, "stage", { stage: "committing" }),
   event(publishJob, 2_000, "videos", {
     videos: [
       { id: "video-a", title: "S1/L1/Intro" },
@@ -183,7 +183,7 @@ describe("stageHistoryFrom", () => {
       msPerUnit: 7.5,
       count: 2,
     });
-    expect(lookup("publish:cloning")).toMatchObject({ typicalMs: 1_000 });
+    expect(lookup("publish:committing")).toMatchObject({ typicalMs: 1_000 });
     // From the last Video settling to the Publish succeeding.
     expect(lookup("publish:finalizing")).toMatchObject({ typicalMs: 6_000 });
   });

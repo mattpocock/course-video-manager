@@ -65,7 +65,7 @@ const COUNTED_ORIGIN: ClipOrigin = "video-editor";
  * Clips of the last 365 (only the personal-best day and its total leave).
  *
  * - **When** a Clip was filmed is the earlier of its `created_at` and its
- *   `transcribed_at`. Every copy of a Clip (a Submit's new Draft, a
+ *   `transcribed_at`. Every copy of a Clip (a Commit, a
  *   duplicated Course or Video, a Video made from a selection) carries its
  *   original's `created_at` and `transcribed_at`, so it dates the take as the
  *   original does. (Copies made before copies carried `created_at` were
@@ -73,21 +73,21 @@ const COUNTED_ORIGIN: ClipOrigin = "video-editor";
  *   them, unless they were never transcribed.)
  * - **Which Clips** at all: only those whose Clip Origin is `video-editor`.
  *   A Clip the `cvm` CLI created, or a user-made `copy`, is left out of
- *   every number below. A Submit's new Draft keeps its Clips'
- *   `video-editor`, so a Submitted take still counts.
+ *   every number below. A Commit keeps its Clips' `video-editor`, but
+ *   its Clips are frozen copies, so only the Draft's take counts.
  * - **How much**: the live Clips — not archived, not an Effect Clip, on a
- *   standalone Video or a Video of a Draft Version (a Pending or Published
- *   Version holds frozen copies) — each counted for `source_end_time -
+ *   standalone Video or a Video of a Draft Version (a Commit holds frozen
+ *   copies) — each counted for `source_end_time -
  *   source_start_time`. The same stretch of Footage on two live Videos (a
  *   duplicated Course) counts once, dated by its earliest copy.
  * - **Efficiency** (per window): every Clip that is not an Effect Clip, on
  *   ANY Version, archived ones included, each stretch of Footage counted once
  *   and dated by its earliest copy. Every Version, because a take archived in
- *   a Draft that was then Submitted lives on in the Published Version (and,
- *   since copies carry archived Clips, in the new Draft too: the dedupe makes
- *   that one take). A stretch is kept when a copy of it is live where the
- *   duration counts it (a standalone Video or a Draft): a take archived after
- *   a Submit is cut, even though the Published Version still holds it live.
+ *   a Draft lives on in each Commit made since (copies carry archived Clips:
+ *   the dedupe makes that one take). A stretch is kept when a copy of it is
+ *   live where the duration counts it (a standalone Video or a Draft): a take
+ *   archived after a Commit is cut, even though the Commit still holds it
+ *   live.
  *
  * Day boundaries are local midnights in `timeZone` (an IANA name), so a day
  * that changes the clocks is still one calendar day.

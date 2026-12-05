@@ -24,22 +24,21 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const submit = (repoId: string, sourceVersionId: string) =>
+const commit = (repoId: string) =>
   Effect.runPromise(
     Effect.gen(function* () {
       const versionOps = yield* VersionOperationsService;
-      return yield* versionOps.freezeAndCloneVersion({
-        sourceVersionId,
-        repoId,
-        sourceName: "v1",
-        sourceDescription: "",
+      return yield* versionOps.commitDraft({
+        courseId: repoId,
+        name: "v1",
+        description: "",
       });
     }).pipe(Effect.provide(testLayer))
   );
 
 /**
  * A Draft whose Section has Learning Goals served by Beats, and whose Clip has
- * Web Links, Transcript Words and an Overlay — everything Submit used to drop.
+ * Web Links, Transcript Words and an Overlay — everything the copy once dropped.
  */
 async function draftWithChildren() {
   const [course] = await testDb
@@ -134,14 +133,14 @@ async function draftWithChildren() {
   return { course: course!, version: version!, goal: goal!, deletedGoal };
 }
 
-describe("Submit (freezeAndCloneVersion) — the new Draft keeps every child row", () => {
+describe("Commit — the Commit keeps every child row", () => {
   it("carries the Section's live Learning Goals onto the new Section", async () => {
-    const { course, version, goal } = await draftWithChildren();
+    const { course, goal } = await draftWithChildren();
 
-    const result = await submit(course.id, version.id);
+    const result = await commit(course.id);
 
     const [newSection] = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
       with: { learningGoals: true },
     });
     expect(newSection!.learningGoals).toEqual([
@@ -157,16 +156,16 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps every child row
   });
 
   it("re-points each live Beat's Learning Goal link at the new Beat and new Goal", async () => {
-    const { course, version } = await draftWithChildren();
+    const { course } = await draftWithChildren();
 
-    const result = await submit(course.id, version.id);
+    const result = await commit(course.id);
 
     const newVideo = await testDb.query.videos.findFirst({
       where: (v, { eq }) => eq(v.id, result.videoIdMappings[0]!.newVideoId),
       with: { beats: { with: { beatLearningGoals: true } } },
     });
     const [newSection] = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
       with: { learningGoals: true },
     });
     expect(newVideo!.beats).toHaveLength(1);
@@ -179,9 +178,9 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps every child row
   });
 
   it("carries each Clip's Web Links, Transcript Words and Overlays", async () => {
-    const { course, version } = await draftWithChildren();
+    const { course } = await draftWithChildren();
 
-    const result = await submit(course.id, version.id);
+    const result = await commit(course.id);
 
     const newVideo = await testDb.query.videos.findFirst({
       where: (v, { eq }) => eq(v.id, result.videoIdMappings[0]!.newVideoId),

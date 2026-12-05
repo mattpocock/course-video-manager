@@ -1,8 +1,8 @@
 /**
- * A Recording Session is shared by every copy of its Clips (a new Draft, a
+ * A Recording Session is shared by every copy of its Clips (a Commit, a
  * Course duplicate, a Video copy), and its mic offset joins the Export Hash of
  * every one. So an offset change is refused while any Clip of the Session sits
- * in a Version that is not a Draft: the Submitted Version's export must not
+ * in a Version that is not a Draft: the Commit's export must not
  * move under it (issue #2010).
  */
 import { describe, it, expect, beforeAll } from "vitest";
@@ -66,9 +66,9 @@ const exportHashOf = async (videoId: string) =>
   );
 
 describe("update-mic-offset on a shared Recording Session", () => {
-  it("is refused once a Submitted Version shares the Session, leaving its export alone", async () => {
+  it("is refused once a Commit shares the Session, leaving its export alone", async () => {
     await truncateAllTables(testDb);
-    const { course, version, video } = await run(
+    const { course, video } = await run(
       Effect.gen(function* () {
         const courseOps = yield* CourseOperationsService;
         const versionOps = yield* VersionOperationsService;
@@ -90,7 +90,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
           title: "Problem",
           originalFootagePath: "/rec",
         });
-        return { course, version, video };
+        return { course, video };
       })
     );
     const [session] = await testDb
@@ -103,7 +103,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
         status: "stopped",
       })
       .returning();
-    const [frozenClip] = await testDb
+    const [draftClip] = await testDb
       .insert(schema.clips)
       .values({
         videoId: video.id,
@@ -118,32 +118,30 @@ describe("update-mic-offset on a shared Recording Session", () => {
       .returning();
 
     // While every Clip of the Session is in a Draft, the offset changes.
-    const beforeSubmit = await send({
+    const beforeCommit = await send({
       type: "update-mic-offset",
-      clipId: frozenClip!.id,
+      clipId: draftClip!.id,
       micOffsetMs: 100,
     });
-    expect(Exit.isSuccess(beforeSubmit)).toBe(true);
+    expect(Exit.isSuccess(beforeCommit)).toBe(true);
 
-    const result: any = await run(
+    const { videoIdMappings } = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          newVersionName: "",
-          sourceName: "v1.0.0",
-          sourceDescription: "First release",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1.0.0",
+          description: "First release",
         });
       })
     );
-    const draftVideoId = result.videoIdMappings[0].newVideoId;
-    const [draftClip] = await testDb.query.clips.findMany({
-      where: eq(schema.clips.videoId, draftVideoId),
+    const commitVideoId = videoIdMappings[0]?.newVideoId ?? "";
+    const [frozenClip] = await testDb.query.clips.findMany({
+      where: eq(schema.clips.videoId, commitVideoId),
     });
-    const frozenHashBefore = await exportHashOf(video.id);
+    const frozenHashBefore = await exportHashOf(commitVideoId);
 
-    // The guard refuses the edit on the frozen Version itself...
+    // The guard refuses the edit on the Commit itself...
     const direct = await send({
       type: "update-mic-offset",
       clipId: frozenClip!.id,
@@ -163,7 +161,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
       MIC_OFFSET_SHARED_WITH_FROZEN_VERSION_MESSAGE
     );
 
-    // ...so the Submitted Version's export is unchanged.
-    expect(await exportHashOf(video.id)).toBe(frozenHashBefore);
+    // ...so the Commit's export is unchanged.
+    expect(await exportHashOf(commitVideoId)).toBe(frozenHashBefore);
   });
 });

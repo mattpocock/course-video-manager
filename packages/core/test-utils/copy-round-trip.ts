@@ -11,7 +11,7 @@ import type { TestDb } from "./test-db.js";
 
 /**
  * The machinery behind the schema-generated round-trip tests of the copy
- * paths in COPY_PATHS (db-version-copy.round-trip.test.ts for Submit,
+ * paths in COPY_PATHS (db-version-copy.round-trip.test.ts for Commit,
  * copy-paths.round-trip.test.ts for the Video-level paths).
  *
  * `generateTreeBelow` puts rows with non-default values in every column of

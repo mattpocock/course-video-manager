@@ -26,7 +26,7 @@ const job = (over: Partial<jobsReducer.JobView>): jobsReducer.JobView => ({
   enqueued: true,
   result: null,
   postCheck: null,
-  submitted: false,
+  committed: false,
   cancelRequested: false,
   lastEventId: 1,
   videos: null,

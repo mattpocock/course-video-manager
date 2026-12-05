@@ -37,6 +37,8 @@ import { CoursePublishReadService } from "@/services/course-publish-reads";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
 import { classifyPendingRecovery } from "@/services/pending-recovery.server";
+import { commitFromPublishPage } from "@/services/publish-page-commit.server";
+import { CommitPanel } from "@/features/publish/commit-panel";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -68,9 +70,11 @@ export const loader = makeLoader({
         return yield* Effect.die(data("No version found", { status: 404 }));
       }
 
-      // Get previous published version name (allVersions is sorted newest first)
+      // The previous release's name (allVersions is sorted newest first).
       const previousVersion =
-        allVersions.find((v) => v.commitState !== "draft") ?? null;
+        allVersions.find(
+          (v) => v.commitState === "published" || v.commitState === "pending"
+        ) ?? null;
 
       // One read of the Draft's tree, shared by the validation gate
       // and by the Autofill and lesson statuses below.
@@ -159,20 +163,29 @@ export const loader = makeLoader({
 });
 
 /**
- * The Promote / Discard transitions for a crash-stranded Pending Version
- * (#1404). Both lifecycle verbs act only on a `pending` row (compare-and-set
- * in the DB), so a stale banner or double-click cannot touch a Draft or
- * Published Version — it just gets a 409.
+ * The Commit (`commitFromPublishPage`), and the Promote / Discard transitions
+ * for a crash-stranded Pending Version (#1404). Both lifecycle verbs act only
+ * on a `pending` row (compare-and-set in the DB), so a stale banner or
+ * double-click cannot touch a Draft or Published Version — it just gets a 409.
  */
 export const action = makeAction({
   input: "formData",
   errors: { VersionNotPendingError: 409 },
-  effect: ({ payload }) =>
+  effect: ({ payload, params }) =>
     Effect.gen(function* () {
-      const { intent, versionId } = payload as {
+      const { intent, versionId, name, description } = payload as {
         intent?: unknown;
         versionId?: unknown;
+        name?: unknown;
+        description?: unknown;
       };
+      if (intent === "commit") {
+        return yield* commitFromPublishPage({
+          courseId: params.courseId ?? "",
+          name: typeof name === "string" ? name : "",
+          description: typeof description === "string" ? description : "",
+        });
+      }
       if (typeof versionId !== "string" || versionId === "") {
         return yield* Effect.die(data("Missing versionId", { status: 400 }));
       }
@@ -427,6 +440,11 @@ export default function Component(props: Route.ComponentProps) {
             )}
           </div>
         )}
+
+        <CommitPanel
+          description={description}
+          publishRunning={hasActivePublish || publishStarted}
+        />
       </div>
     </div>
   );

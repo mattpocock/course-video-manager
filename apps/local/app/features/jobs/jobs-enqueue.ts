@@ -42,7 +42,7 @@ export const requestedJobView = (
   enqueued: false,
   result: null,
   postCheck: null,
-  submitted: false,
+  committed: false,
   cancelRequested: false,
   lastEventId: 0,
   videos: null,

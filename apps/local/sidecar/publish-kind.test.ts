@@ -27,7 +27,7 @@ import { runSidecar, type SidecarTiming } from "./sidecar";
  * - 1 attempt (every browser failure was `UPLOAD_FATAL_ERROR`);
  * - one at a time, in the `publish` lane (the service's semaphore is gone);
  * - not put back by a deliberate stop (section 7.5's rule does not apply),
- *   nor re-run after a crash: a run cut off after Submit leaves a Pending
+ *   nor re-run after a crash: a run cut off after the Commit leaves a Pending
  *   Version that only the author Promotes or Discards (section 7.2);
  * - no Retry: the author starts a new Publish from the page or the CLI.
  *

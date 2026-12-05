@@ -1,13 +1,14 @@
 /**
  * Regression tests for the clips-during-publish race (issues #1349/#1403),
  * deliberately independent of the Dropbox publish path: "publish" here is just
- * Submit (freezeAndCloneVersion), which is the only step a clip write can race.
+ * the Commit (commitDraft), which is the only step a clip write can race.
  *
  * The locked design: every guarded write runs its draft-guard check and its
  * insert in ONE transaction holding `SELECT … FOR UPDATE` on the owning
- * CourseVersion row, and Submit takes the same row lock before cloning — so a
- * write either lands before the clone (and is carried into the new Draft) or
- * fails with the terminal VersionNotDraftError. Never a stranded clip.
+ * CourseVersion row, and Commit takes the same row lock before copying — so a
+ * write lands wholly before the copy (and is carried into the Commit) or
+ * wholly after it (in the Draft only). A write naming a Commit's row fails
+ * with the terminal VersionNotDraftError. Never a stranded clip.
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { Effect, Exit, Layer } from "effect";
@@ -87,16 +88,14 @@ const setup = async () => {
     })
   );
 
-  const submit = () =>
+  const commit = () =>
     run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: seeded.version.id,
-          repoId: seeded.course.id,
-          newVersionName: "",
-          sourceName: "v1.0.0",
-          sourceDescription: "First release",
+        return yield* versionOps.commitDraft({
+          courseId: seeded.course.id,
+          name: "v1.0.0",
+          description: "First release",
         });
       })
     );
@@ -108,7 +107,7 @@ const setup = async () => {
       })
     ).length;
 
-  return { ...seeded, run, submit, clipCountForVideo };
+  return { ...seeded, run, commit, clipCountForVideo };
 };
 
 const failureTagOfExit = (exit: Exit.Exit<unknown, unknown>) =>
@@ -122,30 +121,55 @@ const failureTagOfExit = (exit: Exit.Exit<unknown, unknown>) =>
     : "no-error";
 
 describe("clips-during-publish race (#1403)", () => {
-  it("a guarded handler write after Submit fails with VersionNotDraftError and inserts nothing", async () => {
-    const { video, submit, clipCountForVideo } = await setup();
-    await submit();
-    const before = await clipCountForVideo(video.id);
-
-    const exit = await Effect.runPromiseExit(
+  const appendTo = (videoId: string) =>
+    Effect.runPromiseExit(
       handleClipServiceEvent(testDb as any, {
         type: "append-clips",
         input: {
-          videoId: video.id,
+          videoId,
           insertionPoint: { type: "start" },
           clips: [{ inputVideo: "x.mp4", startTime: 0, endTime: 1 }],
         },
       })
     );
 
+  const commitVideoIdOf = ({
+    videoIdMappings,
+  }: {
+    videoIdMappings: ReadonlyArray<{ newVideoId: string }>;
+  }) => {
+    const [mapping] = videoIdMappings;
+    if (!mapping) throw new Error("the Commit copied no Video");
+    return mapping.newVideoId;
+  };
+
+  it("a guarded handler write after a Commit lands in the Draft, and the Commit keeps what it had", async () => {
+    const { video, commit, clipCountForVideo } = await setup();
+    const commitVideoId = commitVideoIdOf(await commit());
+    const before = await clipCountForVideo(video.id);
+
+    const exit = await appendTo(video.id);
+
+    expect(failureTagOfExit(exit)).toBe("no-error");
+    expect(await clipCountForVideo(video.id)).toBe(before + 1);
+    expect(await clipCountForVideo(commitVideoId)).toBe(before);
+  });
+
+  it("a guarded handler write to a Commit's Video fails with VersionNotDraftError and inserts nothing", async () => {
+    const { commit, clipCountForVideo } = await setup();
+    const commitVideoId = commitVideoIdOf(await commit());
+    const before = await clipCountForVideo(commitVideoId);
+
+    const exit = await appendTo(commitVideoId);
+
     expect(failureTagOfExit(exit)).toBe("VersionNotDraftError");
-    expect(await clipCountForVideo(video.id)).toBe(before);
+    expect(await clipCountForVideo(commitVideoId)).toBe(before);
   });
 
   // The same-transaction guarantee itself is structural (transactionalizeWrites
   // re-instantiates the ops factory with the transaction handle), so these two
   // assert the SQL the mechanism depends on: the version-row FOR UPDATE is
-  // emitted, and on the right side of the write / the clone.
+  // emitted, and on the right side of the write / the copy.
   it("the draft-guard takes FOR UPDATE on the version row before the clip insert", async () => {
     const { video } = await setup();
 
@@ -172,8 +196,8 @@ describe("clips-during-publish race (#1403)", () => {
     expect(idxInsert).toBeGreaterThan(idxLock);
   });
 
-  it("Submit locks the version row FOR UPDATE before cloning", async () => {
-    const { course, version } = await setup();
+  it("Commit locks the version row FOR UPDATE before copying", async () => {
+    const { course } = await setup();
 
     const queries: string[] = [];
     const loggedDb = withQueryLog(client, (q) => queries.push(q.toLowerCase()));
@@ -182,12 +206,10 @@ describe("clips-during-publish race (#1403)", () => {
     await runLogged(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          newVersionName: "",
-          sourceName: "v1.0.0",
-          sourceDescription: "First release",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1.0.0",
+          description: "First release",
         });
       })
     );
@@ -195,10 +217,10 @@ describe("clips-during-publish race (#1403)", () => {
     const idxLock = queries.findIndex(
       (q) => q.includes(`course_version"`) && q.includes("for update")
     );
-    const idxCloneInsert = queries.findIndex(
+    const idxCopyInsert = queries.findIndex(
       (q) => q.startsWith("insert") && q.includes(`_section"`)
     );
     expect(idxLock).toBeGreaterThanOrEqual(0);
-    expect(idxCloneInsert).toBeGreaterThan(idxLock);
+    expect(idxCopyInsert).toBeGreaterThan(idxLock);
   });
 });

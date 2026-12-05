@@ -7,7 +7,7 @@ import { enqueueJob, JOB_KIND_SPECS } from "./job-specs";
 /**
  * THE UNQUEUED-VOICE SWEEP: a Clip Mockup `pending` that no live
  * `clip-mockup-voice` Job names would wait for ever. A COPY makes one — a
- * Version's Submit, a Course's duplicate or a Video's copy writes new rows,
+ * Course's duplicate or a Video's copy writes new rows,
  * with new ids, that no Job knows of (`copiedVoice`). The sweep queues a Job
  * for them, one per Video, as `cvm clip-mockup add` would: Kokoro is local
  * and free, and the WAV of a line already voiced is found on disk.

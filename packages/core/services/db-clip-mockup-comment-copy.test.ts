@@ -103,16 +103,16 @@ async function commentsByParent(videoId: string) {
 }
 
 describe("Clip Mockup Comments in a copy", () => {
-  it("a Version snapshot re-points them at the copied parents", async () => {
-    const { course, version, video } = await createCommentedVideo();
+  it("a Commit re-points them at the copied parents", async () => {
+    const { course, video } = await createCommentedVideo();
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.copyVersionStructure({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          newVersionName: "v2",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v2",
+          description: "",
         });
       }).pipe(Effect.provide(testLayer))
     );

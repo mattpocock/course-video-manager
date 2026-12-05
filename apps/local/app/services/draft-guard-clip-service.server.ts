@@ -47,11 +47,11 @@ export class MicOffsetSharedWithFrozenVersionError extends Data.TaggedError(
 
 /**
  * A Recording Session is not owned by one Version: every copy of its Clips (a
- * new Draft, a Course duplicate, a Video copy) points at the same row, and its
+ * Commit, a Course duplicate, a Video copy) points at the same row, and its
  * mic offset joins the Export Hash of all of them. Guarding the edited Clip's
  * own Version is not enough, so refuse the offset change while any Clip of
  * the Session is in a Version that is not a Draft. The owning Version rows
- * are locked FOR UPDATE, like the draft guard, so a Submit cannot straddle
+ * are locked FOR UPDATE, like the draft guard, so a Commit cannot straddle
  * the check. A Clip with no Session (OBS) passes; its handler refuses it.
  */
 const requireRecordingSessionOnlyInDrafts = Effect.fn(

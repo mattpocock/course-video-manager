@@ -43,8 +43,8 @@ const originsOn = async (videoId: string) =>
     .sort();
 
 describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
-  it("leaves the tally alone after user-made copies, and counts a Submitted take once", async () => {
-    const { course, version, video } = await run(
+  it("leaves the tally alone after user-made copies, and counts a Committed take once", async () => {
+    const { course, video } = await run(
       Effect.gen(function* () {
         const course = yield* (yield* CourseOperationsService).createCourse({
           name: "Course",
@@ -66,7 +66,7 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
           lesson!.id,
           { title: "Problem", originalFootagePath: "/f" }
         );
-        return { course, version, video };
+        return { course, video };
       })
     );
 
@@ -127,16 +127,14 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
     expect(await originsOn(moved.id)).toEqual(["video-editor"]);
     expect(await stats()).toEqual(filmed);
 
-    // Submit: the new Draft holds new Versions of the same Videos, not
-    // copies, so the take still counts, exactly once.
+    // Commit: a frozen snapshot of the same Videos, not a copy, so the
+    // take still counts, exactly once.
     await run(
       Effect.gen(function* () {
-        return yield* (yield* VersionOperationsService).freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          newVersionName: "",
-          sourceName: "v1.0.0",
-          sourceDescription: "First release",
+        return yield* (yield* VersionOperationsService).commitDraft({
+          courseId: course.id,
+          name: "v1.0.0",
+          description: "First release",
         });
       })
     );

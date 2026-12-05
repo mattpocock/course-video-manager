@@ -173,7 +173,7 @@ describe("ClipService.getFootageStats", () => {
 
   it("dates a copied Clip by its original's transcription and counts it once", async () => {
     const now = "2026-10-12T09:00:00Z";
-    // A copy (a Submit's new Draft, a duplicated Course) is a new row made
+    // A copy (a Commit, a duplicated Course) is a new row made
     // today, carrying its original's transcription time.
     // Filmed 40 days ago, copied today: not filmed today, even after the
     // original row is gone.
@@ -275,8 +275,8 @@ describe("ClipService.getFootageStats", () => {
           createdAt: filmed,
         }))
       );
-    // Submitted with one take cut (only the Published Version holds it, as
-    // a Draft made before Submit carried archived Clips), then in the new
+    // Published with one take cut (only the Published Version holds it, as
+    // a Draft once carried archived Clips into the next), then in the
     // Draft the first take was cut too.
     await takes(await versionVideo("published"), [
       [0, false],

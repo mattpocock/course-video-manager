@@ -31,9 +31,9 @@ import { discardCmd } from "./course-publish-discard";
  * `cvm course publish <courseId> --name vX.Y.Z` — the ONE write verb that
  * leaves the database.
  *
- * Publish (see GLOSSARY.md) runs the Version lifecycle: Submit freezes the
- * Draft as a Pending Version (stamping name + description) and clones a fresh
- * Draft; any Unexported Video is then rendered while the landing mirrors the
+ * Publish (see GLOSSARY.md) runs the Version lifecycle: it Commits the Draft
+ * (a named copy; the Draft stays put) and marks that Commit Pending; any
+ * Unexported Video is then rendered while the landing mirrors the
  * Pending Version's shippable output to Dropbox (`.mp4`s + `course.json` +
  * `course.schema.json`) — the two overlap, a Video uploading as soon as its
  * own export finishes — ending in the atomic `course.json` rename (the
@@ -53,8 +53,8 @@ import { discardCmd } from "./course-publish-discard";
  *   optionally with a `-prerelease` and/or `+build` suffix. We validate the
  *   SHAPE here (exit 3 on a bad name) and additionally refuse a name already
  *   worn by a Published Version of this course. That check is only a fast
- *   path: the name is written at Submit, inside the Job, so Submit checks it
- *   again under the course lock (`VersionNameTakenError` →
+ *   path: the name is written at the Commit, inside the Job, so the Commit
+ *   checks it again under the course lock (`CommitNameTakenError` →
  *   `PublishValidationError`) — two Publishes of one name queued back to back
  *   both pass this one.
  */
@@ -133,17 +133,17 @@ const placeholdersOpt = Options.choice("placeholders", [
   )
 );
 
-export const PUBLISH_HELP = `Publish a Course: mirror its Draft Version to Dropbox, then freeze it as a
-named Published Version.
+export const PUBLISH_HELP = `Publish a Course: Commit its Draft Version, land it in Dropbox,
+then mark it a named Published Version.
 
 Publish is the release operation (see GLOSSARY.md). It (1) validates the
-shippable output, (2) SUBMITS the Draft — freezing it as a Pending Version
-stamped with --name and --description, and cloning a fresh Draft to carry on
-editing, (3) EXPORTS any Unexported Video and LANDS the release at the same
+shippable output, (2) Commits the Draft — recording a copy named with --name
+and --description, and marking it a Pending Version; the Draft stays put, ids
+and all, so editing carries on, (3) EXPORTS any Unexported Video and LANDS the release at the same
 time — each Video starts uploading the moment its own export finishes, into a
 content-addressed asset bundle in Dropbox, and the release lands with the
 atomic course.json rename that is its receipt, (4) reclaims stale exports,
-and (5) PROMOTES the Pending Version to Published. Submit comes before the
+and (5) PROMOTES the Pending Version to Published. The Commit comes before the
 export so encoding and uploading always work against an immutable Pending
 Version — a Clip edit saved mid-Publish can never invalidate work in
 flight, and the bundle's address is knowable before any encoding starts. The
@@ -185,7 +185,7 @@ VERSION NAME (--name, required)
   with a -prerelease and/or +build suffix. Examples: v1.0.0, v2.3.1,
   v1.0.0-beta.2. A malformed name, or one already used by a Published Version of
   this course, is rejected (exit 3) before anything is written. The name is
-  checked again at Submit, so a second Publish of the same name queued before
+  checked again at the Commit, so a second Publish of the same name queued before
   the first ran ends PublishValidationError { versionNameTaken } (exit 3, with
   --wait) and releases nothing.
 
@@ -222,7 +222,7 @@ VALIDATION
   Version already Discarded).
 
 FAILURE HANDLING
-  Submit freezes the Draft as a Pending Version and clones a fresh Draft;
+  The Commit copies the Draft into a Pending Version; the Draft stays put.
   Publish then exports any Unexported Video and the landing uploads it to
   Dropbox, ending in the atomic course.json rename (the receipt): the release
   lands. An export is measured when it is made: a file more than a second
@@ -234,16 +234,17 @@ FAILURE HANDLING
   likewise auto-Discards: a sync failure is retried once in-flight first;
   missing asset files Discard immediately, naming the missing videos. Either way
   the command exits 4 with PublishCommitFailedError — nothing is lost, your
-  edits are safe in the new Draft, so fix the cause and publish again. The
+  edits are safe in the Draft, so fix the cause and publish again. The
   upload is content-addressed, so a re-publish re-uploads nothing that already
   landed. A Publish interrupted partway is never resumed: see below.
 
-  Edits racing a publish are safe: a write serializes with Submit and either
-  lands before the freeze (carried into the new Draft) or is refused with
-  VersionNotDraftError (exit 3) — retry it against the new Draft.
+  Edits racing a publish are safe: a write to the Draft serializes with the
+  Commit and lands either before the copy (carried into the release) or after
+  it (in the Draft only). A cvm write naming a Commit's row is redirected to
+  the Draft's row of the same Lineage, with a note on stderr naming it.
 
   A Publish cut off mid-run (its Sidecar stopped or died) ends "interrupted"
-  and is NEVER re-run on its own. If it got past Submit it strands a Pending
+  and is NEVER re-run on its own. If it got past the Commit it strands a Pending
   Version; the web publish page reconciles it on load (Promote if the release
   landed, else one-click Discard). From the CLI, 'cvm course publish
   discard <courseId>' Discards it, refusing one whose receipt landed or whose

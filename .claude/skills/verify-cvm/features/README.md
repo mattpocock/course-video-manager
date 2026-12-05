@@ -12,7 +12,7 @@ how you drive it with `agent-browser`, and what bites.
 | ------------------------------------------------------- | ------------------------------- | -------------------------------------------- |
 | Course View — sections, lessons, videos, Learning Goals | `/courses/:courseId`            | [course-view.md](course-view.md)             |
 | Video Editor — clips, script, beats, overlays           | `/videos/:videoId/edit`         | [video-editor.md](video-editor.md)           |
-| Publish — readiness, Autofill, Submit                   | `/courses/:courseId/publish`    | [publish.md](publish.md)                     |
+| Publish — readiness, Autofill, Commit                   | `/courses/:courseId/publish`    | [publish.md](publish.md)                     |
 | Videos and Shorts lists                                 | `/videos`, `/shorts`            | [videos-and-shorts.md](videos-and-shorts.md) |
 | Pitches                                                 | `/pitches`, `/pitches/:pitchId` | [pitches.md](pitches.md)                     |
 | Deliverables Calendar — the home page                   | `/`                             | [deliverables.md](deliverables.md)           |

@@ -83,13 +83,13 @@ import {
  *   zoomType          Clip Zoom; "none" or "subtle" (camera scenes only)
  *   diagramSnapshotId pinned DiagramSnapshot filmed against this clip, if any
  *   archived         true for a soft-deleted clip; only ever seen with --archived
- *   createdAt        when the clip was cut; a copy (new Draft, duplicated
+ *   createdAt        when the clip was cut; a copy (a Commit, duplicated
  *                    Course or Video) keeps its original's
  *   origin           Clip Origin: "video-editor" (filmed or cut in the app),
  *                    "cli" (made by `clip add`) or "copy" (a user-made copy:
  *                    from selection, duplicated Video or Course); only
  *                    "video-editor" Clips count in the footage stats. A
- *                    Submit's new Draft keeps its original's
+ *                    Commit's copy keeps its original's
  *
  * VERBS:
  *   clip list --video <videoId> [--archived]  clips on a Video, timeline order

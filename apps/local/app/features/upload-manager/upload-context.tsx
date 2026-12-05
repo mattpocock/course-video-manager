@@ -300,7 +300,7 @@ export function UploadProvider({
 
   // A Publish is a background Job: the Sidecar runs it in the `publish`
   // lane, one at a time, so closing the tab no longer stops it. It runs once
-  // and is never re-run on its own: a Publish cut off after Submit leaves a
+  // and is never re-run on its own: a Publish cut off after its Commit leaves a
   // Pending Version for the publish page's Promote / Discard. It waits on the
   // Course Autofill the publish page starts first, when there is one, and
   // fails with it.

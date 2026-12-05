@@ -6,7 +6,7 @@ import type { TestDb } from "./test-db.js";
 /**
  * A CVM-recorder Clip on `videoId`: a Recording Session with a two-event
  * scene timeline, and a Clip cut from it carrying a Scene Override. For the
- * copy tests (Video copy, Course duplicate, new Draft), which each check the
+ * copy tests (Video copy, Course duplicate, Commit), which each check the
  * copy draws the same picture.
  */
 export async function seedCvmRecorderClip(testDb: TestDb, videoId: string) {

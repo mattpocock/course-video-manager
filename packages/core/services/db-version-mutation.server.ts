@@ -1,21 +1,25 @@
 import { courses, courseVersions } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
-  PendingVersionExistsError,
+  CommitNameTakenError,
+  NotFoundError,
   UnknownDBServiceError,
-  VersionNameTakenError,
-  VersionNotDraftError,
 } from "./db-service-errors.js";
-import { requireDraftVersion } from "./draft-guard.server.js";
+import { isCommit, type Commit } from "./commit.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
-export type CopyVersionStructureInput = {
-  sourceVersionId: string;
-  repoId: string;
-  newVersionName?: string;
+export type CommitDraftInput = {
+  courseId: string;
+  name: string;
+  description: string;
 };
+
+export type CopyDraftIntoCommit<A, E> = (
+  transaction: Database,
+  copy: { draftId: string; commitId: string; parentCommitId: string | null }
+) => Effect.Effect<A, E>;
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -34,96 +38,97 @@ export const lockCourseForVersionMutation = (
   );
 
 /**
- * Submit (issue #1348): the Draft → Pending transition. In one transaction it
- * clones the Draft's structure into a fresh Draft, then stamps the source with
- * its publish name/description and marks it `pending`. The Pending Version is
- * what the landing uploads; it is Promoted to `published` once the Dropbox
- * `course.json` rename (the receipt) lands the release, or Discarded on a
- * caught landing failure (issue #1401).
- *
- * At most one Pending Version may exist per course — a leftover Pending (a
- * crash in the receipt→Promote gap) must be healed before another Submit.
- *
- * A publish name is unique within its course: Submit is where the name is
- * written, so Submit is where it is checked (`VersionNameTakenError`).
+ * Commit (issue #2823): record the Draft as a new, immutable, named Commit.
+ * Under the course lock and the Draft's row lock (the one every guarded write
+ * takes), it copies the Draft's tree into a new row set stored `committed`,
+ * then clears the Draft's `hasChanges`. The Draft keeps its rows, ids, Revs
+ * and archived rows. Its parent is the Course's previous Commit by time.
+ * Releases nothing.
  */
-export const freezeAndCloneVersion = <A, E>(
+export const commitDraft = <A, E>(
   db: Database,
-  input: CopyVersionStructureInput & {
-    sourceName: string;
-    sourceDescription: string;
-  },
-  copyVersionStructureInDb: (
-    transaction: Database,
-    input: CopyVersionStructureInput
-  ) => Effect.Effect<A, E>
+  input: CommitDraftInput,
+  copyDraftIntoCommit: CopyDraftIntoCommit<A, E>
 ): Effect.Effect<
-  A,
-  | E
-  | PendingVersionExistsError
-  | VersionNameTakenError
-  | VersionNotDraftError
-  | UnknownDBServiceError
+  { commit: Commit } & A,
+  E | CommitNameTakenError | NotFoundError | UnknownDBServiceError
 > =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
-      yield* lockCourseForVersionMutation(transaction, input.repoId);
-      // #1403: take the version-row lock that guarded writes contend on
-      // BEFORE cloning. A write committing after this point blocks on the row
-      // and re-reads commitState (→ VersionNotDraftError); one committing
-      // before it is visible to the clone. No clip can straddle the freeze.
-      yield* requireDraftVersion(transaction, input.sourceVersionId);
-      const existingPending = yield* makeDbCall(() =>
+      yield* lockCourseForVersionMutation(transaction, input.courseId);
+      const [draft] = yield* makeDbCall(() =>
+        transaction
+          .select({ id: courseVersions.id })
+          .from(courseVersions)
+          .where(
+            and(
+              eq(courseVersions.repoId, input.courseId),
+              eq(courseVersions.commitState, "draft")
+            )
+          )
+          .for("update")
+      );
+      if (!draft) {
+        return yield* new NotFoundError({
+          type: "commitDraft",
+          params: { courseId: input.courseId },
+          message: `Course ${input.courseId} has no Draft to Commit`,
+        });
+      }
+      const sameName = yield* makeDbCall(() =>
         transaction.query.courseVersions.findFirst({
           where: and(
-            eq(courseVersions.repoId, input.repoId),
-            eq(courseVersions.commitState, "pending")
+            eq(courseVersions.repoId, input.courseId),
+            eq(courseVersions.name, input.name),
+            ne(courseVersions.commitState, "draft")
           ),
           columns: { id: true },
         })
       );
-      if (existingPending) {
-        return yield* new PendingVersionExistsError({
-          repoId: input.repoId,
-          pendingVersionId: existingPending.id,
+      if (sameName) {
+        return yield* new CommitNameTakenError({
+          repoId: input.courseId,
+          name: input.name,
+          existingVersionId: sameName.id,
         });
       }
-      // The name is written here and nowhere earlier, so a check before the
-      // Publish Job was enqueued cannot see a sibling Job's name: two
-      // Publishes of one name queued back to back both pass it. Under the
-      // course lock, this one cannot be raced.
-      if (input.sourceName !== "") {
-        const sameName = yield* makeDbCall(() =>
-          transaction.query.courseVersions.findFirst({
-            where: and(
-              eq(courseVersions.repoId, input.repoId),
-              eq(courseVersions.name, input.sourceName),
-              ne(courseVersions.id, input.sourceVersionId)
-            ),
-            columns: { id: true },
+      const parent = yield* makeDbCall(() =>
+        transaction.query.courseVersions.findFirst({
+          where: and(
+            eq(courseVersions.repoId, input.courseId),
+            ne(courseVersions.commitState, "draft")
+          ),
+          orderBy: desc(courseVersions.createdAt),
+          columns: { id: true },
+        })
+      );
+      const [row] = yield* makeDbCall(() =>
+        transaction
+          .insert(courseVersions)
+          .values({
+            repoId: input.courseId,
+            name: input.name,
+            description: input.description,
+            commitState: "committed",
           })
-        );
-        if (sameName) {
-          return yield* new VersionNameTakenError({
-            repoId: input.repoId,
-            name: input.sourceName,
-            existingVersionId: sameName.id,
-          });
-        }
+          .returning()
+      );
+      if (!row || !isCommit(row)) {
+        return yield* new UnknownDBServiceError({
+          cause: "The Commit row was not returned",
+        });
       }
-      // Clone first (its own source + Draft checks run against the untouched
-      // source), then stamp the source as the Pending Version.
-      const result = yield* copyVersionStructureInDb(transaction, input);
+      const copied = yield* copyDraftIntoCommit(transaction, {
+        draftId: draft.id,
+        commitId: row.id,
+        parentCommitId: parent?.id ?? null,
+      });
       yield* makeDbCall(() =>
         transaction
           .update(courseVersions)
-          .set({
-            name: input.sourceName,
-            description: input.sourceDescription,
-            commitState: "pending",
-          })
-          .where(eq(courseVersions.id, input.sourceVersionId))
+          .set({ hasChanges: false })
+          .where(eq(courseVersions.id, draft.id))
       );
-      return result;
+      return { ...copied, commit: row };
     })
   );

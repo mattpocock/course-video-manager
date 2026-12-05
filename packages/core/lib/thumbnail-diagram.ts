@@ -32,7 +32,7 @@ type MatchedThumbnail = {
 
 /**
  * `matches` less each Thumbnail that a Version copy stands for: a copy that
- * records it as its source, on another Video row of the same lineage (Submit
+ * records it as its source, on another Video row of the same lineage (a Commit
  * keeps a Video's lineage), with the drawing unchanged. Every other pair of
  * equal drawings stays two hits: A/B Thumbnails of one Video, or a drawing
  * copied to a different Video.

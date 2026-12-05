@@ -4,8 +4,8 @@ The detail behind "A write to anything a Version owns goes through the Draft
 guard" in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md).
 
 A Section, a Lesson, a Video and everything hanging off them belong to a
-CourseVersion, and only a Draft accepts writes: Pending and Published Versions
-are immutable. `packages/core/services/draft-guard.server.ts` is the single
+CourseVersion, and only the Draft accepts writes: a Commit (and so every
+Pending and Published Version) is immutable. `packages/core/services/draft-guard.server.ts` is the single
 place that decides this. Every DB write entry point resolves its target's owning
 Version through the `requireDraftVersionFor…` that matches the noun it is
 writing, and fails with a typed `VersionNotDraftError` when the Version is not a
@@ -19,10 +19,10 @@ Course the noun feels while you are building it. Add its
 create, update, move and archive alike.
 
 The guard's second job is the one that gets missed: it is the only thing that
-catches a **stranded write**, a write that names a superseded row, succeeds, and
-lands where nobody is looking. A Version copy gives every Video a new id, and
-the old id still resolves, still names a real Video with the right title, and
-still takes writes.
+catches a **stranded write**, a write that names a row outside the Draft,
+succeeds, and lands where nobody is looking. A Commit copies every Video under
+a new id, and that id resolves, names a real Video with the right title, and
+would take writes without the guard.
 
 What the omission costs, from this repo: Clip Mockups and Clip Mockup Chapters
 were left outside the closure on purpose, on the reasoning that a Clip Mockup is
