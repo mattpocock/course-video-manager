@@ -68,6 +68,7 @@ export interface PlanningRuntime {
   deleteAllInvalidArrows(): void;
   createGoal(sectionId: string): void;
   layOutEverything(): void;
+  tidyLayout(): void;
   deletionRequest(
     shapeIds: readonly TLShapeId[],
     via: PlanningDeleteVia
@@ -105,6 +106,19 @@ export function createPlanningRuntime(
     state.get().goals.find((g) => g.id === goalId);
   const boxOf = (goalId: string) =>
     goalBoxes(editor).find((box) => box.props.goalId === goalId);
+
+  const layeredPositions = () => {
+    const { goals, dependencies, sections } = state.get();
+    const sectionOrder = sections.map((s) => s.id);
+    const ordered = [...goals].sort(
+      (a, b) =>
+        sectionOrder.indexOf(a.sectionId) - sectionOrder.indexOf(b.sectionId)
+    );
+    return {
+      ordered,
+      positions: layeredLayout(ordered, dependencies, SPACING),
+    };
+  };
 
   const describeLoop = (loop: readonly string[]) =>
     loop
@@ -316,13 +330,7 @@ export function createPlanningRuntime(
       editor.setEditingShape(id);
     },
     layOutEverything() {
-      const { goals, dependencies, sections } = state.get();
-      const sectionOrder = sections.map((s) => s.id);
-      const ordered = [...goals].sort(
-        (a, b) =>
-          sectionOrder.indexOf(a.sectionId) - sectionOrder.indexOf(b.sectionId)
-      );
-      const positions = layeredLayout(ordered, dependencies, SPACING);
+      const { ordered, positions } = layeredPositions();
       editor.run(
         () => {
           for (const target of ordered) {
@@ -336,6 +344,17 @@ export function createPlanningRuntime(
         { history: "ignore" }
       );
       editor.zoomToFit();
+    },
+    tidyLayout() {
+      const { positions } = layeredPositions();
+      const updates = goalBoxes(editor).flatMap((box) => {
+        const at = positions.get(box.props.goalId);
+        return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
+      });
+      if (updates.length === 0) return;
+      editor.markHistoryStoppingPoint("planning: tidy layout");
+      editor.updateShapes(updates);
+      editor.zoomToFit({ animation: { duration: 250 } });
     },
     deletionRequest,
     approveDeletion(request) {

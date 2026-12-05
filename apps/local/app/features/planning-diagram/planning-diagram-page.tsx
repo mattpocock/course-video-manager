@@ -64,6 +64,9 @@ const STATUS: PlaygroundStatus = {
 type DeleteAction = "delete" | "cut";
 type HistoryAction = "undo" | "redo";
 
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
 export function PlanningDiagramPage({
   courseId,
   courseName,
@@ -179,7 +182,8 @@ export function PlanningDiagramPage({
         onDeleteRequested: (request) =>
           dispatch({ type: "delete-requested", request }),
       });
-      if (!restored) created.layOutEverything();
+      if (restored) editor.zoomToFit();
+      else created.layOutEverything();
       editor.clearHistory();
       runtimeRef.current = created;
       setRuntime(created);
@@ -380,7 +384,8 @@ function DriftSummary({ runtime }: { runtime: PlanningRuntime }) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="text-zinc-500 tabular-nums">
-        {counts.goals} goals · {counts.dependencies} dependencies
+        {plural(counts.goals, "goal")} ·{" "}
+        {plural(counts.dependencies, "dependency", "dependencies")}
       </span>
       {chips.map((chip) => (
         <span

@@ -52,6 +52,13 @@ export function planningPaletteCommands(
       icon: "check",
       run: () => runtime.acknowledgeAllRenames(),
     },
+    {
+      id: "tidy-layout",
+      label: "Tidy up layout",
+      hint: "Line goals up in columns, prerequisites to the left",
+      icon: "network",
+      run: () => runtime.tidyLayout(),
+    },
     sectionId !== undefined && {
       id: "new-goal",
       label: "New learning goal",

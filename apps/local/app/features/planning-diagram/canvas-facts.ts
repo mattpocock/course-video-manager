@@ -26,6 +26,7 @@ export function arrowDependency(
     else dependentId = target.props.goalId;
   }
   if (prerequisiteId === null || dependentId === null) return null;
+  if (prerequisiteId === dependentId) return null;
   return { prerequisiteId, dependentId };
 }
 
