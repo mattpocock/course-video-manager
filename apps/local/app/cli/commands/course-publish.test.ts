@@ -36,8 +36,11 @@ describe("isValidPublishVersionName", () => {
   });
 });
 
+const OLD_DROPBOX_COMMIT_WORDING =
+  /dropbox commit|commit(?:s|ted)?(?: it)? (?:to|in) dropbox|commit receipt|mid-commit/gi;
+
 const callsTheDropboxStepACommit = (help: string) =>
-  help.replaceAll("PublishCommitFailedError", "").match(/commit(?!State)/gi);
+  help.match(OLD_DROPBOX_COMMIT_WORDING) ?? help.match(/\bCOMMITS\b/g);
 
 describe("course publish help", () => {
   it("describes the Dropbox step as landing the release", () => {
@@ -55,6 +58,21 @@ describe("course publish help", () => {
       .join(" ");
     expect(summary).toMatch(/course {2}publish .* land it in Dropbox/);
     expect(callsTheDropboxStepACommit(ROOT_HELP)).toBeNull();
+  });
+
+  it("catches each way the help used to call the Dropbox step a Commit", () => {
+    for (const old of [
+      "the Dropbox Commit",
+      "Commit it to Dropbox",
+      "the commit receipt",
+      "mid-Commit",
+      "COMMITS the release",
+    ]) {
+      expect(callsTheDropboxStepACommit(old)).not.toBeNull();
+    }
+    expect(
+      callsTheDropboxStepACommit("a Commit is an immutable snapshot")
+    ).toBeNull();
   });
 
   it("the course and version help never call the Dropbox step a Commit", () => {

@@ -1,5 +1,5 @@
 ---
-status: superseded
+status: superseded (its "Lineage, not path" rule replaced by 0059-commits-replace-course-versions)
 ---
 
 # Publishing TODO lessons
@@ -23,5 +23,7 @@ A real **Lesson** whose **Lesson Authoring Status** is `todo` is published into 
 - **Freezing the dropbox folder contents for TODO lessons** (skip copying videos/transcripts/source files while in TODO state) — contradicts the snapshot-mirrors-author-state model and would require the publish service to remember prior state, which it does not today. The phrase "don't change it" was always aimed at the downstream consumer's course-platform stub, not at the dropbox folder itself.
 
 ## Lineage, not path
+
+> **Replaced (#2822).** [ADR 0059](0059-commits-replace-course-versions.md) replaces this pointer rule with **Lineage matching**: the changelog matches Sections, Lessons and Videos across any two Commits by Lineage, not by following `previousVersionLessonId`.
 
 Transition buckets follow `previousVersionLessonId`, not the lesson's path. A lesson that is renamed _and_ flips status in the same publish is rendered in the transition bucket (with its new path), not in **Renamed**. This matches how the rest of the changelog handles lineage and keeps the status signal from being masked by a rename.

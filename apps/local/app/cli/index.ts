@@ -1,6 +1,7 @@
 import { Command } from "@effect/cli";
 import { courseCommand } from "./commands/course";
 import { versionCommand } from "./commands/version";
+import { commitCommand } from "./commands/commit";
 import { sectionCommand } from "./commands/section";
 import { lessonCommand } from "./commands/lesson";
 import { videoCommand } from "./commands/video";
@@ -48,6 +49,9 @@ DOMAIN MODEL
   Versions, whose commitState is authoritative: one Draft Version (editable),
   at most one Pending Version (Submitted, mid-publish), and zero or more
   Published Versions (immutable). Version-scoped reads default to the Draft.
+  In the newer language (see 'cvm commit --help'), the Draft is the Course's
+  one mutable working copy, every frozen row is a Commit, and the Course's
+  Main Branch is its Draft with the newest Commit as head.
   A Version contains Sections (directory-backed groupings), each containing
   Learning Goals (the pre-Beat planning artifact — what a learner should come
   away knowing, authored before its Lessons/Videos/Beats are scaffolded) and
@@ -274,7 +278,7 @@ WRITES
   (Dropbox) and reads publish-only config from the repo .env.
 
 NOUNS
-  course version section learning-goal lesson video short clip clip-mockup
+  course version commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-chapter clip-mockup-comment chapter overlay chat-highlight beat file footage
   pitch deliverable diagram
 
@@ -299,6 +303,7 @@ export const rootCommand = Command.make("cvm").pipe(
   Command.withSubcommands([
     courseCommand,
     versionCommand,
+    commitCommand,
     sectionCommand,
     lessonCommand,
     videoCommand,

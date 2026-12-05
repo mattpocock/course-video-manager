@@ -564,3 +564,21 @@ describe("transactional atomicity of the flip", () => {
     expect(row!.hasChanges).toBe(false);
   });
 });
+
+describe("the Commit-language entry points", () => {
+  it("are the requireDraftVersion… functions under requireDraft… names", async () => {
+    const guard = new Map(
+      Object.entries(await import("./draft-guard.server.js"))
+    );
+    const old = [...guard.keys()].filter((name) =>
+      name.startsWith("requireDraftVersion")
+    );
+
+    expect(old.length).toBeGreaterThan(0);
+    for (const name of old) {
+      expect(
+        guard.get(name.replace("requireDraftVersion", "requireDraft"))
+      ).toBe(guard.get(name));
+    }
+  });
+});

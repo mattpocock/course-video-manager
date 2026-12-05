@@ -1,0 +1,120 @@
+import { Args, Command } from "@effect/cli";
+import { Effect } from "effect";
+import { entityIdOption } from "../entity-id";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { detail, emitGet, emitNdjson } from "@/cli/helpers";
+
+export const COMMIT_HELP = `Read Commits — the immutable, named snapshots of a Course.
+
+A Commit captures a whole Course tree (Sections, Lessons, Videos) and never
+changes. The DRAFT is the Course's one mutable working copy, and it is NOT a
+Commit: these verbs never show it (read it with 'cvm course get' or
+'cvm version list'). Every Course has one Branch, its MAIN BRANCH: the Draft,
+with the newest Commit as its head. History is linear: a Commit's parent is
+the Course's previous Commit.
+
+Today a Commit is what a Publish leaves behind: a Published Version, or the
+Pending Version of a Publish still running. 'cvm version list|get' read the
+same rows, the Draft included, and keep working.
+
+OUTPUT FIELDS
+  id           Commit id (use this to pin --course-version on other nouns).
+  courseId     id of the owning Course.
+  name         The Commit's name (the publish name, e.g. v1.2.0).
+  description  The Commit's description.
+  commitState  "pending" (its Publish is still running) | "published".
+  createdAt    When the Commit was made.
+  isHead       true for the Main Branch's head, the newest Commit (list only).
+
+VERBS
+  list --course <courseId>     The Course's Commits, newest first (NDJSON).
+  get <id...>                  One or more Commits by id (+ shallow Sections).
+
+EXAMPLES
+  cvm commit list --course course_123
+  cvm commit list --course course_123 | jq -r 'select(.isHead).id'
+  cvm commit get ver_abc`;
+
+const LIST_HELP = `List a Course's Commits, newest first.
+
+Requires --course <courseId>. Output is NDJSON (one compact Commit per line).
+The Draft is not a Commit and is never listed. The first line, isHead true, is
+the Main Branch's head. A Course never Published prints nothing and exits 0.
+
+EXAMPLES
+  cvm commit list --course course_123
+  cvm commit list --course course_123 | jq -r '[.id, .name] | @tsv'`;
+
+const GET_HELP = `Fetch one or more Commits by id (variadic, ids only).
+
+Each result is the Commit plus its Sections (id, path, order, description),
+but not the Lessons or Videos inside them ('cvm version tree' descends). One
+id => one pretty JSON object; several => NDJSON of the found Commits, with any
+missing ids reported on stderr and exit code 2. The Draft's id is not a Commit
+and is reported missing.
+
+EXAMPLES
+  cvm commit get ver_abc
+  cvm commit get ver_abc ver_def | jq '.sections | length'`;
+
+const courseOpt = entityIdOption("course", "course");
+
+const toCommitJson = (commit: {
+  id: string;
+  repoId: string;
+  name: string;
+  description: string;
+  commitState: string;
+  createdAt: Date;
+}) => ({
+  id: commit.id,
+  courseId: commit.repoId,
+  name: commit.name,
+  description: commit.description,
+  commitState: commit.commitState,
+  createdAt: commit.createdAt,
+});
+
+const listCmd = Command.make("list", { course: courseOpt }, ({ course }) =>
+  Effect.gen(function* () {
+    const commits = yield* Effect.flatMap(CommitOperationsService, (svc) =>
+      svc.getCommits(course)
+    );
+    yield* emitNdjson(
+      commits.map((commit, i) => ({ ...toCommitJson(commit), isHead: i === 0 }))
+    );
+  })
+).pipe(Command.withDescription(detail(LIST_HELP)));
+
+const ids = Args.text({ name: "id" }).pipe(Args.repeated);
+
+const getCmd = Command.make("get", { ids }, ({ ids }) =>
+  emitGet({
+    entity: "commit",
+    ids,
+    fetch: (id) =>
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.getCommitWithSections(id)
+      ).pipe(
+        Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)),
+        Effect.map((commit) =>
+          commit === undefined
+            ? undefined
+            : {
+                ...toCommitJson(commit),
+                sections: commit.sections.map((s) => ({
+                  id: s.id,
+                  path: s.path,
+                  order: s.order,
+                  description: s.description,
+                })),
+              }
+        )
+      ),
+  })
+).pipe(Command.withDescription(detail(GET_HELP)));
+
+export const commitCommand = Command.make("commit").pipe(
+  Command.withDescription(detail(COMMIT_HELP)),
+  Command.withSubcommands([listCmd, getCmd])
+);

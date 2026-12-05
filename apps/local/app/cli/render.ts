@@ -52,6 +52,7 @@ const EXIT_CODES: Record<string, number> = {
   // A write refused because it targeted a non-Draft (Pending/Published)
   // version — invalid input, like PublishValidationError.
   VersionNotDraftError: 3,
+  NotDraftError: 3,
   // An Agent Session upload broke a content rule (a skill body or tool
   // result, an absolute path, a secret) or matched several Agent Sessions.
   // Invalid input: `reasons` says what to fix.
@@ -78,6 +79,10 @@ const EXIT_CODES: Record<string, number> = {
   PostingQueueChangeRefusedError: 3,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,
+  VersionNameTakenError: 4,
+  CommitNameTakenError: 4,
+  VersionCopyIncompleteError: 4,
+  CommitCopyIncompleteError: 4,
   // The deployed API rejected the token — unknown, expired or revoked; it
   // never says which. This gets a code of its OWN because "your token expired"
   // and "that Video does not exist" are fixed by completely different actions,

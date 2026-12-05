@@ -52,6 +52,16 @@ as its Draft, and the rewrite changes no Export Hash, so nothing a frozen
 Version shows changes. It is a script, not an entry point, and nothing else
 may take this route.
 
+## The new names, during the rename
+
+"Commits replace CourseVersions" ([ADR 0059](adr/0059-commits-replace-course-versions.md)) is
+renaming this guard's language. Until its contract step, every
+`requireDraftVersion…` entry point also answers to `requireDraft…` (the same
+function), and `VersionNotDraftError` has a Commit-language twin,
+`NotDraftError`, with the same fields and message. The RPC wire decodes both
+tags and the CLI exits 3 on either. Services still raise the old tag; a migrate
+step moves them.
+
 ## The stale-write guard runs after it
 
 A save of a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable
