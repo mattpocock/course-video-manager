@@ -275,7 +275,7 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
     for (const bytes of uploadedByVideo.values()) uploaded += bytes;
     const percentage = Math.min(
       Math.round((uploaded / denominator) * 100),
-      // 100 is reserved for the commit receipt landing.
+      // 100 is reserved for the receipt: the release landing.
       99
     );
     if (percentage <= lastReportedPercentage) return;
@@ -526,9 +526,9 @@ export const syncFrozenCourseVersionToDropbox = Effect.fn(
   }
 
   yield* Effect.logInfo("publish: writing the course.json receipt");
-  // Write the root course.json receipt with overwrite mode — the sole
-  // commit marker. This is the last write; consumers read it to know
-  // which bundle is current.
+  // Write the root course.json receipt with overwrite mode — the sole marker
+  // that the release landed. This is the last write; consumers read it to
+  // know which bundle is current.
   yield* uploadFile({
     accessToken,
     path: `${dropboxCourseDir}/course.json`,

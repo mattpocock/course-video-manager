@@ -1,7 +1,7 @@
 # Publish
 
 Where a Draft Version becomes a Published Version: a Bundle of `.mp4` files and
-a `course.json` committed to Dropbox.
+a `course.json` receipt, landed in Dropbox.
 
 ## Sub-features
 
@@ -31,13 +31,13 @@ about three seconds. A real Course's Publish encodes every Video it ships;
 a clone run caps that at one ffmpeg (`FFMPEG_ENCODE_PERMITS`,
 `FFMPEG_CPU_PERMITS`) and one upload (`DROPBOX_UPLOAD_CONCURRENCY`) at a time,
 which makes it slower, not safe. It Submits the Draft, renders
-Videos and commits a Bundle to Dropbox. It is a Job the run's sidecar runs
+Videos and lands a Bundle in Dropbox. It is a Job the run's sidecar runs
 (the `publish` lane, one at a time, never re-run on its own), and on a clone
 both Dropbox hosts reach only the discard port or a loopback stub you start
 (`DROPBOX_API_URL`, `DROPBOX_CONTENT_URL`, see the skill) — confirm both in
 `/proc/<pid>/environ` of the server and the sidecar before pressing. The clone
 has no Dropbox token: `tiny-course` inserts a dud one, which reaches only the
-stub. Without a stub it fails at the Commit and Discards its Pending
+stub. Without a stub it fails at the landing and Discards its Pending
 Version. Its rows are a parent row for the Course and one child row per
 shipping Video in the Upload Manager; a Publish cut off mid-run reads
 "Interrupted, and never re-run on its own" with **Promote or Discard on the

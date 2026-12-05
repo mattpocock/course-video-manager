@@ -129,7 +129,7 @@ const reportInOrder = (events: {
           videoId: event.data.videoId,
         });
       // The export roster is a subset of the shipping one; an export's
-      // `complete` is followed by its `upload-queued`; and the commit's
+      // `complete` is followed by its `upload-queued`; and the landing's
       // overall percentage is the children's. The browser used none of them.
       case "videos":
       case "complete":
@@ -220,7 +220,7 @@ export const publishJobKind = defineJobKind({
                 cause,
               });
             },
-            // A caught Commit failure has auto-Discarded the Pending Version
+            // A caught landing failure has auto-Discarded the Pending Version
             // (issue #1401): terminal, nothing to recover. The Submitted
             // content lives on in the new Draft.
             PublishCommitFailedError: (cause) => {
@@ -229,9 +229,9 @@ export const publishJobKind = defineJobKind({
                 message:
                   cause.reason === "missing_assets"
                     ? `Publish discarded: ${missing.length} video file(s) were missing from the export directory (${missing.join(", ")}). Nothing was lost — your edits are safe in the Draft. Re-export and publish again`
-                    : // The route said only "the Dropbox commit failed"; the
+                    : // The route said only that the landing failed; the
                       // cause's first line is what the author can act on.
-                      `Publish discarded: the Dropbox commit failed (after one retry): ${firstLine(cause.message) || "no cause recorded"}. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable`,
+                      `Publish discarded: the release did not land in Dropbox (after one retry): ${firstLine(cause.message) || "no cause recorded"}. Nothing was lost — your edits are safe in the Draft. Publish again when Dropbox is reachable`,
                 cause,
               });
             },

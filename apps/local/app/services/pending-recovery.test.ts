@@ -134,14 +134,14 @@ describe("classifyPendingRecovery (#1404)", () => {
     });
   });
 
-  it("classifies a Pending whose receipt names it as committed", async () => {
+  it("classifies a Pending whose receipt names it as landed", async () => {
     const { submit, classify, writeReceipt, version } = await setup();
     await submit();
     writeReceipt(JSON.stringify({ courseVersionId: version.id }));
     expect(await classify()).toEqual({
       versionId: version.id,
       versionName: "v1.0.0",
-      receiptState: "committed",
+      receiptState: "landed",
     });
   });
 

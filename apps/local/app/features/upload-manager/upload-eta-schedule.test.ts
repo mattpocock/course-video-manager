@@ -51,7 +51,7 @@ const publishOf = (count: number, { exported = false } = {}): Step[] => {
   return steps;
 };
 
-// An encode is 60s (50 + 10), an upload 20s, the commit 30s.
+// An encode is 60s (50 + 10), an upload 20s, the landing 30s.
 const publishHistory: HistoryData = {
   "export:concatenating-clips": runs(50_000),
   "export:normalizing-audio": runs(10_000),
@@ -105,9 +105,9 @@ describe("a Publish's estimate", () => {
     expect(msOf(estimate(state, 40_000, publishHistory).v1)).toBe(30_000);
   });
 
-  it("says how long its children's part takes when the commit has no history", () => {
-    const { "publish:finalizing": _, ...noCommit } = publishHistory;
-    expect(estimate(run(publishOf(2)), 0, noCommit).p).toEqual({
+  it("says how long its children's part takes when the landing has no history", () => {
+    const { "publish:finalizing": _, ...noLanding } = publishHistory;
+    expect(estimate(run(publishOf(2)), 0, noLanding).p).toEqual({
       kind: "remaining",
       ms: 80_000,
       scope: "stage",

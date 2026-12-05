@@ -33,7 +33,7 @@ export type BundleAddressInput = {
    * never collide at one address even if they happen to ship the same files.
    */
   readonly placeholderFloor: PlaceholderFloor;
-  /** The raw Section tree of the Version being committed. */
+  /** The raw Section tree of the Version being landed. */
   readonly sections: unknown;
   /** Each shipping Video's position in the Bundle plus its Export Hash. */
   readonly videos: readonly {

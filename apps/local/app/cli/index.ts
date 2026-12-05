@@ -27,7 +27,7 @@ import { searchCommand } from "./commands/search";
  * the domain model, addressing, and version conventions; each noun/verb adds
  * its own ubiquitous-language help.
  */
-const ROOT_HELP = `cvm — agent-facing access to this Course Video Manager project's domain data.
+export const ROOT_HELP = `cvm — agent-facing access to this Course Video Manager project's domain data.
 
 Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 'learning-goal' (create/update/move/delete), 'beat' (add/update/move/delete),
@@ -266,7 +266,7 @@ WRITES
                                      'diagram render <snapshotId>' draws a
                                      stored snapshot to a PNG (LOCAL-ONLY)
     course  publish                  Submit the Draft as a Pending Version,
-                                     Commit it to Dropbox, Promote to Published
+                                     land it in Dropbox, Promote to Published
                                      (--name vX.Y.Z, a lowercase-'v' semver)
   See each noun's --help for the authoritative contract.
 

@@ -31,7 +31,7 @@ export type PublishDetailEvent =
         percent: number;
       };
     }
-  // Per-lesson upload percentage from the Dropbox commit.
+  // Per-lesson upload percentage from the landing.
   | { event: "progress"; data: { percentage: number } }
   // ── The Dropbox upload, one task per shipping Video ──────────────────────
   // Every Video this Publish ships, titled section/lesson/title. Unlike the

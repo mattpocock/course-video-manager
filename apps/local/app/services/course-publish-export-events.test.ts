@@ -88,7 +88,7 @@ describe("runObservedExportLoop", () => {
   });
 
   // A Publish ships every Video or none: once one has finally failed, the
-  // encodes still running are work for a Bundle that can never be committed.
+  // encodes still running are work for a Bundle that can never land.
   it('"stop" interrupts the other exports on the first failure, without a retry', async () => {
     const interrupted: string[] = [];
     const started: string[] = [];

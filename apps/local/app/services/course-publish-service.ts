@@ -48,7 +48,7 @@ export type PublishOptions = {
   // Discard itself leaves this Pending Version for the author.
   onSubmitted?: (submitted: { pendingVersionId: string }) => void;
   // Per-video export events (same names/payloads as batchExport: `videos`,
-  // `stage`, `complete`, `error` keyed by videoId) plus the Dropbox commit's
+  // `stage`, `complete`, `error` keyed by videoId) plus the landing's
   // `progress` percentage — pure observability.
   onDetailEvent?: EmitPublishDetailEvent;
 };
@@ -348,8 +348,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
             )
           ),
           // A failed export fails this phase, so the Effect.all below
-          // interrupts the Commit at once instead of letting it finish the
-          // uploads of a Bundle that can never be committed.
+          // interrupts the landing at once instead of letting it finish the
+          // uploads of a Bundle that can never land.
           Effect.filterOrFail(
             (result) => result.failures.length === 0,
             (result) =>
@@ -360,12 +360,12 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           )
         );
 
-        // Commit: the Dropbox commit, culminating in the atomic `course.json`
-        // rename — the external commit receipt. A caught failure is TERMINAL
-        // for this Pending Version (issue #1401): retry the Commit once
-        // in-flight (`sync_failed` only), then auto-Discard. The sync is
-        // content-addressed and idempotent, so a later re-publish re-uploads
-        // nothing that already landed.
+        // Landing: the upload to Dropbox, ending in the atomic `course.json`
+        // rename — the receipt; the release lands when it is written. A caught
+        // failure is TERMINAL for this Pending Version (issue #1401): retry
+        // the landing once in-flight (`sync_failed` only), then auto-Discard.
+        // The sync is content-addressed and idempotent, so a later re-publish
+        // re-uploads nothing that already landed.
         const discardPending = (why: string) =>
           Effect.logWarning(
             `publish: discarding Pending Version ${latestVersion.id}: ${why}`
@@ -373,7 +373,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
             Effect.zipRight(versionOps.discardPendingVersion(latestVersion.id))
           );
 
-        const commitOnce = syncFrozenCourseVersionToDropbox({
+        const landOnce = syncFrozenCourseVersionToDropbox({
           courseId,
           courseVersionId: latestVersion.id,
           includeTodoLessons,
@@ -381,45 +381,45 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           onDetailEvent,
           awaitVideoReady,
         });
-        const commitPhase = Effect.exit(
-          commitOnce.pipe(
+        const landingPhase = Effect.exit(
+          landOnce.pipe(
             Effect.catchAll((error) =>
               Effect.logWarning(
-                "publish: Dropbox commit failed, retrying it once",
+                "publish: the release did not land in Dropbox, retrying the landing once",
                 error
-              ).pipe(Effect.zipRight(commitOnce))
+              ).pipe(Effect.zipRight(landOnce))
             )
           )
         );
 
-        // The two pools run side by side. The Commit is captured as an Exit,
+        // The two pools run side by side. The landing is captured as an Exit,
         // so it never interrupts an encode. A failed export DOES end the run:
-        // the Commit cannot succeed without that Video, so it is interrupted
-        // mid-transfer (the sync is content-addressed and idempotent; nothing
-        // is committed before the `course.json` rename) and the Publish fails
-        // now, not after every other Video has encoded.
-        const [, commitExit] = yield* Effect.all([exportPhase, commitPhase], {
+        // the release cannot land without that Video, so the landing is
+        // interrupted mid-transfer (the sync is content-addressed and
+        // idempotent; nothing lands before the `course.json` rename) and the
+        // Publish fails now, not after every other Video has encoded.
+        const [, landingExit] = yield* Effect.all([exportPhase, landingPhase], {
           concurrency: 2,
         }).pipe(
           Effect.tapErrorTag("PublishValidationError", () =>
             // A Pending Version exists by the time export can fail, so Discard
             // it rather than strand it for manual reconciliation. The error
             // the caller sees is the failed export, ahead of whatever the
-            // commit made of it.
+            // landing made of it.
             discardPending("an export failed")
           )
         );
-        if (Exit.isFailure(commitExit)) {
-          yield* discardPending("the Dropbox commit failed");
+        if (Exit.isFailure(landingExit)) {
+          yield* discardPending("the release did not land in Dropbox");
           return yield* new PublishCommitFailedError({
             discardedVersionId: latestVersion.id,
             newDraftVersionId: newDraft.id,
             reason: "sync_failed",
             // `sync_failed` names no cause; the Exit is the only place one is.
-            message: Cause.pretty(commitExit.cause),
+            message: Cause.pretty(landingExit.cause),
           });
         }
-        if (commitExit.value.missingVideos.length > 0) {
+        if (landingExit.value.missingVideos.length > 0) {
           // Missing assets are deterministic — retrying cannot conjure the
           // files — so Discard immediately, naming the missing Videos.
           yield* discardPending("video files are missing");
@@ -427,7 +427,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
             discardedVersionId: latestVersion.id,
             newDraftVersionId: newDraft.id,
             reason: "missing_assets",
-            missingVideoIds: commitExit.value.missingVideos.map(
+            missingVideoIds: landingExit.value.missingVideos.map(
               (video) => video.videoId
             ),
           });
@@ -474,8 +474,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
 
       // A Publish is a Job: only the Sidecar runs it (sidecar-context.ts).
       // Its `publish` lane runs one at a time, which is what keeps two from
-      // interleaving around the database freeze and the Dropbox commit
-      // marker — the semaphore this service held is gone with the
+      // interleaving around the database freeze and the `course.json`
+      // receipt — the semaphore this service held is gone with the
       // in-process callers.
       const publish = Effect.fn("publish")(function* (options: PublishOptions) {
         yield* SidecarContext;

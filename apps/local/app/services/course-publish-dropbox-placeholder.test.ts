@@ -1,9 +1,9 @@
 /**
- * ADR 0029, end to end: what the Placeholder Floor does to a real commit.
+ * ADR 0029, end to end: what the Placeholder Floor does to a real landing.
  *
- * Two things are worth the price of a real Dropbox commit. A Placeholder Lesson
+ * Two things are worth the price of a real landing. A Placeholder Lesson
  * must ship no bytes — it is announced, not filmed — and a SYLLABUS-ONLY
- * release, with no `.mp4` in it at all, must still commit: the upload pool has
+ * release, with no `.mp4` in it at all, must still land: the upload pool has
  * no work, export garbage collection has nothing to reclaim, and the atomic
  * `course.json` rename is the whole release. That case had never been
  * exercised before this ADR made it legal.
@@ -88,7 +88,7 @@ describe("Dropbox publish upload — Placeholder Lessons", () => {
     expect(receiptManifest().$schema).not.toBe(announcingNothing);
   });
 
-  it("commits a syllabus-only release that ships no video at all", async () => {
+  it("lands a syllabus-only release that ships no video at all", async () => {
     const { videos, sync, unfilm } = await setupUploads({ videoCount: 2 });
     for (const video of videos) await unfilm(video.id);
 
@@ -123,7 +123,7 @@ describe("Dropbox publish upload — Placeholder Lessons", () => {
     await sync(undefined, true, 2);
     const bundleDir = bundleDirOfReceipt();
 
-    // A Publish interrupted between the Bundle and its commit receipt: the
+    // A Publish interrupted between the Bundle and its receipt: the
     // Bundle directory stands, the receipt does not.
     fakeDropbox.files.delete(
       `${DROPBOX_REMOTE_PATH}/test-course/course.json`.toLowerCase()

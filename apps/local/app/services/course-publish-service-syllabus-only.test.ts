@@ -10,7 +10,7 @@
  * The Dropbox half of this (what lands in the Bundle directory, what the
  * manifest says) is pinned in `course-publish-dropbox-placeholder.test.ts`.
  * What is pinned HERE is the part only `publish` has: Submit and promote around
- * the commit, and the failure contract when the commit is refused.
+ * the landing, and the failure contract when the landing is refused.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -42,7 +42,7 @@ const syllabusOnlyCourse = async () => {
 };
 
 describe("CoursePublishService — a syllabus-only release", () => {
-  it("Submits, commits and promotes a release that ships no video at all", async () => {
+  it("Submits, lands and promotes a release that ships no video at all", async () => {
     const { course, run } = await syllabusOnlyCourse();
 
     const stages: string[] = [];
@@ -65,7 +65,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
       })
     );
 
-    // Nothing to encode, so no export phase — but the commit still happens.
+    // Nothing to encode, so no export phase — but the release still lands.
     expect(stages).not.toContain("exporting");
     expect(stages).toContain("uploading");
     expect(stages).toContain("complete");
@@ -80,7 +80,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(published).toMatchObject({ name: "v0.1", commitState: "published" });
     expect(draft).toMatchObject({ name: "", commitState: "draft" });
 
-    // The commit receipt is a syllabus: Sections and bare titles, no assets.
+    // The course.json receipt is a syllabus: Sections and bare titles, no assets.
     const manifest = receiptManifest();
     expect(manifest.schemaVersion).toBe(4);
     const lessons = manifest.sections.flatMap(
@@ -97,7 +97,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     ).toHaveLength(0);
   }, 30_000);
 
-  it("commits an empty tree when every Lesson is withheld rather than announced", async () => {
+  it("lands an empty tree when every Lesson is withheld rather than announced", async () => {
     const { course, run } = await syllabusOnlyCourse();
 
     // No floor at all: nothing is announced, so the Section holds nothing
@@ -158,7 +158,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(receiptManifest().schemaVersion).toBe(4);
   }, 30_000);
 
-  it("auto-Discards a refused commit and leaves the syllabus safe in the fresh Draft", async () => {
+  it("auto-Discards a refused landing and leaves the syllabus safe in the fresh Draft", async () => {
     const { course, run } = await syllabusOnlyCourse();
 
     // Refuse the one write that is the whole release: the receipt.

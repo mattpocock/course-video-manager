@@ -13,7 +13,7 @@ import { waitForPublishJob } from "./course-publish-wait";
 // `cvm course publish --wait` follows the Publish Job the Sidecar runs and
 // ends as the in-process command did: the same result object, the same
 // tagged errors — so `render.ts` gives the same exit codes (3 for a refused
-// Publish, 4 for a failed Commit). Here a test plays the sidecar.
+// Publish, 4 for a failed landing). Here a test plays the sidecar.
 
 let testDb: TestDb;
 

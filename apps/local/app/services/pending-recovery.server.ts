@@ -9,7 +9,7 @@ import { getValidDropboxAccessToken } from "./dropbox-auth-service";
 export type PendingRecovery = {
   versionId: string;
   versionName: string;
-  receiptState: "committed" | "absent" | "unreadable";
+  receiptState: "landed" | "absent" | "unreadable";
 };
 
 export const classifyPendingRecovery = Effect.fn("classifyPendingRecovery")(
@@ -44,7 +44,7 @@ export const classifyPendingRecovery = Effect.fn("classifyPendingRecovery")(
           const doc = JSON.parse(buffer.toString("utf-8")) as {
             courseVersionId?: unknown;
           };
-          return doc.courseVersionId === pending.id ? "committed" : "absent";
+          return doc.courseVersionId === pending.id ? "landed" : "absent";
         } catch {
           return "unreadable";
         }
@@ -131,7 +131,7 @@ export const discardStrandedPendingVersion = Effect.fn(
       "this course's Publish is still queued or running; it Promotes or Discards its own Pending Version"
     );
   }
-  if (recovery.receiptState === "committed") {
+  if (recovery.receiptState === "landed") {
     return yield* refuse(
       "release-landed",
       `the course.json receipt names ${recovery.versionName}: the release landed. Promote it on the publish page`
