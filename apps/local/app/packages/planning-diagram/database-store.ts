@@ -4,6 +4,7 @@ import {
   type DeletedGoalRecord,
   type LearningGoalDependency,
   type PlanningGoal,
+  type PlanningSection,
   type PlanningSeed,
   type PlanningSnapshot,
   type PlanningState,
@@ -27,11 +28,29 @@ export type GoalWrite =
 export type GoalWriteAnswer = { ok: true } | { ok: false; refused: string };
 
 /**
- * Where goal edits are saved: the route's action in the app. Rejects when the
- * write failed for any other reason (offline, a server error).
+ * One Section edit, as the database is asked to make it. A new Section is
+ * named by this page's id for it until the database answers with its own.
+ */
+export type SectionWrite =
+  | {
+      type: "add-section";
+      section: PlanningSection;
+      adjacentSectionId?: string;
+      position?: "before" | "after";
+    }
+  | { type: "reorder-sections"; sectionIds: string[] };
+
+/** Made (with a new Section's saved id), or refused with the message to show. */
+export type SectionWriteAnswer =
+  { ok: true; sectionId?: string } | { ok: false; refused: string };
+
+/**
+ * Where goal and Section edits are saved: routes' actions in the app. Rejects
+ * when the write failed for any other reason (offline, a server error).
  */
 export interface GoalDatabase {
   write(write: GoalWrite): Promise<GoalWriteAnswer>;
+  writeSection(write: SectionWrite): Promise<SectionWriteAnswer>;
 }
 
 export interface DatabasePlanningStore extends PlanningStore {
@@ -142,6 +161,10 @@ export function withDatabaseGoals(
  * truth (with its drift warnings) rather than the edit. A read that lands
  * while edits are on their way is held off, and asked for again once they
  * are answered, so it can't undo an edit it predates.
+ *
+ * Section edits (add, move up or down) go in the same line. A new Section
+ * shows at once under this page's id; once the database answers with its
+ * own id, every later write names that one, and the database is read again.
  */
 export function createDatabasePlanningStore(
   options: DatabasePlanningStoreOptions
@@ -158,10 +181,15 @@ export function createDatabasePlanningStore(
   let queue = Promise.resolve();
   let sending = 0;
   let readWhileSending = false;
-  const send = (write: GoalWrite) => {
+  const savedSectionIds = new Map<string, string>();
+  const saved = (sectionId: string) =>
+    savedSectionIds.get(sectionId) ?? sectionId;
+  const send = (
+    write: () => Promise<{ ok: true } | { ok: false; refused: string }>
+  ) => {
     sending += 1;
     queue = queue
-      .then(() => options.database.write(write))
+      .then(write)
       .then(
         (answer) => {
           if (answer.ok) return;
@@ -180,6 +208,14 @@ export function createDatabasePlanningStore(
         options.revalidate();
       });
   };
+  const sendGoal = (write: () => GoalWrite) =>
+    send(() => options.database.write(write()));
+  const sendSection = (write: () => SectionWrite) =>
+    send(() => options.database.writeSection(write()));
+  const inSavedSection = (goal: PlanningGoal): PlanningGoal => ({
+    ...goal,
+    sectionId: saved(goal.sectionId),
+  });
   const goal = (goalId: string) =>
     tabs.getState().goals.find((g) => g.id === goalId);
 
@@ -188,27 +224,34 @@ export function createDatabasePlanningStore(
     subscribe: (listener) => tabs.subscribe(listener),
     addGoal(input) {
       const result = tabs.addGoal(input);
-      if (result.ok) send({ type: "create", goal: result.goal });
+      if (result.ok) {
+        const created = result.goal;
+        sendGoal(() => ({ type: "create", goal: inSavedSection(created) }));
+      }
       return result;
     },
     renameGoal(goalId, title) {
       const result = tabs.renameGoal(goalId, title);
-      if (result.ok) send({ type: "rename", goalId, title });
+      if (result.ok) sendGoal(() => ({ type: "rename", goalId, title }));
       return result;
     },
     moveGoal(goalId, sectionId) {
       const result = tabs.moveGoal(goalId, sectionId);
-      if (result.ok) send({ type: "move", goalId, sectionId });
+      if (result.ok) {
+        sendGoal(() => ({ type: "move", goalId, sectionId: saved(sectionId) }));
+      }
       return result;
     },
     setGoalPriority(goalId, priority) {
       const result = tabs.setGoalPriority(goalId, priority);
-      if (result.ok) send({ type: "set-priority", goalId, priority });
+      if (result.ok) {
+        sendGoal(() => ({ type: "set-priority", goalId, priority }));
+      }
       return result;
     },
     deleteGoal(goalId) {
       const result = tabs.deleteGoal(goalId);
-      if (result.ok) send({ type: "delete", goalId });
+      if (result.ok) sendGoal(() => ({ type: "delete", goalId }));
       return result;
     },
     restoreGoal(fallback) {
@@ -216,12 +259,45 @@ export function createDatabasePlanningStore(
       const result = tabs.restoreGoal(fallback);
       const restored = goal(fallback.id);
       if (result.ok && !existed && restored) {
-        send({ type: "restore", goal: restored });
+        sendGoal(() => ({ type: "restore", goal: inSavedSection(restored) }));
       }
       return result;
     },
     addDependency: tabs.addDependency,
     removeDependency: tabs.removeDependency,
+    addSection(input) {
+      const result = tabs.addSection(input);
+      if (!result.ok) return result;
+      const { section } = result;
+      const { adjacentSectionId, position } = input;
+      send(async () => {
+        const answer = await options.database.writeSection({
+          type: "add-section",
+          section,
+          ...(adjacentSectionId === undefined
+            ? {}
+            : { adjacentSectionId: saved(adjacentSectionId), position }),
+        });
+        if (answer.ok && answer.sectionId !== undefined) {
+          savedSectionIds.set(section.id, answer.sectionId);
+        }
+        if (answer.ok) readWhileSending = true;
+        return answer;
+      });
+      return result;
+    },
+    moveSection(sectionId, direction) {
+      const before = tabs.getState().sections;
+      const result = tabs.moveSection(sectionId, direction);
+      const after = tabs.getState().sections;
+      if (result.ok && after !== before) {
+        sendSection(() => ({
+          type: "reorder-sections",
+          sectionIds: after.map((s) => saved(s.id)),
+        }));
+      }
+      return result;
+    },
     adoptGoals(goals) {
       if (sending > 0) {
         readWhileSending = true;

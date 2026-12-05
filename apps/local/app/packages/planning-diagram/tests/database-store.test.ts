@@ -4,6 +4,8 @@ import {
   type GoalDatabase,
   type GoalWrite,
   type GoalWriteAnswer,
+  type SectionWrite,
+  type SectionWriteAnswer,
 } from "@/packages/planning-diagram/database-store";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import { sharedStorage } from "./shared-storage";
@@ -22,13 +24,25 @@ const seed: PlanningSeed = {
 };
 
 function fakeDatabase() {
-  const writes: GoalWrite[] = [];
+  const writes: (GoalWrite | SectionWrite)[] = [];
   let answer: (write: GoalWrite) => Promise<GoalWriteAnswer> = () =>
     Promise.resolve({ ok: true });
+  let sectionAnswer: (write: SectionWrite) => Promise<SectionWriteAnswer> = (
+    write
+  ) =>
+    Promise.resolve(
+      write.type === "add-section"
+        ? { ok: true, sectionId: `saved-${write.section.id}` }
+        : { ok: true }
+    );
   const database: GoalDatabase = {
     write(write) {
       writes.push(write);
       return answer(write);
+    },
+    writeSection(write) {
+      writes.push(write);
+      return sectionAnswer(write);
     },
   };
   return {
@@ -36,6 +50,11 @@ function fakeDatabase() {
     writes,
     answerWith(next: (write: GoalWrite) => Promise<GoalWriteAnswer>) {
       answer = next;
+    },
+    answerSectionsWith(
+      next: (write: SectionWrite) => Promise<SectionWriteAnswer>
+    ) {
+      sectionAnswer = next;
     },
   };
 }
@@ -243,6 +262,101 @@ describe("a Planning store whose goals live in the database", () => {
     await vi.waitFor(() => expect(page.db.writes).toHaveLength(1));
     finish({ ok: true });
     await page.store.settled();
+    expect(page.revalidations()).toBe(1);
+  });
+});
+
+describe("Section edits in a Planning store whose goals live in the database", () => {
+  it("moves a Section at once and saves the Draft's new Section order", async () => {
+    const page = openPage(sharedStorage());
+
+    page.store.moveSection("s2", "up");
+
+    expect(page.store.getState().sections.map((s) => s.id)).toEqual([
+      "s2",
+      "s1",
+    ]);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "reorder-sections", sectionIds: ["s2", "s1"] },
+    ]);
+  });
+
+  it("sends nothing moving the first Section up", async () => {
+    const page = openPage(sharedStorage());
+
+    page.store.moveSection("s1", "up");
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
+
+  it("shows a new Section at once, saves it next to its neighbour, then reads the database for its id", async () => {
+    const page = openPage(sharedStorage());
+
+    const added = page.store.addSection({
+      title: "Middle",
+      adjacentSectionId: "s1",
+      position: "after",
+    });
+
+    expect(page.store.getState().sections.map((s) => s.title)).toEqual([
+      "Basics",
+      "Middle",
+      "Generics",
+    ]);
+    await page.store.settled();
+    if (!added.ok) throw new Error("not added");
+    expect(page.db.writes).toEqual([
+      {
+        type: "add-section",
+        section: added.section,
+        adjacentSectionId: "s1",
+        position: "after",
+      },
+    ]);
+    expect(page.revalidations()).toBe(1);
+  });
+
+  it("names a new Section by its saved id in every write after it", async () => {
+    const page = openPage(sharedStorage());
+    const added = page.store.addSection({ title: "Later" });
+    if (!added.ok) throw new Error("not added");
+    const local = added.section.id;
+
+    const goal = page.store.addGoal({ sectionId: local, title: "Fresh" });
+    page.store.addSection({
+      title: "After it",
+      adjacentSectionId: local,
+      position: "after",
+    });
+    page.store.moveSection(local, "up");
+    page.store.moveGoal("a", local);
+
+    await page.store.settled();
+    if (!goal.ok) throw new Error("no goal");
+    const saved = `saved-${local}`;
+    expect(page.db.writes.slice(1)).toEqual([
+      { type: "create", goal: { ...goal.goal, sectionId: saved } },
+      expect.objectContaining({ adjacentSectionId: saved }),
+      {
+        type: "reorder-sections",
+        sectionIds: ["s1", saved, "s2", expect.stringMatching(/^saved-/)],
+      },
+      { type: "move", goalId: "a", sectionId: saved },
+    ]);
+  });
+
+  it("says when the database refuses a Section edit, and reads it again", async () => {
+    const page = openPage(sharedStorage());
+    page.db.answerSectionsWith(() =>
+      Promise.resolve({ ok: false, refused: "This Section changed elsewhere." })
+    );
+
+    page.store.moveSection("s1", "down");
+
+    await page.store.settled();
+    expect(page.refusals).toEqual(["This Section changed elsewhere."]);
     expect(page.revalidations()).toBe(1);
   });
 });

@@ -44,7 +44,10 @@ import {
   createPlanningRuntime,
   type PlanningRuntime,
 } from "./planning-runtime";
-import { planningGoalDatabase } from "./planning-goal-database";
+import {
+  planningGoalDatabase,
+  type PlanningDraft,
+} from "./planning-goal-database";
 import { GOAL_DRAG_TYPE, PlanningTray } from "./planning-tray";
 import { simulateAgentEdit, type AgentEditKind } from "./simulate-agent-edit";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
@@ -72,22 +75,26 @@ export function PlanningDiagramPage({
   courseId,
   courseName,
   seed,
+  draft,
   revalidate,
 }: {
   courseId: string;
   courseName: string;
   seed: PlanningSeed;
+  draft: PlanningDraft | null;
   revalidate: () => void;
 }) {
   const revalidateRef = useRef(revalidate);
   revalidateRef.current = revalidate;
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const [store] = useState(() =>
     createDatabasePlanningStore({
       seed,
       slot: localPlanningSlot(courseId, seed),
       tabId: crypto.randomUUID(),
       newId: () => crypto.randomUUID(),
-      database: planningGoalDatabase(courseId),
+      database: planningGoalDatabase(courseId, () => draftRef.current),
       onRefused: toastStaleWrite,
       onFailed: (error) => {
         log.error("Couldn't save a learning goal edit", error);

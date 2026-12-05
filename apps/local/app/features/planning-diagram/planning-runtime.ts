@@ -12,6 +12,7 @@ import {
 } from "@/packages/planning-diagram/drift";
 import type {
   LearningGoalDependency,
+  NewSection,
   PlanningGoal,
   PlanningState,
   PlanningStore,
@@ -71,6 +72,8 @@ export interface PlanningRuntime {
   placeMissingGoals(): void;
   deleteAllInvalidArrows(): void;
   createGoal(sectionId: string): void;
+  addSection(section: NewSection): void;
+  moveSection(sectionId: string, direction: "up" | "down"): void;
   layOutEverything(): void;
   tidyLayout(): void;
   deletionRequest(
@@ -414,6 +417,12 @@ export function createPlanningRuntime(
       const id = createBox(added.goal, viewportSpot());
       editor.select(id);
       editor.setEditingShape(id);
+    },
+    addSection(section) {
+      store.addSection(section);
+    },
+    moveSection(sectionId, direction) {
+      store.moveSection(sectionId, direction);
     },
     layOutEverything() {
       const { ordered, positions } = layeredPositions();

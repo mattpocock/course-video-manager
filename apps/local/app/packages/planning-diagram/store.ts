@@ -4,6 +4,7 @@ import type {
   LearningGoalDependency,
   PlanningGoal,
   PlanningRestoreResult,
+  PlanningSection,
   PlanningSeed,
   PlanningSnapshot,
   PlanningState,
@@ -64,6 +65,24 @@ export interface PlanningStore {
   addDependency(dependency: LearningGoalDependency): PlanningWriteResult;
   /** Removing one that doesn't exist is a no-op. */
   removeDependency(dependency: LearningGoalDependency): PlanningWriteResult;
+  /**
+   * A new Section next to `adjacentSectionId` (before or after it), or at the
+   * end when none is given.
+   */
+  addSection(
+    section: NewSection
+  ):
+    | { ok: true; section: PlanningSection }
+    | Exclude<PlanningWriteResult, { ok: true }>;
+  /** Swaps the Section with its neighbour. At either end, a no-op. */
+  moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
+}
+
+/** Where a new Section goes: next to another, or at the end. */
+export interface NewSection {
+  title: string;
+  adjacentSectionId?: string;
+  position?: "before" | "after";
 }
 
 /**
@@ -241,6 +260,38 @@ export function createInMemoryPlanningStore(
           (d) => !sameDependency(d, dependency)
         ),
       });
+      return { ok: true };
+    },
+    addSection({ title, adjacentSectionId, position = "after" }) {
+      const section = { id: options.newId(), title };
+      if (adjacentSectionId === undefined) {
+        commit({ ...state, sections: [...state.sections, section] });
+        return { ok: true, section };
+      }
+      const at = state.sections.findIndex((s) => s.id === adjacentSectionId);
+      if (at === -1) {
+        return {
+          ok: false,
+          reason: "missing-section",
+          sectionId: adjacentSectionId,
+        };
+      }
+      const sections = [...state.sections];
+      sections.splice(position === "after" ? at + 1 : at, 0, section);
+      commit({ ...state, sections });
+      return { ok: true, section };
+    },
+    moveSection(sectionId, direction) {
+      const at = state.sections.findIndex((s) => s.id === sectionId);
+      if (at === -1) return { ok: false, reason: "missing-section", sectionId };
+      const to = direction === "up" ? at - 1 : at + 1;
+      const moving = state.sections[at];
+      const other = state.sections[to];
+      if (!moving || !other) return { ok: true };
+      const sections = [...state.sections];
+      sections[to] = moving;
+      sections[at] = other;
+      commit({ ...state, sections });
       return { ok: true };
     },
   };
