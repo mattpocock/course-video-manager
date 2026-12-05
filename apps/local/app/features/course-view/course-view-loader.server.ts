@@ -40,22 +40,22 @@ export function courseViewEffect(input: {
   return Effect.gen(function* () {
     const { courseId: selectedCourseId, selectedVersionId, viewMode } = input;
     const courseOps = yield* CourseOperationsService;
-    const versionOps = yield* CommitOperationsService;
+    const commitOps = yield* CommitOperationsService;
 
     const courses = yield* courseOps.getCourses();
 
-    const versions = yield* versionOps.getDraftAndCommits(selectedCourseId);
+    const versions = yield* commitOps.getDraftAndCommits(selectedCourseId);
 
     let selectedVersion: DraftOrCommitRow | undefined = undefined;
 
     if (selectedVersionId) {
-      selectedVersion = yield* versionOps
+      selectedVersion = yield* commitOps
         .getDraftOrCommitById(selectedVersionId)
         .pipe(
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
         );
     } else {
-      selectedVersion = yield* versionOps.getDraft(selectedCourseId);
+      selectedVersion = yield* commitOps.getDraft(selectedCourseId);
     }
 
     const selectedCourse = yield* courseOps

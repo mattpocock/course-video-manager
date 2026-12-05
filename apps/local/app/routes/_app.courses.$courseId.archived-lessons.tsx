@@ -21,16 +21,16 @@ export const loader = makeLoader({
   effect: ({ params }) =>
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* CommitOperationsService;
+      const commitOps = yield* CommitOperationsService;
       const lessonOps = yield* LessonSectionOperationsService;
 
       const course = yield* courseOps.getCourseById(params.courseId!);
-      const version = yield* versionOps.getDraft(course.id);
-      if (!version) {
+      const draft = yield* commitOps.getDraft(course.id);
+      if (!draft) {
         return { course, sections: [] };
       }
-      const liveSections = yield* lessonOps.getSectionsByRepoVersionId(
-        version.id
+      const liveSections = yield* lessonOps.getSectionsByDraftOrCommitId(
+        draft.id
       );
       const sections = yield* Effect.forEach(liveSections, (section) =>
         Effect.map(

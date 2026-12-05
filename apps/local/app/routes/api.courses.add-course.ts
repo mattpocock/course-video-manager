@@ -16,13 +16,13 @@ export const action = makeAction({
       const result = yield* Schema.decodeUnknown(addCourseSchema)(payload);
 
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* CommitOperationsService;
+      const commitOps = yield* CommitOperationsService;
 
       const course = yield* courseOps.createCourse({
         name: result.name,
       });
 
-      yield* versionOps.createDraft({
+      yield* commitOps.createDraft({
         repoId: course.id,
         name: "v1.0",
       });

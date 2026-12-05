@@ -155,7 +155,7 @@ describe("writePlanningGoal", () => {
   );
 
   it.effect(
-    "refuses an edit once the Course's version is no longer a Draft",
+    "refuses an edit once the Course's Sections are in a Commit, not the Draft",
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(() =>

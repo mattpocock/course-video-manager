@@ -15,12 +15,12 @@ export const loader = makeLoader({
   effect: ({ params }) =>
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* CommitOperationsService;
+      const commitOps = yield* CommitOperationsService;
 
       const [repo, commits] = yield* Effect.all(
         [
           courseOps.getCourseById(params.courseId!),
-          versionOps.getCommitsWithStructure(params.courseId!),
+          commitOps.getCommitsWithStructure(params.courseId!),
         ],
         { concurrency: "unbounded" }
       );

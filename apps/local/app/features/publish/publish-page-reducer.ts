@@ -36,7 +36,7 @@ export namespace publishPageReducer {
     courseName: string;
     /** The Draft: the Version the Autofill fills in. */
     versionId: string;
-    /** The previous Version's semver, or v0.0.0 (see `readVersionBase`). */
+    /** The previous Commit's semver, or v0.0.0 (see `readVersionBase`). */
     baseSemver: Semver;
     placeholders: PlaceholderFloorBand;
     /** There are Autofill Candidates, so the Autofill runs first. */

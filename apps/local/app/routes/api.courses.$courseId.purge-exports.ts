@@ -17,11 +17,11 @@ export const action = makeAction({
       const { versionId } =
         yield* Schema.decodeUnknown(purgeExportsSchema)(payload);
 
-      const versionOps = yield* CommitOperationsService;
+      const commitOps = yield* CommitOperationsService;
       const fs = yield* FileSystem.FileSystem;
       const publishService = yield* CoursePublishReadService;
 
-      const videoIds = yield* versionOps.getVideoIdsForVersion(versionId);
+      const videoIds = yield* commitOps.getVideoIdsForVersion(versionId);
       const storageRoots = yield* storageRootsConfig;
 
       let deletedCount = 0;

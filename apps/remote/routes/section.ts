@@ -24,7 +24,7 @@ export const sectionRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         LessonSectionOperationsService,
-        "getSectionsByRepoVersionId"
+        "getSectionsByDraftOrCommitId"
       )
     )
     .post(
