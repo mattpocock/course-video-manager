@@ -127,16 +127,6 @@ describe("the /rpc/commit routes", () => {
     expect(draft?.id).toBe(s.draftVersionId);
   });
 
-  it("read the Main Branch: its Draft and its head Commit", async () => {
-    const branch = await call((svc) => svc.getMainBranch(s.courseAId));
-
-    expect(branch).toMatchObject({
-      name: "main",
-      draft: { id: s.draftVersionId },
-      head: { id: s.publishedVersionId },
-    });
-  });
-
   it("read one Commit by id, and not the Draft", async () => {
     const commit = await call((svc) => svc.getCommitById(s.publishedVersionId));
     const draftError = await call((svc) =>

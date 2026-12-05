@@ -59,21 +59,29 @@ EXAMPLES
 
 const courseOpt = entityIdOption("course", "course");
 
+const toCommitJson = (commit: {
+  id: string;
+  repoId: string;
+  name: string;
+  description: string;
+  commitState: string;
+  createdAt: Date;
+}) => ({
+  id: commit.id,
+  courseId: commit.repoId,
+  name: commit.name,
+  description: commit.description,
+  commitState: commit.commitState,
+  createdAt: commit.createdAt,
+});
+
 const listCmd = Command.make("list", { course: courseOpt }, ({ course }) =>
   Effect.gen(function* () {
     const commits = yield* Effect.flatMap(CommitOperationsService, (svc) =>
       svc.getCommits(course)
     );
     yield* emitNdjson(
-      commits.map((commit, i) => ({
-        id: commit.id,
-        courseId: commit.repoId,
-        name: commit.name,
-        description: commit.description,
-        commitState: commit.commitState,
-        createdAt: commit.createdAt,
-        isHead: i === 0,
-      }))
+      commits.map((commit, i) => ({ ...toCommitJson(commit), isHead: i === 0 }))
     );
   })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
@@ -93,12 +101,7 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
           commit === undefined
             ? undefined
             : {
-                id: commit.id,
-                courseId: commit.repoId,
-                name: commit.name,
-                description: commit.description,
-                commitState: commit.commitState,
-                createdAt: commit.createdAt,
+                ...toCommitJson(commit),
                 sections: commit.sections.map((s) => ({
                   id: s.id,
                   path: s.path,

@@ -26,15 +26,9 @@ export const isCommit = (row: CourseVersionRow): row is Commit =>
 
 export const mainBranchOf = (
   draft: Draft,
-  commits: ReadonlyArray<Commit>
+  commitsNewestFirst: ReadonlyArray<Commit>
 ): Branch => ({
   name: MAIN_BRANCH_NAME,
   draft,
-  head: commits.reduce<Commit | undefined>(
-    (newest, commit) =>
-      newest === undefined || commit.createdAt > newest.createdAt
-        ? commit
-        : newest,
-    undefined
-  ),
+  head: commitsNewestFirst[0],
 });

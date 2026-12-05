@@ -49,12 +49,14 @@ export class NotLatestVersionError extends Data.TaggedError(
  * writes. A Pending or Published Version is immutable, and every DB-mutation
  * entry point rejects writes into one with this error (see issue #1348).
  */
-export class VersionNotDraftError extends Data.TaggedError(
-  "VersionNotDraftError"
-)<{
+interface NotDraftFields {
   versionId: string;
   commitState: string;
-}> {
+}
+
+export class VersionNotDraftError extends Data.TaggedError(
+  "VersionNotDraftError"
+)<NotDraftFields> {
   // Serialized as the 409 body; browsers match on it to treat the failure as
   // terminal (surface + force reload into the new Draft — issue #1403).
   override get message() {
@@ -62,10 +64,9 @@ export class VersionNotDraftError extends Data.TaggedError(
   }
 }
 
-export class NotDraftError extends Data.TaggedError("NotDraftError")<{
-  versionId: string;
-  commitState: string;
-}> {
+export class NotDraftError extends Data.TaggedError(
+  "NotDraftError"
+)<NotDraftFields> {
   override get message() {
     return VERSION_NOT_DRAFT_MESSAGE;
   }

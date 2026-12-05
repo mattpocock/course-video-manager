@@ -1,5 +1,5 @@
 ---
-status: superseded
+status: superseded (its "Lineage, not path" rule replaced by 0059-commits-replace-course-versions)
 ---
 
 # Publishing TODO lessons

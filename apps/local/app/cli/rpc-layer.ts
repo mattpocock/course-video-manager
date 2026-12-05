@@ -118,9 +118,6 @@ const versionService = (client: RpcClient) =>
       client.rpc.commit.getCommitWithSections.$post({ json })
     ),
     getDraft: rpcMethod((json) => client.rpc.commit.getDraft.$post({ json })),
-    getMainBranch: rpcMethod((json) =>
-      client.rpc.commit.getMainBranch.$post({ json })
-    ),
     findDraftSuccessor: rpcMethod((json) =>
       client.rpc.commit.findDraftSuccessor.$post({ json })
     ),

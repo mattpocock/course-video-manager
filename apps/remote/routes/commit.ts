@@ -19,10 +19,6 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
     )
     .post("/getDraft", forward(runtime, CommitOperationsService, "getDraft"))
     .post(
-      "/getMainBranch",
-      forward(runtime, CommitOperationsService, "getMainBranch")
-    )
-    .post(
       "/findDraftSuccessor",
       forward(runtime, CommitOperationsService, "findDraftSuccessor")
     );

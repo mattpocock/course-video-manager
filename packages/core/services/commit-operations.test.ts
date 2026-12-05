@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
-import { VersionOperationsService } from "./db-version-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -176,11 +175,5 @@ describe("the Draft and the Main Branch", () => {
     );
 
     expect(error._tag).toBe("NotFoundError");
-  });
-});
-
-describe("the old names", () => {
-  it("are the same service, so an old caller is unchanged", () => {
-    expect(CommitOperationsService).toBe(VersionOperationsService);
   });
 });

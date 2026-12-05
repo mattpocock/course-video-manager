@@ -53,7 +53,7 @@ export const createCommitOps = <WithSections extends Row, Successor>(
     commitId: string
   ) {
     const row = yield* readers.getVersionWithSections(commitId);
-    if (row.commitState === "draft") {
+    if (!isCommit(row)) {
       return yield* notACommit("getCommitWithSections", commitId);
     }
     return row;
