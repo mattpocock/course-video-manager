@@ -41,6 +41,7 @@ export default function Component({ loaderData }: Route.ComponentProps) {
       courseId={loaderData.course.id}
       courseName={loaderData.course.name}
       seed={loaderData.seed}
+      draft={loaderData.draft}
     />
   );
 }

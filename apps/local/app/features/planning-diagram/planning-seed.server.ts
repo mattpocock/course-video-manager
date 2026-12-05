@@ -2,6 +2,7 @@ import { FileSystem } from "@effect/platform";
 import { Config, Effect, Option } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import type { PlanningDraft } from "./planning-goal-database";
 import { parseDependencyGraph } from "@/packages/planning-diagram/seed-graph";
 import type {
   LearningGoalDependency,
@@ -47,7 +48,9 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   const courseOps = yield* CourseOperationsService;
   const goalOps = yield* LearningGoalOperationsService;
   const course = yield* courseOps.getCourseNavigationData(courseId);
-  const sections = (course.versions[0]?.sections ?? []).map((section) => ({
+  const draftVersion = course.versions[0];
+  const draftSections = draftVersion?.sections ?? [];
+  const sections = draftSections.map((section) => ({
     id: section.id,
     title: section.title,
   }));
@@ -66,5 +69,11 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     })),
     dependencies: yield* readSeedGraph,
   };
-  return { course: { id: course.id, name: course.name }, seed };
+  const draft: PlanningDraft | null = draftVersion
+    ? {
+        id: draftVersion.id,
+        maxSectionOrder: Math.max(0, ...draftSections.map((s) => s.order)),
+      }
+    : null;
+  return { course: { id: course.id, name: course.name }, seed, draft };
 });

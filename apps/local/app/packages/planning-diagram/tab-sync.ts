@@ -98,6 +98,8 @@ export function syncPlanningStoreAcrossTabs(
     restoreGoal: write(store.restoreGoal),
     addDependency: write(store.addDependency),
     removeDependency: write(store.removeDependency),
+    addSection: write(store.addSection),
+    moveSection: write(store.moveSection),
     listen() {
       pull();
       return slot.subscribe(pull);

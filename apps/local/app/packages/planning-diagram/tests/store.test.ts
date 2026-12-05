@@ -366,3 +366,103 @@ describe("subscribers", () => {
     expect(heard).toBe(2);
   });
 });
+
+describe("Sections", () => {
+  it("adds a Section after another, ahead of the rest", () => {
+    const store = makeStore();
+
+    const result = store.addSection({
+      title: "Middle",
+      adjacentSectionId: "s1",
+      position: "after",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      section: { id: "new-1", title: "Middle" },
+    });
+    expect(store.getState().sections.map((s) => s.title)).toEqual([
+      "Basics",
+      "Middle",
+      "Advanced",
+    ]);
+  });
+
+  it("adds a Section before another", () => {
+    const store = makeStore();
+
+    store.addSection({
+      title: "First",
+      adjacentSectionId: "s1",
+      position: "before",
+    });
+
+    expect(store.getState().sections.map((s) => s.title)).toEqual([
+      "First",
+      "Basics",
+      "Advanced",
+    ]);
+  });
+
+  it("adds a Section at the end when given no neighbour", () => {
+    const store = makeStore();
+
+    store.addSection({ title: "Last" });
+
+    expect(store.getState().sections.map((s) => s.title)).toEqual([
+      "Basics",
+      "Advanced",
+      "Last",
+    ]);
+  });
+
+  it("refuses to add next to a Section that doesn't exist", () => {
+    const store = makeStore();
+
+    const result = store.addSection({
+      title: "Lost",
+      adjacentSectionId: "gone",
+      position: "after",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "missing-section",
+      sectionId: "gone",
+    });
+    expect(store.getState().sections).toHaveLength(2);
+  });
+
+  it("moves a Section down and back up, keeping its goals", () => {
+    const store = makeStore();
+
+    expect(store.moveSection("s1", "down")).toEqual({ ok: true });
+    expect(store.getState().sections.map((s) => s.id)).toEqual(["s2", "s1"]);
+
+    store.moveSection("s1", "up");
+    expect(store.getState().sections.map((s) => s.id)).toEqual(["s1", "s2"]);
+    expect(store.getState().goals).toEqual(seed.goals);
+  });
+
+  it("leaves the order alone moving the first Section up or the last down", () => {
+    const store = makeStore();
+    let changes = 0;
+    store.subscribe(() => changes++);
+
+    expect(store.moveSection("s1", "up")).toEqual({ ok: true });
+    expect(store.moveSection("s2", "down")).toEqual({ ok: true });
+
+    expect(store.getState().sections.map((s) => s.id)).toEqual(["s1", "s2"]);
+    expect(changes).toBe(0);
+  });
+
+  it("refuses to move a Section that doesn't exist", () => {
+    const store = makeStore();
+
+    expect(store.moveSection("gone", "up")).toEqual({
+      ok: false,
+      reason: "missing-section",
+      sectionId: "gone",
+    });
+  });
+});

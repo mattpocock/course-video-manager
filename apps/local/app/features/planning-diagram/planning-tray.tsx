@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useValue } from "tldraw";
 import { CheckCircle2, GripVertical, LayoutList, Plus } from "lucide-react";
 import {
@@ -6,9 +7,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { CreateSectionModal } from "@/components/create-section-modal";
 import { ActionMenuContent } from "@/features/action-menu/action-menu";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { cn } from "@/lib/utils";
+import type { NewSection } from "@/packages/planning-diagram/store";
 import type { PlanningRuntime } from "./planning-runtime";
 import { PriorityBadge } from "./priority-badge";
 import {
@@ -37,6 +40,11 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
     },
     [runtime]
   );
+  const [placeOfSectionBeingNamed, setNewSection] = useState<Omit<
+    NewSection,
+    "title"
+  > | null>(null);
+  const lastSectionId = view.sections.at(-1)?.section.id;
 
   return (
     <aside className="flex w-72 shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-200">
@@ -60,76 +68,145 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
         )}
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
-        {view.sections.map(({ section, colourName, total, unplaced }) => (
-          <section key={section.id} className="space-y-1.5">
-            <div className="flex items-center gap-2 px-1">
-              <ColourSwatch
-                colourName={colourName}
-                onPick={(colour) =>
-                  runtime.setSectionColour(section.id, colour)
-                }
-              />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100">
-                {section.title || "Untitled Section"}
-              </span>
-              <span className="text-[11px] text-zinc-500 tabular-nums">
-                {total - unplaced.length}/{total}
-              </span>
-              <button
-                type="button"
-                title="New learning goal in this Section"
-                onClick={() => runtime.createGoal(section.id)}
-                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-              >
-                <Plus className="size-4" />
-              </button>
-            </div>
-            {unplaced.map((goal) => (
-              <ContextMenu key={goal.id}>
+        {view.sections.map(
+          ({ section, colourName, total, unplaced }, index) => (
+            <section key={section.id} className="space-y-1.5">
+              <ContextMenu>
                 <ContextMenuTrigger asChild>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
-                      e.dataTransfer.effectAllowed = "copy";
-                    }}
-                    onClick={() => runtime.placeGoal(goal.id)}
-                    title="Click to place in view, or drag onto the canvas"
-                    className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
-                  >
-                    <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
-                    <span className="min-w-0 flex-1 break-words">
-                      {goal.title || "Untitled goal"}
+                  <div className="flex items-center gap-2 px-1">
+                    <ColourSwatch
+                      colourName={colourName}
+                      onPick={(colour) =>
+                        runtime.setSectionColour(section.id, colour)
+                      }
+                    />
+                    <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100">
+                      {section.title || "Untitled Section"}
+                    </h3>
+                    <span className="text-[11px] text-zinc-500 tabular-nums">
+                      {total - unplaced.length}/{total}
                     </span>
-                    <PriorityBadge priority={goal.priority} />
-                  </button>
+                    <button
+                      type="button"
+                      title="New learning goal in this Section"
+                      onClick={() => runtime.createGoal(section.id)}
+                      className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                    >
+                      <Plus className="size-4" />
+                    </button>
+                  </div>
                 </ContextMenuTrigger>
                 <ActionMenuContent
                   menu="context"
                   groups={{
-                    danger: [
+                    create: [
                       {
-                        ...STANDARD_ACTIONS.delete,
-                        label: "Delete Learning Goal",
+                        ...STANDARD_ACTIONS.add,
+                        label: "Add Section Before",
                         opensDialog: true,
                         onSelect: () =>
-                          runtime.requestUnplacedDeletion([goal.id]),
+                          setNewSection({
+                            adjacentSectionId: section.id,
+                            position: "before",
+                          }),
+                      },
+                      {
+                        ...STANDARD_ACTIONS.add,
+                        label: "Add Section After",
+                        opensDialog: true,
+                        onSelect: () =>
+                          setNewSection({
+                            adjacentSectionId: section.id,
+                            position: "after",
+                          }),
+                      },
+                    ],
+                    move: [
+                      {
+                        ...STANDARD_ACTIONS.moveUp,
+                        disabled: index === 0,
+                        onSelect: () => runtime.moveSection(section.id, "up"),
+                      },
+                      {
+                        ...STANDARD_ACTIONS.moveDown,
+                        disabled: index === view.sections.length - 1,
+                        onSelect: () => runtime.moveSection(section.id, "down"),
                       },
                     ],
                   }}
                 />
               </ContextMenu>
-            ))}
-          </section>
-        ))}
+              {unplaced.map((goal) => (
+                <ContextMenu key={goal.id}>
+                  <ContextMenuTrigger asChild>
+                    <button
+                      type="button"
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
+                        e.dataTransfer.effectAllowed = "copy";
+                      }}
+                      onClick={() => runtime.placeGoal(goal.id)}
+                      title="Click to place in view, or drag onto the canvas"
+                      className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
+                    >
+                      <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
+                      <span className="min-w-0 flex-1 break-words">
+                        {goal.title || "Untitled goal"}
+                      </span>
+                      <PriorityBadge priority={goal.priority} />
+                    </button>
+                  </ContextMenuTrigger>
+                  <ActionMenuContent
+                    menu="context"
+                    groups={{
+                      danger: [
+                        {
+                          ...STANDARD_ACTIONS.delete,
+                          label: "Delete Learning Goal",
+                          opensDialog: true,
+                          onSelect: () =>
+                            runtime.requestUnplacedDeletion([goal.id]),
+                        },
+                      ],
+                    }}
+                  />
+                </ContextMenu>
+              ))}
+            </section>
+          )
+        )}
         {view.unplacedCount === 0 && (
           <p className="flex items-center gap-2 px-1 text-xs text-zinc-500">
             <CheckCircle2 className="size-3.5 text-emerald-500" />
             Every goal is on the diagram.
           </p>
         )}
+        <button
+          type="button"
+          onClick={() =>
+            setNewSection(
+              lastSectionId === undefined
+                ? {}
+                : { adjacentSectionId: lastSectionId, position: "after" }
+            )
+          }
+          className="inline-flex items-center gap-1 rounded-md px-1 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <Plus className="size-3.5" />
+          Add Section
+        </button>
       </div>
+      <CreateSectionModal
+        open={placeOfSectionBeingNamed !== null}
+        onOpenChange={(open) => {
+          if (!open) setNewSection(null);
+        }}
+        onCreateSection={(title) => {
+          if (placeOfSectionBeingNamed)
+            runtime.addSection({ ...placeOfSectionBeingNamed, title });
+        }}
+      />
     </aside>
   );
 }

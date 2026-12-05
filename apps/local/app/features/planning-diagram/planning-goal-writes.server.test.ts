@@ -12,6 +12,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "@/test-utils/test-db";
+import { nowMs, toDate } from "@/packages/clock";
 import { writePlanningGoal } from "./planning-goal-writes.server";
 import { loadPlanningSeed } from "./planning-seed.server";
 
@@ -204,5 +205,39 @@ describe("loadPlanningSeed", () => {
         { id: "c", sectionId: "s2", title: "Made by the CLI", priority: 2 },
       ]);
     }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "reads the Draft's Sections in order, with what a new Section needs",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(async () => {
+          await testDb.insert(schema.courseVersions).values({
+            id: "commit-1",
+            repoId: "course-1",
+            name: "Published",
+            commitState: "committed",
+            createdAt: toDate(nowMs() + 60_000),
+          });
+          await testDb.insert(schema.sections).values([
+            { id: "old", repoVersionId: "commit-1", title: "Old", order: 1 },
+            {
+              id: "s0",
+              repoVersionId: "version-1",
+              title: "Intro",
+              order: 0.5,
+            },
+          ]);
+        });
+
+        const loaded = yield* loadPlanningSeed("course-1");
+
+        expect(loaded.seed.sections).toEqual([
+          { id: "s0", title: "Intro" },
+          { id: "s1", title: "Basics" },
+          { id: "s2", title: "Generics" },
+        ]);
+        expect(loaded.draft).toEqual({ id: "version-1", maxSectionOrder: 2 });
+      }).pipe(Effect.provide(testLayer))
   );
 });
