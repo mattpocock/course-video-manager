@@ -8,9 +8,9 @@ import type { PlanningState } from "@/packages/planning-diagram/store";
 const store: PlanningState = {
   sections: [{ id: "s1", title: "Basics" }],
   goals: [
-    { id: "a", sectionId: "s1", title: "Read a type" },
-    { id: "b", sectionId: "s1", title: "Write a type" },
-    { id: "c", sectionId: "s1", title: "Infer a type" },
+    { id: "a", sectionId: "s1", title: "Read a type", priority: 2 },
+    { id: "b", sectionId: "s1", title: "Write a type", priority: 2 },
+    { id: "c", sectionId: "s1", title: "Infer a type", priority: 2 },
   ],
   dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
 };

@@ -7,6 +7,7 @@ export interface PlanningGoal {
   id: string;
   sectionId: string;
   title: string;
+  priority: number;
 }
 
 export interface LearningGoalDependency {

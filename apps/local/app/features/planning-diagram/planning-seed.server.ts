@@ -62,6 +62,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
       id: goal.id,
       sectionId: goal.sectionId,
       title: goal.title,
+      priority: goal.priority,
     })),
     dependencies: yield* readSeedGraph,
   };

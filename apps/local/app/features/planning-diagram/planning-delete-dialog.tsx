@@ -11,10 +11,12 @@ import type { PlanningDeleteRequest } from "./planning-runtime";
 
 export function PlanningDeleteDialog({
   request,
+  onUnplace,
   onConfirm,
   onCancel,
 }: {
   request: PlanningDeleteRequest | null;
+  onUnplace: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -25,13 +27,16 @@ export function PlanningDeleteDialog({
       open={request !== null}
       onOpenChange={(open) => !open && onCancel()}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Delete {noun}?</DialogTitle>
+          <DialogTitle>Remove {noun} from the diagram?</DialogTitle>
           <DialogDescription>
-            Deleting {count === 1 ? "this box" : "these boxes"} deletes the{" "}
-            {count === 1 ? "goal" : "goals"} and {count === 1 ? "its" : "their"}{" "}
-            dependencies from the database. Ctrl+Z brings everything back.
+            Remove from Diagram puts {count === 1 ? "it" : "them"} back in
+            Unplaced goals, keeping {count === 1 ? "its" : "their"}{" "}
+            dependencies. Delete deletes{" "}
+            {count === 1 ? "the goal" : "the goals"} and{" "}
+            {count === 1 ? "its" : "their"} dependencies from the database.
+            Ctrl+Z undoes either.
           </DialogDescription>
         </DialogHeader>
         <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border bg-muted/40 p-2 text-sm">
@@ -45,8 +50,11 @@ export function PlanningDeleteDialog({
           <Button variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm} autoFocus>
-            Delete
+          <Button variant="destructive" onClick={onConfirm}>
+            {count === 1 ? "Delete learning goal" : "Delete learning goals"}
+          </Button>
+          <Button onClick={onUnplace} autoFocus>
+            Remove from Diagram
           </Button>
         </DialogFooter>
       </DialogContent>

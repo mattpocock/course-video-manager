@@ -47,10 +47,104 @@ function useGoalBoxTarget(
   );
 }
 
+interface SelectedGoals {
+  shapeIds: TLShapeId[];
+  sectionIds: string[];
+  priorities: number[];
+}
+
+function useSelectedGoals(
+  runtime: PlanningRuntime | null
+): SelectedGoals | null {
+  const editor = useEditor();
+  return useValue(
+    "planning-diagram: context menu goals",
+    () => {
+      if (!runtime) return null;
+      const selected = editor.getSelectedShapes().flatMap((shape) => {
+        if (!isLearningGoalShape(shape)) return [];
+        const goal = runtime.goal(shape.props.goalId);
+        return goal ? [{ shapeId: shape.id, goal }] : [];
+      });
+      if (selected.length === 0) return null;
+      return {
+        shapeIds: selected.map((s) => s.shapeId),
+        sectionIds: [...new Set(selected.map((s) => s.goal.sectionId))],
+        priorities: [...new Set(selected.map((s) => s.goal.priority))],
+      };
+    },
+    [editor, runtime]
+  );
+}
+
+const PRIORITY_CHOICES = [1, 2, 3];
+
+function SelectedGoalsMenu({
+  runtime,
+  goals,
+}: {
+  runtime: PlanningRuntime;
+  goals: SelectedGoals;
+}) {
+  const editor = useEditor();
+  const choose = (run: () => void) => () => {
+    run();
+    editor.menus.clearOpenMenus();
+  };
+  const sections = useValue(
+    "planning-diagram: context menu sections",
+    () => runtime.state.get().sections,
+    [runtime]
+  );
+  const priorities = [
+    ...new Set([...PRIORITY_CHOICES, ...goals.priorities]),
+  ].sort((a, b) => a - b);
+  const only = <T,>(values: readonly T[]) =>
+    values.length === 1 ? values[0] : undefined;
+  return (
+    <TldrawUiMenuGroup id="planning-goals-fields">
+      <TldrawUiMenuSubmenu
+        id="planning-move-to-section"
+        label="Move to Section"
+      >
+        <TldrawUiMenuGroup id="planning-move-to-section-list">
+          {sections.map((section) => (
+            <TldrawUiMenuCheckboxItem
+              key={section.id}
+              id={`planning-move-to-section-${section.id}`}
+              label={section.title || "Untitled Section"}
+              checked={only(goals.sectionIds) === section.id}
+              onSelect={choose(() =>
+                runtime.moveToSection(goals.shapeIds, section.id)
+              )}
+            />
+          ))}
+        </TldrawUiMenuGroup>
+      </TldrawUiMenuSubmenu>
+      <TldrawUiMenuSubmenu id="planning-priority" label="Priority">
+        <TldrawUiMenuGroup id="planning-priority-list">
+          {priorities.map((priority) => (
+            <TldrawUiMenuCheckboxItem
+              key={priority}
+              id={`planning-priority-${priority}`}
+              label={`P${priority}`}
+              checked={only(goals.priorities) === priority}
+              onSelect={choose(() =>
+                runtime.setPriority(goals.shapeIds, priority)
+              )}
+            />
+          ))}
+        </TldrawUiMenuGroup>
+      </TldrawUiMenuSubmenu>
+    </TldrawUiMenuGroup>
+  );
+}
+
 export function PlanningContextMenu(props: TLUiContextMenuProps) {
   const editor = useEditor();
   const runtime = usePlanningRuntime();
   const target = useGoalBoxTarget(runtime);
+  const selectedGoals = useSelectedGoals(runtime);
   const colour = useValue(
     "planning-diagram: context menu colour",
     () => (runtime && target ? runtime.colourOf(target.sectionId) : null),
@@ -58,6 +152,9 @@ export function PlanningContextMenu(props: TLUiContextMenuProps) {
   );
   return (
     <DefaultContextMenu {...props}>
+      {runtime && selectedGoals && (
+        <SelectedGoalsMenu runtime={runtime} goals={selectedGoals} />
+      )}
       {runtime && target && (
         <>
           <TldrawUiMenuGroup id="planning-goal-edit">

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { columnLayout, layeredLayout } from "./planning-layout";
 
-const goal = (id: string, sectionId = "s1") => ({ id, sectionId, title: id });
+const goal = (id: string, sectionId = "s1") => ({
+  id,
+  sectionId,
+  title: id,
+  priority: 2,
+});
 
 describe("layeredLayout", () => {
   it("puts each goal one column right of its furthest prerequisite", () => {

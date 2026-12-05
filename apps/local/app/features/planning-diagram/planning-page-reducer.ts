@@ -13,15 +13,17 @@ export namespace planningPageReducer {
   export type Action =
     | { type: "delete-requested"; request: PlanningDeleteRequest }
     | { type: "delete-confirmed" }
+    | { type: "unplace-chosen" }
     | { type: "delete-cancelled" }
     | { type: "dev-panel-toggled" }
     | { type: "agent-edit-simulated"; id: number; description: string };
 
   export type Effect =
     | { type: "erase-shapes"; request: PlanningDeleteRequest }
+    | { type: "unplace-shapes"; request: PlanningDeleteRequest }
     | {
         type: "run-delete-action";
-        action: "delete" | "cut";
+        action: "delete";
         request: PlanningDeleteRequest;
       };
 }
@@ -70,6 +72,10 @@ export const planningPageReducer: EffectReducer<State, Action, Effect> = (
     case "delete-confirmed":
       if (!state.deleteRequest) return state;
       exec(deleteEffect(state.deleteRequest));
+      return { ...state, deleteRequest: null };
+    case "unplace-chosen":
+      if (!state.deleteRequest) return state;
+      exec({ type: "unplace-shapes", request: state.deleteRequest });
       return { ...state, deleteRequest: null };
     case "delete-cancelled":
       return { ...state, deleteRequest: null };

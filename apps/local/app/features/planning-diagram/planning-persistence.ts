@@ -7,6 +7,11 @@ import {
   writeStored,
   removeStoredByPrefix,
 } from "@/hooks/use-local-storage";
+import {
+  DEFAULT_PRIORITY,
+  type PlanningGoal,
+  type PlanningSeed,
+} from "@/packages/planning-diagram/store";
 import type {
   PlanningSlot,
   SharedPlanningSnapshot,
@@ -21,6 +26,7 @@ const GoalSchema = Schema.Struct({
   id: Schema.String,
   sectionId: Schema.String,
   title: Schema.String,
+  priority: Schema.optional(Schema.Number),
 });
 
 const DependencySchema = Schema.Struct({
@@ -55,21 +61,45 @@ const StoredShared = Schema.parseJson(
   )
 );
 
-function readShared(courseId: string): SharedPlanningSnapshot | null {
+type StoredGoal = typeof GoalSchema.Type;
+
+function readShared(
+  courseId: string,
+  priorityOf: (goalId: string) => number
+): SharedPlanningSnapshot | null {
   const raw = readStored(storeKey(courseId));
   if (raw === null) return null;
   const decoded = Schema.decodeUnknownEither(StoredShared)(raw);
   if (Either.isLeft(decoded)) return null;
   const stored = decoded.right;
-  return "snapshot" in stored
-    ? stored
-    : { revision: 0, writer: "", snapshot: { state: stored, deleted: [] } };
+  const withPriority = (goal: StoredGoal): PlanningGoal => ({
+    ...goal,
+    priority: goal.priority ?? priorityOf(goal.id),
+  });
+  const state = "snapshot" in stored ? stored.snapshot.state : stored;
+  const deleted = "snapshot" in stored ? stored.snapshot.deleted : [];
+  return {
+    revision: "snapshot" in stored ? stored.revision : 0,
+    writer: "snapshot" in stored ? stored.writer : "",
+    snapshot: {
+      state: { ...state, goals: state.goals.map(withPriority) },
+      deleted: deleted.map((record) => ({
+        ...record,
+        goal: withPriority(record.goal),
+      })),
+    },
+  };
 }
 
-export function localPlanningSlot(courseId: string): PlanningSlot {
+export function localPlanningSlot(
+  courseId: string,
+  seed: PlanningSeed
+): PlanningSlot {
   const key = storeKey(courseId);
+  const seeded = new Map(seed.goals.map((goal) => [goal.id, goal.priority]));
+  const priorityOf = (goalId: string) => seeded.get(goalId) ?? DEFAULT_PRIORITY;
   return {
-    read: () => readShared(courseId),
+    read: () => readShared(courseId, priorityOf),
     write: (shared) => writeStored(key, JSON.stringify(shared)),
     subscribe(listener) {
       const onStorage = (event: StorageEvent) => {

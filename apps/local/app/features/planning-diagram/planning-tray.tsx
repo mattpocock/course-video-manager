@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { PlanningRuntime } from "./planning-runtime";
+import { PriorityBadge } from "./priority-badge";
 import {
   SECTION_COLOURS,
   SECTION_COLOUR_NAMES,
@@ -92,15 +93,12 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
                 onClick={() => runtime.placeGoal(goal.id)}
                 title="Click to place in view, or drag onto the canvas"
                 className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
-                style={{
-                  borderLeftColor: SECTION_COLOURS[colourName],
-                  borderLeftWidth: 3,
-                }}
               >
                 <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
-                <span className="line-clamp-2">
+                <span className="min-w-0 flex-1 break-words">
                   {goal.title || "Untitled goal"}
                 </span>
+                <PriorityBadge priority={goal.priority} />
               </button>
             ))}
           </section>
