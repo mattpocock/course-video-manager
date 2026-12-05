@@ -50,6 +50,7 @@ const PLANNING_SURFACES: readonly {
       "/api/courses/:id/archive",
       "/api/courses/:id/planning-goals",
       "/api/courses/:id/planning-dependencies",
+      "/api/courses/:id/planning-diagram",
       "/api/lessons/:id/unarchive",
       "/api/videos/delete",
       "/api/videos/:id/script",

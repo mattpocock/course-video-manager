@@ -112,6 +112,11 @@
       "reason": "Browser: POSTs one Planning Diagram goal edit, or one arrow between goal boxes, to the app's own planning-goals or planning-dependencies route action while the author is on the diagram, and answers its refusal. Not outbound."
     },
     {
+      "file": "apps/local/app/features/planning-diagram/planning-persistence.ts",
+      "count": 1,
+      "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal. Not outbound."
+    },
+    {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",
       "count": 1,
       "reason": "Interactive: the Dropbox OAuth callback trades its code for a token once, while the author's browser waits on the redirect."

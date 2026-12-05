@@ -39,10 +39,24 @@ const PROTOTYPE_STORE = JSON.stringify({
   },
 });
 
-afterAll(() => removeStoredByPrefix([STORE_KEY]));
+const CANVAS_KEY = "planning-diagram:course-1:canvas";
+const PROTOTYPE_CANVAS = JSON.stringify({
+  schema: { schemaVersion: 2, sequences: {} },
+  store: {
+    "shape:old-a": {
+      id: "shape:old-a",
+      typeName: "shape",
+      type: "learning-goal",
+      props: { goalId: "a" },
+    },
+  },
+});
 
-it("leaves the browser's prototype dependencies untouched when it loads", async () => {
+afterAll(() => removeStoredByPrefix([STORE_KEY, CANVAS_KEY]));
+
+it("starts with every goal unplaced, leaving the browser's prototype data untouched, when the Course has no saved diagram", async () => {
   writeStored(STORE_KEY, PROTOTYPE_STORE);
+  writeStored(CANVAS_KEY, PROTOTYPE_CANVAS);
   const router = createMemoryRouter(
     [
       {
@@ -57,6 +71,7 @@ it("leaves the browser's prototype dependencies untouched when it loads", async 
               courseName="Synthetic course"
               seed={seed}
               draft={{ id: "version-1", maxSectionOrder: 1 }}
+              diagram={{ document: null, rev: 0 }}
               revalidate={() => {}}
             />
           </div>
@@ -73,5 +88,7 @@ it("leaves the browser's prototype dependencies untouched when it loads", async 
   render(<RouterProvider router={router} />);
 
   await expect.element(page.getByText(/1 dependency/)).toBeInTheDocument();
+  await expect.element(page.getByText("2 unplaced")).toBeInTheDocument();
   expect(readStored(STORE_KEY)).toBe(PROTOTYPE_STORE);
+  expect(readStored(CANVAS_KEY)).toBe(PROTOTYPE_CANVAS);
 });

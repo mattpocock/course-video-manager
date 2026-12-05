@@ -2,6 +2,11 @@ import { Effect } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
+import {
+  isPlanningDocument,
+  type SavedPlanningDocument,
+} from "@/packages/planning-diagram/document-store";
 import type { PlanningDraft } from "./planning-goal-database";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 
@@ -11,6 +16,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   const courseOps = yield* CourseOperationsService;
   const goalOps = yield* LearningGoalOperationsService;
   const dependencyOps = yield* LearningGoalDependencyOperationsService;
+  const diagramOps = yield* PlanningDiagramOperationsService;
   const course = yield* courseOps.getCourseNavigationData(courseId);
   const draftVersion = course.versions[0];
   const draftSections = draftVersion?.sections ?? [];
@@ -54,5 +60,15 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
         maxSectionOrder: Math.max(0, ...draftSections.map((s) => s.order)),
       }
     : null;
-  return { course: { id: course.id, name: course.name }, seed, draft };
+  const saved = yield* diagramOps.getPlanningDiagram(courseId);
+  const diagram: SavedPlanningDocument = {
+    document: isPlanningDocument(saved.document) ? saved.document : null,
+    rev: saved.rev,
+  };
+  return {
+    course: { id: course.id, name: course.name },
+    seed,
+    draft,
+    diagram,
+  };
 });

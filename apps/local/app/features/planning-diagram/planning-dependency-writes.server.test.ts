@@ -7,6 +7,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@/db/schema";
 import {
@@ -29,6 +30,7 @@ let testLayer: Layer.Layer<
   | LearningGoalOperationsService
   | LearningGoalDependencyOperationsService
   | LessonSectionOperationsService
+  | PlanningDiagramOperationsService
   | NodeContext.NodeContext
 >;
 
@@ -39,6 +41,7 @@ beforeAll(async () => {
     LearningGoalOperationsService.Default,
     LearningGoalDependencyOperationsService.Default,
     LessonSectionOperationsService.Default,
+    PlanningDiagramOperationsService.Default,
     NodeContext.layer
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))

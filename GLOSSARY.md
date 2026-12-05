@@ -575,7 +575,7 @@ A link from a **Learning Goal** to another that must be learned first. It may cr
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves. It belongs to the Course, not to its Draft or a Commit. A Commit doesn't copy its layout, which is the author's workspace, not course content.
+A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 
 **Unplaced Goal**:
