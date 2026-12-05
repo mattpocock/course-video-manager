@@ -1,4 +1,4 @@
-import { Config, Effect } from "effect";
+import { Config, Effect, Option } from "effect";
 import { download } from "./dropbox-http-client";
 import { getValidDropboxAccessToken } from "./dropbox-auth-service";
 
@@ -12,8 +12,11 @@ const ABSENT: PublishReceipt = { state: "absent" };
 
 export const readPublishReceipt = Effect.fn("readPublishReceipt")(
   function* (input: { courseName: string }) {
-    const dropboxRemotePath = yield* Config.string("DROPBOX_REMOTE_PATH");
-    const courseJsonPath = `${dropboxRemotePath}/${input.courseName}/course.json`;
+    const dropboxRemotePath = yield* Config.option(
+      Config.string("DROPBOX_REMOTE_PATH")
+    );
+    if (Option.isNone(dropboxRemotePath)) return UNREADABLE;
+    const courseJsonPath = `${dropboxRemotePath.value}/${input.courseName}/course.json`;
 
     const accessToken = yield* getValidDropboxAccessToken.pipe(
       Effect.catchAll(() => Effect.succeed<string | null>(null))

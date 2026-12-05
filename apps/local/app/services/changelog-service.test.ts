@@ -535,7 +535,7 @@ describe("changelog-service", () => {
       // Only the Commit appears
       expect(changelog).not.toContain("01.02-setup");
       expect(changelog).toContain("v1.0");
-      expect(changelog).toContain("Initial version.");
+      expect(changelog).toContain("First Commit.");
     });
 
     it("diffs a new Commit against its parent", () => {

@@ -24,7 +24,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
   });
 
 export const createCommitStructureOps = (db: Database) => {
-  const loadTrees = (where: ReturnType<typeof and>) =>
+  const loadWithStructure = (where: ReturnType<typeof and>) =>
     makeDbCall(() =>
       db.query.courseVersions.findMany({
         where,
@@ -91,7 +91,7 @@ export const createCommitStructureOps = (db: Database) => {
 
   const getCommitsWithStructure = Effect.fn("getCommitsWithStructure")(
     function* (courseId: string) {
-      return yield* loadTrees(
+      return yield* loadWithStructure(
         and(eq(courseVersions.repoId, courseId), not(isDraftVersion))
       );
     }
@@ -101,7 +101,7 @@ export const createCommitStructureOps = (db: Database) => {
     "getCommitsWithStructureByIds"
   )(function* (courseId: string, commitIds: ReadonlyArray<string>) {
     if (commitIds.length === 0) return [];
-    return yield* loadTrees(
+    return yield* loadWithStructure(
       and(
         eq(courseVersions.repoId, courseId),
         not(isDraftVersion),

@@ -313,7 +313,7 @@ const PUBLISH_STATUS_WORDS: Record<PublishStatus, string> = {
   failed: "last Publish failed",
 };
 
-const isCommitTree = (
+const isCommitRow = (
   row: CommitWithStructure
 ): row is CommitWithStructure & {
   commitState: Exclude<CommitWithStructure["commitState"], "draft">;
@@ -331,10 +331,12 @@ function pushHeading(commit: CommitWithStructure, lines: string[]): void {
 /**
  * The changelog page: every Commit, newest first, each diffed against its
  * parent (the Course's previous Commit) and marked with its Publish Status.
- * The Draft is not a Commit and never appears. `commits` is newest first.
+ * The Draft is not a Commit and never appears.
  */
-export function generateChangelog(rows: CommitWithStructure[]): string {
-  const commits = rows.filter(isCommitTree);
+export function generateChangelog(
+  commitsNewestFirst: CommitWithStructure[]
+): string {
+  const commits = commitsNewestFirst.filter(isCommitRow);
 
   if (commits.length === 0) {
     return "# Changelog\n\nNo Commits yet.\n";
@@ -342,8 +344,7 @@ export function generateChangelog(rows: CommitWithStructure[]): string {
 
   const lines: string[] = ["# Changelog", "", ...GLOSSARY_LINES];
 
-  for (let i = 0; i < commits.length; i++) {
-    const commit = commits[i]!;
+  for (const [i, commit] of commits.entries()) {
     const parent = commits[i + 1];
 
     pushHeading(commit, lines);
@@ -353,7 +354,7 @@ export function generateChangelog(rows: CommitWithStructure[]): string {
     lines.push("");
 
     if (!parent) {
-      lines.push("Initial version.");
+      lines.push("First Commit.");
       lines.push("");
       continue;
     }

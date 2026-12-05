@@ -35,18 +35,20 @@ export const previewRelease = Effect.fn("previewRelease")(function* (input: {
   const receipt = yield* readPublishReceipt({ courseName: input.courseName });
   const live = pickLiveCommit(commits, receipt);
 
-  const trees = yield* versionOps.getCommitsWithStructureByIds(
+  const withStructure = yield* versionOps.getCommitsWithStructureByIds(
     input.courseId,
     live === null ? [head.id] : [head.id, live.id]
   );
-  const headTree = trees.find((t) => t.id === head.id);
-  const liveTree =
-    live === null ? null : (trees.find((t) => t.id === live.id) ?? null);
-  if (headTree === undefined) return null;
+  const headStructure = withStructure.find((t) => t.id === head.id);
+  const liveStructure =
+    live === null
+      ? null
+      : (withStructure.find((t) => t.id === live.id) ?? null);
+  if (headStructure === undefined) return null;
 
   return {
     headCommitId: head.id,
     live: live === null ? null : { id: live.id, name: live.name },
-    changelog: generateReleasePreview(headTree, liveTree),
+    changelog: generateReleasePreview(headStructure, liveStructure),
   } satisfies ReleasePreview;
 });

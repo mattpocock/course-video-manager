@@ -40,8 +40,8 @@ describe("the changelog's Commits", () => {
     ]);
   });
 
-  it("diffs each Commit against its parent, and the first is the initial version", () => {
+  it("diffs each Commit against its parent, and the first Commit says so", () => {
     expect(changelog.split("No significant changes.").length - 1).toBe(3);
-    expect(changelog.split("Initial version.").length - 1).toBe(1);
+    expect(changelog.split("First Commit.").length - 1).toBe(1);
   });
 });

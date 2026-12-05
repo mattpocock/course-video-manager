@@ -5271,7 +5271,7 @@
   },
   "apps/local/app/services/changelog-service.ts": {
     "local(no-comments)": 3,
-    "typescript(no-non-null-assertion)": 3
+    "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/services/chat-card-face-clear.test.ts": {
     "local(no-comments)": 12,
