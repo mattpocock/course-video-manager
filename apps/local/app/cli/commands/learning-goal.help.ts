@@ -26,10 +26,18 @@ serves none. Attach a Beat to a Learning Goal from the Beat side — see
 'update --unlink-beat', a targeted single-link removal for cleaning up a
 stale id left by a Beat that has already been deleted.
 
+A Learning Goal Dependency says one Learning Goal must be learned before
+another: the dependent depends on its prerequisite. Dependencies may cross
+Sections, and no chain of them may loop. They are the arrows of the Planning
+Diagram, so edit them here with 'depend'/'undepend' rather than keeping a
+file of them. An archived (deleted) Learning Goal's dependencies are kept but
+don't count anywhere until it is restored. 'cvm course graph' prints them all.
+
 Output fields: id, sectionId, title, description, priority, order (sort key
 within the Section), beatIds (the ACTIVE Beats currently serving this goal —
 a deleted Beat's id never lingers here; read-only here apart from
-'update --unlink-beat'), archived, createdAt.
+'update --unlink-beat'), archived, createdAt. 'get' adds dependencies (the
+ids of the live goals this one depends on).
 
 Verbs (flags come BEFORE the positional <id> — a flag after it exits 3):
   list   --section <id>            A Section's Learning Goals, ordered
@@ -38,8 +46,12 @@ Verbs (flags come BEFORE the positional <id> — a flag after it exits 3):
   update [flags] <id>              Patch title/description/priority, or unlink one Beat
   move   [flags] <id>              Reorder within its Section
   delete <id>                      Archive (delete) a Learning Goal
+  deps   <id>                      Its dependencies and dependents
+  depend --on <id> <id>            Make <id> depend on the --on goal
+  undepend --on <id> <id>          Remove that dependency
 
-Every write echoes the affected row as one pretty JSON object.
+Every write echoes the affected row as one pretty JSON object ('depend' and
+'undepend' echo the dependent's 'deps').
 
 Examples:
   cvm learning-goal list --section sec_123
@@ -47,7 +59,8 @@ Examples:
   cvm learning-goal update --description "..." lg_456
   cvm learning-goal update --unlink-beat beat_789 lg_456
   cvm learning-goal move --after lg_789 lg_456
-  cvm learning-goal delete lg_456`;
+  cvm learning-goal delete lg_456
+  cvm learning-goal depend --on lg_123 lg_456   # lg_456 builds on lg_123`;
 
 export const LIST_HELP = `List a Section's full, ordered Learning Goals as NDJSON (one compact JSON
 object per line; empty list prints nothing). Requires --section <sectionId>.
@@ -71,6 +84,10 @@ Examples:
   cvm learning-goal list --full --section sec_123 | jq -r '.description'`;
 
 export const GET_HELP = `Get one or more Learning Goals by id (ID-only, variadic).
+
+Each row carries 'dependencies': the ids of the live Learning Goals it
+depends on (its Learning Goal Dependencies; 'deps' gives titles and the other
+direction).
 
 A single id prints one pretty-printed JSON object. Multiple ids print NDJSON
 (one compact object per line) of the ones that were found; any missing ids
@@ -161,3 +178,60 @@ already-deleted id is a not-found (exit 2).
 
 Example:
   cvm learning-goal delete lg_456`;
+
+const DEPS_SHAPE = `{ id, dependencies: [...], dependents: [...] }, where each entry is a
+live Learning Goal's { id, title, priority, sectionId }: 'dependencies' are
+the goals <id> builds on (its prerequisites), 'dependents' the goals that
+build on it. Both are in Section then goal order.`;
+
+export const DEPS_HELP = `List one Learning Goal's Learning Goal Dependencies, in both directions,
+as one pretty JSON object:
+
+  ${DEPS_SHAPE}
+
+Only live goals count: an archived Learning Goal, or one in an archived
+Section, appears in neither list, and an archived goal's own lists are empty
+until it is restored. Works for a goal in the Draft or in a Commit. An
+unknown id is a not-found (exit 2).
+
+Example:
+  cvm learning-goal deps lg_456`;
+
+export const DEPEND_HELP = `Add one Learning Goal Dependency: <id> (the dependent) depends on the
+--on goal (its prerequisite), which must be learned first. Writes the Draft
+only.
+
+Flags:
+  --on <id>   (required) the prerequisite Learning Goal.
+
+Echoes the dependent's 'deps' (see 'deps --help'). Adding a dependency that
+already exists succeeds and changes nothing, so a retry is safe.
+
+Refused, with nothing written:
+  - a dependency that would close a loop: exit 9, _tag
+    "LearningGoalDependencyLoopError", with 'loop' (and the message) naming
+    the goals in order, starting and ending at the --on goal. Remove one of
+    those dependencies first, or don't add this one;
+  - <id> depending on itself (LearningGoalSelfDependencyError), goals in
+    different Course versions (LearningGoalDependencyCrossVersionError), or an
+    archived goal (LearningGoalArchivedError): exit 3;
+  - a goal in a Commit: VersionNotDraftError, exit 3. Use the Draft's goal;
+  - an unknown id: exit 2.
+Flags must come BEFORE the <id> (a flag after it exits 3).
+
+Example:
+  cvm learning-goal depend --on lg_123 lg_456   # lg_456 builds on lg_123`;
+
+export const UNDEPEND_HELP = `Remove one Learning Goal Dependency: <id> no longer depends on the --on
+goal. Writes the Draft only.
+
+Flags:
+  --on <id>   (required) the prerequisite Learning Goal.
+
+Echoes the dependent's 'deps' (see 'deps --help'). Removing a dependency that
+isn't there succeeds and changes nothing, so a retry is safe. A goal in a
+Commit is refused (VersionNotDraftError, exit 3); an unknown id is a
+not-found (exit 2). Flags must come BEFORE the <id>.
+
+Example:
+  cvm learning-goal undepend --on lg_123 lg_456`;

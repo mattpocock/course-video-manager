@@ -5,6 +5,7 @@ import { courseSearchCmd } from "./search";
 import { publishCmd } from "./course-publish";
 import { commitCmd } from "./course-commit";
 import { readinessCmd } from "./course-readiness";
+import { graphCmd } from "./course-graph";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
@@ -284,6 +285,8 @@ VERBS
   get <id...>          Course + section/lesson structure summary (variadic).
   tree <id>            Structure skeleton (--depth N|all, --commit <id>).
   transcripts <id>     The Draft's video transcripts, keyed by video id.
+  graph <id>           The Draft's Learning Goals and Learning Goal
+                       Dependencies, as one JSON object.
   readiness <id>       What stands between this course and shipping: publishable
                        + why not, outstanding work lists, authoring progress
                        (--exclude-todo to match a publish that withholds to-do
@@ -312,6 +315,7 @@ export const courseCommand = Command.make("course").pipe(
     getCmd,
     treeCmd,
     transcriptsCmd,
+    graphCmd,
     readinessCmd,
     commitCmd,
     publishCmd,

@@ -1,10 +1,13 @@
+import { LearningGoalDependencyOperationsService } from "@cvm/core/services/db-learning-goal-dependency-operations.server";
 import { CourseOperationsService } from "@cvm/core/services/db-course-operations.server";
 import { Hono } from "hono";
 import { forward } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
- * The `course` verb group: `cvm course list | get | tree | transcripts`.
+ * The `course` verb group: `cvm course list | get | tree | transcripts |
+ * graph`. `graph` reads the Draft's Learning Goal Dependencies, so its route
+ * forwards to the dependency service.
  *
  * One route per method the CLI calls, and nothing else — the API's surface is
  * exactly what `cvm` asks for, so nothing here can be reached that no command
@@ -19,6 +22,14 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/getArchivedCourses",
       forward(runtime, CourseOperationsService, "getArchivedCourses")
+    )
+    .post(
+      "/getVersionGraph",
+      forward(
+        runtime,
+        LearningGoalDependencyOperationsService,
+        "getVersionGraph"
+      )
     )
     .post(
       "/getCourseById",

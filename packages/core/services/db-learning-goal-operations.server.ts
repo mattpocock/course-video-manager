@@ -3,6 +3,8 @@ import { beatLearningGoals, learningGoals, sections } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { dropLoopsAfterRestore } from "./db-learning-goal-dependency-operations.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import {
   requireDraftForLearningGoal,
   requireDraftForSection,
@@ -289,12 +291,14 @@ const createLearningGoalOperations = (db: Database) => {
       })
     );
     if (!row) {
-      return yield* createLearningGoal(
+      const created = yield* createLearningGoal(
         goal.sectionId,
         { title: goal.title, priority: goal.priority },
         null,
         { id: goal.id }
       );
+      const refusedLoops: string[][] = [];
+      return { ...created, refusedLoops };
     }
     yield* requireDraftForLearningGoal(db, goal.id);
     if (row.archived) {
@@ -307,7 +311,11 @@ const createLearningGoalOperations = (db: Database) => {
           .where(eq(learningGoals.id, goal.id))
       );
     }
-    return yield* requireLearningGoal(goal.id);
+    const refusedLoops: string[][] = row.archived
+      ? yield* dropLoopsAfterRestore(db, goal.id)
+      : [];
+    const restored = yield* requireLearningGoal(goal.id);
+    return { ...restored, refusedLoops };
   });
 
   /**
@@ -386,7 +394,9 @@ export class LearningGoalOperationsService extends Effect.Service<LearningGoalOp
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createLearningGoalOperations(db);
+      return transactionalizeWrites(db, createLearningGoalOperations, [
+        "restoreLearningGoal",
+      ]);
     }),
   }
 ) {}

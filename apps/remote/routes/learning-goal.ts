@@ -1,3 +1,4 @@
+import { LearningGoalDependencyOperationsService } from "@cvm/core/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@cvm/core/services/db-learning-goal-operations.server";
 import { Hono } from "hono";
 import { forward } from "../rpc.js";
@@ -15,6 +16,10 @@ import type { RemoteRuntime } from "../runtime.js";
  * `unlinkBeat` backs `cvm learning-goal update --unlink-beat` — a single-link
  * removal from the Learning Goal side, the deliberate exception to `beatIds`
  * otherwise being read-only here (see db-learning-goal-operations.server.ts).
+ *
+ * `listDependencies` / `addDependency` / `removeDependency` back `cvm
+ * learning-goal deps | depend | undepend`: the Learning Goal Dependencies
+ * around one goal.
  */
 export const learningGoalRoutes = (runtime: RemoteRuntime) =>
   new Hono()
@@ -49,4 +54,24 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/deleteLearningGoal",
       forward(runtime, LearningGoalOperationsService, "deleteLearningGoal")
+    )
+    .post(
+      "/listDependencies",
+      forward(
+        runtime,
+        LearningGoalDependencyOperationsService,
+        "listDependencies"
+      )
+    )
+    .post(
+      "/addDependency",
+      forward(runtime, LearningGoalDependencyOperationsService, "addDependency")
+    )
+    .post(
+      "/removeDependency",
+      forward(
+        runtime,
+        LearningGoalDependencyOperationsService,
+        "removeDependency"
+      )
     );

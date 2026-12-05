@@ -4,6 +4,7 @@ import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
@@ -11,6 +12,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import {
   ClipNotZoomableError,
+  LearningGoalDependencyLoopError,
   NotFoundError,
   UnknownDBServiceError,
   StaleWriteError,
@@ -356,6 +358,61 @@ describe("a Stale Write arrives as itself", () => {
       expectedRev: 2,
       currentRev: 3,
       message: "This Video changed elsewhere. Reload to see the latest.",
+    });
+  });
+});
+
+describe("a Learning Goal Dependency loop arrives as itself", () => {
+  const inserted = async <T>(rows: Promise<T[]>): Promise<T> => {
+    const [row] = await rows;
+    if (row === undefined) throw new Error("Nothing was inserted");
+    return row;
+  };
+
+  it("rebuilds the class with the loop, and the message it computes", async () => {
+    const course = await inserted(
+      testDb
+        .insert(schema.courses)
+        .values({ name: "Planned", slug: "planned" })
+        .returning()
+    );
+    const draft = await inserted(
+      testDb
+        .insert(schema.courseVersions)
+        .values({ repoId: course.id, name: "" })
+        .returning()
+    );
+    const section = await inserted(
+      testDb
+        .insert(schema.sections)
+        .values({ repoVersionId: draft.id, title: "01-intro", order: 1 })
+        .returning()
+    );
+    const goal = async (title: string, order: number) =>
+      (
+        await inserted(
+          testDb
+            .insert(schema.learningGoals)
+            .values({ sectionId: section.id, title, order })
+            .returning()
+        )
+      ).id;
+    const a = await goal("A", 1);
+    const b = await goal("B", 2);
+    await testDb
+      .insert(schema.learningGoalDependencies)
+      .values({ dependentId: b, prerequisiteId: a });
+
+    const error = await raised(
+      Effect.flatMap(LearningGoalDependencyOperationsService, (svc) =>
+        svc.addDependency(a, b)
+      )
+    );
+
+    expect(error).toBeInstanceOf(LearningGoalDependencyLoopError);
+    expect(error).toMatchObject({
+      loop: [b, a, b],
+      message: `This dependency would close a loop: ${b} -> ${a} -> ${b}`,
     });
   });
 });
