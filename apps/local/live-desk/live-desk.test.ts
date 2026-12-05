@@ -111,11 +111,14 @@ describe("liveDeskAddresses on the planning profile", () => {
 describe("forwarderRefusal", () => {
   it("lets the forwarder start only in the main checkout", () => {
     expect(
-      forwarderRefusal(join(main, "apps/local"), { scratchRoots: [] })
+      forwarderRefusal(join(main, "apps/local"), {
+        scratchRoots: [],
+        profile: "full",
+      })
     ).toBeUndefined();
-    expect(forwarderRefusal(join(worktree, "apps/local"))).toMatch(
-      /not the main checkout/
-    );
+    expect(
+      forwarderRefusal(join(worktree, "apps/local"), { profile: "full" })
+    ).toMatch(/not the main checkout/);
   });
 
   it("never starts on the planning profile, even in the main checkout", () => {

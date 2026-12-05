@@ -13,7 +13,6 @@ import { createTestDb } from "@/test-utils/test-db";
  * (`CVM_SIDECAR_ENV_FILE`), and DATABASE_URL is set nowhere, so a run that
  * gets past every other check says "not started: DATABASE_URL is not set"
  * and exits 0 without touching a database.
-
  *
  * Guards against the `.env` being loaded after the modules that read it: the
  * Sidecar crash-looped on `InvalidStorageRootsError: STORAGE_ROOTS is not set`

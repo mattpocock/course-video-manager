@@ -99,7 +99,7 @@ export const liveDeskAddresses = (opts: {
  */
 export const forwarderRefusal = (
   cwd: string,
-  o: { scratchRoots?: readonly string[]; profile?: Profile } = {}
+  o: { scratchRoots?: readonly string[]; profile: Profile }
 ): string | undefined =>
   o.profile === "planning"
     ? "Stream Deck forwarder not started: CVM_PROFILE=planning. A planning machine has no Stream Deck or recorder."

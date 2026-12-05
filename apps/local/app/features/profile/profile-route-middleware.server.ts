@@ -12,4 +12,6 @@ export const makeProfileRouteMiddleware =
     return next();
   };
 
-export const profileRouteMiddleware = makeProfileRouteMiddleware(readProfile());
+export const serverProfile: Profile = readProfile();
+
+export const profileRouteMiddleware = makeProfileRouteMiddleware(serverProfile);

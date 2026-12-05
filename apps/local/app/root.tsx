@@ -42,9 +42,11 @@ import { removeRetiredStorage } from "@/lib/retired-storage";
 import { FeedbackModal } from "@/components/feedback-modal";
 import { Loader2, MessageSquarePlus } from "lucide-react";
 import { slowRequestMiddleware } from "@/services/slow-request-log.server";
-import { profileRouteMiddleware } from "@/features/profile/profile-route-middleware.server";
+import {
+  profileRouteMiddleware,
+  serverProfile,
+} from "@/features/profile/profile-route-middleware.server";
 import { surfaceShown } from "@/features/profile/profile-surfaces";
-import { readProfile } from "@/packages/env/profile";
 import { makeLoader } from "@/services/route-action.server";
 import { readTldrawLicenseKey } from "@/features/diagrams/tldraw-license-key.server";
 import type { RootLoaderData } from "@/features/diagrams/use-tldraw-license-key";
@@ -65,7 +67,7 @@ export const loader = makeLoader({
   effect: () =>
     Effect.map(readTldrawLicenseKey, (tldrawLicenseKey): RootLoaderData => ({
       tldrawLicenseKey,
-      profile: readProfile(),
+      profile: serverProfile,
     })),
 });
 

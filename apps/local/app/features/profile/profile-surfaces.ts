@@ -49,6 +49,8 @@ const PLANNING_SURFACES: readonly {
       "/api/courses/:id/update-memory",
       "/api/courses/:id/archive",
       "/api/lessons/:id/unarchive",
+      "/api/videos/delete",
+      "/api/videos/:id/script",
     ],
   },
   { entry: "api-tokens", routes: ["/api-tokens"] },

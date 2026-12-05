@@ -18,6 +18,8 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/api/course-editor")).toBe(true);
     expect(allowed("/api/courses/c1/rename-course")).toBe(true);
     expect(allowed("/api/global-search")).toBe(true);
+    expect(allowed("/api/videos/delete")).toBe(true);
+    expect(allowed("/api/videos/v1/script")).toBe(true);
   });
 
   it("refuses filming, Footage, exports and posting, pages and APIs alike", () => {
@@ -33,6 +35,7 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/api/courses/c1/purge-exports")).toBe(false);
     expect(allowed("/api/auth/dropbox/initiate")).toBe(false);
     expect(allowed("/api/jobs/events")).toBe(false);
+    expect(allowed("/api/videos/v1/reveal")).toBe(false);
   });
 
   it("judges a data request by the page it loads", () => {

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 import { useEffect, useReducer } from "react";
 import { getFootageStats } from "@cvm/core/services/db-footage-stats.server";
-import { readProfile } from "@/packages/env/profile";
+import { serverProfile } from "@/features/profile/profile-route-middleware.server";
 import { surfaceShown } from "@/features/profile/profile-surfaces";
 import { PlanningProfileIndicator } from "@/features/profile/planning-profile-indicator";
 import { Effect } from "effect";
@@ -37,7 +37,7 @@ export const loader = makeLoader({
     Effect.gen(function* () {
       const db = yield* DrizzleService;
       const courseOps = yield* CourseOperationsService;
-      const profile = readProfile();
+      const profile = serverProfile;
       // The two reads run side by side, so the stats add only what they take
       // beyond the Courses query (a few ms; see db-footage-stats.server.ts).
       const [topCourses, footageStats, offlineRoots] = yield* Effect.all(

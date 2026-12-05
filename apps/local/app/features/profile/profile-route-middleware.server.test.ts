@@ -1,6 +1,7 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 import { data } from "react-router";
+import { makeProfileRouteMiddleware } from "./profile-route-middleware.server";
 
 type Answered = ReturnType<typeof data<unknown>>;
 
@@ -9,7 +10,6 @@ const isDataWithResponseInit = (thrown: unknown): thrown is Answered =>
   thrown !== null &&
   "type" in thrown &&
   thrown.type === "DataWithResponseInit";
-import { makeProfileRouteMiddleware } from "./profile-route-middleware.server";
 
 const run = async (
   profile: "full" | "planning",
