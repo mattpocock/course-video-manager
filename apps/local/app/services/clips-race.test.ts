@@ -5,7 +5,7 @@
  *
  * The locked design: every guarded write runs its draft-guard check and its
  * insert in ONE transaction holding `SELECT … FOR UPDATE` on the owning
- * CourseVersion row, and Commit takes the same row lock before copying — so a
+ * Draft row, and Commit takes the same row lock before copying — so a
  * write lands wholly before the copy (and is carried into the Commit) or
  * wholly after it (in the Draft only). A write naming a Commit's row fails
  * with the terminal VersionNotDraftError. Never a stranded clip.
@@ -21,7 +21,7 @@ import {
 } from "@/test-utils/test-db";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -46,7 +46,7 @@ const makeRunner = (db: TestDb) => {
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     ClipOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));
@@ -64,12 +64,12 @@ const setup = async () => {
   const seeded = await run(
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const lsOps = yield* LessonSectionOperationsService;
       const videoOps = yield* VideoOperationsService;
 
       const course = yield* courseOps.createCourse({ name: "race-course" });
-      const version = yield* versionOps.createCourseVersion({
+      const version = yield* versionOps.createDraft({
         repoId: course.id,
         name: "",
       });
@@ -91,7 +91,7 @@ const setup = async () => {
   const commit = () =>
     run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: seeded.course.id,
           name: "v1.0.0",
@@ -205,7 +205,7 @@ describe("clips-during-publish race (#1403)", () => {
 
     await runLogged(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v1.0.0",

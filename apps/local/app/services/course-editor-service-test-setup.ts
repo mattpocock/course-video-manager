@@ -79,10 +79,10 @@ export async function createCourseWithVersion() {
   return { course: course!, version: version! };
 }
 
-export async function getSections(repoVersionId: string) {
+export async function getSections(draftOrCommitId: string) {
   return testDb.query.sections.findMany({
     where: (s, { eq, and, isNull }) =>
-      and(eq(s.repoVersionId, repoVersionId), isNull(s.archivedAt)),
+      and(eq(s.repoVersionId, draftOrCommitId), isNull(s.archivedAt)),
     orderBy: (s, { asc }) => asc(s.order),
   });
 }
@@ -102,7 +102,7 @@ export async function getLessonById(lessonId: string) {
 }
 
 export async function createSectionWithLessons(
-  repoVersionId: string,
+  draftId: string,
   sectionPath: string,
   sectionOrder: number,
   lessonDefs: {
@@ -113,7 +113,7 @@ export async function createSectionWithLessons(
   const [section] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId,
+      repoVersionId: draftId,
       title: sectionPath.replace(/^\d+-/, ""),
       order: sectionOrder,
     })

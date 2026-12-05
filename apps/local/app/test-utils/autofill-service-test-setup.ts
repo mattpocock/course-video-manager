@@ -21,7 +21,7 @@ import {
 } from "@/db/schema";
 import { AutofillService } from "@/services/autofill-service";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { SidecarContextTest } from "@/services/sidecar-context";
@@ -50,11 +50,11 @@ export type LessonSpec = {
 };
 
 /**
- * A one-Section Course whose Draft Version holds the given Lessons. Clip text
+ * A one-Section Course whose Draft holds the given Lessons. Clip text
  * carries whatever marker the spec puts in it, which is how a test steers the
  * fake TextGeneration at one Video without threading ids through the service.
  */
-export const seedCourseVersion = async (
+export const seedDraft = async (
   testDb: TestDb,
   lessons: readonly LessonSpec[],
   opts?: { commitState?: "draft" | "pending" | "published" }
@@ -144,7 +144,7 @@ export const makeAutofillTestLayer = (
 ) => {
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as never);
   const opsLayer = Layer.mergeAll(
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LinkAuthOperationsService.Default,
     CourseOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));

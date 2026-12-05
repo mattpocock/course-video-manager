@@ -4,7 +4,7 @@ import { makeCoursePublishReads } from "./course-publish-reads";
 import { dropboxAppCredentials } from "./dropbox-auth-service";
 import { FileSystem } from "@effect/platform";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoExportService } from "./video-export-service";
 import { VideoEditorLoggerService } from "./video-editor-logger-service";
 import { OverlayRenderCacheService } from "./overlay-render-cache.server";
@@ -22,7 +22,7 @@ import {
   PublishCommitFailedError,
   PublishValidationError,
 } from "./course-publish-errors";
-import { syncFrozenCourseVersionToDropbox } from "./course-publish-dropbox";
+import { syncCommitBundleIntoDropbox } from "./course-publish-dropbox";
 import { PublishInProgressError } from "@/services/db-service-errors";
 import {
   runObservedExportLoop,
@@ -68,7 +68,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
   "CoursePublishService",
   {
     effect: Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       // The read side — where an export lives, whether it is there, and the
       // publish gate — is the app server's too (`CoursePublishReadService`);
       // this service adds the work only the Sidecar may run.
@@ -131,7 +131,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
       // so it can be read on its own. Its deps are closed over here so callers
       // of this service don't inherit them.
       const rosterContext = yield* Effect.context<
-        VersionOperationsService | FileSystem.FileSystem
+        CommitOperationsService | FileSystem.FileSystem
       >();
       const findShippingVideos = Effect.fn("findShippingVideos")(function* (
         versionId: string,
@@ -385,9 +385,9 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         // landing once in-flight (`sync_failed` only), then mark it failed.
         // The sync is content-addressed and idempotent, so a later re-publish
         // re-uploads nothing that already landed.
-        const landOnce = syncFrozenCourseVersionToDropbox({
+        const landOnce = syncCommitBundleIntoDropbox({
           courseId,
-          courseVersionId: commit.id,
+          commitId: commit.id,
           includeTodoLessons,
           placeholderFloor,
           onDetailEvent,
@@ -470,8 +470,8 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         onStageChange?.("complete");
 
         return {
-          publishedVersionId: commit.id,
-          newDraftVersionId: draft.id,
+          commitId: commit.id,
+          draftId: draft.id,
           // What this release did with every Lesson, counted: a headless run
           // sees no publish page, so this is its only report of what the floor
           // announced and what it left behind.

@@ -394,7 +394,7 @@ describe("the on-disk store", () => {
     });
 
     it("writes nothing when source and target share one lineage", async () => {
-      // The Draft Version snapshot path: it copies `lineageId`, so both rows
+      // The Commit copy path: it copies `lineageId`, so both rows
       // already name the one directory and a copy would be self-overwriting.
       writeFixture("notes/snippet.md");
 

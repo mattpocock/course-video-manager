@@ -4,7 +4,7 @@ import { videos } from "@/db/schema";
 import { resolveVideoFormat } from "@/features/videos/video-format";
 import { NotFoundError } from "@/services/db-service-errors";
 import { dbCall } from "@/services/clip-service-handler.helpers";
-import { requireDraftVersionForVideo } from "@/services/draft-guard.server";
+import { requireDraftForVideo } from "@/services/draft-guard.server";
 import type { Database } from "@/services/drizzle-service.server";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 
@@ -23,9 +23,7 @@ export const requireRecordableVideo = Effect.fn("requireRecordableVideo")(
     );
     if (!video)
       return yield* new NotFoundError({ type: "video", params: { videoId } });
-    yield* withDbTransaction(db, (tx) =>
-      requireDraftVersionForVideo(tx, videoId)
-    );
+    yield* withDbTransaction(db, (tx) => requireDraftForVideo(tx, videoId));
     return { format: resolveVideoFormat(video.format) };
   }
 );

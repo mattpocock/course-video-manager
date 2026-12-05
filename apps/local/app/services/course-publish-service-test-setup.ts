@@ -31,7 +31,7 @@ import {
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
@@ -270,7 +270,7 @@ export const setupPublishableCourse = async (opts?: {
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     LinkAuthOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));
@@ -281,8 +281,8 @@ export const setupPublishableCourse = async (opts?: {
   }).pipe(Effect.provide(dbLayer), Effect.runPromise);
 
   const version = await Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
-    return yield* versionOps.createCourseVersion({
+    const versionOps = yield* CommitOperationsService;
+    return yield* versionOps.createDraft({
       repoId: course.id,
       name: "v1",
     });
@@ -511,7 +511,7 @@ export const setupPublishableCourse = async (opts?: {
   const coreTestLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LinkAuthOperationsService.Default,
     // Export GC reads Clip Mockups to judge an Exported Animatic.
     ClipMockupOperationsService.Default,

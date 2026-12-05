@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { Effect, Logger } from "effect";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 import { makeJsonLogger } from "../../sidecar/json-logger";
-import { syncFrozenCourseVersionToDropbox } from "./course-publish-dropbox";
+import { syncCommitBundleIntoDropbox } from "./course-publish-dropbox";
 import {
   fakeDropbox,
   manifestVideos,
@@ -200,7 +200,7 @@ describe("Dropbox publish upload — resumability", () => {
     expect(videoUploads).toHaveLength(0);
   });
 
-  it("uploads zero Videos when re-publishing an unchanged Course Version", async () => {
+  it("uploads zero Videos when re-publishing an unchanged Commit", async () => {
     const { sync } = await setupUploads({ videoCount: 3 });
 
     await sync();
@@ -259,9 +259,9 @@ describe("Dropbox publish upload — transient failures", () => {
     });
 
     await run(
-      syncFrozenCourseVersionToDropbox({
+      syncCommitBundleIntoDropbox({
         courseId: course.id,
-        courseVersionId: version.id,
+        commitId: version.id,
         includeTodoLessons: true,
         placeholderFloor: ANNOUNCE_NOTHING,
         awaitVideoReady: () => Effect.void,
@@ -298,9 +298,9 @@ describe("Dropbox publish upload — transient failures", () => {
     const logDir = fs.mkdtempSync(path.join(tmpdir(), "publish-job-log-"));
 
     await run(
-      syncFrozenCourseVersionToDropbox({
+      syncCommitBundleIntoDropbox({
         courseId: course.id,
-        courseVersionId: version.id,
+        commitId: version.id,
         includeTodoLessons: true,
         placeholderFloor: ANNOUNCE_NOTHING,
         awaitVideoReady: () => Effect.void,

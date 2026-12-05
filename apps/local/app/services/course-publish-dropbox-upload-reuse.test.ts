@@ -1,7 +1,7 @@
 /**
  * Reuse from the previously Published Bundle.
  *
- * A new Course Version means a new Bundle address, so nothing of the previous
+ * A new Commit means a new Bundle address, so nothing of the previous
  * release is already at the new path. But the Videos themselves are unchanged:
  * same Clips, so the same Export Hash, so the same bytes. Those come from the
  * old Bundle by server-side copy rather than from this machine.

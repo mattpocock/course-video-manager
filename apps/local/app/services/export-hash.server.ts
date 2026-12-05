@@ -1,7 +1,7 @@
 import path from "node:path";
 import { Effect } from "effect";
 import { FileSystem } from "@effect/platform";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
   ANIMATIC_EXPORT_SUFFIX,
@@ -41,7 +41,7 @@ import { exportHashRenameRecorded } from "@/services/export-hash-rename";
  */
 export const garbageCollect = (courseId: string) =>
   Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const fs = yield* FileSystem.FileSystem;
     const roots = yield* storageRootsConfig;
 
@@ -61,7 +61,7 @@ export const garbageCollect = (courseId: string) =>
       )
     );
 
-    const versionsMeta = yield* versionOps.getCourseVersions(courseId);
+    const versionsMeta = yield* versionOps.getDraftAndCommits(courseId);
     const allValidHashes = new Set<string>();
     const validAnimaticHashes = new Set<string>();
 

@@ -214,25 +214,25 @@ describe("ClipService", () => {
     it("new video inherits lessonId from source video", async () => {
       // First create a video with a lesson association
       // We need to create the lesson structure first
-      const repoVersionId = crypto.randomUUID();
+      const draftId = crypto.randomUUID();
       const sectionId = crypto.randomUUID();
       const lessonId = crypto.randomUUID();
 
-      // Insert course, courseVersion, section, lesson directly
+      // Insert course, Draft, section, lesson directly
       await testDb.insert(schema.courses).values({
         id: crypto.randomUUID(),
         name: "Test Course",
       });
 
       await testDb.insert(schema.courseVersions).values({
-        id: repoVersionId,
+        id: draftId,
         repoId: (await testDb.query.courses.findFirst())!.id,
         name: "v1",
       });
 
       await testDb.insert(schema.sections).values({
         id: sectionId,
-        repoVersionId,
+        repoVersionId: draftId,
         title: "test section",
         order: 0,
       });

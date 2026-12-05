@@ -4,7 +4,7 @@ import { chatHighlights } from "@/db/schema";
 import type { ChatHighlightEvent } from "recorder-service/chat-highlight-protocol";
 import { dbCall } from "@/services/clip-service-handler.helpers";
 import type { Database } from "@/services/drizzle-service.server";
-import { requireDraftVersionForVideo } from "@/services/draft-guard.server";
+import { requireDraftForVideo } from "@/services/draft-guard.server";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 
 /**
@@ -23,7 +23,7 @@ export const ingestChatHighlight = Effect.fn("ingestChatHighlight")(function* (
 ) {
   yield* withDbTransaction(db, (tx) =>
     Effect.gen(function* () {
-      yield* requireDraftVersionForVideo(tx, videoId);
+      yield* requireDraftForVideo(tx, videoId);
       if (event.type === "chat-highlight-shown")
         return yield* dbCall(() =>
           tx

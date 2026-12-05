@@ -14,7 +14,7 @@ import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CloudinaryMarkdownService } from "@/services/cloudinary-markdown-service";
 import { CloudinaryService } from "@/services/cloudinary-service";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import {
   IMAGE_UPLOADED_EVENT,
   imageUploadsOf,
@@ -60,9 +60,7 @@ afterAll(() => {
 
 beforeEach(async () => {
   await truncateAllTables(testDb);
-  const seeded = await seedCourseVersion(testDb, [
-    { path: "01-intro", videos: [{}] },
-  ]);
+  const seeded = await seedDraft(testDb, [{ path: "01-intro", videos: [{}] }]);
   videoId = Object.values(seeded.videoIds)[0]!;
   const video = await testDb.query.videos.findFirst({
     where: (t, { eq }) => eq(t.id, videoId),

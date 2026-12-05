@@ -249,13 +249,13 @@ export const publishJobKind = defineJobKind({
         );
 
       yield* ctx.emit(PUBLISH_EVENTS.published, {
-        publishedVersionId: result.publishedVersionId,
-        newDraftVersionId: result.newDraftVersionId,
+        publishedVersionId: result.commitId,
+        newDraftVersionId: result.draftId,
         lessons: result.lessonCounts,
       });
       yield* Effect.logInfo("publish: done", {
-        publishedVersionId: result.publishedVersionId,
-        newDraftVersionId: result.newDraftVersionId,
+        commitId: result.commitId,
+        draftId: result.draftId,
         lessons: result.lessonCounts,
       });
     }),

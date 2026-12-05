@@ -15,7 +15,7 @@ import { NotHeadCommitError } from "@/services/db-service-errors";
 import type { EmitPublishDetailEvent } from "@/services/course-publish-export-events";
 import { SidecarContextTest } from "@/services/sidecar-context";
 import { NodeContext } from "@effect/platform-node";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { VideoEditorLoggerService } from "@/services/video-editor-logger-service";
 import {
@@ -41,15 +41,15 @@ beforeEach(async () => {
 });
 
 const RESULT = {
-  publishedVersionId: "version-1",
-  newDraftVersionId: "version-2",
+  commitId: "version-1",
+  draftId: "version-2",
   lessonCounts: { ships: 3, placeholders: 0, withheld: 1 },
 };
 
 /** What the real `publish`'s type asks for; the fake touches none of it. */
 const untouched = Layer.mergeAll(
   NodeContext.layer,
-  Layer.succeed(VersionOperationsService, {} as VersionOperationsService),
+  Layer.succeed(CommitOperationsService, {} as CommitOperationsService),
   Layer.succeed(LinkAuthOperationsService, {} as LinkAuthOperationsService),
   Layer.succeed(VideoEditorLoggerService, {} as VideoEditorLoggerService)
 );
@@ -149,7 +149,7 @@ describe("the publish Job kind", () => {
         expect(yield* publishEvents(job.id)).toEqual([
           "stage validating",
           "stage committing",
-          // Past the Commit: from here a failure may leave a Pending Version.
+          // Past the Commit: from here a failure leaves the Commit in place.
           "committed",
           "videos",
           "video-upload-queued video-b",

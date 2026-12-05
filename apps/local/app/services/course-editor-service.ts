@@ -199,7 +199,7 @@ export type CourseEditorTransport = (
 export interface CourseEditorService {
   // Section operations
   createSection(
-    repoVersionId: string,
+    draftId: string,
     title: string,
     maxOrder: number,
     opts?: { adjacentSectionId: string; position: "before" | "after" }
@@ -345,10 +345,10 @@ export function createCourseEditorService(
 ): CourseEditorService {
   return {
     // --- Section operations ---
-    async createSection(repoVersionId, title, maxOrder, opts) {
+    async createSection(draftId, title, maxOrder, opts) {
       return send({
         type: "create-section",
-        repoVersionId,
+        repoVersionId: draftId,
         title,
         maxOrder,
         ...opts,

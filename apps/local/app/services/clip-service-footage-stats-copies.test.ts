@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { clips } from "@/db/schema";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 
@@ -30,7 +30,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
         Layer.mergeAll(
           CourseOperationsService.Default,
           VideoOperationsService.Default,
-          VersionOperationsService.Default,
+          CommitOperationsService.Default,
           LessonSectionOperationsService.Default
         ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)))
       ) as any
@@ -49,8 +49,8 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
         const course = yield* (yield* CourseOperationsService).createCourse({
           name: "Course",
         });
-        const versionOps = yield* VersionOperationsService;
-        const version = yield* versionOps.createCourseVersion({
+        const versionOps = yield* CommitOperationsService;
+        const version = yield* versionOps.createDraft({
           repoId: course.id,
           name: "",
         });
@@ -131,7 +131,7 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
     // take still counts, exactly once.
     await run(
       Effect.gen(function* () {
-        return yield* (yield* VersionOperationsService).commitDraft({
+        return yield* (yield* CommitOperationsService).commitDraft({
           courseId: course.id,
           name: "v1.0.0",
           description: "First release",

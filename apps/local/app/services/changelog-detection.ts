@@ -2,7 +2,7 @@ import {
   effectiveAuthoringStatus,
   isTodoLesson,
 } from "@cvm/core/lib/authoring-status";
-import type { CourseVersionCommitState } from "@cvm/core/db/schema";
+import type { DraftOrCommitState } from "@cvm/core/db/schema";
 import type { TranscriptItem } from "@/lib/transcript-builder";
 import { toDiffArray } from "@/lib/transcript-builder";
 
@@ -10,7 +10,7 @@ export type CommitWithStructure = {
   id: string;
   name: string;
   description: string;
-  commitState: CourseVersionCommitState;
+  commitState: DraftOrCommitState;
   createdAt: Date;
   sections: Array<{
     id: string;

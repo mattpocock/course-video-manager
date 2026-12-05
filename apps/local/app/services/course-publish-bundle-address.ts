@@ -20,7 +20,7 @@ export type BundleAddressInput = {
   /** The generated `course.schema.json` text — the manifest contract itself. */
   readonly schemaJson: string;
   readonly courseId: string;
-  readonly courseVersionId: string;
+  readonly commitId: string;
   readonly courseName: string;
   /** Whether to-do Lessons ship. */
   readonly includeTodoLessons: boolean;
@@ -29,11 +29,11 @@ export type BundleAddressInput = {
    * same reason (ADR 0023): the floor genuinely changes the shipped asset set,
    * because a Lesson holding one sound Video and one gapped Video becomes a
    * Placeholder Lesson and ships neither. The Videos below would move anyway,
-   * but naming the control means two floor positions on one CourseVersion can
+   * but naming the control means two floor positions on one Commit can
    * never collide at one address even if they happen to ship the same files.
    */
   readonly placeholderFloor: PlaceholderFloor;
-  /** The raw Section tree of the Version being landed. */
+  /** The raw Section tree of the Commit being landed. */
   readonly sections: unknown;
   /** Each shipping Video's position in the Bundle plus its Export Hash. */
   readonly videos: readonly {
@@ -55,7 +55,7 @@ export const computeBundleAddress = (
       JSON.stringify({
         schemaJson: input.schemaJson,
         courseId: input.courseId,
-        courseVersionId: input.courseVersionId,
+        courseVersionId: input.commitId,
         courseName: input.courseName,
         includeTodoLessons: input.includeTodoLessons,
         placeholderFloor: input.placeholderFloor,
@@ -69,7 +69,7 @@ export const computeBundleAddress = (
     .digest("hex")
     .slice(0, 32);
   const versionFingerprint = createHash("sha256")
-    .update(input.courseVersionId)
+    .update(input.commitId)
     .digest("hex")
     .slice(0, 16);
   return {

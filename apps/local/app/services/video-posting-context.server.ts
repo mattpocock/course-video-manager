@@ -3,7 +3,7 @@ import { loadOtherVideosQuizIds } from "@/services/course-quiz-ids.server";
 import path from "path";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import {
@@ -49,7 +49,7 @@ export const loadVideoPostingContext = Effect.fn("loadVideoPostingContext")(
   function* (videoId: string) {
     const videoOps = yield* VideoOperationsService;
     const courseOps = yield* CourseOperationsService;
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const linkAuthOps = yield* LinkAuthOperationsService;
 
     const [video, globalLinks] = yield* Effect.all(
@@ -244,7 +244,7 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
 ) {
   const videoOps = yield* VideoOperationsService;
   const courseOps = yield* CourseOperationsService;
-  const versionOps = yield* VersionOperationsService;
+  const versionOps = yield* CommitOperationsService;
   const linkAuthOps = yield* LinkAuthOperationsService;
   const beatOps = yield* BeatOperationsService;
 

@@ -15,7 +15,7 @@ import {
 } from "@/test-utils/test-db";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -37,7 +37,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
         Layer.mergeAll(
           CourseOperationsService.Default,
           VideoOperationsService.Default,
-          VersionOperationsService.Default,
+          CommitOperationsService.Default,
           LessonSectionOperationsService.Default,
           ClipOperationsService.Default
         ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)))
@@ -71,11 +71,11 @@ describe("update-mic-offset on a shared Recording Session", () => {
     const { course, video } = await run(
       Effect.gen(function* () {
         const courseOps = yield* CourseOperationsService;
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const lsOps = yield* LessonSectionOperationsService;
         const videoOps = yield* VideoOperationsService;
         const course = yield* courseOps.createCourse({ name: "c" });
-        const version = yield* versionOps.createCourseVersion({
+        const version = yield* versionOps.createDraft({
           repoId: course.id,
           name: "",
         });
@@ -127,7 +127,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
 
     const { videoIdMappings } = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v1.0.0",

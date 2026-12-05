@@ -12,7 +12,7 @@ import {
   FAKE_ACCESS_TOKEN,
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
@@ -54,7 +54,7 @@ const setup = async () => {
 
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     VideoOperationsService.Default,
     ClipOperationsService.Default,
@@ -83,11 +83,10 @@ const setup = async () => {
       const course = yield* (yield* CourseOperationsService).createCourse({
         name: COURSE_NAME,
       });
-      const draft =
-        yield* (yield* VersionOperationsService).createCourseVersion({
-          repoId: course.id,
-          name: "",
-        });
+      const draft = yield* (yield* CommitOperationsService).createDraft({
+        repoId: course.id,
+        name: "",
+      });
       const lsOps = yield* LessonSectionOperationsService;
       const sections = yield* lsOps.createSections({
         repoVersionId: draft.id,
@@ -123,7 +122,7 @@ const setup = async () => {
 
   const commit = (name: string) =>
     run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
+      Effect.flatMap(CommitOperationsService, (ops) =>
         ops.commitDraft({ courseId, name, description: "" })
       )
     ).then(({ commit }) => commit.id);
@@ -131,7 +130,7 @@ const setup = async () => {
   const land = (commitId: string) =>
     run(
       Effect.gen(function* () {
-        const ops = yield* VersionOperationsService;
+        const ops = yield* CommitOperationsService;
         yield* ops.startPublish({ courseId, commitId });
         yield* ops.landPublish(commitId);
       })
