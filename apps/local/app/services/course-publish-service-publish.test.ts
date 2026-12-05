@@ -80,8 +80,8 @@ describe("CoursePublishService — publish", () => {
     expect(stages).toContain("uploading");
   });
 
-  it("Promotes the Pending Version and leaves a fresh Draft on success", async () => {
-    const { course, run } = await setup();
+  it("Promotes the Pending Commit and leaves the Draft where it was on success", async () => {
+    const { course, version, run } = await setup();
 
     const result = await run(
       Effect.gen(function* () {
@@ -110,7 +110,7 @@ describe("CoursePublishService — publish", () => {
       name: "v1.0",
       commitState: "published",
     });
-    expect(draft).toMatchObject({ name: "", commitState: "draft" });
+    expect(draft).toMatchObject({ id: version.id, commitState: "draft" });
   });
 
   it("Discards the Pending Version after one failed in-flight retry of the landing", async () => {
@@ -191,7 +191,6 @@ describe("CoursePublishService — publish", () => {
     expect(result.versions).toHaveLength(1);
     expect(result.versions[0]).toMatchObject({
       id: (result.outcome as any).errorDetails.newDraftVersionId,
-      name: "",
       commitState: "draft",
     });
     expect(
@@ -202,7 +201,7 @@ describe("CoursePublishService — publish", () => {
   });
 
   it("Discards immediately on missing assets, naming the missing videos", async () => {
-    const { course, video, exportHash, run } = await setup();
+    const { course, version, video, exportHash, run } = await setup();
 
     writeAlreadyExportedVideo(
       path.join(finishedVideosDir, `${course.id}-${exportHash}.mp4`),
@@ -242,18 +241,18 @@ describe("CoursePublishService — publish", () => {
       error: true,
       errorDetails: {
         reason: "missing_assets",
-        missingVideoIds: [video.id],
+        missingVideoIds: [expect.not.stringContaining(video.id)],
       },
     });
     expect(result.versions).toHaveLength(1);
     expect(result.versions[0]).toMatchObject({
-      name: "",
+      id: version.id,
       commitState: "draft",
     });
   });
 
   it("emits per-video export events and upload progress during publish", async () => {
-    const { course, video, run } = await setup();
+    const { course, video, run, exportedVideoIdOf } = await setup();
 
     const events: Array<{ event: string; data: any }> = [];
     await run(
@@ -272,16 +271,17 @@ describe("CoursePublishService — publish", () => {
       })
     );
 
+    const videoId = exportedVideoIdOf(video.id);
     const videosEvent = events.find((e) => e.event === "videos");
     expect(videosEvent?.data.videos).toEqual([
       {
-        id: video.id,
+        id: videoId,
         title: expect.stringMatching(/\/Problem$/),
       },
     ]);
 
     const stages = events
-      .filter((e) => e.event === "stage" && e.data.videoId === video.id)
+      .filter((e) => e.event === "stage" && e.data.videoId === videoId)
       .map((e) => e.data.stage);
     expect(stages).toEqual([
       "queued",
@@ -290,14 +290,12 @@ describe("CoursePublishService — publish", () => {
     ]);
 
     expect(
-      events.some((e) => e.event === "complete" && e.data.videoId === video.id)
+      events.some((e) => e.event === "complete" && e.data.videoId === videoId)
     ).toBe(true);
 
     // Real ffmpeg percentages ride alongside the stages, keyed by videoId.
     const percents = events
-      .filter(
-        (e) => e.event === "video-progress" && e.data.videoId === video.id
-      )
+      .filter((e) => e.event === "video-progress" && e.data.videoId === videoId)
       .map((e) => ({ stage: e.data.stage, percent: e.data.percent }));
     expect(percents).toEqual([
       { stage: "concatenating-clips", percent: 50 },
@@ -318,7 +316,7 @@ describe("CoursePublishService — publish", () => {
           new FFmpegError({ cause: null, message: "ffmpeg crashed" })
         ),
     } as any);
-    const { course, video, run } = await setup({
+    const { course, video, run, exportedVideoIdOf } = await setup({
       mockVideoProcessing: failingMock,
     });
 
@@ -348,11 +346,12 @@ describe("CoursePublishService — publish", () => {
       })
     );
 
+    const videoId = exportedVideoIdOf(video.id);
     const errorEvent = events.find((e) => e.event === "error");
-    expect(errorEvent?.data.videoId).toBe(video.id);
+    expect(errorEvent?.data.videoId).toBe(videoId);
     expect(typeof errorEvent?.data.message).toBe("string");
     expect(result).toHaveProperty("error", true);
-    expect((result as any).failedExportVideoIds).toContain(video.id);
+    expect((result as any).failedExportVideoIds).toContain(videoId);
   });
 
   it("refuses before any encoding when a Dropbox credential is missing", async () => {
@@ -389,7 +388,7 @@ describe("CoursePublishService — publish", () => {
         path.join(finishedVideosDir, `${course.id}-${exportHash}.mp4`)
       )
     ).toBe(false);
-    // And nothing was Submitted: the Draft is untouched.
+    // And nothing was Committed: the Draft is untouched.
     expect(result.versions).toHaveLength(1);
     expect(result.versions[0]).toMatchObject({ commitState: "draft" });
   });

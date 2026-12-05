@@ -379,7 +379,7 @@ const createVersionOperations = (db: Database) => {
     getCourseWithSectionsByVersionSlim,
     getVersionWithSections,
     createCourseVersion,
-    // copyVersionStructure / freezeAndCloneVersion — the copy-forward seam
+    // commitDraft — Commit, the copy of the Draft
     // (split for the file token budget).
     ...createVersionCopyOps(db),
     // Promote / Discard + commitState readers (issues #1348/#1401).

@@ -80,15 +80,17 @@ const setup = async () => {
   return { ...seeded, clip: clip!, run };
 };
 
-const submit = (input: { sourceVersionId: string; repoId: string }) =>
+const commit = (courseId: string, name = "v1.0.0") =>
+  Effect.flatMap(VersionOperationsService, (versionOps) =>
+    versionOps.commitDraft({ courseId, name, description: "First release" })
+  );
+
+const commitAndPublish = (courseId: string, name = "v1.0.0") =>
   Effect.gen(function* () {
     const versionOps = yield* VersionOperationsService;
-    return yield* versionOps.freezeAndCloneVersion({
-      ...input,
-      newVersionName: "",
-      sourceName: "v1.0.0",
-      sourceDescription: "First release",
-    });
+    const { commit: made } = yield* commit(courseId, name);
+    yield* versionOps.startPublish(made.id);
+    return made;
   });
 
 const failureTag = <A>(effect: Effect.Effect<A, any, any>) =>
@@ -97,68 +99,82 @@ const failureTag = <A>(effect: Effect.Effect<A, any, any>) =>
     Effect.catchAll((e) => Effect.succeed((e as any)._tag as string))
   );
 
-describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
-  it("Submit stamps the Pending Version and clones a fresh Draft", async () => {
-    const { course, version, run } = await setup();
+const only = <T>(rows: readonly T[]): T => {
+  const [row] = rows;
+  if (row === undefined) throw new Error("expected exactly one row");
+  return row;
+};
+
+const commitTree = async (commitId: string) => {
+  const section = only(
+    await testDb.query.sections.findMany({
+      where: (s, { eq }) => eq(s.repoVersionId, commitId),
+      with: { lessons: { with: { videos: { with: { clips: true } } } } },
+    })
+  );
+  const lesson = only(section.lessons);
+  const video = only(lesson.videos);
+  return { section, lesson, video, clip: only(video.clips) };
+};
+
+describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => {
+  it("Commit records a named Commit and leaves the Draft where it was", async () => {
+    const { course, version, section, run } = await setup();
 
     const versions = await run(
       Effect.gen(function* () {
-        yield* submit({ sourceVersionId: version.id, repoId: course.id });
+        const lsOps = yield* LessonSectionOperationsService;
+        // A guarded write flips the Draft's hasChanges flag — this is what
+        // a real Draft looks like right before it is Committed.
+        yield* lsOps.createLessons(section.id, [
+          { lessonPathWithNumber: "01.02-second", lessonNumber: 2 },
+        ]);
+        yield* commit(course.id);
         const versionOps = yield* VersionOperationsService;
         return yield* versionOps.getCourseVersions(course.id);
       })
     );
 
     expect(versions).toHaveLength(2);
-    const pending = versions.find((v) => v.id === version.id);
-    const draft = versions.find((v) => v.id !== version.id);
-    expect(pending).toMatchObject({
+    const draft = versions.find((v) => v.id === version.id);
+    const made = versions.find((v) => v.id !== version.id);
+    expect(draft).toMatchObject({
+      name: "",
+      commitState: "draft",
+      hasChanges: false,
+    });
+    expect(made).toMatchObject({
       name: "v1.0.0",
       description: "First release",
-      commitState: "pending",
+      commitState: "committed",
     });
-    expect(draft).toMatchObject({ name: "", commitState: "draft" });
   });
 
-  it("Submit clones a fresh Draft with hasChanges reset to false", async () => {
-    const { course, version, section, run } = await setup();
-
-    const versions = await run(
-      Effect.gen(function* () {
-        const lsOps = yield* LessonSectionOperationsService;
-        // A guarded write on the source Draft flips its hasChanges flag —
-        // this is what a real Draft looks like right before it is Submitted.
-        yield* lsOps.createLessons(section.id, [
-          { lessonPathWithNumber: "01.02-second", lessonNumber: 2 },
-        ]);
-
-        yield* submit({ sourceVersionId: version.id, repoId: course.id });
-        const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.getCourseVersions(course.id);
-      })
-    );
-
-    const pending = versions.find((v) => v.id === version.id);
-    const draft = versions.find((v) => v.id !== version.id);
-    expect(pending?.hasChanges).toBe(true);
-    expect(draft?.hasChanges).toBe(false);
-  });
-
-  it("Submit refuses while a Pending Version already exists", async () => {
-    const { course, version, run } = await setup();
+  it("starting a Publish refuses while a Pending Version already exists", async () => {
+    const { course, run } = await setup();
 
     const tag = await run(
       Effect.gen(function* () {
-        yield* submit({ sourceVersionId: version.id, repoId: course.id });
         const versionOps = yield* VersionOperationsService;
-        const latest = yield* versionOps.getDraftVersion(course.id);
-        return yield* failureTag(
-          submit({ sourceVersionId: latest!.id, repoId: course.id })
-        );
+        yield* commitAndPublish(course.id);
+        const { commit: next } = yield* commit(course.id, "v1.0.1");
+        return yield* failureTag(versionOps.startPublish(next.id));
       })
     );
 
     expect(tag).toBe("PendingVersionExistsError");
+  });
+
+  it("starting a Publish refuses the Draft", async () => {
+    const { version, run } = await setup();
+
+    const tag = await run(
+      Effect.flatMap(VersionOperationsService, (versionOps) =>
+        failureTag(versionOps.startPublish(version.id))
+      )
+    );
+
+    expect(tag).toBe("NotFoundError");
   });
 
   it("Promote publishes a Pending Version and refuses anything else", async () => {
@@ -167,15 +183,14 @@ describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        yield* submit({ sourceVersionId: version.id, repoId: course.id });
-        const promoted = yield* versionOps.promotePendingVersion(version.id);
+        const made = yield* commitAndPublish(course.id);
+        const promoted = yield* versionOps.promotePendingVersion(made.id);
         // Second promote: no longer pending.
         const repeatTag = yield* failureTag(
-          versionOps.promotePendingVersion(version.id)
+          versionOps.promotePendingVersion(made.id)
         );
-        const draft = yield* versionOps.getDraftVersion(course.id);
         const draftTag = yield* failureTag(
-          versionOps.promotePendingVersion(draft!.id)
+          versionOps.promotePendingVersion(version.id)
         );
         return { promoted, repeatTag, draftTag };
       })
@@ -186,29 +201,26 @@ describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
     expect(result.draftTag).toBe("VersionNotPendingError");
   });
 
-  it("Discard deletes only a Pending Version", async () => {
+  it("Discard deletes only a Pending Version, and never touches the Draft", async () => {
     const { course, version, run } = await setup();
 
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        yield* submit({ sourceVersionId: version.id, repoId: course.id });
-        yield* versionOps.discardPendingVersion(version.id);
+        const discarded = yield* commitAndPublish(course.id);
+        yield* versionOps.discardPendingVersion(discarded.id);
         const afterDiscard = yield* versionOps.getCourseVersions(course.id);
 
-        // The remaining Draft must refuse Discard…
+        // The Draft must refuse Discard…
         const draftTag = yield* failureTag(
-          versionOps.discardPendingVersion(afterDiscard[0]!.id)
+          versionOps.discardPendingVersion(version.id)
         );
 
         // …and so must a Published Version.
-        yield* submit({
-          sourceVersionId: afterDiscard[0]!.id,
-          repoId: course.id,
-        });
-        yield* versionOps.promotePendingVersion(afterDiscard[0]!.id);
+        const published = yield* commitAndPublish(course.id);
+        yield* versionOps.promotePendingVersion(published.id);
         const publishedTag = yield* failureTag(
-          versionOps.discardPendingVersion(afterDiscard[0]!.id)
+          versionOps.discardPendingVersion(published.id)
         );
 
         return { afterDiscard, draftTag, publishedTag };
@@ -217,6 +229,7 @@ describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
 
     expect(result.afterDiscard).toHaveLength(1);
     expect(result.afterDiscard[0]).toMatchObject({
+      id: version.id,
       name: "",
       commitState: "draft",
     });
@@ -226,20 +239,21 @@ describe("CourseVersion lifecycle (Draft → Pending → Published)", () => {
 });
 
 describe("write-closure (VersionNotDraftError)", () => {
-  const freeze = (sourceVersionId: string, repoId: string) =>
+  const publishCommit = (courseId: string) =>
     Effect.gen(function* () {
-      yield* submit({ sourceVersionId, repoId });
+      const made = yield* commitAndPublish(courseId);
       const versionOps = yield* VersionOperationsService;
-      yield* versionOps.promotePendingVersion(sourceVersionId);
+      yield* versionOps.promotePendingVersion(made.id);
+      return made;
     });
 
-  it("rejects section, lesson, video, and clip writes into a Published Version", async () => {
-    const { course, version, section, lesson, video, clip, run } =
-      await setup();
+  it("rejects section, lesson, video, and clip writes into a Published Commit", async () => {
+    const { course, run } = await setup();
+    const made = await run(publishCommit(course.id));
+    const { section, lesson, video, clip } = await commitTree(made.id);
 
     const tags = await run(
       Effect.gen(function* () {
-        yield* freeze(version.id, course.id);
         const lsOps = yield* LessonSectionOperationsService;
         const videoOps = yield* VideoOperationsService;
         const clipOps = yield* ClipOperationsService;
@@ -247,7 +261,7 @@ describe("write-closure (VersionNotDraftError)", () => {
         return {
           createSection: yield* failureTag(
             lsOps.createSections({
-              repoVersionId: version.id,
+              repoVersionId: made.id,
               sections: [
                 { sectionPathWithNumber: "02-more", sectionNumber: 2 },
               ],
@@ -293,24 +307,37 @@ describe("write-closure (VersionNotDraftError)", () => {
     }
   });
 
-  it("still accepts writes into the Draft clone", async () => {
-    const { course, version, run } = await setup();
+  it("still accepts writes through the ids the Draft held before the Commit", async () => {
+    const { course, section, video, clip, run } = await setup();
 
     const result = await run(
       Effect.gen(function* () {
-        yield* freeze(version.id, course.id);
-        const versionOps = yield* VersionOperationsService;
+        yield* publishCommit(course.id);
         const lsOps = yield* LessonSectionOperationsService;
-        const draft = yield* versionOps.getDraftVersion(course.id);
-        const [newSection] = yield* lsOps.createSections({
-          repoVersionId: draft!.id,
-          sections: [{ sectionPathWithNumber: "02-more", sectionNumber: 2 }],
-        });
-        return { draft: draft!, newSection };
+        const videoOps = yield* VideoOperationsService;
+        const clipOps = yield* ClipOperationsService;
+        return {
+          renameSection: yield* failureTag(
+            lsOps.updateSectionTitle(section.id, "new title", 0)
+          ),
+          renameVideo: yield* failureTag(
+            videoOps.updateVideoTitle({
+              videoId: video.id,
+              title: "Renamed",
+              expectedRev: 0,
+            })
+          ),
+          updateClip: yield* failureTag(
+            clipOps.updateClip(clip.id, { text: "edited" })
+          ),
+        };
       })
     );
 
-    expect(result.draft.commitState).toBe("draft");
-    expect(result.newSection).toBeDefined();
+    expect(result).toEqual({
+      renameSection: "no-error",
+      renameVideo: "no-error",
+      updateClip: "no-error",
+    });
   });
 });

@@ -34,7 +34,7 @@ export const viewOf = (
   enqueued: true,
   result: null,
   postCheck: null,
-  submitted: false,
+  committed: false,
   cancelRequested: false,
   lastEventId: 0,
   videos: null,
@@ -142,7 +142,7 @@ export const applyStreamAction = (
         errorTag: null,
         result: null,
         postCheck: null,
-        submitted: false,
+        committed: false,
       };
     case "job-started":
       return {
@@ -151,7 +151,7 @@ export const applyStreamAction = (
         attempt: action.attempt,
         stage: null,
         percent: null,
-        submitted: false,
+        committed: false,
       };
     case "job-stage-entered":
       return { ...job, stage: action.stage, percent: 0 };
@@ -207,8 +207,8 @@ export const applyStreamAction = (
         errorMessage: action.message ?? "Cancelled before it started",
         errorTag: "JobCancelledError",
       };
-    case "job-submitted":
-      return { ...job, submitted: true };
+    case "job-committed":
+      return { ...job, committed: true };
     case "job-posted":
     case "job-result-reported":
     case "job-published":

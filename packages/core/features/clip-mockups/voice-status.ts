@@ -45,7 +45,7 @@ export const CLIP_MOCKUP_VOICE_POLICY = {
 export const CLIP_MOCKUP_VOICING_EVENT = "voicing";
 
 /**
- * A Clip Mockup's voice as a COPY of it carries it (a Version's Submit, a
+ * A Clip Mockup's voice as a COPY of it carries it (a Commit, a
  * Course's duplicate, a Video's copy). The copy is a new row no voice Job
  * names:
  *

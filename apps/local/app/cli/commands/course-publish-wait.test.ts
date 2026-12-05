@@ -180,13 +180,13 @@ describe("cvm course publish --wait", () => {
   );
 
   it.live(
-    "a Publish that failed after Submit (its Promote failed) points at Promote / Discard on the publish page",
+    "a Publish that failed after the Commit (its Promote failed) points at Promote / Discard on the publish page",
     () =>
       Effect.gen(function* () {
         const job = yield* enqueue;
         yield* runAsSidecar(
           [
-            { type: "submitted", data: { pendingVersionId: "version-1" } },
+            { type: "committed", data: { commitId: "version-1" } },
             {
               type: "publish-failed",
               data: { _tag: "VersionNotPendingError", versionId: "version-1" },
@@ -206,7 +206,7 @@ describe("cvm course publish --wait", () => {
   );
 
   it.live(
-    "a Publish that failed before Submit gives no Promote / Discard hint",
+    "a Publish that failed before the Commit gives no Promote / Discard hint",
     () =>
       Effect.gen(function* () {
         const job = yield* enqueue;

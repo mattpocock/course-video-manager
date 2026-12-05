@@ -151,18 +151,18 @@ export const JOBS_DISMISS_HREF = "/api/jobs/dismiss";
 /**
  * What an interrupted Publish says, on its row and in its toast. A Publish is
  * never run again on its own (section 7.2 of
- * docs/plans/background-jobs-sidecar.md): cut off after Submit, it leaves a
+ * docs/plans/background-jobs-sidecar.md): cut off after the Commit, it leaves a
  * Pending Version, and the publish page reads the Dropbox receipt and offers
- * Promote or Discard. Cut off before Submit, there is nothing to reconcile.
+ * Promote or Discard. Cut off before the Commit, there is nothing to reconcile.
  */
 export const PUBLISH_INTERRUPTED_MESSAGE =
-  "Interrupted, and never re-run on its own. If it got past Submit, its Pending Version is waiting on the publish page: Promote or Discard it there, then publish again";
+  "Interrupted, and never re-run on its own. If it got past the Commit, its Pending Version is waiting on the publish page: Promote or Discard it there, then publish again";
 
 /**
  * The tags a Publish Job fails with when the publish kind named the failure
  * itself (`sidecar/kinds/publish.ts`): refused (`PublishRefusedError`), or a
  * landing failure the service already Discarded (`PublishRunError`). Neither
- * leaves a Pending Version. Any other tag past Submit (Promote failing, say)
+ * leaves a Pending Version. Any other tag past the Commit (Promote failing, say)
  * may.
  */
 const PUBLISH_NOTHING_PENDING_TAGS: readonly string[] = [
@@ -173,17 +173,17 @@ const PUBLISH_NOTHING_PENDING_TAGS: readonly string[] = [
 /**
  * Whether a settled Publish Job may have left a Pending Version, for the
  * author to Promote or Discard on the publish page: cut off at any point
- * (its events may stop short of `submitted`), or failed past Submit for a
+ * (its events may stop short of `committed`), or failed past the Commit for a
  * reason the service did not Discard itself.
  */
 export const mayLeavePendingVersion = (publish: {
   readonly status: string;
-  readonly submitted: boolean;
+  readonly committed: boolean;
   readonly errorTag: string | null;
 }): boolean =>
   publish.status === "interrupted" ||
   (publish.status === "failed" &&
-    publish.submitted &&
+    publish.committed &&
     !PUBLISH_NOTHING_PENDING_TAGS.includes(publish.errorTag ?? ""));
 
 /** Where an interrupted Publish is reconciled, by hand. */

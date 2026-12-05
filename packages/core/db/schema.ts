@@ -78,18 +78,21 @@ export const courses = createTable(
 );
 
 /**
- * The CourseVersion lifecycle: Draft → Pending → Published.
- * - `draft`: the single mutable CourseVersion per course — the only state
+ * The stored lifecycle of a course version row (ADR 0059): the Draft, or a
+ * Commit and its Publish.
+ * - `draft`: the single mutable working copy per course — the only state
  *   that accepts section/lesson/video/clip writes.
- * - `pending`: Submitted for publish — name/description stamped, a fresh
- *   Draft cloned. At most one Pending per course. A Pending is either
- *   Promoted (its release landed: the Dropbox `course.json` rename) or
+ * - `committed`: a Commit (an immutable copy of the Draft, named) never
+ *   Published.
+ * - `pending`: a Commit with a Publish in progress. At most one per course.
+ *   Promoted when its release lands (the Dropbox `course.json` rename), or
  *   Discarded.
- * - `published`: immutable, never deleted.
+ * - `published`: a Commit whose Publish landed. Immutable, never deleted.
  * The database is authoritative for this state; no positional/name-based
  * inference (see issue #1348).
  */
-export type CourseVersionCommitState = "draft" | "pending" | "published";
+export type CourseVersionCommitState =
+  "draft" | "committed" | "pending" | "published";
 
 export const courseVersions = createTable(
   "course_version",
@@ -111,9 +114,8 @@ export const courseVersions = createTable(
     // (see draft-guard.server.ts's lockAndAssertDraft, the single choke point
     // every such write passes through). Answers "does this Draft need a
     // Publish?" without diffing against the last Published Version. Reset to
-    // its column default on every fresh Draft — Submit clones a new version
-    // row that never copies this flag forward. Meaningless on a Pending or
-    // Published Version (both immutable): never read there. Existing rows
+    // false by every Commit, in the Commit's own transaction. Meaningless on
+    // a Commit (immutable): never read there. Existing rows
     // predate this column and read `false` regardless of prior edits — no
     // backfill, by design.
     hasChanges: boolean("has_changes").notNull().default(false),
@@ -125,7 +127,7 @@ export const courseVersions = createTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [
-    // At most one Pending Version per course (issue #1348) — Submit checks
+    // At most one Pending Version per course (issue #1348) — Publish checks
     // this in-transaction; the partial index makes the DB authoritative.
     uniqueIndex("course_version_one_pending_uniq")
       .on(table.repoId)
@@ -551,12 +553,11 @@ export const recordingSessions = createTable(
       .$defaultFn(() => crypto.randomUUID()),
     /**
      * The Video it was filmed for. Nullable, and cleared rather than cascaded
-     * when that Video row goes: every copy of the Video's Clips (a new Draft, a
+     * when that Video row goes: every copy of the Video's Clips (a Commit, a
      * duplicated Course, a copied Video — archived Clips included) shares this
      * Recording Session, as an OBS Clip's copies share its Footage path, so it
-     * must outlive the row it was filmed for (a discarded Pending Version
-     * deletes that row). A Video archived before a Submit is not copied, so
-     * a Discard deletes its Clips, and nothing points here from them any more.
+     * must outlive the row it was filmed for (deleting a Video, or a Course,
+     * deletes that row).
      */
     videoId: varchar("video_id", { length: 255 }).references(() => videos.id, {
       onDelete: "set null",
@@ -852,7 +853,7 @@ export const clipTranscriptWords = createTable(
 /**
  * An Agent Session (GLOSSARY.md): one Claude Code session that was on screen
  * while Clips were filmed. It belongs to no Video: a session is shown by every
- * Clip its entries are stored on, and every copy of those Clips (a new Draft,
+ * Clip its entries are stored on, and every copy of those Clips (a Commit,
  * a duplicated Course) shares it rather than copying it.
  *
  * `sourceSessionId` is Claude Code's own id for the session, kept only to find

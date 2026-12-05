@@ -133,7 +133,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
       getVideoDurationInSeconds: soundExportDurationProbe,
     } as any);
 
-    const { course, videos, run } = await setup({
+    const { course, videos, run, exportedVideoIdOf } = await setup({
       videoCount: 3,
       mockVideoProcessing: partiallyFailingProcessing,
     });
@@ -158,7 +158,9 @@ describe("CoursePublishService — export/upload pipelining", () => {
       })
     );
 
-    expect(result).toEqual({ failedExportVideoIds: [videos[1]!.id] });
+    expect(result).toEqual({
+      failedExportVideoIds: [exportedVideoIdOf(videos[1]!.id)],
+    });
   }, 30_000);
 
   it("fails the Publish as soon as one Video's export fails, without waiting for the others", async () => {
@@ -200,7 +202,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
       getVideoDurationInSeconds: soundExportDurationProbe,
     } as any);
 
-    const { course, videos, run } = await setup({
+    const { course, videos, run, exportedVideoIdOf } = await setup({
       videoCount: 3,
       mockVideoProcessing: processing,
     });
@@ -234,7 +236,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
     );
 
     expect(result.outcome).toEqual({
-      failedExportVideoIds: [videos[1]!.id],
+      failedExportVideoIds: [exportedVideoIdOf(videos[1]!.id)],
       exportFailureMessage: expect.stringContaining(
         "Failed to create concatenated video, exit code: 187"
       ),
@@ -242,7 +244,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
     // The other encodes were stopped, not left running (or never begun).
     expect(started.length).toBeGreaterThan(0);
     expect(interrupted.sort()).toEqual(started.sort());
-    // And the Pending Version was Discarded, as before.
+    // And the Pending Commit was Discarded, as before.
     expect(result.versions.map((v) => v.commitState)).toEqual(["draft"]);
   }, 30_000);
 

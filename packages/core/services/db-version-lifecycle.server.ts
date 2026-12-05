@@ -2,9 +2,12 @@ import { type Database } from "./drizzle-service.server.js";
 import { courseVersions } from "../db/schema.js";
 import {
   NotFoundError,
+  PendingVersionExistsError,
   UnknownDBServiceError,
   VersionNotPendingError,
 } from "./db-service-errors.js";
+import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
+import { withDbTransaction } from "./with-db-transaction.server.js";
 import { and, desc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -19,8 +22,8 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
  * db-version-operations.server.ts for the repo's per-file token budget (same
  * pattern as db-video-operations.write.server.ts). Spread into
  * VersionOperationsService's returned object, so callers see them as ordinary
- * service methods. Submit lives in db-version-mutation.server.ts (it wraps the
- * clone transaction); these are its two exits plus the commitState readers.
+ * service methods. Commit lives in db-version-mutation.server.ts; these start
+ * a Commit's Publish, end it, and read the commitState.
  */
 export const createVersionLifecycleOps = (db: Database) => {
   const getVersionRow = Effect.fn("getVersionRow")(function* (
@@ -38,6 +41,50 @@ export const createVersionLifecycleOps = (db: Database) => {
       });
     }
     return version;
+  });
+
+  const startPublish = Effect.fn("startPublish")(function* (commitId: string) {
+    return yield* withDbTransaction(db, (transaction) =>
+      Effect.gen(function* () {
+        const commit = yield* getVersionRow(commitId);
+        yield* lockCourseForVersionMutation(transaction, commit.repoId);
+        const existingPending = yield* makeDbCall(() =>
+          transaction.query.courseVersions.findFirst({
+            where: and(
+              eq(courseVersions.repoId, commit.repoId),
+              eq(courseVersions.commitState, "pending")
+            ),
+            columns: { id: true },
+          })
+        );
+        if (existingPending) {
+          return yield* new PendingVersionExistsError({
+            repoId: commit.repoId,
+            pendingVersionId: existingPending.id,
+          });
+        }
+        const [started] = yield* makeDbCall(() =>
+          transaction
+            .update(courseVersions)
+            .set({ commitState: "pending" })
+            .where(
+              and(
+                eq(courseVersions.id, commitId),
+                eq(courseVersions.commitState, "committed")
+              )
+            )
+            .returning()
+        );
+        if (!started) {
+          return yield* new NotFoundError({
+            type: "startPublish",
+            params: { commitId },
+            message: `${commitId} is not a Commit that was never Published`,
+          });
+        }
+        return started;
+      })
+    );
   });
 
   /**
@@ -76,12 +123,8 @@ export const createVersionLifecycleOps = (db: Database) => {
    * Discard (issues #1348/#1401): delete a Pending Version whose release did
    * not land. Deletes ONLY a `pending` row — a Draft or Published Version can
    * never be discarded — and cascades to its sections/lessons/videos, which
-   * are the ORIGINAL rows: Submit froze them and gave the new Draft copies.
-   * Every Clip of a copied Video survives in that Draft, archived ones
-   * included (KEEPS_ARCHIVED_CLIPS in version-copy-manifest.ts). What Submit
-   * did not copy goes for good: archived Sections, Lessons and Videos (with
-   * their Clips), and archived Learning Goals, Chapters, Beats and Clip
-   * Mockups.
+   * are the Commit's copies. The Draft they were copied from is untouched,
+   * archived rows and all, so nothing the author made is lost.
    */
   const discardPendingVersion = Effect.fn("discardPendingVersion")(function* (
     versionId: string
@@ -138,6 +181,7 @@ export const createVersionLifecycleOps = (db: Database) => {
   });
 
   return {
+    startPublish,
     promotePendingVersion,
     discardPendingVersion,
     getLatestPublishedVersion,

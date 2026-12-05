@@ -14,7 +14,7 @@ import {
   copyBatchCount,
   DROPBOX_REMOTE_PATH,
   fakeDropbox,
-  freezeLatestVersion,
+  commitLatestDraft,
   isVideoUploadRequest,
   manifestVideos,
   receiptManifest,
@@ -38,7 +38,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
     expect(uploadsAfterFirstRelease).toBe(2);
     expect(remoteBundleDirs()).toHaveLength(1);
 
-    const secondVersionId = await freezeLatestVersion(course, run);
+    const secondVersionId = await commitLatestDraft(course, run);
     await land(secondVersionId);
 
     // A second Bundle exists and holds both Videos — but not one further byte
@@ -68,7 +68,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
     }
     fakeDropbox.store(receiptPath, Buffer.from(JSON.stringify(poisoned)));
 
-    const secondVersionId = await freezeLatestVersion(course, run);
+    const secondVersionId = await commitLatestDraft(course, run);
     await land(secondVersionId);
 
     // Nothing crossed the wire, and the receipt still describes the bytes on
@@ -100,7 +100,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
       if (key.endsWith(".mp4")) fakeDropbox.files.delete(key);
     }
 
-    const secondVersionId = await freezeLatestVersion(course, run);
+    const secondVersionId = await commitLatestDraft(course, run);
     await land(secondVersionId);
 
     // The Publish stands. It just paid for it.
@@ -113,7 +113,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
 
     await sync();
 
-    const secondVersionId = await freezeLatestVersion(course, run);
+    const secondVersionId = await commitLatestDraft(course, run);
     const percentages: number[] = [];
     await land(secondVersionId, (_event, data) =>
       percentages.push(data.percentage)
@@ -153,7 +153,7 @@ describe("Dropbox publish upload — reuse from the previous Bundle", () => {
         url.includes("/2/files/copy_batch_v2")
     );
 
-    const secondVersionId = await freezeLatestVersion(course, run);
+    const secondVersionId = await commitLatestDraft(course, run);
     await land(secondVersionId);
 
     expect(copyBatchCount()).toBe(1);

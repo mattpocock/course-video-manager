@@ -49,9 +49,9 @@ interface Row {
 }
 
 /**
- * THE resolver for a Section, Lesson or Video reference. Every Submit copies
- * the Draft into a fresh Draft with fresh ids, so a stored id goes stale with
- * every Course Version. Each copy carries its `lineageId` unchanged, so the
+ * THE resolver for a Section, Lesson or Video reference. Every Commit copies
+ * the Draft with fresh ids, and Drafts before Commits were cloned afresh at
+ * each Publish, so an id can name a row outside the Draft. Each copy carries its `lineageId` unchanged, so the
  * lineage is what names "the same thing" across Versions and Drafts:
  *
  * 1. An id that still exists resolves to the Draft's row of the same lineage

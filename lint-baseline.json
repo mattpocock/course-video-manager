@@ -5233,9 +5233,9 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/services/broadcast-chat.test.ts": {
-    "local(no-comments)": 26,
+    "local(no-comments)": 24,
     "local(no-unsafe-as)": 2,
-    "typescript(no-non-null-assertion)": 10
+    "typescript(no-non-null-assertion)": 8
   },
   "apps/local/app/services/broadcast-chat.ts": {
     "local(no-comments)": 47,
@@ -5416,11 +5416,9 @@
     "local(clip-inserts)": 1,
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 2,
-    "typescript(no-explicit-any)": 6,
+    "typescript(no-explicit-any)": 5,
     "typescript(no-non-null-assertion)": 6,
-    "typescript(no-unsafe-argument)": 5,
-    "typescript(no-unsafe-assignment)": 1,
-    "typescript(no-unsafe-member-access)": 1
+    "typescript(no-unsafe-argument)": 4
   },
   "apps/local/app/services/clip-service-mic-settings.server.ts": {
     "local(no-comments)": 2,
@@ -5627,7 +5625,7 @@
     "local(no-comments)": 21,
     "local(no-unsafe-as)": 2,
     "typescript(no-explicit-any)": 6,
-    "typescript(no-non-null-assertion)": 9,
+    "typescript(no-non-null-assertion)": 7,
     "typescript(no-unsafe-argument)": 3,
     "typescript(no-unsafe-call)": 1,
     "typescript(no-unsafe-member-access)": 1,
@@ -5683,6 +5681,14 @@
     "typescript(no-unsafe-call)": 1,
     "typescript(no-unsafe-member-access)": 3,
     "typescript(no-unsafe-return)": 3
+  },
+  "apps/local/app/services/course-publish-service-commit-order.test.ts": {
+    "local(fs-writes)": 1,
+    "local(no-comments)": 14,
+    "local(no-unsafe-as)": 2,
+    "typescript(no-explicit-any)": 3,
+    "typescript(no-unsafe-argument)": 3,
+    "typescript(no-unsafe-member-access)": 1
   },
   "apps/local/app/services/course-publish-service-cvm-recorder.test.ts": {
     "local(no-comments)": 3,
@@ -5756,14 +5762,6 @@
     "typescript(no-unsafe-assignment)": 2,
     "typescript(no-unsafe-member-access)": 2
   },
-  "apps/local/app/services/course-publish-service-submit-order.test.ts": {
-    "local(fs-writes)": 1,
-    "local(no-comments)": 14,
-    "local(no-unsafe-as)": 2,
-    "typescript(no-explicit-any)": 3,
-    "typescript(no-unsafe-argument)": 3,
-    "typescript(no-unsafe-member-access)": 1
-  },
   "apps/local/app/services/course-publish-service-syllabus-only.test.ts": {
     "local(fs-writes)": 1,
     "local(no-comments)": 16,
@@ -5787,8 +5785,8 @@
     "local(no-comments)": 10,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 3,
-    "typescript(no-non-null-assertion)": 8,
-    "typescript(no-unsafe-call)": 4,
+    "typescript(no-non-null-assertion)": 7,
+    "typescript(no-unsafe-call)": 3,
     "typescript(no-unsafe-member-access)": 17,
     "typescript(no-unsafe-return)": 3
   },
@@ -6548,7 +6546,7 @@
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 6,
-    "typescript(no-non-null-assertion)": 13,
+    "typescript(no-non-null-assertion)": 5,
     "typescript(no-unsafe-argument)": 2,
     "typescript(no-unsafe-member-access)": 1
   },
@@ -8058,7 +8056,7 @@
     "local(no-comments)": 14
   },
   "packages/core/db/schema.ts": {
-    "local(no-comments)": 162
+    "local(no-comments)": 161
   },
   "packages/core/db/sql-statement-log.ts": {
     "eslint(no-restricted-globals)": 1,
@@ -8926,24 +8924,24 @@
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 9,
+    "typescript(no-non-null-assertion)": 8,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-copy.round-trip.test.ts": {
-    "local(no-comments)": 28,
+    "local(no-comments)": 27,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 10,
+    "typescript(no-non-null-assertion)": 8,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-copy.server.ts": {
-    "local(no-comments)": 26,
+    "local(no-comments)": 19,
     "typescript(no-non-null-assertion)": 4
   },
   "packages/core/services/db-version-copy.test.ts": {
     "eslint(no-restricted-globals)": 2,
     "local(clip-inserts)": 4,
-    "local(no-comments)": 21,
+    "local(no-comments)": 19,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
     "typescript(no-non-null-assertion)": 38,
@@ -8955,11 +8953,11 @@
   "packages/core/services/db-version-lineage.test.ts": {
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 22,
+    "typescript(no-non-null-assertion)": 21,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-mutation.server.ts": {
-    "local(no-comments)": 11
+    "local(no-comments)": 1
   },
   "packages/core/services/db-version-operations.server.ts": {
     "local(no-comments)": 8,

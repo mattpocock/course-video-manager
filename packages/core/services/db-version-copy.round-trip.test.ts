@@ -18,25 +18,27 @@ import {
 } from "../test-utils/copy-round-trip.js";
 
 /**
- * Submit's round-trip invariant. A fixture GENERATED from the Drizzle schema
+ * Commit's round-trip invariant. A fixture GENERATED from the Drizzle schema
  * puts two rows with non-default values in every column of every table below
- * a Course Version; Submit clones it; then every table's rows in the new Draft
+ * the Draft; Commit copies it; then every table's rows in the Commit
  * must equal the source's, column for column, with each id and foreign key
  * replaced by the content of the row it points at. That catches a dropped
  * column (#1834), a missing table (#1839) and a wrong remap — a link pointing
  * back into the source Version — alike.
  *
  * A new table or column is covered with no edit here. A column type the
- * generator cannot fill fails loudly, and so does a column Submit drops that
+ * generator cannot fill fails loudly, and so does a column Commit drops that
  * is not in NOT_CARRIED with its reason.
  */
 
-const ROOT = COPY_PATHS.submit.root;
+const ROOT = COPY_PATHS.commit.root;
 
 /** Columns a copy deliberately does not carry, as `table.key`, with why. */
 const NOT_CARRIED: Record<string, string> = {
-  "section.previousVersionSectionId": "points at its source row (checked)",
-  "lesson.previousVersionLessonId": "points at its source row (checked)",
+  "section.previousVersionSectionId":
+    "points at the parent Commit's row (commit-draft.test.ts)",
+  "lesson.previousVersionLessonId":
+    "points at the parent Commit's row (commit-draft.test.ts)",
   "section.createdAt": "a copy is a new row",
   "learning_goal.createdAt": "a copy is a new row",
   "lesson.createdAt": "a copy is a new row",
@@ -71,7 +73,7 @@ const overrides = (ctx: {
   // CHECK clip_transcription_status_valid; one non-default value per row, so
   // a copy that drops the status (back to "done") fails.
   "clip.transcriptionStatus": (i) => (i % 2 === 0 ? "failed" : "queued"),
-  // Row 1 is an archived Clip: Submit carries it, still archived, with its
+  // Row 1 is an archived Clip: Commit carries it, still archived, with its
   // Transcript Words, Web Links and Overlays (KEEPS_ARCHIVED_CLIPS).
   "clip.archived": (i) => i % 2 === 1,
   // CHECK clip_mockup_voice_status_valid. A READY voice is carried as it is,
@@ -158,7 +160,7 @@ async function generateVersionTree() {
   return { course: course!, version: version! };
 }
 
-describe("Submit round trip — the new Draft is the old one, row for row", () => {
+describe("Commit round trip — the Commit is the Draft, row for row", () => {
   it("names only real columns in NOT_CARRIED and the overrides", () => {
     const real = columnNamesBelow(ROOT);
     for (const name of [
@@ -175,11 +177,10 @@ describe("Submit round trip — the new Draft is the old one, row for row", () =
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          sourceName: "v1",
-          sourceDescription: "",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
         });
       }).pipe(Effect.provide(testLayer))
     );
@@ -188,11 +189,11 @@ describe("Submit round trip — the new Draft is the old one, row for row", () =
       testDb,
       ROOT,
       NOT_CARRIED,
-      COPY_PATHS.submit.tables
+      COPY_PATHS.commit.tables
     );
     const source = of(version.id);
-    const copy = of(result.version.id);
-    for (const [name, decision] of Object.entries(COPY_PATHS.submit.tables)) {
+    const copy = of(result.commit.id);
+    for (const [name, decision] of Object.entries(COPY_PATHS.commit.tables)) {
       expect(source.get(name)!.length, `the fixture left "${name}" empty`).toBe(
         ROWS_PER_TABLE
       );
@@ -203,32 +204,6 @@ describe("Submit round trip — the new Draft is the old one, row for row", () =
       } else {
         expect(copy.get(name), `"${name}" is notCopied`).toEqual([]);
       }
-    }
-
-    // previousVersion*Id is the one carried link that SHOULD point back.
-    const sourceSections = new Set(
-      (
-        await testDb.query.sections.findMany({
-          where: (s, { eq }) => eq(s.repoVersionId, version.id),
-        })
-      ).map((s) => s.id)
-    );
-    const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
-      with: { lessons: true },
-    });
-    for (const section of newSections) {
-      expect(sourceSections.has(section.previousVersionSectionId!)).toBe(true);
-    }
-    const sourceLessonIds = new Set(
-      (
-        await testDb.query.lessons.findMany({
-          where: (l, { inArray }) => inArray(l.sectionId, [...sourceSections]),
-        })
-      ).map((l) => l.id)
-    );
-    for (const lesson of newSections.flatMap((s) => s.lessons)) {
-      expect(sourceLessonIds.has(lesson.previousVersionLessonId!)).toBe(true);
     }
   });
 });

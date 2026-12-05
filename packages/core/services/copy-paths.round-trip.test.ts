@@ -21,7 +21,7 @@ import {
 } from "../test-utils/copy-round-trip.js";
 
 /**
- * The Video-level copy paths' round trip — Submit's is
+ * The Video-level copy paths' round trip — Commit's is
  * db-version-copy.round-trip.test.ts. A fixture GENERATED from the Drizzle
  * schema fills every column of every table below a Video; each path copies
  * it; then every table the path declares `copied` in COPY_PATHS must come out

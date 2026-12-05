@@ -47,14 +47,13 @@ export const BUFFER_STAGE_BANDS: Record<BufferStage, StageBand> = {
 };
 
 // A Publish's stages are only sequential either side of the work: it
-// validates, Submits (freezing, cloning), and only then encodes and uploads —
+// validates, Commits the Draft, and only then encodes and uploads —
 // and those two overlap, so neither can own a band of its own. The bands here
 // are just the prologue's floors; everything from PUBLISH_WORK_BAND onwards is
 // derived from the per-Video children instead (see deriveParentProgress).
 export const PUBLISH_STAGE_BANDS: Record<PublishStage, StageBand> = {
   validating: { start: 2, width: 0 },
-  freezing: { start: 4, width: 0 },
-  cloning: { start: 6, width: 0 },
+  committing: { start: 4, width: 0 },
   exporting: { start: 10, width: 0 },
   uploading: { start: 10, width: 0 },
   // The Promote has landed and the `complete` event is one step behind this

@@ -5,10 +5,10 @@ import type { Database } from "./drizzle-service.server.js";
 
 /**
  * Which copy path carries which table, and the FK graph that says which tables
- * there are. Product code, not test code, because Submit itself reads it: after
- * the copy, every `copied` table's row count in the new Draft must equal the
- * source's (see `assertCopyComplete` in version-copy-check.server.ts), or the
- * Submit rolls back. A path copies a table's LIVE rows, plus its archived ones
+ * there are. Product code, not test code, because Commit itself reads it: after
+ * the copy, every `copied` table's row count in the Commit must equal the
+ * Draft's (see `assertCopyComplete` in version-copy-check.server.ts), or the
+ * Commit rolls back. A path copies a table's LIVE rows, plus its archived ones
  * for the tables in its `keepsArchived` (they arrive still archived).
  *
  * copy-paths-table-guard.test.ts fails until every table below a path's root
@@ -22,7 +22,7 @@ import type { Database } from "./drizzle-service.server.js";
 
 export type CopyDecision = "copied" | { notCopied: string };
 export type CopyPathName =
-  | "submit"
+  | "commit"
   | "duplicateCourse"
   | "videoCopy"
   | "createVideoFromSelection"
@@ -98,8 +98,8 @@ const CLIP_TABLES: Record<string, CopyDecision> = {
  * An archived Clip is a take the author filmed and cut. It is the only record
  * that the take existed (the filming efficiency counts it), and it can be
  * reviewed and restored, so a copy that stands in for its source carries it,
- * still archived. Otherwise a Discard, which deletes the Pending Version and
- * with it the original rows, would delete every archived take for good.
+ * still archived: a Commit is the whole Video as it stood, and a duplicated
+ * Course or Video keeps every take its source had.
  */
 const KEEPS_ARCHIVED_CLIPS = ["clip"] as const;
 
@@ -136,7 +136,7 @@ export type CopyPath = {
 };
 
 export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
-  submit: {
+  commit: {
     root: schema.courseVersions,
     tables: VERSION_TABLES,
     keepsArchived: KEEPS_ARCHIVED_CLIPS,

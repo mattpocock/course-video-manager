@@ -227,18 +227,25 @@ export const setupUploads = async (opts?: {
     videos.push({ id: video.id, title: video.title, exportPath });
   }
 
-  // Cloning a fresh Draft leaves the seeded version Published, which is what
-  // `sync` lands.
-  await runDb(
-    Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
-      yield* versionOps.copyVersionStructure({
-        sourceVersionId: version.id,
-        repoId: course.id,
-        newVersionName: "",
-      });
-    })
+  // `sync` lands a Commit of the seeded Draft. The Videos handed back are the
+  // Commit's, so a test that edits one changes what `sync` lands.
+  const { commit, videoIdMappings } = await runDb(
+    Effect.flatMap(VersionOperationsService, (versionOps) =>
+      versionOps.commitDraft({
+        courseId: course.id,
+        name: "v1",
+        description: "",
+      })
+    )
   );
+  const commitVideoIds = new Map(
+    videoIdMappings.map((m) => [m.sourceVideoId, m.newVideoId])
+  );
+  const committedVideos = videos.map((video) => {
+    const id = commitVideoIds.get(video.id);
+    if (!id) throw new Error(`the Commit copied no Video for ${video.id}`);
+    return { ...video, id };
+  });
 
   const configLayer = Layer.setConfigProvider(
     ConfigProvider.fromMap(
@@ -291,12 +298,12 @@ export const setupUploads = async (opts?: {
       })
     );
 
-  /** Land the seeded Version, which the setup left Published. */
+  /** Land the Commit the setup made of the seeded Draft. */
   const sync = (
     onProgress?: OnProgress,
     includeTodoLessons = true,
     placeholderFloor: PlaceholderFloor = ANNOUNCE_NOTHING
-  ) => land(version.id, onProgress, includeTodoLessons, placeholderFloor);
+  ) => land(commit.id, onProgress, includeTodoLessons, placeholderFloor);
 
   /**
    * Open a hard gap on a seeded Video by taking its `body` away. The Lesson
@@ -328,8 +335,8 @@ export const setupUploads = async (opts?: {
 
   return {
     course,
-    version,
-    videos,
+    version: commit,
+    videos: committedVideos,
     run,
     land,
     sync,
@@ -363,23 +370,20 @@ export const manifestVideos = (manifest: PublishedManifest): ManifestVideo[] =>
     )
   );
 
-/** Take the current Draft to a frozen Version, so it can be landed. */
-export const freezeLatestVersion = (
+/** Commit the Draft, so the Commit can be landed. */
+export const commitLatestDraft = (
   course: { id: string },
   run: <A, E>(effect: Effect.Effect<A, E, any>) => Promise<A>
 ) =>
   run(
     Effect.gen(function* () {
       const versionOps = yield* VersionOperationsService;
-      const latest = yield* versionOps.getDraftVersion(course.id);
-      yield* versionOps.freezeAndCloneVersion({
-        sourceVersionId: latest!.id,
-        repoId: course.id,
-        newVersionName: "",
-        sourceName: "second release",
-        sourceDescription: "",
+      const { commit } = yield* versionOps.commitDraft({
+        courseId: course.id,
+        name: "second release",
+        description: "",
       });
-      return latest!.id;
+      return commit.id;
     })
   );
 

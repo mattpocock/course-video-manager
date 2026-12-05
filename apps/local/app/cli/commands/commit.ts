@@ -13,16 +13,18 @@ Commit: these verbs never show it (read it with 'cvm course get' or
 with the newest Commit as its head. History is linear: a Commit's parent is
 the Course's previous Commit.
 
-Today a Commit is what a Publish leaves behind: a Published Version, or the
-Pending Version of a Publish still running. 'cvm version list|get' read the
-same rows, the Draft included, and keep working.
+A Commit is made by 'cvm course commit' (or the publish page's Commit), and
+by every Publish, which Commits the Draft and then releases that Commit.
+'cvm version list|get' read the same rows, the Draft included, and keep
+working.
 
 OUTPUT FIELDS
   id           Commit id (use this to pin --course-version on other nouns).
   courseId     id of the owning Course.
-  name         The Commit's name (the publish name, e.g. v1.2.0).
+  name         The Commit's name (a Published one's is its publish name).
   description  The Commit's description.
-  commitState  "pending" (its Publish is still running) | "published".
+  commitState  "committed" (never released) | "pending" (its Publish is
+               still running) | "published".
   createdAt    When the Commit was made.
   isHead       true for the Main Branch's head, the newest Commit (list only).
 
@@ -39,7 +41,7 @@ const LIST_HELP = `List a Course's Commits, newest first.
 
 Requires --course <courseId>. Output is NDJSON (one compact Commit per line).
 The Draft is not a Commit and is never listed. The first line, isHead true, is
-the Main Branch's head. A Course never Published prints nothing and exits 0.
+the Main Branch's head. A Course never Committed prints nothing and exits 0.
 
 EXAMPLES
   cvm commit list --course course_123
@@ -59,13 +61,13 @@ EXAMPLES
 
 const courseOpt = entityIdOption("course", "course");
 
-const toCommitJson = (commit: {
+export const toCommitJson = (commit: {
   id: string;
   repoId: string;
   name: string;
   description: string;
   commitState: string;
-  createdAt: Date;
+  createdAt: Date | string;
 }) => ({
   id: commit.id,
   courseId: commit.repoId,

@@ -23,7 +23,7 @@ export interface VersionSuccessor {
 
 /**
  * A chain longer than this is a cycle or corrupt data, not a real history:
- * each link is one Submit.
+ * each link is one Commit.
  */
 const MAX_LINKS = 100;
 
@@ -31,11 +31,11 @@ const MAX_LINKS = 100;
  * Follow a Section or Lesson id forward through later Course Versions to its
  * equivalent in the Draft, for an id that no longer resolves.
  *
- * Submit copies the Draft into a fresh Draft, and each copied row records the
- * row it came from (`previousVersionSectionId` / `previousVersionLessonId`).
- * A Discarded Pending Version is deleted, so the ids an agent read before the
- * Submit can vanish while the content lives on in the new Draft — the
- * previous-version link is the only thing left that remembers them.
+ * Each copied row records its same-Lineage row in the version before it
+ * (`previousVersionSectionId` / `previousVersionLessonId`). Before Commits,
+ * every Publish cloned a fresh Draft and a Discard deleted the old rows, so
+ * an id read then can be gone while the content lives on in the Draft — the
+ * previous-version link is the only thing left that remembers it.
  *
  * The walk goes forward link by link. If it stops on a row that is not in the
  * Draft (a later link pointed at a version that has since been deleted), the

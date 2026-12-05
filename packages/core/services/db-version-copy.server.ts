@@ -3,7 +3,6 @@ import {
   clips,
   chapters,
   lessons,
-  courseVersions,
   sections,
   beats,
   clipMockups,
@@ -14,21 +13,14 @@ import {
   learningGoals,
   beatLearningGoals,
 } from "../db/schema.js";
-import {
-  NotFoundError,
-  UnknownDBServiceError,
-  VersionNotDraftError,
-} from "./db-service-errors.js";
+import { UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
-import { requireDraftVersion } from "./draft-guard.server.js";
-import { withDbTransaction } from "./with-db-transaction.server.js";
 import { assertCopyComplete } from "./version-copy-check.server.js";
 import {
-  freezeAndCloneVersion as freezeAndCloneVersionTransaction,
-  lockCourseForVersionMutation,
-  type CopyVersionStructureInput,
+  commitDraft as commitDraftTransaction,
+  type CommitDraftInput,
 } from "./db-version-mutation.server.js";
 import {
   copyClipMockupCommentValues,
@@ -50,85 +42,62 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
   });
 
 /**
- * The version copy-forward seam, split out of db-version-operations.server.ts
- * for the repo's per-file token budget (same pattern as
+ * The Commit's copy, split out of db-version-operations.server.ts for the
+ * repo's per-file token budget (same pattern as
  * db-version-lifecycle.server.ts and db-version-paths.server.ts). Everything
- * here answers one question — "what does a CourseVersion snapshot carry
- * forward?" — so the per-entity insert list that grows with every new child
- * table lives in one file of its own, away from the version readers.
+ * here answers one question — "what does a Commit carry?" — so the per-entity
+ * insert list that grows with every new child table lives in one file of its
+ * own, away from the version readers.
  *
  * A new child table of a Section, Lesson, Video, Clip or Beat must be decided
  * for this copy (and duplicateCourse, and the Video copy) in
  * version-copy-manifest.ts, or CI fails (copy-paths-table-guard.test.ts). The
- * copy then checks itself: `assertCopyComplete` refuses a Submit whose new
- * Draft is missing rows of any `copied` table: live ones, and archived Clips.
+ * copy then checks itself: `assertCopyComplete` refuses a Commit that is
+ * missing rows of any `copied` table: live ones, and archived Clips.
  *
- * Both exits from `copyVersionStructureInDb` are here: `copyVersionStructure`
- * (which freezes its source itself; no app path calls it any more, only tests
- * that need a Published Version in one step) and
- * `freezeAndCloneVersion` (**Submit**, whose transaction lives in
- * db-version-mutation.server.ts). Spread into VersionOperationsService's
- * returned object, so callers see them as ordinary service methods.
+ * `commitDraft` (**Commit**, whose transaction lives in
+ * db-version-mutation.server.ts) is spread into VersionOperationsService's
+ * returned object, so callers see it as an ordinary service method.
  */
 export const createVersionCopyOps = (db: Database) => {
-  const copyVersionStructureInDb = (
+  const sameLineageIn = (
     transaction: Database,
-    input: CopyVersionStructureInput
+    parentCommitId: string | null
   ) =>
     Effect.gen(function* () {
-      yield* lockCourseForVersionMutation(transaction, input.repoId);
-      const source = yield* makeDbCall(() =>
-        transaction.query.courseVersions.findFirst({
-          where: and(
-            eq(courseVersions.id, input.sourceVersionId),
-            eq(courseVersions.repoId, input.repoId)
-          ),
+      if (parentCommitId === null) {
+        return {
+          sections: new Map<string, string>(),
+          lessons: new Map<string, string>(),
+        };
+      }
+      const parentSections = yield* makeDbCall(() =>
+        transaction.query.sections.findMany({
+          where: eq(sections.repoVersionId, parentCommitId),
+          columns: { id: true, lineageId: true },
+          with: { lessons: { columns: { id: true, lineageId: true } } },
         })
       );
+      return {
+        sections: new Map(parentSections.map((s) => [s.lineageId, s.id])),
+        lessons: new Map(
+          parentSections
+            .flatMap((s) => s.lessons)
+            .map((l) => [l.lineageId, l.id])
+        ),
+      };
+    });
 
-      if (!source) {
-        return yield* new NotFoundError({
-          type: "copyVersionStructure",
-          params: {
-            sourceVersionId: input.sourceVersionId,
-            repoId: input.repoId,
-          },
-          message: "The source is not a version of this course",
-        });
-      }
-
-      // Only a Draft may be cloned from — the commit state is authoritative.
-      if (source.commitState !== "draft") {
-        return yield* new VersionNotDraftError({
-          versionId: source.id,
-          commitState: source.commitState,
-        });
-      }
-
-      const newVersion = yield* makeDbCall(() =>
-        transaction
-          .insert(courseVersions)
-          .values({
-            repoId: input.repoId,
-            name: input.newVersionName ?? "",
-          })
-          .returning()
-      ).pipe(
-        Effect.andThen((arr) => {
-          const v = arr[0];
-          if (!v) {
-            return Effect.fail(
-              new UnknownDBServiceError({ cause: "No version returned" })
-            );
-          }
-          return Effect.succeed(v);
-        })
-      );
-
+  const copyDraftIntoCommit = (
+    transaction: Database,
+    input: { draftId: string; commitId: string; parentCommitId: string | null }
+  ) =>
+    Effect.gen(function* () {
+      const previous = yield* sameLineageIn(transaction, input.parentCommitId);
       const sourceSections = yield* makeDbCall(() =>
         transaction.query.sections.findMany({
           where: and(
-            eq(sections.repoVersionId, input.sourceVersionId),
+            eq(sections.repoVersionId, input.draftId),
             isNull(sections.archivedAt)
           ),
           orderBy: asc(sections.order),
@@ -197,8 +166,9 @@ export const createVersionCopyOps = (db: Database) => {
           transaction
             .insert(sections)
             .values({
-              repoVersionId: newVersion.id,
-              previousVersionSectionId: sourceSection.id,
+              repoVersionId: input.commitId,
+              previousVersionSectionId:
+                previous.sections.get(sourceSection.lineageId) ?? null,
               lineageId: sourceSection.lineageId,
               title: sourceSection.title,
               order: sourceSection.order,
@@ -226,7 +196,8 @@ export const createVersionCopyOps = (db: Database) => {
               .insert(lessons)
               .values({
                 sectionId: newSection.id,
-                previousVersionLessonId: sourceLesson.id,
+                previousVersionLessonId:
+                  previous.lessons.get(sourceLesson.lineageId) ?? null,
                 lineageId: sourceLesson.lineageId,
                 order: sourceLesson.order,
                 title: sourceLesson.title,
@@ -296,10 +267,10 @@ export const createVersionCopyOps = (db: Database) => {
                     // Shared, not copied: see SHARED_FOOTAGE in version-copy-manifest.ts.
                     recordingSessionId: clip.recordingSessionId,
                     sceneOverride: clip.sceneOverride,
-                    // NOT stamped `copy`: a Submit makes new Versions of the
-                    // same Videos, not copies. The footage stats count only
-                    // current Clips (the new Draft's), so `copy` here would
-                    // drop every Submitted take from them.
+                    // NOT stamped `copy`: a Commit is a snapshot of the same
+                    // Videos, not a user-made copy, so each Clip keeps its
+                    // original's Clip Origin, as it keeps `createdAt`.
+                    // (The footage stats read only the Draft's Clips.)
                     origin: clip.origin,
                   }))
                 )
@@ -416,51 +387,16 @@ export const createVersionCopyOps = (db: Database) => {
         insertInChunks(transaction, beatLearningGoals, beatLinkValues)
       );
 
-      yield* assertCopyComplete(
-        transaction,
-        input.sourceVersionId,
-        newVersion.id
-      );
+      yield* assertCopyComplete(transaction, input.draftId, input.commitId);
 
-      return { version: newVersion, videoIdMappings };
+      return { videoIdMappings };
     });
 
-  const copyVersionStructure = Effect.fn("copyVersionStructure")(function* (
-    input: CopyVersionStructureInput
+  const commitDraft = Effect.fn("commitDraft")(function* (
+    input: CommitDraftInput
   ) {
-    return yield* withDbTransaction(db, (transaction) =>
-      Effect.gen(function* () {
-        // #1403: hold the version-row lock guarded writes contend on while
-        // cloning, so no write can land on the source mid-freeze.
-        yield* requireDraftVersion(transaction, input.sourceVersionId);
-        const result = yield* copyVersionStructureInDb(transaction, input);
-        // This copy freezes its source without landing a release:
-        // the old Draft becomes an immutable `published` snapshot (that is what
-        // the positional model treated every non-latest version as), and the
-        // clone becomes the course's single Draft.
-        yield* makeDbCall(() =>
-          transaction
-            .update(courseVersions)
-            .set({ commitState: "published" })
-            .where(eq(courseVersions.id, input.sourceVersionId))
-        );
-        return result;
-      })
-    );
+    return yield* commitDraftTransaction(db, input, copyDraftIntoCommit);
   });
 
-  const freezeAndCloneVersion = Effect.fn("freezeAndCloneVersion")(function* (
-    input: CopyVersionStructureInput & {
-      sourceName: string;
-      sourceDescription: string;
-    }
-  ) {
-    return yield* freezeAndCloneVersionTransaction(
-      db,
-      input,
-      copyVersionStructureInDb
-    );
-  });
-
-  return { copyVersionStructure, freezeAndCloneVersion };
+  return { commitDraft };
 };

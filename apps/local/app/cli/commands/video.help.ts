@@ -19,8 +19,9 @@ A Standalone Video has no lesson association (lessonId = NULL) and is used for
 reference or temporary content; it may be packaged by a Pitch. A lesson-bound
 Video belongs to a Lesson inside a Section of a Course Version.
 
-IDS. A lesson-bound Video's 'id' changes with every Course Version (each Submit
-copies the Draft with fresh ids); its 'lineageId' never does. STORE THE
+IDS. A lesson-bound Video's 'id' differs in every Course Version (each Commit
+copies the Draft with fresh ids; the Draft keeps its own); its 'lineageId'
+never does. STORE THE
 lineageId. Every verb that takes a Video id (here, and --video on clip, beat,
 chapter, overlay, file, clip-mockup …) also takes the lineageId, and resolves an
 id from an older Version to the same Video in the current Draft, with a one-line

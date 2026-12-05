@@ -156,14 +156,7 @@ export const stagePlan = (
         "compositing",
       ];
     case "publish":
-      return [
-        "starting",
-        "validating",
-        "freezing",
-        "cloning",
-        "work",
-        "finalizing",
-      ];
+      return ["starting", "validating", "committing", "work", "finalizing"];
     case "autofill":
       return upload.parentUploadId
         ? ["writing"]

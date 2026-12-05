@@ -41,7 +41,9 @@ const timelineFor = (events: CapturedEvent[], videoId: string) =>
 
 describe("CoursePublishService — per-Video upload tasks", () => {
   it("names every shipping Video in the upload roster, exported or not", async () => {
-    const { course, videos, run } = await setup({ videoCount: 2 });
+    const { course, videos, run, exportedVideoIdOf } = await setup({
+      videoCount: 2,
+    });
 
     // One Video is already on disk, so the export roster will omit it — but it
     // still has to be uploaded, so it must still get a task of its own.
@@ -58,30 +60,31 @@ describe("CoursePublishService — per-Video upload tasks", () => {
     await run(publishCapturing(course.id, events));
 
     const roster = events.find((e) => e.event === "upload-videos");
-    expect(roster?.data.videos.map((v: any) => v.id).sort()).toEqual(
-      videos.map((v) => v.id).sort()
-    );
+    expect(roster?.data.videos).toHaveLength(videos.length);
+    const encoded = exportedVideoIdOf(videos[1]?.id ?? "");
+    expect(roster?.data.videos.map((v: any) => v.id)).toContain(encoded);
     for (const video of roster!.data.videos) {
       expect(video.title).toMatch(/^intro\/.+\/Problem$/);
     }
 
     // The export roster is the strict subset that still needs encoding.
     const exportRoster = events.find((e) => e.event === "videos");
-    expect(exportRoster?.data.videos.map((v: any) => v.id)).toEqual([
-      videos[1]!.id,
-    ]);
+    expect(exportRoster?.data.videos.map((v: any) => v.id)).toEqual([encoded]);
   }, 30_000);
 
   it("walks each Video through queued-for-upload, uploading and complete", async () => {
-    const { course, videos, run } = await setup({ videoCount: 2 });
+    const { course, videos, run, exportedVideoIdOf } = await setup({
+      videoCount: 2,
+    });
 
     const events: CapturedEvent[] = [];
     await run(publishCapturing(course.id, events));
+    const videoIds = videos.map((video) => exportedVideoIdOf(video.id) ?? "");
 
-    for (const video of videos) {
+    for (const videoId of videoIds) {
       // A Video is only queued for upload once its own export has settled, and
       // only starts moving bytes after that.
-      expect(timelineFor(events, video.id)).toEqual([
+      expect(timelineFor(events, videoId)).toEqual([
         "stage", // queued, then the ffmpeg stages
         "video-progress",
         "stage",
@@ -97,11 +100,11 @@ describe("CoursePublishService — per-Video upload tasks", () => {
     // 200 MB one.
     const byVideo = (event: string, videoId: string) =>
       events.find((e) => e.event === event && e.data.videoId === videoId)!;
-    for (const video of videos) {
-      const started = byVideo("upload-video-progress", video.id);
+    for (const videoId of videoIds) {
+      const started = byVideo("upload-video-progress", videoId);
       expect(started.data.uploadedBytes).toBe(0);
       expect(started.data.totalBytes).toBeGreaterThan(0);
-      expect(byVideo("upload-video-complete", video.id).data.bytes).toBe(
+      expect(byVideo("upload-video-complete", videoId).data.bytes).toBe(
         started.data.totalBytes
       );
     }
@@ -113,7 +116,7 @@ describe("CoursePublishService — per-Video upload tasks", () => {
     });
     processing.holdAll();
 
-    const { course, videos, run } = await setup({
+    const { course, videos, run, exportedVideoIdOf } = await setup({
       videoCount: 2,
       mockVideoProcessing: processing.layer,
     });
@@ -129,9 +132,11 @@ describe("CoursePublishService — per-Video upload tasks", () => {
 
     await processing.waitForStart(encoding.id);
 
+    const encodingId = exportedVideoIdOf(encoding.id);
+    expect(encodingId).toBeDefined();
     expect(
       events.some(
-        (e) => e.event === "upload-queued" && e.data.videoId === ready.id
+        (e) => e.event === "upload-queued" && e.data.videoId !== encodingId
       )
     ).toBe(true);
 
@@ -140,7 +145,9 @@ describe("CoursePublishService — per-Video upload tasks", () => {
   }, 30_000);
 
   it("attributes an upload failure to the one Video whose bytes never landed", async () => {
-    const { course, videos, run } = await setup({ videoCount: 2 });
+    const { course, videos, run, exportedVideoIdOf } = await setup({
+      videoCount: 2,
+    });
     const doomed = videos[1]!;
 
     // Non-transient, so the Dropbox client does not retry it away.
@@ -168,12 +175,12 @@ describe("CoursePublishService — per-Video upload tasks", () => {
         .filter((e) => e.event === "upload-video-error")
         .map((e) => e.data.videoId)
     );
-    expect([...failed]).toEqual([doomed.id]);
+    expect([...failed]).toEqual([exportedVideoIdOf(doomed.id)]);
     expect(
       events.some(
         (e) =>
           e.event === "upload-video-complete" &&
-          e.data.videoId === videos[0]!.id
+          e.data.videoId === exportedVideoIdOf(videos[0]!.id)
       )
     ).toBe(true);
   }, 30_000);

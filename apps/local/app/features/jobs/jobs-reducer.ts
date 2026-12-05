@@ -70,10 +70,10 @@ export namespace jobsReducer {
     /** What the sidecar found when it looked for a cut-off post. */
     postCheck: PostCheckView | null;
     /**
-     * A Publish got past Submit this attempt (`submitted`): a failure from
+     * A Publish got past the Commit this attempt (`committed`): a failure from
      * here may leave a Pending Version (`mayLeavePendingVersion`).
      */
-    submitted: boolean;
+    committed: boolean;
     /** The author asked it to stop; it ends `cancelled` once it has cleaned up. */
     cancelRequested: boolean;
     /** The newest Job Event applied: an older or repeated one is ignored. */
@@ -205,8 +205,8 @@ export namespace jobsReducer {
     | StreamFact<"job-cancelled", { message: string | null }>
     | StreamFact<"job-posted", { result: Record<string, unknown> }>
     | StreamFact<"job-result-reported", { result: Record<string, unknown> }>
-    /** A Publish's Submit landed: a Pending Version exists until Promote. */
-    | StreamFact<"job-submitted">
+    /** A Publish's Commit landed: a Pending Version exists until Promote. */
+    | StreamFact<"job-committed">
     /** A Publish's Promote landed: the Versions it made, and its Lesson counts. */
     | StreamFact<"job-published", { result: Record<string, unknown> }>
     | StreamFact<
@@ -521,7 +521,7 @@ export const jobsReducer: EffectReducer<
     case "job-posted":
     case "job-result-reported":
     case "job-post-checked":
-    case "job-submitted":
+    case "job-committed":
     case "job-published":
     case "batch-video-upload-queued":
     case "batch-video-upload-progressed":

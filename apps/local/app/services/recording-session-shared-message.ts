@@ -6,4 +6,4 @@
  * instead of the fatal error overlay).
  */
 export const MIC_OFFSET_SHARED_WITH_FROZEN_VERSION_MESSAGE =
-  "This Recording is also used by a Submitted Version; its mic offset can't change.";
+  "This Recording is also used by a Commit; its mic offset can't change.";

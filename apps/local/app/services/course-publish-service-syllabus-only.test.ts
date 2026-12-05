@@ -4,12 +4,12 @@
  * The pre-launch case: a release that announces the shape of a Course before a
  * frame of it has been filmed. Every Lesson is a Placeholder Lesson, the Bundle
  * holds no `.mp4` at all, and the release must still travel the entire pipe —
- * Submit, the empty upload pool, export garbage collection with nothing to
+ * the Commit, the empty upload pool, export garbage collection with nothing to
  * reclaim, the atomic `course.json` rename, and the promote.
  *
  * The Dropbox half of this (what lands in the Bundle directory, what the
  * manifest says) is pinned in `course-publish-dropbox-placeholder.test.ts`.
- * What is pinned HERE is the part only `publish` has: Submit and promote around
+ * What is pinned HERE is the part only `publish` has: Commit and promote around
  * the landing, and the failure contract when the landing is refused.
  */
 
@@ -42,8 +42,8 @@ const syllabusOnlyCourse = async () => {
 };
 
 describe("CoursePublishService — a syllabus-only release", () => {
-  it("Submits, lands and promotes a release that ships no video at all", async () => {
-    const { course, run } = await syllabusOnlyCourse();
+  it("Commits, lands and promotes a release that ships no video at all", async () => {
+    const { course, version, run } = await syllabusOnlyCourse();
 
     const stages: string[] = [];
     const result = await run(
@@ -70,7 +70,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(stages).toContain("uploading");
     expect(stages).toContain("complete");
 
-    // Promote: the Pending Version is Published and a fresh Draft stands.
+    // Promote: the Pending Commit is Published and the Draft stands.
     const published = result.versions.find(
       (version) => version.id === result.outcome.publishedVersionId
     );
@@ -78,7 +78,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
       (version) => version.id === result.outcome.newDraftVersionId
     );
     expect(published).toMatchObject({ name: "v0.1", commitState: "published" });
-    expect(draft).toMatchObject({ name: "", commitState: "draft" });
+    expect(draft).toMatchObject({ id: version.id, commitState: "draft" });
 
     // The course.json receipt is a syllabus: Sections and bare titles, no assets.
     const manifest = receiptManifest();
@@ -158,7 +158,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(receiptManifest().schemaVersion).toBe(4);
   }, 30_000);
 
-  it("auto-Discards a refused landing and leaves the syllabus safe in the fresh Draft", async () => {
+  it("auto-Discards a refused landing and leaves the syllabus safe in the Draft", async () => {
     const { course, run } = await syllabusOnlyCourse();
 
     // Refuse the one write that is the whole release: the receipt.

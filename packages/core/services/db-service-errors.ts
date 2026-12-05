@@ -85,7 +85,7 @@ export class VersionNotPendingError extends Data.TaggedError(
 }> {}
 
 /**
- * At most one Pending Version may exist per course. Submit refuses to stack a
+ * At most one Pending Version may exist per course. Publish refuses to stack a
  * second Pending on top of one left behind by a crash in the receipt→Promote
  * gap; reconcile-on-load (issue #1404) heals the stale one first.
  */
@@ -97,10 +97,10 @@ export class PendingVersionExistsError extends Data.TaggedError(
 }> {}
 
 /**
- * Submit's copy left a table short: the new Draft has fewer (or more) live rows
- * of `table` than the Version it was cloned from. Raised inside the Submit
- * transaction, so nothing is written — the Draft stays a Draft and no new
- * Version exists. A copy-path bug, never a user error.
+ * The Commit's copy left a table short: the Commit has fewer (or more) live
+ * rows of `table` than the Draft it was copied from. Raised inside the Commit
+ * transaction, so nothing is written — the Draft is untouched and no Commit
+ * exists. A copy-path bug, never a user error.
  */
 interface CopyIncompleteFields {
   table: string;
@@ -110,7 +110,7 @@ interface CopyIncompleteFields {
 }
 
 const copyIncompleteMessage = (e: CopyIncompleteFields) =>
-  `Submit refused: copying Version ${e.sourceVersionId} would carry ${e.copyCount} of its ${e.sourceCount} "${e.table}" row(s) into the new Draft. Nothing was changed. This is a bug in the version copy (packages/core/services/db-version-copy.server.ts).`;
+  `Commit refused: copying the Draft ${e.sourceVersionId} would carry ${e.copyCount} of its ${e.sourceCount} "${e.table}" row(s) into the Commit. Nothing was changed. This is a bug in the Commit's copy (packages/core/services/db-version-copy.server.ts).`;
 
 export class VersionCopyIncompleteError extends Data.TaggedError(
   "VersionCopyIncompleteError"
@@ -129,8 +129,8 @@ export class CommitCopyIncompleteError extends Data.TaggedError(
 }
 
 /**
- * Submit refused: another Version of this course already wears the publish
- * name. Checked inside Submit's transaction, under the course lock, so two
+ * Commit refused: another Commit of this course already wears the name.
+ * Checked inside the Commit's transaction, under the course lock, so two
  * Publishes of one name queued before either ran cannot both land — the
  * CLI's pre-enqueue check alone could not see the first one's name yet.
  */
@@ -141,7 +141,7 @@ interface NameTakenFields {
 }
 
 const nameTakenMessage = (e: NameTakenFields) =>
-  `version name "${e.name}" is already used by another version of this course (${e.existingVersionId})`;
+  `Commit name "${e.name}" is already used by another Commit of this course (${e.existingVersionId})`;
 
 export class VersionNameTakenError extends Data.TaggedError(
   "VersionNameTakenError"

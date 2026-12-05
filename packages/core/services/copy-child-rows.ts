@@ -13,7 +13,7 @@ import type { Database } from "./drizzle-service.server.js";
 
 /**
  * The rows that hang off a copied Section, Beat or Clip, shared by every copy
- * path (Submit's version copy, duplicateCourse, the Video copy). Each path
+ * path (the Commit's copy, duplicateCourse, the Video copy). Each path
  * makes the new parent ids itself (see `newIdsFor`), then hands the old -> new
  * maps here so the children are re-pointed at the COPY of their parent. A child
  * whose parent was not copied (it was archived, on a path that drops archived

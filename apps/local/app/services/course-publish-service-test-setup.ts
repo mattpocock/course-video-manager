@@ -49,11 +49,15 @@ import {
   recordingSessions as recordingSessionsTable,
   recordingSessionSceneEvents as recordingSessionSceneEventsTable,
   dropboxAuth,
+  lessons as lessonsTable,
+  sections as sectionsTable,
+  courseVersions as courseVersionsTable,
 } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { ClipComposite } from "@/packages/clip-source";
 import { bundleReaders } from "./course-publish-dropbox-upload-test-setup";
 import { EXPORT_HASH_RENAME_MARKER } from "./export-hash-rename";
+import { assertUnder } from "./assert-under";
 import { nowMs, toDate } from "@/packages/clock";
 
 export let testDb: TestDb;
@@ -77,6 +81,7 @@ export const DEFAULT_RENDERED_BYTES = "dummy-video-content";
 /** One run of the fake renderer, as seen by the test that is steering it. */
 export type FakeRenderRun = {
   videoId: string;
+  exportedVideoId: string;
   /** 1 on this Video's first export, 2 on its next, and so on. */
   runNumber: number;
   /** Each Clip's composite as the renderer was asked for it (null: OBS). */
@@ -87,6 +92,64 @@ export type FakeRenderRun = {
    */
   requestedDurationInSeconds: number;
 };
+
+const draftVideoIdOf = async (videoId: string) => {
+  const [row] = await testDb
+    .select({ lineageId: videosTable.lineageId })
+    .from(videosTable)
+    .where(eq(videosTable.id, videoId));
+  if (!row) return videoId;
+  const [twin] = await testDb
+    .select({ id: videosTable.id })
+    .from(videosTable)
+    .innerJoin(lessonsTable, eq(lessonsTable.id, videosTable.lessonId))
+    .innerJoin(sectionsTable, eq(sectionsTable.id, lessonsTable.sectionId))
+    .innerJoin(
+      courseVersionsTable,
+      eq(courseVersionsTable.id, sectionsTable.repoVersionId)
+    )
+    .where(
+      and(
+        eq(videosTable.lineageId, row.lineageId),
+        eq(courseVersionsTable.commitState, "draft")
+      )
+    );
+  return twin?.id ?? videoId;
+};
+
+const withDraftVideoIds = (
+  layer: Layer.Layer<VideoExportService>,
+  exportedAs: Map<string, string>
+): Layer.Layer<VideoExportService> =>
+  Layer.effect(
+    VideoExportService,
+    Effect.map(VideoExportService, (inner) =>
+      VideoExportService.make({
+        ...inner,
+        exportVideoClips: (exportOpts) =>
+          Effect.promise(() => draftVideoIdOf(exportOpts.videoId)).pipe(
+            Effect.tap((draftVideoId) => {
+              exportedAs.set(draftVideoId, exportOpts.videoId);
+            }),
+            Effect.flatMap((draftVideoId) =>
+              inner.exportVideoClips({ ...exportOpts, videoId: draftVideoId })
+            ),
+            Effect.map((exported) => {
+              const folder = path.dirname(exported.outputPath);
+              const written = assertUnder(folder, exported.outputPath);
+              const outputPath = assertUnder(
+                folder,
+                `${exportOpts.videoId}.mp4`
+              );
+              if (fs.existsSync(written)) {
+                fs.renameSync(written, outputPath);
+              }
+              return { ...exported, outputPath };
+            })
+          ),
+      })
+    )
+  ).pipe(Layer.provide(layer));
 
 /** Register the shared database and fake-Dropbox lifecycle hooks. */
 export function setupPublishServiceTests() {
@@ -374,6 +437,7 @@ export const setupPublishableCourse = async (opts?: {
 
         const run: FakeRenderRun = {
           videoId,
+          exportedVideoId: exportedAs.get(videoId) ?? videoId,
           runNumber,
           composites: exportOpts.clips.map((clip) => clip.composite),
           requestedDurationInSeconds: (
@@ -388,8 +452,14 @@ export const setupPublishableCourse = async (opts?: {
           opts?.renderBytes?.(run) ?? DEFAULT_RENDERED_BYTES
         );
         exportOpts.onStageChange?.("concatenating-clips");
-        exportOpts.onProgress?.({ stage: "concatenating-clips", percent: 50 });
-        exportOpts.onProgress?.({ stage: "concatenating-clips", percent: 99 });
+        exportOpts.onProgress?.({
+          stage: "concatenating-clips",
+          percent: 50,
+        });
+        exportOpts.onProgress?.({
+          stage: "concatenating-clips",
+          percent: 99,
+        });
         exportOpts.onStageChange?.("normalizing-audio");
         exportOpts.onProgress?.({ stage: "normalizing-audio", percent: 50 });
         return {
@@ -412,8 +482,11 @@ export const setupPublishableCourse = async (opts?: {
           SOUND_FAKE_EXPORT_DURATION_IN_SECONDS
       ),
   } as any);
-  const mockVideoProcessing =
-    opts?.mockVideoProcessing ?? defaultMockVideoProcessing;
+  const exportedAs = new Map<string, string>();
+  const mockVideoProcessing = withDraftVideoIds(
+    opts?.mockVideoProcessing ?? defaultMockVideoProcessing,
+    exportedAs
+  );
 
   const configMap = new Map([
     ["STORAGE_ROOTS", path.dirname(finishedVideosDir)],
@@ -476,6 +549,7 @@ export const setupPublishableCourse = async (opts?: {
     course,
     version,
     section,
+    exportedVideoIdOf: (draftVideoId: string) => exportedAs.get(draftVideoId),
     /** The Lesson the first seeded Video sits on. */
     lesson: firstLesson!,
     /** The database-only layers, for seeding more rows in a test. */

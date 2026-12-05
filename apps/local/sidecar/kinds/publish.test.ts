@@ -58,7 +58,7 @@ const fakePublish = (
   script: (
     emit: EmitPublishDetailEvent,
     stage: NonNullable<PublishOptions["onStageChange"]>,
-    submitted: NonNullable<PublishOptions["onSubmitted"]>
+    committed: NonNullable<PublishOptions["onCommitted"]>
   ) => void,
   end: Effect.Effect<typeof RESULT, unknown> = Effect.succeed(RESULT)
 ) =>
@@ -69,7 +69,7 @@ const fakePublish = (
         script(
           options.onDetailEvent ?? (() => {}),
           options.onStageChange ?? (() => {}),
-          options.onSubmitted ?? (() => {})
+          options.onCommitted ?? (() => {})
         );
         return yield* end;
       }),
@@ -147,9 +147,9 @@ describe("the publish Job kind", () => {
         });
         expect(yield* publishEvents(job.id)).toEqual([
           "stage validating",
-          "stage freezing",
-          // Past Submit: from here a failure may leave a Pending Version.
-          "submitted",
+          "stage committing",
+          // Past the Commit: from here a failure may leave a Pending Version.
+          "committed",
           "videos",
           "video-upload-queued video-b",
           "stage exporting",
@@ -165,10 +165,10 @@ describe("the publish Job kind", () => {
           "published",
         ]);
         const ops = yield* JobOperationsService;
-        const submitted = (yield* ops.listJobEvents(job.id)).find(
-          (e) => e.type === "submitted"
+        const committed = (yield* ops.listJobEvents(job.id)).find(
+          (e) => e.type === "committed"
         );
-        expect(submitted?.data).toEqual({ pendingVersionId: "version-1" });
+        expect(committed?.data).toEqual({ commitId: "version-1" });
         const published = (yield* ops.listJobEvents(job.id)).find(
           (e) => e.type === "published"
         );
@@ -180,10 +180,10 @@ describe("the publish Job kind", () => {
       }).pipe(
         Effect.provide(
           layer(
-            fakePublish((emit, stage, submitted) => {
+            fakePublish((emit, stage, committed) => {
               stage("validating");
-              stage("freezing");
-              submitted({ pendingVersionId: "version-1" });
+              stage("committing");
+              committed({ commitId: "version-1" });
               emit({
                 event: "upload-videos",
                 data: {

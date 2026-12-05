@@ -30,9 +30,9 @@ import { Effect } from "effect";
  * The commitState read is a `SELECT … FOR UPDATE` on the version row, held
  * until the enclosing transaction commits — so a guard is only race-safe when
  * it runs in the SAME transaction as the write it protects (see
- * transactionalizeWrites / withClipServiceWriteClosure). Submit takes the same
- * row lock before cloning, so check + write commit atomically on one side of
- * the Draft → Pending transition, never straddling it.
+ * transactionalizeWrites / withClipServiceWriteClosure). Commit takes the same
+ * row lock before copying, so a write lands wholly before or wholly after a
+ * Commit, never straddling it.
  *
  * Resolution rules:
  * - A target that does not exist passes through — the write itself no-ops or

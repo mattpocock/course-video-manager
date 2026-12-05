@@ -54,8 +54,8 @@ VERBS
   archive <id>          Hard, one-way soft-delete of a section (WRITE) — see
                         "ARCHIVING" above.
 
-IDS. A Section's 'id' changes with every Course Version (each Submit copies the
-Draft with fresh ids); its 'lineageId' never does. STORE THE lineageId. Every
+IDS. A Section's 'id' differs in every Course Version (each Commit copies the
+Draft with fresh ids; the Draft keeps its own); its 'lineageId' never does. STORE THE lineageId. Every
 verb that takes a Section id also takes the lineageId, and resolves an id from an
 older Version to the same Section in the current Draft, with a one-line note on
 stderr naming the id it used. An id whose Section has no copy in the Draft is a

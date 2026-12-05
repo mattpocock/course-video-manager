@@ -33,8 +33,7 @@ const PUBLISH_STAGE_LABELS: Record<PublishStage, string> = {
   validating: "Validating",
   exporting: "Exporting videos",
   uploading: "Uploading to Dropbox",
-  freezing: "Freezing version",
-  cloning: "Creating new draft",
+  committing: "Committing the Draft",
   complete: "Finishing up",
 };
 

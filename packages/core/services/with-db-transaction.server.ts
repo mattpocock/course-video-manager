@@ -44,7 +44,7 @@ export const withDbTransaction = <A, E>(
  * handle, so the method's draft-guard (SELECT … FOR UPDATE on the owning
  * CourseVersion row) and its writes commit atomically. This closes the
  * clips-during-publish race (issue #1403): a write serializes against
- * Submit's version-row lock instead of check-then-writing around it.
+ * Commit's version-row lock instead of check-then-writing around it.
  * Read methods are returned untouched, bound to the original handle.
  */
 export const transactionalizeWrites = <T extends object>(

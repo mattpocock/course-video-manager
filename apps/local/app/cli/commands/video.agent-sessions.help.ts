@@ -17,7 +17,7 @@ relative to the Clip's in-point). An entry is one of five kinds:
   toolCall {tool, summary, resultIsError}   any other tool call, as a stub
 A skill's body and a tool's result are NEVER stored.
 
-An Agent Session belongs to no Video: every copy of its Clips (a new Draft, a
+An Agent Session belongs to no Video: every copy of its Clips (a Commit, a
 duplicated Course) shares it. At Publish, each shipping Video's course.json entry
 carries the entries it shows, timed in the current cut (visibleFrom).
 

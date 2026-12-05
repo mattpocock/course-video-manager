@@ -25,7 +25,7 @@ export interface TakesSaved {
   isDone(): boolean;
   /** Clips saved from the Session's Takes, and the Job transcribing them. */
   saved(clips: SavedClip[], transcriptionJobId: string): void;
-  /** Saving cannot go on (the Version was Submitted mid-session, #1403). */
+  /** Saving cannot go on (the Version is not the Draft, #1403). */
   failed(message: string): void;
 }
 

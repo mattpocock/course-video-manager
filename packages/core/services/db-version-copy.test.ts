@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { eq } from "drizzle-orm";
 import { VersionOperationsService } from "./db-version-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
@@ -33,14 +34,14 @@ beforeEach(async () => {
 const run = <A, E>(eff: Effect.Effect<A, E, VersionOperationsService>) =>
   Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
-const cloneVersion = (repoId: string, sourceVersionId: string) =>
+const commitDraft = (repoId: string) =>
   run(
     Effect.gen(function* () {
       const versionOps = yield* VersionOperationsService;
-      return yield* versionOps.copyVersionStructure({
-        sourceVersionId,
-        repoId,
-        newVersionName: "v2",
+      return yield* versionOps.commitDraft({
+        courseId: repoId,
+        name: "v2",
+        description: "",
       });
     })
   );
@@ -57,7 +58,7 @@ async function createCourseAndVersion() {
   return { course: course!, version: version! };
 }
 
-// Column-by-column coverage of Submit's copy lives in
+// Column-by-column coverage of the Commit's copy lives in
 // db-version-copy.round-trip.test.ts, generated from the schema.
 
 /** A Video's Animatic as one named list, both tables merged by `order`. */
@@ -80,7 +81,7 @@ async function animaticLabels(videoId: string) {
   ]).map((item) => item.label);
 }
 
-describe("copyVersionStructure", () => {
+describe("commitDraft — what a Commit copies", () => {
   it("copies only active rows at every level, but every Clip", async () => {
     const { course, version } = await createCourseAndVersion();
     const [section] = await testDb
@@ -173,10 +174,10 @@ describe("copyVersionStructure", () => {
       { videoId, name: "Cut", order: "a4", archived: true },
     ]);
 
-    const result = await cloneVersion(course.id, version.id);
+    const result = await commitDraft(course.id);
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
       with: {
         lessons: {
           with: {
@@ -213,12 +214,12 @@ describe("copyVersionStructure", () => {
     ]);
   });
 
-  it("serializes concurrent clones from the same latest Course Version", async () => {
-    const { course, version } = await createCourseAndVersion();
+  it("serializes two concurrent Commits of one name: one lands", async () => {
+    const { course } = await createCourseAndVersion();
 
     const results = await Promise.allSettled([
-      cloneVersion(course.id, version.id),
-      cloneVersion(course.id, version.id),
+      commitDraft(course.id),
+      commitDraft(course.id),
     ]);
 
     expect(
@@ -287,7 +288,7 @@ describe("getVersionWithSections — the publish read", () => {
   });
 });
 
-describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip looks", () => {
+describe("Commit — the Commit keeps how each Clip looks", () => {
   it("carries a Clip's zoom and pinned diagram snapshot, and the Video's format", async () => {
     const { course, version } = await createCourseAndVersion();
     const [diagram] = await testDb
@@ -333,11 +334,10 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip l
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          sourceName: "v1",
-          sourceDescription: "",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
         });
       })
     );
@@ -350,7 +350,7 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip l
     expect(newVideo!.format).toBe("short");
     expect(newVideo!.clips).toMatchObject([
       // Diagram Snapshots are content-addressed per Diagram, not per Version,
-      // so the new Draft pins the very same snapshot row.
+      // so the Commit pins the very same snapshot row.
       { zoomType: "subtle", diagramSnapshotId: snapshot!.id },
     ]);
   });
@@ -380,11 +380,10 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip l
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          sourceName: "v1",
-          sourceDescription: "",
+        return yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
         });
       })
     );
@@ -396,7 +395,7 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip l
     expect(await recordingSessionRowCounts(testDb)).toEqual(before);
   });
 
-  it("keeps an archived Clip through Submit then Discard, still archived and still hidden", async () => {
+  it("carries an archived Clip into the Commit, still archived and still hidden", async () => {
     const { course, version } = await createCourseAndVersion();
     const [section] = await testDb
       .insert(schema.sections)
@@ -430,23 +429,20 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip l
       .insert(schema.clipTranscriptWords)
       .values({ clipId: cut!.id, start: 0, end: 0.4, text: "cut" });
 
-    const draft = await run(
-      Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
-        const submitted = yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: version.id,
-          repoId: course.id,
-          sourceName: "v1",
-          sourceDescription: "",
-        });
-        // The release fails: Discard deletes the Pending Version, which holds
-        // the ORIGINAL rows.
-        yield* versionOps.discardPendingVersion(version.id);
-        return submitted.version;
-      })
-    );
+    const { commit } = await commitDraft(course.id);
+    const [commitVideo] = await testDb
+      .select({ id: schema.videos.id })
+      .from(schema.videos)
+      .innerJoin(schema.lessons, eq(schema.videos.lessonId, schema.lessons.id))
+      .innerJoin(
+        schema.sections,
+        eq(schema.lessons.sectionId, schema.sections.id)
+      )
+      .where(eq(schema.sections.repoVersionId, commit.id));
+    if (!commitVideo) throw new Error("the Commit copied no Video");
 
     const clips = await testDb.query.clips.findMany({
+      where: (c, { eq }) => eq(c.videoId, commitVideo.id),
       with: { transcriptWords: true },
     });
     expect(
@@ -470,12 +466,12 @@ describe("Submit (freezeAndCloneVersion) — the new Draft keeps how each Clip l
         words: ["cut"],
       },
     ]);
-    // Archived is archived: the Draft's reads (the editor's, the export's)
-    // still see only the kept take.
+    // Archived is archived: the Commit's reads (the export's) still see only
+    // the kept take.
     const loaded = await run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.getVersionWithSections(draft.id);
+        return yield* versionOps.getVersionWithSections(commit.id);
       })
     );
     expect(

@@ -17,12 +17,12 @@ export const PUBLISH_EVENTS = {
   /** The publish lifecycle stage (`PublishStage`): `{ stage }`. */
   stage: "stage",
   /**
-   * Submit landed: `{ pendingVersionId }`. From here a failure the service
-   * did not Discard itself (Promote failing, say) leaves a Pending Version,
-   * so the row and `--wait` point at Promote or Discard
-   * (`leavesPendingVersion` in `job-wire.ts`).
+   * The Commit landed and its Publish started: `{ commitId }`. From here a
+   * failure the service did not Discard itself (Promote failing, say) leaves
+   * a Pending Version, so the row and `--wait` point at Promote or Discard
+   * (`mayLeavePendingVersion` in `job-wire.ts`).
    */
-  submitted: "submitted",
+  committed: "committed",
   /** Every Video this Publish ships, before either pool starts: `{ videos: [{ id, title }] }`. */
   videos: "videos",
   /** An export stage of one Video: `{ videoId, stage }`. */
@@ -143,7 +143,7 @@ const reportInOrder = (events: {
 /**
  * **Publish** (#9 in docs/plans/background-jobs-sidecar.md): the same
  * `CoursePublishService.publish` the browser's Publish route ran — validate,
- * Submit, export and upload overlapped, the `course.json` receipt, Promote —
+ * Commit, export and upload overlapped, the `course.json` receipt, Promote —
  * now driven by the sidecar, so closing the tab no longer stops it.
  *
  * - The `publish` lane runs one at a time: it replaced the one-permit
@@ -153,11 +153,11 @@ const reportInOrder = (events: {
  *   `PublishValidationError` from a failed export, or a
  *   `PublishCommitFailedError` (`sync_failed`, `missing_assets`) — has
  *   already Discarded the Pending Version (issue #1401). Any other failure
- *   after Submit (Promote itself failing, say) leaves it Pending, for the
- *   publish page's Promote or Discard: the `submitted` event says Submit
+ *   after the Commit (Promote itself failing, say) leaves it Pending, for the
+ *   publish page's Promote or Discard: the `committed` event says the Commit
  *   happened, so the row and `--wait` can point there.
  * - Never run again on its own (`neverRequeued`), not even after a
- *   deliberate stop. A run cut off after Submit leaves a Pending Version; the
+ *   deliberate stop. A run cut off after the Commit leaves a Pending Version; the
  *   publish page reads its `course.json` receipt and offers Promote or
  *   Discard, by hand (section 7.2). Only the author starts another Publish.
  */
@@ -180,8 +180,8 @@ export const publishJobKind = defineJobKind({
           placeholderFloor: placeholderFloorFromBand(params.placeholders),
           onStageChange: (stage) =>
             events.emit(PUBLISH_EVENTS.stage, { stage }),
-          onSubmitted: (submitted) =>
-            events.emit(PUBLISH_EVENTS.submitted, submitted),
+          onCommitted: (committed) =>
+            events.emit(PUBLISH_EVENTS.committed, committed),
           onDetailEvent: reports.onDetailEvent,
         })
         .pipe(
@@ -221,8 +221,8 @@ export const publishJobKind = defineJobKind({
               });
             },
             // A caught landing failure has auto-Discarded the Pending Version
-            // (issue #1401): terminal, nothing to recover. The Submitted
-            // content lives on in the new Draft.
+            // (issue #1401): terminal, nothing to recover. The Draft it was
+            // Committed from is untouched.
             PublishCommitFailedError: (cause) => {
               const missing = cause.missingVideoIds ?? [];
               return new PublishRunError({

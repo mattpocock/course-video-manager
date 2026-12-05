@@ -145,7 +145,7 @@ export const UPLOAD_MANAGER_POLICIES = {
    * ran one at a time (the service's one-permit semaphore, now gone) — the
    * `publish` lane.
    * It is never put back after a stop either (`neverRequeued`): a run cut off
-   * after Submit leaves a Pending Version for the author (section 7.2).
+   * after the Commit leaves a Pending Version for the author (section 7.2).
    */
   publish: {
     lane: "publish",

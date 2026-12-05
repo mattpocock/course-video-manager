@@ -22,12 +22,11 @@ import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 
 setupPublishServiceTests();
 
-describe("CoursePublishService — Submit before export", () => {
-  it("leaves every Video's Export Hash untouched across Submit", async () => {
-    // The bundle path is derived from these, and it is computed before Submit
-    // but used after it. The freeze-and-clone must therefore copy Clip
-    // filenames, source timings and order verbatim, and never mutate the
-    // source rows.
+describe("CoursePublishService — Commit before export", () => {
+  it("leaves every Video's Export Hash untouched across the Commit", async () => {
+    // The bundle path is derived from these, and it is computed on the Draft
+    // but used on the Commit. The Commit must therefore copy Clip filenames,
+    // source timings and order verbatim, and never mutate the Draft.
     const { course, version, run } = await setup();
 
     const exportHashesFor = (versionId: string) =>
@@ -48,7 +47,7 @@ describe("CoursePublishService — Submit before export", () => {
 
     const before = await exportHashesFor(version.id);
 
-    const { newDraftVersionId } = await run(
+    const { publishedVersionId, newDraftVersionId } = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
@@ -63,15 +62,18 @@ describe("CoursePublishService — Submit before export", () => {
 
     expect(before).toHaveLength(1);
     expect(before[0]).toBeTruthy();
-    // Unchanged on the Submitted Version, and carried verbatim into the clone.
+    // Unchanged on the Draft, which stays put, and carried verbatim into the
+    // Commit that was Published.
+    expect(newDraftVersionId).toBe(version.id);
+    expect(publishedVersionId).not.toBe(version.id);
     expect(await exportHashesFor(version.id)).toEqual(before);
-    expect(await exportHashesFor(newDraftVersionId)).toEqual(before);
+    expect(await exportHashesFor(publishedVersionId)).toEqual(before);
   });
 
-  it("Submits before exporting, so encoding operates on a Pending Version", async () => {
-    // While a Course Version is a Draft it legally accepts Clip, Video and
-    // Section writes — and a Video's title is its path inside the bundle. So
-    // the freeze has to happen before a single frame is encoded.
+  it("Commits before exporting, so encoding operates on a Pending Commit", async () => {
+    // The Draft legally accepts Clip, Video and Section writes — and a
+    // Video's title is its path inside the bundle. So the Commit has to
+    // happen before a single frame is encoded.
     const commitStatesDuringExport: string[][] = [];
     const observingMock = Layer.succeed(VideoExportService, {
       exportVideoClips: (exportOpts: any) =>
@@ -113,24 +115,24 @@ describe("CoursePublishService — Submit before export", () => {
     );
 
     expect(commitStatesDuringExport).toEqual([["draft", "pending"]]);
-    expect(stages.indexOf("freezing")).toBeLessThan(
+    expect(stages.indexOf("committing")).toBeGreaterThan(-1);
+    expect(stages.indexOf("committing")).toBeLessThan(
       stages.indexOf("exporting")
     );
-    expect(stages.indexOf("cloning")).toBeLessThan(stages.indexOf("exporting"));
     expect(stages.indexOf("exporting")).toBeLessThan(
       stages.indexOf("uploading")
     );
   });
 
-  it("reports Submit once it has landed, naming the Pending Version it made", async () => {
-    // The publish Job kind turns this into its `submitted` Job Event: from
+  it("reports the Commit once it has landed, naming the Commit it made", async () => {
+    // The publish Job kind turns this into its `committed` Job Event: from
     // then on, a failure may leave a Pending Version for the author.
-    const { course, version, run } = await setup();
+    const { course, run } = await setup();
     const timeline: string[] = [];
-    await run(
+    const { publishedVersionId } = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
-        yield* svc.publish({
+        return yield* svc.publish({
           courseId: course.id,
           versionName: "v1.0",
           versionDescription: "First release",
@@ -139,21 +141,21 @@ describe("CoursePublishService — Submit before export", () => {
           onStageChange: (stage) => {
             timeline.push(stage);
           },
-          onSubmitted: ({ pendingVersionId }) => {
-            timeline.push(`submitted ${pendingVersionId}`);
+          onCommitted: ({ commitId }) => {
+            timeline.push(`committed ${commitId}`);
           },
         });
       })
     );
-    const submittedAt = timeline.indexOf(`submitted ${version.id}`);
-    expect(timeline.filter((t) => t.startsWith("submitted"))).toHaveLength(1);
-    expect(submittedAt).toBeGreaterThan(timeline.indexOf("cloning"));
-    expect(submittedAt).toBeLessThan(timeline.indexOf("uploading"));
+    const committedAt = timeline.indexOf(`committed ${publishedVersionId}`);
+    expect(timeline.filter((t) => t.startsWith("committed "))).toHaveLength(1);
+    expect(committedAt).toBeGreaterThan(timeline.indexOf("committing"));
+    expect(committedAt).toBeLessThan(timeline.indexOf("uploading"));
   });
 
-  it("never reports Submit for a Publish refused at Submit", async () => {
+  it("never reports the Commit for a Publish refused at the Commit", async () => {
     const { course, run } = await setup();
-    const submitted: string[] = [];
+    const committed: string[] = [];
     const publishV1 = Effect.gen(function* () {
       const svc = yield* CoursePublishService;
       return yield* svc.publish({
@@ -162,30 +164,32 @@ describe("CoursePublishService — Submit before export", () => {
         versionDescription: "d",
         includeTodoLessons: true,
         placeholderFloor: ANNOUNCE_NOTHING,
-        onSubmitted: ({ pendingVersionId }) => {
-          submitted.push(pendingVersionId);
+        onCommitted: ({ commitId }) => {
+          committed.push(commitId);
         },
       });
     });
     await run(
       Effect.gen(function* () {
         yield* publishV1;
-        // The name is taken now: Submit refuses the second inside its
-        // transaction, so it never got past Submit.
+        // The name is taken now: the Commit refuses the second inside its
+        // transaction, so it never got past the Commit.
         yield* publishV1.pipe(Effect.flip);
       })
     );
-    expect(submitted).toHaveLength(1);
+    expect(committed).toHaveLength(1);
   });
 
-  it("Discards the Pending Version when export fails, leaving no version to reconcile", async () => {
+  it("Discards the Pending Commit when export fails, leaving the Draft where it was", async () => {
     const failingMock = Layer.succeed(VideoExportService, {
       exportVideoClips: () =>
         Effect.fail(
           new FFmpegError({ cause: null, message: "ffmpeg crashed" })
         ),
     } as any);
-    const { course, run } = await setup({ mockVideoProcessing: failingMock });
+    const { course, version, run } = await setup({
+      mockVideoProcessing: failingMock,
+    });
 
     const versions = await run(
       Effect.gen(function* () {
@@ -204,9 +208,9 @@ describe("CoursePublishService — Submit before export", () => {
       })
     );
 
-    // Submit now runs first, so a failed export leaves a Pending Version
+    // The Commit runs first, so a failed export leaves a Pending Commit
     // behind. It must be Discarded, not left at rest for manual reconciliation.
     expect(versions).toHaveLength(1);
-    expect(versions[0]).toMatchObject({ name: "", commitState: "draft" });
+    expect(versions[0]).toMatchObject({ id: version.id, commitState: "draft" });
   });
 });

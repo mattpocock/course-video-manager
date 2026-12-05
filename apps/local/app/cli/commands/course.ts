@@ -3,6 +3,7 @@ import { entityIdArg } from "../entity-id";
 import { Effect } from "effect";
 import { courseSearchCmd } from "./search";
 import { publishCmd } from "./course-publish";
+import { commitCmd } from "./course-commit";
 import { readinessCmd } from "./course-readiness";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
@@ -271,8 +272,9 @@ sections, lessons, and videos, published as immutable snapshots.
 
 A Course's structure is snapshotted into Course Versions, whose commitState is
 the authoritative lifecycle: a single Draft Version (mutable — the only state
-accepting writes), at most one Pending Version (Submitted, not yet landed), and
-zero or more Published Versions (immutable). Version-scoped reads (tree,
+accepting writes), zero or more Commits (immutable, named, never released), at
+most one Pending Version (a Commit being published, not yet landed), and zero
+or more Published Versions (immutable). Version-scoped reads (tree,
 transcripts) default to the Draft Version.
 
 VERBS
@@ -284,8 +286,11 @@ VERBS
                        + why not, outstanding work lists, authoring progress
                        (--exclude-todo to match a publish that withholds to-do
                        Lessons).
-  publish <id>         WRITE: mirror the Draft to Dropbox and freeze it as a
-                       named Published Version (--name vX.Y.Z required).
+  commit <id>          WRITE: record the Draft as a new, immutable, named
+                       Commit; releases nothing, the Draft stays put
+                       (--name required, --description).
+  publish <id>         WRITE: Commit the Draft, land that copy in Dropbox
+                       and mark it Published (--name vX.Y.Z required).
   publish discard <id> WRITE: Discard the course's stranded Pending Version
                        (refused while its Publish runs, or once it landed).
   search <id> <query>  Case-insensitive substring search down this course's
@@ -303,6 +308,7 @@ export const courseCommand = Command.make("course").pipe(
     treeCmd,
     transcriptsCmd,
     readinessCmd,
+    commitCmd,
     publishCmd,
     courseSearchCmd,
   ])

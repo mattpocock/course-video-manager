@@ -12,7 +12,7 @@ import * as schema from "../db/schema.js";
 
 /**
  * A copied Video's Thumbnails keep their Thumbnail Diagrams and record the
- * originals as their source (ADR 0060), through Submit and Duplicate Course.
+ * originals as their source (ADR 0060), through Commit and Duplicate Course.
  * Duplicate Video does the same: db-video-copy.thumbnails.test.ts.
  */
 
@@ -97,18 +97,17 @@ const copiedThumbnails = async (versionId: string) => {
 };
 
 const copies = {
-  Submit: (fixture: { course: { id: string }; version: { id: string } }) =>
+  Commit: (fixture: { course: { id: string }; version: { id: string } }) =>
     run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: fixture.version.id,
-          repoId: fixture.course.id,
-          sourceName: "v1",
-          sourceDescription: "",
+        return yield* versionOps.commitDraft({
+          courseId: fixture.course.id,
+          name: "v1",
+          description: "",
         });
       })
-    ),
+    ).then((result) => ({ version: result.commit })),
   "Duplicate Course": (fixture: { course: { id: string } }) =>
     run(
       Effect.gen(function* () {

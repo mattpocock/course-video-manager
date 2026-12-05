@@ -30,7 +30,7 @@ seed before `guard baseline`; each call seeds a fresh one. Its Publish takes
 about three seconds. A real Course's Publish encodes every Video it ships;
 a clone run caps that at one ffmpeg (`FFMPEG_ENCODE_PERMITS`,
 `FFMPEG_CPU_PERMITS`) and one upload (`DROPBOX_UPLOAD_CONCURRENCY`) at a time,
-which makes it slower, not safe. It Submits the Draft, renders
+which makes it slower, not safe. It Commits the Draft, renders
 Videos and lands a Bundle in Dropbox. It is a Job the run's sidecar runs
 (the `publish` lane, one at a time, never re-run on its own), and on a clone
 both Dropbox hosts reach only the discard port or a loopback stub you start

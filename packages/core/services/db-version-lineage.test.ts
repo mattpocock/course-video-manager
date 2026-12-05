@@ -66,16 +66,16 @@ describe("lineageId copy-forward", () => {
     const result = await run(
       Effect.gen(function* () {
         const ops = yield* VersionOperationsService;
-        return yield* ops.copyVersionStructure({
-          sourceVersionId: version!.id,
-          repoId: course!.id,
-          newVersionName: "v2",
+        return yield* ops.commitDraft({
+          courseId: course!.id,
+          name: "v2",
+          description: "",
         });
       })
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
       with: { lessons: { with: { videos: true } } },
     });
     const newSection = newSections[0]!;

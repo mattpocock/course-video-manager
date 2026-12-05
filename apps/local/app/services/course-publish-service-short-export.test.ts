@@ -55,15 +55,19 @@ const publishExpectingFailure = (
 
 describe("CoursePublishService — when an export comes out short", () => {
   it("fails the Publish and names the Video whose export was short", async () => {
-    const { course, video, run } = await setup({
-      renderDurationInSeconds: (render) =>
-        render.requestedDurationInSeconds - 5,
+    const exported: string[] = [];
+    const { course, run } = await setup({
+      renderDurationInSeconds: (render) => {
+        exported.push(render.exportedVideoId);
+        return render.requestedDurationInSeconds - 5;
+      },
     });
 
     const result = await publishExpectingFailure(run, course.id);
 
     expect(result).toHaveProperty("failed", true);
-    expect((result as any).failedExportVideoIds).toContain(video.id);
+    expect(exported).toHaveLength(1);
+    expect((result as any).failedExportVideoIds).toEqual(exported);
   }, 60_000);
 
   it("never lets a short export reach its content-addressed path", async () => {

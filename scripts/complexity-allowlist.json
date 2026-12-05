@@ -92,7 +92,6 @@
   "packages/core/services/db-chapter-operations.server.ts": 1,
   "packages/core/services/db-job-enqueue.server.ts": 1,
   "packages/core/services/db-search-operations.server.ts": 1,
-  "packages/core/services/db-version-copy.server.ts": 1,
   "scripts/check-background-jobs-network.ts": 2,
   "scripts/check-background-jobs.ts": 1
 }

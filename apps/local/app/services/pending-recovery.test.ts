@@ -86,17 +86,17 @@ const setup = async () => {
     })
   );
 
-  const submit = () =>
+  const commitAndStartPublish = () =>
     run(
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.freezeAndCloneVersion({
-          sourceVersionId: seeded.version.id,
-          repoId: seeded.course.id,
-          newVersionName: "",
-          sourceName: "v1.0.0",
-          sourceDescription: "First release",
+        const { commit } = yield* versionOps.commitDraft({
+          courseId: seeded.course.id,
+          name: "v1.0.0",
+          description: "First release",
         });
+        yield* versionOps.startPublish(commit.id);
+        return commit.id;
       })
     );
 
@@ -115,7 +115,7 @@ const setup = async () => {
     );
   };
 
-  return { ...seeded, run, submit, classify, writeReceipt };
+  return { ...seeded, run, commitAndStartPublish, classify, writeReceipt };
 };
 
 describe("classifyPendingRecovery (#1404)", () => {
@@ -125,43 +125,43 @@ describe("classifyPendingRecovery (#1404)", () => {
   });
 
   it("classifies a Pending with no receipt as provably absent", async () => {
-    const { submit, classify, version } = await setup();
-    await submit();
+    const { commitAndStartPublish, classify } = await setup();
+    const commitId = await commitAndStartPublish();
     expect(await classify()).toEqual({
-      versionId: version.id,
+      versionId: commitId,
       versionName: "v1.0.0",
       receiptState: "absent",
     });
   });
 
   it("classifies a Pending whose receipt names it as landed", async () => {
-    const { submit, classify, writeReceipt, version } = await setup();
-    await submit();
-    writeReceipt(JSON.stringify({ courseVersionId: version.id }));
+    const { commitAndStartPublish, classify, writeReceipt } = await setup();
+    const commitId = await commitAndStartPublish();
+    writeReceipt(JSON.stringify({ courseVersionId: commitId }));
     expect(await classify()).toEqual({
-      versionId: version.id,
+      versionId: commitId,
       versionName: "v1.0.0",
       receiptState: "landed",
     });
   });
 
   it("a receipt naming an earlier version is absent for this Pending", async () => {
-    const { submit, classify, writeReceipt } = await setup();
-    await submit();
+    const { commitAndStartPublish, classify, writeReceipt } = await setup();
+    await commitAndStartPublish();
     writeReceipt(JSON.stringify({ courseVersionId: "some-older-id" }));
     expect((await classify())?.receiptState).toBe("absent");
   });
 
   it("an unparseable receipt refuses to classify (unreadable)", async () => {
-    const { submit, classify, writeReceipt } = await setup();
-    await submit();
+    const { commitAndStartPublish, classify, writeReceipt } = await setup();
+    await commitAndStartPublish();
     writeReceipt("{ not json");
     expect((await classify())?.receiptState).toBe("unreadable");
   });
 
   it("no Dropbox auth refuses to classify (unreadable)", async () => {
-    const { submit, run, course } = await setup();
-    await submit();
+    const { commitAndStartPublish, run, course } = await setup();
+    await commitAndStartPublish();
     // Delete the auth row so getValidDropboxAccessToken fails.
     await testDb.delete(dropboxAuth);
     const result = await run(

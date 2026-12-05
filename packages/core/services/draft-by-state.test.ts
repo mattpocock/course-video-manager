@@ -210,53 +210,29 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 });
 
-describe("the copy service checks its source by state", () => {
+describe("Commit copies the Course's Draft, found by state", () => {
   it("copies from the Draft even when a newer non-Draft row exists", async () => {
-    const { course, draft } = await seedDraftOlderThanPublished();
+    const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(VersionOperationsService, (s) =>
-        s.copyVersionStructure({
-          sourceVersionId: draft.id,
-          repoId: course.id,
-          newVersionName: "",
-        })
+        s.commitDraft({ courseId: course.id, name: "v2", description: "" })
       )
     );
     const copied = await testDb.query.sections.findMany({
-      where: eq(schema.sections.repoVersionId, result.version.id),
+      where: eq(schema.sections.repoVersionId, result.commit.id),
     });
     expect(copied.map((section) => section.title)).toEqual(["draft section"]);
   });
 
-  it("refuses a non-Draft source with VersionNotDraftError", async () => {
-    const { course, published } = await seedDraftOlderThanPublished();
-    const error = await run(
-      Effect.flip(
-        Effect.flatMap(VersionOperationsService, (s) =>
-          s.copyVersionStructure({
-            sourceVersionId: published.id,
-            repoId: course.id,
-            newVersionName: "",
-          })
-        )
-      )
-    );
-    expect(error._tag).toBe("VersionNotDraftError");
-  });
-
-  it("refuses another Course's Draft as a source", async () => {
-    const { draft } = await seedDraftOlderThanPublished();
+  it("refuses a Course with no Draft", async () => {
+    await seedDraftOlderThanPublished();
     const other = only(
       await testDb.insert(schema.courses).values({ name: "Other" }).returning()
     );
     const error = await run(
       Effect.flip(
         Effect.flatMap(VersionOperationsService, (s) =>
-          s.copyVersionStructure({
-            sourceVersionId: draft.id,
-            repoId: other.id,
-            newVersionName: "",
-          })
+          s.commitDraft({ courseId: other.id, name: "v1", description: "" })
         )
       )
     );

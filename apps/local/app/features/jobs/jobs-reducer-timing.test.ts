@@ -141,7 +141,7 @@ describe("a Job row's timings", () => {
       event(publishJob, 0, "queued"),
       event(publishJob, 0, "started", { attempt: 1 }),
       event(publishJob, 500, "stage", { stage: "validating" }),
-      event(publishJob, 1_000, "stage", { stage: "cloning" }),
+      event(publishJob, 1_000, "stage", { stage: "committing" }),
       event(publishJob, 2_000, "videos", {
         videos: [
           { id: "video-a", title: "S1/L1/Intro" },
@@ -167,7 +167,7 @@ describe("a Job row's timings", () => {
       completed: [
         // A started Publish's row reads "validating" until it says otherwise.
         { key: "publish:validating", durationMs: 1_000 },
-        { key: "publish:cloning", durationMs: 1_000 },
+        { key: "publish:committing", durationMs: 1_000 },
       ],
     });
     expect(state.timings[`${publishJob.id}/video-a`]).toMatchObject({
@@ -276,7 +276,7 @@ describe("a Publish Job's estimate", () => {
     const events = [
       event(publishJob, 0, "queued"),
       event(publishJob, 0, "started", { attempt: 1 }),
-      event(publishJob, 0, "stage", { stage: "cloning" }),
+      event(publishJob, 0, "stage", { stage: "committing" }),
       event(publishJob, 0, "videos", {
         videos: [
           { id: "video-a", title: "S1/L1/Intro" },
