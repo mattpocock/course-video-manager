@@ -69,6 +69,11 @@ const ERROR_CONSTRUCTORS: Record<
   AgentSessionUploadRefusedError: DomainErrors.AgentSessionUploadRefusedError,
   ShortPostRefusedError: DomainErrors.ShortPostRefusedError,
   PostingQueueChangeRefusedError: DomainErrors.PostingQueueChangeRefusedError,
+  LearningGoalSelfDependencyError: DomainErrors.LearningGoalSelfDependencyError,
+  LearningGoalDependencyLoopError: DomainErrors.LearningGoalDependencyLoopError,
+  LearningGoalDependencyCrossVersionError:
+    DomainErrors.LearningGoalDependencyCrossVersionError,
+  LearningGoalArchivedError: DomainErrors.LearningGoalArchivedError,
 };
 
 /**

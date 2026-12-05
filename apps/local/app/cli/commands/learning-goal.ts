@@ -5,6 +5,7 @@ import {
   LearningGoalOperationsService,
   type LearningGoalFields,
 } from "@/services/db-learning-goal-operations.server";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import {
   detail,
   emitGet,
@@ -23,6 +24,9 @@ import {
   UPDATE_HELP,
   MOVE_HELP,
   DELETE_HELP,
+  DEPS_HELP,
+  DEPEND_HELP,
+  UNDEPEND_HELP,
 } from "./learning-goal.help";
 
 // ---------------------------------------------------------------------------
@@ -70,6 +74,12 @@ const afterOption = Options.text("after").pipe(
     "Place immediately after this Learning Goal (mutually exclusive with --before)."
   ),
   Options.optional
+);
+
+const onOption = Options.text("on").pipe(
+  Options.withDescription(
+    "The prerequisite: the Learning Goal id that <id> depends on (required)."
+  )
 );
 
 const idArg = Args.text({ name: "id" });
@@ -127,6 +137,22 @@ const requireActiveLearningGoal = (id: string) =>
     return row;
   });
 
+const withDependencyIds = <T extends { id: string }>(row: T) =>
+  Effect.flatMap(LearningGoalDependencyOperationsService, (deps) =>
+    deps.listDependencies(row.id).pipe(
+      Effect.map((found) => ({
+        ...row,
+        dependencies: found.dependencies.map((d) => d.id),
+      }))
+    )
+  );
+
+const asCliNotFound = (e: { params: object }) =>
+  notFound(
+    "learningGoal",
+    "id" in e.params && typeof e.params.id === "string" ? e.params.id : ""
+  );
+
 // ---------------------------------------------------------------------------
 // Verbs
 // ---------------------------------------------------------------------------
@@ -165,7 +191,11 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
       Effect.flatMap(LearningGoalOperationsService, (svc) =>
         svc.getLearningGoalById(id).pipe(
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)),
-          Effect.map((row) => (row?.archived ? undefined : row))
+          Effect.flatMap((row) =>
+            row === undefined || row.archived
+              ? Effect.succeed(undefined)
+              : withDependencyIds(row)
+          )
         )
       ),
   })
@@ -285,6 +315,42 @@ const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   })
 ).pipe(Command.withDescription(detail(DELETE_HELP)));
 
+const depsCmd = Command.make("deps", { id: idArg }, ({ id }) =>
+  Effect.gen(function* () {
+    const deps = yield* LearningGoalDependencyOperationsService;
+    const found = yield* deps
+      .listDependencies(id)
+      .pipe(Effect.catchTag("NotFoundError", asCliNotFound));
+    yield* emitObject(found);
+  })
+).pipe(Command.withDescription(detail(DEPS_HELP)));
+
+const dependCmd = Command.make(
+  "depend",
+  { on: onOption, id: idArg },
+  ({ on, id }) =>
+    Effect.gen(function* () {
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const found = yield* deps
+        .addDependency(id, on)
+        .pipe(Effect.catchTag("NotFoundError", asCliNotFound));
+      yield* emitObject(found);
+    })
+).pipe(Command.withDescription(detail(DEPEND_HELP)));
+
+const undependCmd = Command.make(
+  "undepend",
+  { on: onOption, id: idArg },
+  ({ on, id }) =>
+    Effect.gen(function* () {
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const found = yield* deps
+        .removeDependency(id, on)
+        .pipe(Effect.catchTag("NotFoundError", asCliNotFound));
+      yield* emitObject(found);
+    })
+).pipe(Command.withDescription(detail(UNDEPEND_HELP)));
+
 export const learningGoalCommand = Command.make("learning-goal").pipe(
   Command.withDescription(detail(HELP)),
   Command.withSubcommands([
@@ -294,5 +360,8 @@ export const learningGoalCommand = Command.make("learning-goal").pipe(
     updateCmd,
     moveCmd,
     deleteCmd,
+    depsCmd,
+    dependCmd,
+    undependCmd,
   ])
 );

@@ -31,7 +31,8 @@ import { searchCommand } from "./commands/search";
 export const ROOT_HELP = `cvm — agent-facing access to this Course Video Manager project's domain data.
 
 Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
-'learning-goal' (create/update/move/delete), 'beat' (add/update/move/delete),
+'learning-goal' (create/update/move/delete/depend/undepend), 'beat'
+(add/update/move/delete),
 'clip' (add/update/move/delete), 'clip-mockup'
 (add/update/move/delete), 'clip-mockup-chapter'
 (add/update/move/delete), 'chapter'
@@ -113,7 +114,8 @@ OUTPUT CONTRACT
   last three are explained in WHERE THE DATA LIVES and WHAT NEEDS A MACHINE),
   8 changed underneath you (another command edited the same thing between this
   one's read and its write; nothing was written: run it again). A Stale Write
-  (below) exits 8 too.
+  (below) exits 8 too. 9 is a Learning Goal Dependency that would close a loop
+  ('cvm learning-goal depend --help').
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
@@ -173,6 +175,8 @@ WRITES
             delete                   artifact — what a learner should come
                                      away knowing (title/description/
                                      priority); not editable in the UI
+            depend/undepend          add/remove a Learning Goal Dependency
+                                     (the Planning Diagram's arrows)
     beat    add/update/move/delete   author a Video's Beat plan
                                      (add --pitch <id> targets a pitch's video)
     short   create                   cut a Standalone Short from ranges of a

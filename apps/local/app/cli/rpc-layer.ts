@@ -14,6 +14,7 @@ import { diagramComponentService, diagramService } from "./rpc-layer.diagram";
 import { clipService } from "./rpc-layer.clip";
 import { postingQueueService } from "./rpc-layer.short";
 import { videoService } from "./rpc-layer.video";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
@@ -374,6 +375,23 @@ const learningGoalService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<LearningGoalOperationsService>;
 
+const learningGoalDependencyService = (client: RpcClient) =>
+  ({
+    _tag: "LearningGoalDependencyOperationsService",
+    listDependencies: rpcMethod((json) =>
+      client.rpc["learning-goal"].listDependencies.$post({ json })
+    ),
+    addDependency: rpcMethod((json) =>
+      client.rpc["learning-goal"].addDependency.$post({ json })
+    ),
+    removeDependency: rpcMethod((json) =>
+      client.rpc["learning-goal"].removeDependency.$post({ json })
+    ),
+    getVersionGraph: rpcMethod((json) =>
+      client.rpc.course.getVersionGraph.$post({ json })
+    ),
+  }) satisfies RemoteService<LearningGoalDependencyOperationsService>;
+
 const pitchService = (client: RpcClient) =>
   ({
     _tag: "PitchOperationsService",
@@ -436,6 +454,7 @@ export type RemoteServices =
   | CommitOperationsService
   | LessonSectionOperationsService
   | LearningGoalOperationsService
+  | LearningGoalDependencyOperationsService
   | VideoOperationsService
   | ClipOperationsService
   | OverlayOperationsService
@@ -480,6 +499,11 @@ export const makeRemoteLayer = (
     remoteLayer(CommitOperationsService, commitService, client),
     remoteLayer(LessonSectionOperationsService, lessonSectionService, client),
     remoteLayer(LearningGoalOperationsService, learningGoalService, client),
+    remoteLayer(
+      LearningGoalDependencyOperationsService,
+      learningGoalDependencyService,
+      client
+    ),
     remoteLayer(VideoOperationsService, videoService, client),
     remoteLayer(ClipOperationsService, clipService, client),
     remoteLayer(OverlayOperationsService, overlayService, client),

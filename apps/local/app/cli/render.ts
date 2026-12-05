@@ -22,6 +22,7 @@ import { CliOutput } from "./output";
  *   LocalOnlyCommandError       -> 7
  *   ClipLayersChangedError      -> 8
  *   StaleWriteError             -> 8
+ *   LearningGoalDependencyLoopError -> 9
  *   StorageRootOfflineError     -> 4 (any filesystem failure on an Offline root)
  *   (@effect/cli ValidationError, bad input) -> 3
  *   (defect / unknown tag / die)             -> 4 (rendered as DatabaseError)
@@ -78,6 +79,10 @@ const EXIT_CODES: Record<string, number> = {
   // `cvm short move` / `cvm short unqueue` refused a Short (Posting, or not
   // in the Posting Queue): invalid input. Nothing changed.
   PostingQueueChangeRefusedError: 3,
+  LearningGoalSelfDependencyError: 3,
+  LearningGoalDependencyCrossVersionError: 3,
+  LearningGoalArchivedError: 3,
+  LearningGoalDependencyLoopError: 9,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,
   VersionNameTakenError: 4,

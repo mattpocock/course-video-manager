@@ -12,7 +12,7 @@ import {
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import { requireDraftForLearningGoal } from "./draft-guard.server.js";
@@ -29,6 +29,20 @@ export interface DependencyGoal {
   title: string;
   priority: number;
   sectionId: string;
+}
+
+export interface GraphGoal extends DependencyGoal {
+  sectionTitle: string;
+}
+
+export interface GoalDependencyEdge {
+  dependentId: string;
+  prerequisiteId: string;
+}
+
+export interface VersionGraph {
+  goals: GraphGoal[];
+  dependencies: GoalDependencyEdge[];
 }
 
 export interface GoalDependencies {
@@ -250,7 +264,117 @@ const createLearningGoalDependencyOperations = (db: Database) => {
     return yield* listDependencies(dependentId);
   });
 
-  return { listDependencies, addDependency, removeDependency };
+  const getVersionGraph = Effect.fn("getVersionGraph")(function* (
+    versionId: string
+  ) {
+    const goals = yield* makeDbCall(() =>
+      db
+        .select({
+          id: learningGoals.id,
+          title: learningGoals.title,
+          priority: learningGoals.priority,
+          sectionId: learningGoals.sectionId,
+          sectionTitle: sections.title,
+        })
+        .from(learningGoals)
+        .innerJoin(sections, eq(sections.id, learningGoals.sectionId))
+        .where(
+          and(
+            eq(sections.repoVersionId, versionId),
+            eq(learningGoals.archived, false),
+            isNull(sections.archivedAt)
+          )
+        )
+        .orderBy(
+          asc(sections.order),
+          asc(learningGoals.order),
+          asc(learningGoals.id)
+        )
+    );
+    const dependencies = yield* liveDependenciesIn(versionId);
+    const graph: VersionGraph = { goals, dependencies };
+    return graph;
+  });
+
+  const dropLoopsAfterRestore = Effect.fn("dropLoopsAfterRestore")(function* (
+    goalId: string
+  ) {
+    const goal = yield* goalRow(goalId);
+    const live = yield* liveDependenciesIn(goal.versionId);
+    const touches = (d: GoalDependencyEdge) =>
+      d.dependentId === goalId || d.prerequisiteId === goalId;
+    const own = yield* makeDbCall(() =>
+      db
+        .select({
+          dependentId: learningGoalDependencies.dependentId,
+          prerequisiteId: learningGoalDependencies.prerequisiteId,
+        })
+        .from(learningGoalDependencies)
+        .where(
+          or(
+            eq(learningGoalDependencies.dependentId, goalId),
+            eq(learningGoalDependencies.prerequisiteId, goalId)
+          )
+        )
+        .orderBy(
+          asc(learningGoalDependencies.createdAt),
+          asc(learningGoalDependencies.dependentId),
+          asc(learningGoalDependencies.prerequisiteId)
+        )
+    );
+    const liveOwn = own.filter((d) =>
+      live.some(
+        (l) =>
+          l.dependentId === d.dependentId &&
+          l.prerequisiteId === d.prerequisiteId
+      )
+    );
+    const kept = live.filter((d) => !touches(d));
+    const refusedLoops: string[][] = [];
+    for (const dependency of liveOwn) {
+      const back = pathAlong(
+        kept,
+        dependency.dependentId,
+        dependency.prerequisiteId
+      );
+      if (back === null) {
+        kept.push(dependency);
+        continue;
+      }
+      refusedLoops.push([dependency.prerequisiteId, ...back]);
+      yield* makeDbCall(() =>
+        db
+          .delete(learningGoalDependencies)
+          .where(
+            and(
+              eq(learningGoalDependencies.dependentId, dependency.dependentId),
+              eq(
+                learningGoalDependencies.prerequisiteId,
+                dependency.prerequisiteId
+              )
+            )
+          )
+      );
+    }
+    return refusedLoops;
+  });
+
+  return {
+    listDependencies,
+    getVersionGraph,
+    addDependency,
+    removeDependency,
+    dropLoopsAfterRestore,
+  };
+};
+
+export const dropLoopsAfterRestore = (db: Database, goalId: string) =>
+  createLearningGoalDependencyOperations(db).dropLoopsAfterRestore(goalId);
+
+const createDependencyServiceOperations = (db: Database) => {
+  const { dropLoopsAfterRestore: _restoreOnly, ...operations } =
+    createLearningGoalDependencyOperations(db);
+  return operations;
 };
 
 export class LearningGoalDependencyOperationsService extends Effect.Service<LearningGoalDependencyOperationsService>()(
@@ -258,11 +382,10 @@ export class LearningGoalDependencyOperationsService extends Effect.Service<Lear
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return transactionalizeWrites(
-        db,
-        createLearningGoalDependencyOperations,
-        ["addDependency", "removeDependency"]
-      );
+      return transactionalizeWrites(db, createDependencyServiceOperations, [
+        "addDependency",
+        "removeDependency",
+      ]);
     }),
   }
 ) {}
