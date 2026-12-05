@@ -6147,11 +6147,9 @@
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 3,
-    "typescript(no-unsafe-argument)": 2,
-    "typescript(no-unsafe-assignment)": 12,
-    "typescript(no-unsafe-call)": 19,
-    "typescript(no-unsafe-member-access)": 16,
-    "typescript(no-unsafe-return)": 2
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-member-access)": 13,
+    "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/services/pending-recovery.server.ts": {
     "local(no-comments)": 4,

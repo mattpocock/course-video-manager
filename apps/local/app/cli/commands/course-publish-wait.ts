@@ -116,11 +116,6 @@ const errorTagOf = (error: unknown): string | null =>
     ? error.tag
     : null;
 
-/**
- * The service's own error, rebuilt from the `publish-failed` Job Event the
- * kind writes, so `render.ts` maps it as it always did (3 for a
- * `PublishValidationError`, 4 for a `PublishCommitFailedError`).
- */
 const isNotHeadCommitReason = (value: unknown): value is NotHeadCommitReason =>
   value === "older-commit" || value === "draft" || value === "other-course";
 
@@ -137,6 +132,11 @@ const notHeadCommitFrom = (fields: Record<string, unknown>) => {
   return new NotHeadCommitError({ courseId, commitId, headCommitId, reason });
 };
 
+/**
+ * The service's own error, rebuilt from the `publish-failed` Job Event the
+ * kind writes, so `render.ts` maps it as it always did (3 for a
+ * `PublishValidationError`, 4 for a `PublishCommitFailedError`).
+ */
 const rebuildFailure = (
   job: { readonly id: string; readonly subjectId: string | null },
   events: readonly JobEvent[],

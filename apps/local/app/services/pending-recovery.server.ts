@@ -145,7 +145,8 @@ export const discardStrandedPendingVersion = Effect.fn(
   }
   const discarded =
     yield* (yield* VersionOperationsService).discardPendingVersion(
-      recovery.versionId
+      recovery.versionId,
+      { restoreDraftChanges: false }
     );
   return { discardedVersionId: discarded.id, name: discarded.name };
 });

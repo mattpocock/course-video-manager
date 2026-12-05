@@ -1,5 +1,5 @@
 import { type Database } from "./drizzle-service.server.js";
-import { courseVersions } from "../db/schema.js";
+import { courseVersions, jobs } from "../db/schema.js";
 import {
   NotFoundError,
   NotHeadCommitError,
@@ -10,7 +10,7 @@ import {
 } from "./db-service-errors.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -222,9 +222,7 @@ export const createVersionLifecycleOps = (db: Database) => {
    */
   const discardPendingVersion = Effect.fn("discardPendingVersion")(function* (
     versionId: string,
-    options: {
-      readonly restoreDraftChanges?: boolean;
-    } = {}
+    options: { readonly restoreDraftChanges: boolean }
   ) {
     const version = yield* getVersionRow(versionId);
     if (version.commitState !== "pending") {
@@ -236,17 +234,31 @@ export const createVersionLifecycleOps = (db: Database) => {
 
     yield* withDbTransaction(db, (transaction) =>
       Effect.gen(function* () {
-        yield* makeDbCall(() =>
+        const thisPending = and(
+          eq(courseVersions.id, versionId),
+          eq(courseVersions.commitState, "pending")
+        );
+        const existedBeforeItsPublish = yield* makeDbCall(() =>
           transaction
-            .delete(courseVersions)
+            .select({ id: jobs.id })
+            .from(jobs)
             .where(
               and(
-                eq(courseVersions.id, versionId),
-                eq(courseVersions.commitState, "pending")
+                eq(jobs.kind, "publish"),
+                sql`${jobs.params}->>'commitId' = ${versionId}`
               )
             )
+            .limit(1)
         );
-        if (options.restoreDraftChanges === true) {
+        yield* makeDbCall(() =>
+          existedBeforeItsPublish.length > 0
+            ? transaction
+                .update(courseVersions)
+                .set({ commitState: "committed" })
+                .where(thisPending)
+            : transaction.delete(courseVersions).where(thisPending)
+        );
+        if (options.restoreDraftChanges) {
           yield* makeDbCall(() =>
             transaction
               .update(courseVersions)

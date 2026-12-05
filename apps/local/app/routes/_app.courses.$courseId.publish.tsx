@@ -223,7 +223,9 @@ export const action = makeAction({
         return { promotedVersionId: promoted.id };
       }
       if (intent === "discard-pending") {
-        const discarded = yield* versionOps.discardPendingVersion(versionId);
+        const discarded = yield* versionOps.discardPendingVersion(versionId, {
+          restoreDraftChanges: false,
+        });
         return { discardedVersionId: discarded.id };
       }
       return yield* Effect.die(data("Unknown intent", { status: 400 }));

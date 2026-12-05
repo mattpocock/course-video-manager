@@ -3,8 +3,8 @@ then mark it Published.
 
 Publish is the release operation (see GLOSSARY.md): it releases the Main
 Branch's head Commit — the Course's newest Commit — and only that one. It only
-moves forward: an older Commit is never Published (to undo a release, Revert
-and Publish the new head). Two ways in:
+moves forward: an older Commit is never Published (to change a release,
+change the Draft, then Commit and Publish). Two ways in:
 
   --commit <commitId>  Publish that Commit, if it is the head. It is released
                        under its own name and description.
@@ -106,7 +106,10 @@ FAILURE HANDLING
   Commit this Publish made is Discarded and the Draft keeps its uncommitted
   changes, so the name is free to publish again. With --commit, the Commit
   goes back to what it was (never Published, or Published) and is never
-  deleted: fix the cause and publish it again.
+  deleted: fix the cause and publish it again. The same holds for a
+  --commit Publish cut off mid-run: Discarding its stranded Pending Version
+  ('cvm course publish discard', or the publish page) puts the Commit back as
+  never Published.
 
   The Publish marks the Commit a Pending Version; the Draft stays put.
   Publish then exports any Unexported Video and the landing uploads it to

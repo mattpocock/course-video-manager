@@ -10,6 +10,9 @@ import {
 } from "@/lib/semver";
 
 /**
+ * The publish page: the release form, the presses that start a Publish
+ * (Commit and Publish, with the Autofill queued first when there is anything
+ * to fill, or Publishing the head Commit as it stands), and
  * re-reading Publish Readiness when this Course's Publish settles. See
  * docs/FRONTEND_STATE.md.
  */

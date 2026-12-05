@@ -109,7 +109,7 @@ const notHeadCommitMessage = (e: {
       : `The head Commit is ${e.headCommitId}`;
   switch (e.reason) {
     case "older-commit":
-      return `Publish refused: ${e.commitId} is not the Main Branch's head Commit, and Publish only moves forward. ${head}. To release an older state, Revert to it and Publish the new head.`;
+      return `Publish refused: ${e.commitId} is not the Main Branch's head Commit, and Publish only moves forward. ${head}. To release changes, make them in the Draft, then Commit and Publish.`;
     case "draft":
       return `Publish refused: ${e.commitId} is the Draft, not a Commit. Commit it first, or Publish without a Commit id to Commit and Publish in one step. ${head}.`;
     case "other-course":

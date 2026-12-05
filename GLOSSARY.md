@@ -66,7 +66,7 @@ Turning a Pending Version into a Published Version once its release has landed.
 _Avoid_: Finalize, Confirm
 
 **Discard**:
-Throwing away a Pending Version whose release did not land. Its content lives on in the Draft it was Committed from.
+Ending a Pending Version whose release did not land. A **Commit** that Commit and Publish made is thrown away, its content living on in the Draft it was Committed from; a Commit that existed before its Publish is put back, never thrown away.
 _Avoid_: Rollback, Delete version
 
 **Publish**:

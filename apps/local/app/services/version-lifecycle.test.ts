@@ -212,19 +212,25 @@ describe("Commit lifecycle (Draft → Commit → Pending → Published)", () => 
       Effect.gen(function* () {
         const versionOps = yield* VersionOperationsService;
         const discarded = yield* commitAndPublish(course.id);
-        yield* versionOps.discardPendingVersion(discarded.id);
+        yield* versionOps.discardPendingVersion(discarded.id, {
+          restoreDraftChanges: false,
+        });
         const afterDiscard = yield* versionOps.getCourseVersions(course.id);
 
         // The Draft must refuse Discard…
         const draftTag = yield* failureTag(
-          versionOps.discardPendingVersion(version.id)
+          versionOps.discardPendingVersion(version.id, {
+            restoreDraftChanges: false,
+          })
         );
 
         // …and so must a Published Version.
         const published = yield* commitAndPublish(course.id);
         yield* versionOps.promotePendingVersion(published.id);
         const publishedTag = yield* failureTag(
-          versionOps.discardPendingVersion(published.id)
+          versionOps.discardPendingVersion(published.id, {
+            restoreDraftChanges: false,
+          })
         );
 
         return { afterDiscard, draftTag, publishedTag };

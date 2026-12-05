@@ -21,7 +21,8 @@ import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.se
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { discardStrandedPendingVersion } from "@/services/pending-recovery.server";
-import { dropboxAuth } from "@/db/schema";
+import { courseVersions, dropboxAuth } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { nowMs, toDate } from "@/packages/clock";
 
 let testDb: TestDb;
@@ -70,7 +71,7 @@ const setup = async () => {
       ) as Effect.Effect<any, never, never>
     );
 
-  const { right: seeded } = await run(
+  const seeded = await Effect.runPromise(
     Effect.gen(function* () {
       const course = yield* (yield* CourseOperationsService).createCourse({
         name: COURSE_NAME,
@@ -81,7 +82,7 @@ const setup = async () => {
           name: "",
         });
       return { course, version };
-    })
+    }).pipe(Effect.provide(dbLayer))
   );
 
   const commitAndStartPublish = () =>
@@ -114,7 +115,10 @@ const setup = async () => {
       )
     ).then((r) => r.right);
 
-  const enqueuePublish = (status: "queued" | "running" | "interrupted") =>
+  const enqueuePublish = (
+    status: "queued" | "running" | "interrupted",
+    params: { commitId?: string } = {}
+  ) =>
     run(
       Effect.gen(function* () {
         const ops = yield* JobOperationsService;
@@ -123,7 +127,7 @@ const setup = async () => {
           kind: "publish",
           title: COURSE_NAME,
           lane: "publish",
-          params: {},
+          params,
           maxAttempts: 1,
           dependsOn: null,
           subject: { type: "course", id: seeded.course.id },
@@ -155,8 +159,17 @@ const setup = async () => {
       Buffer.from(JSON.stringify({ courseVersionId: versionId }), "utf-8")
     );
 
+  const commitState = async (commitId: string) => {
+    const rows = await testDb
+      .select({ commitState: courseVersions.commitState })
+      .from(courseVersions)
+      .where(eq(courseVersions.id, commitId));
+    return rows[0]?.commitState ?? null;
+  };
+
   return {
     ...seeded,
+    commitState,
     commitAndStartPublish,
     discard,
     pending,
@@ -183,6 +196,25 @@ describe("discardStrandedPendingVersion", () => {
     await enqueuePublish("interrupted");
     expect((await discard())._tag).toBe("Right");
     expect(await pending()).toBeUndefined();
+  });
+
+  it("puts back, never deletes, a Commit that existed before its interrupted Publish", async () => {
+    const {
+      commitAndStartPublish,
+      discard,
+      pending,
+      enqueuePublish,
+      commitState,
+    } = await setup();
+    const commitId = await commitAndStartPublish();
+    await enqueuePublish("interrupted", { commitId });
+
+    expect((await discard()).right).toEqual({
+      discardedVersionId: commitId,
+      name: "v1.0.0",
+    });
+    expect(await pending()).toBeUndefined();
+    expect(await commitState(commitId)).toBe("committed");
   });
 
   it.each(["queued", "running"] as const)(

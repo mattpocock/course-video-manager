@@ -205,7 +205,7 @@ export const planPublish = Effect.fn("planPublish")(function* (
   const versions = yield* versionOps.getCourseVersions(courseId);
   if (versions.some((v) => v.name === what.name)) {
     return yield* parseError(
-      `version name "${what.name}" is already used by a published version of this course`,
+      `version name "${what.name}" is already used by a Commit of this course`,
       "course"
     );
   }
