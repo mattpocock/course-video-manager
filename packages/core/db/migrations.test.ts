@@ -140,6 +140,89 @@ describe("drizzle migrations", () => {
   });
 
   it(
+    "0059 adds the Learning Goal Dependency and Planning Diagram tables, empty, and changes no existing row",
+    async () => {
+      const { close, db } = await migrateUpTo(
+        "0059_learning_goal_dependency_planning_diagram"
+      );
+
+      await db.execute(sql`SET session_replication_role = replica`);
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_course" (id, name) VALUES ('course', 'Course');
+        INSERT INTO "course-video-manager_learning_goal" (id, section_id, title, "order")
+        VALUES ('a', 's', 'A', 1), ('b', 's', 'B', 2)
+      `);
+      await db.execute(sql`SET session_replication_role = DEFAULT`);
+      const goalsBefore = (
+        await db.execute(
+          sql`SELECT * FROM "course-video-manager_learning_goal" ORDER BY id`
+        )
+      ).rows;
+
+      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+
+      expect(
+        (
+          await db.execute(
+            sql`SELECT * FROM "course-video-manager_learning_goal" ORDER BY id`
+          )
+        ).rows
+      ).toEqual(goalsBefore);
+      const count = async (table: string) =>
+        Number(
+          (
+            await db.execute<{ n: number }>(
+              sql.raw(`SELECT count(*)::int AS n FROM "${table}"`)
+            )
+          ).rows[0]?.n
+        );
+      expect(await count("course-video-manager_learning_goal_dependency")).toBe(
+        0
+      );
+      expect(await count("course-video-manager_planning_diagram")).toBe(0);
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_learning_goal_dependency" (dependent_id, prerequisite_id)
+        VALUES ('b', 'a')
+      `);
+      await expect(
+        db.execute(sql`
+          INSERT INTO "course-video-manager_learning_goal_dependency" (dependent_id, prerequisite_id)
+          VALUES ('a', 'a')
+        `)
+      ).rejects.toThrow();
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_planning_diagram" (id, course_id, document)
+        VALUES ('d1', 'course', '{}'::jsonb)
+      `);
+      expect(
+        (
+          await db.execute<{ rev: number }>(
+            sql`SELECT rev FROM "course-video-manager_planning_diagram"`
+          )
+        ).rows
+      ).toEqual([{ rev: 0 }]);
+      await expect(
+        db.execute(sql`
+          INSERT INTO "course-video-manager_planning_diagram" (id, course_id, document)
+          VALUES ('d2', 'course', '{}'::jsonb)
+        `)
+      ).rejects.toThrow();
+
+      await db.execute(
+        sql`DELETE FROM "course-video-manager_learning_goal" WHERE id = 'a'`
+      );
+      expect(await count("course-video-manager_learning_goal_dependency")).toBe(
+        0
+      );
+
+      await close();
+    },
+    MIGRATION_TIMEOUT_MS
+  );
+
+  it(
     "0028 backfills each Clip's Transcription status from what it already had",
     async () => {
       // Migrate to just before 0028, seed the Clips, then run the real folder

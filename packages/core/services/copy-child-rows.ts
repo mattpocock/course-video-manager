@@ -6,9 +6,11 @@ import {
   clips,
   clipTranscriptWords,
   clipWebLinks,
+  learningGoalDependencies,
   learningGoals,
   overlays,
 } from "../db/schema.js";
+import { inArray } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
@@ -108,6 +110,24 @@ export const copyBeatLearningGoalValues = (
     const learningGoalId = goalIdFor(link.learningGoalId);
     return beatId && learningGoalId ? [{ beatId, learningGoalId }] : [];
   });
+
+export const copyLearningGoalDependencyValues = async (
+  db: Pick<Database, "select">,
+  goalIds: ReadonlyMap<string, string>
+): Promise<(typeof learningGoalDependencies.$inferInsert)[]> => {
+  if (goalIds.size === 0) return [];
+  const rows = await db
+    .select()
+    .from(learningGoalDependencies)
+    .where(inArray(learningGoalDependencies.dependentId, [...goalIds.keys()]));
+  return rows.flatMap((row) => {
+    const dependentId = goalIds.get(row.dependentId);
+    const prerequisiteId = goalIds.get(row.prerequisiteId);
+    return dependentId && prerequisiteId
+      ? [{ dependentId, prerequisiteId }]
+      : [];
+  });
+};
 
 /** Every column but `id`, re-pointed at the copied Clip. */
 const rebaseOntoClips = <R extends { id: string; clipId: string }>(

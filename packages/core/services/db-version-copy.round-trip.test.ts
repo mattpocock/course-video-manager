@@ -41,6 +41,7 @@ const NOT_CARRIED: Record<string, string> = {
     "points at the parent Commit's row (commit-draft.test.ts)",
   "section.createdAt": "a copy is a new row",
   "learning_goal.createdAt": "a copy is a new row",
+  "learning_goal_dependency.createdAt": "a copy is a new row",
   "lesson.createdAt": "a copy is a new row",
   "video.createdAt": "a copy is a new row",
   "video.updatedAt": "a copy is a new row",

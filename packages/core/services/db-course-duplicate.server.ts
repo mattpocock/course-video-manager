@@ -13,6 +13,7 @@ import {
   thumbnails,
   videos,
   learningGoals,
+  learningGoalDependencies,
   beatLearningGoals,
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
@@ -29,6 +30,7 @@ import {
   clipChildrenWith,
   copyBeatLearningGoalValues,
   copyClipChildren,
+  copyLearningGoalDependencyValues,
   copyLearningGoalValues,
   insertInChunks,
   type ClipWithChildren,
@@ -203,6 +205,10 @@ export const makeDuplicateCourse = (db: Database) =>
       [];
     const commentValues: (typeof clipMockupComments.$inferInsert)[] = [];
     const thumbnailValues: (typeof thumbnails.$inferInsert)[] = [];
+
+    const dependencyValues = yield* makeDbCall(() =>
+      copyLearningGoalDependencyValues(db, goalIds)
+    );
 
     const newCourseId = input.newCourseId ?? crypto.randomUUID();
     const newVersionId = crypto.randomUUID();
@@ -416,6 +422,7 @@ export const makeDuplicateCourse = (db: Database) =>
           await insertInChunks(tx, clipMockupComments, commentValues);
           await insertInChunks(tx, thumbnails, thumbnailValues);
           await insertInChunks(tx, beatLearningGoals, beatLinkValues);
+          await insertInChunks(tx, learningGoalDependencies, dependencyValues);
 
           return { newCourse: newCourse!, newVersion: newVersion! };
         }),

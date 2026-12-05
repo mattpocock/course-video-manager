@@ -345,3 +345,46 @@ export class PostingQueueChangeRefusedError extends Data.TaggedError(
   refusals: ReadonlyArray<{ videoId: string; reason: string }>;
   message: string;
 }> {}
+
+export class LearningGoalSelfDependencyError extends Data.TaggedError(
+  "LearningGoalSelfDependencyError"
+)<{
+  learningGoalId: string;
+}> {
+  override get message() {
+    return `A Learning Goal cannot depend on itself (${this.learningGoalId})`;
+  }
+}
+
+export class LearningGoalDependencyLoopError extends Data.TaggedError(
+  "LearningGoalDependencyLoopError"
+)<{
+  dependentId: string;
+  prerequisiteId: string;
+  loop: ReadonlyArray<string>;
+}> {
+  override get message() {
+    return `This dependency would close a loop: ${this.loop.join(" -> ")}`;
+  }
+}
+
+export class LearningGoalDependencyCrossVersionError extends Data.TaggedError(
+  "LearningGoalDependencyCrossVersionError"
+)<{
+  dependentId: string;
+  prerequisiteId: string;
+}> {
+  override get message() {
+    return `Learning Goals ${this.dependentId} and ${this.prerequisiteId} are in different Course versions`;
+  }
+}
+
+export class LearningGoalArchivedError extends Data.TaggedError(
+  "LearningGoalArchivedError"
+)<{
+  learningGoalId: string;
+}> {
+  override get message() {
+    return `Learning Goal ${this.learningGoalId} is archived`;
+  }
+}
