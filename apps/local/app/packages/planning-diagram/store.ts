@@ -1,14 +1,20 @@
 import { findPrerequisitePath } from "./lib/cycle";
 import type {
+  DeletedGoalRecord,
   LearningGoalDependency,
   PlanningGoal,
+  PlanningRestoreResult,
   PlanningSeed,
+  PlanningSnapshot,
   PlanningState,
   PlanningWriteResult,
 } from "./lib/types";
 
 export type {
+  DeletedGoalRecord,
   LearningGoalDependency,
+  PlanningRestoreResult,
+  PlanningSnapshot,
   PlanningGoal,
   PlanningSection,
   PlanningSeed,
@@ -43,15 +49,27 @@ export interface PlanningStore {
   /** Deletes the goal and every dependency that names it. */
   deleteGoal(goalId: string): PlanningWriteResult;
   /**
-   * Brings a deleted goal back under its own id, as it was when deleted;
-   * `fallback` is what to recreate it from when the store no longer has it.
-   * A goal that already exists is left alone.
+   * Brings a deleted goal back under its own id, as it was when deleted, with
+   * every dependency it had then whose other goal still exists. A dependency
+   * that would now close a loop is refused, and its loop named in
+   * `refusedLoops`. `fallback` is what to recreate the goal from when the
+   * store has no record of it. A goal that already exists is left alone.
    */
-  restoreGoal(fallback: PlanningGoal): PlanningWriteResult;
+  restoreGoal(fallback: PlanningGoal): PlanningRestoreResult;
   /** Refused when it would close a loop. Adding one that exists is a no-op. */
   addDependency(dependency: LearningGoalDependency): PlanningWriteResult;
   /** Removing one that doesn't exist is a no-op. */
   removeDependency(dependency: LearningGoalDependency): PlanningWriteResult;
+}
+
+/**
+ * The prototype's store: a PlanningStore that can also hand over everything it
+ * holds, and take another copy's over, so tabs can share one graph.
+ */
+export interface InMemoryPlanningStore extends PlanningStore {
+  snapshot(): PlanningSnapshot;
+  /** Replaces everything with `snapshot`, as-is, and tells subscribers. */
+  adopt(snapshot: PlanningSnapshot): void;
 }
 
 const sameDependency = (a: LearningGoalDependency, b: LearningGoalDependency) =>
@@ -65,7 +83,7 @@ const sameDependency = (a: LearningGoalDependency, b: LearningGoalDependency) =>
 export function createInMemoryPlanningStore(
   seed: PlanningSeed,
   options: { newId: () => string }
-): PlanningStore {
+): InMemoryPlanningStore {
   const goalIds = new Set(seed.goals.map((goal) => goal.id));
   let state: PlanningState = {
     sections: seed.sections,
@@ -79,7 +97,7 @@ export function createInMemoryPlanningStore(
     if (state.dependencies.some((d) => sameDependency(d, dependency))) continue;
     state = { ...state, dependencies: [...state.dependencies, dependency] };
   }
-  const deleted = new Map<string, PlanningGoal>();
+  let deleted = new Map<string, DeletedGoalRecord>();
   const listeners = new Set<() => void>();
 
   const commit = (next: PlanningState) => {
@@ -92,6 +110,11 @@ export function createInMemoryPlanningStore(
 
   return {
     getState: () => state,
+    snapshot: () => ({ state, deleted: [...deleted.values()] }),
+    adopt(snapshot) {
+      deleted = new Map(snapshot.deleted.map((r) => [r.goal.id, r]));
+      commit(snapshot.state);
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -118,19 +141,23 @@ export function createInMemoryPlanningStore(
     deleteGoal(goalId) {
       const goal = state.goals.find((g) => g.id === goalId);
       if (!goal) return { ok: false, reason: "missing-goal", goalId };
-      deleted.set(goalId, goal);
+      const names = (d: LearningGoalDependency) =>
+        d.prerequisiteId === goalId || d.dependentId === goalId;
+      deleted.set(goalId, {
+        goal,
+        dependencies: state.dependencies.filter(names),
+      });
       commit({
         ...state,
         goals: state.goals.filter((g) => g.id !== goalId),
-        dependencies: state.dependencies.filter(
-          (d) => d.prerequisiteId !== goalId && d.dependentId !== goalId
-        ),
+        dependencies: state.dependencies.filter((d) => !names(d)),
       });
       return { ok: true };
     },
     restoreGoal(fallback) {
-      if (hasGoal(fallback.id)) return { ok: true };
-      const goal = deleted.get(fallback.id) ?? fallback;
+      if (hasGoal(fallback.id)) return { ok: true, refusedLoops: [] };
+      const record = deleted.get(fallback.id);
+      const goal = record?.goal ?? fallback;
       if (!hasSection(goal.sectionId)) {
         return {
           ok: false,
@@ -139,8 +166,22 @@ export function createInMemoryPlanningStore(
         };
       }
       deleted.delete(goal.id);
-      commit({ ...state, goals: [...state.goals, goal] });
-      return { ok: true };
+      let next: PlanningState = { ...state, goals: [...state.goals, goal] };
+      const refusedLoops: string[][] = [];
+      for (const dependency of record?.dependencies ?? []) {
+        const ends = [dependency.prerequisiteId, dependency.dependentId];
+        if (!ends.every((id) => next.goals.some((g) => g.id === id))) continue;
+        if (next.dependencies.some((d) => sameDependency(d, dependency)))
+          continue;
+        const loop = closesLoop(next.dependencies, dependency);
+        if (loop) {
+          refusedLoops.push(loop);
+          continue;
+        }
+        next = { ...next, dependencies: [...next.dependencies, dependency] };
+      }
+      commit(next);
+      return { ok: true, refusedLoops };
     },
     addDependency(dependency) {
       for (const goalId of [

@@ -46,6 +46,7 @@ export function attachPlanningSync(
   }
   const dirtyArrows = new Set<TLShapeId>();
   const replayedArrows = new Set<TLShapeId>();
+  let latestDrawnArrow: TLShapeId | null = null;
   const markDirty = (arrowId: TLShapeId) => {
     dirtyArrows.add(arrowId);
     if (replaying) replayedArrows.add(arrowId);
@@ -107,9 +108,14 @@ export function attachPlanningSync(
       if (stored(current)) committed.set(arrowId, current);
       return;
     }
+    linkArrow(arrowId, current);
+  };
+
+  const linkArrow = (arrowId: TLShapeId, current: LearningGoalDependency) => {
     const existed = stored(current);
     const result = store.addDependency(current);
     if (result.ok) {
+      if (latestDrawnArrow === arrowId) latestDrawnArrow = null;
       if (!existed) addedByCanvas.add(key(current));
       committed.set(arrowId, current);
       return;
@@ -120,15 +126,11 @@ export function attachPlanningSync(
   };
 
   const refuseArrow = (arrowId: TLShapeId) => {
-    editor.run(
-      () => {
-        const end = editor
-          .getBindingsFromShape(arrowId, "arrow")
-          .find((binding) => binding.props.terminal === "end");
-        if (end) editor.deleteBinding(end.id);
-      },
-      { history: "ignore" }
-    );
+    const drawnLast = latestDrawnArrow === arrowId;
+    latestDrawnArrow = null;
+    if (drawnLast && !replayedArrows.has(arrowId)) editor.bail();
+    if (!editor.getShape(arrowId)) return;
+    editor.run(() => editor.deleteShapes([arrowId]), { history: "ignore" });
   };
 
   const cleanups = [
@@ -159,6 +161,7 @@ export function attachPlanningSync(
     editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
       if (shape.type === "arrow") {
         markDirty(shape.id);
+        latestDrawnArrow = !replaying && editor.isIn("arrow") ? shape.id : null;
         return;
       }
       if (!isLearningGoalShape(shape)) return;
