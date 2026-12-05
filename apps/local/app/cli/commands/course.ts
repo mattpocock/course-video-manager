@@ -289,8 +289,9 @@ VERBS
   commit <id>          WRITE: record the Draft as a new, immutable, named
                        Commit; releases nothing, the Draft stays put
                        (--name required, --description).
-  publish <id>         WRITE: Commit the Draft, land that copy in Dropbox
-                       and mark it Published (--name vX.Y.Z required).
+  publish <id>         WRITE: release the Main Branch's head Commit
+                       (--commit <id>, head only), or Commit the Draft and
+                       release that (--name vX.Y.Z), landing it in Dropbox.
   publish discard <id> WRITE: Discard the course's stranded Pending Version
                        (refused while its Publish runs, or once it landed).
   search <id> <query>  Case-insensitive substring search down this course's

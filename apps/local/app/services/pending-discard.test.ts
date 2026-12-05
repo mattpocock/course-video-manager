@@ -93,7 +93,10 @@ const setup = async () => {
           name: "v1.0.0",
           description: "First release",
         });
-        yield* ops.startPublish(commit.id);
+        yield* ops.startPublish({
+          courseId: commit.repoId,
+          commitId: commit.id,
+        });
         return commit.id;
       })
     ).then((r) => {

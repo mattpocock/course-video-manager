@@ -41,6 +41,7 @@ describe("publishPageReducer", () => {
         includeTodoLessons: false,
         placeholders: "p2",
         autofillVersionId: "version-7",
+        commitId: null,
       },
       { type: "open-course", courseId: "course-1" },
     ]);
@@ -64,6 +65,39 @@ describe("publishPageReducer", () => {
         includeTodoLessons: true,
         placeholders: "p2",
         autofillVersionId: null,
+        commitId: null,
+      },
+      { type: "open-course", courseId: "course-1" },
+    ]);
+  });
+
+  it("publishing the head Commit releases it under its own name, with no Autofill, then opens the Course", () => {
+    const tester = page()
+      .send({ type: "include-todo-toggled", checked: false })
+      .send({
+        type: "publish-head-clicked",
+        context: {
+          courseId: "course-1",
+          courseName: "Tiny Course",
+          placeholders: "p2",
+          commitId: "commit-3",
+          commitName: "v1.2.3",
+          commitDescription: "Section 4 refilmed",
+        },
+      });
+
+    expect(tester.getState().publishStarted).toBe(true);
+    expect(tester.getEffects()).toEqual([
+      {
+        type: "start-publish",
+        courseId: "course-1",
+        courseName: "Tiny Course",
+        versionName: "v1.2.3",
+        description: "Section 4 refilmed",
+        includeTodoLessons: false,
+        placeholders: "p2",
+        autofillVersionId: null,
+        commitId: "commit-3",
       },
       { type: "open-course", courseId: "course-1" },
     ]);

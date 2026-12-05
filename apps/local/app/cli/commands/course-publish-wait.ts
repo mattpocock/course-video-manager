@@ -8,6 +8,10 @@ import {
   PublishValidationError,
 } from "@/services/course-publish-errors";
 import { mayLeavePendingVersion } from "@/features/jobs/job-wire";
+import {
+  NotHeadCommitError,
+  type NotHeadCommitReason,
+} from "@/services/db-service-errors";
 import { nowMs } from "@/packages/clock";
 
 /**
@@ -117,6 +121,22 @@ const errorTagOf = (error: unknown): string | null =>
  * kind writes, so `render.ts` maps it as it always did (3 for a
  * `PublishValidationError`, 4 for a `PublishCommitFailedError`).
  */
+const isNotHeadCommitReason = (value: unknown): value is NotHeadCommitReason =>
+  value === "older-commit" || value === "draft" || value === "other-course";
+
+const notHeadCommitFrom = (fields: Record<string, unknown>) => {
+  const { courseId, commitId, headCommitId, reason } = fields;
+  if (
+    typeof courseId !== "string" ||
+    typeof commitId !== "string" ||
+    !(headCommitId === null || typeof headCommitId === "string") ||
+    !isNotHeadCommitReason(reason)
+  ) {
+    return null;
+  }
+  return new NotHeadCommitError({ courseId, commitId, headCommitId, reason });
+};
+
 const rebuildFailure = (
   job: { readonly id: string; readonly subjectId: string | null },
   events: readonly JobEvent[],
@@ -131,6 +151,9 @@ const rebuildFailure = (
       rest as ConstructorParameters<typeof PublishValidationError>[0]
     );
   }
+  const notHead =
+    _tag === "NotHeadCommitError" ? notHeadCommitFrom(rest) : null;
+  if (notHead !== null) return notHead;
   if (_tag === "PublishCommitFailedError") {
     return new PublishCommitFailedError(
       rest as ConstructorParameters<typeof PublishCommitFailedError>[0]

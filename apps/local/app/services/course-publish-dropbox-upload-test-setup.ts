@@ -358,6 +358,7 @@ interface ManifestLesson {
 export interface PublishedManifest {
   $schema: string;
   schemaVersion: number;
+  courseVersionId: string;
   sections: Array<{ lessons: ManifestLesson[] }>;
 }
 

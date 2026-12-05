@@ -53,6 +53,21 @@ export const commitDraft = <A, E>(
   { commit: Commit } & A,
   E | CommitNameTakenError | NotFoundError | UnknownDBServiceError
 > =>
+  commitDraftThen(db, input, copyDraftIntoCommit, () => Effect.void).pipe(
+    Effect.map(
+      ({ after: _after, ...committed }) => committed as { commit: Commit } & A
+    )
+  );
+
+export const commitDraftThen = <A, E, B, E2>(
+  db: Database,
+  input: CommitDraftInput,
+  copyDraftIntoCommit: CopyDraftIntoCommit<A, E>,
+  after: (transaction: Database, commit: Commit) => Effect.Effect<B, E2>
+): Effect.Effect<
+  { commit: Commit; after: B } & A,
+  E | E2 | CommitNameTakenError | NotFoundError | UnknownDBServiceError
+> =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
       yield* lockCourseForVersionMutation(transaction, input.courseId);
@@ -129,6 +144,7 @@ export const commitDraft = <A, E>(
           .set({ hasChanges: false })
           .where(eq(courseVersions.id, draft.id))
       );
-      return { ...copied, commit: row };
+      const afterCommit = yield* after(transaction, row);
+      return { ...copied, commit: row, after: afterCommit };
     })
   );

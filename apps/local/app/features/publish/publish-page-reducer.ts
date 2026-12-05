@@ -10,8 +10,6 @@ import {
 } from "@/lib/semver";
 
 /**
- * The publish page: the release form, the one press that starts the Publish
- * (with the Autofill queued first when there is anything to fill), and
  * re-reading Publish Readiness when this Course's Publish settles. See
  * docs/FRONTEND_STATE.md.
  */
@@ -42,11 +40,21 @@ export namespace publishPageReducer {
     hasAutofillWork: boolean;
   }
 
+  export interface HeadPublishContext {
+    courseId: string;
+    courseName: string;
+    placeholders: PlaceholderFloorBand;
+    commitId: string;
+    commitName: string;
+    commitDescription: string;
+  }
+
   export type Action =
     | { type: "bump-level-clicked"; level: BumpLevel }
     | { type: "description-edited"; description: string }
     | { type: "include-todo-toggled"; checked: boolean }
     | { type: "publish-clicked"; context: PublishContext }
+    | { type: "publish-head-clicked"; context: HeadPublishContext }
     /** The jobs list reported whether this Course's Publish is running. */
     | { type: "publish-job-observed"; running: boolean };
 
@@ -64,6 +72,7 @@ export namespace publishPageReducer {
          * behind it (ADR 0024). `null` when there is nothing to fill.
          */
         autofillVersionId: string | null;
+        commitId: string | null;
       }
     | { type: "open-course"; courseId: string }
     | { type: "revalidate-readiness" };
@@ -127,8 +136,26 @@ export const publishPageReducer: EffectReducer<
         includeTodoLessons: state.includeTodoLessons,
         placeholders: context.placeholders,
         autofillVersionId: context.hasAutofillWork ? context.versionId : null,
+        commitId: null,
       });
       // Progress shows in the global upload progress, on the Course page.
+      exec({ type: "open-course", courseId: context.courseId });
+      return { ...state, publishStarted: true };
+    }
+    case "publish-head-clicked": {
+      if (state.publishStarted) return state;
+      const { context } = action;
+      exec({
+        type: "start-publish",
+        courseId: context.courseId,
+        courseName: context.courseName,
+        versionName: context.commitName,
+        description: context.commitDescription,
+        includeTodoLessons: state.includeTodoLessons,
+        placeholders: context.placeholders,
+        autofillVersionId: null,
+        commitId: context.commitId,
+      });
       exec({ type: "open-course", courseId: context.courseId });
       return { ...state, publishStarted: true };
     }

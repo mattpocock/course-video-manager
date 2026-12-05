@@ -96,6 +96,38 @@ export class PendingVersionExistsError extends Data.TaggedError(
   pendingVersionId: string;
 }> {}
 
+export type NotHeadCommitReason = "older-commit" | "draft" | "other-course";
+
+const notHeadCommitMessage = (e: {
+  commitId: string;
+  headCommitId: string | null;
+  reason: NotHeadCommitReason;
+}) => {
+  const head =
+    e.headCommitId === null
+      ? "The Course has no Commit yet"
+      : `The head Commit is ${e.headCommitId}`;
+  switch (e.reason) {
+    case "older-commit":
+      return `Publish refused: ${e.commitId} is not the Main Branch's head Commit, and Publish only moves forward. ${head}. To release an older state, Revert to it and Publish the new head.`;
+    case "draft":
+      return `Publish refused: ${e.commitId} is the Draft, not a Commit. Commit it first, or Publish without a Commit id to Commit and Publish in one step. ${head}.`;
+    case "other-course":
+      return `Publish refused: ${e.commitId} is a Commit of another Course. ${head}.`;
+  }
+};
+
+export class NotHeadCommitError extends Data.TaggedError("NotHeadCommitError")<{
+  courseId: string;
+  commitId: string;
+  headCommitId: string | null;
+  reason: NotHeadCommitReason;
+}> {
+  override get message() {
+    return notHeadCommitMessage(this);
+  }
+}
+
 /**
  * The Commit's copy left a table short: the Commit has fewer (or more) live
  * rows of `table` than the Draft it was copied from. Raised inside the Commit

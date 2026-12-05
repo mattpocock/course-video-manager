@@ -54,7 +54,7 @@ What makes a **Section**, **Lesson** or **Video** "the same one" across Commits 
 _Avoid_: Stable id, Original id
 
 **Pending Version**:
-A **Commit** being published, whose release has not yet been confirmed as landed. It is either Promoted or Discarded.
+A **Commit** being published, whose release has not yet been confirmed as landed. It is either Promoted, or, if the release fails, Discarded when Commit and Publish made it and put back as it was when it existed before.
 _Avoid_: Frozen version, In-flight version
 
 **Published Version**:
@@ -70,11 +70,11 @@ Throwing away a Pending Version whose release did not land. Its content lives on
 _Avoid_: Rollback, Delete version
 
 **Publish**:
-The whole release flow: **Commit** the Draft, render and upload that Commit's videos, then **Promote** it.
-_Avoid_: Deploy, Push
+Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, then land the receipt. Only the head can be Published, so a release only moves forward. Commit and Publish, the one-step release, Commits the Draft first and Publishes that Commit.
+_Avoid_: Deploy, Push, Rollback
 
 **Bundle**:
-What a **Publish** produces: one immutable release holding every shipping Video and a description of the course.
+What a **Publish** of a **Commit** produces: one immutable release holding every shipping Video and a description of the course.
 _Avoid_: Asset folder, Release folder, Blob pool
 
 **Publish Readiness**:

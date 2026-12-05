@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { decidePublishAction, type PublishActionInput } from "./publish-action";
+import {
+  decideHeadPublishAction,
+  decidePublishAction,
+  type HeadPublishActionInput,
+  type PublishActionInput,
+} from "./publish-action";
 
 const input = (overrides: Partial<PublishActionInput> = {}) =>
   decidePublishAction({
@@ -19,7 +24,7 @@ describe("the publish page's Publish button", () => {
   it("publishes when nothing the Autofill leaves behind blocks it", () => {
     expect(input()).toEqual({
       kind: "publish",
-      label: "Publish",
+      label: "Commit and Publish",
       enabled: true,
     });
   });
@@ -27,7 +32,7 @@ describe("the publish page's Publish button", () => {
   it("is disabled when blockers the Autofill cannot clear remain", () => {
     expect(input({ hasBlockers: true })).toEqual({
       kind: "publish",
-      label: "Publish",
+      label: "Commit and Publish",
       enabled: false,
     });
   });
@@ -35,7 +40,7 @@ describe("the publish page's Publish button", () => {
   it("refuses a Publish with no version description", () => {
     expect(input({ hasVersionDescription: false })).toEqual({
       kind: "publish",
-      label: "Publish",
+      label: "Commit and Publish",
       enabled: false,
     });
   });
@@ -52,5 +57,48 @@ describe("the publish page's Publish button", () => {
       label: "Publishing…",
       enabled: false,
     });
+  });
+});
+
+const head = (overrides: Partial<HeadPublishActionInput> = {}) =>
+  decideHeadPublishAction({
+    head: { name: "v1.2.0", lintCount: 0 },
+    pendingRecovery: false,
+    autofillRunning: false,
+    publishRunning: false,
+    ...overrides,
+  });
+
+describe("the publish page's Publish of the head Commit", () => {
+  it("offers the head Commit by name", () => {
+    expect(head()).toEqual({
+      kind: "publish-head",
+      label: "Publish v1.2.0",
+      enabled: true,
+      blocked: null,
+    });
+  });
+
+  it("is absent before the Course's first Commit", () => {
+    expect(head({ head: null })).toEqual({ kind: "hidden" });
+  });
+
+  it("is hidden while a Pending Version is at rest", () => {
+    expect(head({ pendingRecovery: true })).toEqual({ kind: "hidden" });
+  });
+
+  it("is held, saying why, while the head Commit is not lint-clean", () => {
+    expect(head({ head: { name: "v1.2.0", lintCount: 2 } })).toEqual({
+      kind: "publish-head",
+      label: "Publish v1.2.0",
+      enabled: false,
+      blocked:
+        "This Commit has 2 course warnings. Fix them in the Draft, then Commit and Publish.",
+    });
+  });
+
+  it("is held while a Publish or its Autofill runs", () => {
+    expect(head({ publishRunning: true })).toMatchObject({ enabled: false });
+    expect(head({ autofillRunning: true })).toMatchObject({ enabled: false });
   });
 });

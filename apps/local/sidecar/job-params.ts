@@ -203,6 +203,7 @@ export const JOB_PARAMS = {
   }),
   publish: Schema.Struct({
     courseId: Schema.String,
+    commitId: Schema.optional(Schema.String),
     name: Schema.String,
     // Required, like name: a Published Version always carries a description.
     description: Schema.String,

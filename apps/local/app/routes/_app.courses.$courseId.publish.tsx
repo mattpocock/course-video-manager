@@ -8,6 +8,10 @@ import { isFinishedJob } from "@/features/jobs/jobs-reducer";
 import { latestJobFor } from "@/features/jobs/jobs-selectors";
 import { decidePublishAction } from "@/features/publish/publish-action";
 import {
+  HeadCommitPanel,
+  type HeadCommit,
+} from "@/features/publish/head-commit-panel";
+import {
   AutofillSkipList,
   countBlockers,
   PublishBlockers,
@@ -69,6 +73,29 @@ export const loader = makeLoader({
       if (!draft) {
         return yield* Effect.die(data("No version found", { status: 404 }));
       }
+
+      const headCommit =
+        allVersions.find((v) => v.commitState !== "draft") ?? null;
+      const head =
+        headCommit === null
+          ? null
+          : yield* Effect.gen(function* () {
+              const headTree = yield* versionOps.getVersionWithSections(
+                headCommit.id
+              );
+              const readiness =
+                yield* publishService.validatePublishabilityOfTree(headTree);
+              return {
+                id: headCommit.id,
+                name: headCommit.name,
+                description: headCommit.description,
+                published: headCommit.commitState === "published",
+                lintCount: {
+                  withTodo: readiness.withTodo.courseViewLintCount,
+                  withoutTodo: readiness.withoutTodo.courseViewLintCount,
+                },
+              };
+            });
 
       // The previous release's name (allVersions is sorted newest first).
       const previousVersion =
@@ -141,6 +168,7 @@ export const loader = makeLoader({
         course,
         pendingRecovery,
         draft: draftMeta,
+        head,
         previousVersionName: previousVersion?.name ?? null,
         withTodo: {
           courseViewLintCount: withTodo.courseViewLintCount,
@@ -208,6 +236,7 @@ export default function Component(props: Route.ComponentProps) {
     pendingRecovery,
     previousVersionName,
     draft,
+    head,
     withTodo,
     withoutTodo,
   } = props.loaderData;
@@ -241,6 +270,7 @@ export default function Component(props: Route.ComponentProps) {
   // the tab was reopened holds the button too.
   const autofillJob = latestJobFor(jobs, "autofill", course.id);
   const hasActiveAutofill = !!autofillJob && !isFinishedJob(autofillJob);
+  const publishRunning = hasActivePublish || publishStarted;
 
   useFocusRevalidate({ enabled: !publishStarted });
 
@@ -280,8 +310,21 @@ export default function Component(props: Route.ComponentProps) {
     hasBlockers: remainingBlockers > 0,
     hasVersionDescription: description.trim().length > 0,
     autofillRunning: hasActiveAutofill,
-    publishRunning: hasActivePublish || publishStarted,
+    publishRunning,
   });
+
+  const handlePublishHead = (headCommit: HeadCommit) =>
+    dispatch({
+      type: "publish-head-clicked",
+      context: {
+        courseId: course.id,
+        courseName: course.name,
+        placeholders: floorBand,
+        commitId: headCommit.id,
+        commitName: headCommit.name,
+        commitDescription: headCommit.description,
+      },
+    });
 
   const hasAutofillWork = autofill.candidates.length > 0;
   const handlePublish = () =>
@@ -415,8 +458,8 @@ export default function Component(props: Route.ComponentProps) {
           candidates={autofill.candidates}
         />
 
-        {/* One press: Publish fills in what the Autofill can first, then
-            publishes. */}
+        {/* One press: Commit and Publish fills in what the Autofill can
+            first, Commits the Draft, then publishes that Commit. */}
         {action.kind !== "hidden" && (
           <div className="mb-8 space-y-2">
             <Button
@@ -427,12 +470,15 @@ export default function Component(props: Route.ComponentProps) {
             >
               {action.label}
             </Button>
+            <p className="text-xs text-muted-foreground">
+              Commits the Draft as {name}, then publishes that Commit.
+            </p>
             {hasAutofillWork && (
               <p className="text-xs text-muted-foreground">
-                Publishing first fills in the missing SEO descriptions and
-                chapters of {autofill.candidates.length}{" "}
-                {autofill.candidates.length === 1 ? "video" : "videos"}. It
-                never overwrites what you wrote.
+                It first fills in the missing SEO descriptions and chapters of{" "}
+                {autofill.candidates.length}{" "}
+                {autofill.candidates.length === 1 ? "video" : "videos"} in the
+                Draft. It never overwrites what you wrote.
               </p>
             )}
             {autofill.skipped.length > 0 && (
@@ -441,9 +487,18 @@ export default function Component(props: Route.ComponentProps) {
           </div>
         )}
 
+        <HeadCommitPanel
+          head={head}
+          includeTodoLessons={includeTodoLessons}
+          pendingRecovery={pendingRecovery !== null}
+          autofillRunning={hasActiveAutofill}
+          publishRunning={publishRunning}
+          onPublish={handlePublishHead}
+        />
+
         <CommitPanel
           description={description}
-          publishRunning={hasActivePublish || publishStarted}
+          publishRunning={publishRunning}
         />
       </div>
     </div>

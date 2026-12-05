@@ -11,6 +11,7 @@ import {
   PublishCommitFailedError,
   PublishValidationError,
 } from "@/services/course-publish-errors";
+import { NotHeadCommitError } from "@/services/db-service-errors";
 import type { EmitPublishDetailEvent } from "@/services/course-publish-export-events";
 import { SidecarContextTest } from "@/services/sidecar-context";
 import { NodeContext } from "@effect/platform-node";
@@ -326,6 +327,59 @@ describe("the publish Job kind", () => {
             () => {},
             Effect.fail(
               new PublishValidationError({ versionNameTaken: "v1.0.0" })
+            )
+          )
+        )
+      )
+    )
+  );
+
+  it.effect(
+    "passes a commitId on as the head Commit to release, not a new Commit",
+    () =>
+      Effect.gen(function* () {
+        const { ctx } = yield* startPublish;
+        yield* publishJobKind.runRaw({ ...PARAMS, commitId: "commit-9" }, ctx);
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toMatchObject({
+          courseId: "course-1",
+          commitId: "commit-9",
+        });
+        expect(calls[0]?.versionName).toBeUndefined();
+      }).pipe(Effect.provide(layer(fakePublish(() => {}))))
+  );
+
+  it.effect("a Publish of a Commit that is not the head is refused", () =>
+    Effect.gen(function* () {
+      const { job, ctx } = yield* startPublish;
+      const error = yield* publishJobKind
+        .runRaw({ ...PARAMS, commitId: "commit-1" }, ctx)
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: PUBLISH_REFUSED_TAG });
+      expect(error instanceof Error ? error.message : "").toContain(
+        "is not the Main Branch's head Commit"
+      );
+      const ops = yield* JobOperationsService;
+      const failed = (yield* ops.listJobEvents(job.id)).find(
+        (e) => e.type === "publish-failed"
+      );
+      expect(failed?.data).toMatchObject({
+        _tag: "NotHeadCommitError",
+        reason: "older-commit",
+        headCommitId: "commit-2",
+      });
+    }).pipe(
+      Effect.provide(
+        layer(
+          fakePublish(
+            () => {},
+            Effect.fail(
+              new NotHeadCommitError({
+                courseId: "course-1",
+                commitId: "commit-1",
+                headCommitId: "commit-2",
+                reason: "older-commit",
+              })
             )
           )
         )
