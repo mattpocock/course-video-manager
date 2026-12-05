@@ -5,7 +5,7 @@ import {
   makeAutofillTestLayer,
   readChapters,
   readVideo,
-  seedCourseVersion,
+  seedDraft,
 } from "@/test-utils/autofill-service-test-setup";
 import { createFakeTextGeneration } from "@/test-utils/fake-text-generation";
 import {
@@ -45,7 +45,7 @@ const recordingContext = () => {
 
 /** Two candidate Videos; the model refuses the one whose Body says "refuse". */
 const seedTwoVideos = (commitState?: "draft" | "published") =>
-  seedCourseVersion(
+  seedDraft(
     testDb,
     [
       {
@@ -165,7 +165,7 @@ describe("the autofill Job kind", () => {
     expect(exit._tag).toBe("Failure");
     if (exit._tag === "Failure") {
       expect(JSON.stringify(exit.cause)).toContain(
-        "Only a Draft Version can be autofilled — reload the publish page"
+        "Only the Draft can be autofilled — reload the publish page"
       );
       expect(JSON.stringify(exit.cause)).toContain("AutofillRunError");
     }

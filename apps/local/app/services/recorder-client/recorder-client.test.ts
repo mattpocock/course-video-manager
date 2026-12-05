@@ -13,7 +13,7 @@ import {
   deriveThreshold,
 } from "@/av-calibration-constants";
 import { requireFreshAVCalibration } from "../av-calibration.server";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import type {
   CvmRecorderMessage,
   PlacedTake,
@@ -574,7 +574,7 @@ const recorderState = async (port: number) =>
 describe("the recorder client, guarding the Stream Deck and the scene", () => {
   it("stops a Stream Deck take on a Video outside the Draft: it would never be saved", async () => {
     const { client, port } = await setup();
-    const { videoIds } = await seedCourseVersion(
+    const { videoIds } = await seedDraft(
       testDb,
       [{ path: "01-frozen", videos: [{ description: null, clips: [] }] }],
       { commitState: "published" }

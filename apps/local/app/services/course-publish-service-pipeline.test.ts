@@ -6,7 +6,7 @@ import { CoursePublishService } from "@/services/course-publish-service";
 import { FFmpegError } from "@/services/ffmpeg-run";
 import { type PauseType } from "@/services/video-processing-service";
 import { VideoExportService } from "@/services/video-export-service";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { createControllableVideoProcessing } from "@/test-utils/fake-video-processing";
 import {
   fakeDropbox,
@@ -230,8 +230,8 @@ describe("CoursePublishService — export/upload pipelining", () => {
             // Fails with a TimeoutException if the Publish does not settle.
             Effect.timeout("10 seconds")
           );
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { outcome, versions };
       })
     );
@@ -258,7 +258,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
       finishedVideosDir,
       `${course.id}-stale0000000000000000000000000000.mp4`
     );
-    fs.writeFileSync(stalePath, "an export no Course Version can reach");
+    fs.writeFileSync(stalePath, "an export no Commit can reach");
 
     // Never trips with a single Video, so uploads stay open until released.
     const releaseUploads = fakeDropbox.holdUntilInFlight(

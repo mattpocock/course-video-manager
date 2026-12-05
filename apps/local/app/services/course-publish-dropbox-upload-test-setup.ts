@@ -26,11 +26,11 @@ import {
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { syncFrozenCourseVersionToDropbox } from "./course-publish-dropbox";
+import { syncCommitBundleIntoDropbox } from "./course-publish-dropbox";
 import {
   computeExportHash,
   resolveExportPath,
@@ -117,7 +117,7 @@ export const setupUploads = async (opts?: {
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     LinkAuthOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));
@@ -136,8 +136,8 @@ export const setupUploads = async (opts?: {
 
   const version = await runDb(
     Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
-      return yield* versionOps.createCourseVersion({
+      const versionOps = yield* CommitOperationsService;
+      return yield* versionOps.createDraft({
         repoId: course.id,
         name: "",
       });
@@ -230,7 +230,7 @@ export const setupUploads = async (opts?: {
   // `sync` lands a Commit of the seeded Draft. The Videos handed back are the
   // Commit's, so a test that edits one changes what `sync` lands.
   const { commit, videoIdMappings } = await runDb(
-    Effect.flatMap(VersionOperationsService, (versionOps) =>
+    Effect.flatMap(CommitOperationsService, (versionOps) =>
       versionOps.commitDraft({
         courseId: course.id,
         name: "v1",
@@ -262,7 +262,7 @@ export const setupUploads = async (opts?: {
   const testLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LinkAuthOperationsService.Default,
     NodeContext.layer
   ).pipe(Layer.provide(drizzleLayer), Layer.provide(configLayer));
@@ -275,20 +275,20 @@ export const setupUploads = async (opts?: {
   type OnProgress = (event: "progress", data: { percentage: number }) => void;
 
   /**
-   * Land one frozen Course Version's Bundle, the same landing a Publish ends
+   * Land one Commit's Bundle, the same landing a Publish ends
    * with, but with no export phase in front of it: every Video's bytes are
    * already on disk or missing.
    */
   const land = (
-    courseVersionId: string,
+    commitId: string,
     onProgress?: OnProgress,
     includeTodoLessons = true,
     placeholderFloor: PlaceholderFloor = ANNOUNCE_NOTHING
   ) =>
     run(
-      syncFrozenCourseVersionToDropbox({
+      syncCommitBundleIntoDropbox({
         courseId: course.id,
-        courseVersionId,
+        commitId,
         includeTodoLessons,
         placeholderFloor,
         onDetailEvent: (e) => {
@@ -378,7 +378,7 @@ export const commitLatestDraft = (
 ) =>
   run(
     Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const { commit } = yield* versionOps.commitDraft({
         courseId: course.id,
         name: "second release",

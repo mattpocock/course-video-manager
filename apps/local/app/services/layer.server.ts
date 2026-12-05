@@ -21,7 +21,7 @@ import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { DiagramOperationsService } from "@/services/db-diagram-operations.server";
 import { DiagramComponentOperationsService } from "@/services/db-diagram-component-operations.server";
@@ -65,7 +65,7 @@ const coreLayerOn = (
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     DiagramOperationsService.Default,
     DiagramComponentOperationsService.Default,

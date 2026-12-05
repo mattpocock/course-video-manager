@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { FileSystem } from "@effect/platform";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import type { ClipSourceColumns } from "@/packages/clip-source";
 import {
   computeExportHash,
@@ -94,7 +94,7 @@ export const makeCoursePublishReads = Effect.gen(function* () {
   // Its deps are closed over here so callers of this service method don't
   // inherit them.
   const readinessContext = yield* Effect.context<
-    VersionOperationsService | FileSystem.FileSystem
+    CommitOperationsService | FileSystem.FileSystem
   >();
   const validatePublishability = Effect.fn("validatePublishability")(function* (
     versionId: string,

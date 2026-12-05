@@ -10,7 +10,7 @@ import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@cvm/core/db/schema";
 import type { JobStatus } from "@cvm/core/db/schema-jobs";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { sweepStuckClips } from "./stuck-clip-sweep";
 
 let testDb: TestDb;
@@ -30,11 +30,9 @@ beforeEach(async () => {
 const seedVideo = async (
   commitState: "draft" | "pending" | "published" = "draft"
 ) => {
-  const seeded = await seedCourseVersion(
-    testDb,
-    [{ path: "01-intro", videos: [{}] }],
-    { commitState }
-  );
+  const seeded = await seedDraft(testDb, [{ path: "01-intro", videos: [{}] }], {
+    commitState,
+  });
   return Object.values(seeded.videoIds)[0]!;
 };
 
@@ -143,7 +141,7 @@ describe("the stuck-Clip sweep", () => {
     ]);
   });
 
-  it("never writes to a Pending or Published Version", async () => {
+  it("never writes to a Commit", async () => {
     const published = await seedVideo("published");
     const pending = await seedVideo("pending");
     const [inPublished] = await seedClips(published, ["transcribing"]);

@@ -13,7 +13,7 @@ import { DrizzleService } from "@/services/drizzle-service.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { clipMockups } from "@/db/schema";
 import {
   COURSE_FILES_COPIED_EVENT,
@@ -73,9 +73,7 @@ let sourceLineageId: string;
 /** One Video with two live Clip Mockups, one archived, and two Video Files. */
 beforeEach(async () => {
   await truncateAllTables(testDb);
-  const seeded = await seedCourseVersion(testDb, [
-    { path: "01-intro", videos: [{}] },
-  ]);
+  const seeded = await seedDraft(testDb, [{ path: "01-intro", videos: [{}] }]);
   sourceCourseId = seeded.courseId;
   const videoId = Object.values(seeded.videoIds)[0]!;
   const video = await testDb.query.videos.findFirst({

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
 import fs from "node:fs";
 import path from "node:path";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CoursePublishService } from "@/services/course-publish-service";
 import {
   finishedVideosDir,
@@ -38,8 +38,8 @@ describe("publish: garbage collection after the receipt", () => {
             placeholderFloor: ANNOUNCE_NOTHING,
           })
         );
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return {
           failed: exit._tag === "Left",
           statuses: versions

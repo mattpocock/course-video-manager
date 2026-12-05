@@ -511,14 +511,14 @@ describe("changelog-service", () => {
 
   describe("the Draft is not a Commit", () => {
     it("leaves the Draft out of the changelog", () => {
-      const publishedVersion = makeVersion("v1", "v1.0", [
+      const commit = makeVersion("v1", "v1.0", [
         makeSection("s1", "01-intro", [
           makeLesson("l1", "01.01-welcome", null, ["Hello"]),
         ]),
       ]);
 
       // The Draft (an empty name in these fixtures)
-      const draftVersion = makeVersion("v2", "", [
+      const draft = makeVersion("v2", "", [
         makeSection(
           "s2",
           "01-intro",
@@ -530,7 +530,7 @@ describe("changelog-service", () => {
         ),
       ]);
 
-      const changelog = generateChangelog([draftVersion, publishedVersion]);
+      const changelog = generateChangelog([draft, commit]);
 
       // Only the Commit appears
       expect(changelog).not.toContain("01.02-setup");
@@ -539,7 +539,7 @@ describe("changelog-service", () => {
     });
 
     it("diffs a new Commit against its parent", () => {
-      const publishedVersion = makeVersion("v1", "v1.0", [
+      const commit = makeVersion("v1", "v1.0", [
         makeSection("s1", "01-intro", [
           makeLesson("l1", "01.01-welcome", null, ["Hello"]),
         ]),
@@ -557,7 +557,7 @@ describe("changelog-service", () => {
         ),
       ]);
 
-      const changelog = generateChangelog([aboutToPublish, publishedVersion]);
+      const changelog = generateChangelog([aboutToPublish, commit]);
 
       expect(changelog).toContain("v2.0");
       expect(changelog).toContain("New Lessons");
@@ -565,13 +565,13 @@ describe("changelog-service", () => {
     });
 
     it("says there are no Commits when only the Draft exists", () => {
-      const draftVersion = makeVersion("v1", "", [
+      const draft = makeVersion("v1", "", [
         makeSection("s1", "01-intro", [
           makeLesson("l1", "01.01-welcome", null, ["Hello"]),
         ]),
       ]);
 
-      const changelog = generateChangelog([draftVersion]);
+      const changelog = generateChangelog([draft]);
 
       expect(changelog).toContain("No Commits yet.");
     });

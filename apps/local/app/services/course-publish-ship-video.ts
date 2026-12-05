@@ -132,7 +132,7 @@ const hashFileLocally = Effect.fn("hashFileLocally")(function* (
 
 /**
  * Everything one Video's trip through `shipVideo` needs from the enclosing
- * `syncFrozenCourseVersionToDropbox` — split out here purely to keep that
+ * `syncCommitBundleIntoDropbox` — split out here purely to keep that
  * module under the repo's file-token budget. This is a factory rather than a
  * bag of free functions because every one of these callbacks closes over
  * mutable state (`videoByteSizes`, `uploadedByVideo`, `missingVideos`) that

@@ -1,5 +1,5 @@
 import { Data, Effect } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { NotFoundError } from "@/services/db-service-errors";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
@@ -14,7 +14,7 @@ export type InProgressPublish = {
 
 export const readInProgressPublish = Effect.fn("readInProgressPublish")(
   function* (input: { courseId: string; courseName: string }) {
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const inProgress = yield* versionOps.getPublishInProgress(input.courseId);
     if (!inProgress) return null;
 
@@ -98,7 +98,7 @@ export const reconcilePublish = Effect.fn("reconcilePublish")(
         `the course.json receipt could not be read, so whether ${inProgress.commitName} landed is unknown. It is left in progress: check Dropbox, then reconcile again`
       );
     }
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const landed = inProgress.receiptState === "landed";
     const ended = landed
       ? yield* versionOps.landPublish(inProgress.commitId)

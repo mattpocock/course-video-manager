@@ -17,7 +17,7 @@ import {
   FAKE_ACCESS_TOKEN,
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -56,7 +56,7 @@ const setup = async () => {
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     LinkAuthOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer), Layer.merge(NodeContext.layer));
@@ -76,9 +76,9 @@ const setup = async () => {
   const seeded = await run(
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const course = yield* courseOps.createCourse({ name: COURSE_NAME });
-      const version = yield* versionOps.createCourseVersion({
+      const version = yield* versionOps.createDraft({
         repoId: course.id,
         name: "",
       });
@@ -89,7 +89,7 @@ const setup = async () => {
   const commitAndStartPublish = () =>
     run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const { commit } = yield* versionOps.commitDraft({
           courseId: seeded.course.id,
           name: "v1.0.0",

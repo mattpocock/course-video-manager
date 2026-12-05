@@ -6,11 +6,11 @@ import {
 } from "@/services/db-service-errors";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 import {
-  requireDraftVersionForChapter,
-  requireDraftVersionForChapters,
-  requireDraftVersionForClip,
-  requireDraftVersionForClips,
-  requireDraftVersionForVideo,
+  requireDraftForChapter,
+  requireDraftForChapters,
+  requireDraftForClip,
+  requireDraftForClips,
+  requireDraftForVideo,
 } from "@/services/draft-guard.server";
 import { MIC_OFFSET_SHARED_WITH_FROZEN_VERSION_MESSAGE } from "@/services/recording-session-shared-message";
 import { and, eq, ne } from "drizzle-orm";
@@ -100,7 +100,7 @@ const requireRecordingSessionOnlyInDrafts = Effect.fn(
 /**
  * Write-closure for the clip-service handler, which writes to the DB directly
  * instead of going through the guarded ops services: resolve a write event's
- * target and refuse it when the owning CourseVersion is not a Draft. Read
+ * target and refuse it when its owner is a Commit, not the Draft. Read
  * events and events that only create standalone videos pass straight through.
  */
 export const requireDraftForClipServiceEvent = Effect.fn(
@@ -112,18 +112,18 @@ export const requireDraftForClipServiceEvent = Effect.fn(
     case "create-chapter-at-position":
     case "create-effect-clip-at-position":
     case "autofill-chapters":
-      return yield* requireDraftVersionForVideo(db, event.input.videoId);
+      return yield* requireDraftForVideo(db, event.input.videoId);
     case "create-video-from-selection":
       // Copies always join the source video's lesson (and thus its version);
       // move mode additionally archives the source clips.
-      return yield* requireDraftVersionForVideo(db, event.input.sourceVideoId);
+      return yield* requireDraftForVideo(db, event.input.sourceVideoId);
     case "archive-clips":
     case "unarchive-clips":
       // Guard every distinct owning video — a mixed-version batch must not
       // slip past a first-element check (in practice a batch targets one).
-      return yield* requireDraftVersionForClips(db, event.clipIds);
+      return yield* requireDraftForClips(db, event.clipIds);
     case "update-clips":
-      return yield* requireDraftVersionForClips(
+      return yield* requireDraftForClips(
         db,
         event.clips.map((c) => c.id)
       );
@@ -132,15 +132,15 @@ export const requireDraftForClipServiceEvent = Effect.fn(
     case "update-clip-text":
     case "update-scene-override":
     case "reorder-clip":
-      return yield* requireDraftVersionForClip(db, event.clipId);
+      return yield* requireDraftForClip(db, event.clipId);
     case "update-mic-offset":
-      yield* requireDraftVersionForClip(db, event.clipId);
+      yield* requireDraftForClip(db, event.clipId);
       return yield* requireRecordingSessionOnlyInDrafts(db, event.clipId);
     case "update-chapter":
     case "reorder-chapter":
-      return yield* requireDraftVersionForChapter(db, event.chapterId);
+      return yield* requireDraftForChapter(db, event.chapterId);
     case "archive-chapters":
-      return yield* requireDraftVersionForChapters(db, event.chapterIds);
+      return yield* requireDraftForChapters(db, event.chapterIds);
     // A read, a Video created standalone, and the mic EQ (a setting, not
     // any one Version's content) have no owning Version to guard.
     case "get-timeline":

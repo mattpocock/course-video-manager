@@ -11,8 +11,8 @@ import {
 } from "./autofill-candidates";
 import { replaceVideoChapters } from "./autofill-chapters-write.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
-import { requireDraftVersionForVideo } from "@/services/draft-guard.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { requireDraftForVideo } from "@/services/draft-guard.server";
 import {
   DrizzleService,
   type Database,
@@ -33,7 +33,7 @@ import { SidecarContext } from "@/services/sidecar-context";
  * 0024). **Missing Chapters** is a blocking lint, so the Publish button is
  * disabled in exactly the situation the Autofill exists to fix — a stage
  * inside a Publish would be unreachable. And a Publish is long, holds a global
- * mutation semaphore and has a **Pending Version** to unwind; a rate limit
+ * mutation semaphore and has a Publish in progress to settle; a rate limit
  * from Anthropic must not be able to touch any of that.
  *
  * Its rules, all of which the tests are about:
@@ -142,7 +142,7 @@ const chaptersFingerprint = (
 const makeAutofillService = (
   db: Database,
   deps: {
-    versionOps: VersionOperationsService;
+    versionOps: CommitOperationsService;
     linkAuthOps: LinkAuthOperationsService;
     textGeneration: TextGenerationService;
   }
@@ -162,7 +162,7 @@ const makeAutofillService = (
   }) =>
     withDbTransaction(db, (tx) =>
       Effect.gen(function* () {
-        yield* requireDraftVersionForVideo(tx, input.videoId);
+        yield* requireDraftForVideo(tx, input.videoId);
         // Compare-and-set: the Video row is locked, then each field is
         // re-read. One the author changed since the run read it is theirs.
         const now = yield* Effect.tryPromise({
@@ -315,14 +315,14 @@ const makeAutofillService = (
       } satisfies AutofillVideoResult;
     });
 
-  const autofillCourseVersion = Effect.fn("autofillCourseVersion")(function* (
+  const autofillDraft = Effect.fn("autofillDraft")(function* (
     options: AutofillRunOptions
   ) {
     // An Autofill is a Job: only the Sidecar runs it, never a request a
     // browser tab keeps alive (sidecar-context.ts).
     yield* SidecarContext;
     const version = yield* versionOps.getVersionWithSections(options.versionId);
-    // Only the Draft Version is ever written to. Refusing up front is cheaper
+    // Only the Draft is ever written to. Refusing up front is cheaper
     // and clearer than letting every per-Video guard refuse in turn.
     if (version.commitState !== "draft") {
       return yield* new AutofillVersionNotDraftError({
@@ -416,7 +416,7 @@ const makeAutofillService = (
     return runResult;
   });
 
-  return { autofillCourseVersion };
+  return { autofillDraft };
 };
 
 export class AutofillService extends Effect.Service<AutofillService>()(
@@ -424,7 +424,7 @@ export class AutofillService extends Effect.Service<AutofillService>()(
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const linkAuthOps = yield* LinkAuthOperationsService;
       const textGeneration = yield* TextGenerationService;
       return makeAutofillService(db, {
@@ -434,7 +434,7 @@ export class AutofillService extends Effect.Service<AutofillService>()(
       });
     }),
     dependencies: [
-      VersionOperationsService.Default,
+      CommitOperationsService.Default,
       LinkAuthOperationsService.Default,
       TextGenerationService.Default,
     ],

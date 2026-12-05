@@ -117,7 +117,7 @@ describe("SidecarContext", () => {
 
   it("a Course Autofill needs the Sidecar: layerLive cannot run it", () => {
     const autofill = Effect.flatMap(AutofillService, (service) =>
-      service.autofillCourseVersion({
+      service.autofillDraft({
         versionId: "a-version",
         includeTodoLessons: true,
       })

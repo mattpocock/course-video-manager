@@ -12,8 +12,8 @@ import { copyClipMockupFiles } from "./clip-mockup-files";
  *
  * `POST /api/videos/:videoId/copy` lands here, for one Video. A Course
  * duplicate copies its Videos' files in the `duplicate-course` Job instead
- * (`course-duplicate-files.ts`), resumably and checked. The Draft Version
- * snapshot path deliberately does neither — it copies `lineageId`, so source
+ * (`course-duplicate-files.ts`), resumably and checked. The Commit copy
+ * path deliberately does neither — it copies `lineageId`, so source
  * and copy already share one directory.
  */
 

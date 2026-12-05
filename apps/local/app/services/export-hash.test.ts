@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { FileSystem } from "@effect/platform";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
   animaticExportFilename,
@@ -336,8 +336,8 @@ describe("export-hash", () => {
         createdAt: now(),
       }));
 
-      const dbLayer = Layer.succeed(VersionOperationsService, {
-        getCourseVersions: () => Effect.succeed(versionMeta),
+      const dbLayer = Layer.succeed(CommitOperationsService, {
+        getDraftAndCommits: () => Effect.succeed(versionMeta),
         getVersionWithSections: (versionId: string) => {
           const ver = opts.versions.find((v) => v.id === versionId);
           return Effect.succeed({

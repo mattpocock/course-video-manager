@@ -5,7 +5,7 @@ import { NodeContext } from "@effect/platform-node";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { StorageRoots } from "@/packages/storage";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { computeExportHash, toExportClips } from "@/services/export-hash";
 import { garbageCollect } from "@/services/export-hash.server";
@@ -93,10 +93,10 @@ const run = <A, E>(effect: Effect.Effect<A, E, NodeContext.NodeContext>) =>
 const plan = (videos: ReturnType<typeof courseVideo>[]) =>
   run(planExportRenameOnDisk(videos, roots));
 
-/** GC over one Course Version holding `videos`, on the real disk. */
+/** GC over one Commit holding `videos`, on the real disk. */
 const gc = (videos: ReturnType<typeof courseVideo>[]) => {
-  const versionOps = Layer.succeed(VersionOperationsService, {
-    getCourseVersions: () => Effect.succeed([{ id: "v1" }]),
+  const versionOps = Layer.succeed(CommitOperationsService, {
+    getDraftAndCommits: () => Effect.succeed([{ id: "v1" }]),
     getVersionWithSections: () =>
       Effect.succeed({
         sections: [{ lessons: [{ videos }] }],
