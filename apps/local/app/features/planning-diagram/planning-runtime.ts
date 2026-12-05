@@ -24,7 +24,7 @@ import {
   isLearningGoalShape,
 } from "./learning-goal-shape-type";
 import { columnLayout, layeredLayout } from "./planning-layout";
-import { attachPlanningSync } from "./planning-sync";
+import { attachPlanningSync, isMidGesture } from "./planning-sync";
 import {
   readSectionColours,
   sectionColourName,
@@ -39,7 +39,7 @@ const SPACING = {
   boxHeight: GOAL_BOX_HEIGHT,
 };
 
-export type PlanningDeleteVia = "delete" | "cut" | "erase";
+export type PlanningDeleteVia = "delete" | "erase";
 
 export interface PlanningDeleteRequest {
   shapeIds: TLShapeId[];
@@ -63,6 +63,9 @@ export interface PlanningRuntime {
   restoreArrow(arrowId: TLShapeId): void;
   addArrow(dependency: LearningGoalDependency): void;
   addAllMissingArrows(): void;
+  moveToSection(shapeIds: readonly TLShapeId[], sectionId: string): void;
+  setPriority(shapeIds: readonly TLShapeId[], priority: number): void;
+  unplace(shapeIds: readonly TLShapeId[]): void;
   placeGoal(goalId: string, at?: { x: number; y: number }): void;
   placeMissingGoals(): void;
   deleteAllInvalidArrows(): void;
@@ -96,9 +99,12 @@ export function createPlanningRuntime(
   const facts = computed("planning-diagram: canvas facts", () =>
     readCanvasFacts(editor)
   );
-  const drift = computed("planning-diagram: drift", () =>
-    computeDrift(facts.get(), state.get())
-  );
+  let settled: DriftReport<TLShapeId> | null = null;
+  const drift = computed("planning-diagram: drift", () => {
+    if (settled && isMidGesture(editor)) return settled;
+    settled = computeDrift(facts.get(), state.get());
+    return settled;
+  });
   const sectionColours = computed("planning-diagram: section colours", () =>
     readSectionColours(editor)
   );
@@ -167,11 +173,43 @@ export function createPlanningRuntime(
         goalId: target.id,
         seenTitle: target.title,
         sectionId: target.sectionId,
+        priority: target.priority,
         w: GOAL_BOX_WIDTH,
         h: GOAL_BOX_HEIGHT,
       },
     });
     return id;
+  };
+
+  const drawArrowsOf = (goalIds: ReadonlySet<string>) => {
+    for (const dependency of drift.get().ghostDependencies) {
+      if (
+        goalIds.has(dependency.prerequisiteId) ||
+        goalIds.has(dependency.dependentId)
+      )
+        createBoundArrow(dependency);
+    }
+  };
+
+  const liveBoxes = (shapeIds: readonly TLShapeId[]) => {
+    const boxes = shapeIds.flatMap((shapeId) => {
+      const shape = editor.getShape(shapeId);
+      if (!isLearningGoalShape(shape)) return [];
+      const live = goal(shape.props.goalId);
+      return live ? [{ shape, live }] : [];
+    });
+    editor.run(
+      () =>
+        editor.updateShapes(
+          boxes.map(({ shape, live }) => ({
+            id: shape.id,
+            type: LEARNING_GOAL_SHAPE_TYPE,
+            props: { sectionId: live.sectionId, priority: live.priority },
+          }))
+        ),
+      { history: "ignore" }
+    );
+    return boxes.map(({ shape }) => shape);
   };
 
   const viewportSpot = () => {
@@ -259,6 +297,7 @@ export function createPlanningRuntime(
         id: shape.props.goalId,
         sectionId: shape.props.sectionId,
         title: shape.props.seenTitle,
+        priority: shape.props.priority,
       });
       if (!restored.ok) return;
       const loops = [...restored.refusedLoops];
@@ -296,12 +335,43 @@ export function createPlanningRuntime(
           createBoundArrow(dependency);
       });
     },
+    moveToSection(shapeIds, sectionId) {
+      const boxes = liveBoxes(shapeIds);
+      if (boxes.length === 0) return;
+      editor.markHistoryStoppingPoint("planning: move to section");
+      editor.updateShapes(
+        boxes.map((box) => ({
+          id: box.id,
+          type: LEARNING_GOAL_SHAPE_TYPE,
+          props: { sectionId },
+        }))
+      );
+    },
+    setPriority(shapeIds, priority) {
+      const boxes = liveBoxes(shapeIds);
+      if (boxes.length === 0) return;
+      editor.markHistoryStoppingPoint("planning: set priority");
+      editor.updateShapes(
+        boxes.map((box) => ({
+          id: box.id,
+          type: LEARNING_GOAL_SHAPE_TYPE,
+          props: { priority },
+        }))
+      );
+    },
+    unplace(shapeIds) {
+      editor.markHistoryStoppingPoint("planning: remove from diagram");
+      sync.unplace(() => editor.deleteShapes([...shapeIds]));
+    },
     placeGoal(goalId, at) {
       const target = goal(goalId);
       if (!target || boxOf(goalId)) return;
       editor.markHistoryStoppingPoint("planning: place goal");
-      const id = createBox(target, at ?? viewportSpot());
-      editor.select(id);
+      editor.run(() => {
+        const id = createBox(target, at ?? viewportSpot());
+        drawArrowsOf(new Set([goalId]));
+        editor.select(id);
+      });
     },
     placeMissingGoals() {
       const missing = drift.get().unplacedGoals;
@@ -316,6 +386,7 @@ export function createPlanningRuntime(
         const ids = missing.map((target) =>
           createBox(target, positions.get(target.id) ?? viewportSpot())
         );
+        drawArrowsOf(new Set(missing.map((target) => target.id)));
         editor.select(...ids);
       });
       editor.zoomToSelection({ animation: { duration: 300 } });

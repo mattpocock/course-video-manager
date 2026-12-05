@@ -13,7 +13,7 @@ const MID_GESTURE_PATHS = [
   "arrow.pointing",
 ];
 
-const isMidGesture = (editor: Editor) =>
+export const isMidGesture = (editor: Editor) =>
   MID_GESTURE_PATHS.some((path) => editor.isIn(path));
 
 const sameDependency = (
@@ -24,6 +24,7 @@ const sameDependency = (
 
 export interface PlanningSync {
   confirmGoalDeletion(goalIds: readonly string[]): void;
+  unplace(run: () => void): void;
   adoptNewGoal(goalId: string): void;
   replay(run: () => void): void;
   dispose(): void;
@@ -61,12 +62,20 @@ export function attachPlanningSync(
   const createdByCanvas = new Set<string>();
   const deletedByCanvas = new Set<string>();
   let replaying = false;
+  let unplacing = false;
+  const unboundFromBox = new Map<TLShapeId, TLShapeId[]>();
   const forgetCanvasHistory = (goalId: string) => {
     createdByCanvas.delete(goalId);
     deletedByCanvas.delete(goalId);
   };
   const goalLive = (goalId: string) =>
     store.getState().goals.some((goal) => goal.id === goalId);
+  const placed = (goalId: string) =>
+    goalBoxes(editor).some((box) => box.props.goalId === goalId);
+  const leftWithUnplacedGoal = (d: LearningGoalDependency) =>
+    [d.prerequisiteId, d.dependentId].some(
+      (goalId) => !placed(goalId) && goalLive(goalId)
+    );
 
   const flushArrows = () => {
     if (dirtyArrows.size === 0 || isMidGesture(editor)) return;
@@ -95,6 +104,7 @@ export function attachPlanningSync(
     if (
       previous &&
       !drawnElsewhere(arrowId, previous) &&
+      !leftWithUnplacedGoal(previous) &&
       undoesOwnWrite(addedByCanvas, previous)
     ) {
       const goneWithGoal =
@@ -146,6 +156,7 @@ export function attachPlanningSync(
       const added = store.addGoal({
         sectionId: original?.sectionId ?? shape.props.sectionId,
         title: shape.props.seenTitle,
+        priority: original?.priority ?? shape.props.priority,
       });
       if (!added.ok) return shape;
       createdByCanvas.add(added.goal.id);
@@ -171,15 +182,26 @@ export function attachPlanningSync(
           id: shape.props.goalId,
           sectionId: shape.props.sectionId,
           title: shape.props.seenTitle,
+          priority: shape.props.priority,
         });
       }
     }),
     editor.sideEffects.registerBeforeDeleteHandler("shape", (shape) => {
-      if (!isLearningGoalShape(shape) || !editor.isIn("eraser")) return;
-      if (!goalLive(shape.props.goalId) || confirmed.has(shape.props.goalId))
-        return;
-      deps.onEraseGoals([shape.id]);
-      return false;
+      if (!isLearningGoalShape(shape)) return;
+      const asks =
+        editor.isIn("eraser") &&
+        !unplacing &&
+        goalLive(shape.props.goalId) &&
+        !confirmed.has(shape.props.goalId);
+      if (asks) {
+        deps.onEraseGoals([shape.id]);
+        return false;
+      }
+    }),
+    editor.sideEffects.registerBeforeDeleteHandler("binding", (binding) => {
+      if (binding.type !== "arrow" || replaying) return;
+      const arrows = unboundFromBox.get(binding.toId) ?? [];
+      unboundFromBox.set(binding.toId, [...arrows, binding.fromId]);
     }),
     editor.sideEffects.registerAfterDeleteHandler("shape", (shape) => {
       if (shape.type === "arrow") {
@@ -187,6 +209,11 @@ export function attachPlanningSync(
         return;
       }
       if (!isLearningGoalShape(shape)) return;
+      const arrowIds = (unboundFromBox.get(shape.id) ?? []).filter((arrowId) =>
+        editor.getShape(arrowId)
+      );
+      unboundFromBox.delete(shape.id);
+      if (arrowIds.length > 0) editor.deleteShapes(arrowIds);
       const { goalId } = shape.props;
       const deletes =
         confirmed.has(goalId) ||
@@ -203,12 +230,17 @@ export function attachPlanningSync(
     }),
     editor.sideEffects.registerAfterChangeHandler("shape", (prev, next) => {
       if (!isLearningGoalShape(prev) || !isLearningGoalShape(next)) return;
-      if (prev.props.seenTitle === next.props.seenTitle) return;
       const goal = store
         .getState()
         .goals.find((g) => g.id === next.props.goalId);
-      if (!goal || goal.title === next.props.seenTitle) return;
-      store.renameGoal(goal.id, next.props.seenTitle);
+      if (!goal) return;
+      const { seenTitle, sectionId, priority } = next.props;
+      if (prev.props.seenTitle !== seenTitle && goal.title !== seenTitle)
+        store.renameGoal(goal.id, seenTitle);
+      if (prev.props.sectionId !== sectionId && goal.sectionId !== sectionId)
+        store.moveGoal(goal.id, sectionId);
+      if (prev.props.priority !== priority && goal.priority !== priority)
+        store.setGoalPriority(goal.id, priority);
     }),
     editor.sideEffects.registerAfterCreateHandler("binding", (binding) => {
       if (binding.type === "arrow") markDirty(binding.fromId);
@@ -220,6 +252,7 @@ export function attachPlanningSync(
       if (binding.type === "arrow") markDirty(binding.fromId);
     }),
     editor.sideEffects.registerOperationCompleteHandler(() => {
+      unboundFromBox.clear();
       flushArrows();
     }),
     react("planning-diagram: flush arrows after a gesture", () => {
@@ -231,6 +264,14 @@ export function attachPlanningSync(
   return {
     confirmGoalDeletion(goalIds) {
       for (const goalId of goalIds) confirmed.add(goalId);
+    },
+    unplace(run) {
+      unplacing = true;
+      try {
+        run();
+      } finally {
+        unplacing = false;
+      }
     },
     adoptNewGoal(goalId) {
       createdByCanvas.add(goalId);

@@ -63,7 +63,7 @@ const STATUS: PlaygroundStatus = {
   reportSuccess: () => {},
 };
 
-type DeleteAction = "delete" | "cut";
+type DeleteAction = "delete";
 type HistoryAction = "undo" | "redo";
 
 const plural = (n: number, one: string, many = `${one}s`) =>
@@ -84,7 +84,7 @@ export function PlanningDiagramPage({
         createInMemoryPlanningStore(seed, {
           newId: () => crypto.randomUUID(),
         }),
-        localPlanningSlot(courseId),
+        localPlanningSlot(courseId, seed),
         { tabId: crypto.randomUUID() }
       ),
     [courseId, seed]
@@ -109,6 +109,9 @@ export function PlanningDiagramPage({
         editor.markHistoryStoppingPoint("planning: erase");
         editor.deleteShapes(request.shapeIds);
       },
+      "unplace-shapes": (_state, { request }) => {
+        runtimeRef.current?.unplace(request.shapeIds);
+      },
       "run-delete-action": (_state, { action, request }) => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -126,7 +129,7 @@ export function PlanningDiagramPage({
   const overrides = useMemo<TLUiOverrides>(
     () => ({
       actions(editor, actions) {
-        for (const via of ["delete", "cut"] as const) {
+        for (const via of ["delete"] as const) {
           const original = actions[via];
           if (!original) continue;
           originalActions.current[via] = (source) =>
@@ -295,6 +298,7 @@ export function PlanningDiagramPage({
         </div>
         <PlanningDeleteDialog
           request={deleteRequest}
+          onUnplace={() => dispatch({ type: "unplace-chosen" })}
           onConfirm={() => dispatch({ type: "delete-confirmed" })}
           onCancel={() => dispatch({ type: "delete-cancelled" })}
         />
