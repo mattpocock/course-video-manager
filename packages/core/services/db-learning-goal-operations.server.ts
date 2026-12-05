@@ -1,5 +1,5 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
-import { beatLearningGoals, learningGoals } from "../db/schema.js";
+import { beatLearningGoals, learningGoals, sections } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -46,6 +46,13 @@ const withBeatIds = <
   };
 };
 
+export interface RestoredLearningGoal {
+  id: string;
+  sectionId: string;
+  title: string;
+  priority: number;
+}
+
 export interface LearningGoalFields {
   title?: string;
   description?: string;
@@ -69,9 +76,10 @@ const pruneLearningGoalFields = (
  * already excluded). `beforeLearningGoalId === null` appends to the end.
  * Shared by {@link createLearningGoalOperations}'s create and move — a plain
  * float midpoint, same as Section's and Lesson's own `order` column: a
- * Learning Goal only ever reorders within ONE Section (never moves between
- * Sections), so there is no need for the fractional-indexing scheme Beat
- * uses to support cross-Video moves.
+ * Learning Goal reorders only within ONE Section (a move to another Section,
+ * {@link createLearningGoalOperations}'s `moveLearningGoalToSection`, always
+ * lands at its end), so there is no need for the fractional-indexing scheme
+ * Beat uses to support cross-Video moves.
  */
 const computeOrder = (
   existing: readonly { id: string; order: number }[],
@@ -137,14 +145,28 @@ const createLearningGoalOperations = (db: Database) => {
    * empty, `priority` defaults 2 (the column default), matching Lesson's
    * triage convention (lower sorts first). `beforeLearningGoalId` anchors the
    * new row immediately before that one; `null`/absent appends to the end
-   * (see {@link computeOrder}).
+   * (see {@link computeOrder}). `options.id` names the new row, for a
+   * caller (the Planning Diagram) that has already shown it under that id.
    */
   const createLearningGoal = Effect.fn("createLearningGoal")(function* (
     sectionId: string,
     fields: LearningGoalFields = {},
-    beforeLearningGoalId: string | null = null
+    beforeLearningGoalId: string | null = null,
+    options: { id?: string } = {}
   ) {
     yield* requireDraftVersionForSection(db, sectionId);
+    const section = yield* makeDbCall(() =>
+      db.query.sections.findFirst({
+        where: eq(sections.id, sectionId),
+        columns: { id: true },
+      })
+    );
+    if (!section) {
+      return yield* new NotFoundError({
+        type: "section",
+        params: { id: sectionId },
+      });
+    }
 
     const existing = yield* listLearningGoalsBySectionId(sectionId);
     const order = computeOrder(existing, beforeLearningGoalId);
@@ -159,6 +181,7 @@ const createLearningGoalOperations = (db: Database) => {
       db
         .insert(learningGoals)
         .values({
+          ...(options.id !== undefined && { id: options.id }),
           sectionId,
           order,
           ...pruneLearningGoalFields(fields),
@@ -197,8 +220,8 @@ const createLearningGoalOperations = (db: Database) => {
   /**
    * Reorder a Learning Goal within its Section. `beforeLearningGoalId ===
    * null` moves it to the end (see {@link computeOrder}, shared with
-   * {@link createLearningGoal}). A Learning Goal has no cross-Section move
-   * (unlike Beat across Videos), so there is no target-parent argument.
+   * {@link createLearningGoal}). A move to another Section is
+   * {@link moveLearningGoalToSection}.
    */
   const moveLearningGoal = Effect.fn("moveLearningGoal")(function* (
     id: string,
@@ -221,6 +244,70 @@ const createLearningGoalOperations = (db: Database) => {
       db.update(learningGoals).set({ order }).where(eq(learningGoals.id, id))
     );
     return yield* requireLearningGoal(id);
+  });
+
+  const moveLearningGoalToSection = Effect.fn("moveLearningGoalToSection")(
+    function* (id: string, sectionId: string) {
+      yield* requireDraftVersionForLearningGoal(db, id);
+      const current = yield* requireLearningGoal(id);
+      if (current.sectionId === sectionId) return current;
+      const [from, to] = yield* Effect.forEach(
+        [current.sectionId, sectionId],
+        (sid) =>
+          makeDbCall(() =>
+            db.query.sections.findFirst({
+              where: eq(sections.id, sid),
+              columns: { repoVersionId: true },
+            })
+          )
+      );
+      if (!to || to.repoVersionId !== from?.repoVersionId) {
+        return yield* new NotFoundError({
+          type: "section",
+          params: { id: sectionId },
+        });
+      }
+      const siblings = yield* listLearningGoalsBySectionId(sectionId);
+      const order = (siblings.at(-1)?.order ?? 0) + 1;
+      yield* makeDbCall(() =>
+        db
+          .update(learningGoals)
+          .set({ sectionId, order })
+          .where(eq(learningGoals.id, id))
+      );
+      return yield* requireLearningGoal(id);
+    }
+  );
+
+  const restoreLearningGoal = Effect.fn("restoreLearningGoal")(function* (
+    goal: RestoredLearningGoal
+  ) {
+    const row = yield* makeDbCall(() =>
+      db.query.learningGoals.findFirst({
+        where: eq(learningGoals.id, goal.id),
+        columns: { archived: true, sectionId: true },
+      })
+    );
+    if (!row) {
+      return yield* createLearningGoal(
+        goal.sectionId,
+        { title: goal.title, priority: goal.priority },
+        null,
+        { id: goal.id }
+      );
+    }
+    yield* requireDraftVersionForLearningGoal(db, goal.id);
+    if (row.archived) {
+      const siblings = yield* listLearningGoalsBySectionId(row.sectionId);
+      const order = (siblings.at(-1)?.order ?? 0) + 1;
+      yield* makeDbCall(() =>
+        db
+          .update(learningGoals)
+          .set({ archived: false, order })
+          .where(eq(learningGoals.id, goal.id))
+      );
+    }
+    return yield* requireLearningGoal(goal.id);
   });
 
   /**
@@ -287,6 +374,8 @@ const createLearningGoalOperations = (db: Database) => {
     createLearningGoal,
     updateLearningGoal,
     moveLearningGoal,
+    moveLearningGoalToSection,
+    restoreLearningGoal,
     unlinkBeat,
     deleteLearningGoal,
   };

@@ -246,7 +246,8 @@ export function createInMemoryPlanningStore(
   };
 }
 
-function closesLoop(
+/** The loop `dependency` would close among `dependencies`, or null. */
+export function closesLoop(
   dependencies: readonly LearningGoalDependency[],
   dependency: LearningGoalDependency
 ): string[] | null {

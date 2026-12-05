@@ -140,6 +140,17 @@ describe("createLearningGoal", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect("fails NotFoundError when the section does not exist", () =>
+    Effect.gen(function* () {
+      const svc = yield* LearningGoalOperationsService;
+
+      const result = yield* svc
+        .createLearningGoal("missing-section")
+        .pipe(Effect.flip);
+      expect(result._tag).toBe("NotFoundError");
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("fails when the section's version is not a Draft", () =>
     Effect.gen(function* () {
       yield* Effect.promise(() => makeSection("section-1", 1, "published"));

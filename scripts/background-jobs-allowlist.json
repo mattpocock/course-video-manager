@@ -107,6 +107,11 @@
   ],
   "network": [
     {
+      "file": "apps/local/app/features/planning-diagram/planning-goal-database.ts",
+      "count": 1,
+      "reason": "Browser: POSTs one Planning Diagram goal edit to the app's own planning-goals route action while the author is on the diagram, and answers its refusal. Not outbound."
+    },
+    {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",
       "count": 1,
       "reason": "Interactive: the Dropbox OAuth callback trades its code for a token once, while the author's browser waits on the redirect."
@@ -199,7 +204,7 @@
     {
       "file": "apps/local/app/features/jobs/use-jobs.ts",
       "count": 4,
-      "reason": "Browser: the Upload Manager's Retry, Cancel, Dismiss and stage history, each a call to the app's own route by the href job-wire.ts names (/api/jobs/…). Not outbound."
+      "reason": "Browser: the Upload Manager's Retry, Cancel, Dismiss and stage history, each a call to the app's own route by the href job-wire.ts names (/api/jobs/\u2026). Not outbound."
     },
     {
       "file": "apps/local/app/lib/post-action.ts",

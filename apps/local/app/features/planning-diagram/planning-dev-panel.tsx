@@ -27,8 +27,9 @@ export function PlanningDevPanel({
         </button>
       </div>
       <p className="mb-2 text-[11px] leading-snug text-zinc-400">
-        Each button edits the in-memory store at random, the way an agent using
-        the CLI would. The canvas doesn&apos;t follow: watch the drift.
+        Each button edits this browser&apos;s dependencies at random. The canvas
+        doesn&apos;t follow: watch the drift. Goals live in the database: change
+        one with the cvm CLI, then come back to this window.
       </p>
       <div className="grid grid-cols-2 gap-1.5">
         {AGENT_EDITS.map(({ kind, label }) => (
@@ -44,7 +45,7 @@ export function PlanningDevPanel({
         <button
           type="button"
           onClick={onReseed}
-          title="Throw away the in-memory store and seed it again from the database, keeping the canvas"
+          title="Throw away this browser's dependencies and seed them again, keeping the canvas"
           className="inline-flex items-center justify-center gap-1 rounded-md border border-zinc-700 px-2 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
         >
           <DatabaseBackup className="size-3.5" />
