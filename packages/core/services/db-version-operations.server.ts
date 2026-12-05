@@ -23,6 +23,10 @@ import { createVersionCopyOps } from "./db-version-copy.server.js";
 import { createVersionSuccessorOps } from "./db-version-successor.server.js";
 import { createEntityRefOps } from "./db-entity-ref.server.js";
 import { createCommitOps } from "./db-commit-ops.server.js";
+import {
+  revertHeadCommit,
+  type RevertHeadCommitInput,
+} from "./db-version-revert.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -382,6 +386,11 @@ const createVersionOperations = (db: Database) => {
     // commitDraft — Commit, the copy of the Draft
     // (split for the file token budget).
     ...createVersionCopyOps(db),
+    revertHeadCommit: Effect.fn("revertHeadCommit")(function* (
+      input: RevertHeadCommitInput
+    ) {
+      return yield* revertHeadCommit(db, input);
+    }),
     // Publish Status: start, land, fail (issues #1348/#1401/#2825).
     ...createVersionLifecycleOps(db),
     getVideoIdsForVersion,

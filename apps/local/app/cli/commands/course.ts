@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { courseSearchCmd } from "./search";
 import { publishCmd } from "./course-publish";
 import { commitCmd } from "./course-commit";
+import { revertCmd } from "./course-revert";
 import { readinessCmd } from "./course-readiness";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VersionOperationsService } from "@/services/db-version-operations.server";
@@ -311,6 +312,7 @@ export const courseCommand = Command.make("course").pipe(
     transcriptsCmd,
     readinessCmd,
     commitCmd,
+    revertCmd,
     publishCmd,
     courseSearchCmd,
   ])

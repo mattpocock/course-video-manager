@@ -57,6 +57,10 @@ _Avoid_: Stable id, Original id
 Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, then land the receipt. Only the head can be Published, so a release only moves forward. Commit and Publish, the one-step release, Commits the Draft first and Publishes that Commit.
 _Avoid_: Deploy, Push, Rollback
 
+**Revert**:
+A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Only the **Main Branch**'s head can be reverted for now, so a Revert holds its parent's content. A Revert can itself be reverted. To undo a release, Revert, then Publish the new head. Reverting rewrites the **Draft** to match, so it waits until the Draft has no uncommitted changes.
+_Avoid_: Rollback, Restore, Undo
+
 **Publish Status**:
 The outcome of a **Commit**'s latest **Publish**: none, in progress, landed or failed. A Course has at most one Publish in progress. A failed Publish deletes nothing: the Commit stays, and can be Published again while it is the head. A Publish cut off mid-run is reconciled against the receipt: landed if the receipt names the Commit, failed if it doesn't, and left in progress if the receipt can't be read. Not the **Lesson Publish Status**.
 _Avoid_: Pending, Promote, Discard, Commit state
@@ -488,7 +492,7 @@ _Avoid_: Manual snapshot, Saved snapshot, Bookmark
 
 **Restore to Head**:
 Loading an older **DiagramSnapshot** back as the Active Diagram's current drawing, without losing the current one.
-_Avoid_: Revert, Roll back, Undo
+_Avoid_: Roll back, Undo
 
 **Diagram Component**:
 A named, unchanging piece of a drawing that can be put into any Diagram or **Thumbnail Diagram**.

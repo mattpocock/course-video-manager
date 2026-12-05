@@ -50,6 +50,7 @@ const EXIT_CODES: Record<string, number> = {
   // first, like PublishValidationError.
   PublishReconcileRefusedError: 3,
   NotHeadCommitError: 3,
+  RevertRefusedError: 3,
   // A write refused because it targeted a non-Draft (Pending/Published)
   // version — invalid input, like PublishValidationError.
   VersionNotDraftError: 3,

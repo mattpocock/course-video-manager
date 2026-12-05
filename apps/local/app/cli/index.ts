@@ -271,6 +271,9 @@ WRITES
                                      stored snapshot to a PNG (LOCAL-ONLY)
     course  commit                   Record the Draft as a named Commit
                                      (--name); releases nothing
+    course  revert                   Revert the head Commit: a new Commit
+                                     holding its parent's content; rewrites
+                                     the Draft to match (--yes)
     course  publish                  Release the head Commit, land it in Dropbox
                                      (--commit <id>, or --name vX.Y.Z to
                                      Commit the Draft first)
