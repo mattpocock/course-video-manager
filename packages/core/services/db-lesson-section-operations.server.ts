@@ -441,32 +441,32 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     );
   });
 
-  const getSectionsByRepoVersionId = Effect.fn("getSectionsByRepoVersionId")(
-    function* (repoVersionId: string) {
-      return yield* makeDbCall(() =>
-        db.query.sections.findMany({
-          where: and(
-            eq(sections.repoVersionId, repoVersionId),
-            isNull(sections.archivedAt)
-          ),
-          orderBy: asc(sections.order),
-        })
-      );
-    }
-  );
-
-  /**
-   * Like getSectionsByRepoVersionId, but each section carries its lessons.
-   * Used to determine whether a
-   * section contains at least one lesson — never from its path prefix.
-   */
-  const getSectionsWithLessonsByRepoVersionId = Effect.fn(
-    "getSectionsWithLessonsByRepoVersionId"
-  )(function* (repoVersionId: string) {
+  const getSectionsByDraftOrCommitId = Effect.fn(
+    "getSectionsByDraftOrCommitId"
+  )(function* (draftOrCommitId: string) {
     return yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, repoVersionId),
+          eq(sections.repoVersionId, draftOrCommitId),
+          isNull(sections.archivedAt)
+        ),
+        orderBy: asc(sections.order),
+      })
+    );
+  });
+
+  /**
+   * Like getSectionsByDraftOrCommitId, but each section carries its lessons.
+   * Used to determine whether a
+   * section contains at least one lesson — never from its path prefix.
+   */
+  const getSectionsWithLessonsByDraftOrCommitId = Effect.fn(
+    "getSectionsWithLessonsByDraftOrCommitId"
+  )(function* (draftOrCommitId: string) {
+    return yield* makeDbCall(() =>
+      db.query.sections.findMany({
+        where: and(
+          eq(sections.repoVersionId, draftOrCommitId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -582,8 +582,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     updateSectionTitle,
     updateSectionDescription,
     getSectionsByIds,
-    getSectionsByRepoVersionId,
-    getSectionsWithLessonsByRepoVersionId,
+    getSectionsByDraftOrCommitId,
+    getSectionsWithLessonsByDraftOrCommitId,
+    getSectionsByRepoVersionId: getSectionsByDraftOrCommitId,
+    getSectionsWithLessonsByRepoVersionId:
+      getSectionsWithLessonsByDraftOrCommitId,
     updateLessonOrder,
     batchUpdateLessonOrders,
     batchUpdateSectionOrders,

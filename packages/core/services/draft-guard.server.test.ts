@@ -8,7 +8,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
-import type { CommitState } from "../db/schema.js";
+import type { DraftOrCommitState } from "../db/schema.js";
 import {
   requireDraft,
   requireDraftForSection,
@@ -53,7 +53,10 @@ const makeCourse = () =>
     return course!;
   });
 
-const makeVersion = (repoId: string, commitState: CommitState = "draft") =>
+const makeVersion = (
+  repoId: string,
+  commitState: DraftOrCommitState = "draft"
+) =>
   Effect.promise(async () => {
     const [version] = await testDb
       .insert(schema.courseVersions)
@@ -62,11 +65,11 @@ const makeVersion = (repoId: string, commitState: CommitState = "draft") =>
     return version!;
   });
 
-const makeSection = (repoVersionId: string, order = 1) =>
+const makeSection = (draftOrCommitId: string, order = 1) =>
   Effect.promise(async () => {
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId, title: "intro", order })
+      .values({ repoVersionId: draftOrCommitId, title: "intro", order })
       .returning();
     return section!;
   });

@@ -19,11 +19,11 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
  */
 export const createVersionPathOps = (db: Database) => {
   // Minimal sibling tree used to project version-scoped paths.
-  const loadVersionTreeForProjection = (repoVersionId: string) =>
+  const loadVersionTreeForProjection = (draftOrCommitId: string) =>
     makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, repoVersionId),
+          eq(sections.repoVersionId, draftOrCommitId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),

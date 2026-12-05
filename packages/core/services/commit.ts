@@ -1,8 +1,8 @@
-import type { CommitState, courseVersions } from "../db/schema.js";
+import type { DraftOrCommitState, courseVersions } from "../db/schema.js";
 
-type DraftOrCommitRow = typeof courseVersions.$inferSelect;
+export type DraftOrCommitRow = typeof courseVersions.$inferSelect;
 
-type CommitStoredState = Exclude<CommitState, "draft">;
+type CommitStoredState = Exclude<DraftOrCommitState, "draft">;
 
 export type Draft = DraftOrCommitRow & { readonly commitState: "draft" };
 

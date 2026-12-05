@@ -294,7 +294,7 @@ export const requireDraftForOverlay = Effect.fn("requireDraftForOverlay")(
 /**
  * Guard a write scoped to a Posting Queue entry (resolved through its Short).
  * A Short is usually standalone, so this passes; one inside a Lesson is
- * written only while its Version is a Draft.
+ * written only while its owner is the Draft.
  */
 export const requireDraftForPostingQueueEntry = Effect.fn(
   "requireDraftForPostingQueueEntry"

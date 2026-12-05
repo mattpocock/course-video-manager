@@ -46,12 +46,12 @@ const createCommitOperations = (db: Database) => {
   });
 
   const findDraftRow = Effect.fn("findDraftRow")(function* (repoId: string) {
-    const version = yield* makeDbCall(() =>
+    const draft = yield* makeDbCall(() =>
       db.query.courseVersions.findFirst({
         where: and(eq(courseVersions.repoId, repoId), isDraftRow),
       })
     );
-    return version;
+    return draft;
   });
 
   const getDraftOrCommitById = Effect.fn("getDraftOrCommitById")(function* (
@@ -65,7 +65,7 @@ const createCommitOperations = (db: Database) => {
 
     if (!version) {
       return yield* new NotFoundError({
-        type: "getDraftOrCommitById",
+        type: "getCourseVersionById",
         params: { versionId },
       });
     }
