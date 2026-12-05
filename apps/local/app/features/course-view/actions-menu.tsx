@@ -41,6 +41,8 @@ export function ActionsDropdown({
 
   const run = (action: CourseMenuAction) => {
     switch (action) {
+      case "open-planning-diagram":
+        return void navigate(`/courses/${currentCourse.id}/planning`);
       case "preview-changelog":
         return void navigate(`/courses/${currentCourse.id}/changelog`);
       case "view-archived-lessons":

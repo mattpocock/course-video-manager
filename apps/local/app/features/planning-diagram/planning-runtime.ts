@@ -24,6 +24,7 @@ import {
   isLearningGoalShape,
 } from "./learning-goal-shape-type";
 import { columnLayout, layeredLayout } from "./planning-layout";
+import { writeTrayDeletion } from "./tray-deletions";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
 import {
   readSectionColours,
@@ -39,7 +40,7 @@ const SPACING = {
   boxHeight: GOAL_BOX_HEIGHT,
 };
 
-export type PlanningDeleteVia = "delete" | "erase";
+export type PlanningDeleteVia = "delete" | "erase" | "tray";
 
 export interface PlanningDeleteRequest {
   shapeIds: TLShapeId[];
@@ -78,6 +79,8 @@ export interface PlanningRuntime {
   ): PlanningDeleteRequest;
   approveDeletion(request: PlanningDeleteRequest): void;
   requestDeletion(shapeIds: readonly TLShapeId[]): void;
+  requestUnplacedDeletion(goalIds: readonly string[]): void;
+  deleteUnplacedGoals(goalIds: readonly string[]): void;
   replay(run: () => void): void;
   dispose(): void;
 }
@@ -211,6 +214,12 @@ export function createPlanningRuntime(
     );
     return boxes.map(({ shape }) => shape);
   };
+
+  const unplacedGoals = (goalIds: readonly string[]) =>
+    goalIds.flatMap((goalId) => {
+      const target = goal(goalId);
+      return target && !boxOf(goalId) ? [target] : [];
+    });
 
   const viewportSpot = () => {
     const centre = editor.getViewportPageBounds().center;
@@ -439,6 +448,22 @@ export function createPlanningRuntime(
     },
     requestDeletion(shapeIds) {
       deps.onDeleteRequested(deletionRequest(shapeIds, "delete"));
+    },
+    requestUnplacedDeletion(goalIds) {
+      const goals = unplacedGoals(goalIds);
+      if (goals.length === 0) return;
+      deps.onDeleteRequested({
+        via: "tray",
+        shapeIds: [],
+        goals: goals.map((g) => ({ goalId: g.id, title: g.title })),
+      });
+    },
+    deleteUnplacedGoals(goalIds) {
+      const goals = unplacedGoals(goalIds);
+      if (goals.length === 0) return;
+      editor.markHistoryStoppingPoint("planning: delete unplaced goals");
+      writeTrayDeletion(editor, goals);
+      for (const target of goals) store.deleteGoal(target.id);
     },
     replay: (run) => sync.replay(run),
     dispose() {
