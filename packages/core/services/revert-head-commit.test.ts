@@ -357,6 +357,33 @@ describe("revertHeadCommit", () => {
     expect(await contentOf(seed.draft.id)).toEqual(await contentOf(v1.id));
   });
 
+  it("keeps a linked Video's Clip and Beat ids when only a Learning Goal's title went back", async () => {
+    const seed = await seedCourse();
+    const goal = only(
+      await testDb
+        .insert(schema.learningGoals)
+        .values({ sectionId: seed.section.id, title: "Goal", order: 1 })
+        .returning()
+    );
+    const beat = only(await beatIdsOf(seed.untouched.id));
+    await testDb
+      .insert(schema.beatLearningGoals)
+      .values({ beatId: beat, learningGoalId: goal.id });
+    const clipsBefore = await clipIdsOf(seed.untouched.id);
+    const v1 = await commit(seed.course.id, "v1");
+    await testDb
+      .update(schema.learningGoals)
+      .set({ title: "Goal, reworded" })
+      .where(eq(schema.learningGoals.id, goal.id));
+    await commit(seed.course.id, "v2");
+
+    await run(revert({ courseId: seed.course.id }));
+
+    expect(await contentOf(seed.draft.id)).toEqual(await contentOf(v1.id));
+    expect(await clipIdsOf(seed.untouched.id)).toEqual(clipsBefore);
+    expect(await beatIdsOf(seed.untouched.id)).toEqual([beat]);
+  });
+
   it("swaps reordered Lessons and a moved Video back without a clash", async () => {
     const seed = await seedCourse();
     const v1 = await commit(seed.course.id, "v1");
