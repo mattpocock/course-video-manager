@@ -12,24 +12,24 @@ describe("resolveSidePanelTab", () => {
     ).toBe("reference");
   });
 
-  it("falls back to script when the persisted tab no longer exists", () => {
+  it("falls back to Setup Instructions when the persisted tab no longer exists", () => {
     expect(
       resolveSidePanelTab({
         persistedTab: "reference",
         hasReference: false,
         hasAnimatic: true,
       })
-    ).toBe("script");
+    ).toBe("setup-instructions");
   });
 
-  it("defaults to script even when a reference is selected", () => {
+  it("defaults to Setup Instructions even when a reference is selected", () => {
     expect(
       resolveSidePanelTab({
         persistedTab: null,
         hasReference: true,
         hasAnimatic: true,
       })
-    ).toBe("script");
+    ).toBe("setup-instructions");
   });
 
   it("honours a persisted Animatic tab while the video has Clip Mockups", () => {
@@ -42,14 +42,14 @@ describe("resolveSidePanelTab", () => {
     ).toBe("animatic");
   });
 
-  it("falls back to script when the Clip Mockups are gone", () => {
+  it("falls back to Setup Instructions when the Clip Mockups are gone", () => {
     expect(
       resolveSidePanelTab({
         persistedTab: "animatic",
         hasReference: false,
         hasAnimatic: false,
       })
-    ).toBe("script");
+    ).toBe("setup-instructions");
   });
 
   it("honours a remembered Suggestions tab on any Video, since it always exists", () => {

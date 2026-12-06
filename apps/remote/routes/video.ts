@@ -4,7 +4,7 @@ import { forward } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
- * The `video` verb group: `cvm video list | get | tree | transcript | script |
+ * The `video` verb group: `cvm video list | get | tree | transcript |
  * create | move | update | archive | unarchive`.
  *
  * `getVideoDeepById` is here for `cvm file`, which resolves a Video's
@@ -70,8 +70,8 @@ export const videoRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, VideoOperationsService, "updateVideoDescription")
     )
     .post(
-      "/updateVideoScript",
-      forward(runtime, VideoOperationsService, "updateVideoScript")
+      "/updateVideoSetupInstructions",
+      forward(runtime, VideoOperationsService, "updateVideoSetupInstructions")
     )
     .post(
       "/updateVideoFields",

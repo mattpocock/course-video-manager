@@ -55,7 +55,7 @@ import {
   useCourseEditorFailureToast,
 } from "@/features/course-view/use-optimistic-course";
 import { DivergenceReportModal } from "@/features/course-view/divergence-report-modal";
-import { SectionScriptsView } from "@/features/course-view/section-scripts-view";
+import { SectionSetupInstructionsView } from "@/features/course-view/section-setup-instructions-view";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export const meta: Route.MetaFunction = ({ loaderData }) => {
@@ -90,22 +90,23 @@ export const loader = async (args: Route.LoaderArgs) => {
               );
             }
 
-            // Re-attach the full script text the course-view loader slims away
-            // (see `toSlimVideo`), scoped to just this one section, so the
-            // Scripts tab can seed every field from the loader without a
-            // per-field fetch. Writes still go per-video via the script route.
+            // Re-attach the Setup Instructions `toSlimVideo` drops, for this
+            // one section, so its Setup Instructions tab seeds every field
+            // from the loader without a per-field fetch. Writes go per-video
+            // via the setup-instructions route.
             const videoIds = section.lessons.flatMap((lesson) =>
               lesson.videos.map((video) => video.id)
             );
             const videoOps = yield* VideoOperationsService;
-            const scripts = yield* videoOps.getVideoScriptsByIds(videoIds);
-            const sectionWithScripts = {
+            const setupInstructions =
+              yield* videoOps.getVideoSetupInstructionsByIds(videoIds);
+            const sectionWithSetupInstructions = {
               ...section,
               lessons: section.lessons.map((lesson) => ({
                 ...lesson,
                 videos: lesson.videos.map((video) => ({
                   ...video,
-                  script: scripts[video.id] ?? null,
+                  setupInstructions: setupInstructions[video.id] ?? null,
                 })),
               })),
             };
@@ -114,7 +115,7 @@ export const loader = async (args: Route.LoaderArgs) => {
               ...result,
               selectedCourse: {
                 ...result.selectedCourse,
-                sections: [sectionWithScripts],
+                sections: [sectionWithSetupInstructions],
               },
             };
           })
@@ -138,12 +139,14 @@ export default function Component(props: Route.ComponentProps) {
     {}
   );
 
-  // Which tab is showing lives in the URL (`?view=scripts`) so it is
+  // Which tab is showing lives in the URL (`?view=setup-instructions`) so it is
   // bookmarkable, shareable, and survives refresh and focus-revalidation.
   // Default (absent param) = videos.
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab =
-    searchParams.get("view") === "scripts" ? "scripts" : "videos";
+    searchParams.get("view") === "setup-instructions"
+      ? "setup-instructions"
+      : "videos";
 
   const submit = useSubmit();
 
@@ -284,8 +287,8 @@ export default function Component(props: Route.ComponentProps) {
                       onValueChange={(value) =>
                         setSearchParams(
                           (prev) => {
-                            if (value === "scripts")
-                              prev.set("view", "scripts");
+                            if (value === "setup-instructions")
+                              prev.set("view", "setup-instructions");
                             else prev.delete("view");
                             return prev;
                           },
@@ -295,7 +298,9 @@ export default function Component(props: Route.ComponentProps) {
                     >
                       <TabsList className="mb-4">
                         <TabsTrigger value="videos">Videos</TabsTrigger>
-                        <TabsTrigger value="scripts">Scripts</TabsTrigger>
+                        <TabsTrigger value="setup-instructions">
+                          Setup Instructions
+                        </TabsTrigger>
                       </TabsList>
 
                       <TabsContent value="videos">
@@ -339,8 +344,8 @@ export default function Component(props: Route.ComponentProps) {
                         />
                       </TabsContent>
 
-                      <TabsContent value="scripts">
-                        <SectionScriptsView
+                      <TabsContent value="setup-instructions">
+                        <SectionSetupInstructionsView
                           section={section}
                           readOnly={Boolean(
                             loaderData.selectedVersion && !loaderData.isDraft

@@ -58,7 +58,9 @@ DOMAIN MODEL
   Lessons. A Lesson contains Videos; a Video is an ordered sequence of Clips
   (recorded timeline) and is planned as an ordered sequence of Clip Mockups (one
   still image and one spoken line each — played in order they are the Video's
-  Animatic, watched before filming; never published). An Overlay is a visual layer composited on
+  Animatic, watched before filming; never published). A Video's Setup
+  Instructions are the hand-written checklist of things to do before filming
+  it ('video update --setup-instructions'; never published). An Overlay is a visual layer composited on
   top of the footage, anchored to a Clip at an offset in seconds and carrying a
   Definition Card (a title + description shown on screen). Pitches are video ideas with a derived
   Pitch State (deprecated, ADR 0064: read them, don't author new ones). Deliverables are calendar entries linking Courses and/or Pitches.

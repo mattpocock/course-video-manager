@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { renderInRouter } from "@/test-utils/render-in-router";
-import { SectionScriptsView } from "./section-scripts-view";
-import type { SectionForScripts } from "./section-scripts-utils";
+import { SectionSetupInstructionsView } from "./section-setup-instructions-view";
+import type { SectionForSetupInstructions } from "./section-setup-instructions-utils";
 
-const section: SectionForScripts = {
+const section: SectionForSetupInstructions = {
   lessons: [
     {
       id: "l1",
       title: "Routing",
       path: "routing",
       videos: [
-        { id: "v1", title: "Intro", rev: 0, script: "Welcome back." },
-        { id: "v2", title: "Deep dive", rev: 0, script: "" },
+        { id: "v1", title: "Intro", rev: 0, setupInstructions: "- [ ] Mic on" },
+        { id: "v2", title: "Deep dive", rev: 0, setupInstructions: "" },
       ],
     },
   ],
 };
 
-describe("SectionScriptsView", () => {
-  it("offers a control to fold every script at once", () => {
+describe("SectionSetupInstructionsView", () => {
+  it("offers a control to fold every Video at once", () => {
     const html = renderInRouter(
-      <SectionScriptsView section={section} readOnly={false} />
+      <SectionSetupInstructionsView section={section} readOnly={false} />
     );
 
     // Nothing is folded on a first visit, so the control folds rather than unfolds.
@@ -28,9 +28,9 @@ describe("SectionScriptsView", () => {
     expect(html).not.toContain("Expand all");
   });
 
-  it("starts every script unfolded", () => {
+  it("starts every Video unfolded", () => {
     const html = renderInRouter(
-      <SectionScriptsView section={section} readOnly={false} />
+      <SectionSetupInstructionsView section={section} readOnly={false} />
     );
 
     expect([...html.matchAll(/<textarea/g)]).toHaveLength(2);
@@ -39,7 +39,7 @@ describe("SectionScriptsView", () => {
 
   it("has nothing to fold in a section with no videos", () => {
     const html = renderInRouter(
-      <SectionScriptsView
+      <SectionSetupInstructionsView
         section={{
           lessons: [{ id: "l1", title: "Empty", path: "empty", videos: [] }],
         }}

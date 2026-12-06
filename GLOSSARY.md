@@ -175,7 +175,7 @@ _Avoid_: Clip group, Divider, Marker, Section, Clip Mockup Chapter
 A record of a **Video** being posted to an external platform: which platform, where, and when.
 
 **Writer Chat**:
-The conversation with the writer for one field of a **Video** (its Lesson Body, its SEO description, its Script, …) in one writing mode, kept on the Video.
+The conversation with the writer for one field of a **Video** (its Lesson Body, its SEO description, …) in one writing mode, kept on the Video.
 _Avoid_: Messages, Conversation (unqualified), Chat history
 
 **YouTube Draft**:
@@ -236,9 +236,13 @@ _Avoid_: Chapter (unqualified), Animatic Chapter, Section, Group, Divider
 A note the author pins to a **Clip Mockup** or a **Clip Mockup Chapter**.
 _Avoid_: Note, Annotation, Feedback, Review comment
 
-**Script**:
-The screenplay-style plan of a **Video**, read off the teleprompter while filming. It is written from the **Clip Mockups**, and the **Transcript** replaces it once the Video is filmed.
-_Avoid_: Body, Beat Description, Transcript, Caption
+**Setup Instructions**:
+The hand-written checklist of things for the author, or whoever is filming, to do before filming a **Video**. Internal: never published.
+_Avoid_: Script, Prep notes, Checklist (unqualified)
+
+**Old Script**:
+A **Video**'s Script from before **Setup Instructions**, kept as read-only text under them. It can't be edited and feeds nothing.
+_Avoid_: Script (for anything that can still be written), Setup Instructions
 
 **Section Workbench**:
 The authoring view of a single **Section**.
