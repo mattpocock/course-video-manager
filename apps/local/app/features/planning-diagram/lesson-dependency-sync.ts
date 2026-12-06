@@ -30,17 +30,26 @@ export function createLessonDependencySync(
     "planning-diagram: lesson dependency sync preview",
     null
   );
-  const before = atom<
-    readonly { lessonId: string; dependencies: readonly string[] }[] | null
-  >("planning-diagram: before the lesson dependency sync", null);
+  const synced = atom<readonly SyncedLesson[] | null>(
+    "planning-diagram: the last lesson dependency sync",
+    null
+  );
+  const dependenciesOf = (lessonId: string) =>
+    state.get().lessons.find((l) => l.id === lessonId)?.dependencies ?? [];
+  const canUndo = computed(
+    "planning-diagram: can undo lesson dependency sync",
+    () =>
+      synced
+        .get()
+        ?.every(({ lessonId, after }) =>
+          sameIds(dependenciesOf(lessonId), after)
+        ) ?? false
+  );
 
   return {
     plan,
     preview,
-    canUndo: computed(
-      "planning-diagram: can undo lesson dependency sync",
-      () => before.get() !== null
-    ),
+    canUndo,
     open() {
       const changes = plan.get();
       if (changes.length > 0) preview.set(changes);
@@ -52,12 +61,11 @@ export function createLessonDependencySync(
       const changes = preview.get();
       preview.set(null);
       if (!changes) return;
-      const { lessons } = store.getState();
-      before.set(
-        changes.map(({ lessonId }) => ({
+      synced.set(
+        changes.map(({ lessonId, dependencies }) => ({
           lessonId,
-          dependencies:
-            lessons.find((l) => l.id === lessonId)?.dependencies ?? [],
+          before: dependenciesOf(lessonId),
+          after: dependencies,
         }))
       );
       for (const { lessonId, dependencies } of changes) {
@@ -65,11 +73,20 @@ export function createLessonDependencySync(
       }
     },
     undo() {
-      const previous = before.get();
-      before.set(null);
-      for (const { lessonId, dependencies } of previous ?? []) {
-        store.setLessonDependencies(lessonId, dependencies);
+      const last = canUndo.get() ? synced.get() : null;
+      synced.set(null);
+      for (const { lessonId, before } of last ?? []) {
+        store.setLessonDependencies(lessonId, before);
       }
     },
   };
 }
+
+interface SyncedLesson {
+  lessonId: string;
+  before: readonly string[];
+  after: readonly string[];
+}
+
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id, i) => id === b[i]);

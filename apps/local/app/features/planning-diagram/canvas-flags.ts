@@ -3,6 +3,22 @@ import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 
 export type OrderFlagKind = "lesson-order" | "section-order";
 
+export const ORDER_FLAG_STYLES = {
+  "lesson-order": {
+    label: "Lesson order",
+    pill: "bg-amber-400 text-zinc-950",
+    stroke: "#fbbf24",
+  },
+  "section-order": {
+    label: "Section order",
+    pill: "bg-fuchsia-600 text-white",
+    stroke: "#c026d3",
+  },
+} as const satisfies Record<
+  OrderFlagKind,
+  { label: string; pill: string; stroke: string }
+>;
+
 export interface CanvasFlags<ArrowId> {
   goals: ReadonlyMap<string, readonly OrderFlagKind[]>;
   arrows: readonly { arrowId: ArrowId; kind: OrderFlagKind }[];

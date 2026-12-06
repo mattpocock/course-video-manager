@@ -23,7 +23,7 @@ import {
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
 import { NO_LESSON_COLOUR, colourHex } from "./section-colours";
-import type { OrderFlagKind } from "./canvas-flags";
+import { ORDER_FLAG_STYLES, type OrderFlagKind } from "./canvas-flags";
 import { PriorityBadge } from "./priority-badge";
 import { GoalDescriptionInput } from "./goal-description-input";
 import { TitleInput } from "./title-input";
@@ -282,27 +282,13 @@ function useFitHeight(shape: LearningGoalShape, rendered: boolean) {
   return content;
 }
 
-const ORDER_FLAG_BADGES = {
-  "lesson-order": {
-    label: "Lesson order",
-    className: "bg-amber-400 text-zinc-950",
-  },
-  "section-order": {
-    label: "Section order",
-    className: "bg-fuchsia-600 text-white",
-  },
-} as const satisfies Record<
-  OrderFlagKind,
-  { label: string; className: string }
->;
-
 function OrderFlagBadge({ kind }: { kind: OrderFlagKind }) {
-  const { label, className } = ORDER_FLAG_BADGES[kind];
+  const { label, pill } = ORDER_FLAG_STYLES[kind];
   return (
     <span
       className={cn(
         "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-        className
+        pill
       )}
     >
       {label}

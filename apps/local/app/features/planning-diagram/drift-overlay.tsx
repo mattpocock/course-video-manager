@@ -11,6 +11,7 @@ import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 import { usePlanningRuntime } from "./planning-context";
 import { goalBoxes } from "./canvas-facts";
+import { ORDER_FLAG_STYLES } from "./canvas-flags";
 
 interface Point {
   x: number;
@@ -128,7 +129,7 @@ export function DriftOverlay() {
             data-planning-flag={kind}
             d={d}
             fill="none"
-            stroke={kind === "lesson-order" ? "#fbbf24" : "#c026d3"}
+            stroke={ORDER_FLAG_STYLES[kind].stroke}
             strokeOpacity={0.55}
             strokeWidth={9}
             strokeLinecap="round"

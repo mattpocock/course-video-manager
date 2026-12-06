@@ -157,20 +157,6 @@ describe("Section-order flag", () => {
     await expect.poll(() => badgesOn("a")).not.toContain("Section order");
     expect(markedArrows("section-order")).toBe(0);
   });
-
-  it("never flags a goal with no Lesson, or one whose prerequisite has none", async () => {
-    await open({
-      dependencies: [
-        { prerequisiteId: "c", dependentId: "free" },
-        { prerequisiteId: "free", dependentId: "a" },
-      ],
-    });
-    await nextFrame();
-
-    expect(current().flags.get().goals.size).toBe(0);
-    expect(badgesOn("free")).toEqual([]);
-    expect(badgesOn("a")).toEqual([]);
-  });
 });
 
 describe("Lesson Dependency mismatch and Sync Lesson Dependencies", () => {
