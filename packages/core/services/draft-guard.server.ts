@@ -1,5 +1,6 @@
 import type { Database } from "./drizzle-service.server.js";
 import {
+  beats,
   chapters,
   clips,
   clipWebLinks,
@@ -237,6 +238,20 @@ export const requireDraftForClips = Effect.fn("requireDraftForClips")(
     }
   }
 );
+
+export const requireDraftForBeat = Effect.fn("requireDraftForBeat")(function* (
+  db: Database,
+  beatId: string
+) {
+  const beat = yield* makeDbCall(() =>
+    db.query.beats.findFirst({
+      where: eq(beats.id, beatId),
+      columns: { id: true, videoId: true },
+    })
+  );
+  if (!beat) return;
+  yield* requireDraftForVideo(db, beat.videoId);
+});
 
 /** Guard a write scoped to a Chapter. */
 export const requireDraftForChapter = Effect.fn("requireDraftForChapter")(
