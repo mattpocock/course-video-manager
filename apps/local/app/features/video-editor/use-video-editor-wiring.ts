@@ -252,12 +252,20 @@ export const useVideoEditorWiring = (
           log.error("Failed to add reference chapter", error);
         });
     },
-    onEditReferenceChapterName: (chapterId, name) => {
+    onEditReferenceChapterName: (chapterId, name, rev) => {
       clipService
-        .updateChapter(chapterId, name)
+        .updateChapter(chapterId, name, rev)
         .then(() => revalidator.revalidate())
         .catch((error) => {
           log.error("Failed to edit reference chapter", error);
+          dispatch({
+            type: "effect-failed",
+            effectType: "update-chapter",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Failed to update chapter",
+          });
         });
     },
     onDeleteReferenceChapter: (chapterId) => {
@@ -391,6 +399,7 @@ const initialClipState = (
           frontendId: createFrontendId(),
           databaseId: chapter.id,
           name: chapter.name,
+          rev: chapter.rev,
           insertionOrder: null,
         } satisfies ChapterOnDatabase;
       }

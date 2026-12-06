@@ -61,8 +61,8 @@ DOMAIN MODEL
   still image and one spoken line each — played in order they are the Video's
   Animatic, watched before filming; never published). An Overlay is a visual layer composited on
   top of the footage, anchored to a Clip at an offset in seconds and carrying a
-  Definition Card (a title + description shown on screen). Pitches are course ideas with a derived
-  Pitch State. Deliverables are calendar entries linking Courses and/or Pitches.
+  Definition Card (a title + description shown on screen). Pitches are video ideas with a derived
+  Pitch State (deprecated, ADR 0064: read them, don't author new ones). Deliverables are calendar entries linking Courses and/or Pitches.
 
 ADDRESSING (output is for agents)
   All 'get' arguments are IDs only. 'list' output is identity-rich (id, name/
@@ -254,7 +254,8 @@ WRITES
                                      DO need the author's machine (exit 7
                                      anywhere else, see WHAT NEEDS A MACHINE)
     pitch   create/update            create a Pitch (--title required) or patch
-                                     its copy/ranking fields
+                                     its copy/ranking fields (deprecated:
+                                     writes warn)
     deliverable
             create/update/archive    author the Deliverables Calendar — the
                                      ONLY date-of-intent in the schema. 'update'

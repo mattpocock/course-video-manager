@@ -17,10 +17,6 @@ export function courseHref(id: string) {
   return `/courses/${id}`;
 }
 
-export function pitchHref(id: string) {
-  return `/pitches/${id}?from=deliverables`;
-}
-
 export function PriorityPill({ p }: { p: number }) {
   const priority = (p === 1 || p === 2 || p === 3 ? p : 3) as Priority;
   return (
@@ -48,12 +44,9 @@ export function CourseBadge({ course }: { course: LinkedCourse }) {
 
 export function PitchBadge({ pitch }: { pitch: LinkedPitch }) {
   return (
-    <Link
-      to={pitchHref(pitch.id)}
-      className="inline-flex items-center gap-1 rounded-md bg-foreground/5 hover:bg-foreground/10 border border-border text-[11px] px-2 py-0.5"
-    >
+    <span className="inline-flex items-center gap-1 rounded-md bg-foreground/5 border border-border text-[11px] px-2 py-0.5">
       <PriorityPill p={pitch.priority} />
       {pitch.title}
-    </Link>
+    </span>
   );
 }

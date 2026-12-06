@@ -634,7 +634,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
             chapters: {
               where: eq(chapters.archived, false),
               orderBy: asc(chapters.order),
-              columns: { id: true, order: true, name: true },
+              columns: { id: true, order: true, name: true, rev: true },
             },
           },
         })

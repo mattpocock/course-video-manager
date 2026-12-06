@@ -52,14 +52,13 @@ describe("pitch create / update", () => {
   const pobj = (stdout: string): Pitch => one<Pitch>(stdout);
 
   it("create --title makes a titled pitch that appears in list", async () => {
-    const { stdout, stderr, exitCode } = await run([
+    const { stdout, exitCode } = await run([
       "pitch",
       "create",
       "--title",
       "Effect for React devs",
     ]);
     expect(exitCode).toBe(0);
-    expect(stderr).toBe("");
     const p = pobj(stdout);
     expect(p.title).toBe("Effect for React devs");
     expect(p.archived).toBe(false);

@@ -16,28 +16,34 @@ export const newIdsFor = (
  * The insert values that carry a Video's Clip Mockup Comments into a copy of
  * that Video. Each comment is re-pointed at the COPY of its parent, looked up
  * in the old-id -> new-id maps the caller filled while copying the Clip
- * Mockups and their Chapters. A comment whose parent was not copied (it was
+ * Mockups, the Clip Mockup Chapters and the Chapters. A comment whose parent was not copied (it was
  * archived) is dropped, the same way its parent was.
  */
 export const copyClipMockupCommentValues = (
   comments: ReadonlyArray<CommentRow>,
   newVideoId: string,
-  clipMockupIds: ReadonlyMap<string, string>,
-  clipMockupChapterIds: ReadonlyMap<string, string>
+  parentIds: {
+    readonly clipMockups: ReadonlyMap<string, string>;
+    readonly clipMockupChapters: ReadonlyMap<string, string>;
+    readonly chapters: ReadonlyMap<string, string>;
+  }
 ): (typeof clipMockupComments.$inferInsert)[] =>
   comments.flatMap((comment) => {
-    const clipMockupId = comment.clipMockupId
-      ? clipMockupIds.get(comment.clipMockupId)
-      : undefined;
-    const clipMockupChapterId = comment.clipMockupChapterId
-      ? clipMockupChapterIds.get(comment.clipMockupChapterId)
-      : undefined;
-    if (!clipMockupId && !clipMockupChapterId) return [];
+    const copied = (id: string | null, ids: ReadonlyMap<string, string>) =>
+      id === null ? null : (ids.get(id) ?? null);
+    const clipMockupId = copied(comment.clipMockupId, parentIds.clipMockups);
+    const clipMockupChapterId = copied(
+      comment.clipMockupChapterId,
+      parentIds.clipMockupChapters
+    );
+    const chapterId = copied(comment.chapterId, parentIds.chapters);
+    if (!clipMockupId && !clipMockupChapterId && !chapterId) return [];
     return [
       {
         videoId: newVideoId,
-        clipMockupId: clipMockupId ?? null,
-        clipMockupChapterId: clipMockupChapterId ?? null,
+        clipMockupId,
+        clipMockupChapterId,
+        chapterId,
         body: comment.body,
         createdAt: comment.createdAt,
         updatedAt: comment.updatedAt,

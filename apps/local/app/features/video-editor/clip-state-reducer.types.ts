@@ -177,6 +177,7 @@ export type ChapterOnDatabase = {
   frontendId: FrontendId;
   databaseId: DatabaseId;
   name: string;
+  rev: number;
   insertionOrder: number | null;
 };
 
@@ -580,6 +581,7 @@ export type ClipReducerEffect =
       type: "update-chapter";
       chapterId: DatabaseId;
       name: string;
+      expectedRev: number;
     }
   | {
       type: "create-chapter-at";

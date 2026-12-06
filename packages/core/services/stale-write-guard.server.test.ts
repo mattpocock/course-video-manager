@@ -76,6 +76,12 @@ const seed = () =>
         })
         .returning()
     );
+    const chapter = only(
+      await testDb
+        .insert(schema.chapters)
+        .values({ videoId: video.id, name: "Intro", order: "a0" })
+        .returning()
+    );
     const pitch = only(
       await testDb.insert(schema.pitches).values({ title: "Pitch" }).returning()
     );
@@ -91,6 +97,7 @@ const seed = () =>
       video: video.id,
       beat: beat.id,
       clipMockup: clipMockup.id,
+      chapter: chapter.id,
       pitch: pitch.id,
       deliverable: deliverable.id,
     };
@@ -103,6 +110,7 @@ const NOUNS: readonly RevNoun[] = [
   "video",
   "beat",
   "clipMockup",
+  "chapter",
   "pitch",
   "deliverable",
 ];

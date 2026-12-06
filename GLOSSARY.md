@@ -100,7 +100,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 ### Concurrent edits
 
 **Rev**:
-A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
+A count of the saves a Section, Lesson, Video, Beat, Chapter, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
 _Avoid_: Version, Revision (both are CourseVersion words)
 
 **Stale Write**:
@@ -454,14 +454,17 @@ _Avoid_: Effect Clip, Bumper, Wipe
 ### Pitches
 
 **Pitch**:
+_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable, and their pages open by URL, but nothing in the app links to them.
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
 **Pitch State**:
+_Deprecated_ (ADR 0064), with the **Pitch**.
 Whether a **Pitch** is Idle, Scheduled or Shipped, worked out from its linked **Deliverables**.
 _Avoid_: Pitch Status, Desk State, Pipeline state
 
 **Effort**:
+_Deprecated_ (ADR 0064), with the **Pitch**.
 An estimate on a **Pitch** of how much work the video will be: low, medium or high.
 _Avoid_: Estimate, Cost, Size, Complexity
 

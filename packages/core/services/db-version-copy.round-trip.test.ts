@@ -9,6 +9,7 @@ import {
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
 import { COPY_PATHS } from "./version-copy-manifest.js";
+import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
 import {
   columnNamesBelow,
   generateTreeBelow,
@@ -58,6 +59,7 @@ const NOT_CARRIED: Record<string, string> = {
   "lesson.rev": "a copy is a new row: its Rev starts at 0",
   "video.rev": "a copy is a new row: its Rev starts at 0",
   "beat.rev": "a copy is a new row: its Rev starts at 0",
+  "chapter.rev": "a copy is a new row: its Rev starts at 0",
   "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
 };
 
@@ -113,10 +115,11 @@ const overrides = (ctx: {
   "agent_session_entry.kind": () => "skillCall",
   "agent_session_entry.via": () => "slashCommand",
   // CHECK clip_mockup_comment_one_parent: row 0 on a Clip Mockup, row 1 on
-  // a Clip Mockup Chapter.
-  "clip_mockup_comment.clipMockupId": (i) => (i % 2 === 0 ? undefined : null),
+  // a Clip Mockup Chapter, row 2 on a Chapter.
+  "clip_mockup_comment.clipMockupId": (i) => (i % 3 === 0 ? undefined : null),
   "clip_mockup_comment.clipMockupChapterId": (i) =>
-    i % 2 === 1 ? undefined : null,
+    i % 3 === 1 ? undefined : null,
+  "clip_mockup_comment.chapterId": (i) => (i % 3 === 2 ? undefined : null),
 });
 
 let testDb: TestDb;
@@ -200,6 +203,62 @@ describe("Commit round trip — the Commit is the Draft, row for row", () => {
       expect(source.get(name)!.length, `the fixture left "${name}" empty`).toBe(
         ROWS_PER_TABLE
       );
+      if (decision === "copied") {
+        expect(copy.get(name), `"${name}" did not round-trip`).toEqual(
+          source.get(name)
+        );
+      } else {
+        expect(copy.get(name), `"${name}" is notCopied`).toEqual([]);
+      }
+    }
+  });
+});
+
+const DUPLICATE_NOT_CARRIED: Record<string, string> = {
+  ...NOT_CARRIED,
+  "section.lineageId": "a duplicated Course is new work, with new lineages",
+  "lesson.lineageId": "a duplicated Course is new work, with new lineages",
+  "video.lineageId":
+    "a duplicated Video is a new Video (db-duplicate-course.test.ts)",
+  "video.youtubeDraftTitle":
+    "a YouTube Draft is for posting the source's Video, not its copy",
+  "video.youtubeDraftDescription":
+    "a YouTube Draft is for posting the source's Video, not its copy",
+  "clip.origin":
+    "a duplicated Course is a user-made copy, stamped `copy` (db-duplicate-course-drift.test.ts)",
+  "thumbnail.filePath":
+    "rebased onto the copy's lineage (db-duplicate-course.thumbnails.test.ts)",
+};
+
+describe("Duplicate Course round trip — the copy's Draft is the source's, row for row", () => {
+  it("names only real columns in DUPLICATE_NOT_CARRIED", () => {
+    const real = columnNamesBelow(ROOT);
+    for (const name of Object.keys(DUPLICATE_NOT_CARRIED)) {
+      expect(real.has(name), `stale entry "${name}"`).toBe(true);
+    }
+  });
+
+  it("carries every column of every copied table, with ids remapped", async () => {
+    const { course, version } = await generateVersionTree();
+
+    const result = await Effect.runPromise(
+      makeDuplicateCourse(DrizzleService.make(testDb))({
+        sourceCourseId: course.id,
+        name: "Copy",
+      })
+    );
+
+    const of = await signaturesBelow(
+      testDb,
+      ROOT,
+      DUPLICATE_NOT_CARRIED,
+      COPY_PATHS.duplicateCourse.tables
+    );
+    const source = of(version.id);
+    const copy = of(result.version.id);
+    for (const [name, decision] of Object.entries(
+      COPY_PATHS.duplicateCourse.tables
+    )) {
       if (decision === "copied") {
         expect(copy.get(name), `"${name}" did not round-trip`).toEqual(
           source.get(name)

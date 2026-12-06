@@ -12,6 +12,7 @@ import {
   compareOrderStrings,
   orderKeyBeforeItem,
 } from "../lib/sort-by-order.js";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -278,9 +279,17 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     chapterId: string,
     updates: {
       name?: string;
-    }
+    },
+    expectedRev: ExpectedRev
   ) {
     yield* requireDraftForChapter(db, chapterId);
+    const rev = yield* bumpRev(db, "chapter", chapterId, expectedRev);
+    if (rev === null) {
+      return yield* new NotFoundError({
+        type: "updateChapter",
+        params: { chapterId },
+      });
+    }
     const [chapter] = yield* makeDbCall(() =>
       db
         .update(chapters)

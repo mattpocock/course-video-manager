@@ -15,6 +15,7 @@ import {
   learningGoals,
   learningGoalDependencies,
   beatLearningGoals,
+  chapterLearningGoals,
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { copiedThumbnailValues } from "./thumbnail-path-rebase.js";
@@ -28,7 +29,10 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
+  clipMockupsInCopiedChapters,
+  copiedChapterId,
   copyBeatLearningGoalValues,
+  copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
   copyLearningGoalValues,
@@ -148,6 +152,7 @@ export const makeDuplicateCourse = (db: Database) =>
                   chapters: {
                     orderBy: asc(chapters.order),
                     where: eq(chapters.archived, false),
+                    with: { chapterLearningGoals: true },
                   },
                   beats: {
                     orderBy: asc(beats.order),
@@ -198,6 +203,7 @@ export const makeDuplicateCourse = (db: Database) =>
     const sourceClips: ClipWithChildren[] = [];
     const clipIds = new Map<string, string>();
     const chapterValues: (typeof chapters.$inferInsert)[] = [];
+    const chapterLinkValues: (typeof chapterLearningGoals.$inferInsert)[] = [];
     const beatValues: (typeof beats.$inferInsert)[] = [];
     const beatLinkValues: (typeof beatLearningGoals.$inferInsert)[] = [];
     const clipMockupValues: (typeof clipMockups.$inferInsert)[] = [];
@@ -253,6 +259,7 @@ export const makeDuplicateCourse = (db: Database) =>
             body: sourceVideo.body,
             description: sourceVideo.description,
             script: sourceVideo.script,
+            setupInstructions: sourceVideo.setupInstructions,
             format: sourceVideo.format,
             recorder: sourceVideo.recorder,
           });
@@ -293,8 +300,25 @@ export const makeDuplicateCourse = (db: Database) =>
             });
           }
 
+          const chapterCopies = sourceVideo.chapters.map((chapter) => ({
+            chapter,
+            id: crypto.randomUUID(),
+          }));
+          const chapterIds = new Map(
+            chapterCopies.map(({ chapter, id }) => [chapter.id, id])
+          );
+          chapterLinkValues.push(
+            ...copyChapterLearningGoalValues(
+              sourceVideo.chapters.flatMap(
+                (chapter) => chapter.chapterLearningGoals
+              ),
+              chapterIds,
+              (goalId) => goalIds.get(goalId)
+            )
+          );
           chapterValues.push(
-            ...sourceVideo.chapters.map((chapter) => ({
+            ...chapterCopies.map(({ chapter, id }) => ({
+              id,
               videoId: newVideoId,
               name: chapter.name,
               order: chapter.order,
@@ -325,14 +349,19 @@ export const makeDuplicateCourse = (db: Database) =>
           // rows already filtered out by the read above. Their Chapters share
           // the Clip Mockups' order space, so verbatim `order` keeps the two
           // interleaved as the source has them.
-          const clipMockupIds = newIdsFor(sourceVideo.clipMockups);
+          const sourceClipMockups = clipMockupsInCopiedChapters(
+            sourceVideo.clipMockups,
+            chapterIds
+          );
+          const clipMockupIds = newIdsFor(sourceClipMockups);
           const clipMockupChapterIds = newIdsFor(
             sourceVideo.clipMockupChapters
           );
           clipMockupValues.push(
-            ...sourceVideo.clipMockups.map((clipMockup) => ({
+            ...sourceClipMockups.map((clipMockup) => ({
               id: clipMockupIds.get(clipMockup.id)!,
               videoId: newVideoId,
+              chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
               line: clipMockup.line,
               imagePath: clipMockup.imagePath,
               ...copiedVoice(clipMockup),
@@ -351,8 +380,11 @@ export const makeDuplicateCourse = (db: Database) =>
             ...copyClipMockupCommentValues(
               sourceVideo.clipMockupComments,
               newVideoId,
-              clipMockupIds,
-              clipMockupChapterIds
+              {
+                clipMockups: clipMockupIds,
+                clipMockupChapters: clipMockupChapterIds,
+                chapters: chapterIds,
+              }
             )
           );
 
@@ -425,6 +457,7 @@ export const makeDuplicateCourse = (db: Database) =>
           await insertInChunks(tx, clipMockupComments, commentValues);
           await insertInChunks(tx, thumbnails, thumbnailValues);
           await insertInChunks(tx, beatLearningGoals, beatLinkValues);
+          await insertInChunks(tx, chapterLearningGoals, chapterLinkValues);
           await insertInChunks(tx, learningGoalDependencies, dependencyValues);
 
           return { newCourse: newCourse!, newVersion: newVersion! };

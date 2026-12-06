@@ -368,6 +368,7 @@ describe("one order space shared with Clip Mockups", () => {
         expect(Object.keys(JSON.parse(line) as object)).toEqual([
           "id",
           "videoId",
+          "chapterId",
           "line",
           "imagePath",
           "audioPath",

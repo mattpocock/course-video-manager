@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import type { Database } from "./drizzle-service.server.js";
 import {
   beats,
+  chapters,
   clipMockups,
   deliverables,
   lessons,
@@ -19,6 +20,7 @@ export const REV_TABLES = {
   video: { table: videos, name: "Video" },
   beat: { table: beats, name: "Beat" },
   clipMockup: { table: clipMockups, name: "Clip Mockup" },
+  chapter: { table: chapters, name: "Chapter" },
   pitch: { table: pitches, name: "Pitch" },
   deliverable: { table: deliverables, name: "Deliverable" },
 } as const;

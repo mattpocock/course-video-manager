@@ -78,6 +78,14 @@ const seedBeat = async () =>
       .returning()
   ).id;
 
+const seedChapter = async () =>
+  only(
+    await testDb
+      .insert(schema.chapters)
+      .values({ videoId: s.standaloneActiveId, name: "Intro", order: "a0" })
+      .returning()
+  ).id;
+
 const seedDeliverable = async () =>
   only(
     await testDb
@@ -120,6 +128,13 @@ const rowOf = {
         .from(schema.deliverables)
         .where(eq(schema.deliverables.id, id))
     ),
+  chapter: async (id: string) =>
+    only(
+      await testDb
+        .select()
+        .from(schema.chapters)
+        .where(eq(schema.chapters.id, id))
+    ),
   clipMockup: async (id: string) =>
     only(
       await testDb
@@ -130,7 +145,7 @@ const rowOf = {
 };
 
 interface Noun {
-  readonly noun: "beat" | "pitch" | "deliverable" | "clipMockup";
+  readonly noun: "beat" | "chapter" | "pitch" | "deliverable" | "clipMockup";
   readonly seed: () => Promise<string>;
   readonly update: (id: string, value: string, rev?: number) => string[];
   readonly field: (row: Record<string, unknown>) => unknown;
@@ -153,6 +168,20 @@ const NOUNS: readonly Noun[] = [
       id,
     ],
     field: (row) => row.title,
+    printed: one,
+  },
+  {
+    noun: "chapter",
+    seed: seedChapter,
+    update: (id, value, rev) => [
+      "chapter",
+      "update",
+      ...flagged(rev),
+      "--title",
+      value,
+      id,
+    ],
+    field: (row) => row.name,
     printed: one,
   },
   {
@@ -306,5 +335,41 @@ describe("moves and archive leave the Rev alone", () => {
 
     expect(moved.exitCode).toBe(0);
     expect(saved.exitCode).toBe(0);
+  });
+});
+
+describe("a Chapter's moves and archive leave its Rev alone", () => {
+  it("a Chapter move keeps an --expected-rev from before it valid", async () => {
+    const id = await seedChapter();
+    const later = only(
+      await testDb
+        .insert(schema.chapters)
+        .values({ videoId: s.standaloneActiveId, name: "Later", order: "a1" })
+        .returning()
+    ).id;
+
+    const moved = await run(["chapter", "move", "--after", later, id]);
+    const saved = await run([
+      "chapter",
+      "update",
+      "--expected-rev",
+      "0",
+      "--title",
+      "Renamed",
+      id,
+    ]);
+
+    expect(moved.exitCode).toBe(0);
+    expect(saved.exitCode).toBe(0);
+    expect(await rowOf.chapter(id)).toMatchObject({ name: "Renamed", rev: 1 });
+  });
+
+  it("a Chapter archive leaves its Rev where it was", async () => {
+    const id = await seedChapter();
+
+    const archived = await run(["chapter", "delete", id]);
+
+    expect(archived.exitCode).toBe(0);
+    expect(await rowOf.chapter(id)).toMatchObject({ archived: true, rev: 0 });
   });
 });
