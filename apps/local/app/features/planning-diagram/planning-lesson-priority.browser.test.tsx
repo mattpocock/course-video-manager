@@ -197,6 +197,19 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
       store.getState().lessons.find((l) => l.id === "lesson-2")?.priority
     ).toBe(1);
   });
+
+  it("offers only P1 to P3 once a Lesson is selected, even beside a goal at P5", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    const store = await openOn(prioritySeed, database);
+    store.setGoalPriority("a", 5);
+    await nextFrame();
+    editor.select(lessonBoxOf("lesson-1").id, boxOf("a").id);
+
+    await openPriorityMenu();
+
+    await expect.element(priorityItem(3)).toBeVisible();
+    await expect.element(priorityItem(5)).not.toBeInTheDocument();
+  });
 });
 
 describe("a Lesson box's priority", () => {

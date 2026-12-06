@@ -133,6 +133,7 @@ function LessonBoxMenu({
 interface SelectedPriorities {
   shapeIds: TLShapeId[];
   priorities: number[];
+  hasLessons: boolean;
 }
 
 function useSelectedPriorities(
@@ -146,7 +147,9 @@ function useSelectedPriorities(
       const selected = editor.getSelectedShapes().flatMap((shape) => {
         if (isLearningGoalShape(shape)) {
           const goal = runtime.goal(shape.props.goalId);
-          return goal ? [{ shapeId: shape.id, priority: goal.priority }] : [];
+          return goal
+            ? [{ shapeId: shape.id, priority: goal.priority, lesson: false }]
+            : [];
         }
         if (isLessonShape(shape)) {
           const lesson = runtime.lesson(shape.props.lessonId);
@@ -155,6 +158,7 @@ function useSelectedPriorities(
                 {
                   shapeId: shape.id,
                   priority: lesson.priority ?? DEFAULT_PRIORITY,
+                  lesson: true,
                 },
               ]
             : [];
@@ -165,6 +169,7 @@ function useSelectedPriorities(
       return {
         shapeIds: selected.map((s) => s.shapeId),
         priorities: [...new Set(selected.map((s) => s.priority))],
+        hasLessons: selected.some((s) => s.lesson),
       };
     },
     [editor, runtime]
@@ -186,7 +191,10 @@ function SelectedPriorityMenu({
     editor.menus.clearOpenMenus();
   };
   const priorities = [
-    ...new Set([...PRIORITY_CHOICES, ...selection.priorities]),
+    ...new Set([
+      ...PRIORITY_CHOICES,
+      ...(selection.hasLessons ? [] : selection.priorities),
+    ]),
   ].sort((a, b) => a - b);
   const only = <T,>(values: readonly T[]) =>
     values.length === 1 ? values[0] : undefined;
