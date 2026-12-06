@@ -18,6 +18,7 @@ import {
   TldrawUiMenuSubmenu,
   useEditor,
   useValue,
+  type Editor,
   type TLShapeId,
   type TLUiContextMenuProps,
   useShowCollaborationUi,
@@ -38,6 +39,19 @@ interface GoalBoxTarget {
   sectionId: string | null;
   deleted: boolean;
   renamed: boolean;
+}
+
+function editOnceMenuCloses(editor: Editor, shapeId: TLShapeId) {
+  const menuIsOpen = () =>
+    editor.getContainer().querySelector('[data-testid="context-menu"]');
+  const tryEdit = () => {
+    if (menuIsOpen()) {
+      editor.timers.requestAnimationFrame(tryEdit);
+      return;
+    }
+    editor.timers.setTimeout(() => editor.setEditingShape(shapeId), 0);
+  };
+  tryEdit();
 }
 
 function useGoalBoxTarget(
@@ -108,11 +122,7 @@ function LessonBoxMenu({
         <TldrawUiMenuItem
           id="planning-rename-lesson"
           label="Rename"
-          onSelect={() => {
-            editor.timers.requestAnimationFrame(() =>
-              editor.setEditingShape(target.shapeId)
-            );
-          }}
+          onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
         />
       )}
     </TldrawUiMenuGroup>
@@ -273,9 +283,7 @@ function GoalBoxMenu({
           <TldrawUiMenuItem
             id="planning-rename-goal"
             label="Rename"
-            onSelect={() => {
-              editor.setEditingShape(target.shapeId);
-            }}
+            onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
           />
         )}
         {!target.deleted && (
