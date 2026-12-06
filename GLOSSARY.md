@@ -613,7 +613,7 @@ A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from
 _Avoid_: Dependency drift
 
 **Ambiguity Flag**:
-A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box.
+A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box. The canvas shows them in red; its fix for a goal outside its Lesson's box moves the box, never the goal's Lesson.
 _Avoid_: Geometry error, Overlap warning
 
 **Planning Diagram**:

@@ -1,3 +1,4 @@
+import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import type { Signal, TLShapeId } from "tldraw";
 import type { DriftReport } from "@/packages/planning-diagram/drift";
 import type {
@@ -26,6 +27,7 @@ export interface PlanningRuntime {
   readonly state: Signal<PlanningState>;
   readonly drift: Signal<DriftReport<TLShapeId>>;
   readonly flags: Signal<CanvasFlags<TLShapeId>>;
+  readonly ambiguityFlags: Signal<AmbiguityFlag[]>;
   readonly lessonDependencySync: LessonDependencySync;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
   readonly descriptions: DescriptionVisibility;
@@ -41,6 +43,7 @@ export interface PlanningRuntime {
   addLesson(sectionId: string, title: string): void;
   placeLesson(lessonId: string, at?: { x: number; y: number }): void;
   placeMissingLessons(): void;
+  moveGoalsIntoLessons(): void;
   describeLoop(loop: readonly string[]): string;
   acknowledgeRename(shapeId: TLShapeId): void;
   acknowledgeAllRenames(): void;
