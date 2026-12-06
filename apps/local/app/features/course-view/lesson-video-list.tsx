@@ -7,8 +7,12 @@ import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { VideoContextMenu } from "./video-context-menu";
 import { useCourseViewVisibility } from "./course-view-visibility";
 import { VideoWarningIndicator } from "./video-warning-indicator";
-import { ChapterLearningGoalsPicker } from "@/features/chapter-learning-goals/chapter-learning-goals-picker";
-import type { Lesson, Section, Video } from "./course-view-types";
+import {
+  ChapterLearningGoalsPicker,
+  type ChapterLearningGoalOption,
+} from "@/features/chapter-learning-goals/chapter-learning-goals-picker";
+import { orderChapterGoalOptions } from "@/services/chapter-learning-goal-warnings";
+import type { Lesson, Video } from "./course-view-types";
 
 type VideoMenuProps = Omit<
   ComponentProps<typeof VideoContextMenu>,
@@ -78,7 +82,10 @@ function VideoRow({
       {visibility.chapters && (
         <VideoChapterList
           video={video}
-          section={videoMenuProps.section}
+          lessonId={lesson.id}
+          learningGoals={
+            videoMenuProps.data.selectedCourse?.learningGoals ?? []
+          }
           isReadOnly={isReadOnly}
         />
       )}
@@ -88,14 +95,17 @@ function VideoRow({
 
 function VideoChapterList({
   video,
-  section,
+  lessonId,
+  learningGoals,
   isReadOnly,
 }: {
   video: Video;
-  section: Section;
+  lessonId: string;
+  learningGoals: readonly ChapterLearningGoalOption[];
   isReadOnly: boolean;
 }) {
   if (video.chapters.length === 0) return null;
+  const options = orderChapterGoalOptions(learningGoals, lessonId);
   return (
     <ul className="ml-3 mt-0.5 space-y-0.5 border-l pl-2">
       {video.chapters.map((chapter) => (
@@ -111,7 +121,8 @@ function VideoChapterList({
           <ChapterLearningGoalsPicker
             chapterId={chapter.id}
             learningGoalIds={chapter.learningGoalIds}
-            options={section.learningGoals}
+            options={options}
+            videoLessonId={lessonId}
             warnings={chapter.warnings}
             isReadOnly={isReadOnly}
           />

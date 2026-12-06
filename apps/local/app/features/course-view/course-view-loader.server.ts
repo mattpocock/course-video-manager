@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import type { DraftOrCommitRow } from "@cvm/core/services/commit";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import {
   loadExportStatusMap,
   loadLessonFsMaps,
@@ -41,6 +42,7 @@ export function courseViewEffect(input: {
     const { courseId: selectedCourseId, selectedVersionId, viewMode } = input;
     const courseOps = yield* CourseOperationsService;
     const commitOps = yield* CommitOperationsService;
+    const learningGoalOps = yield* LearningGoalOperationsService;
 
     const courses = yield* courseOps.getCourses();
 
@@ -73,6 +75,18 @@ export function courseViewEffect(input: {
         })
       );
 
+    const courseVersionId = selectedCourse?.versions[0]?.id;
+    const courseLearningGoals = courseVersionId
+      ? (yield* learningGoalOps.listLearningGoalsByVersionId(
+          courseVersionId
+        )).map((goal) => ({
+          id: goal.id,
+          title: goal.title,
+          lessonId: goal.lessonId,
+        }))
+      : [];
+    const courseGoalIds = new Set(courseLearningGoals.map((g) => g.id));
+
     const allVideos = selectedCourse?.sections.flatMap((s) =>
       s.lessons.flatMap((l) => l.videos)
     );
@@ -91,9 +105,9 @@ export function courseViewEffect(input: {
           );
           return {
             ...courseRest,
+            learningGoals: courseLearningGoals,
             sections: sections.map((section) => {
               const { lessons, learningGoals, ...sectionRest } = section;
-              const sectionGoalIds = new Set(learningGoals.map((g) => g.id));
               const slimLessons = lessons.map((lesson) => {
                 const { videos, ...lessonRest } = lesson;
                 return {
@@ -101,7 +115,7 @@ export function courseViewEffect(input: {
                   videos: videos.map((video) => {
                     const slim = {
                       ...toSlimVideo(video),
-                      chapters: planChapters(video, sectionGoalIds),
+                      chapters: planChapters(video, courseGoalIds),
                     };
                     return videosInQuizIdClash.has(video.id)
                       ? {

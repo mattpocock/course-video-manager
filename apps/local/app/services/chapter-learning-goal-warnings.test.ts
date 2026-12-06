@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  computeChapterGoalFlags,
   computeChapterWarnings,
+  orderChapterGoalOptions,
   computeLearningGoalWarnings,
   planChapters,
   sectionHasUnfilmedVideo,
@@ -72,7 +74,7 @@ describe("computeLearningGoalWarnings (the Learning Goal Warning)", () => {
 });
 
 describe("planChapters", () => {
-  it("keeps only the Section's active goals, and warns on what is left", () => {
+  it("keeps only the Course's active goals, and warns on what is left", () => {
     const chapters = planChapters(
       {
         clips: [],
@@ -103,5 +105,61 @@ describe("planChapters", () => {
       new Set()
     );
     expect(chapters.map((c) => c.warnings)).toEqual([[]]);
+  });
+});
+
+describe("computeChapterGoalFlags (the Chapter Goal Flag)", () => {
+  const goals = [
+    { id: "here", lessonId: "l1" },
+    { id: "loose", lessonId: null },
+    { id: "elsewhere", lessonId: "l2" },
+  ];
+
+  it("flags a served goal in no Lesson, and one in another Lesson than the Video's", () => {
+    expect(
+      computeChapterGoalFlags({
+        videoLessonId: "l1",
+        learningGoalIds: ["here", "loose", "elsewhere"],
+        goals,
+      })
+    ).toEqual([
+      { learningGoalId: "loose", kind: "noLesson" },
+      { learningGoalId: "elsewhere", kind: "otherLesson" },
+    ]);
+  });
+
+  it("does not flag a goal of the Video's own Lesson", () => {
+    expect(
+      computeChapterGoalFlags({
+        videoLessonId: "l1",
+        learningGoalIds: ["here"],
+        goals,
+      })
+    ).toEqual([]);
+  });
+
+  it("ignores ids it has no goal for", () => {
+    expect(
+      computeChapterGoalFlags({
+        videoLessonId: "l1",
+        learningGoalIds: ["gone"],
+        goals,
+      })
+    ).toEqual([]);
+  });
+});
+
+describe("orderChapterGoalOptions", () => {
+  it("lists the Video's own Lesson's goals first, each group in Course order", () => {
+    const ordered = orderChapterGoalOptions(
+      [
+        { id: "a", lessonId: "l2" },
+        { id: "b", lessonId: null },
+        { id: "c", lessonId: "l1" },
+        { id: "d", lessonId: "l1" },
+      ],
+      "l1"
+    );
+    expect(ordered.map((g) => g.id)).toEqual(["c", "d", "a", "b"]);
   });
 });

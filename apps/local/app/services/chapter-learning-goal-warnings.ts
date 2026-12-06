@@ -15,6 +15,41 @@ export const LEARNING_GOAL_WARNING_LABELS: Record<
   unserved: "No Chapter serves this Learning Goal",
 };
 
+export type ChapterGoalFlagKind = "noLesson" | "otherLesson";
+export type ChapterGoalFlag = {
+  learningGoalId: string;
+  kind: ChapterGoalFlagKind;
+};
+
+export const CHAPTER_GOAL_FLAG_LABELS: Record<ChapterGoalFlagKind, string> = {
+  noLesson: "In no Lesson",
+  otherLesson: "In another Lesson",
+};
+
+export const computeChapterGoalFlags = (input: {
+  videoLessonId: string | null;
+  learningGoalIds: readonly string[];
+  goals: readonly { id: string; lessonId: string | null }[];
+}): ChapterGoalFlag[] => {
+  const lessonOf = new Map(input.goals.map((g) => [g.id, g.lessonId]));
+  return input.learningGoalIds.flatMap((learningGoalId): ChapterGoalFlag[] => {
+    if (!lessonOf.has(learningGoalId)) return [];
+    const lessonId = lessonOf.get(learningGoalId) ?? null;
+    if (lessonId === null) return [{ learningGoalId, kind: "noLesson" }];
+    return lessonId === input.videoLessonId
+      ? []
+      : [{ learningGoalId, kind: "otherLesson" }];
+  });
+};
+
+export const orderChapterGoalOptions = <T extends { lessonId: string | null }>(
+  goals: readonly T[],
+  videoLessonId: string | null
+): T[] => [
+  ...goals.filter((g) => g.lessonId !== null && g.lessonId === videoLessonId),
+  ...goals.filter((g) => g.lessonId === null || g.lessonId !== videoLessonId),
+];
+
 export const computeChapterWarnings = (input: {
   videoFilmed: boolean;
   learningGoalIds: readonly string[];
@@ -48,11 +83,11 @@ export const planChapters = (
       learningGoalIds: readonly string[];
     }[];
   },
-  sectionLearningGoalIds: ReadonlySet<string>
+  courseLearningGoalIds: ReadonlySet<string>
 ) =>
   video.chapters.map((chapter) => {
     const learningGoalIds = chapter.learningGoalIds.filter((id) =>
-      sectionLearningGoalIds.has(id)
+      courseLearningGoalIds.has(id)
     );
     return {
       id: chapter.id,
