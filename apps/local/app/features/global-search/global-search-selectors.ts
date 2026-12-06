@@ -5,11 +5,10 @@ type Hit = globalSearchReducer.Hit;
 
 /** A Global Search result group. A Short is a Video Format, not a kind. */
 export type GlobalSearchGroup =
-  "pitches" | "videos" | "shorts" | "courses" | "sections" | "lessons";
+  "videos" | "shorts" | "courses" | "sections" | "lessons";
 
 /** The order the groups are shown in, top to bottom. */
 const GROUP_ORDER: ReadonlyArray<GlobalSearchGroup> = [
-  "pitches",
   "videos",
   "shorts",
   "courses",
@@ -18,7 +17,6 @@ const GROUP_ORDER: ReadonlyArray<GlobalSearchGroup> = [
 ];
 
 export const GROUP_HEADINGS: Record<GlobalSearchGroup, string> = {
-  pitches: "Pitches",
   videos: "Videos",
   shorts: "Shorts",
   courses: "Courses",
@@ -42,8 +40,6 @@ export type GlobalSearchRow = {
 
 const groupOf = (hit: Hit): GlobalSearchGroup => {
   switch (hit.kind) {
-    case "pitch":
-      return "pitches";
     case "video":
       return hit.format === "short" ? "shorts" : "videos";
     case "course":
@@ -63,7 +59,6 @@ const titleOf = (hit: Hit): string => {
     case "lesson":
       return hit.path;
     case "video":
-    case "pitch":
       return hit.title;
   }
 };
@@ -133,7 +128,5 @@ export const hitEntity = (hit: Hit): EntityRef => {
             },
           }
         : { type: "video", id: hit.id };
-    case "pitch":
-      return { type: "pitch", id: hit.id };
   }
 };

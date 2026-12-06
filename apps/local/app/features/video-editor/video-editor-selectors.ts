@@ -439,10 +439,8 @@ export const getHasSections = (items: TimelineItem[]): boolean => {
 export const getBackButtonUrl = (
   repoId: string | null,
   lessonId: string | null,
-  format: string,
-  pitchId: string | null
+  format: string
 ): string => {
-  if (pitchId) return `/pitches/${pitchId}`;
   if (repoId && lessonId) return `/courses/${repoId}#${lessonId}`;
   return format === "short" ? "/shorts" : "/videos";
 };

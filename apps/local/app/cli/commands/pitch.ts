@@ -17,12 +17,22 @@ import {
   parseError,
   withName,
 } from "@/cli/helpers";
+import { warnPitchDeprecated } from "./pitch-deprecation";
 
 // ---------------------------------------------------------------------------
 // Help text — domain-teaching prose (keep in sync with GLOSSARY.md, "Pitches").
 // ---------------------------------------------------------------------------
 
 const PITCH_HELP = `Pitch — a reusable packaging artifact.
+
+DEPRECATED (ADR 0064). CVM is being reoriented around the Planning Diagram
+(a Course's Learning Goals, grouped into Lessons) and a Video's Animatic
+('cvm clip-mockup'). Don't collect new video ideas as Pitches. Existing
+Pitches stay readable: 'list', 'get' and 'tree' work as before, silently.
+Every write ('create', 'update') still works but prints one deprecation
+warning on stderr first; stdout and the exit code are unchanged. The app no
+longer links to Pitches (no sidebar entry, no Search results); a Pitch's page
+still opens by its URL.
 
 A Pitch is the YouTube/newsletter/tweet copy and thumbnail concept for a video
 idea, authored BEFORE the video itself is recorded. It is independent of the
@@ -153,7 +163,8 @@ EXAMPLES
   cvm pitch tree <id> | jq -r '.children[].id'
   cvm pitch tree --full <id>`;
 
-const CREATE_HELP = `Create a Pitch. Requires --title <t>; a pitch needs a non-empty title to appear
+const CREATE_HELP = `Create a Pitch (deprecated, ADR 0064: prints one warning on stderr first;
+stdout and the exit code are unchanged). Requires --title <t>; a pitch needs a non-empty title to appear
 in 'pitch list' / 'pitch get', so the title is mandatory.
 
 All other copy and ranking fields are optional and default to their column
@@ -173,7 +184,8 @@ Examples:
   cvm pitch create --title "Effect for React devs"
   cvm pitch create --title "Zod v4" --priority 1 --effort 2 --tweet "big news"`;
 
-const UPDATE_HELP = `Patch a Pitch's copy/ranking fields by id. At least one field flag is required
+const UPDATE_HELP = `Patch a Pitch's copy/ranking fields by id (deprecated, ADR 0064: prints one
+warning on stderr first; stdout and the exit code are unchanged). At least one field flag is required
 (an update with no fields is invalid input, exit 3). Only the flags you pass
 change; the rest are left untouched. Renaming is just --title.
 
@@ -366,6 +378,7 @@ const createCmd = Command.make(
   { title: createTitleOption, ...copyOptions },
   ({ title, ...rest }) =>
     Effect.gen(function* () {
+      yield* warnPitchDeprecated;
       // A pitch needs a non-empty title to appear in list/get, so reject blank.
       if (title.trim() === "") {
         return yield* parseError("--title must not be empty", "pitch");
@@ -396,6 +409,7 @@ const updateCmd = Command.make(
   },
   ({ id, title, expectedRev, ...rest }) =>
     Effect.gen(function* () {
+      yield* warnPitchDeprecated;
       const t = Option.getOrUndefined(title);
       if (t !== undefined && t.trim() === "") {
         return yield* parseError("--title must not be empty", "pitch");
