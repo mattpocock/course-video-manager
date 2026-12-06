@@ -1,19 +1,15 @@
 import { cn } from "@/lib/utils";
-import { Link, type useFetcher } from "react-router";
-import { courseViewReducer } from "@/features/course-view/course-view-reducer";
+import type { ComponentProps } from "react";
+import { Link } from "react-router";
 import { VideoContextMenu } from "./video-context-menu";
 import { useCourseViewVisibility } from "./course-view-visibility";
 import { VideoWarningIndicator } from "./video-warning-indicator";
-import type { LoaderData, Lesson, Section, Video } from "./course-view-types";
+import type { Lesson, Video } from "./course-view-types";
 
-type VideoMenuProps = {
-  section: Section;
-  data: LoaderData;
-  dispatch: (action: courseViewReducer.Action) => void;
-  startExportUpload: (videoId: string, path: string) => void;
-  revealVideoFetcher: ReturnType<typeof useFetcher>;
-  submitDeleteVideo: (videoId: string) => void;
-};
+type VideoMenuProps = Omit<
+  ComponentProps<typeof VideoContextMenu>,
+  "video" | "lesson" | "children"
+>;
 
 export function LessonVideoList({
   lesson,

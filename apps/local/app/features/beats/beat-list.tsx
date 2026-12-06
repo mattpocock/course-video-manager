@@ -64,16 +64,15 @@ export function BeatList({
   video,
   submitEvent,
   isReadOnly,
-  showDescriptions = false,
+  showDescriptions,
 }: {
   video: { id: string; beats: BeatListBeat[] };
   submitEvent: (event: CourseEditorEvent) => void;
   isReadOnly: boolean;
   /** Show the inline Beat Description note under each row. */
-  showDescriptions?: boolean;
+  showDescriptions: boolean;
 }) {
   useEffect(() => onRefusedBeatEdit(), []);
-  const showDescription = showDescriptions;
   const beats = video.beats;
   const dropPreview = useBeatDropPreview();
   const previewInThisVideo =
@@ -88,7 +87,7 @@ export function BeatList({
             beat={beat}
             nextBeatId={null}
             isReadOnly
-            showDescription={showDescription}
+            showDescription={showDescriptions}
             submitEvent={submitEvent}
           />
         ))}
@@ -111,7 +110,7 @@ export function BeatList({
                 beat={beat}
                 nextBeatId={beats[index + 1]?.id ?? null}
                 isReadOnly={false}
-                showDescription={showDescription}
+                showDescription={showDescriptions}
                 submitEvent={submitEvent}
               />
             </SortableBeat>

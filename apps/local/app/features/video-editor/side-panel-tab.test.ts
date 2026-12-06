@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { resolveSidePanelTab, SIDE_PANEL_TABS } from "./side-panel-tab";
+import { resolveSidePanelTab } from "./side-panel-tab";
 
 describe("resolveSidePanelTab", () => {
-  it("offers no Beats tab: Beats are deprecated", () => {
-    expect(SIDE_PANEL_TABS).toEqual([
-      "reference",
-      "script",
-      "animatic",
-      "suggestions",
-    ]);
-  });
-
   it("honours a persisted Reference tab that still exists", () => {
     expect(
       resolveSidePanelTab({

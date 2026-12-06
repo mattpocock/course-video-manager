@@ -1,11 +1,11 @@
-export type SidePanelTab = "reference" | "script" | "animatic" | "suggestions";
-
-export const SIDE_PANEL_TABS: readonly SidePanelTab[] = [
+export const SIDE_PANEL_TABS = [
   "reference",
   "script",
   "animatic",
   "suggestions",
-];
+] as const;
+
+export type SidePanelTab = (typeof SIDE_PANEL_TABS)[number];
 
 export const SIDE_PANEL_TAB_STORAGE_KEY = "video-editor:side-panel-tab";
 
