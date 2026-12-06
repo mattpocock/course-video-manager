@@ -86,7 +86,7 @@ const moveKindOf = (file: StorageBucketFile): StorageMoveKind | null => {
 /** One entry of a file's action menu. */
 export type FileAction = {
   readonly choice: bucketPageReducer.FileChoice;
-  /** Verb-first Title Case, no ellipsis (the menu adds it). */
+  /** Verb-first Title Case, no ellipsis. */
   readonly label: string;
   /** Which drive it is about, when that needs saying. */
   readonly description?: string;

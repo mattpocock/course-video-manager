@@ -38,7 +38,7 @@ export function LessonDeleteDialog() {
             Cancel
           </Button>
           <Button variant="destructive" onClick={() => deletion.confirm()}>
-            Delete Lesson
+            Delete
           </Button>
           <Button onClick={() => deletion.removeFromDiagram()} autoFocus>
             Remove from Diagram

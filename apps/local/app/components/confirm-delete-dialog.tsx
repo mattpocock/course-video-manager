@@ -13,7 +13,7 @@ import { useState, type ReactNode } from "react";
 /**
  * The confirmation an irreversible menu action asks for first
  * (CODING_STANDARDS.md, "Action menus", rule 6). `request(target)` opens it
- * — call it from the menu item, which sets `opensDialog` — and `dialog` is
+ * — call it from the menu item — and `dialog` is
  * rendered once beside the menu. `onConfirm` runs only on the red button.
  */
 export function useConfirmDelete<T>({

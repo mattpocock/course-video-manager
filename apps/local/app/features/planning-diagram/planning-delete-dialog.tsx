@@ -53,7 +53,7 @@ export function PlanningDeleteDialog({
         </DialogHeader>
         <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border bg-muted/40 p-2 text-sm">
           {request?.goals.map((goal) => (
-            <li key={goal.goalId} className="truncate">
+            <li key={goal.goalId} className="break-words">
               {goal.title || "Untitled goal"}
             </li>
           ))}
@@ -63,7 +63,7 @@ export function PlanningDeleteDialog({
             Cancel
           </Button>
           <Button variant="destructive" onClick={onConfirm}>
-            {count === 1 ? "Delete learning goal" : "Delete learning goals"}
+            Delete
           </Button>
           {!unplaced && (
             <Button onClick={onUnplace} autoFocus>

@@ -24,7 +24,7 @@ describe("the publish page's Revert button", () => {
   it("offers to Revert the head Commit", () => {
     expect(decide()).toEqual({
       kind: "shown",
-      label: "Revert v2…",
+      label: "Revert v2",
       enabled: true,
       blocked: null,
     });

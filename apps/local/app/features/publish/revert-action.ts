@@ -36,7 +36,7 @@ export const decideRevertAction = (input: RevertActionInput): RevertAction => {
   const blocked = blockedBy(input);
   return {
     kind: "shown",
-    label: input.reverting ? "Reverting…" : `Revert ${input.target.headName}…`,
+    label: input.reverting ? "Reverting…" : `Revert ${input.target.headName}`,
     enabled: blocked === null && !input.reverting,
     blocked,
   };

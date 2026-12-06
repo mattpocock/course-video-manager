@@ -280,8 +280,8 @@ Priority) is exempt. Distilled from Apple's HIG, NN/g and Fluent.
 **Build every action menu with `EntityMenuContent`** (`ActionMenuContent` for
 one not about an entity) from `features/action-menu/`. Declare each action
 under its kind of group, taking common labels and icons from
-`STANDARD_ACTIONS`; the component owns order, separators, destructive styling,
-the ellipsis and Copy Link.
+`STANDARD_ACTIONS`; the component owns order, separators, destructive styling
+and Copy Link.
 
 1. **One list, two doors.** An entity's right-click menu and its Actions / `…`
    dropdown render the same `groups`, built once beside the entity. A door
@@ -298,11 +298,12 @@ the ellipsis and Copy Link.
    "Copy …" only means the clipboard; a second entity is "Duplicate". Say
    "Archive" when the app offers Unarchive, "Remove from …" when only a link is
    cut, "Delete" otherwise.
-5. **An ellipsis means "asks for more first".** Set `opensDialog` on an item
-   that opens a dialog, form or thread; never type "…" into a label.
+5. **No ellipsis, ever.** A label never ends in "…", not even when the item
+   opens a dialog, form or thread.
 6. **Destructive goes last, in red, in `danger`.** One that cannot be undone
-   (Delete, Purge Export) confirms first, so carries the ellipsis; an undoable
-   one (Archive, Remove from Pitch) acts at once.
+   (Delete, Purge Export) confirms first; an undoable one (Archive, Remove
+   from Pitch) acts at once. The confirm button says the plain verb
+   ("Delete"), not "Delete Lesson".
 7. **Hide what does not apply; disable what cannot run yet.** Omit an action
    that never applies in this state (read-only Version, Video never exported);
    disable one that applies but is blocked (first item's Move Up, a request in

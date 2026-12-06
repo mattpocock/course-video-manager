@@ -3,6 +3,7 @@ import type { PlanningStore } from "@/packages/planning-diagram/store";
 import { goalBoxes } from "./canvas-facts";
 import { isLessonShape } from "./lesson-shape-type";
 import type { LessonVideos } from "./lesson-videos";
+import { lessonHasVideosMessage } from "@/services/lesson-has-videos-message";
 
 export interface LessonDeleteRequest {
   shapeId: TLShapeId;
@@ -17,9 +18,6 @@ export interface LessonDeletion {
   removeFromDiagram(): void;
   confirm(): void;
 }
-
-export const hasVideosMessage = (title: string) =>
-  `${title} has Videos, so it can't be deleted. Delete its Videos first.`;
 
 export function createLessonDeletion(
   editor: Editor,
@@ -38,7 +36,7 @@ export function createLessonDeletion(
   const refusedForVideos = (lessonId: string, title: string) => {
     if (deps.videos.of(store.savedLessonId(lessonId)).length === 0)
       return false;
-    deps.onRefused(hasVideosMessage(title));
+    deps.onRefused(lessonHasVideosMessage(title));
     return true;
   };
 

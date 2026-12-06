@@ -1,5 +1,5 @@
 import { Args, Command, Options } from "@effect/cli";
-import { draftIdOption, entityIdOption } from "../entity-id";
+import { draftIdOption, entityIdArg, entityIdOption } from "../entity-id";
 import { Effect, Option } from "effect";
 import {
   LearningGoalOperationsService,
@@ -84,28 +84,28 @@ const unlinkBeatOption = entityIdOption("unlink-beat", "beat").pipe(
   Options.optional
 );
 
-const beforeOption = Options.text("before").pipe(
+const beforeOption = entityIdOption("before", "learning-goal").pipe(
   Options.withDescription(
     "Place immediately before this Learning Goal (mutually exclusive with --after)."
   ),
   Options.optional
 );
 
-const afterOption = Options.text("after").pipe(
+const afterOption = entityIdOption("after", "learning-goal").pipe(
   Options.withDescription(
     "Place immediately after this Learning Goal (mutually exclusive with --before)."
   ),
   Options.optional
 );
 
-const onOption = Options.text("on").pipe(
+const onOption = entityIdOption("on", "learning-goal").pipe(
   Options.withDescription(
-    "The prerequisite: the Learning Goal id that <id> depends on (required)."
+    "The prerequisite: the Learning Goal (id or link) that <id> depends on (required)."
   )
 );
 
-const idArg = Args.text({ name: "id" });
-const ids = Args.text({ name: "id" }).pipe(Args.repeated);
+const idArg = entityIdArg("learning-goal");
+const ids = entityIdArg("learning-goal").pipe(Args.repeated);
 
 // ---------------------------------------------------------------------------
 // Shared helpers

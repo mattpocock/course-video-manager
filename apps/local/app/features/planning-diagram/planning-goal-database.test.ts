@@ -69,7 +69,7 @@ describe("saving a Planning Diagram's Section edits", () => {
     });
   });
 
-  it("deletes a Draft Lesson through the course editor", async () => {
+  it("deletes a Draft Lesson through the course editor, refused while it has Videos", async () => {
     answer({ success: true }, 200);
     const database = planningGoalDatabase("course-1", () => draft);
 
@@ -81,7 +81,7 @@ describe("saving a Planning Diagram's Section edits", () => {
     expect(result).toEqual({ ok: true });
     expect(sent()).toEqual({
       url: "/api/course-editor",
-      body: { type: "delete-lesson", lessonId: "l1" },
+      body: { type: "delete-lesson", lessonId: "l1", refuseIfHasVideos: true },
     });
   });
 

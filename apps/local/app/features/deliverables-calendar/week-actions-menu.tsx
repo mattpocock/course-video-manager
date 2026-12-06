@@ -46,7 +46,6 @@ export function WeekContextMenu({
             {
               ...STANDARD_ACTIONS.add,
               label: "Add Deliverable",
-              opensDialog: true,
               onSelect: onAddNew,
             },
             count > 0 && {

@@ -29,6 +29,7 @@ export type EntityRef =
   | { type: "course"; id: string }
   | { type: "section"; id: string; courseId: string }
   | { type: "lesson"; id: string; courseId: string; sectionId: string }
+  | { type: "learning-goal"; id: string; courseId: string }
   | { type: "video"; id: string; inLesson?: LessonPlace }
   | OnVideo<"clip">
   | OnVideo<"chapter">
@@ -47,6 +48,7 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
   course: "Course",
   section: "Section",
   lesson: "Lesson",
+  "learning-goal": "Learning Goal",
   video: "Video",
   clip: "Clip",
   chapter: "Chapter",
@@ -75,6 +77,7 @@ const CHILD_PARAM = {
   "clip-mockup-comment": "clip-mockup-comment",
   thumbnail: "thumbnail",
   deliverable: "deliverable",
+  "learning-goal": "learning-goal",
 } as const satisfies Partial<Record<EntityType, string>>;
 
 type ChildType = keyof typeof CHILD_PARAM;
@@ -113,7 +116,8 @@ const childQuery = (type: ChildType, id: string, place?: LessonPlace) =>
  * a Lesson, and anything on its pages, also carries the Course, Section and
  * Lesson as query params (see PLACE_PARAMS). A Lesson has no page of its own, so it links to its
  * Section's page with the Lesson's anchor in the hash, which that page
- * scrolls into view. The path half of `entityDeepLink`, for an in-app
+ * scrolls into view. A Learning Goal opens its Course's Planning Diagram,
+ * which selects its box. The path half of `entityDeepLink`, for an in-app
  * navigation (Global Search).
  */
 export function entityPath(entity: EntityRef): string {
@@ -124,6 +128,8 @@ export function entityPath(entity: EntityRef): string {
       return `/courses/${enc(entity.courseId)}/sections/${enc(entity.id)}`;
     case "lesson":
       return `/courses/${enc(entity.courseId)}/sections/${enc(entity.sectionId)}#${enc(entity.id)}`;
+    case "learning-goal":
+      return `/courses/${enc(entity.courseId)}/planning${childQuery(entity.type, entity.id)}`;
     case "video":
       return `/videos/${enc(entity.id)}/edit${query(placePairs(entity.inLesson))}`;
     case "clip":
@@ -285,6 +291,10 @@ function parseUrl(raw: string, input: string): EntityRef {
   };
 
   if (head === "courses" && first) {
+    if (second === "planning") {
+      const goal = childOf(["learning-goal"]);
+      if (goal) return { type: "learning-goal", id: goal.id, courseId: first };
+    }
     if (second === "sections" && third) {
       return hash
         ? { type: "lesson", id: hash, courseId: first, sectionId: third }

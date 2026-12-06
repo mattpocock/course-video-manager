@@ -177,6 +177,29 @@ describe("planLessonDependencySync", () => {
     expect(planLessonDependencySync(input)).toEqual([]);
   });
 
+  it("never removes a Lesson's stored Lesson Dependencies while one of its goals depends on a Lesson-less goal", () => {
+    const input = withDeps([dep("c", "free"), dep("c", "a")], {
+      l3: ["l2"],
+      l2: ["l1"],
+    });
+
+    expect(planLessonDependencySync(input)).toEqual([
+      { lessonId: "l2", dependencies: [], added: [], removed: ["l1"] },
+      {
+        lessonId: "l3",
+        dependencies: ["l2", "l1"],
+        added: ["l1"],
+        removed: [],
+      },
+    ]);
+  });
+
+  it("offers nothing for such a Lesson when nothing is missing", () => {
+    const input = withDeps([dep("c", "free")], { l3: ["l2"] });
+
+    expect(planLessonDependencySync(input)).toEqual([]);
+  });
+
   it("never clears the Lesson Dependencies of a Lesson that holds no goal", () => {
     const input: PlanningFlagsInput = {
       ...withDeps([]),

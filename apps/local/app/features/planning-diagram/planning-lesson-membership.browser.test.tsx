@@ -172,7 +172,7 @@ describe("dropping a goal box", () => {
 });
 
 describe("undoing a drop", () => {
-  it("puts the box back and leaves its Lesson as the drop set it", async () => {
+  it("puts the box back in its old Lesson, and redo puts it in the new one", async () => {
     const store = await open();
     placeLessonBoxAwayFromGoals("lesson-2", { x: 3000, y: 0 });
     const before = centreOf(boxOf("a").id);
@@ -184,7 +184,48 @@ describe("undoing a drop", () => {
     await nextFrame();
 
     expect(centreOf(boxOf("a").id)).toMatchObject(before);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+    expect(boxOf("a").props.sectionId).toBe("section-1");
+
+    runtime?.replay(() => editor.redo());
+    await nextFrame();
+    await nextFrame();
+
     expect(lessonOf(store, "a")).toBe("lesson-2");
+    expect(boxOf("a").props.sectionId).toBe("section-2");
+  });
+
+  it("puts a goal dropped out of every box back in its Lesson", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", { x: 3000, y: 0 });
+    await dropGoalCentredOn("a", centreOf(lesson));
+    await dropGoalCentredOn("a", { x: 3000, y: 900 });
+    expect(lessonOf(store, "a")).toBeNull();
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+    await nextFrame();
+
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+  });
+});
+
+describe("undoing a goal Delete", () => {
+  it("brings the goal back in its Lesson", async () => {
+    const store = await open();
+    const shapeId = boxOf("a").id;
+    const request = runtime?.deletionRequest([shapeId], "delete");
+    if (!request) throw new Error("no runtime");
+    runtime?.approveDeletion(request);
+    editor.markHistoryStoppingPoint("delete");
+    editor.deleteShapes([shapeId]);
+    await nextFrame();
+    expect(lessonOf(store, "a")).toBeUndefined();
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+
+    expect(lessonOf(store, "a")).toBe("lesson-1");
   });
 });
 

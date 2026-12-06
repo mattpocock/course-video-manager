@@ -274,24 +274,52 @@ export interface LessonDependencyChange {
 /**
  * What syncing a Draft's Lesson Dependencies would change: each Lesson with
  * a Lesson Dependency Mismatch, in Course order, gets its implied ones. A
- * Lesson that holds no goal never has a mismatch, so it is left alone.
+ * Lesson that holds no goal never has a mismatch, so it is left alone. While
+ * one of a Lesson's goals depends on a goal with no Lesson, its implied
+ * Lesson Dependencies are incomplete, so the sync only adds to its stored
+ * ones and removes none.
  */
 export function planLessonDependencySync(
   input: PlanningFlagsInput
 ): LessonDependencyChange[] {
   const implied = computeImpliedLessonDependencies(input);
-  return mismatchFlags(input).flatMap((flag) =>
-    flag.kind === "lesson-dependency-mismatch"
-      ? [
-          {
-            lessonId: flag.lessonId,
-            dependencies: implied.get(flag.lessonId) ?? [],
-            added: flag.missing,
-            removed: flag.extra,
-          },
-        ]
-      : []
-  );
+  const incomplete = lessonsDependingOnLessonlessGoals(input);
+  const stored = new Map(input.lessons.map((l) => [l.id, l.dependencies]));
+  return mismatchFlags(input).flatMap((flag): LessonDependencyChange[] => {
+    if (flag.kind !== "lesson-dependency-mismatch") return [];
+    if (!incomplete.has(flag.lessonId)) {
+      return [
+        {
+          lessonId: flag.lessonId,
+          dependencies: implied.get(flag.lessonId) ?? [],
+          added: flag.missing,
+          removed: flag.extra,
+        },
+      ];
+    }
+    if (flag.missing.length === 0) return [];
+    return [
+      {
+        lessonId: flag.lessonId,
+        dependencies: [...(stored.get(flag.lessonId) ?? []), ...flag.missing],
+        added: flag.missing,
+        removed: [],
+      },
+    ];
+  });
+}
+
+function lessonsDependingOnLessonlessGoals(
+  input: PlanningFlagsInput
+): Set<string> {
+  const lessonOf = new Map(input.goals.map((g) => [g.id, g.lessonId]));
+  const incomplete = new Set<string>();
+  for (const { dependentId, prerequisiteId } of input.dependencies) {
+    const lessonId = lessonOf.get(dependentId);
+    if (lessonId && lessonOf.get(prerequisiteId) === null)
+      incomplete.add(lessonId);
+  }
+  return incomplete;
 }
 
 function mismatchFlags(input: PlanningFlagsInput): PlanningFlag[] {

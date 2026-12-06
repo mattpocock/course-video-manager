@@ -9,7 +9,7 @@ import { labelProblems, layoutActionMenu } from "./action-menu-model";
  * The guard behind CODING_STANDARDS.md's "Action menus". Every action menu in
  * `app/` renders through `EntityMenuContent` (or `ActionMenuContent`, for a
  * menu not about an entity), which owns the order, the separators, the
- * destructive styling, the ellipsis and Copy Link. Hand-built menu
+ * destructive styling and Copy Link. Hand-built menu
  * code — a raw `ContextMenuItem`, `DropdownMenuSeparator`… — fails outright
  * anywhere but a value picker (`PICKERS`). If a menu needs something the
  * model lacks, extend `action-menu-model.ts` (with a test) rather than build
@@ -41,8 +41,6 @@ const PICKERS: Record<string, string> = {
 const NOT_ENTITY_MENUS: Record<string, string> = {
   "features/planning-diagram/planning-tray.tsx":
     "acts on a Section in the Planning Diagram's tray, which has no page link",
-  "features/planning-diagram/planning-tray-goals.tsx":
-    "acts on a Learning Goal in the Planning Diagram's tray, which has no page link",
   "features/beats/beat-list.tsx":
     "the Add Beat button picks the new Beat's kind; the Beat rows use EntityMenuContent",
   "features/article-writer/write-toolbar.tsx":
@@ -130,7 +128,7 @@ describe("action menus", () => {
     ).toEqual([]);
   });
 
-  it("writes menu labels in Title Case, with no hand-written ellipsis", () => {
+  it("writes menu labels in Title Case, with no ellipsis", () => {
     const problems = files
       .filter((f) => f.entityMenus + f.actionMenus > 0)
       .flatMap((f) =>

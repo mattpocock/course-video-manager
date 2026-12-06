@@ -332,10 +332,9 @@ const fileMenuGroups = (
   actions: readonly FileAction[],
   onChoose: (choice: bucketPageReducer.FileChoice) => void
 ): ActionMenuGroups => {
-  const leaf = (a: FileAction, icon: typeof Trash2, opensDialog: boolean) => ({
+  const leaf = (a: FileAction, icon: typeof Trash2) => ({
     label: a.label,
     icon,
-    opensDialog,
     disabled: a.refusal !== null,
     ...(a.refusal !== null
       ? { description: a.refusal }
@@ -347,15 +346,15 @@ const fileMenuGroups = (
   return {
     open: actions
       .filter((a) => a.choice.type === "reveal")
-      .map((a) => leaf(a, STANDARD_ACTIONS.revealInFileSystem.icon, false)),
+      .map((a) => leaf(a, STANDARD_ACTIONS.revealInFileSystem.icon)),
     move: actions
       .filter((a) => a.choice.type === "move")
-      .map((a) => leaf(a, STANDARD_ACTIONS.moveTo.icon, true)),
+      .map((a) => leaf(a, STANDARD_ACTIONS.moveTo.icon)),
     danger: actions
       .filter(
         (a) => a.choice.type === "delete" || a.choice.type === "delete-original"
       )
-      .map((a) => leaf(a, a.choice.type === "delete" ? Trash2 : CopyX, true)),
+      .map((a) => leaf(a, a.choice.type === "delete" ? Trash2 : CopyX)),
   };
 };
 

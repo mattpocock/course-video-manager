@@ -236,6 +236,14 @@ describe("learning-goal writes (create / update / move / delete)", () => {
     expect(obj(stdout).id).toBe(created.id);
   });
 
+  it("get takes the goal's Copy Link, the Planning Diagram link that names it", async () => {
+    const created = await create(s.courseId, "--title", "Linked");
+    const link = `http://localhost:5173/courses/${s.courseId}/planning?learning-goal=${created.id}`;
+    const { stdout, exitCode } = await run(["learning-goal", "get", link]);
+    expect(exitCode).toBe(0);
+    expect(obj(stdout).id).toBe(created.id);
+  });
+
   it("get an unknown id => NotFoundError, exit 2", async () => {
     const { exitCode, stderr } = await run([
       "learning-goal",

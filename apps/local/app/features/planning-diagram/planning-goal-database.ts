@@ -95,7 +95,11 @@ function courseEditorEvent(
         expectedRev: rev(write),
       };
     case "delete-lesson":
-      return { type: "delete-lesson", lessonId: write.lessonId };
+      return {
+        type: "delete-lesson",
+        lessonId: write.lessonId,
+        refuseIfHasVideos: true,
+      };
     case "set-lesson-priority":
       return {
         type: "update-lesson-priority",

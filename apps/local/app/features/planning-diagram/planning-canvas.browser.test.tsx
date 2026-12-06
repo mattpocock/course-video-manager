@@ -9,7 +9,6 @@ import {
 } from "@/packages/planning-diagram/store";
 import { PlanningTray } from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
-import { PRIORITY_STYLES } from "@/components/priority-selector";
 import {
   arrowCount,
   boxOf,
@@ -517,13 +516,17 @@ describe("the right-click menu on an unplaced goal", () => {
     expect(goalOf(store, "b")).toBeUndefined();
   });
 
-  it("shows the goal's priority in the app's P1/P2/P3 colours", async () => {
+  it("shows the goal's priority as a filled pill", async () => {
     await openDiagram();
     await unplaceB();
 
-    await expect
-      .element(trayRow("Write a synthetic generic").getByText("P2"))
-      .toHaveClass(PRIORITY_STYLES[2]);
+    const pill = trayRow("Write a synthetic generic").getByText("P2", {
+      exact: true,
+    });
+    await expect.element(pill).toBeVisible();
+    expect(getComputedStyle(pill.element()).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)"
+    );
   });
 });
 

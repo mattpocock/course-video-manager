@@ -195,7 +195,6 @@ const ChapterMenuContent = (props: {
           isLastItem: props.isLastItem,
         },
         delete: {
-          confirms: false,
           shortcut: "Del",
           onSelect: () =>
             dispatch({ type: "delete-clip", clipId: chapter.frontendId }),

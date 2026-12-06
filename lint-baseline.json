@@ -1052,7 +1052,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/features/action-menu/action-menu-model.ts": {
-    "local(no-comments)": 20
+    "local(no-comments)": 19
   },
   "apps/local/app/features/action-menu/action-menu.tsx": {
     "local(no-comments)": 11
@@ -3199,7 +3199,7 @@
     "local(no-comments)": 4
   },
   "apps/local/app/features/video-editor/components/timeline-item-menu.ts": {
-    "local(no-comments)": 6
+    "local(no-comments)": 5
   },
   "apps/local/app/features/video-editor/components/transcript-word-actions.tsx": {
     "local(no-comments)": 3

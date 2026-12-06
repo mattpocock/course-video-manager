@@ -298,7 +298,6 @@ export const ReferencePanel = (props: {
                         defaultName: defaultChapterName,
                       }),
                     delete: {
-                      confirms: true,
                       onSelect: () =>
                         setModal({
                           mode: "delete",
