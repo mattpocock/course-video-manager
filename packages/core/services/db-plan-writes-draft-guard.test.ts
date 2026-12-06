@@ -4,6 +4,7 @@ import { Effect, Either, Layer } from "effect";
 import { eq } from "drizzle-orm";
 import { BeatOperationsService } from "./db-beat-operations.server.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
+import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import * as schema from "../db/schema.js";
 import {
@@ -13,13 +14,16 @@ import {
 } from "../test-utils/test-db.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<BeatOperationsService | CommitOperationsService>;
+let testLayer: Layer.Layer<
+  BeatOperationsService | CommitOperationsService | ClipMockupOperationsService
+>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
     BeatOperationsService.Default,
-    CommitOperationsService.Default
+    CommitOperationsService.Default,
+    ClipMockupOperationsService.Default
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
@@ -151,6 +155,67 @@ describe("Beat writes and the Draft guard", () => {
         });
 
         yield* beats.renameBeat(beat.id, "Beat, renamed", beat.rev);
+        const result = yield* commits
+          .revertHeadCommit({ courseId: course.id })
+          .pipe(Effect.either);
+
+        expect(
+          Either.isLeft(result) &&
+            result.left._tag === "RevertRefusedError" &&
+            result.left.reason
+        ).toBe("uncommitted-changes");
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "a Clip Mockup edited after the head Commit makes a Revert refuse with uncommitted-changes",
+    () =>
+      Effect.gen(function* () {
+        const { course, video } = yield* seed();
+        const commits = yield* CommitOperationsService;
+        const chapter = only(
+          yield* Effect.promise(() =>
+            testDb
+              .insert(schema.chapters)
+              .values({ videoId: video.id, name: "Intro", order: "a0" })
+              .returning()
+          )
+        );
+        const mockup = only(
+          yield* Effect.promise(() =>
+            testDb
+              .insert(schema.clipMockups)
+              .values({
+                videoId: video.id,
+                chapterId: chapter.id,
+                line: "Hi",
+                imagePath: "a.png",
+                order: "a0",
+              })
+              .returning()
+          )
+        );
+        yield* commits.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
+        });
+        yield* Effect.promise(() =>
+          testDb
+            .update(schema.chapters)
+            .set({ name: "Opening" })
+            .where(eq(schema.chapters.id, chapter.id))
+        );
+        yield* commits.commitDraft({
+          courseId: course.id,
+          name: "v2",
+          description: "",
+        });
+
+        const mockups = yield* ClipMockupOperationsService;
+        yield* mockups.updateClipMockups([
+          { id: mockup.id, expectedRev: "unchecked", say: { line: "Hello" } },
+        ]);
         const result = yield* commits
           .revertHeadCommit({ courseId: course.id })
           .pipe(Effect.either);

@@ -41,8 +41,8 @@ VERBS
   tree   Skeleton of section -> lessons -> videos.
   lint <id>             Check the section's PLAN against the section-authoring
                         quality bar: orphaned Learning Goals, unlinked
-                        Chapters, unlinked Beats, stub Beats and quest
-                        pacing. Findings are DATA — it
+                        Chapters, flagged Chapter goals, unlinked Beats, stub
+                        Beats and quest pacing. Findings are DATA — it
                         exits 0 whether or not it finds any.
   search <id> <query>  Substring search down this section's subtree
                        (--type section|lesson|video|beat).
@@ -225,17 +225,17 @@ EXAMPLES
   cvm section list --course <courseId> | jq -r 'select(.path=="Scratch") | .id' \\
     | xargs -n1 cvm section archive`;
 
-export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: six checks over its Learning Goals and the Chapters and Beats of every Video of every active Lesson.
+export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: seven checks over its Learning Goals and the Chapters and Beats of every Video of every active Lesson.
 
 This is the PLANNING-stage counterpart to 'cvm course readiness'. Readiness is
 course-scoped and asks "what stands between this Course and SHIPPING", over
-Lesson/Video fields that reach published output. These six checks are
+Lesson/Video fields that reach published output. These seven checks are
 section-scoped and ask "is this Section's plan actually wired up", over Learning
 Goals, the Chapters that serve them, and Beats — planning links Publish never
 emits. Neither verb reports
 the other's findings, and a lint finding here never blocks a publish.
 
-THE SIX CHECKS
+THE SEVEN CHECKS
   noLearningGoals        The Section has no Learning Goals at all. Every Beat in
                          it then serves nothing, so it also lands in
                          unlinkedBeats (setup Beats aside).
@@ -248,6 +248,11 @@ THE SIX CHECKS
                          that serves no Learning Goal. A filmed Video's
                          Chapters never fire. Link one with
                          'cvm chapter link-goal'.
+  flaggedChapterGoals    The Chapter Goal Flag: a Chapter serving a Learning
+                         Goal in no Lesson, or in another Lesson than its
+                         Video's. A Chapter may serve any goal of its Course,
+                         so this is a warning, never a refusal. One finding
+                         per Chapter and goal.
   unlinkedBeats          A Beat whose kind is NOT 'setup' and which serves no
                          Learning Goal. One exemption: a 'setup' Beat records a
                          playground/repo requirement, not something the viewer
@@ -288,12 +293,16 @@ OUTPUT (one pretty JSON object)
                          false, in one field. Empty when clean.
   counts                 One integer per check, for a cheap glance:
                          { noLearningGoals (0 or 1), orphanedLearningGoals,
-                           unlinkedChapters, unlinkedBeats, stubBeats,
+                           unlinkedChapters, flaggedChapterGoals,
+                           unlinkedBeats, stubBeats,
                            questlessLessons }.
   noLearningGoals          true when the Section has no Learning Goals at all.
   orphanedLearningGoals[]  { id, title }
   unlinkedChapters[]       { id, title, videoId, videoTitle, lessonId,
                              lessonTitle }
+  flaggedChapterGoals[]    The same shape as unlinkedChapters, plus
+                             learningGoalId and kind ('noLesson' or
+                             'otherLesson').
   unlinkedBeats[]          { id, title, kind, videoId, videoTitle, lessonId,
                              lessonTitle } — every Beat finding carries its full
                              address, so a fix needs no lookup.

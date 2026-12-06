@@ -30,7 +30,7 @@ interface CommentRow {
   id: string;
   videoId: string;
   clipMockupId: string | null;
-  clipMockupChapterId: string | null;
+  chapterId: string | null;
   body: string;
 }
 
@@ -61,7 +61,7 @@ const seedParents = async (videoId: string) => {
     })
     .returning();
   const [chapter] = await testDb
-    .insert(schema.clipMockupChapters)
+    .insert(schema.chapters)
     .values({ videoId, name: "Setup", order: "a0" })
     .returning();
   return { clipMockup: clipMockup!, chapter: chapter! };
@@ -83,14 +83,14 @@ describe("cvm clip-mockup-comment", () => {
     expect(one<CommentRow>(onMockup.stdout)).toMatchObject({
       videoId: s.lessonVideoId,
       clipMockupId: clipMockup.id,
-      clipMockupChapterId: null,
+      chapterId: null,
       body: "Say this slower.",
     });
 
     const onChapter = await run([
       "clip-mockup-comment",
       "add",
-      "--clip-mockup-chapter",
+      "--chapter",
       chapter.id,
       "--body",
       "Film this part last.",
@@ -116,7 +116,7 @@ describe("cvm clip-mockup-comment", () => {
       "add",
       "--clip-mockup",
       clipMockup.id,
-      "--clip-mockup-chapter",
+      "--chapter",
       chapter.id,
       "--body",
       "x",

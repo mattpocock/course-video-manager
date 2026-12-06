@@ -65,25 +65,25 @@ const mockup = (videoId: string, line: string) => ({
 });
 
 /**
- * The Video's Animatic as one list: its active Clip Mockups and Clip Mockup
- * Chapters merged by their shared `order` key, each named. The copy path
- * REGENERATES those keys, so only a merged list catches a run of keys made per
- * table, which piles every Chapter at one end.
+ * The Video's Animatic as one list: each active Chapter in timeline order,
+ * then the active Clip Mockups inside it in their own order.
  */
 async function animaticLabels(videoId: string) {
   const mockups = await testDb.query.clipMockups.findMany({
     where: (m, { and, eq }) =>
       and(eq(m.videoId, videoId), eq(m.archived, false)),
   });
-  const chapters = await testDb.query.clipMockupChapters.findMany({
+  const chapters = await testDb.query.chapters.findMany({
     where: (c, { and, eq }) =>
       and(eq(c.videoId, videoId), eq(c.archived, false)),
   });
 
-  return sortByOrder([
-    ...mockups.map((m) => ({ order: m.order, label: `mockup:${m.line}` })),
-    ...chapters.map((c) => ({ order: c.order, label: `chapter:${c.name}` })),
-  ]).map((item) => item.label);
+  return sortByOrder(chapters).flatMap((c) => [
+    `chapter:${c.name}`,
+    ...sortByOrder(mockups.filter((m) => m.chapterId === c.id)).map(
+      (m) => `mockup:${m.line}`
+    ),
+  ]);
 }
 
 describe("copyVideoImpl — renameOld", () => {
@@ -368,20 +368,22 @@ describe("copyVideoImpl — clip mockups", () => {
     expect(copied.map((m) => m.order)).not.toEqual(["a1", "a2"]);
   });
 
-  it("keeps clip mockup chapters interleaved where the source has them", async () => {
+  it("keeps each Clip Mockup in a copy of its Chapter when Clips stay behind, and copies no other Chapter", async () => {
     const source = await createVideo({ title: "problem" });
-
+    const [setup, fix, empty] = await testDb
+      .insert(schema.chapters)
+      .values([
+        { videoId: source.id, name: "Setup", order: "a0" },
+        { videoId: source.id, name: "The fix", order: "a1" },
+        { videoId: source.id, name: "Empty", order: "a2" },
+      ])
+      .returning();
     await testDb.insert(schema.clipMockups).values([
-      { ...mockup(source.id, "One"), order: "a1" },
-      { ...mockup(source.id, "Two"), order: "a2" },
-      { ...mockup(source.id, "Three"), order: "a3" },
+      { ...mockup(source.id, "One"), chapterId: setup?.id, order: "a5" },
+      { ...mockup(source.id, "Two"), chapterId: fix?.id, order: "a1" },
+      { ...mockup(source.id, "Three"), chapterId: fix?.id, order: "a2" },
     ]);
-    await testDb.insert(schema.clipMockupChapters).values([
-      { videoId: source.id, name: "Setup", order: "a0" },
-      { videoId: source.id, name: "The bug", order: "a1V" },
-      { videoId: source.id, name: "The fix", order: "a3V" },
-      { videoId: source.id, name: "Cut", order: "a4", archived: true },
-    ]);
+    expect(empty?.name).toBe("Empty");
 
     const newVideoId = await run(
       copyVideoImpl(db(), {
@@ -394,18 +396,12 @@ describe("copyVideoImpl — clip mockups", () => {
       })
     );
 
-    const sourceOrder = await animaticLabels(source.id);
-    expect(sourceOrder).toEqual([
+    expect(await animaticLabels(newVideoId)).toEqual([
       "chapter:Setup",
       "mockup:One",
-      "chapter:The bug",
+      "chapter:The fix",
       "mockup:Two",
       "mockup:Three",
-      "chapter:The fix",
     ]);
-
-    // The whole point: the merged order arrives identical, so the keys were
-    // regenerated ACROSS both tables and not once per table.
-    expect(await animaticLabels(newVideoId)).toEqual(sourceOrder);
   });
 });

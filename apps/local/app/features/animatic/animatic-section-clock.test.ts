@@ -29,7 +29,7 @@ const framesOf = (durations: number[]) =>
       id: `cm_${i}`,
       line: "",
       position: i + 1,
-      order: `a${i}`,
+      chapterId: null,
       durationSeconds,
       imageUrl: "",
       audioUrl: null,

@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { useFocusRevalidate } from "@/hooks/use-focus-revalidate";
 import { useUploadActions } from "@/features/upload-manager/upload-context";
-import { ClipMockupChapterOperationsService } from "@/services/db-clip-mockup-chapter-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
@@ -60,20 +59,13 @@ export const loader = makeLoader({
       const videoId = params.videoId!;
       const videoOps = yield* VideoOperationsService;
       const clipMockupOps = yield* ClipMockupOperationsService;
-      const chapterOps = yield* ClipMockupChapterOperationsService;
       const commentOps = yield* ClipMockupCommentOperationsService;
 
       // The flat row: the page needs a `lineageId`, a title and a format,
       // and no part of the Lesson/Section/Version chain above them (#1671).
       const video = yield* videoOps.getVideoRowById(videoId);
-      const rows = yield* clipMockupOps.listClipMockupsByVideoId(videoId);
-
-      // BOTH TABLES, not the merged `listAnimaticOrder`: that read hands back
-      // positions alone, and the sidebar prints a Chapter's title. The two
-      // lists are merged by their shared `order` key in
-      // `buildAnimaticChapterLayout`, where the grouping arithmetic lives.
-      const chapterRows =
-        yield* chapterOps.listClipMockupChaptersByVideoId(videoId);
+      const { clipMockups: rows, chapters: chapterRows } =
+        yield* clipMockupOps.readAnimatic(videoId);
       const commentRows =
         yield* commentOps.listClipMockupCommentsByVideoId(videoId);
 
@@ -91,7 +83,7 @@ export const loader = makeLoader({
         durationSeconds: row.durationSeconds,
         voiceStatus: row.voiceStatus,
         voiceError: row.voiceError,
-        order: row.order,
+        chapterId: row.chapterId,
         imageUrl: clipMockupFrameUrl(row.id),
         audioUrl: clipMockupAudioUrl(row.id),
         ...files[index]!,
@@ -125,7 +117,7 @@ export const loader = makeLoader({
             ({
               id: row.id,
               clipMockupId: row.clipMockupId,
-              clipMockupChapterId: row.clipMockupChapterId,
+              chapterId: row.chapterId,
               body: row.body,
             }) satisfies AnimaticComment
         ),

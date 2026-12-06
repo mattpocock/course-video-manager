@@ -43,7 +43,7 @@ export function animaticMockupsSignature(
       mockup.durationSeconds,
       mockup.voiceStatus,
       mockup.voiceError,
-      mockup.order,
+      mockup.chapterId,
       mockup.imageUrl,
       mockup.audioUrl,
       mockup.imageMissing,
@@ -54,8 +54,8 @@ export function animaticMockupsSignature(
 }
 
 /**
- * Every field of a Clip Mockup Chapter the sidebar shows or groups by: the
- * title it prints, and the order key that decides which rows fall under it.
+ * Every field of a Chapter the sidebar shows or sorts by: the title it prints,
+ * and its timeline key.
  */
 export function animaticChaptersSignature(
   chapters: readonly AnimaticChapter[]

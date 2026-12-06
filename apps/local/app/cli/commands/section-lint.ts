@@ -54,6 +54,9 @@ export const sectionLintCmd = Command.make(
 
       const learningGoals =
         yield* goals.listLearningGoalsBySectionId(sectionId);
+      const courseLearningGoals = yield* goals.listLearningGoalsByVersionId(
+        section.repoVersionId
+      );
 
       const lessonRows = yield* sections.getLessonsBySectionId(sectionId);
       const lessonsWithVideos = yield* Effect.forEach(lessonRows, (lesson) =>
@@ -102,6 +105,7 @@ export const sectionLintCmd = Command.make(
           sectionId: section.id,
           sectionTitle: section.title,
           learningGoals,
+          courseLearningGoals,
           lessons,
         })
       );

@@ -15,12 +15,15 @@ import {
  * out — so it is tested straight: no jsdom, no Remotion, no player.
  */
 
-const mockup = (position: number, order: string): AnimaticClipMockup => ({
+const mockup = (
+  position: number,
+  chapterId: string | null
+): AnimaticClipMockup => ({
   id: `cm_${position}`,
   line: `Line ${position}.`,
   position,
   durationSeconds: 3,
-  order,
+  chapterId,
   imageUrl: `/api/clip-mockups/cm_${position}/image`,
   audioUrl: `/api/clip-mockups/cm_${position}/audio`,
   imageMissing: false,
@@ -35,11 +38,11 @@ const mockup = (position: number, order: string): AnimaticClipMockup => ({
  * is leading, rows 1 and 2 are `ch_a`, rows 3 and 4 are `ch_b`.
  */
 const mockups = [
-  mockup(1, "a0"),
-  mockup(2, "b0"),
-  mockup(3, "b1"),
-  mockup(4, "c0"),
-  mockup(5, "c1"),
+  mockup(1, null),
+  mockup(2, "ch_a"),
+  mockup(3, "ch_a"),
+  mockup(4, "ch_b"),
+  mockup(5, "ch_b"),
 ];
 
 const { segments } = buildAnimaticTimeline(mockups);

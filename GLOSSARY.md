@@ -19,7 +19,7 @@ A single learning unit within a Section.
 _Avoid_: Exercise, Tutorial, Step
 
 **Learning Goal**:
-One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal of its Section.
+One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal. A Chapter may serve any goal of its Course.
 _Avoid_: Objective, Outcome
 
 ### Course versions
@@ -172,7 +172,7 @@ The seconds from a **Synced Footage Set**'s clock (its **Composed Footage**) to 
 _Avoid_: Sync Offset (alone), Offset, Mic Offset
 
 **Chapter**:
-A named divider in a Video's timeline that groups the Clips below it. Maps one to one to YouTube chapters.
+A named divider in a Video that groups the Clips filmed under it and the Clip Mockups planned for it. Maps one to one to YouTube chapters.
 _Avoid_: Clip group, Divider, Marker, Section, Clip Mockup Chapter
 
 **Video Post**:
@@ -225,19 +225,15 @@ A free-text planning note on a **Beat**: what the author is actually going to do
 _Avoid_: Notes, Summary, Body, Caption
 
 **Clip Mockup**:
-One still image and one spoken line planned for a moment of a **Video**, decided before filming.
+One still image and one spoken line planned for a moment of a **Chapter**, decided before filming.
 _Avoid_: Clip, Beat, Storyboard, Frame, Mockup (unqualified), Slide, Shot
 
 **Animatic**:
-A **Video**'s **Clip Mockups** played in order as a timed preview, or read as lines. It is a way of viewing them, not a record of its own.
+A **Video**'s **Clip Mockups** played **Chapter** by Chapter as a timed preview, or read as lines. It is a way of viewing them, not a record of its own.
 _Avoid_: Preview, Mock video, Rough cut, Storyboard
 
-**Clip Mockup Chapter**:
-A named divider in an **Animatic** that groups the **Clip Mockups** below it.
-_Avoid_: Chapter (unqualified), Animatic Chapter, Section, Group, Divider
-
 **Clip Mockup Comment**:
-A note the author pins to a **Clip Mockup** or a **Clip Mockup Chapter**.
+A note the author pins to a **Clip Mockup** or a **Chapter**.
 _Avoid_: Note, Annotation, Feedback, Review comment
 
 **Setup Instructions**:
@@ -265,6 +261,10 @@ _Avoid_: Missing Opening Chapter, No intro chapter
 **Chapter Warning**:
 A planning reminder: a **Chapter** of an unfilmed Video (one with no active Clips) that serves no **Learning Goal**. It never blocks a Publish.
 _Avoid_: Lint warning, Publish blocker
+
+**Chapter Goal Flag**:
+A planning reminder: a **Chapter** serves a **Learning Goal** that is in no Lesson, or in another Lesson than its Video's. The link is kept; it is flagged in amber, never refused, and never blocks a Publish.
+_Avoid_: Cross-Section error, Invalid link
 
 **Learning Goal Warning**:
 A planning reminder: a **Learning Goal** that no Chapter (nor, until the **Beat** goes, Beat) in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.

@@ -1,7 +1,6 @@
 import { Context, Layer } from "effect";
 import { AgentSessionOperationsService } from "@/services/db-agent-session-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
-import { ClipMockupChapterOperationsService } from "@/services/db-clip-mockup-chapter-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
@@ -260,6 +259,12 @@ const clipMockupService = (client: RpcClient) =>
     listClipMockupsByVideoId: rpcMethod((json) =>
       client.rpc["clip-mockup"].listClipMockupsByVideoId.$post({ json })
     ),
+    readAnimatic: rpcMethod((json) =>
+      client.rpc["clip-mockup"].readAnimatic.$post({ json })
+    ),
+    listAnimaticOrder: rpcMethod((json) =>
+      client.rpc["clip-mockup"].listAnimaticOrder.$post({ json })
+    ),
     getClipMockupById: rpcMethod((json) =>
       client.rpc["clip-mockup"].getClipMockupById.$post({ json })
     ),
@@ -279,45 +284,6 @@ const clipMockupService = (client: RpcClient) =>
       client.rpc["clip-mockup"].archiveClipMockups.$post({ json })
     ),
   }) satisfies RemoteService<ClipMockupOperationsService>;
-
-const clipMockupChapterService = (client: RpcClient) =>
-  ({
-    _tag: "ClipMockupChapterOperationsService",
-    listAnimaticOrder: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].listAnimaticOrder.$post({ json })
-    ),
-    listClipMockupChaptersByVideoId: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].listClipMockupChaptersByVideoId.$post({
-        json,
-      })
-    ),
-    getClipMockupChaptersByIds: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].getClipMockupChaptersByIds.$post({
-        json,
-      })
-    ),
-    getClipMockupChapterById: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].getClipMockupChapterById.$post({ json })
-    ),
-    createClipMockupChapterAtItem: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].createClipMockupChapterAtItem.$post({
-        json,
-      })
-    ),
-    updateClipMockupChapter: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].updateClipMockupChapter.$post({ json })
-    ),
-    moveClipMockupChapterToPosition: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].moveClipMockupChapterToPosition.$post({
-        json,
-      })
-    ),
-    archiveClipMockupChapters: rpcMethod((json) =>
-      client.rpc["clip-mockup-chapter"].archiveClipMockupChapters.$post({
-        json,
-      })
-    ),
-  }) satisfies RemoteService<ClipMockupChapterOperationsService>;
 
 const agentSessionService = (client: RpcClient) =>
   ({
@@ -451,7 +417,6 @@ export type RemoteServices =
   | OverlayOperationsService
   | BeatOperationsService
   | ClipMockupOperationsService
-  | ClipMockupChapterOperationsService
   | ClipMockupCommentOperationsService
   | AgentSessionOperationsService
   | PlanningDiagramOperationsService
@@ -501,11 +466,6 @@ export const makeRemoteLayer = (
     remoteLayer(OverlayOperationsService, overlayService, client),
     remoteLayer(BeatOperationsService, beatService, client),
     remoteLayer(ClipMockupOperationsService, clipMockupService, client),
-    remoteLayer(
-      ClipMockupChapterOperationsService,
-      clipMockupChapterService,
-      client
-    ),
     remoteLayer(
       ClipMockupCommentOperationsService,
       clipMockupCommentService,

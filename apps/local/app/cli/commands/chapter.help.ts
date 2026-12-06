@@ -3,10 +3,13 @@
  * keep that command module under the repo's per-file token budget. These are
  * domain-teaching prose strings consumed only by Command.withDescription.
  */
-export const HELP = `chapter — a named divider grouping clips on a Video's timeline.
+export const HELP = `chapter — a named divider grouping a Video's Clips and the Clip Mockups planned for it.
 
-A Chapter is a titled marker within a Video that visually groups the Clips that
-follow it (it maps 1:1 to a YouTube chapter). Clips and Chapters share ONE
+A Chapter is a titled marker within a Video that groups the Clips filmed under
+it and the Clip Mockups planned for it (it maps 1:1 to a YouTube chapter). A
+Clip Mockup sits inside exactly one Chapter ('cvm clip-mockup add --chapter'),
+in an order of its own: Clips and Clip Mockups never share keys, and meet at
+the Chapter. Clips and Chapters share ONE
 fractional 'order' space — interleaving them in timeline order is exactly what
 forms the Video's Transcript, where each Chapter renders as a '## <title>'
 header. Chapters are children of a Video, addressed by id only; there is no
@@ -15,10 +18,12 @@ restore verb — same one-way convention as 'beat delete'; UNLIKE 'clip delete',
 which supports --archived viewing and 'clip restore').
 
 A Chapter is also how a Video is planned: each Chapter serves one or more
-Learning Goals of its Section (the Section of its Video's Lesson). A Chapter of
-an unfilmed Video (no active Clips) that serves none raises a Chapter Warning,
-and a Learning Goal no Chapter in its Section serves raises a Learning Goal
-Warning; 'cvm section lint' reports both. Neither blocks a Publish.
+Learning Goals of its Course (the Course of its Video's Lesson). A goal in no
+Lesson, or in another Lesson than the Video's, is linked with a warning (the
+Chapter Goal Flag). A Chapter of an unfilmed Video (no active Clips) that serves
+none raises a Chapter Warning, and a Learning Goal no Chapter in its Section
+serves raises a Learning Goal Warning; 'cvm section lint' reports all three.
+None of them blocks a Publish.
 
 Verbs:
   chapter list --video <videoId>          every active chapter on a Video (NDJSON)
@@ -123,21 +128,30 @@ flag, no 'chapter get' access, no restore) — same one-way convention as
 'clip restore'). Immediate, no confirmation (agent-facing tool); needs the
 Video to be in the Draft. Echoes the archived row.
 
+Its active Clip Mockups are never archived with it: they move into the Chapter
+above, after that Chapter's own, or into the Chapter below when it is the
+first. Archiving a Video's only Chapter while it holds Clip Mockups is refused
+(exit 3).
+
 Example:
   cvm chapter delete chap_abc`;
 
 export const LINK_GOAL_HELP = `Make a Chapter serve one or more Learning Goals.
 
-  --learning-goal <id>     a Learning Goal of the Chapter's Section. Repeat the
+  --learning-goal <id>     a Learning Goal of the Chapter's Course. Repeat the
                            flag for several; at least one.
 
-Every Chapter of an unfilmed Video should serve at least one Learning Goal of
-its Section (see 'cvm section lint'). A goal already linked is left alone, so
-linking twice is not an error. Echoes the Chapter with its learningGoalIds.
+Every Chapter of an unfilmed Video should serve at least one Learning Goal (see
+'cvm section lint'). A goal already linked is left alone, so linking twice is
+not an error. Echoes the Chapter with its learningGoalIds.
+
+A goal in no Lesson, or in another Lesson than the Chapter's Video, is linked
+anyway, with one 'warning:' line per goal on STDERR (the Chapter Goal Flag).
+The exit code stays 0.
 
 Refusals, with nothing linked:
-  - a goal of another Section, or any goal for a Chapter of a Video in no
-    Section: ChapterLearningGoalCrossSectionError, exit 3
+  - a goal of another Course, or any goal for a Chapter of a Video in no
+    Course: ChapterLearningGoalCrossCourseError, exit 3
   - an archived goal: LearningGoalArchivedError, exit 3
   - an unknown goal, or an unknown or archived Chapter: exit 2
 A link is not a save, so it takes no --expected-rev and leaves the Rev alone.

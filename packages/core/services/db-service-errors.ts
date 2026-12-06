@@ -426,13 +426,20 @@ export class LearningGoalArchivedError extends Data.TaggedError(
   }
 }
 
-export class ChapterLearningGoalCrossSectionError extends Data.TaggedError(
-  "ChapterLearningGoalCrossSectionError"
+export class ChapterLearningGoalCrossCourseError extends Data.TaggedError(
+  "ChapterLearningGoalCrossCourseError"
 )<{
   chapterId: string;
   learningGoalId: string;
 }> {
   override get message() {
-    return `Learning Goal ${this.learningGoalId} is not in the Section of Chapter ${this.chapterId}`;
+    return `Learning Goal ${this.learningGoalId} is not in the Course of Chapter ${this.chapterId}`;
   }
 }
+
+export class AnimaticChapterRefusedError extends Data.TaggedError(
+  "AnimaticChapterRefusedError"
+)<{
+  chapterId: string;
+  message: string;
+}> {}

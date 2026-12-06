@@ -1,7 +1,7 @@
 /**
  * Section Lint — the section-authoring quality bar, as code.
  *
- * Six checks over ONE Section's Learning Goals and the Chapters and Beats
+ * Seven checks over ONE Section's Learning Goals and the Chapters and Beats
  * across all its Lessons' Videos. Pure and derived, never stored — the same
  * category as chapter-learning-goal-warnings.ts and
  * beat-learning-goal-warnings.ts (whose predicates this reuses outright) and
@@ -28,9 +28,11 @@ import {
   sectionHasLearningGoals,
 } from "./beat-learning-goal-warnings";
 import {
+  computeChapterGoalFlags,
   computeChapterWarnings,
   computeLearningGoalWarnings,
   sectionHasUnfilmedVideo,
+  type ChapterGoalFlagKind,
 } from "./chapter-learning-goal-warnings";
 
 // ---------------------------------------------------------------------------
@@ -72,6 +74,10 @@ export interface SectionLintInput {
     readonly id: string;
     readonly title: string;
   }[];
+  readonly courseLearningGoals: readonly {
+    readonly id: string;
+    readonly lessonId: string | null;
+  }[];
   readonly lessons: readonly SectionLintLesson[];
 }
 
@@ -87,6 +93,7 @@ export const SECTION_LINT_CHECKS = [
   "noLearningGoals",
   "orphanedLearningGoals",
   "unlinkedChapters",
+  "flaggedChapterGoals",
   "unlinkedBeats",
   "stubBeats",
   "questlessLessons",
@@ -110,6 +117,11 @@ export interface SectionLintChapterFinding {
   readonly videoTitle: string;
   readonly lessonId: string;
   readonly lessonTitle: string;
+}
+
+export interface SectionLintChapterGoalFinding extends SectionLintChapterFinding {
+  readonly learningGoalId: string;
+  readonly kind: ChapterGoalFlagKind;
 }
 
 /** A Beat, located by the Lesson and Video it sits in. */
@@ -140,6 +152,7 @@ export interface SectionLintReport {
   readonly noLearningGoals: boolean;
   readonly orphanedLearningGoals: ReadonlyArray<OrphanedLearningGoal>;
   readonly unlinkedChapters: ReadonlyArray<SectionLintChapterFinding>;
+  readonly flaggedChapterGoals: ReadonlyArray<SectionLintChapterGoalFinding>;
   readonly unlinkedBeats: ReadonlyArray<SectionLintBeatFinding>;
   readonly stubBeats: ReadonlyArray<SectionLintBeatFinding>;
   readonly questlessLessons: ReadonlyArray<QuestPacingLesson>;
@@ -208,13 +221,15 @@ export const computeSectionLint = (
   input: SectionLintInput
 ): SectionLintReport => {
   const beats = flattenBeats(input.lessons);
-  const sectionGoalIds = new Set(input.learningGoals.map((goal) => goal.id));
+  const courseGoalIds = new Set(
+    input.courseLearningGoals.map((goal) => goal.id)
+  );
   const chapters = flattenChapters(input.lessons).map((located) => ({
     ...located,
     chapter: {
       ...located.chapter,
       learningGoalIds: located.chapter.learningGoalIds.filter((id) =>
-        sectionGoalIds.has(id)
+        courseGoalIds.has(id)
       ),
     },
   }));
@@ -246,6 +261,14 @@ export const computeSectionLint = (
         }).length > 0
     )
     .map(({ finding }) => finding);
+
+  const flaggedChapterGoals = chapters.flatMap(({ chapter, finding }) =>
+    computeChapterGoalFlags({
+      videoLessonId: finding.lessonId,
+      learningGoalIds: chapter.learningGoalIds,
+      goals: input.courseLearningGoals,
+    }).map((flag) => ({ ...finding, ...flag }))
+  );
 
   // 2. UNLINKED BEATS — a non-`setup` Beat serving no Learning Goal. Same
   // delegation, so the `setup` exemption is stated in exactly one place
@@ -296,6 +319,7 @@ export const computeSectionLint = (
   const lists = {
     orphanedLearningGoals,
     unlinkedChapters,
+    flaggedChapterGoals,
     unlinkedBeats,
     stubBeats,
     questlessLessons,
@@ -318,6 +342,7 @@ export const computeSectionLint = (
       noLearningGoals: noLearningGoals ? 1 : 0,
       orphanedLearningGoals: orphanedLearningGoals.length,
       unlinkedChapters: unlinkedChapters.length,
+      flaggedChapterGoals: flaggedChapterGoals.length,
       unlinkedBeats: unlinkedBeats.length,
       stubBeats: stubBeats.length,
       questlessLessons: questlessLessons.length,

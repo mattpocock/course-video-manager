@@ -192,4 +192,46 @@ describe("revertHeadCommit keeps what it replaces", () => {
     expect(thumbnails.filter((t) => t.archivedAt === null)).toHaveLength(1);
     expect(thumbnails.filter((t) => t.archivedAt !== null)).toHaveLength(1);
   });
+
+  it("puts a rewritten Video's Clip Mockups back in their Chapter", async () => {
+    const seed = await seedCourse();
+    const chapter = only(await chapterIdsOf(seed.untouched.id));
+    await testDb
+      .update(schema.clipMockups)
+      .set({ chapterId: chapter })
+      .where(eq(schema.clipMockups.videoId, seed.untouched.id));
+    await commit(seed.course.id, "v1");
+    await testDb
+      .update(schema.clipMockups)
+      .set({ line: "Hello" })
+      .where(eq(schema.clipMockups.videoId, seed.untouched.id));
+    await commit(seed.course.id, "v2");
+
+    await run(revert({ courseId: seed.course.id }));
+
+    const chapters = new Map(
+      (
+        await testDb.query.chapters.findMany({
+          where: (c, { eq }) => eq(c.videoId, seed.untouched.id),
+        })
+      ).map((c) => [c.id, c])
+    );
+    const live = (
+      await testDb.query.clipMockups.findMany({
+        where: (m, { and, eq }) =>
+          and(eq(m.videoId, seed.untouched.id), eq(m.archived, false)),
+      })
+    ).map((m) => {
+      const holder = chapters.get(m.chapterId ?? "");
+      return [m.line, holder?.name, holder?.archived];
+    });
+    expect(live).toEqual([["Hi", "Intro", false]]);
+    const archived = await testDb.query.clipMockups.findMany({
+      where: (m, { and, eq }) =>
+        and(eq(m.videoId, seed.untouched.id), eq(m.archived, true)),
+    });
+    expect(archived.map((m) => [m.line, m.chapterId])).toEqual([
+      ["Hello", chapter],
+    ]);
+  });
 });

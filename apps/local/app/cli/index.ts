@@ -9,7 +9,6 @@ import { shortCommand } from "./commands/short";
 import { clipCommand } from "./commands/clip";
 import { chapterCommand } from "./commands/chapter";
 import { clipMockupCommand } from "./commands/clip-mockup";
-import { clipMockupChapterCommand } from "./commands/clip-mockup-chapter";
 import { clipMockupCommentCommand } from "./commands/clip-mockup-comment";
 import { overlayCommand } from "./commands/overlay";
 import { chatHighlightCommand } from "./commands/chat-highlight";
@@ -34,7 +33,6 @@ Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 'learning-goal' (create/update/move/set-lesson/delete/depend/undepend),
 'beat' (add/update/move/delete),
 'clip' (add/update/move/delete), 'clip-mockup'
-(add/update/move/delete), 'clip-mockup-chapter'
 (add/update/move/delete), 'chapter'
 (add/update/move/delete/link-goal/unlink-goal), 'overlay' (add/update/delete), 'section'
 (create/rename/move/archive), 'lesson'
@@ -191,9 +189,11 @@ WRITES
                                      the source is untouched)
     clip    add/update/move/delete   cut/retime/reorder/archive a Clip ('add'
                                      needs a footage file transcribed first)
-    chapter add/update/move/delete   author a Video's Chapters (timeline
-            link-goal/unlink-goal    dividers that group its Clips, and the
-                                     Learning Goals each one serves)
+    chapter add/update/move/delete   author a Video's Chapters (dividers that
+            link-goal/unlink-goal    group its Clips and the Clip Mockups
+                                     planned for it, and the Learning Goals
+                                     each one serves; archiving one moves its
+                                     Clip Mockups into the Chapter above)
     overlay add/update/delete        place a Definition Card, Bullet Panel
                                      or (Shorts only) Chat Card or Call to
                                      Action on top of the footage, anchored
@@ -204,27 +204,19 @@ WRITES
     clip-mockup
             add/update/move/delete   author a Video's Animatic: one still image
                                      and one spoken line per moment, decided
-                                     before filming (LOCAL-ONLY; Landscape
-                                     only; never published). update/move/delete
+                                     before filming, inside a real Chapter
+                                     ('add --chapter <id>', 'move --chapter
+                                     <id>'; LOCAL-ONLY; Landscape only; never
+                                     published; needs the Draft).
+                                     update/move/delete
                                      take a bare <id> OR --video <id> --at <n>,
                                      the 1-based position the author reads off
                                      'list' and the player; 'delete' takes
                                      MANY ids in one call. 'capture' renders
                                      pages to PNGs and writes no row
-    clip-mockup-chapter
-            add/update/move/delete   name the dividers that group a Video's
-                                     Animatic (Clip Mockups and Chapters share
-                                     ONE order key space, so membership is
-                                     implicit — a Clip Mockup belongs to the
-                                     last Chapter above it). NOT local-only and
-                                     needs NO Draft, unlike
-                                     'clip-mockup' and 'chapter'. Addressed by
-                                     BARE <id> only: there is no --at, and
-                                     'move' REQUIRES an anchor; 'delete' takes
-                                     MANY ids in one call
     clip-mockup-comment
             add/update/delete        pin the author's notes to one Clip Mockup
-                                     or one Clip Mockup Chapter.
+                                     or one Chapter.
                                      'list --video <id>' reads them all. NOT
                                      local-only; needs the Draft;
                                      'delete' is a HARD delete
@@ -296,7 +288,7 @@ WRITES
 
 NOUNS
   course version commit section learning-goal lesson video short clip clip-mockup
-  clip-mockup-chapter clip-mockup-comment chapter overlay chat-highlight beat file footage
+  clip-mockup-comment chapter overlay chat-highlight beat file footage
   pitch deliverable diagram
 
   chat-highlight list (--recording-session <id> | --video <id>): a Streamed
@@ -328,7 +320,6 @@ export const rootCommand = Command.make("cvm").pipe(
     clipCommand,
     chapterCommand,
     clipMockupCommand,
-    clipMockupChapterCommand,
     clipMockupCommentCommand,
     overlayCommand,
     chatHighlightCommand,

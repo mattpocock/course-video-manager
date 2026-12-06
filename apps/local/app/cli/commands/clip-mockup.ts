@@ -32,7 +32,7 @@ import {
   NEEDS_CLIP_MOCKUP_DIRECTORY,
   requireLocalMachine,
 } from "@/cli/local-only";
-import { resolveBeforeAnimaticItemId } from "./animatic-position";
+import { resolveClipMockupPlacement } from "./animatic-position";
 import { listAnimaticRows } from "./animatic-rows";
 import {
   produceFrames,
@@ -62,9 +62,9 @@ import {
   LIST_HELP,
   GET_HELP,
   UPDATE_HELP,
-  MOVE_HELP,
   DELETE_HELP,
 } from "./clip-mockup.help";
+import { MOVE_HELP } from "./clip-mockup.move.help";
 
 // ---------------------------------------------------------------------------
 // Options / Args
@@ -106,22 +106,30 @@ const atOption = Options.integer("at").pipe(
   Options.optional
 );
 
-const beforeOption = entityIdOption("before", [
-  "clip-mockup",
-  "clip-mockup-chapter",
-]).pipe(
+const beforeOption = entityIdOption("before", "clip-mockup").pipe(
   Options.withDescription(
-    "Place immediately before this Clip Mockup id (mutually exclusive with --after)."
+    "Place immediately before this Clip Mockup id, in its Chapter (one of --before, --after, --chapter)."
   ),
   Options.optional
 );
 
-const afterOption = entityIdOption("after", [
-  "clip-mockup",
-  "clip-mockup-chapter",
-]).pipe(
+const afterOption = entityIdOption("after", "clip-mockup").pipe(
   Options.withDescription(
-    "Place immediately after this Clip Mockup id (mutually exclusive with --before)."
+    "Place immediately after this Clip Mockup id, in its Chapter (one of --before, --after, --chapter)."
+  ),
+  Options.optional
+);
+
+const moveChapterOption = entityIdOption("chapter", "chapter").pipe(
+  Options.withDescription(
+    "Place at the end of this Chapter of the same Video (one of --before, --after, --chapter)."
+  ),
+  Options.optional
+);
+
+const addChapterOption = entityIdOption("chapter", "chapter").pipe(
+  Options.withDescription(
+    'The Chapter of this Video the batch starts in. Default: the Video\'s last Chapter, or a new "Intro" when it has none.'
   ),
   Options.optional
 );
@@ -133,7 +141,7 @@ const afterOption = entityIdOption("after", [
  */
 const withChaptersOption = Options.boolean("with-chapters").pipe(
   Options.withDescription(
-    "Interleave the Video's Clip Mockup Chapters into the stream, and add 'type' and 'position' to every row."
+    "Interleave the Video's Chapters into the stream, and add 'type' and 'position' to every row."
   )
 );
 
@@ -251,8 +259,12 @@ const resolveUpdateTargets = (entries: ReadonlyArray<UpdateEntry>) =>
 
 const addCmd = Command.make(
   "add",
-  { video: videoOption, file: clipMockupsJsonOption },
-  ({ video: videoRef, file }) =>
+  {
+    video: videoOption,
+    file: clipMockupsJsonOption,
+    chapter: addChapterOption,
+  },
+  ({ video: videoRef, file, chapter }) =>
     Effect.gen(function* () {
       yield* requireLocalFrameStore;
       const video = yield* videoRef;
@@ -286,7 +298,7 @@ const addCmd = Command.make(
 
       let m = 0;
       const batch = entries.map((entry): ClipMockupBatchEntry => {
-        if (entry.type === "clipMockupChapter") return entry;
+        if (entry.type === "chapter") return entry;
         const i = m++;
         return {
           type: "clipMockup",
@@ -297,7 +309,11 @@ const addCmd = Command.make(
 
       // The same request queues the rows' voice Job; the Sidecar is only
       // asked to look now.
-      const created = yield* svc.createClipMockups(row.id, batch);
+      const created = yield* svc.createClipMockups(
+        row.id,
+        batch,
+        Option.getOrNull(chapter)
+      );
       yield* nudgeVoiceJob(
         created.flatMap((r) => (r.type === "clipMockup" ? [r] : []))
       );
@@ -478,26 +494,25 @@ const moveCmd = Command.make(
     at: atOption,
     before: beforeOption,
     after: afterOption,
+    chapter: moveChapterOption,
   },
-  ({ id, video: videoRef, at, before, after }) =>
+  ({ id, video: videoRef, at, before, after, chapter }) =>
     Effect.gen(function* () {
       yield* requireLocalFrameStore;
       const video = Option.fromNullable(yield* optionalDraftId(videoRef));
       const row = yield* resolveTargetClipMockup({ id, video, at });
-      // Resolved over the MERGED Animatic — Clip Mockups AND the Chapters
-      // that divide them — because the two share one order key space.
-      const beforeClipMockupId = yield* resolveBeforeAnimaticItemId({
-        entity: "clipMockup",
+      const placement = yield* resolveClipMockupPlacement({
         videoId: row.videoId,
         before,
         after,
+        chapter,
         excludeId: row.id,
       });
-      yield* requireMoveKeepsShortOrder(row, beforeClipMockupId);
+      yield* requireMoveKeepsShortOrder(row, placement);
       const svc = yield* ClipMockupOperationsService;
       // Ordering only: no frame is read, written or moved.
       const moved = yield* svc
-        .moveClipMockup(row.id, beforeClipMockupId)
+        .moveClipMockup(row.id, placement)
         .pipe(
           Effect.catchTag("NotFoundError", (e) =>
             notFound("clipMockup", (e.params as { id?: string }).id ?? row.id)
