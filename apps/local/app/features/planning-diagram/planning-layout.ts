@@ -110,3 +110,43 @@ export function lessonSpots(
   }
   return spots;
 }
+
+export function lessonInterior(
+  goalIds: readonly string[],
+  origin: Point,
+  spacing: {
+    boxWidth: number;
+    boxHeight: number;
+    gap: number;
+    padding: number;
+    header: number;
+    columns: number;
+    minSize: { w: number; h: number };
+  },
+  heightOf: (goalId: string) => number | undefined = () => undefined
+): { positions: Map<string, Point>; size: { w: number; h: number } } {
+  const { boxWidth, gap, padding, header, columns, minSize } = spacing;
+  const positions = new Map<string, Point>();
+  let y = header;
+  for (let start = 0; start < goalIds.length; start += columns) {
+    const row = goalIds.slice(start, start + columns);
+    row.forEach((goalId, column) =>
+      positions.set(goalId, {
+        x: origin.x + padding + column * (boxWidth + gap),
+        y: origin.y + y,
+      })
+    );
+    y += Math.max(...row.map((id) => heightOf(id) ?? spacing.boxHeight)) + gap;
+  }
+  const used = Math.min(columns, goalIds.length);
+  return {
+    positions,
+    size: {
+      w: Math.max(
+        minSize.w,
+        2 * padding + used * boxWidth + Math.max(0, used - 1) * gap
+      ),
+      h: Math.max(minSize.h, goalIds.length === 0 ? 0 : y - gap + padding),
+    },
+  };
+}

@@ -53,7 +53,9 @@ function fakeDatabase() {
     Promise.resolve(
       write.type === "add-section"
         ? { ok: true, sectionId: `saved-${write.section.id}` }
-        : { ok: true }
+        : write.type === "add-lesson"
+          ? { ok: true, lessonId: `saved-${write.lesson.id}` }
+          : { ok: true }
     );
   let dependencyAnswer: (
     write: DependencyWrite
@@ -372,6 +374,68 @@ describe("Section edits in a Planning store whose goals live in the database", (
         title: "Reading generics",
       },
     ]);
+  });
+
+  it("shows a new Lesson at once, saves it at the end of its Section, then reads the database", async () => {
+    const page = openPage();
+
+    const added = page.store.addLesson({ sectionId: "s2", title: "Generics" });
+
+    if (!added.ok) throw new Error("not added");
+    expect(page.store.getState().lessons.map((l) => l.title)).toEqual([
+      "Reading types",
+      "Generics",
+    ]);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "add-lesson", lesson: added.lesson },
+    ]);
+    expect(page.revalidations()).toBe(1);
+  });
+
+  it("names a new Lesson by its saved id once the database answers, and in every write after it", async () => {
+    const page = openPage();
+    const added = page.store.addLesson({ sectionId: "s1", title: "Later" });
+    if (!added.ok) throw new Error("not added");
+    const local = added.lesson.id;
+
+    page.store.renameLesson(local, "Renamed");
+
+    await page.store.settled();
+    const saved = `saved-${local}`;
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "rename-lesson",
+      lessonId: saved,
+      title: "Renamed",
+    });
+    expect(page.store.savedLessonId(local)).toBe(saved);
+    expect(page.store.getState().lessons.map((l) => l.id)).toEqual([
+      "lesson-s1",
+      saved,
+    ]);
+  });
+
+  it("saves a new Lesson in a new Section under the Section's saved id", async () => {
+    const page = openPage();
+    const section = page.store.addSection({ title: "Fresh" });
+    if (!section.ok) throw new Error("not added");
+
+    page.store.addLesson({ sectionId: section.section.id, title: "First" });
+
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toMatchObject({
+      type: "add-lesson",
+      lesson: { sectionId: `saved-${section.section.id}`, title: "First" },
+    });
+  });
+
+  it("sends nothing adding a Lesson to a Section it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.addLesson({ sectionId: "gone", title: "Lost" });
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
   });
 
   it("sends nothing renaming a Lesson it doesn't have", async () => {
