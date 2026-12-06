@@ -52,7 +52,15 @@ colours) is saved per Course in `planning_diagram`.
   centre inside two boxes keeps the old Lesson, and so does a goal whose
   Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
   step; resizing it moves nothing); goals it ends up covering keep their own
-  Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
+  Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps. A box
+  lists its Lesson's live Videos by full title, in title order, at its
+  bottom, under its goals, with an `Add Video` pill (also `Add Video` in its
+  right-click menu): a dialog names the Video (prefilled like the course
+  view's, e.g. `Problem`, `Solution`) and it WRITES a `video` row in that
+  Lesson through `/api/lessons/:lessonId/add-video`. A title the Lesson
+  already has is refused with a toast and the dialog stays open. A box grows
+  (right and down only) so its title, its Videos and every goal of its
+  Lesson whose centre is inside it fit whole.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
@@ -178,12 +186,14 @@ What proves it works:
   goals inside after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
+- a Video added from a Lesson box is a `video` row with that `lesson_id`,
+  listed in the box at once and after a reload;
 - after `learning-goal set-lesson` moves a placed goal to another placed
   Lesson, a refocus shows "Outside its Lesson", the palette fix moves the box
   in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
-  edits) and `lesson` (Lesson adds and renames).
+  edits), `lesson` (Lesson adds and renames) and `video` (Add Video).
 
 ## Gotchas
 

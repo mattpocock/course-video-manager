@@ -11,7 +11,9 @@ import type {
 } from "@/packages/planning-diagram/store";
 import type { CanvasFlags } from "./canvas-flags";
 import type { DescriptionVisibility } from "./goal-descriptions";
+import type { LessonBoxUpkeep } from "./lesson-box-upkeep";
 import type { LessonDependencySync } from "./lesson-dependency-sync";
+import type { LessonVideos } from "./lesson-videos";
 import type { SectionColourName } from "./section-colours";
 
 export type PlanningDeleteVia = "delete" | "erase" | "tray";
@@ -31,6 +33,8 @@ export interface PlanningRuntime {
   readonly lessonDependencySync: LessonDependencySync;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
   readonly descriptions: DescriptionVisibility;
+  readonly videos: LessonVideos;
+  readonly lessonBoxUpkeep: LessonBoxUpkeep;
   readonly editingDescription: Signal<TLShapeId | null>;
   editDescription(shapeId: TLShapeId): void;
   stopEditingDescription(): void;

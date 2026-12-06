@@ -2,7 +2,6 @@ import {
   atom,
   computed,
   createShapeId,
-  react,
   type Editor,
   type TLShapeId,
 } from "tldraw";
@@ -21,12 +20,7 @@ import type {
   PlanningDeleteVia,
   PlanningRuntime,
 } from "./planning-runtime-api";
-import {
-  goalBoxes,
-  lessonBoxes,
-  readAmbiguityFlags,
-  readCanvasFacts,
-} from "./canvas-facts";
+import { goalBoxes, readAmbiguityFlags, readCanvasFacts } from "./canvas-facts";
 import { canvasFlags } from "./canvas-flags";
 import { createLessonDependencySync } from "./lesson-dependency-sync";
 import {
@@ -44,7 +38,9 @@ import {
   LESSON_BOX_WIDTH,
   LESSON_SHAPE_TYPE,
 } from "./lesson-shape-type";
+import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
 import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
+import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
 import { moveGoalsIntoLessons } from "./move-goals-into-lessons";
@@ -82,6 +78,7 @@ export function createPlanningRuntime(
     onLoopRefused: (description: string) => void;
     onDeleteRequested: (request: PlanningDeleteRequest) => void;
     descriptions?: DescriptionVisibility;
+    videos: LessonVideos;
   }
 ): PlanningRuntime {
   const { store } = deps;
@@ -301,34 +298,8 @@ export function createPlanningRuntime(
     return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
   };
 
-  const followLessonTitlesAndSections = () => {
-    const updates = lessonBoxes(editor).flatMap((box) => {
-      const live = lesson(box.props.lessonId);
-      if (!live) return [];
-      if (
-        live.title === box.props.seenTitle &&
-        live.sectionId === box.props.sectionId
-      ) {
-        return [];
-      }
-      return [
-        {
-          id: box.id,
-          type: box.type,
-          props: { seenTitle: live.title, sectionId: live.sectionId },
-        },
-      ];
-    });
-    if (updates.length === 0) return;
-    editor.run(() => editor.updateShapes(updates), { history: "ignore" });
-  };
-
   const stopLayering = keepLessonBoxesBehind(editor);
-  const stopFollowing = react("planning-diagram: follow Lessons", () => {
-    state.get();
-    facts.get();
-    editor.timers.requestAnimationFrame(followLessonTitlesAndSections);
-  });
+  const lessonBoxUpkeep = attachLessonBoxUpkeep(editor, state);
 
   const sync = attachPlanningSync(editor, {
     store,
@@ -366,6 +337,8 @@ export function createPlanningRuntime(
     lessonDependencySync,
     sectionColours,
     descriptions,
+    videos: deps.videos,
+    lessonBoxUpkeep,
     editingDescription,
     editDescription(shapeId) {
       editingDescription.set(shapeId);
@@ -398,7 +371,7 @@ export function createPlanningRuntime(
       const current = lesson(lessonId);
       if (!current || title === "" || title === current.title) return;
       store.renameLesson(lessonId, title);
-      followLessonTitlesAndSections();
+      lessonBoxUpkeep.followLessons();
     },
     addLesson(sectionId, title) {
       store.addLesson({ sectionId, title });
@@ -647,7 +620,7 @@ export function createPlanningRuntime(
     },
     dispose() {
       membership.dispose();
-      stopFollowing();
+      lessonBoxUpkeep.dispose();
       stopLayering();
       sync.dispose();
       unsubscribe();

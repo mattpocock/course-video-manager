@@ -79,6 +79,7 @@ function useGoalBoxTarget(
 
 interface LessonBoxTarget {
   shapeId: TLShapeId;
+  lessonId: string;
   deleted: boolean;
 }
 
@@ -95,6 +96,7 @@ function useLessonBoxTarget(
       if (!isLessonShape(shape)) return null;
       return {
         shapeId: shape.id,
+        lessonId: shape.props.lessonId,
         deleted: runtime.lesson(shape.props.lessonId) === undefined,
       };
     },
@@ -119,11 +121,18 @@ function LessonBoxMenu({
           onSelect={() => runtime.removeFromDiagram([target.shapeId])}
         />
       ) : (
-        <TldrawUiMenuItem
-          id="planning-rename-lesson"
-          label="Rename"
-          onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
-        />
+        <>
+          <TldrawUiMenuItem
+            id="planning-rename-lesson"
+            label="Rename"
+            onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
+          />
+          <TldrawUiMenuItem
+            id="planning-add-video"
+            label="Add Video"
+            onSelect={() => runtime.videos.requestAdd(target.lessonId)}
+          />
+        </>
       )}
     </TldrawUiMenuGroup>
   );

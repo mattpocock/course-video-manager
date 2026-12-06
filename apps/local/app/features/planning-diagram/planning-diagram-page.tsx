@@ -7,7 +7,7 @@ import {
   type TLUiOverrides,
 } from "tldraw";
 import { ArrowLeft } from "lucide-react";
-import { toast } from "@/components/ui/toast";
+import { toast, toastError } from "@/components/ui/toast";
 import { DiagramEditor } from "@/features/diagrams/diagram-editor";
 import { goToUrl } from "@/features/diagrams/palette/go-to-url";
 import type { PaletteHandlers } from "@/features/diagrams/palette/use-palette";
@@ -70,6 +70,12 @@ import {
 } from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
 import { createDescriptionVisibility } from "./goal-descriptions";
+import {
+  addLessonVideo,
+  createLessonVideos,
+  type VideosByLesson,
+} from "./lesson-videos";
+import { PlanningAddVideoDialog } from "./planning-add-video-dialog";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
 
@@ -103,6 +109,7 @@ export function PlanningDiagramPage({
   courseId,
   courseName,
   seed,
+  videos,
   draft,
   diagram,
   revalidate,
@@ -110,12 +117,15 @@ export function PlanningDiagramPage({
   courseId: string;
   courseName: string;
   seed: PlanningSeed;
+  videos: VideosByLesson;
   draft: PlanningDraft | null;
   diagram: SavedPlanningDocument;
   revalidate: () => void;
 }) {
   const revalidateRef = useRef(revalidate);
   revalidateRef.current = revalidate;
+  const videosRef = useRef(videos);
+  videosRef.current = videos;
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const runtimeRef = useRef<PlanningRuntime | null>(null);
@@ -178,6 +188,27 @@ export function PlanningDiagramPage({
         editor.select(...request.shapeIds);
         originalActions.current[action]?.("kbd");
       },
+      "add-video": (_state, { lessonId, title }, send) => {
+        void addLessonVideo(lessonId, title).then(
+          (answer) =>
+            send(
+              answer.ok
+                ? { type: "add-video-saved", lessonId, video: answer.video }
+                : { type: "add-video-refused", message: answer.refused }
+            ),
+          (error: unknown) => send({ type: "add-video-failed", error })
+        );
+      },
+      "show-added-video": (_state, { lessonId, video }) => {
+        lessonVideos.add(lessonId, video);
+        revalidateRef.current();
+      },
+      "toast-add-video-refused": (_state, { message }) => {
+        toast.error(message);
+      },
+      "toast-add-video-failed": (_state, { error }) => {
+        toastError(error, "Couldn't add the Video.");
+      },
       "import-legacy": (_state, { diff, legacy }, send) => {
         void importedLegacy(diff, legacy).then(
           (saved) => send({ type: saved ? "import-saved" : "import-failed" }),
@@ -195,7 +226,21 @@ export function PlanningDiagramPage({
   const deleteRequest = useSelector(page, (s) => s.deleteRequest);
   const importDiff = useSelector(page, (s) => s.importDiff);
   const importing = useSelector(page, (s) => s.importing);
+  const addVideo = useSelector(page, (s) => s.addVideo);
   const { dispatch } = page;
+  const [lessonVideos] = useState(() =>
+    createLessonVideos(videos, ({ lessonId, title }) => {
+      const savedId = store.savedLessonId(lessonId);
+      dispatch({
+        type: "add-video-requested",
+        lessonId: savedId,
+        title,
+        lessonSaved:
+          savedId !== lessonId || Object.hasOwn(videosRef.current, lessonId),
+      });
+    })
+  );
+  useEffect(() => lessonVideos.adopt(videos), [lessonVideos, videos]);
 
   useEffect(() => {
     dispatch({
@@ -313,6 +358,7 @@ export function PlanningDiagramPage({
           onDeleteRequested: (request) =>
             dispatch({ type: "delete-requested", request }),
           descriptions,
+          videos: lessonVideos,
         });
         runtimeRef.current = created;
         setRuntime(created);
@@ -354,7 +400,7 @@ export function PlanningDiagramPage({
         setRuntime(null);
       };
     },
-    [courseId, store, dispatch, descriptions]
+    [courseId, store, dispatch, descriptions, lessonVideos]
   );
 
   const paletteHandlers = useMemo<PaletteHandlers>(
@@ -444,6 +490,16 @@ export function PlanningDiagramPage({
           onUnplace={() => dispatch({ type: "unplace-chosen" })}
           onConfirm={() => dispatch({ type: "delete-confirmed" })}
           onCancel={() => dispatch({ type: "delete-cancelled" })}
+        />
+        <PlanningAddVideoDialog
+          request={addVideo}
+          lessonTitle={
+            (addVideo && runtime?.lesson(addVideo.lessonId)?.title) ?? ""
+          }
+          onConfirm={(title) =>
+            dispatch({ type: "add-video-confirmed", title })
+          }
+          onCancel={() => dispatch({ type: "add-video-cancelled" })}
         />
         <LessonDependencySyncDialog />
         <PlanningLegacyImportDialog
