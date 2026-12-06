@@ -1,13 +1,15 @@
 # Video Editor
 
-One Video's Clips on a timeline, with its Script, Beats and overlays.
+One Video's Clips on a timeline, with its Script and overlays.
 
 ## Sub-features
 
 - **Clip list** — one `First frame <timestamp> <transcript text>` button per
   Clip, in order.
-- **SCRIPT / BEATS tabs** — switch the right-hand panel between the Video's
-  Script and its Beat plan.
+- **SCRIPT / ANIMATIC / SUGGESTIONS / REFERENCE tabs** — switch the middle
+  panel. Animatic shows only when the Video has Clip Mockups, Reference only
+  when a reference Video is picked. There is no Beats tab: Beats are
+  deprecated.
 - **Edit / Open in writer** — the editing surfaces for the Video's body.
 - **Playhead** — a `slider` carrying the current time in seconds.
 - **Actions menu** and **Post** — Actions holds the destructive verbs; Post
@@ -24,7 +26,7 @@ Course View.
 # AB="$V ab <run>" from the skill's launch step — this run's own browser and server.
 $AB open "/videos/<videoId>/edit"
 $AB wait --load networkidle
-$AB find role button click --name "BEATS"
+$AB find role button click --name "SUGGESTIONS"
 $AB snapshot -i -c -d 3
 ```
 
@@ -36,7 +38,7 @@ $AB snapshot -i -u -d 2 | grep -oE 'videos/[0-9a-f-]{36}' | head -1
 ```
 
 What proves it works: the Clip buttons carry real transcript text, and the panel
-content changes when you switch SCRIPT and BEATS.
+content changes when you switch SCRIPT and SUGGESTIONS.
 
 ## Gotchas
 

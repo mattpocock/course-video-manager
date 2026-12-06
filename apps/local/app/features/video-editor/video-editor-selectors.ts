@@ -462,38 +462,6 @@ export const getShowRecordingSignal = (
   return isRecordingActive && !isTeleprompterConnected;
 };
 
-/**
- * Is a capture in progress — recording *or* still settling afterwards?
- *
- * The Beat Panel is editable only when fully idle and every clip is
- * resolved; this selector drives its read-only gate so the freeze covers the
- * whole capture, not just while the Recorder reports "recording". Returns
- * `true` when **any** of:
- *   1. a recording session is still `recording` or `polling` (settling), OR
- *   2. an unresolved pending optimistic clip remains (not yet on-database,
- *      archived, or orphaned).
- */
-export const isCaptureInProgress = (
-  items: TimelineItem[],
-  sessions: RecordingSession[]
-): boolean => {
-  if (
-    sessions.some(
-      (session) =>
-        session.status === "recording" || session.status === "polling"
-    )
-  ) {
-    return true;
-  }
-
-  return items.some(
-    (item) =>
-      item.type === "optimistically-added" &&
-      !item.shouldArchive &&
-      !item.isOrphaned
-  );
-};
-
 // ---------------------------------------------------------------------------
 // Suggestions
 // ---------------------------------------------------------------------------

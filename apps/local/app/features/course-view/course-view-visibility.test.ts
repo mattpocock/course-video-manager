@@ -7,13 +7,16 @@ import {
 } from "./course-view-visibility";
 
 describe("resolveEffectiveVisibility", () => {
-  it("1. is fully visible under the default preferences, except Beat Descriptions", () => {
+  it("1. is fully visible under the default preferences", () => {
     const effective = resolveEffectiveVisibility(DEFAULT_VISIBILITY);
     for (const node of VISIBILITY_TREE) {
-      if (node.key === "beatDescriptions") continue;
       expect(effective[node.key]).toBe(true);
     }
-    expect(effective.beatDescriptions).toBe(false);
+  });
+
+  it("1b. offers no Beat toggles: the course view shows no Beats", () => {
+    const labels = VISIBILITY_TREE.map((node) => node.label.toLowerCase());
+    expect(labels.filter((label) => label.includes("beat"))).toEqual([]);
   });
 
   it("2. hides a child whose own preference is off, without touching siblings", () => {
@@ -34,24 +37,10 @@ describe("resolveEffectiveVisibility", () => {
     expect(effective.todoMarkers).toBe(false);
     expect(effective.dependencies).toBe(false);
     expect(effective.videos).toBe(false);
-    // Two levels down (Beats is a child of Videos, which is a child of
-    // Lessons) — the cascade has to walk the whole ancestor chain, not just
-    // the immediate parent.
-    expect(effective.beats).toBe(false);
-    expect(effective.beatDescriptions).toBe(false);
-    expect(effective.beatLearningGoals).toBe(false);
-    expect(effective.addBeatButton).toBe(false);
-  });
-
-  it("4. hides a Beat's Learning Goal picker with the Beats it hangs off", () => {
-    const effective = resolveEffectiveVisibility({
-      ...DEFAULT_VISIBILITY,
-      beats: false,
-    });
-    expect(effective.beatLearningGoals).toBe(false);
-    // Section-altitude Learning Goals are a separate branch: hiding the Beat
-    // rows says nothing about the Section's own Learning Goal list.
-    expect(effective.learningGoals).toBe(true);
+    // Two levels down (Video warnings is a child of Videos, which is a child
+    // of Lessons) — the cascade has to walk the whole ancestor chain, not
+    // just the immediate parent.
+    expect(effective.videoWarnings).toBe(false);
   });
 
   it("5. leaves an unrelated branch alone when a sibling subtree is hidden", () => {
@@ -69,12 +58,12 @@ describe("resolveEffectiveVisibility", () => {
     const childOff = {
       ...DEFAULT_VISIBILITY,
       videos: false,
-      beats: false,
+      videoWarnings: false,
     };
-    expect(resolveEffectiveVisibility(childOff).beats).toBe(false);
+    expect(resolveEffectiveVisibility(childOff).videoWarnings).toBe(false);
 
     const parentBackOn = { ...childOff, videos: true };
-    expect(resolveEffectiveVisibility(parentBackOn).beats).toBe(false);
+    expect(resolveEffectiveVisibility(parentBackOn).videoWarnings).toBe(false);
     expect(resolveEffectiveVisibility(parentBackOn).videos).toBe(true);
   });
 

@@ -1,6 +1,4 @@
-import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LEARNING_GOAL_WARNING_LABELS } from "@/services/beat-learning-goal-warnings";
 import type { Section } from "./course-view-types";
 
 /**
@@ -30,7 +28,7 @@ function PriorityBadge({ priority }: { priority: number }) {
 }
 
 /**
- * A Section's Learning Goals — the pre-Beat planning artifact. Rendered in
+ * A Section's Learning Goals. Rendered in
  * full, with no collapse/expand of its own: the course-view display settings
  * (`course-view-visibility.tsx`) are the surface for hiding Learning Goals
  * altogether, and `SectionCard` gates the call site on the Section's own
@@ -66,22 +64,12 @@ export function SectionLearningGoals({
       </div>
       <ul className="space-y-2 pt-2">
         {learningGoals.map((goal) => {
-          const warnings = goal.warnings ?? [];
           return (
             <li key={goal.id} className="flex items-start gap-2 text-xs">
               <PriorityBadge priority={goal.priority} />
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-foreground flex items-center gap-1">
+                <p className="font-medium text-foreground">
                   {goal.title || "(untitled)"}
-                  {warnings.length > 0 && (
-                    <span
-                      title={warnings
-                        .map((w) => LEARNING_GOAL_WARNING_LABELS[w.kind])
-                        .join("; ")}
-                    >
-                      <AlertTriangle className="w-3 h-3 text-amber-600" />
-                    </span>
-                  )}
                 </p>
                 {showDescriptions && goal.description && (
                   <p className="text-muted-foreground">{goal.description}</p>

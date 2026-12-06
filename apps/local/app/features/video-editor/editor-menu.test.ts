@@ -36,7 +36,6 @@ const everyAction: Required<VideoMenuActions> = {
   autofillChapters: run,
   unarchive: run,
   silenceLength: { value: "short", onValueChange: run },
-  addBeat: run,
   addNote: run,
   duplicate: run,
   addVideoToLesson: run,
@@ -79,6 +78,16 @@ const labelsOf = (keys: string[]) =>
       []
     )
   );
+
+describe("every Video menu", () => {
+  it("offers no Beat items, since Beats are deprecated", () => {
+    expect(
+      labels(videoMenuGroups(everyAction)).filter((label) =>
+        /beat/i.test(label)
+      )
+    ).toEqual([]);
+  });
+});
 
 describe("the video editors' Actions menu", () => {
   const landscape = editorVideoMenuGroups("landscape", everyAction);
@@ -129,7 +138,6 @@ describe("the video editors' Actions menu", () => {
   it("keeps both menus to ten top-level entries (CODING_STANDARDS.md rule 9)", () => {
     // The actions an editor really has: a Lesson's Video, and a Short.
     const {
-      addBeat,
       editScript,
       unarchive,
       moveToLesson,
@@ -139,7 +147,6 @@ describe("the video editors' Actions menu", () => {
       ...editorActions
     } = everyAction;
     void [
-      addBeat,
       editScript,
       unarchive,
       moveToLesson,
