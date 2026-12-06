@@ -4,6 +4,7 @@
  */
 
 import { Schema } from "effect";
+import { ExpectedRevSchema } from "./expected-rev-schema";
 import {
   MIC_EQ_DB_RANGE,
   MIC_OFFSET_MS_RANGE,
@@ -199,6 +200,7 @@ export const ClipServiceEventSchema = Schema.Union(
     type: Schema.Literal("update-chapter"),
     chapterId: Schema.String,
     name: Schema.String,
+    expectedRev: ExpectedRevSchema,
   }),
   Schema.Struct({
     type: Schema.Literal("archive-chapters"),

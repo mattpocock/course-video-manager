@@ -59,6 +59,7 @@ const makeChapter = (frontendId: FrontendId, name: string): Chapter => ({
   frontendId,
   databaseId: `db-${frontendId}` as any,
   name,
+  rev: 0,
   insertionOrder: null,
 });
 

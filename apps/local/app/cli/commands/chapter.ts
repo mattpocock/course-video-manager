@@ -12,6 +12,7 @@ import {
   parseError,
 } from "@/cli/helpers";
 import { resolveBeforeItemId } from "./timeline-position";
+import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import {
   HELP,
   LIST_HELP,
@@ -155,12 +156,13 @@ const addCmd = Command.make(
 
 const updateCmd = Command.make(
   "update",
-  { id: idArg, title: titleOpt },
-  ({ id, title }) =>
+  { id: idArg, title: titleOpt, expectedRev: expectedRevOption },
+  ({ id, title, expectedRev }) =>
     Effect.gen(function* () {
+      const expected = yield* expectedRevOf(expectedRev, "chapter");
       yield* requireActiveChapter(id);
       const clipOps = yield* ClipOperationsService;
-      const row = yield* clipOps.updateChapter(id, { name: title });
+      const row = yield* clipOps.updateChapter(id, { name: title }, expected);
       yield* emitObject(row);
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));

@@ -10,6 +10,7 @@
  * - Direct transport (tests): Calls handler directly with PGlite
  */
 
+import { Schema } from "effect";
 import type { InferSelectModel } from "drizzle-orm";
 import type { clips, chapters, videos } from "@/db/schema";
 import { parse409Message } from "@/services/version-not-draft-message";
@@ -387,7 +388,11 @@ export interface ClipService {
   createChapterAtPosition(
     input: CreateChapterAtPositionInput
   ): Promise<Chapter>;
-  updateChapter(chapterId: string, name: string): Promise<void>;
+  updateChapter(
+    chapterId: string,
+    name: string,
+    expectedRev: number
+  ): Promise<{ rev: number | null }>;
   archiveChapters(chapterIds: string[]): Promise<void>;
   reorderChapter(chapterId: string, direction: ReorderDirection): Promise<void>;
 
@@ -440,7 +445,12 @@ export type ClipServiceEvent =
       type: "create-chapter-at-position";
       input: CreateChapterAtPositionInput;
     }
-  | { type: "update-chapter"; chapterId: string; name: string }
+  | {
+      type: "update-chapter";
+      chapterId: string;
+      name: string;
+      expectedRev: number;
+    }
   | { type: "archive-chapters"; chapterIds: readonly string[] }
   | {
       type: "reorder-chapter";
@@ -488,6 +498,8 @@ export type ClipServiceTransport = (
  * This is the internal factory - consumers use createHttpClipService() or
  * createDirectClipService() (in test-utils, for tests) instead.
  */
+const ChapterRevSchema = Schema.Struct({ rev: Schema.NullOr(Schema.Number) });
+
 export function createClipService(send: ClipServiceTransport): ClipService {
   return {
     async createVideo(title) {
@@ -577,8 +589,10 @@ export function createClipService(send: ClipServiceTransport): ClipService {
       }) as Promise<Chapter>;
     },
 
-    async updateChapter(chapterId, name) {
-      await send({ type: "update-chapter", chapterId, name });
+    async updateChapter(chapterId, name, expectedRev) {
+      return Schema.decodeUnknownSync(ChapterRevSchema)(
+        await send({ type: "update-chapter", chapterId, name, expectedRev })
+      );
     },
 
     async archiveChapters(chapterIds) {

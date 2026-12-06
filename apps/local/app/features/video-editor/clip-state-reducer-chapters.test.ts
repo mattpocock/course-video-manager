@@ -608,6 +608,84 @@ describe("clipStateReducer", () => {
     });
   });
 
+  describe("Renaming a chapter is a save under its Rev", () => {
+    it("sends the Rev the editor holds and moves on to the next one", () => {
+      const tester = new ReducerTester(
+        clipStateReducer,
+        createInitialState({
+          items: [
+            fromPartial({
+              type: "chapter-on-database",
+              frontendId: "fe-c1",
+              databaseId: "db-c1",
+              name: "Intro",
+              rev: 3,
+              insertionOrder: null,
+            }),
+          ],
+        })
+      );
+
+      const state = tester
+        .send(
+          fromPartial({
+            type: "update-chapter",
+            chapterId: "fe-c1",
+            name: "Welcome",
+          })
+        )
+        .send(
+          fromPartial({
+            type: "update-chapter",
+            chapterId: "fe-c1",
+            name: "Hello",
+          })
+        )
+        .getState();
+
+      expect(
+        tester.getEffects().filter((effect) => effect.type === "update-chapter")
+      ).toEqual([
+        {
+          type: "update-chapter",
+          chapterId: "db-c1",
+          name: "Welcome",
+          expectedRev: 3,
+        },
+        {
+          type: "update-chapter",
+          chapterId: "db-c1",
+          name: "Hello",
+          expectedRev: 4,
+        },
+      ]);
+      expect(state.items[0]).toMatchObject({ name: "Hello", rev: 5 });
+    });
+
+    it("starts a created chapter at Rev 0", () => {
+      const tester = new ReducerTester(clipStateReducer, createInitialState());
+      const [added] = tester
+        .send({ type: "add-chapter", name: "Intro" })
+        .getState().items;
+      if (!added) throw new Error("No chapter added");
+
+      const state = tester
+        .send(
+          fromPartial({
+            type: "chapter-created",
+            frontendId: added.frontendId,
+            databaseId: "db-c1",
+          })
+        )
+        .getState();
+
+      expect(state.items[0]).toMatchObject({
+        type: "chapter-on-database",
+        rev: 0,
+      });
+    });
+  });
+
   describe("Adding a chapter does not move the viewport", () => {
     it("Should add the chapter without firing scroll-to-insertion-point", () => {
       const tester = new ReducerTester(clipStateReducer, createInitialState());

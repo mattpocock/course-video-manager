@@ -132,7 +132,11 @@ export type VideoEditorProps = {
     position: "before" | "after";
     name: string;
   }) => void;
-  onEditReferenceChapterName: (chapterId: string, name: string) => void;
+  onEditReferenceChapterName: (
+    chapterId: string,
+    name: string,
+    rev: number
+  ) => void;
   onDeleteReferenceChapter: (chapterId: string) => void;
   onAutofillChapters: (
     videoId: string,

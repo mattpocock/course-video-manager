@@ -217,16 +217,18 @@ const handleUpdateChapter = (
       type: "update-chapter",
       chapterId: chapter.databaseId,
       name: action.name,
+      expectedRev: chapter.rev,
     });
   }
 
   return {
     ...state,
     items: state.items.map((item) => {
-      if (item.frontendId === action.chapterId) {
-        return { ...item, name: action.name };
+      if (item.frontendId !== action.chapterId) return item;
+      if (item.type === "chapter-on-database") {
+        return { ...item, name: action.name, rev: item.rev + 1 };
       }
-      return item;
+      return { ...item, name: action.name };
     }),
   };
 };
@@ -247,6 +249,7 @@ const handleChapterCreated = (
           frontendId: item.frontendId,
           databaseId: action.databaseId,
           name: item.name,
+          rev: 0,
           insertionOrder: item.insertionOrder,
         };
         return onDatabase;
@@ -280,6 +283,7 @@ const handleChaptersReplaced = (
           frontendId: createFrontendId(),
           databaseId: match.databaseId,
           name: match.name,
+          rev: 0,
           insertionOrder: null,
         };
         newItems.push(sectionItem);

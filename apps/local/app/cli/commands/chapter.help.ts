@@ -22,7 +22,8 @@ Verbs:
   chapter get <id...>                      fetch one or more chapters by id (variadic)
   chapter add --video <id> --title <t>     add a chapter (append by default, or
               [--before | --after <id>]    place relative to a clip/chapter id)
-  chapter update <id> --title <t>          rename a chapter
+  chapter update <id> --title <t>          rename a chapter (a save: carries
+              [--expected-rev <n>]         and bumps its Rev)
   chapter move <id> --before/--after <id>  reposition within the timeline
   chapter delete <id>                       archive the chapter (soft delete; no restore)
 
@@ -36,7 +37,7 @@ line; a Video with no chapters prints nothing and exits 0. An unknown video id
 is a not-found (exit 2).
 
 Each line carries the chapter row: id, videoId, name (its title), order,
-createdAt.
+rev, createdAt.
 
 Examples:
   cvm chapter list --video vid_123
@@ -74,13 +75,26 @@ Examples:
   cvm chapter add --video vid_123 --title "Setup" --after clip_abc
   cvm chapter add --video vid_123 --title "Wrap up" --before chap_def`;
 
-export const UPDATE_HELP = `Rename a Chapter. Requires --title <t> (the new title). Echoes the updated row.
+export const UPDATE_HELP = `Rename a Chapter. Requires --title <t> (the new title).
 
-An unknown or archived id is a not-found (exit 2). Immediate, no confirmation
-(agent-facing tool); needs the Video to be in the Draft.
+  --title <t>              the new title.
+  --expected-rev <n>       the Rev you last read: the 'rev' every list, get, add
+                           and update prints. The rename lands only while the
+                           Chapter is still at that Rev. If anything saved it
+                           since (the app, another agent), it is a Stale Write:
+                           exit 8, _tag StaleWriteError with its currentRev,
+                           nothing written. Read it again and redo the edit.
+                           Without the flag the write is unchecked, and still
+                           bumps the Rev.
 
-Example:
-  cvm chapter update chap_abc --title "Getting started"`;
+Echoes the updated Chapter row, its new 'rev' included; move and delete leave
+the Rev alone. An unknown or archived id is a not-found (exit 2). Immediate, no
+confirmation (agent-facing tool); needs the Video to be in the Draft. Flags
+must come BEFORE the <id> (a flag after it exits 3).
+
+Examples:
+  cvm chapter update --title "Getting started" chap_abc
+  cvm chapter update --expected-rev 2 --title "Getting started" chap_abc`;
 
 export const MOVE_HELP = `Reposition a Chapter within its Video's timeline.
 

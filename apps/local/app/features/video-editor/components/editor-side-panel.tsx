@@ -65,7 +65,11 @@ export function EditorSidePanel(props: {
     position: "before" | "after";
     name: string;
   }) => void;
-  onEditReferenceChapterName: (chapterId: string, name: string) => void;
+  onEditReferenceChapterName: (
+    chapterId: string,
+    name: string,
+    rev: number
+  ) => void;
   onDeleteReferenceChapter: (chapterId: string) => void;
   onAutofillReferenceChapters: () => void;
 }) {
