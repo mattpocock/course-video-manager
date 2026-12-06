@@ -11,6 +11,7 @@ import {
   type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import { goalBoxes } from "./canvas-facts";
+import { DriftOverlay } from "./drift-overlay";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
@@ -23,7 +24,10 @@ import {
 
 const status = { reportError: () => {}, reportSuccess: () => {} };
 const UTILS = [LearningGoalShapeUtil];
-const COMPONENTS: TLComponents = { ContextMenu: PlanningContextMenu };
+const COMPONENTS: TLComponents = {
+  ContextMenu: PlanningContextMenu,
+  OnTheCanvas: DriftOverlay,
+};
 
 export const seed: PlanningSeed = {
   sections: [
