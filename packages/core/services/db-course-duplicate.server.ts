@@ -190,6 +190,9 @@ export const makeDuplicateCourse = (db: Database) =>
     const goalIds = newIdsFor(
       sourceSections.flatMap((section) => section.learningGoals)
     );
+    const lessonIds = newIdsFor(
+      sourceSections.flatMap((section) => section.lessons)
+    );
     const sectionValues: (typeof sections.$inferInsert)[] = [];
     const goalValues: (typeof learningGoals.$inferInsert)[] = [];
     const lessonValues: (typeof lessons.$inferInsert)[] = [];
@@ -226,13 +229,15 @@ export const makeDuplicateCourse = (db: Database) =>
       goalValues.push(
         ...copyLearningGoalValues(
           sourceSection.learningGoals,
-          newSectionId,
-          goalIds
+          { sectionId: newSectionId, repoVersionId: newVersionId },
+          goalIds,
+          lessonIds
         )
       );
 
       for (const sourceLesson of sourceSection.lessons) {
-        const newLessonId = crypto.randomUUID();
+        const newLessonId =
+          lessonIds.get(sourceLesson.id) ?? crypto.randomUUID();
         lessonValues.push({
           id: newLessonId,
           sectionId: newSectionId,
@@ -410,8 +415,8 @@ export const makeDuplicateCourse = (db: Database) =>
 
           // Parents before children, so every foreign key already resolves.
           await insertInChunks(tx, sections, sectionValues);
-          await insertInChunks(tx, learningGoals, goalValues);
           await insertInChunks(tx, lessons, lessonValues);
+          await insertInChunks(tx, learningGoals, goalValues);
           await insertInChunks(tx, videos, videoValues);
           await insertInChunks(tx, clips, clipValues);
           await copyClipChildren(tx, sourceClips, clipIds);
