@@ -116,7 +116,9 @@ describe("the right-click menu on a box", () => {
       .element(page.getByText("Rename", { exact: true }))
       .toBeVisible();
     await expect.element(page.getByText("Section Colour")).toBeVisible();
-    await page.getByText("Delete…").click();
+    const deleteGoal = page.getByTestId("context-menu.planning-delete-goal");
+    await expect.element(deleteGoal).toHaveTextContent(/^Delete$/);
+    await deleteGoal.click();
 
     expect(deleteRequests).toEqual([
       expect.objectContaining({
@@ -333,14 +335,14 @@ describe("the right-click menu on an unplaced goal", () => {
   const trayRow = (title: string) =>
     page.getByRole("complementary").getByRole("button", { name: title });
 
-  it("offers Delete Learning Goal, which asks first like the canvas", async () => {
+  it("offers Delete, which asks first like the canvas", async () => {
     await openDiagram();
     await unplaceB();
 
     await userEvent.click(trayRow("Write a synthetic generic"), {
       button: "right",
     });
-    await page.getByText("Delete Learning Goal…").click();
+    await page.getByText("Delete", { exact: true }).click();
 
     expect(deleteRequests).toEqual([
       {

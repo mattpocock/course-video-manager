@@ -21,7 +21,7 @@ colours) is saved per Course in `planning_diagram`.
   count and there is no empty-state line.
 - **Goal boxes** — double-click to edit the title (Enter saves, Escape
   cancels); right-click for priority and delete. A box shows its goal's
-  description under the title and grows to fit it; `Edit Description…` in
+  description under the title and grows to fit it; `Edit Description` in
   the right-click menu (on a box or a tray goal) edits it in place
   (⌘/Ctrl+Enter or clicking away saves, Escape cancels). These WRITE
   `learning_goal`. The palette's `Hide descriptions` / `Show descriptions`
