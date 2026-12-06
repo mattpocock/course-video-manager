@@ -58,6 +58,9 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     ? {
         id: draftVersion.id,
         maxSectionOrder: Math.max(0, ...draftSections.map((s) => s.order)),
+        sectionRevs: Object.fromEntries(
+          draftSections.map((s) => [s.id, s.rev])
+        ),
       }
     : null;
   const saved = yield* diagramOps.getPlanningDiagram(courseId);

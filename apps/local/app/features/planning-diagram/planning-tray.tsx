@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useValue } from "tldraw";
 import { CheckCircle2, GripVertical, LayoutList, Plus } from "lucide-react";
 import {
@@ -11,6 +11,7 @@ import { CreateSectionModal } from "@/components/create-section-modal";
 import { ActionMenuContent } from "@/features/action-menu/action-menu";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { cn } from "@/lib/utils";
+import { after } from "@/packages/clock";
 import type { NewSection } from "@/packages/planning-diagram/store";
 import type { PlanningRuntime } from "./planning-runtime";
 import { PriorityBadge } from "./priority-badge";
@@ -44,6 +45,9 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
     NewSection,
     "title"
   > | null>(null);
+  const [renamingSectionId, setRenamingSectionId] = useState<string | null>(
+    null
+  );
   const lastSectionId = view.sections.at(-1)?.section.id;
 
   return (
@@ -67,7 +71,7 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
           </button>
         )}
       </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pt-3 pb-20 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
         {view.sections.map(
           ({ section, colourName, total, unplaced }, index) => (
             <section key={section.id} className="space-y-1.5">
@@ -80,9 +84,23 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
                         runtime.setSectionColour(section.id, colour)
                       }
                     />
-                    <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100">
-                      {section.title || "Untitled Section"}
-                    </h3>
+                    {renamingSectionId === section.id ? (
+                      <SectionTitleInput
+                        title={section.title}
+                        onDone={(title) => {
+                          setRenamingSectionId(null);
+                          if (title !== null && title !== section.title)
+                            runtime.renameSection(section.id, title);
+                        }}
+                      />
+                    ) : (
+                      <h3
+                        className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100"
+                        onDoubleClick={() => setRenamingSectionId(section.id)}
+                      >
+                        {section.title || "Untitled Section"}
+                      </h3>
+                    )}
                     <span className="text-[11px] text-zinc-500 tabular-nums">
                       {total - unplaced.length}/{total}
                     </span>
@@ -99,6 +117,13 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
                 <ActionMenuContent
                   menu="context"
                   groups={{
+                    edit: [
+                      {
+                        ...STANDARD_ACTIONS.rename,
+                        label: "Rename Section",
+                        onSelect: () => setRenamingSectionId(section.id),
+                      },
+                    ],
                     create: [
                       {
                         ...STANDARD_ACTIONS.add,
@@ -208,6 +233,54 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
         }}
       />
     </aside>
+  );
+}
+
+function SectionTitleInput({
+  title,
+  onDone,
+}: {
+  title: string;
+  onDone: (title: string | null) => void;
+}) {
+  const [value, setValue] = useState(title);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  useEffect(
+    () =>
+      after(50, () => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }),
+    []
+  );
+  useEffect(() => {
+    const takeKeyBeforeTheCanvas = (e: KeyboardEvent) => {
+      const input = inputRef.current;
+      if (!input || e.target !== input) return;
+      if (e.key !== "Escape" && e.key !== "Enter") return;
+      e.stopPropagation();
+      e.preventDefault();
+      onDoneRef.current(e.key === "Enter" ? input.value.trim() || null : null);
+    };
+    window.addEventListener("keydown", takeKeyBeforeTheCanvas, {
+      capture: true,
+    });
+    return () =>
+      window.removeEventListener("keydown", takeKeyBeforeTheCanvas, {
+        capture: true,
+      });
+  }, []);
+  return (
+    <input
+      ref={inputRef}
+      aria-label="Section title"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-1 text-sm font-medium text-zinc-100 outline-none focus:border-zinc-400"
+    />
   );
 }
 

@@ -1,5 +1,5 @@
-import { afterAll, expect, it } from "vitest";
-import { render } from "vitest-browser-react/pure";
+import { afterAll, afterEach, expect, it } from "vitest";
+import { cleanup, render } from "vitest-browser-react/pure";
 import { page } from "@vitest/browser/context";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
@@ -52,11 +52,10 @@ const LEGACY_CANVAS = JSON.stringify({
   },
 });
 
+afterEach(() => cleanup());
 afterAll(() => removeStoredByPrefix([STORE_KEY, CANVAS_KEY]));
 
-it("starts with every goal unplaced, leaving the browser's legacy data untouched, when the Course has no saved diagram", async () => {
-  writeStored(STORE_KEY, LEGACY_STORE);
-  writeStored(CANVAS_KEY, LEGACY_CANVAS);
+function openPage() {
   const router = createMemoryRouter(
     [
       {
@@ -70,7 +69,7 @@ it("starts with every goal unplaced, leaving the browser's legacy data untouched
               courseId="course-1"
               courseName="Synthetic course"
               seed={seed}
-              draft={{ id: "version-1", maxSectionOrder: 1 }}
+              draft={{ id: "version-1", maxSectionOrder: 1, sectionRevs: {} }}
               diagram={{ document: null, rev: 0 }}
               revalidate={() => {}}
             />
@@ -86,9 +85,36 @@ it("starts with every goal unplaced, leaving the browser's legacy data untouched
   );
 
   render(<RouterProvider router={router} />);
+}
 
-  await expect.element(page.getByText(/1 dependency/)).toBeInTheDocument();
-  await expect.element(page.getByText("2 unplaced")).toBeInTheDocument();
+const tray = () => page.getByRole("complementary");
+
+it("starts with every goal unplaced, leaving the browser's legacy data untouched, when the Course has no saved diagram", async () => {
+  writeStored(STORE_KEY, LEGACY_STORE);
+  writeStored(CANVAS_KEY, LEGACY_CANVAS);
+  openPage();
+
+  await expect
+    .element(tray().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  await expect
+    .element(tray().getByText("Write a synthetic generic"))
+    .toBeInTheDocument();
   expect(readStored(STORE_KEY)).toBe(LEGACY_STORE);
   expect(readStored(CANVAS_KEY)).toBe(LEGACY_CANVAS);
+});
+
+it("heads the page with the Course and the title only: no counts, no chips, no palette hint", async () => {
+  openPage();
+  await expect
+    .element(tray().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+
+  const header = page.getByRole("banner");
+  await expect
+    .element(header.getByRole("heading", { name: "Planning diagram" }))
+    .toBeInTheDocument();
+  expect(header.element().textContent).toBe(
+    "Synthetic course/Planning diagram"
+  );
 });

@@ -459,6 +459,70 @@ describe("the Section menu in the tray", () => {
       .toBeInTheDocument();
   });
 
+  it("renames a Section from its menu, in place", async () => {
+    const store = await openTray();
+
+    await userEvent.click(sectionHeader("Synthetic Section"), {
+      button: "right",
+    });
+    await page.getByRole("menuitem", { name: "Rename Section" }).click();
+    const title = page
+      .getByRole("complementary")
+      .getByRole("textbox", { name: "Section title" });
+    await title.fill("Renamed Synthetic Section");
+    await userEvent.keyboard("{Enter}");
+
+    expect(sectionTitles(store)).toEqual([
+      "Renamed Synthetic Section",
+      "Second Synthetic Section",
+    ]);
+    await expect
+      .element(sectionHeader("Renamed Synthetic Section"))
+      .toBeInTheDocument();
+  });
+
+  it("renames a Section by double-clicking its title, and Escape keeps the old one", async () => {
+    const store = await openTray();
+
+    await userEvent.dblClick(sectionHeader("Second Synthetic Section"));
+    const title = page
+      .getByRole("complementary")
+      .getByRole("textbox", { name: "Section title" });
+    await title.fill("Discarded");
+    await userEvent.keyboard("{Escape}");
+    expect(sectionTitles(store).at(-1)).toBe("Second Synthetic Section");
+
+    await userEvent.dblClick(sectionHeader("Second Synthetic Section"));
+    await title.fill("Renamed Second Section");
+    await userEvent.keyboard("{Enter}");
+    expect(sectionTitles(store).at(-1)).toBe("Renamed Second Section");
+  });
+
+  it("leaves room at the tray's foot for the floating sidebar button", async () => {
+    await openTray();
+    const tray = page.getByRole("complementary");
+    const frame = tray.element().parentElement;
+    if (!frame) throw new Error("no frame");
+    Object.assign(frame.style, {
+      bottom: "auto",
+      height: "160px",
+      display: "flex",
+    });
+    const scroller = tray
+      .element()
+      .querySelector<HTMLElement>(".overflow-y-auto");
+    if (!scroller) throw new Error("no scrolling list");
+    scroller.scrollTop = scroller.scrollHeight;
+    await nextFrame();
+
+    const foot = tray.getByRole("button", { name: "Add Section" }).element();
+    const sidebarButtonClearance = 16 + 48;
+    expect(
+      scroller.getBoundingClientRect().bottom -
+        foot.getBoundingClientRect().bottom
+    ).toBeGreaterThanOrEqual(sidebarButtonClearance);
+  });
+
   it("adds a Section at the end from the tray's foot", async () => {
     const store = await openTray();
 

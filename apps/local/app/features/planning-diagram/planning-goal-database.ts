@@ -14,6 +14,7 @@ import { VERSION_NOT_DRAFT_MESSAGE } from "@/services/version-not-draft-message"
 export interface PlanningDraft {
   id: string;
   maxSectionOrder: number;
+  sectionRevs: Readonly<Record<string, number>>;
 }
 
 const Answer = Schema.Union(
@@ -35,10 +36,12 @@ const DependencyAnswer = Schema.Union(
 
 const Refusal = Schema.Struct({ refused: Schema.String });
 const CreatedSection = Schema.Struct({ sectionId: Schema.String });
+const RenamedSection = Schema.Struct({ rev: Schema.Number });
 
 function courseEditorEvent(
   write: SectionWrite,
-  draft: PlanningDraft
+  draft: PlanningDraft,
+  sectionRev: (sectionId: string) => number
 ): CourseEditorEvent {
   switch (write.type) {
     case "add-section":
@@ -56,6 +59,13 @@ function courseEditorEvent(
       };
     case "reorder-sections":
       return { type: "reorder-sections", sectionIds: write.sectionIds };
+    case "rename-section":
+      return {
+        type: "update-section-name",
+        sectionId: write.sectionId,
+        title: write.title,
+        expectedRev: sectionRev(write.sectionId),
+      };
   }
 }
 
@@ -65,6 +75,12 @@ export function planningGoalDatabase(
 ): GoalDatabase {
   const course = `/api/courses/${encodeURIComponent(courseId)}`;
   const url = `${course}/planning-goals`;
+  const answeredRevs = new Map<string, number>();
+  const sectionRev = (sectionId: string) =>
+    Math.max(
+      draft()?.sectionRevs[sectionId] ?? 0,
+      answeredRevs.get(sectionId) ?? 0
+    );
   return {
     async writeDependency(write): Promise<DependencyWriteAnswer> {
       const response = await httpRequest(`${course}/planning-dependencies`, {
@@ -98,7 +114,7 @@ export function planningGoalDatabase(
       const response = await httpRequest("/api/course-editor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(courseEditorEvent(write, current)),
+        body: JSON.stringify(courseEditorEvent(write, current, sectionRev)),
       });
       if (response.status === 404) {
         return { ok: false, refused: staleWriteMessage("Section") };
@@ -112,6 +128,10 @@ export function planningGoalDatabase(
       }
       if (!response.ok) {
         throw new Error(`Saving the Section failed (${response.status})`);
+      }
+      const renamed = Schema.decodeUnknownOption(RenamedSection)(body);
+      if (write.type === "rename-section" && Option.isSome(renamed)) {
+        answeredRevs.set(write.sectionId, renamed.value.rev);
       }
       const created = Schema.decodeUnknownOption(CreatedSection)(body);
       return Option.isSome(created)

@@ -227,7 +227,7 @@ describe("loadPlanningSeed", () => {
   );
 
   it.effect(
-    "reads the Draft's Sections in order, with what a new Section needs",
+    "reads the Draft's Sections in order, with what a new Section and a rename need",
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(async () => {
@@ -245,6 +245,7 @@ describe("loadPlanningSeed", () => {
               repoVersionId: "version-1",
               title: "Intro",
               order: 0.5,
+              rev: 3,
             },
           ]);
         });
@@ -256,7 +257,11 @@ describe("loadPlanningSeed", () => {
           { id: "s1", title: "Basics" },
           { id: "s2", title: "Generics" },
         ]);
-        expect(loaded.draft).toEqual({ id: "version-1", maxSectionOrder: 2 });
+        expect(loaded.draft).toEqual({
+          id: "version-1",
+          maxSectionOrder: 2,
+          sectionRevs: { s0: 3, s1: 0, s2: 0 },
+        });
       }).pipe(Effect.provide(testLayer))
   );
 });
