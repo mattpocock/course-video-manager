@@ -62,6 +62,7 @@ import {
   type PlanningDraft,
 } from "./planning-goal-database";
 import { GOAL_DRAG_TYPE, PlanningTray } from "./planning-tray";
+import { createTrayFolding } from "./tray-folding";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 
 const PLANNING_SHAPE_UTILS = [LearningGoalShapeUtil];
@@ -108,6 +109,7 @@ export function PlanningDiagramPage({
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const runtimeRef = useRef<PlanningRuntime | null>(null);
+  const folding = useMemo(() => createTrayFolding(courseId), [courseId]);
   const [store] = useState(() =>
     createDatabasePlanningStore({
       seed,
@@ -353,7 +355,7 @@ export function PlanningDiagramPage({
         const editor = editorRef.current;
         const current = runtimeRef.current;
         if (!editor || !current) return [];
-        const commands = planningPaletteCommands(editor, current);
+        const commands = planningPaletteCommands(editor, current, folding);
         return page.getSnapshot().legacy
           ? [
               ...commands,
@@ -368,7 +370,7 @@ export function PlanningDiagramPage({
           : commands;
       },
     }),
-    [page]
+    [page, folding]
   );
 
   return (
@@ -377,7 +379,7 @@ export function PlanningDiagramPage({
         <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
           <PlanningHeader courseId={courseId} courseName={courseName} />
           <div className="flex min-h-0 flex-1">
-            {runtime && <PlanningTray runtime={runtime} />}
+            {runtime && <PlanningTray runtime={runtime} folding={folding} />}
             <div
               className="relative min-w-0 flex-1"
               onDragOverCapture={(e) => {

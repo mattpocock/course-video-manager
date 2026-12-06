@@ -12,7 +12,13 @@ colours) is saved per Course in `planning_diagram`.
   the Section colour button live here. Placing WRITES the layout. A Section
   header's right-click menu has `Rename Section`, `Add Section Before/After`
   and `Move Up/Down`; double-clicking its title renames it too (Enter saves,
-  Escape cancels). These WRITE the Draft's `section`.
+  Escape cancels). These WRITE the Draft's `section`. Clicking a Section's
+  header or its chevron folds it, hiding its goals; the same menu's
+  `Fold All` and `Unfold All` (and the palette's `Fold all Sections` /
+  `Unfold all Sections`) do every Section. Folding WRITES nothing: it is kept
+  in this browser's localStorage under `planning-diagram:<courseId>:tray-folded`.
+  Each Section header shows its placed/total count; the tray's title has no
+  count and there is no empty-state line.
 - **Goal boxes** — double-click to edit the title (Enter saves, Escape
   cancels); right-click for priority and delete. These WRITE
   `learning_goal`.
