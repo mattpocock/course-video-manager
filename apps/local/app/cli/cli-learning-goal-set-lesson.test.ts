@@ -5,6 +5,8 @@ import {
   type TestDb,
 } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { toDate } from "@/packages/clock";
 import {
   buildWriteLayer,
   makeRun,
@@ -257,12 +259,18 @@ describe("learning-goal set-lesson", () => {
 });
 
 describe("course graph with Lessons", () => {
-  it("lists the live Lessons in Section then Lesson order, and each goal's Lesson", async () => {
+  it("lists the live Lessons in Section then Lesson order, leaving out archived ones and archived Sections', and each goal's Lesson", async () => {
     const draft = await draftId();
     const second = await addSection(draft, "02-next", 2);
     const later = await addLesson(second, "Later", 1);
-    const second2 = await addLesson(s.draftSectionId, "Second", 2);
+    const secondLesson = await addLesson(s.draftSectionId, "Second", 2);
     await addLesson(s.draftSectionId, "Archived", 3, true);
+    const shelved = await addSection(draft, "03-shelved", 3);
+    await addLesson(shelved, "In a shelved Section", 1);
+    await testDb
+      .update(schema.sections)
+      .set({ archivedAt: toDate("2024-02-01T00:00:00Z") })
+      .where(eq(schema.sections.id, shelved));
     const taught = await createGoal("Taught", "--lesson", later);
     const free = await createGoal("Free");
 
@@ -279,7 +287,7 @@ describe("course graph with Lessons", () => {
           order: 1,
         },
         {
-          id: second2,
+          id: secondLesson,
           title: "Second",
           sectionId: s.draftSectionId,
           order: 2,
