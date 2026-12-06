@@ -107,8 +107,6 @@ function VideoMenu({
               ? VIDEO_WARNING_LABELS.missingBody
               : undefined,
           },
-          editScript: () =>
-            dispatch({ type: "open-script-editor", videoId: video.id }),
           autofillDescription: () =>
             dispatch({ type: "open-seo-description", videoId: video.id }),
           autofillChapters:

@@ -62,7 +62,7 @@ import {
 
 /** The parts of the editor a layout places. */
 export type VideoEditorLayoutParts = {
-  /** The Script, Beats, Reference, Animatic and Suggestions tabs. */
+  /** The Setup Instructions, Reference, Animatic and Suggestions tabs. */
   sidePanel: ReactNode;
 };
 
@@ -124,7 +124,7 @@ export type VideoEditorProps = {
    * (one added since the page loaded) gets `clipPreviewGainDb`'s fallback.
    */
   previewGainDb: Record<string, number>;
-  /** Does this video have a teleprompter script? Enables "Copy script". */
+  /** Does this video have an Old Script? Enables "Copy old script". */
   hasScript: boolean;
   referenceCandidates: ReferenceCandidate[];
   onAddReferenceChapterAt: (input: {
@@ -326,7 +326,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const [persistedTab, setPersistedTab] = useLocalStorageOneOf(
     SIDE_PANEL_TAB_STORAGE_KEY,
     SIDE_PANEL_TABS,
-    "script"
+    "setup-instructions"
   );
 
   const activeReference =
@@ -386,11 +386,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
     [setStoredReferenceVideoId, setPersistedTab]
   );
 
-  const onShowScriptPanel = useCallback(
-    () => setPersistedTab("script"),
-    [setPersistedTab]
-  );
-
   const contextValue = useMemo(
     () => ({
       // From videoStateReducer
@@ -443,7 +438,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
       referenceCandidates: props.referenceCandidates,
       referenceVideoId,
       setReferenceVideoId: handleSetReferenceVideoId,
-      onShowScriptPanel,
       insertionPoint: insertionPoint,
       cvmRecorder: props.cvmRecorder,
       calibrationGate: props.calibrationGate,
@@ -535,7 +529,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
       props.referenceCandidates,
       referenceVideoId,
       handleSetReferenceVideoId,
-      onShowScriptPanel,
       insertionPoint,
       props.cvmRecorder,
       props.calibrationGate,

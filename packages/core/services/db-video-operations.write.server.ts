@@ -246,9 +246,11 @@ export const createVideoWriteOps = (db: Database) => {
     return updated;
   });
 
-  const updateVideoScript = Effect.fn("updateVideoScript")(function* (opts: {
+  const updateVideoSetupInstructions = Effect.fn(
+    "updateVideoSetupInstructions"
+  )(function* (opts: {
     videoId: string;
-    script: string | null;
+    setupInstructions: string | null;
     expectedRev: ExpectedRev;
   }) {
     yield* requireDraftForVideo(db, opts.videoId);
@@ -256,14 +258,17 @@ export const createVideoWriteOps = (db: Database) => {
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ script: opts.script, updatedAt: new Date() })
+        .set({
+          setupInstructions: opts.setupInstructions,
+          updatedAt: new Date(),
+        })
         .where(eq(videos.id, opts.videoId))
         .returning()
     );
 
     if (!updated) {
       return yield* new NotFoundError({
-        type: "updateVideoScript",
+        type: "updateVideoSetupInstructions",
         params: { videoId: opts.videoId },
       });
     }
@@ -456,7 +461,7 @@ export const createVideoWriteOps = (db: Database) => {
     moveVideoToLesson,
     unarchiveVideo,
     updateVideoBody,
-    updateVideoScript,
+    updateVideoSetupInstructions,
     updateVideoDescription,
     updateYoutubeDraft,
     updateVideoFormat,
@@ -480,7 +485,7 @@ export const videoWriteMethods = [
   "linkVideoToPitch",
   "moveVideoToLesson",
   "updateVideoBody",
-  "updateVideoScript",
+  "updateVideoSetupInstructions",
   "updateVideoDescription",
   "updateYoutubeDraft",
   "updateVideoFormat",

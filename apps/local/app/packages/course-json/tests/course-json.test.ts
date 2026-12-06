@@ -433,7 +433,7 @@ describe("buildCourseJson", () => {
   // getVersionWithSections never loads the rows, and InputVideo has no field
   // for them. This test guards the second layer — if someone widens the
   // shipped Video shape, it fails.
-  it("emits no clip mockup or chapter field, and the same output as a video with none", async () => {
+  it("emits no clip mockup, chapter, Old Script or Setup Instructions field, and the same output as a video with none", async () => {
     const plain = makeVideo({ title: "Explainer" });
     // Attached to a variable, not an object literal, so TypeScript's excess
     // property check does not reject what the real DB row would carry.
@@ -454,6 +454,7 @@ describe("buildCourseJson", () => {
       clipMockupChapters: [{ name: "The bug", order: "a0V" }],
       beats: [{ kind: "definition", title: "Closures", order: "a0" }],
       script: "INT. TERMINAL - DAY",
+      setupInstructions: "- [ ] Open the terminal",
     };
 
     const build = (video: typeof plain) =>
@@ -478,6 +479,7 @@ describe("buildCourseJson", () => {
       expect(lesson.explainer).not.toHaveProperty("clipMockupChapters");
       expect(lesson.explainer).not.toHaveProperty("beats");
       expect(lesson.explainer).not.toHaveProperty("script");
+      expect(lesson.explainer).not.toHaveProperty("setupInstructions");
       expect(Object.keys(lesson.explainer).sort()).toEqual([
         "body",
         "bytes",
