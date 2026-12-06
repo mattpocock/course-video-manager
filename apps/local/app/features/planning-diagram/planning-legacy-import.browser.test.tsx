@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react/pure";
-import { page } from "@vitest/browser/context";
+import { page, userEvent } from "@vitest/browser/context";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import type { SavedPlanningDocument } from "@/packages/planning-diagram/document-store";
@@ -118,12 +118,33 @@ function holdLegacyData() {
 
 const dialog = () => page.getByRole("dialog");
 
+const importOption = () => page.getByRole("option", { name: ACTION });
+
+async function openPalette() {
+  const canvas = () => document.querySelector<HTMLElement>(".tl-container");
+  await expect.poll(canvas).toBeTruthy();
+  canvas()?.focus();
+  await userEvent.keyboard("{Control>}k{/Control}");
+}
+
+async function chooseImport() {
+  await openPalette();
+  await importOption().click();
+}
+
+async function expectOffered(offered: boolean) {
+  await openPalette();
+  if (offered) await expect.element(importOption()).toBeInTheDocument();
+  else await expect.element(importOption()).not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+}
+
 describe("Save this browser's diagram to the database", () => {
   it("lists, by goal title, what it would add, remove and skip, and the layout", async () => {
     holdLegacyData();
     openPage({ document: null, rev: 0 });
 
-    await page.getByRole("button", { name: ACTION }).click();
+    await chooseImport();
 
     const shown = dialog();
     await expect
@@ -160,7 +181,7 @@ describe("Save this browser's diagram to the database", () => {
       rev: 3,
     });
 
-    await page.getByRole("button", { name: ACTION }).click();
+    await chooseImport();
 
     await expect
       .element(
@@ -175,14 +196,13 @@ describe("Save this browser's diagram to the database", () => {
     holdLegacyData();
     openPage({ document: null, rev: 0 });
 
-    await page.getByRole("button", { name: ACTION }).click();
+    await chooseImport();
     await dialog()
       .getByRole("button", { name: "Save to the database" })
       .click();
 
-    await expect
-      .element(page.getByRole("button", { name: ACTION }))
-      .not.toBeInTheDocument();
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expectOffered(false);
     expect(imports).toEqual([
       {
         add: [{ prerequisiteId: B, dependentId: C }],
@@ -199,16 +219,14 @@ describe("Save this browser's diagram to the database", () => {
     holdLegacyData();
     openPage();
 
-    await page.getByRole("button", { name: ACTION }).click();
+    await chooseImport();
     await dialog().getByRole("button", { name: "Cancel" }).click();
 
     await expect.element(dialog()).not.toBeInTheDocument();
     expect(imports).toEqual([]);
     expect(readStored(STORE_KEY)).toBe(SHARED_STORE);
     expect(readStored(CANVAS_KEY)).toBe(CANVAS);
-    await expect
-      .element(page.getByRole("button", { name: ACTION }))
-      .toBeInTheDocument();
+    await expectOffered(true);
   });
 
   it("keeps this browser's data when the layout was a Stale Write", async () => {
@@ -223,7 +241,7 @@ describe("Save this browser's diagram to the database", () => {
     holdLegacyData();
     openPage();
 
-    await page.getByRole("button", { name: ACTION }).click();
+    await chooseImport();
     await dialog()
       .getByRole("button", { name: "Save to the database" })
       .click();
@@ -234,12 +252,20 @@ describe("Save this browser's diagram to the database", () => {
     expect(readStored(CANVAS_KEY)).toBe(CANVAS);
   });
 
+  it("is offered in the command palette only, never as a header button", async () => {
+    holdLegacyData();
+    openPage();
+
+    await expect
+      .element(page.getByRole("heading", { name: "Planning diagram" }))
+      .toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(ACTION);
+    await expectOffered(true);
+  });
+
   it("isn't offered when this browser holds no legacy data", async () => {
     openPage();
 
-    await expect.element(page.getByText(/2 dependencies/)).toBeInTheDocument();
-    await expect
-      .element(page.getByRole("button", { name: ACTION }))
-      .not.toBeInTheDocument();
+    await expectOffered(false);
   });
 });

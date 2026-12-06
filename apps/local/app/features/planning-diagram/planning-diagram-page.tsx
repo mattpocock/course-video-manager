@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
-  useValue,
   type Editor,
   type TLComponents,
   type TLUiEventSource,
   type TLUiOverrides,
 } from "tldraw";
-import { ArrowLeft, Command, DatabaseZap } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { DiagramEditor } from "@/features/diagrams/diagram-editor";
 import { goToUrl } from "@/features/diagrams/palette/go-to-url";
@@ -178,7 +177,6 @@ export function PlanningDiagramPage({
     }
   );
   const deleteRequest = useSelector(page, (s) => s.deleteRequest);
-  const hasLegacy = useSelector(page, (s) => s.legacy !== null);
   const importDiff = useSelector(page, (s) => s.importDiff);
   const importing = useSelector(page, (s) => s.importing);
   const { dispatch } = page;
@@ -377,12 +375,7 @@ export function PlanningDiagramPage({
     <PlaygroundStatusProvider value={STATUS}>
       <PlanningRuntimeProvider value={runtime}>
         <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
-          <PlanningHeader
-            courseId={courseId}
-            courseName={courseName}
-            runtime={runtime}
-            onImportLegacy={hasLegacy ? () => void openLegacyImport() : null}
-          />
+          <PlanningHeader courseId={courseId} courseName={courseName} />
           <div className="flex min-h-0 flex-1">
             {runtime && <PlanningTray runtime={runtime} />}
             <div
@@ -437,13 +430,9 @@ export function PlanningDiagramPage({
 function PlanningHeader({
   courseId,
   courseName,
-  runtime,
-  onImportLegacy,
 }: {
   courseId: string;
   courseName: string;
-  runtime: PlanningRuntime | null;
-  onImportLegacy: (() => void) | null;
 }) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 px-3">
@@ -456,73 +445,6 @@ function PlanningHeader({
       </Link>
       <span className="text-zinc-700">/</span>
       <h1 className="text-sm font-semibold">Planning diagram</h1>
-      {runtime && <DriftSummary runtime={runtime} />}
-      <span className="ml-auto hidden items-center gap-1 text-xs text-zinc-500 lg:inline-flex">
-        <Command className="size-3" />K on the canvas for fixes
-      </span>
-      {onImportLegacy && (
-        <button
-          type="button"
-          onClick={onImportLegacy}
-          className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/50 bg-sky-500/10 px-2 py-1 text-xs text-sky-200 hover:bg-sky-500/20"
-        >
-          <DatabaseZap className="size-3.5" />
-          {LEGACY_IMPORT_ACTION}
-        </button>
-      )}
     </header>
-  );
-}
-
-function DriftSummary({ runtime }: { runtime: PlanningRuntime }) {
-  const counts = useValue(
-    "planning-diagram: drift summary",
-    () => {
-      const drift = runtime.drift.get();
-      const { goals, dependencies } = runtime.state.get();
-      return {
-        goals: goals.length,
-        dependencies: dependencies.length,
-        unplaced: drift.unplacedGoals.length,
-        ghosts: drift.ghostDependencies.length,
-        invalid: drift.invalidArrows.length + drift.deletedGoalBoxes.length,
-        renamed: drift.renamedBoxes.length,
-      };
-    },
-    [runtime]
-  );
-  const chips = [
-    {
-      n: counts.unplaced,
-      label: "unplaced",
-      tone: "text-sky-300 bg-sky-500/10",
-    },
-    {
-      n: counts.ghosts,
-      label: "missing arrows",
-      tone: "text-zinc-200 bg-zinc-500/15",
-    },
-    { n: counts.invalid, label: "invalid", tone: "text-red-300 bg-red-500/15" },
-    {
-      n: counts.renamed,
-      label: "renamed",
-      tone: "text-amber-300 bg-amber-500/15",
-    },
-  ].filter((chip) => chip.n > 0);
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="text-zinc-500 tabular-nums">
-        {plural(counts.goals, "goal")} ·{" "}
-        {plural(counts.dependencies, "dependency", "dependencies")}
-      </span>
-      {chips.map((chip) => (
-        <span
-          key={chip.label}
-          className={`rounded-full px-2 py-0.5 font-medium tabular-nums ${chip.tone}`}
-        >
-          {chip.n} {chip.label}
-        </span>
-      ))}
-    </div>
   );
 }
