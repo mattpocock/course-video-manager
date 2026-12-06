@@ -14,8 +14,11 @@ version scoping and archived chapters are always hidden (no --archived flag, no
 restore verb — same one-way convention as 'beat delete'; UNLIKE 'clip delete',
 which supports --archived viewing and 'clip restore').
 
-Do NOT confuse a Chapter (the recorded-timeline grouping) with a Beat (the
-pre-recording plan) — see 'cvm beat'.
+A Chapter is also how a Video is planned: each Chapter serves one or more
+Learning Goals of its Section (the Section of its Video's Lesson). A Chapter of
+an unfilmed Video (no active Clips) that serves none raises a Chapter Warning,
+and a Learning Goal no Chapter in its Section serves raises a Learning Goal
+Warning; 'cvm section lint' reports both. Neither blocks a Publish.
 
 Verbs:
   chapter list --video <videoId>          every active chapter on a Video (NDJSON)
@@ -26,6 +29,10 @@ Verbs:
               [--expected-rev <n>]         and bumps its Rev)
   chapter move <id> --before/--after <id>  reposition within the timeline
   chapter delete <id>                       archive the chapter (soft delete; no restore)
+  chapter link-goal --learning-goal <id>   the Chapter serves these Learning Goals
+              <chapterId>                  (repeat the flag for several)
+  chapter unlink-goal --learning-goal <id> it stops serving them
+              <chapterId>
 
 All writes are immediate — no confirmation, no dry-run (agent-facing tool). Like
 every clip/chapter write they need the Video to be in the Draft.`;
@@ -37,7 +44,7 @@ line; a Video with no chapters prints nothing and exits 0. An unknown video id
 is a not-found (exit 2).
 
 Each line carries the chapter row: id, videoId, name (its title), order,
-rev, createdAt.
+rev, createdAt, and learningGoalIds (the active Learning Goals it serves).
 
 Examples:
   cvm chapter list --video vid_123
@@ -118,3 +125,36 @@ Video to be in the Draft. Echoes the archived row.
 
 Example:
   cvm chapter delete chap_abc`;
+
+export const LINK_GOAL_HELP = `Make a Chapter serve one or more Learning Goals.
+
+  --learning-goal <id>     a Learning Goal of the Chapter's Section. Repeat the
+                           flag for several; at least one.
+
+Every Chapter of an unfilmed Video should serve at least one Learning Goal of
+its Section (see 'cvm section lint'). A goal already linked is left alone, so
+linking twice is not an error. Echoes the Chapter with its learningGoalIds.
+
+Refusals, with nothing linked:
+  - a goal of another Section, or any goal for a Chapter of a Video in no
+    Section: ChapterLearningGoalCrossSectionError, exit 3
+  - an archived goal: LearningGoalArchivedError, exit 3
+  - an unknown goal, or an unknown or archived Chapter: exit 2
+A link is not a save, so it takes no --expected-rev and leaves the Rev alone.
+Needs the Video to be in the Draft. Flags come BEFORE the <chapterId>.
+
+Examples:
+  cvm chapter link-goal --learning-goal lg_abc chap_123
+  cvm chapter link-goal --learning-goal lg_abc --learning-goal lg_def chap_123`;
+
+export const UNLINK_GOAL_HELP = `Make a Chapter stop serving one or more Learning Goals.
+
+  --learning-goal <id>     a Learning Goal to unlink. Repeat the flag for
+                           several; at least one.
+
+A goal the Chapter doesn't serve is ignored, so unlinking twice is not an
+error. Echoes the Chapter with its learningGoalIds. An unknown or archived
+Chapter is a not-found (exit 2). Needs the Video to be in the Draft.
+
+Example:
+  cvm chapter unlink-goal --learning-goal lg_abc chap_123`;
