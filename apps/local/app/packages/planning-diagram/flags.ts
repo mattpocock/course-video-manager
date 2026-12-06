@@ -67,6 +67,18 @@ export type PlanningFlag =
 
 export type PlanningFlagKind = PlanningFlag["kind"];
 
+/** An Ambiguity Flag: a Planning Flag raised by where the boxes sit. */
+export type AmbiguityFlag = Extract<
+  PlanningFlag,
+  {
+    kind:
+      | "goal-in-two-lessons"
+      | "overlapping-lessons"
+      | "goal-in-other-lesson"
+      | "goal-outside-own-lesson";
+  }
+>;
+
 const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 function lessonsInCourseOrder(input: PlanningFlagsInput) {
@@ -149,6 +161,39 @@ export function computePlanningFlags(
   const flags = [...orderFlags(input), ...mismatchFlags(input)];
   if (geometry) flags.push(...geometryFlags(geometry, lessonOf, lessonRank));
   return flags.toSorted((a, b) => compareFlags(a, b, byLesson));
+}
+
+/**
+ * The Ambiguity Flags alone, from the Planning Diagram's own planning state:
+ * its Lessons are in Course order within each Section, and the goal graph
+ * raises nothing here.
+ */
+export function computeAmbiguityFlags(
+  state: {
+    sections: readonly { id: string }[];
+    lessons: readonly { id: string; sectionId: string }[];
+    goals: readonly { id: string; lessonId: string | null }[];
+  },
+  geometry: PlanningGeometry
+): AmbiguityFlag[] {
+  const input: PlanningFlagsInput = {
+    sections: state.sections,
+    lessons: state.lessons.map((lesson, order) => ({
+      id: lesson.id,
+      sectionId: lesson.sectionId,
+      order,
+      dependencies: [],
+    })),
+    goals: state.goals,
+    dependencies: [],
+  };
+  return computePlanningFlags(input, geometry).filter(
+    (flag): flag is AmbiguityFlag =>
+      flag.kind === "goal-in-two-lessons" ||
+      flag.kind === "overlapping-lessons" ||
+      flag.kind === "goal-in-other-lesson" ||
+      flag.kind === "goal-outside-own-lesson"
+  );
 }
 
 function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {

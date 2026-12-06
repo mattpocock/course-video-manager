@@ -47,6 +47,15 @@ colours) is saved per Course in `planning_diagram`.
   Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
   step; resizing it moves nothing); goals it ends up covering keep their own
   Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
+- **Ambiguity Flags** — red pills on a goal box: "In two Lessons" (its
+  centre is inside two Lesson boxes), "Over another Lesson" (inside a box
+  that isn't its Lesson's) and "Outside its Lesson" (its Lesson's box is
+  placed, and it isn't in it, as after `cvm learning-goal set-lesson`).
+  Overlapping Lesson boxes get red outlines. All of them clear as boxes move.
+  The palette's `Move goals into their Lessons (N)` moves each "Outside" box
+  into its Lesson's box (growing the box if it's full); it writes only the
+  layout, never `learning_goal`. `cvm course validate` prints the same flags
+  from the saved layout.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a
@@ -150,6 +159,9 @@ What proves it works:
 - a renamed Section's new title is in `section` and holds after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
+- after `learning-goal set-lesson` moves a placed goal to another placed
+  Lesson, a refocus shows "Outside its Lesson", the palette fix moves the box
+  in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram` and `section` (Section
   edits).

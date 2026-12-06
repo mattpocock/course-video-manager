@@ -13,6 +13,7 @@ import {
 import { useLayoutEffect, useRef } from "react";
 import { AlertTriangle, Check, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
 import { usePlanningRuntime } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
@@ -108,6 +109,19 @@ function sectionBadge(runtime: PlanningRuntime, sectionId: string | null) {
   };
 }
 
+const FLAG_LABELS: Partial<Record<AmbiguityFlag["kind"], string>> = {
+  "goal-in-two-lessons": "In two Lessons",
+  "goal-in-other-lesson": "Over another Lesson",
+  "goal-outside-own-lesson": "Outside its Lesson",
+};
+
+function goalFlagLabels(runtime: PlanningRuntime, goalId: string): string[] {
+  return runtime.ambiguityFlags.get().flatMap((flag) => {
+    const label = FLAG_LABELS[flag.kind];
+    return label && "goalId" in flag && flag.goalId === goalId ? [label] : [];
+  });
+}
+
 function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
   return useValue(
     "planning-diagram: box",
@@ -123,6 +137,7 @@ function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
         priority: goal?.priority ?? shape.props.priority,
         ...sectionBadge(runtime, sectionId),
         status: boxStatus(goal, shape.props.seenTitle),
+        flags: goalFlagLabels(runtime, shape.props.goalId),
       };
     },
     [runtime, shape.props.goalId, shape.props.sectionId, shape.props.seenTitle]
@@ -176,7 +191,7 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
         )}
       >
         <div ref={content} className="flex flex-col gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span
               className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
               style={{
@@ -191,6 +206,21 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
               <span className="break-words">{view.sectionTitle}</span>
             </span>
             <PriorityBadge priority={view.priority} />
+            {view.flags.length > 0 && (
+              <span
+                data-testid={`goal-flags-${shape.props.goalId}`}
+                className="contents"
+              >
+                {view.flags.map((label) => (
+                  <span
+                    key={label}
+                    className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-medium text-white"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </span>
+            )}
             {view.status.kind === "renamed" && (
               <RenamedBadge
                 seenTitle={view.status.seenTitle}

@@ -11,6 +11,7 @@ import {
   computeDrift,
   type DriftReport,
 } from "@/packages/planning-diagram/drift";
+import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import type {
   LearningGoalDependency,
   NewSection,
@@ -19,7 +20,12 @@ import type {
   PlanningState,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { goalBoxes, lessonBoxes, readCanvasFacts } from "./canvas-facts";
+import {
+  goalBoxes,
+  lessonBoxes,
+  readAmbiguityFlags,
+  readCanvasFacts,
+} from "./canvas-facts";
 import {
   GOAL_BOX_HEIGHT,
   GOAL_BOX_WIDTH,
@@ -37,6 +43,7 @@ import {
 } from "./lesson-shape-type";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
+import { moveGoalsIntoLessons } from "./move-goals-into-lessons";
 import {
   columnLayout,
   layeredLayout,
@@ -71,6 +78,7 @@ export interface PlanningRuntime {
   readonly store: PlanningStore;
   readonly state: Signal<PlanningState>;
   readonly drift: Signal<DriftReport<TLShapeId>>;
+  readonly ambiguityFlags: Signal<AmbiguityFlag[]>;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
   readonly descriptions: DescriptionVisibility;
   readonly editingDescription: Signal<TLShapeId | null>;
@@ -83,6 +91,7 @@ export interface PlanningRuntime {
   lesson(lessonId: string): PlanningLesson | undefined;
   renameLesson(lessonId: string, title: string): void;
   placeMissingLessons(): void;
+  moveGoalsIntoLessons(): void;
   describeLoop(loop: readonly string[]): string;
   acknowledgeRename(shapeId: TLShapeId): void;
   acknowledgeAllRenames(): void;
@@ -139,6 +148,12 @@ export function createPlanningRuntime(
     if (settled && isMidGesture(editor)) return settled;
     settled = computeDrift(facts.get(), state.get());
     return settled;
+  });
+  let settledFlags: AmbiguityFlag[] | null = null;
+  const ambiguityFlags = computed("planning-diagram: ambiguity flags", () => {
+    if (settledFlags && isMidGesture(editor)) return settledFlags;
+    settledFlags = readAmbiguityFlags(editor, state.get());
+    return settledFlags;
   });
   const sectionColours = computed("planning-diagram: section colours", () =>
     readSectionColours(editor)
@@ -387,6 +402,7 @@ export function createPlanningRuntime(
     store,
     state,
     drift,
+    ambiguityFlags,
     sectionColours,
     descriptions,
     editingDescription,
@@ -459,6 +475,11 @@ export function createPlanningRuntime(
         editor.select(...ids);
       });
       editor.zoomToSelection({ animation: { duration: 300 } });
+    },
+    moveGoalsIntoLessons() {
+      membership.withoutDropping(() =>
+        moveGoalsIntoLessons(editor, ambiguityFlags.get())
+      );
     },
     describeLoop,
     acknowledgeRename,

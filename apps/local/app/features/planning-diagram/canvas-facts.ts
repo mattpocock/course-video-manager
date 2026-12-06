@@ -1,6 +1,14 @@
 import type { Editor, TLShapeId } from "tldraw";
 import type { CanvasFacts } from "@/packages/planning-diagram/drift";
-import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
+import {
+  computeAmbiguityFlags,
+  type AmbiguityFlag,
+  type PlanningGeometry,
+} from "@/packages/planning-diagram/flags";
+import type {
+  LearningGoalDependency,
+  PlanningState,
+} from "@/packages/planning-diagram/store";
 import {
   isLearningGoalShape,
   type LearningGoalShape,
@@ -67,4 +75,33 @@ export function readCanvasFacts(editor: Editor): CanvasFacts<TLShapeId> {
       return dependency ? [{ arrowId: shape.id, ...dependency }] : [];
     }),
   };
+}
+
+export function readCanvasGeometry(editor: Editor): PlanningGeometry {
+  return {
+    goals: goalBoxes(editor).flatMap((box) => {
+      const bounds = editor.getShapePageBounds(box);
+      return bounds
+        ? [{ goalId: box.props.goalId, center: bounds.center }]
+        : [];
+    }),
+    lessons: lessonBoxes(editor).flatMap((box) => {
+      const bounds = editor.getShapePageBounds(box);
+      return bounds
+        ? [
+            {
+              lessonId: box.props.lessonId,
+              box: { x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h },
+            },
+          ]
+        : [];
+    }),
+  };
+}
+
+export function readAmbiguityFlags(
+  editor: Editor,
+  state: PlanningState
+): AmbiguityFlag[] {
+  return computeAmbiguityFlags(state, readCanvasGeometry(editor));
 }

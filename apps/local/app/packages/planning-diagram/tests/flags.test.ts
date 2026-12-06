@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeAmbiguityFlags,
   computeImpliedLessonDependencies,
   computePlanningFlags,
   lessonOnDrop,
@@ -295,6 +296,40 @@ describe("computePlanningFlags: determinism", () => {
     expect(flags.length).toBeGreaterThan(5);
     expect(computePlanningFlags(shuffled, shuffledGeometry)).toEqual(flags);
     expect(computePlanningFlags(input, geometry)).toEqual(flags);
+  });
+});
+
+describe("computeAmbiguityFlags", () => {
+  it("gives the geometry flags of the canvas's planning state, its Lessons in array order", () => {
+    const flags = computeAmbiguityFlags(
+      {
+        sections: [{ id: "s1" }],
+        lessons: [
+          { id: "l2", sectionId: "s1" },
+          { id: "l1", sectionId: "s1" },
+        ],
+        goals: [
+          { id: "a", lessonId: "l1" },
+          { id: "b", lessonId: "l2" },
+        ],
+      },
+      {
+        goals: [
+          { goalId: "a", center: { x: 150, y: 50 } },
+          { goalId: "b", center: { x: 500, y: 500 } },
+        ],
+        lessons: [
+          { lessonId: "l1", box: { x: 0, y: 0, w: 200, h: 100 } },
+          { lessonId: "l2", box: { x: 100, y: 0, w: 200, h: 100 } },
+        ],
+      }
+    );
+
+    expect(flags).toEqual([
+      { kind: "goal-in-two-lessons", goalId: "a", lessonIds: ["l2", "l1"] },
+      { kind: "overlapping-lessons", lessonIds: ["l2", "l1"] },
+      { kind: "goal-outside-own-lesson", goalId: "b", lessonId: "l2" },
+    ]);
   });
 });
 
