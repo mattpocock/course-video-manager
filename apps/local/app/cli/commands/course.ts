@@ -6,6 +6,7 @@ import { publishCmd } from "./course-publish";
 import { commitCmd } from "./course-commit";
 import { readinessCmd } from "./course-readiness";
 import { graphCmd } from "./course-graph";
+import { validateCmd } from "./course-validate";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
@@ -287,6 +288,10 @@ VERBS
   transcripts <id>     The Draft's video transcripts, keyed by video id.
   graph <id>           The Draft's Learning Goals and Learning Goal
                        Dependencies, as one JSON object.
+  validate <id>        The Draft's Planning Flags, as NDJSON: goals taught
+                       before their prerequisites' Lessons or Sections, and
+                       Lessons whose Lesson Dependencies differ from their
+                       goals'. Exits 0 either way.
   readiness <id>       What stands between this course and shipping: publishable
                        + why not, outstanding work lists, authoring progress
                        (--exclude-todo to match a publish that withholds to-do
@@ -316,6 +321,7 @@ export const courseCommand = Command.make("course").pipe(
     treeCmd,
     transcriptsCmd,
     graphCmd,
+    validateCmd,
     readinessCmd,
     commitCmd,
     publishCmd,
