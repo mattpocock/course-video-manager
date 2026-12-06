@@ -13,6 +13,7 @@ import {
   learningGoals,
   learningGoalDependencies,
   beatLearningGoals,
+  chapterLearningGoals,
 } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, eq, isNull } from "drizzle-orm";
@@ -31,7 +32,10 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
+  clipMockupsInCopiedChapters,
+  copiedChapterId,
   copyBeatLearningGoalValues,
+  copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
   copyLearningGoalValues,
@@ -131,6 +135,7 @@ export const createVersionCopyOps = (db: Database) => {
                     chapters: {
                       orderBy: asc(chapters.order),
                       where: eq(chapters.archived, false),
+                      with: { chapterLearningGoals: true },
                     },
                     beats: {
                       orderBy: asc(beats.order),
@@ -172,6 +177,8 @@ export const createVersionCopyOps = (db: Database) => {
       );
       const goalValues: (typeof learningGoals.$inferInsert)[] = [];
       const beatLinkValues: (typeof beatLearningGoals.$inferInsert)[] = [];
+      const chapterLinkValues: (typeof chapterLearningGoals.$inferInsert)[] =
+        [];
 
       for (const sourceSection of sourceSections) {
         const [newSection] = yield* makeDbCall(() =>
@@ -236,6 +243,7 @@ export const createVersionCopyOps = (db: Database) => {
                   body: sourceVideo.body,
                   description: sourceVideo.description,
                   script: sourceVideo.script,
+                  setupInstructions: sourceVideo.setupInstructions,
                   youtubeDraftTitle: sourceVideo.youtubeDraftTitle,
                   youtubeDraftDescription: sourceVideo.youtubeDraftDescription,
                   format: sourceVideo.format,
@@ -291,13 +299,30 @@ export const createVersionCopyOps = (db: Database) => {
               );
             }
 
-            if (sourceVideo.chapters.length > 0) {
+            const chapterCopies = sourceVideo.chapters.map((chapter) => ({
+              chapter,
+              id: crypto.randomUUID(),
+            }));
+            const chapterIds = new Map(
+              chapterCopies.map(({ chapter, id }) => [chapter.id, id])
+            );
+            chapterLinkValues.push(
+              ...copyChapterLearningGoalValues(
+                sourceVideo.chapters.flatMap(
+                  (chapter) => chapter.chapterLearningGoals
+                ),
+                chapterIds,
+                (goalId) => goalIds.get(goalId)
+              )
+            );
+            if (chapterCopies.length > 0) {
               yield* makeDbCall(() =>
                 transaction.insert(chapters).values(
-                  sourceVideo.chapters.map((section) => ({
+                  chapterCopies.map(({ chapter, id }) => ({
+                    id,
                     videoId: newVideo.id,
-                    name: section.name,
-                    order: section.order,
+                    name: chapter.name,
+                    order: chapter.order,
                     archived: false,
                   }))
                 )
@@ -329,16 +354,24 @@ export const createVersionCopyOps = (db: Database) => {
 
             // Clip Mockups copy exactly as Beats do: `order` verbatim, and
             // `imagePath` stays valid because the snapshot keeps lineageId.
-            const clipMockupIds = newIdsFor(sourceVideo.clipMockups);
+            const sourceClipMockups = clipMockupsInCopiedChapters(
+              sourceVideo.clipMockups,
+              chapterIds
+            );
+            const clipMockupIds = newIdsFor(sourceClipMockups);
             const clipMockupChapterIds = newIdsFor(
               sourceVideo.clipMockupChapters
             );
-            if (sourceVideo.clipMockups.length > 0) {
+            if (sourceClipMockups.length > 0) {
               yield* makeDbCall(() =>
                 transaction.insert(clipMockups).values(
-                  sourceVideo.clipMockups.map((clipMockup) => ({
+                  sourceClipMockups.map((clipMockup) => ({
                     id: clipMockupIds.get(clipMockup.id)!,
                     videoId: newVideo.id,
+                    chapterId: copiedChapterId(
+                      clipMockup.chapterId,
+                      chapterIds
+                    ),
                     line: clipMockup.line,
                     imagePath: clipMockup.imagePath,
                     ...copiedVoice(clipMockup),
@@ -366,8 +399,11 @@ export const createVersionCopyOps = (db: Database) => {
             const commentValues = copyClipMockupCommentValues(
               sourceVideo.clipMockupComments,
               newVideo.id,
-              clipMockupIds,
-              clipMockupChapterIds
+              {
+                clipMockups: clipMockupIds,
+                clipMockupChapters: clipMockupChapterIds,
+                chapters: chapterIds,
+              }
             );
             if (commentValues.length > 0) {
               yield* makeDbCall(() =>
@@ -399,6 +435,9 @@ export const createVersionCopyOps = (db: Database) => {
       );
       yield* makeDbCall(() =>
         insertInChunks(transaction, beatLearningGoals, beatLinkValues)
+      );
+      yield* makeDbCall(() =>
+        insertInChunks(transaction, chapterLearningGoals, chapterLinkValues)
       );
       yield* makeDbCall(async () =>
         insertInChunks(

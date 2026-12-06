@@ -165,9 +165,14 @@ async function seedEveryTable() {
     kind: "userPrompt",
     text: "Hi",
   });
-  await testDb
+  const [chapter] = await testDb
     .insert(schema.chapters)
-    .values({ videoId, name: "Chapter", order: "a0" });
+    .values({ videoId, name: "Chapter", order: "a0" })
+    .returning();
+  if (!chapter) throw new Error("No chapter");
+  await testDb
+    .insert(schema.chapterLearningGoals)
+    .values({ chapterId: chapter.id, learningGoalId: goal.id });
   const [beat] = await testDb
     .insert(schema.beats)
     .values({ videoId, kind: "definition", title: "Beat", order: "a0" })
@@ -184,14 +189,16 @@ async function seedEveryTable() {
       audioPath: "a.wav",
       durationSeconds: 1,
       order: "a0",
+      chapterId: chapter.id,
     })
     .returning();
   await testDb
     .insert(schema.clipMockupChapters)
     .values({ videoId, name: "Part", order: "a1" });
-  await testDb
-    .insert(schema.clipMockupComments)
-    .values({ videoId, clipMockupId: mockup!.id, body: "Note" });
+  await testDb.insert(schema.clipMockupComments).values([
+    { videoId, clipMockupId: mockup!.id, body: "Note" },
+    { videoId, chapterId: chapter.id, body: "Chapter note" },
+  ]);
   await testDb
     .insert(schema.thumbnails)
     .values({ videoId, layers: [], filePath: null });

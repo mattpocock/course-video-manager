@@ -72,6 +72,7 @@ const VERSION_TABLES: Record<string, CopyDecision> = {
   clip_layer: "copied",
   agent_session_entry: "copied",
   chapter: "copied",
+  chapter_learning_goal: "copied",
   beat: "copied",
   beat_learning_goal: "copied",
   clip_mockup: "copied",
@@ -108,13 +109,15 @@ const KEEPS_ARCHIVED_CLIPS = ["clip"] as const;
 
 const NOT_THE_TIMELINE =
   "This path builds a new Video out of filmed Clips and their Chapters only. " +
-  "The source's plan (Beats, the Animatic) and its Thumbnail describe the " +
+  "The source's plan (Beats, the Animatic, which Learning Goals a Chapter " +
+  "serves) and its Thumbnail describe the " +
   "whole source Video, not the part of its timeline that was copied.";
 
 /** Every table below a Video, for the paths that copy only its timeline. */
 const TIMELINE_TABLES: Record<string, CopyDecision> = {
   ...CLIP_TABLES,
   chapter: "copied",
+  chapter_learning_goal: { notCopied: NOT_THE_TIMELINE },
   beat: { notCopied: NOT_THE_TIMELINE },
   beat_learning_goal: { notCopied: NOT_THE_TIMELINE },
   clip_mockup: { notCopied: NOT_THE_TIMELINE },
@@ -155,6 +158,7 @@ export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
     tables: {
       ...CLIP_TABLES,
       chapter: "copied",
+      chapter_learning_goal: "copied",
       beat: "copied",
       beat_learning_goal: "copied",
       clip_mockup: "copied",
@@ -201,6 +205,9 @@ export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
         notCopied:
           "A Short is one short run of speech, with no Chapters; its ranges " +
           "are joined by jump cuts.",
+      },
+      chapter_learning_goal: {
+        notCopied: "A Short has no Chapters, so no Chapter serves a Goal.",
       },
     },
   },

@@ -121,11 +121,45 @@ describe("ClipService", () => {
         items: [],
       });
 
-      await clipService.updateChapter(section.id, "Updated Name");
+      await clipService.updateChapter(section.id, "Updated Name", 0);
 
       const timeline = await clipService.getTimeline(video.id);
       const updatedSection = timeline[0]!.data;
       expect((updatedSection as typeof section).name).toBe("Updated Name");
+    });
+
+    it("carries the Rev the editor last saw and answers the next one", async () => {
+      const video = await clipService.createVideo("test-video.mp4");
+      const chapter = await clipService.createChapterAtInsertionPoint({
+        videoId: video.id,
+        name: "Original Name",
+        insertionPoint: start,
+        items: [],
+      });
+
+      const first = await clipService.updateChapter(chapter.id, "One", 0);
+      const second = await clipService.updateChapter(chapter.id, "Two", 1);
+
+      expect(first).toEqual({ rev: 1 });
+      expect(second).toEqual({ rev: 2 });
+    });
+
+    it("refuses a stale rename as a Stale Write and keeps the other save", async () => {
+      const video = await clipService.createVideo("test-video.mp4");
+      const chapter = await clipService.createChapterAtInsertionPoint({
+        videoId: video.id,
+        name: "Original Name",
+        insertionPoint: start,
+        items: [],
+      });
+      await clipService.updateChapter(chapter.id, "Theirs", 0);
+
+      await expect(
+        clipService.updateChapter(chapter.id, "Mine", 0)
+      ).rejects.toThrow("This Chapter changed elsewhere");
+
+      const [item] = await clipService.getTimeline(video.id);
+      expect(item?.data).toMatchObject({ name: "Theirs", rev: 1 });
     });
   });
 

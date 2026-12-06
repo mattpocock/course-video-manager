@@ -52,7 +52,7 @@ export type ReferenceCandidate = {
     text: string;
     transcriptionStatus: TranscriptionStatus;
   }>;
-  chapters: Array<{ id: string; order: string; name: string }>;
+  chapters: Array<{ id: string; order: string; name: string; rev: number }>;
 };
 
 type GroupItem =
@@ -121,7 +121,7 @@ export const ReferencePanel = (props: {
     position: "before" | "after";
     name: string;
   }) => void;
-  onEditChapterName: (chapterId: string, name: string) => void;
+  onEditChapterName: (chapterId: string, name: string, rev: number) => void;
   onDeleteChapter: (chapterId: string) => void;
   onAutofillChapters: () => void;
   className?: string;
@@ -184,7 +184,11 @@ export const ReferencePanel = (props: {
         name,
       });
     } else {
-      props.onEditChapterName(modal.chapterId, name);
+      const chapter = selected.chapters.find(
+        (candidate) => candidate.id === modal.chapterId
+      );
+      if (!chapter) return;
+      props.onEditChapterName(chapter.id, name, chapter.rev);
     }
     setModal(null);
   };

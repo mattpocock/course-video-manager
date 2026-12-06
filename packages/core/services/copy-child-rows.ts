@@ -2,6 +2,7 @@ import type { PgInsertValue, PgTable } from "drizzle-orm/pg-core";
 import {
   agentSessionEntries,
   beatLearningGoals,
+  chapterLearningGoals,
   clipLayers,
   clips,
   clipTranscriptWords,
@@ -15,7 +16,7 @@ import { inArray, sql } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
- * The rows that hang off a copied Section, Beat or Clip, shared by every copy
+ * The rows that hang off a copied Section, Beat, Chapter or Clip, shared by every copy
  * path (the Commit's copy, duplicateCourse, the Video copy). Each path
  * makes the new parent ids itself (see `newIdsFor`), then hands the old -> new
  * maps here so the children are re-pointed at the COPY of their parent. A child
@@ -28,6 +29,7 @@ import type { Database } from "./drizzle-service.server.js";
 
 type LearningGoalRow = typeof learningGoals.$inferSelect;
 type BeatLearningGoalRow = typeof beatLearningGoals.$inferSelect;
+type ChapterLearningGoalRow = typeof chapterLearningGoals.$inferSelect;
 
 export type ClipWithChildren = {
   readonly id: string;
@@ -129,6 +131,34 @@ export const copyBeatLearningGoalValues = (
     const learningGoalId = goalIdFor(link.learningGoalId);
     return beatId && learningGoalId ? [{ beatId, learningGoalId }] : [];
   });
+
+export const copyChapterLearningGoalValues = (
+  links: ReadonlyArray<ChapterLearningGoalRow>,
+  chapterIds: ReadonlyMap<string, string>,
+  goalIdFor: (sourceGoalId: string) => string | undefined
+): ChapterLearningGoalRow[] =>
+  links.flatMap((link) => {
+    const chapterId = chapterIds.get(link.chapterId);
+    const learningGoalId = goalIdFor(link.learningGoalId);
+    return chapterId && learningGoalId ? [{ chapterId, learningGoalId }] : [];
+  });
+
+export const clipMockupsInCopiedChapters = <
+  R extends { readonly chapterId: string | null },
+>(
+  clipMockups: ReadonlyArray<R>,
+  chapterIds: ReadonlyMap<string, string>
+): R[] =>
+  clipMockups.filter(
+    (clipMockup) =>
+      clipMockup.chapterId === null || chapterIds.has(clipMockup.chapterId)
+  );
+
+export const copiedChapterId = (
+  chapterId: string | null,
+  chapterIds: ReadonlyMap<string, string>
+): string | null =>
+  chapterId === null ? null : (chapterIds.get(chapterId) ?? null);
 
 export const copyLearningGoalDependencyValues = async (
   db: Pick<Database, "select">,

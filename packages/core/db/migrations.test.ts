@@ -1,12 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -14,38 +7,11 @@ import { pushSchema } from "drizzle-kit/api";
 import { describe, expect, it } from "vitest";
 import * as schema from "./schema.js";
 import { createBlankDb, type TestDb } from "../test-utils/test-db.js";
-
-const MIGRATIONS_FOLDER = join(import.meta.dirname, "migrations");
-
-/**
- * Each of these creates a fresh database and replays every migration, which is the
- * slowest thing in the suite by an order of magnitude. Vitest's 5s default left
- * no headroom on a loaded machine, so the budget is stated rather than relied on.
- */
-const MIGRATION_TIMEOUT_MS = 60_000;
-
-/**
- * A fresh database migrated to just before `tag`: replays a copy of the folder
- * whose journal stops short of it, so a test can seed rows the migration then
- * rewrites when the real folder is run.
- */
-async function migrateUpTo(tag: string): ReturnType<typeof createBlankDb> {
-  const before = mkdtempSync(join(tmpdir(), "cvm-migrations-"));
-  cpSync(MIGRATIONS_FOLDER, before, { recursive: true });
-  const journalPath = join(before, "meta/_journal.json");
-  const journal: { entries: { tag: string }[] } = JSON.parse(
-    readFileSync(journalPath, "utf-8")
-  );
-  const cut = journal.entries.findIndex((entry) => entry.tag === tag);
-  writeFileSync(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, cut) })
-  );
-  const testDb = await createBlankDb();
-  await migrate(testDb.db, { migrationsFolder: before });
-  rmSync(before, { recursive: true, force: true });
-  return testDb;
-}
+import {
+  MIGRATIONS_FOLDER,
+  MIGRATION_TIMEOUT_MS,
+  migrateUpTo,
+} from "../test-utils/migrate-up-to.js";
 
 describe("drizzle migrations", () => {
   it(
