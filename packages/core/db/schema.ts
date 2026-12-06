@@ -1754,10 +1754,6 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
 export const learningGoalsRelations = relations(
   learningGoals,
   ({ one, many }) => ({
-    section: one(sections, {
-      fields: [learningGoals.sectionId],
-      references: [sections.id],
-    }),
     repoVersion: one(courseVersions, {
       fields: [learningGoals.repoVersionId],
       references: [courseVersions.id],
@@ -1776,7 +1772,6 @@ export const sectionsRelations = relations(sections, ({ one, many }) => ({
     references: [courseVersions.id],
   }),
   lessons: many(lessons),
-  learningGoals: many(learningGoals),
 }));
 
 export const courseVersionsRelations = relations(

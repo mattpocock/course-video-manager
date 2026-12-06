@@ -39,19 +39,14 @@ export interface PlanningStore {
   /** Called after every change, from any writer. Returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
   /**
-   * A new goal at the end of its Section, with no description, at priority 2
-   * unless given one.
+   * A new goal at the end of the Course, in no Lesson (so in no Section),
+   * with no description, at priority 2 unless given one.
    */
-  addGoal(goal: {
-    sectionId: string;
-    title: string;
-    priority?: number;
-  }):
-    | { ok: true; goal: PlanningGoal }
-    | Exclude<PlanningWriteResult, { ok: true }>;
+  addGoal(goal: { title: string; priority?: number }): {
+    ok: true;
+    goal: PlanningGoal;
+  };
   renameGoal(goalId: string, title: string): PlanningWriteResult;
-  /** Moves the goal to another Section, keeping every dependency it has. */
-  moveGoal(goalId: string, sectionId: string): PlanningWriteResult;
   setGoalPriority(goalId: string, priority: number): PlanningWriteResult;
   /** An empty description clears it. */
   setGoalDescription(goalId: string, description: string): PlanningWriteResult;
@@ -156,13 +151,11 @@ export function createInMemoryPlanningStore(
         listeners.delete(listener);
       };
     },
-    addGoal({ sectionId, title, priority = DEFAULT_PRIORITY }) {
-      if (!hasSection(sectionId)) {
-        return { ok: false, reason: "missing-section", sectionId };
-      }
-      const goal = {
+    addGoal({ title, priority = DEFAULT_PRIORITY }) {
+      const goal: PlanningGoal = {
         id: options.newId(),
-        sectionId,
+        lessonId: null,
+        sectionId: null,
         title,
         description: "",
         priority,
@@ -176,20 +169,6 @@ export function createInMemoryPlanningStore(
       commit({
         ...state,
         goals: state.goals.map((g) => (g.id === goalId ? { ...g, title } : g)),
-      });
-      return { ok: true };
-    },
-    moveGoal(goalId, sectionId) {
-      if (!hasGoal(goalId))
-        return { ok: false, reason: "missing-goal", goalId };
-      if (!hasSection(sectionId)) {
-        return { ok: false, reason: "missing-section", sectionId };
-      }
-      commit({
-        ...state,
-        goals: state.goals.map((g) =>
-          g.id === goalId ? { ...g, sectionId } : g
-        ),
       });
       return { ok: true };
     },
@@ -235,13 +214,6 @@ export function createInMemoryPlanningStore(
       if (hasGoal(fallback.id)) return { ok: true, refusedLoops: [] };
       const record = deleted.get(fallback.id);
       const goal = record?.goal ?? fallback;
-      if (!hasSection(goal.sectionId)) {
-        return {
-          ok: false,
-          reason: "missing-section",
-          sectionId: goal.sectionId,
-        };
-      }
       deleted.delete(goal.id);
       let next: PlanningState = { ...state, goals: [...state.goals, goal] };
       const refusedLoops: string[][] = [];

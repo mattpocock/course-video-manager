@@ -5,7 +5,8 @@ export interface PlanningSection {
 
 export interface PlanningGoal {
   id: string;
-  sectionId: string;
+  lessonId: string | null;
+  sectionId: string | null;
   title: string;
   description?: string;
   priority: number;

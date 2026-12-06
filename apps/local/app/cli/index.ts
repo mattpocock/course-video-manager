@@ -52,10 +52,11 @@ DOMAIN MODEL
   Status (none, in progress, landed or failed; at most one in progress per
   Course). The Course's Main Branch is its Draft with the newest Commit as
   head. Structure reads default to the Draft.
-  The Draft and each Commit contain Sections (directory-backed groupings), each containing
-  Learning Goals (the first planning artifact — what a learner should come
-  away knowing, authored before its Lessons/Videos are scaffolded) and
-  Lessons. A Lesson contains Videos; a Video is an ordered sequence of Clips
+  The Draft and each Commit contain Learning Goals (the first planning
+  artifact — what a learner should come away knowing, authored before the
+  Lessons/Videos that teach it) and Sections (directory-backed groupings),
+  each containing Lessons. A Learning Goal may belong to one Lesson, and its
+  Section is that Lesson's. A Lesson contains Videos; a Video is an ordered sequence of Clips
   (recorded timeline) and is planned as an ordered sequence of Clip Mockups (one
   still image and one spoken line each — played in order they are the Video's
   Animatic, watched before filming; never published). A Video's Setup
@@ -172,10 +173,10 @@ WRITES
   and each echoes the affected row as one pretty JSON object. Flags come BEFORE
   any positional <id> (a flag after it exits 3). The write surface:
     learning-goal
-            create/update/move/      author a Section's first planning
+            create/update/move/      author a Course's first planning
             delete                   artifact — what a learner should come
                                      away knowing (title/description/
-                                     priority); not editable in the UI
+                                     priority), in one Lesson or none
             depend/undepend          add/remove a Learning Goal Dependency
                                      (the Planning Diagram's arrows)
     beat    add/update/move/delete   a Video's Beat plan (deprecated: writes warn)

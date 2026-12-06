@@ -352,6 +352,9 @@ const clipMockupCommentService = (client: RpcClient) =>
 const learningGoalService = (client: RpcClient) =>
   ({
     _tag: "LearningGoalOperationsService",
+    listLearningGoalsByVersionId: rpcMethod((json) =>
+      client.rpc["learning-goal"].listLearningGoalsByVersionId.$post({ json })
+    ),
     listLearningGoalsBySectionId: rpcMethod((json) =>
       client.rpc["learning-goal"].listLearningGoalsBySectionId.$post({ json })
     ),
@@ -363,6 +366,9 @@ const learningGoalService = (client: RpcClient) =>
     ),
     updateLearningGoal: rpcMethod((json) =>
       client.rpc["learning-goal"].updateLearningGoal.$post({ json })
+    ),
+    setLearningGoalLesson: rpcMethod((json) =>
+      client.rpc["learning-goal"].setLearningGoalLesson.$post({ json })
     ),
     moveLearningGoal: rpcMethod((json) =>
       client.rpc["learning-goal"].moveLearningGoal.$post({ json })

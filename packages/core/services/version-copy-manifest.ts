@@ -302,6 +302,10 @@ const notArchived = (
   return [];
 };
 
+const RETIRED_LINKS: ReadonlySet<string> = new Set([
+  "learning_goal.section_id",
+]);
+
 /**
  * SQL that a row is one the copy path carries: LIVE (not archived, unless its
  * table is in `keepsArchived`), and every parent it points at below `root`
@@ -319,6 +323,7 @@ const carriedSql = (
   const conditions = notArchived(table, alias, keepsArchived);
   parentEdges(table).forEach((edge, i) => {
     if (!below.has(edge.to)) return;
+    if (RETIRED_LINKS.has(`${shortName(table)}.${edge.column}`)) return;
     const parent = `${alias}_${i}`;
     const exists = `EXISTS (SELECT 1 FROM ${quote(getTableName(edge.to))} ${parent} WHERE ${parent}.${quote(edge.toColumn)} = ${alias}.${quote(edge.column)} AND ${carriedSql(edge.to, parent, root, below, keepsArchived)})`;
     conditions.push(

@@ -12,7 +12,6 @@ import {
 export type GoalWrite =
   | { type: "create"; goal: PlanningGoal }
   | { type: "rename"; goalId: string; title: string }
-  | { type: "move"; goalId: string; sectionId: string }
   | { type: "set-priority"; goalId: string; priority: number }
   | { type: "set-description"; goalId: string; description: string }
   | { type: "delete"; goalId: string }
@@ -185,10 +184,6 @@ export function createDatabasePlanningStore(
     memory.getState().dependencies.some((d) => sameDependency(d, dependency));
   const sendDependency = (write: DependencyWrite) =>
     send(() => options.database.writeDependency(write));
-  const inSavedSection = (goal: PlanningGoal): PlanningGoal => ({
-    ...goal,
-    sectionId: saved(goal.sectionId),
-  });
   const goal = (goalId: string) =>
     memory.getState().goals.find((g) => g.id === goalId);
 
@@ -197,22 +192,13 @@ export function createDatabasePlanningStore(
     subscribe: (listener) => memory.subscribe(listener),
     addGoal(input) {
       const result = memory.addGoal(input);
-      if (result.ok) {
-        const created = result.goal;
-        sendGoal(() => ({ type: "create", goal: inSavedSection(created) }));
-      }
+      const created = result.goal;
+      sendGoal(() => ({ type: "create", goal: created }));
       return result;
     },
     renameGoal(goalId, title) {
       const result = memory.renameGoal(goalId, title);
       if (result.ok) sendGoal(() => ({ type: "rename", goalId, title }));
-      return result;
-    },
-    moveGoal(goalId, sectionId) {
-      const result = memory.moveGoal(goalId, sectionId);
-      if (result.ok) {
-        sendGoal(() => ({ type: "move", goalId, sectionId: saved(sectionId) }));
-      }
       return result;
     },
     setGoalPriority(goalId, priority) {
@@ -243,7 +229,7 @@ export function createDatabasePlanningStore(
       send(async () => {
         const answer = await options.database.write({
           type: "restore",
-          goal: inSavedSection(restored),
+          goal: restored,
         });
         if (!answer.ok) return answer;
         for (const loop of answer.refusedLoops ?? []) {

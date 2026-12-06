@@ -3,6 +3,7 @@ import { columnLayout, layeredLayout } from "./planning-layout";
 
 const goal = (id: string, sectionId = "s1") => ({
   id,
+  lessonId: `${sectionId}-lesson`,
   sectionId,
   title: id,
   priority: 2,

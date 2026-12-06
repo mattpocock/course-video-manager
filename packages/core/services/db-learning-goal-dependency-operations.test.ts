@@ -1,7 +1,7 @@
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { LearningGoalDependencyOperationsService } from "./db-learning-goal-dependency-operations.server.js";
 import { LearningGoalOperationsService } from "./db-learning-goal-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -9,6 +9,7 @@ import {
   courses,
   courseVersions,
   learningGoals,
+  lessons,
   sections,
 } from "../db/schema.js";
 import {
@@ -61,6 +62,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
     );
     const ids = new Map<string, string>();
     const sectionIds: string[] = [];
+    let order = 0;
     for (const [i, titles] of sectionGoals.entries()) {
       const section = await firstRow(
         testDb
@@ -69,11 +71,24 @@ const makeDraft = (...sectionGoals: string[][]) =>
           .returning()
       );
       sectionIds.push(section.id);
-      for (const [j, title] of titles.entries()) {
+      const lesson = await firstRow(
+        testDb
+          .insert(lessons)
+          .values({ sectionId: section.id, title: `L${i}`, order: 1 })
+          .returning()
+      );
+      for (const title of titles) {
+        order += 1;
         const goal = await firstRow(
           testDb
             .insert(learningGoals)
-            .values({ sectionId: section.id, title, order: j, priority: 1 })
+            .values({
+              repoVersionId: version.id,
+              lessonId: lesson.id,
+              title,
+              order,
+              priority: 1,
+            })
             .returning()
         );
         ids.set(title, goal.id);
@@ -207,29 +222,36 @@ describe("Learning Goal Dependencies", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("refuses an archived goal, and a goal in an archived Section", () =>
+  it.effect("refuses an archived goal", () =>
     Effect.gen(function* () {
-      const { goal } = yield* makeDraft(["A", "B"], ["C"]);
+      const { goal } = yield* makeDraft(["A", "B"]);
       const deps = yield* LearningGoalDependencyOperationsService;
       const goalOps = yield* LearningGoalOperationsService;
       yield* goalOps.deleteLearningGoal(goal("A"));
-      yield* Effect.promise(() => archiveSectionOf(goal("C")));
 
       const onArchived = yield* deps
         .addDependency(goal("B"), goal("A"))
-        .pipe(Effect.flip);
-      const inArchivedSection = yield* deps
-        .addDependency(goal("B"), goal("C"))
         .pipe(Effect.flip);
 
       expect(onArchived).toMatchObject({
         _tag: "LearningGoalArchivedError",
         learningGoalId: goal("A"),
       });
-      expect(inArchivedSection).toMatchObject({
-        _tag: "LearningGoalArchivedError",
-        learningGoalId: goal("C"),
-      });
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("links a goal with no Lesson, which has no Section", () =>
+    Effect.gen(function* () {
+      const { goal } = yield* makeDraft(["A", "B"]);
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const goalOps = yield* LearningGoalOperationsService;
+      yield* goalOps.setLearningGoalLesson(goal("A"), null);
+
+      const added = yield* deps.addDependency(goal("B"), goal("A"));
+
+      expect(added.dependencies).toEqual([
+        { id: goal("A"), title: "A", priority: 1, sectionId: null },
+      ]);
     }).pipe(Effect.provide(testLayer))
   );
 
@@ -299,7 +321,8 @@ describe("Learning Goal Dependencies", () => {
 
         yield* goalOps.restoreLearningGoal({
           id: goal("B"),
-          sectionId: "unused",
+          repoVersionId: "unused",
+          lessonId: null,
           title: "B",
           priority: 1,
         });
@@ -310,24 +333,6 @@ describe("Learning Goal Dependencies", () => {
       }).pipe(Effect.provide(testLayer))
   );
 });
-
-const sectionIdOrThrow = (sectionId: string | null) => {
-  if (sectionId === null) throw new Error("The goal has no Section");
-  return sectionId;
-};
-
-const archiveSectionOf = async (goalId: string) => {
-  const goal = await firstRow(
-    testDb
-      .select({ sectionId: learningGoals.sectionId })
-      .from(learningGoals)
-      .where(eq(learningGoals.id, goalId))
-  );
-  await testDb
-    .update(sections)
-    .set({ archivedAt: sql`CURRENT_TIMESTAMP` })
-    .where(eq(sections.id, sectionIdOrThrow(goal.sectionId)));
-};
 
 const makeCommit = async (versionId: string) => {
   await testDb

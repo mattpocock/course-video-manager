@@ -20,10 +20,11 @@ OUTPUT
     goals:        [{ id, title, priority, sectionId, sectionTitle }, ...],
     dependencies: [{ dependentId, prerequisiteId }, ...]
   }
-  'goals' are in Section then goal order. Each dependency says dependentId
-  depends on prerequisiteId, which must be learned first. An archived
-  Learning Goal, or one in an archived Section, is left out, and so is every
-  dependency touching it.
+  'goals' are in the Course's goal order. A goal's sectionId and
+  sectionTitle are its Lesson's Section's, and null for a goal with no
+  Lesson. Each dependency says dependentId depends on prerequisiteId, which
+  must be learned first. An archived Learning Goal is left out, and so is
+  every dependency touching it.
 
 ID-ONLY: pass the course id (find it via 'course list'). An unknown course,
 or one with no Draft, exits 2. Edit the graph with 'cvm learning-goal depend'

@@ -156,6 +156,7 @@ export const makeTempClipMockupDir = (): {
 };
 
 export interface WriteSeed {
+  courseId: string;
   draftSectionId: string;
   lessonId: string;
   lessonVideoId: string;
@@ -173,14 +174,14 @@ export interface WriteSeed {
  * + archived pitch. Enough to exercise every create/move/update/link path.
  */
 export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
-  const [course] = await db
+  const courseId = crypto.randomUUID();
+  await db
     .insert(schema.courses)
-    .values({ name: "Alpha", slug: "alpha" })
-    .returning();
+    .values({ id: courseId, name: "Alpha", slug: "alpha" });
   const [draft] = await db
     .insert(schema.courseVersions)
     .values({
-      repoId: course!.id,
+      repoId: courseId,
       name: "",
       createdAt: toDate("2024-01-01T00:00:00Z"),
     })
@@ -228,6 +229,7 @@ export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
     .returning();
 
   return {
+    courseId,
     draftSectionId: draftSection!.id,
     lessonId: lesson!.id,
     lessonVideoId: lessonVideo!.id,

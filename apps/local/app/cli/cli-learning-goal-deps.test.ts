@@ -34,7 +34,7 @@ interface Entry {
   id: string;
   title: string;
   priority: number;
-  sectionId: string;
+  sectionId: string | null;
 }
 interface Deps {
   id: string;
@@ -46,14 +46,16 @@ interface Failure {
   message: string;
 }
 
-const create = async (title: string, sectionId = s.draftSectionId) =>
+const create = async (title: string) =>
   one<{ id: string }>(
     (
       await run([
         "learning-goal",
         "create",
-        "--section",
-        sectionId,
+        "--course",
+        s.courseId,
+        "--lesson",
+        s.lessonId,
         "--title",
         title,
       ])
@@ -98,7 +100,7 @@ const seedCommitGoals = async (
       await inserted(
         testDb
           .insert(schema.learningGoals)
-          .values({ sectionId: section.id, title, order })
+          .values({ repoVersionId: section.repoVersionId, title, order })
           .returning()
       )
     ).id;

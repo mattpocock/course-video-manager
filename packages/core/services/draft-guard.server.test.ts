@@ -7,6 +7,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { DrizzleService } from "./drizzle-service.server.js";
 import * as schema from "../db/schema.js";
 import type { DraftOrCommitState } from "../db/schema.js";
 import {
@@ -83,11 +84,11 @@ const makeLesson = (sectionId: string, order = 1) =>
     return lesson!;
   });
 
-const makeLearningGoal = (sectionId: string, order = 1) =>
+const makeLearningGoal = (repoVersionId: string, order = 1) =>
   Effect.promise(async () => {
     const [learningGoal] = await testDb
       .insert(schema.learningGoals)
-      .values({ sectionId, order })
+      .values({ repoVersionId, order })
       .returning();
     return learningGoal!;
   });
@@ -313,8 +314,7 @@ describe("requireDraftForLearningGoal", () => {
   it.effect("marks the learning goal's owning Draft", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
-      const section = yield* makeSection(version.id);
-      const learningGoal = yield* makeLearningGoal(section.id);
+      const learningGoal = yield* makeLearningGoal(version.id);
 
       yield* requireDraftForLearningGoal(testDb as any, learningGoal.id);
 
@@ -333,12 +333,35 @@ describe("requireDraftForLearningGoal", () => {
     })
   );
 
+  it.effect(
+    "rejects a goal made before migration 0060, with no owner, through its Section",
+    () =>
+      Effect.gen(function* () {
+        const course = yield* makeCourse();
+        const publishedVersion = yield* makeVersion(course.id, "published");
+        const section = yield* makeSection(publishedVersion.id);
+        const legacyGoal = yield* Effect.promise(async () => {
+          const [goal] = await testDb
+            .insert(schema.learningGoals)
+            .values({ sectionId: section.id, order: 1 })
+            .returning({ id: schema.learningGoals.id });
+          return goal;
+        });
+
+        const result = yield* requireDraftForLearningGoal(
+          DrizzleService.make(testDb),
+          legacyGoal?.id ?? ""
+        ).pipe(Effect.either);
+
+        expect(result._tag).toBe("Left");
+      })
+  );
+
   it.effect("rejects when the owning version is not a Draft", () =>
     Effect.gen(function* () {
       const course = yield* makeCourse();
       const publishedVersion = yield* makeVersion(course.id, "published");
-      const publishedSection = yield* makeSection(publishedVersion.id);
-      const learningGoal = yield* makeLearningGoal(publishedSection.id);
+      const learningGoal = yield* makeLearningGoal(publishedVersion.id);
 
       const result = yield* requireDraftForLearningGoal(
         testDb as any,

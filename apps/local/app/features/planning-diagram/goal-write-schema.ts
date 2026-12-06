@@ -6,7 +6,8 @@ import type {
 
 const Goal = Schema.Struct({
   id: Schema.String,
-  sectionId: Schema.String,
+  lessonId: Schema.NullOr(Schema.String),
+  sectionId: Schema.NullOr(Schema.String),
   title: Schema.String,
   description: Schema.optional(Schema.String),
   priority: Schema.Number,
@@ -18,11 +19,6 @@ export const GoalWriteSchema: Schema.Schema<GoalWrite> = Schema.Union(
     type: Schema.Literal("rename"),
     goalId: Schema.String,
     title: Schema.String,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("move"),
-    goalId: Schema.String,
-    sectionId: Schema.String,
   }),
   Schema.Struct({
     type: Schema.Literal("set-priority"),
