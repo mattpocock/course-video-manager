@@ -24,7 +24,7 @@ import type { TestDb } from "./test-db.js";
 
 export type Row = Record<string, unknown>;
 
-export const ROWS_PER_TABLE = 2;
+export const ROWS_PER_TABLE = 3;
 
 /** Values the generator must not choose itself, as `table.key`; `i` is the row's index. */
 export type Overrides = Record<string, (i: number) => unknown>;

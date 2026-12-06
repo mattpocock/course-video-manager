@@ -11,6 +11,7 @@ import {
   videos,
   beats,
   beatLearningGoals,
+  chapterLearningGoals,
   clipMockups,
   clipMockupChapters,
   clipMockupComments,
@@ -31,6 +32,8 @@ import {
 import {
   clipChildrenWith,
   copyBeatLearningGoalValues,
+  copiedChapterId,
+  copyChapterLearningGoalValues,
   copyClipsOntoVideo,
   insertInChunks,
 } from "./copy-child-rows.js";
@@ -116,6 +119,7 @@ export const copyVideoImpl = (
     const newVideoId = yield* makeDbCall(() =>
       db.transaction(async (tx) => {
         const now = new Date();
+        const chapterIds = new Map<string, string>();
 
         // Rename the source before inserting: the new video normally reuses the
         // source's exact title, and video_lesson_title_uniq — unique on
@@ -150,6 +154,7 @@ export const copyVideoImpl = (
             format: sourceVideo.format,
             recorder: sourceVideo.recorder,
             script: copyScript ? sourceVideo.script : null,
+            setupInstructions: sourceVideo.setupInstructions,
             archived: false,
             createdAt: now,
             updatedAt: now,
@@ -177,6 +182,7 @@ export const copyVideoImpl = (
               eq(chapters.archived, false)
             ),
             orderBy: asc(chapters.order),
+            with: { chapterLearningGoals: true },
           });
 
           // Web Links, Transcript Words and Overlays are timed from the
@@ -204,12 +210,28 @@ export const copyVideoImpl = (
               sourceChapters.length
             );
             await tx.insert(chapters).values(
-              sourceChapters.map((chapter, i) => ({
-                videoId: newVideo.id,
-                name: chapter.name,
-                order: chapterOrders[i]!,
-                archived: false,
-              }))
+              sourceChapters.map((chapter, i) => {
+                const id = crypto.randomUUID();
+                chapterIds.set(chapter.id, id);
+                return {
+                  id,
+                  videoId: newVideo.id,
+                  name: chapter.name,
+                  order: chapterOrders[i]!,
+                  archived: false,
+                };
+              })
+            );
+            await insertInChunks(
+              tx,
+              chapterLearningGoals,
+              copyChapterLearningGoalValues(
+                sourceChapters.flatMap(
+                  (chapter) => chapter.chapterLearningGoals
+                ),
+                chapterIds,
+                (goalId) => goalId
+              )
             );
           }
         }
@@ -295,6 +317,8 @@ export const copyVideoImpl = (
           })),
         ]);
 
+        const clipMockupIds = new Map<string, string>();
+        const clipMockupChapterIds = new Map<string, string>();
         if (animatic.length > 0) {
           const animaticOrders = generateNKeysBetween(
             null,
@@ -303,11 +327,6 @@ export const copyVideoImpl = (
           );
           const clipMockupValues: (typeof clipMockups.$inferInsert)[] = [];
           const chapterValues: (typeof clipMockupChapters.$inferInsert)[] = [];
-          // Ids are made here, not by the table, so the comments below can be
-          // re-pointed at the copied parents.
-          const clipMockupIds = new Map<string, string>();
-          const clipMockupChapterIds = new Map<string, string>();
-
           animatic.forEach((item, i) => {
             const order = animaticOrders[i]!;
             if (item.kind === "clipMockup") {
@@ -316,6 +335,10 @@ export const copyVideoImpl = (
               clipMockupValues.push({
                 id,
                 videoId: newVideo.id,
+                chapterId: copiedChapterId(
+                  item.clipMockup.chapterId,
+                  chapterIds
+                ),
                 line: item.clipMockup.line,
                 imagePath: item.clipMockup.imagePath,
                 ...copiedVoice(item.clipMockup),
@@ -339,20 +362,20 @@ export const copyVideoImpl = (
           if (chapterValues.length > 0) {
             await tx.insert(clipMockupChapters).values(chapterValues);
           }
-
-          const sourceComments = await tx.query.clipMockupComments.findMany({
-            where: eq(clipMockupComments.videoId, sourceVideoId),
-          });
-          const commentValues = copyClipMockupCommentValues(
-            sourceComments,
-            newVideo.id,
-            clipMockupIds,
-            clipMockupChapterIds
-          );
-          if (commentValues.length > 0) {
-            await tx.insert(clipMockupComments).values(commentValues);
-          }
         }
+
+        const sourceComments = await tx.query.clipMockupComments.findMany({
+          where: eq(clipMockupComments.videoId, sourceVideoId),
+        });
+        await insertInChunks(
+          tx,
+          clipMockupComments,
+          copyClipMockupCommentValues(sourceComments, newVideo.id, {
+            clipMockups: clipMockupIds,
+            clipMockupChapters: clipMockupChapterIds,
+            chapters: chapterIds,
+          })
+        );
 
         // Each live Thumbnail, its Thumbnail Diagram recording the original
         // as its source (ADR 0060). An archived one was deleted by the author:
