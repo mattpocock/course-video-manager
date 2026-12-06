@@ -4,7 +4,8 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 /**
  * What can be individually shown or hidden on the course view. Deliberately
  * does NOT include "sections" — the Section is the one altitude that's
- * always on screen; every entity below it (Learning Goal, Lesson, Video)
+ * always on screen; every entity below it (Learning Goal, Lesson, Video,
+ * Chapter)
  * plus the free-text description fields at each altitude are the
  * togglable surface. See GLOSSARY.md's "Course structure" and "Video
  * planning" entries for what each of these names.
@@ -20,7 +21,8 @@ export type VisibilityKey =
   | "todoMarkers"
   | "dependencies"
   | "videos"
-  | "videoWarnings";
+  | "videoWarnings"
+  | "chapters";
 
 export type VisibilityNode = {
   key: VisibilityKey;
@@ -59,6 +61,7 @@ export const VISIBILITY_TREE: VisibilityNode[] = [
   { key: "dependencies", label: "Dependencies", parent: "lessons" },
   { key: "videos", label: "Videos", parent: "lessons" },
   { key: "videoWarnings", label: "Video warnings", parent: "videos" },
+  { key: "chapters", label: "Chapters", parent: "videos" },
 ];
 
 /**
@@ -78,6 +81,7 @@ export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   dependencies: true,
   videos: true,
   videoWarnings: true,
+  chapters: true,
 };
 
 const VISIBILITY_STORAGE_KEY = "course-view-visibility";

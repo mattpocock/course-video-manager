@@ -1,4 +1,6 @@
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LEARNING_GOAL_WARNING_LABELS } from "@/services/chapter-learning-goal-warnings";
 import type { Section } from "./course-view-types";
 
 /**
@@ -68,8 +70,18 @@ export function SectionLearningGoals({
             <li key={goal.id} className="flex items-start gap-2 text-xs">
               <PriorityBadge priority={goal.priority} />
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-foreground">
+                <p className="font-medium text-foreground flex items-start gap-1">
                   {goal.title || "(untitled)"}
+                  {goal.warnings.length > 0 && (
+                    <span
+                      className="mt-0.5 shrink-0"
+                      title={goal.warnings
+                        .map((w) => LEARNING_GOAL_WARNING_LABELS[w.kind])
+                        .join("; ")}
+                    >
+                      <AlertTriangle className="w-3 h-3 text-amber-600" />
+                    </span>
+                  )}
                 </p>
                 {showDescriptions && goal.description && (
                   <p className="text-muted-foreground">{goal.description}</p>

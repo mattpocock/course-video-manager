@@ -5127,7 +5127,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/services/beat-learning-goal-warnings.ts": {
-    "local(no-comments)": 5
+    "local(no-comments)": 3
   },
   "apps/local/app/services/broadcast-chat-live.server.ts": {
     "local(no-comments)": 14,
@@ -6318,7 +6318,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/services/section-lint.ts": {
-    "local(no-comments)": 40
+    "local(no-comments)": 39
   },
   "apps/local/app/services/service-url-guard.test.ts": {
     "local(no-comments)": 1
@@ -8424,7 +8424,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-course-operations.server.ts": {
-    "local(no-comments)": 25
+    "local(no-comments)": 24
   },
   "packages/core/services/db-deliverable-operations.server.ts": {
     "eslint(no-restricted-globals)": 4,

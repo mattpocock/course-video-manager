@@ -5,6 +5,8 @@ import {
   type TestDb,
 } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
+import { eq } from "drizzle-orm";
+import type { SectionLintReport } from "@/services/section-lint";
 import {
   buildReadLayer,
   makeReadRun,
@@ -107,6 +109,33 @@ const addBeat = async (params: {
   return beat!;
 };
 
+const addChapter = async (videoId: string, name: string, order = "a0") => {
+  const [chapter] = await testDb
+    .insert(schema.chapters)
+    .values({ videoId, name, order })
+    .returning();
+  if (!chapter) throw new Error("no chapter inserted");
+  return chapter;
+};
+
+const linkChapter = async (chapterId: string, learningGoalId: string) => {
+  await testDb
+    .insert(schema.chapterLearningGoals)
+    .values({ chapterId, learningGoalId });
+};
+
+const unfilm = async () => {
+  await testDb
+    .update(schema.clips)
+    .set({ archived: true })
+    .where(eq(schema.clips.videoId, s.lessonVideoId));
+};
+
+const parseAs = <T>(stdout: string): T => JSON.parse(stdout) as T;
+
+const report = async () =>
+  parseAs<SectionLintReport>((await lint()).res.stdout);
+
 const lint = async () => {
   const res = await run(["section", "lint", s.draftSectionId]);
   expect(res.stderr).toBe("");
@@ -120,6 +149,7 @@ describe("section lint", () => {
 
   it("reports a Learning Goal no Beat serves, with its id and title", async () => {
     const goal = await addLearningGoal("Understand feedback loops");
+    await unfilm();
     // The seed's Beat is linked to nothing, so the Goal is orphaned.
     const { out } = await lint();
 
@@ -133,6 +163,7 @@ describe("section lint", () => {
 
   it("clears the orphan once a Beat serves the Goal", async () => {
     const goal = await addLearningGoal("Understand feedback loops");
+    await unfilm();
     const beat = await activeBeat();
     await link(beat.id, goal.id);
 
@@ -146,6 +177,7 @@ describe("section lint", () => {
   // delete, so a naive `beatIds.length > 0` would call this served.
   it("still reports the Goal when only an archived Beat links to it", async () => {
     const goal = await addLearningGoal("Understand feedback loops");
+    await unfilm();
     const archived = await testDb.query.beats.findFirst({
       where: (b, { eq, and }) =>
         and(eq(b.videoId, s.lessonVideoId), eq(b.archived, true)),
@@ -340,6 +372,72 @@ describe("section lint", () => {
     expect(out.failedChecks).not.toContain("questlessLessons");
   });
 
+  it("reports a Chapter of an unfilmed Video that serves no Learning Goal, fully addressed", async () => {
+    await addLearningGoal("Understand feedback loops");
+    const second = await addSecondLesson("Second");
+    const chapter = await addChapter(second.videoId, "The loop");
+
+    const out = await report();
+
+    expect(out.counts.unlinkedChapters).toBe(1);
+    expect(out.unlinkedChapters).toEqual([
+      {
+        id: chapter.id,
+        title: "The loop",
+        videoId: second.videoId,
+        videoTitle: "Second.mp4",
+        lessonId: second.lessonId,
+        lessonTitle: "Second",
+      },
+    ]);
+    expect(out.failedChecks).toContain("unlinkedChapters");
+  });
+
+  it("does not report a Chapter that serves a Learning Goal, and the goal is served", async () => {
+    const goal = await addLearningGoal("Understand feedback loops");
+    const second = await addSecondLesson("Second");
+    const chapter = await addChapter(second.videoId, "The loop");
+    await linkChapter(chapter.id, goal.id);
+
+    const out = await report();
+
+    expect(out.unlinkedChapters).toEqual([]);
+    expect(out.orphanedLearningGoals).toEqual([]);
+  });
+
+  it("does not report a Chapter of a filmed Video", async () => {
+    await addLearningGoal("Understand feedback loops");
+    await addChapter(s.lessonVideoId, "The loop");
+
+    const out = await report();
+
+    expect(out.unlinkedChapters).toEqual([]);
+  });
+
+  it("reports an unserved Learning Goal only in a Section with an unfilmed Video", async () => {
+    const goal = await addLearningGoal("Understand feedback loops");
+
+    const allFilmed = await report();
+    expect(allFilmed.orphanedLearningGoals).toEqual([]);
+
+    await addSecondLesson("Second");
+    const withUnfilmed = await report();
+    expect(withUnfilmed.orphanedLearningGoals).toEqual([
+      { id: goal.id, title: "Understand feedback loops" },
+    ]);
+  });
+
+  it("a goal served by a Chapter in another Lesson of the Section is served", async () => {
+    const goal = await addLearningGoal("Understand feedback loops");
+    const second = await addSecondLesson("Second");
+    const chapter = await addChapter(second.videoId, "Elsewhere");
+    await linkChapter(chapter.id, goal.id);
+
+    const out = await report();
+
+    expect(out.orphanedLearningGoals).toEqual([]);
+  });
+
   // -------------------------------------------------------------------------
   // The report as a whole
   // -------------------------------------------------------------------------
@@ -372,6 +470,7 @@ describe("section lint", () => {
     expect(out.counts).toEqual({
       noLearningGoals: 0,
       orphanedLearningGoals: 0,
+      unlinkedChapters: 0,
       unlinkedBeats: 0,
       stubBeats: 0,
       questlessLessons: 0,
@@ -389,7 +488,8 @@ describe("section lint", () => {
       title: "Quest A",
       order: "0005",
     });
-    await addSecondLesson("Second");
+    const second = await addSecondLesson("Second");
+    await addChapter(second.videoId, "The loop");
 
     const { res, out } = await lint();
 
@@ -397,6 +497,7 @@ describe("section lint", () => {
     expect(out.clean).toBe(false);
     expect(out.failedChecks).toEqual([
       "orphanedLearningGoals",
+      "unlinkedChapters",
       "unlinkedBeats",
       "stubBeats",
       "questlessLessons",

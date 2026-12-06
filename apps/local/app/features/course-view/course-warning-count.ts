@@ -3,18 +3,22 @@
  * build one warning-bearing Section without the whole loader tree.
  */
 type WarningBearingSection = {
+  learningGoals?: readonly { readonly warnings?: readonly unknown[] }[];
   lessons: readonly {
     readonly lessonWarnings?: readonly unknown[];
-    readonly videos: readonly { readonly warnings: readonly unknown[] }[];
+    readonly videos: readonly {
+      readonly warnings: readonly unknown[];
+      readonly chapters?: readonly { readonly warnings: readonly unknown[] }[];
+    }[];
   }[];
 };
 
 /**
- * Every authoring warning the course view's tree carries: the lesson-level
- * ones, and the video-level ones the Autofill does not own (see
- * `authoringVideoWarnings`). Beat and Learning Goal Warnings are not among
- * them: Beats are deprecated (#2891), and only `cvm section lint` reports
- * those.
+ * Every authoring warning the course view's tree carries: the Learning Goal
+ * Warnings on a Section, the lesson-level ones, the Chapter Warnings on a
+ * Video's Chapters, and the video-level ones the Autofill does not own (see
+ * `authoringVideoWarnings`). Beat Warnings are not among them: Beats are
+ * deprecated (#2891), and only `cvm section lint` reports those.
  *
  * Counted whatever the Course View Display Settings currently hide — a
  * collapsed Section hides a triangle without making the work go away.
@@ -28,10 +32,16 @@ export function countCourseWarnings(
 ): number {
   let count = 0;
   for (const section of sections) {
+    for (const goal of section.learningGoals ?? []) {
+      count += goal.warnings?.length ?? 0;
+    }
     for (const lesson of section.lessons) {
       count += lesson.lessonWarnings?.length ?? 0;
       for (const video of lesson.videos) {
         count += video.warnings.length;
+        for (const chapter of video.chapters ?? []) {
+          count += chapter.warnings.length;
+        }
       }
     }
   }

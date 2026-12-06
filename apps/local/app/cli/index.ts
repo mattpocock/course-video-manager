@@ -31,12 +31,12 @@ import { searchCommand } from "./commands/search";
 export const ROOT_HELP = `cvm — agent-facing access to this Course Video Manager project's domain data.
 
 Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
-'learning-goal' (create/update/move/delete/depend/undepend), 'beat'
-(add/update/move/delete),
+'learning-goal' (create/update/move/set-lesson/delete/depend/undepend),
+'beat' (add/update/move/delete),
 'clip' (add/update/move/delete), 'clip-mockup'
 (add/update/move/delete), 'clip-mockup-chapter'
 (add/update/move/delete), 'chapter'
-(add/update/move/delete), 'overlay' (add/update/delete), 'section'
+(add/update/move/delete/link-goal/unlink-goal), 'overlay' (add/update/delete), 'section'
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
@@ -93,6 +93,10 @@ SECTION LINT
   across its Lessons. Findings are
   DATA, not a failure: it exits 0 either way, so branch on 'clean'/'failedChecks'.
   It blocks no publish, and 'course readiness' reports none of it.
+  'cvm course validate <courseId>' reads the whole Draft's goal graph for
+  Planning Flags: a goal whose prerequisite is taught in a later Lesson or
+  Section, and a Lesson whose Lesson Dependencies differ from the ones its
+  goals imply. NDJSON, one flag per line; it exits 0 either way.
 
 IDS AND LINKS
   Any CVM link or id works wherever an id is expected: a positional <id> or an
@@ -188,7 +192,8 @@ WRITES
     clip    add/update/move/delete   cut/retime/reorder/archive a Clip ('add'
                                      needs a footage file transcribed first)
     chapter add/update/move/delete   author a Video's Chapters (timeline
-                                     dividers that group its Clips)
+            link-goal/unlink-goal    dividers that group its Clips, and the
+                                     Learning Goals each one serves)
     overlay add/update/delete        place a Definition Card, Bullet Panel
                                      or (Shorts only) Chat Card or Call to
                                      Action on top of the footage, anchored

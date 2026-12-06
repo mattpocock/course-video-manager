@@ -12,6 +12,11 @@ import {
   findCourseQuizIdCollisions,
 } from "@/services/lesson-warnings";
 import { toExportClips } from "@/services/export-hash";
+import {
+  computeLearningGoalWarnings,
+  planChapters,
+  sectionHasUnfilmedVideo,
+} from "@/services/chapter-learning-goal-warnings";
 import { runtimeLive } from "@/services/layer.server";
 import {
   toTranscriptItems,
@@ -87,13 +92,17 @@ export function courseViewEffect(input: {
           return {
             ...courseRest,
             sections: sections.map((section) => {
-              const { lessons, ...sectionRest } = section;
+              const { lessons, learningGoals, ...sectionRest } = section;
+              const sectionGoalIds = new Set(learningGoals.map((g) => g.id));
               const slimLessons = lessons.map((lesson) => {
                 const { videos, ...lessonRest } = lesson;
                 return {
                   ...lessonRest,
                   videos: videos.map((video) => {
-                    const slim = toSlimVideo(video);
+                    const slim = {
+                      ...toSlimVideo(video),
+                      chapters: planChapters(video, sectionGoalIds),
+                    };
                     return videosInQuizIdClash.has(video.id)
                       ? {
                           ...slim,
@@ -108,7 +117,31 @@ export function courseViewEffect(input: {
                 };
               });
 
-              return { ...sectionRest, lessons: slimLessons };
+              const servers = slimLessons.flatMap((lesson) =>
+                lesson.videos.flatMap((video) => [
+                  ...video.chapters,
+                  ...video.beats,
+                ])
+              );
+              const hasUnfilmedVideo = sectionHasUnfilmedVideo(
+                lessons.flatMap((lesson) =>
+                  lesson.videos.map((video) => ({
+                    filmed: video.clips.length > 0,
+                  }))
+                )
+              );
+              return {
+                ...sectionRest,
+                learningGoals: learningGoals.map((goal) => ({
+                  ...goal,
+                  warnings: computeLearningGoalWarnings({
+                    learningGoalId: goal.id,
+                    sectionHasUnfilmedVideo: hasUnfilmedVideo,
+                    servers,
+                  }),
+                })),
+                lessons: slimLessons,
+              };
             }),
           };
         })()

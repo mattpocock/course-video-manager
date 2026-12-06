@@ -1,37 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  computeBeatWarnings,
-  computeLearningGoalWarnings,
-} from "./beat-learning-goal-warnings";
-
-describe("computeLearningGoalWarnings", () => {
-  it("warns when no beat in the section serves the goal", () => {
-    expect(
-      computeLearningGoalWarnings({
-        learningGoalId: "goal-1",
-        beats: [{ learningGoalIds: [] }, { learningGoalIds: ["goal-2"] }],
-      })
-    ).toEqual([{ kind: "noBeats" }]);
-  });
-
-  it("does not warn once any beat serves the goal", () => {
-    expect(
-      computeLearningGoalWarnings({
-        learningGoalId: "goal-1",
-        beats: [
-          { learningGoalIds: ["goal-2"] },
-          { learningGoalIds: ["goal-1", "goal-2"] },
-        ],
-      })
-    ).toEqual([]);
-  });
-
-  it("does not warn when no beats exist yet", () => {
-    expect(
-      computeLearningGoalWarnings({ learningGoalId: "goal-1", beats: [] })
-    ).toEqual([{ kind: "noBeats" }]);
-  });
-});
+import { computeBeatWarnings } from "./beat-learning-goal-warnings";
 
 describe("computeBeatWarnings", () => {
   it("never warns when the section has no learning goals", () => {
