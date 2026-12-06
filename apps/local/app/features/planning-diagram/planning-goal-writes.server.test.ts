@@ -238,6 +238,46 @@ describe("writePlanningGoal", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect("puts a goal in another Lesson, and in none", () =>
+    Effect.gen(function* () {
+      expect(
+        yield* writePlanningGoal("course-1", {
+          type: "set-lesson",
+          goalId: "a",
+          lessonId: "l2",
+        })
+      ).toEqual({ ok: true });
+      expect((yield* row("a"))?.lessonId).toBe("l2");
+
+      yield* writePlanningGoal("course-1", {
+        type: "set-lesson",
+        goalId: "b",
+        lessonId: null,
+      });
+      expect((yield* row("b"))?.lessonId).toBeNull();
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("refuses to put a goal in a Lesson deleted elsewhere", () =>
+    Effect.gen(function* () {
+      yield* Effect.flatMap(LessonSectionOperationsService, (lessons) =>
+        lessons.deleteLesson("l2")
+      );
+
+      const answer = yield* writePlanningGoal("course-1", {
+        type: "set-lesson",
+        goalId: "a",
+        lessonId: "l2",
+      });
+
+      expect(answer).toEqual({
+        ok: false,
+        refused: "This Lesson changed elsewhere. Reload to see the latest.",
+      });
+      expect((yield* row("a"))?.lessonId).toBe("l1");
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("refuses to create a goal in a Course with no Draft", () =>
     Effect.gen(function* () {
       const answer = yield* writePlanningGoal("no-such-course", {

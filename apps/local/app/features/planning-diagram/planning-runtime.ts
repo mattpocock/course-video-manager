@@ -45,6 +45,7 @@ import {
   LESSON_SHAPE_TYPE,
 } from "./lesson-shape-type";
 import { keepLessonBoxesBehind } from "./lesson-layer";
+import { attachLessonMembership } from "./lesson-membership";
 import {
   columnLayout,
   layeredLayout,
@@ -183,7 +184,9 @@ export function createPlanningRuntime(
       return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
     });
     if (updates.length === 0) return;
-    editor.run(() => editor.updateShapes(updates), { history: "ignore" });
+    membership.withoutDropping(() =>
+      editor.run(() => editor.updateShapes(updates), { history: "ignore" })
+    );
   };
 
   const layeredPositions = () => {
@@ -377,6 +380,11 @@ export function createPlanningRuntime(
     onEraseGoals: (shapeIds) =>
       deps.onDeleteRequested(deletionRequest(shapeIds, "erase")),
   });
+  let replaying = false;
+  const membership = attachLessonMembership(editor, {
+    store,
+    replaying: () => replaying,
+  });
 
   const deletionRequest = (
     shapeIds: readonly TLShapeId[],
@@ -562,13 +570,15 @@ export function createPlanningRuntime(
       const missingIds = missing.map((g) => g.id);
       const origin = rightOfContent();
       const positions = columnLayout(missingIds, origin, SPACING);
-      editor.run(() => {
-        const ids = missing.map((target) =>
-          createBox(target, positions.get(target.id) ?? viewportSpot())
-        );
-        drawArrowsOf(new Set(missing.map((target) => target.id)));
-        editor.select(...ids);
-      });
+      membership.withoutDropping(() =>
+        editor.run(() => {
+          const ids = missing.map((target) =>
+            createBox(target, positions.get(target.id) ?? viewportSpot())
+          );
+          drawArrowsOf(new Set(missing.map((target) => target.id)));
+          editor.select(...ids);
+        })
+      );
       onceBoxesFit(() => {
         moveBoxesQuietly(
           columnLayout(missingIds, origin, SPACING, placedHeight)
@@ -601,17 +611,19 @@ export function createPlanningRuntime(
     },
     layOutEverything() {
       const { ordered, positions } = layeredPositions();
-      editor.run(
-        () => {
-          for (const target of ordered) {
-            if (boxOf(target.id)) continue;
-            createBox(target, positions.get(target.id) ?? { x: 0, y: 0 });
-          }
-          for (const dependency of drift.get().ghostDependencies) {
-            createBoundArrow(dependency);
-          }
-        },
-        { history: "ignore" }
+      membership.withoutDropping(() =>
+        editor.run(
+          () => {
+            for (const target of ordered) {
+              if (boxOf(target.id)) continue;
+              createBox(target, positions.get(target.id) ?? { x: 0, y: 0 });
+            }
+            for (const dependency of drift.get().ghostDependencies) {
+              createBoundArrow(dependency);
+            }
+          },
+          { history: "ignore" }
+        )
       );
       editor.zoomToFit();
     },
@@ -623,7 +635,7 @@ export function createPlanningRuntime(
       });
       if (updates.length === 0) return;
       editor.markHistoryStoppingPoint("planning: tidy layout");
-      editor.updateShapes(updates);
+      membership.withoutDropping(() => editor.updateShapes(updates));
       editor.zoomToFit({ animation: { duration: 250 } });
     },
     deletionRequest,
@@ -649,8 +661,16 @@ export function createPlanningRuntime(
       writeTrayDeletion(editor, goals);
       for (const target of goals) store.deleteGoal(target.id);
     },
-    replay: (run) => sync.replay(run),
+    replay(run) {
+      replaying = true;
+      try {
+        sync.replay(run);
+      } finally {
+        replaying = false;
+      }
+    },
     dispose() {
+      membership.dispose();
       stopFollowing();
       stopLayering();
       sync.dispose();
