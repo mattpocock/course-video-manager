@@ -9,8 +9,8 @@ import * as collapsedIds from "./collapsed-ids";
  *
  * The set algebra lives in {@link collapsedIds} and the persistence in
  * {@link useLocalStorage}; this only stitches the two together, storing the set
- * as a JSON array of ids. Callers: the course grid's sections and the section
- * page's Scripts tab.
+ * as a JSON array of ids. Callers: the course grid's sections and the Section
+ * Workbench's Setup Instructions tab.
  */
 export function useCollapsedIds(storageKey: string) {
   const [stored, setStored] = useLocalStorage(storageKey, "[]");

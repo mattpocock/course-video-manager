@@ -18,7 +18,6 @@ import {
   MonitorSpeaker,
   PlayIcon,
   RefreshCwIcon,
-  ScrollText,
   ScrollTextIcon,
   ListPlusIcon,
   Sparkles,
@@ -56,7 +55,6 @@ export interface VideoMenuActions {
   // edit
   rename?: VideoAction;
   editLessonBody?: VideoAction;
-  editScript?: VideoAction;
   autofillDescription?: VideoAction;
   autofillChapters?: VideoAction;
   /** Only on an archived Video: puts it back where it was. */
@@ -164,10 +162,6 @@ export function videoMenuGroups(
         leaf(
           { label: "Edit Lesson Body", icon: FileText, opensDialog: true },
           a.editLessonBody
-        ),
-        leaf(
-          { label: "Edit Script", icon: ScrollText, opensDialog: true },
-          a.editScript
         ),
         leaf(
           { label: "Autofill Description", icon: Sparkles, opensDialog: true },

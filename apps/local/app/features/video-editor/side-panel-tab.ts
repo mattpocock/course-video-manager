@@ -1,6 +1,6 @@
 export const SIDE_PANEL_TABS = [
   "reference",
-  "script",
+  "setup-instructions",
   "animatic",
   "suggestions",
 ] as const;
@@ -26,5 +26,5 @@ export const resolveSidePanelTab = ({
 
   if (persistedTab !== null && exists(persistedTab)) return persistedTab;
 
-  return "script";
+  return "setup-instructions";
 };

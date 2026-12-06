@@ -7,7 +7,6 @@ import { RenameCourseModal } from "@/components/rename-course-modal";
 import { RenameVideoModal } from "@/components/rename-video-modal";
 import { VersionSelectorModal } from "@/components/version-selector-modal";
 import { LessonBodyWriterModal } from "@/features/lesson-writer/lesson-body-writer-modal";
-import { ScriptWriterModal } from "@/features/video-editor/script-writer-modal";
 import { toast } from "@/components/ui/toast";
 import { AutofillDescriptionModal } from "@/features/lesson-writer/autofill-description-modal";
 import { computeCourseStats } from "@/features/course-view/course-editor-helpers";
@@ -433,7 +432,6 @@ export function RouteModals({
       hasScript: boolean;
     } | null;
     lessonBodyWriterVideoId: string | null;
-    scriptEditorVideoId: string | null;
     seoDescriptionVideoId: string | null;
     priorityFilter: number[];
     iconFilter: string[];
@@ -612,16 +610,6 @@ export function RouteModals({
           open={true}
           onOpenChange={(open) => {
             if (!open) dispatch({ type: "close-lesson-body-writer" });
-          }}
-        />
-      )}
-
-      {viewState.scriptEditorVideoId && (
-        <ScriptWriterModal
-          videoId={viewState.scriptEditorVideoId}
-          open={true}
-          onOpenChange={(open) => {
-            if (!open) dispatch({ type: "close-script-editor" });
           }}
         />
       )}

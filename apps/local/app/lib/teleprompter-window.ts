@@ -78,15 +78,3 @@ export function enableTeleprompterEditorMode(
 export function pushTeleprompterState(state: TeleprompterEditorState): void {
   teleprompterChannel.sendToChild({ type: "editorState", ...state });
 }
-
-/**
- * Mirror the script being typed onto the glass, on every keystroke.
- *
- * Deliberately unthrottled: this is a same-origin structured clone handed to
- * another window in-process, so a few KB per keypress costs nothing, and rate
- * limiting it only buys a glass that lags the editor. (The save this rides
- * alongside is the expensive half, and that one is worth batching.)
- */
-export function pushTeleprompterScript(videoId: string, script: string): void {
-  teleprompterChannel.sendToChild({ type: "scriptChanged", videoId, script });
-}

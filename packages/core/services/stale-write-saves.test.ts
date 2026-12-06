@@ -323,12 +323,16 @@ const VIDEO_SAVES: readonly VideoSave[] = [
     field: (n: number) => ({ body: `body ${n}` }),
   },
   {
-    name: "Script",
+    name: "Setup Instructions",
     save: (videoId: string, expectedRev: ExpectedRev, n: number) =>
       Effect.flatMap(VideoOperationsService, (svc) =>
-        svc.updateVideoScript({ videoId, script: `script ${n}`, expectedRev })
+        svc.updateVideoSetupInstructions({
+          videoId,
+          setupInstructions: `setup ${n}`,
+          expectedRev,
+        })
       ),
-    field: (n: number) => ({ script: `script ${n}` }),
+    field: (n: number) => ({ setupInstructions: `setup ${n}` }),
   },
   {
     name: "description",
@@ -448,14 +452,14 @@ describe("updateVideoFields", () => {
 
       const updated = yield* svc.updateVideoFields({
         videoId: ids.video,
-        fields: { title: "Renamed", body: "body", script: "script" },
+        fields: { title: "Renamed", body: "body", setupInstructions: "setup" },
         expectedRev: 0,
       });
 
       expect(updated).toMatchObject({
         title: "Renamed",
         body: "body",
-        script: "script",
+        setupInstructions: "setup",
         rev: 3,
       });
     }).pipe(Effect.provide(layer))
@@ -465,16 +469,16 @@ describe("updateVideoFields", () => {
     Effect.gen(function* () {
       const ids = yield* seed();
       const svc = yield* VideoOperationsService;
-      yield* svc.updateVideoScript({
+      yield* svc.updateVideoSetupInstructions({
         videoId: ids.video,
-        script: "theirs",
+        setupInstructions: "theirs",
         expectedRev: 0,
       });
 
       const error = yield* Effect.flip(
         svc.updateVideoFields({
           videoId: ids.video,
-          fields: { body: "mine", script: "mine" },
+          fields: { body: "mine", setupInstructions: "mine" },
           expectedRev: 0,
         })
       );
@@ -482,7 +486,7 @@ describe("updateVideoFields", () => {
       expect(error._tag).toBe("StaleWriteError");
       expect(yield* videoRow(ids.video)).toMatchObject({
         body: null,
-        script: "theirs",
+        setupInstructions: "theirs",
         rev: 1,
       });
     }).pipe(Effect.provide(layer))
