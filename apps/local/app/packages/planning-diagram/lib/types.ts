@@ -8,6 +8,7 @@ export interface PlanningLesson {
   sectionId: string;
   title: string;
   dependencies?: readonly string[];
+  priority?: number;
 }
 
 export interface PlanningGoal {

@@ -81,6 +81,13 @@ function courseEditorEvent(
         title: write.title,
         expectedRev: rev(write),
       };
+    case "set-lesson-priority":
+      return {
+        type: "update-lesson-priority",
+        lessonId: write.lessonId,
+        priority: write.priority,
+        expectedRev: rev(write),
+      };
     case "set-lesson-dependencies":
       return {
         type: "update-lesson-dependencies",
@@ -93,12 +100,19 @@ function courseEditorEvent(
 
 type RevCheckedWrite = Extract<
   SectionWrite,
-  { type: "rename-section" | "rename-lesson" | "set-lesson-dependencies" }
+  {
+    type:
+      | "rename-section"
+      | "rename-lesson"
+      | "set-lesson-priority"
+      | "set-lesson-dependencies";
+  }
 >;
 
 const isRevChecked = (write: SectionWrite): write is RevCheckedWrite =>
   write.type === "rename-section" ||
   write.type === "rename-lesson" ||
+  write.type === "set-lesson-priority" ||
   write.type === "set-lesson-dependencies";
 
 const rowKey = (write: RevCheckedWrite) =>
@@ -161,6 +175,7 @@ export function planningGoalDatabase(
           ok: false,
           refused: staleWriteMessage(
             write.type === "rename-lesson" ||
+              write.type === "set-lesson-priority" ||
               write.type === "set-lesson-dependencies"
               ? "Lesson"
               : "Section"

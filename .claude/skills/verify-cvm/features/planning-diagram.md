@@ -38,7 +38,8 @@ colours) is saved per Course in `planning_diagram`.
   WRITES nothing: it is kept in localStorage under
   `planning-diagram:<courseId>:descriptions-hidden`.
 - **Lesson boxes** — a Draft Lesson (ghost or real) drawn as a box in its
-  Section's colour, always behind goal boxes and arrows. The palette's
+  Section's colour, always behind goal boxes and arrows, with its Lesson's
+  priority as a filled pill in the app's P1/P2/P3 colours. The palette's
   `Add missing Lessons (N)` places every Lesson with no box near its
   Section's goals. Double-click a box, or `Rename` in its right-click menu,
   to edit the Lesson's title (Enter or clicking away saves, Escape cancels):
@@ -61,6 +62,10 @@ colours) is saved per Course in `planning_diagram`.
   already has is refused with a toast and the dialog stays open. A box grows
   (right and down only) so its title, its Videos and every goal of its
   Lesson whose centre is inside it fit whole.
+- **Priority on a selection** — right-click any mix of goal and Lesson
+  boxes: `Priority` (P1, P2, P3) sets it on every one of them, checked when
+  they all share one. A goal's WRITES `learning_goal.priority`, a Lesson's
+  the Draft's `lesson.priority`. Undo puts back the goals' priorities only.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
@@ -186,6 +191,8 @@ What proves it works:
   goals inside after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
+- Priority on two Lesson boxes and two goal boxes leaves all four rows at
+  that priority, and their pills show it after a reload;
 - a Video added from a Lesson box is a `video` row with that `lesson_id`,
   listed in the box at once and after a reload;
 - after `learning-goal set-lesson` moves a placed goal to another placed
@@ -193,7 +200,8 @@ graph` shows it, after a reload too;
   in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
-  edits), `lesson` (Lesson adds and renames) and `video` (Add Video).
+  edits), `lesson` (Lesson adds, renames and priorities) and `video` (Add
+  Video).
 
 ## Gotchas
 

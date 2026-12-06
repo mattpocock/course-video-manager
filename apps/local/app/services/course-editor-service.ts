@@ -262,7 +262,7 @@ export interface CourseEditorService {
     lessonId: string,
     priority: 1 | 2 | 3,
     expectedRev: number
-  ): Promise<{ success: true }>;
+  ): Promise<{ success: true; rev: number }>;
 
   updateLessonDependencies(
     lessonId: string,
@@ -454,7 +454,7 @@ export function createCourseEditorService(
         lessonId,
         priority,
         expectedRev,
-      }) as Promise<{ success: true }>;
+      }) as Promise<{ success: true; rev: number }>;
     },
 
     async updateLessonDependencies(lessonId, dependencies, expectedRev) {
