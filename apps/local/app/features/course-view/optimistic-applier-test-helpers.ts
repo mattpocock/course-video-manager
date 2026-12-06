@@ -36,6 +36,7 @@ export function makeVideo(
     hasScript: false,
     warnings: [],
     beats: [],
+    chapters: [],
     ...overrides,
   };
 }

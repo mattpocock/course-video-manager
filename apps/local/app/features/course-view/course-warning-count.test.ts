@@ -20,6 +20,30 @@ describe("countCourseWarnings", () => {
     expect(count).toBe(3);
   });
 
+  it("counts the Learning Goal and Chapter Warnings too", () => {
+    const count = countCourseWarnings([
+      {
+        learningGoals: [{ warnings: [{ kind: "unserved" }] }, { warnings: [] }],
+        lessons: [
+          {
+            lessonWarnings: [],
+            videos: [
+              {
+                warnings: [],
+                chapters: [
+                  { warnings: [{ kind: "noLearningGoal" }] },
+                  { warnings: [] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    expect(count).toBe(2);
+  });
+
   it("is zero for a Section whose tree is clean", () => {
     expect(
       countCourseWarnings([

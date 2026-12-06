@@ -36,7 +36,7 @@ Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 'clip' (add/update/move/delete), 'clip-mockup'
 (add/update/move/delete), 'clip-mockup-chapter'
 (add/update/move/delete), 'chapter'
-(add/update/move/delete), 'overlay' (add/update/delete), 'section'
+(add/update/move/delete/link-goal/unlink-goal), 'overlay' (add/update/delete), 'section'
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
@@ -192,7 +192,8 @@ WRITES
     clip    add/update/move/delete   cut/retime/reorder/archive a Clip ('add'
                                      needs a footage file transcribed first)
     chapter add/update/move/delete   author a Video's Chapters (timeline
-                                     dividers that group its Clips)
+            link-goal/unlink-goal    dividers that group its Clips, and the
+                                     Learning Goals each one serves)
     overlay add/update/delete        place a Definition Card, Bullet Panel
                                      or (Shorts only) Chat Card or Call to
                                      Action on top of the footage, anchored

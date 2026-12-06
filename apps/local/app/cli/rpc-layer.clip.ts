@@ -71,4 +71,13 @@ export const clipService = (client: RpcClient) =>
     archiveChapter: rpcMethod((json) =>
       client.rpc.chapter.archiveChapter.$post({ json })
     ),
+    listVideoChapterPlans: rpcMethod((json) =>
+      client.rpc.chapter.listVideoChapterPlans.$post({ json })
+    ),
+    linkChapterLearningGoals: rpcMethod((json) =>
+      client.rpc.chapter.linkChapterLearningGoals.$post({ json })
+    ),
+    unlinkChapterLearningGoals: rpcMethod((json) =>
+      client.rpc.chapter.unlinkChapterLearningGoals.$post({ json })
+    ),
   }) satisfies RemoteService<ClipOperationsService>;
