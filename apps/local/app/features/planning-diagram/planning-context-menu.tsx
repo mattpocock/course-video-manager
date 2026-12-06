@@ -1,6 +1,17 @@
 import {
+  ArrangeMenuSubmenu,
+  ConversionsMenuGroup,
+  CopyMenuItem,
+  CursorChatItem,
+  CutMenuItem,
   DefaultContextMenu,
-  DefaultContextMenuContent,
+  DeleteMenuItem,
+  DuplicateMenuItem,
+  EditMenuSubmenu,
+  MoveToPageMenu,
+  PasteMenuItem,
+  ReorderMenuSubmenu,
+  SelectAllMenuItem,
   TldrawUiMenuCheckboxItem,
   TldrawUiMenuGroup,
   TldrawUiMenuItem,
@@ -9,6 +20,7 @@ import {
   useValue,
   type TLShapeId,
   type TLUiContextMenuProps,
+  useShowCollaborationUi,
 } from "tldraw";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { usePlanningRuntime } from "./planning-context";
@@ -140,6 +152,46 @@ function SelectedGoalsMenu({
   );
 }
 
+function TldrawMenuContentWithoutDuplicateDelete({
+  hideDelete,
+}: {
+  hideDelete: boolean;
+}) {
+  const editor = useEditor();
+  const showCollaborationUi = useShowCollaborationUi();
+  const isSinglePageMode = useValue(
+    "planning-diagram: single page mode",
+    () => editor.options.maxPages <= 1,
+    [editor]
+  );
+  return (
+    <>
+      {showCollaborationUi && (
+        <TldrawUiMenuGroup id="cursor-chat">
+          <CursorChatItem />
+        </TldrawUiMenuGroup>
+      )}
+      <TldrawUiMenuGroup id="modify">
+        <EditMenuSubmenu />
+        <ArrangeMenuSubmenu />
+        <ReorderMenuSubmenu />
+        {!isSinglePageMode && <MoveToPageMenu />}
+      </TldrawUiMenuGroup>
+      <TldrawUiMenuGroup id="clipboard">
+        <CutMenuItem />
+        <CopyMenuItem />
+        <PasteMenuItem />
+        <DuplicateMenuItem />
+        {!hideDelete && <DeleteMenuItem />}
+      </TldrawUiMenuGroup>
+      <ConversionsMenuGroup />
+      <TldrawUiMenuGroup id="select-all">
+        <SelectAllMenuItem />
+      </TldrawUiMenuGroup>
+    </>
+  );
+}
+
 export function PlanningContextMenu(props: TLUiContextMenuProps) {
   const editor = useEditor();
   const runtime = usePlanningRuntime();
@@ -224,7 +276,9 @@ export function PlanningContextMenu(props: TLUiContextMenuProps) {
           </TldrawUiMenuGroup>
         </>
       )}
-      <DefaultContextMenuContent />
+      <TldrawMenuContentWithoutDuplicateDelete
+        hideDelete={Boolean(runtime && target)}
+      />
     </DefaultContextMenu>
   );
 }
