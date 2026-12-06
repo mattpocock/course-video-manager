@@ -11,6 +11,7 @@ import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 import { usePlanningRuntime } from "./planning-context";
 import { goalBoxes } from "./canvas-facts";
+import { ORDER_FLAG_STYLES } from "./canvas-flags";
 
 interface Point {
   x: number;
@@ -76,6 +77,10 @@ export function DriftOverlay() {
           const outline = arrowOutline(editor, a.arrowId);
           return outline ? [{ ...outline, reason: a.reason }] : [];
         }),
+        flagged: runtime.flags.get().arrows.flatMap((a) => {
+          const outline = arrowOutline(editor, a.arrowId);
+          return outline ? [{ ...outline, kind: a.kind }] : [];
+        }),
         zoom: editor.getZoomLevel(),
       };
     },
@@ -116,6 +121,19 @@ export function DriftOverlay() {
             strokeWidth={2}
             strokeDasharray="8 6"
             markerEnd="url(#planning-ghost-head)"
+          />
+        ))}
+        {view.flagged.map(({ arrowId, d, kind }) => (
+          <path
+            key={`flag:${arrowId}`}
+            data-planning-flag={kind}
+            d={d}
+            fill="none"
+            stroke={ORDER_FLAG_STYLES[kind].stroke}
+            strokeOpacity={0.55}
+            strokeWidth={9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         ))}
         {view.invalid.map(({ arrowId, d }) => (

@@ -85,6 +85,11 @@ export interface PlanningStore {
     | { ok: true; lesson: PlanningLesson }
     | Exclude<PlanningWriteResult, { ok: true }>;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
+  /** Replaces the Lesson's stored Lesson Dependencies. */
+  setLessonDependencies(
+    lessonId: string,
+    dependencies: readonly string[]
+  ): PlanningWriteResult;
   /**
    * The id a Lesson added here is saved under, once the database has
    * answered with it; until then, and for every other Lesson, `lessonId`.
@@ -347,6 +352,18 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    setLessonDependencies(lessonId, dependencies) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, dependencies: [...dependencies] } : l
         ),
       });
       return { ok: true };

@@ -78,6 +78,16 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
           lesson?.sectionId ?? (shape.props.sectionId || null)
         ),
         deleted: !lesson,
+        overlapping: runtime.ambiguityFlags
+          .get()
+          .some(
+            (flag) =>
+              flag.kind === "overlapping-lessons" &&
+              flag.lessonIds.includes(shape.props.lessonId)
+          ),
+        mismatched: runtime.flags
+          .get()
+          .mismatchedLessons.has(shape.props.lessonId),
       };
     },
     [
@@ -110,12 +120,17 @@ function LessonBox({ shape }: { shape: LessonShape }) {
       }}
     >
       <div
+        role="group"
+        aria-label={view.title}
+        aria-invalid={view.overlapping}
         className={cn(
           "flex h-full w-full flex-col justify-between gap-2 rounded-2xl border-2 px-4 py-3",
-          view.deleted && "border-dashed"
+          view.deleted && "border-dashed",
+          view.overlapping && "ring-2 ring-red-500/40"
         )}
         style={{
-          borderColor: view.deleted ? "#ef4444" : `${view.colour}b3`,
+          borderColor:
+            view.deleted || view.overlapping ? "#ef4444" : `${view.colour}b3`,
           backgroundColor: view.deleted ? "#7f1d1d33" : `${view.colour}14`,
         }}
       >
@@ -140,22 +155,11 @@ function LessonBox({ shape }: { shape: LessonShape }) {
               {view.title}
             </p>
           )}
-          {view.deleted && (
-            <div className="flex items-center gap-1.5 text-[11px]">
-              <span className="rounded-full bg-red-600 px-2 py-0.5 font-medium text-white">
-                Lesson deleted
-              </span>
-              <button
-                type="button"
-                onPointerDown={stopEventPropagation}
-                onClick={() => runtime.removeFromDiagram([shape.id])}
-                className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2 py-0.5 font-medium text-zinc-200 hover:bg-zinc-700"
-              >
-                <Trash2 className="size-3" />
-                Remove
-              </button>
-            </div>
-          )}
+          <LessonPills
+            deleted={view.deleted}
+            mismatched={view.mismatched}
+            onRemove={() => runtime.removeFromDiagram([shape.id])}
+          />
         </div>
         {!view.deleted && (
           <div ref={videos}>
@@ -167,6 +171,40 @@ function LessonBox({ shape }: { shape: LessonShape }) {
         )}
       </div>
     </HTMLContainer>
+  );
+}
+
+function LessonPills({
+  deleted,
+  mismatched,
+  onRemove,
+}: {
+  deleted: boolean;
+  mismatched: boolean;
+  onRemove: () => void;
+}) {
+  if (!deleted) {
+    return mismatched ? (
+      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-medium text-zinc-950">
+        Lesson Dependencies differ
+      </span>
+    ) : null;
+  }
+  return (
+    <div className="flex items-center gap-1.5 text-[11px]">
+      <span className="rounded-full bg-red-600 px-2 py-0.5 font-medium text-white">
+        Lesson deleted
+      </span>
+      <button
+        type="button"
+        onPointerDown={stopEventPropagation}
+        onClick={onRemove}
+        className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2 py-0.5 font-medium text-zinc-200 hover:bg-zinc-700"
+      >
+        <Trash2 className="size-3" />
+        Remove
+      </button>
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import { Effect, Layer } from "effect";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@/db/schema";
 import {
@@ -12,7 +13,7 @@ import {
   type TestDb,
 } from "@/test-utils/test-db";
 import {
-  loadPlanningFlags,
+  loadCoursePlanningFlags,
   syncLessonDependencies,
 } from "./planning-flags.server";
 
@@ -21,6 +22,7 @@ let testLayer: Layer.Layer<
   | LearningGoalOperationsService
   | LearningGoalDependencyOperationsService
   | LessonSectionOperationsService
+  | PlanningDiagramOperationsService
 >;
 
 beforeAll(async () => {
@@ -28,7 +30,8 @@ beforeAll(async () => {
   testLayer = Layer.mergeAll(
     LearningGoalOperationsService.Default,
     LearningGoalDependencyOperationsService.Default,
-    LessonSectionOperationsService.Default
+    LessonSectionOperationsService.Default,
+    PlanningDiagramOperationsService.Default
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
@@ -98,7 +101,7 @@ describe("syncLessonDependencies", () => {
           l2: { dependencies: ["l1"], rev: (before.l2?.rev ?? 0) + 1 },
           l3: { dependencies: ["l1", "l2"], rev: (before.l3?.rev ?? 0) + 1 },
         });
-        const flags = yield* loadPlanningFlags("draft-1");
+        const flags = yield* loadCoursePlanningFlags("course-1", "draft-1");
         expect(flags).toEqual([]);
 
         const second = yield* syncLessonDependencies("draft-1");
@@ -106,6 +109,27 @@ describe("syncLessonDependencies", () => {
         expect(second).toEqual({ updatedLessonIds: [] });
         expect(yield* storedDependencies).toEqual(after);
       }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("leaves a Lesson that holds no goal alone", () =>
+    Effect.gen(function* () {
+      yield* Effect.promise(() =>
+        testDb.insert(schema.lessons).values({
+          id: "l4",
+          sectionId: "s2",
+          title: "Four",
+          order: 2,
+          dependencies: ["l1"],
+        })
+      );
+
+      const result = yield* syncLessonDependencies("draft-1");
+
+      expect(result).toEqual({ updatedLessonIds: ["l1", "l2", "l3"] });
+      const lessons = yield* LessonSectionOperationsService;
+      const l4 = yield* lessons.getLessonById("l4");
+      expect(l4.dependencies).toEqual(["l1"]);
+    }).pipe(Effect.provide(testLayer))
   );
 
   it.effect("leaves an archived Lesson alone", () =>

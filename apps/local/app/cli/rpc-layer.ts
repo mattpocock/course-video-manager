@@ -12,12 +12,15 @@ import { DiagramOperationsService } from "@/services/db-diagram-operations.serve
 import { DiagramComponentOperationsService } from "@/services/db-diagram-component-operations.server";
 import { diagramComponentService, diagramService } from "./rpc-layer.diagram";
 import { clipService } from "./rpc-layer.clip";
+import { planningDiagramService } from "./rpc-layer.planning-diagram";
+import { pitchService } from "./rpc-layer.pitch";
 import { postingQueueService } from "./rpc-layer.short";
 import { videoService } from "./rpc-layer.video";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
@@ -398,27 +401,6 @@ const learningGoalDependencyService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<LearningGoalDependencyOperationsService>;
 
-const pitchService = (client: RpcClient) =>
-  ({
-    _tag: "PitchOperationsService",
-    listPitches: rpcMethod((json) =>
-      client.rpc.pitch.listPitches.$post({ json })
-    ),
-    getPitch: rpcMethod((json) => client.rpc.pitch.getPitch.$post({ json })),
-    getPitchWithVideos: rpcMethod((json) =>
-      client.rpc.pitch.getPitchWithVideos.$post({ json })
-    ),
-    createPitch: rpcMethod((json) =>
-      client.rpc.pitch.createPitch.$post({ json })
-    ),
-    updatePitch: rpcMethod((json) =>
-      client.rpc.pitch.updatePitch.$post({ json })
-    ),
-    createVideoFromPitch: rpcMethod((json) =>
-      client.rpc.pitch.createVideoFromPitch.$post({ json })
-    ),
-  }) satisfies RemoteService<PitchOperationsService>;
-
 const deliverableService = (client: RpcClient) =>
   ({
     _tag: "DeliverableOperationsService",
@@ -469,6 +451,7 @@ export type RemoteServices =
   | ClipMockupChapterOperationsService
   | ClipMockupCommentOperationsService
   | AgentSessionOperationsService
+  | PlanningDiagramOperationsService
   | PitchOperationsService
   | DeliverableOperationsService
   | PostingQueueOperationsService
@@ -526,6 +509,11 @@ export const makeRemoteLayer = (
       client
     ),
     remoteLayer(AgentSessionOperationsService, agentSessionService, client),
+    remoteLayer(
+      PlanningDiagramOperationsService,
+      planningDiagramService,
+      client
+    ),
     remoteLayer(PitchOperationsService, pitchService, client),
     remoteLayer(DeliverableOperationsService, deliverableService, client),
     remoteLayer(PostingQueueOperationsService, postingQueueService, client),

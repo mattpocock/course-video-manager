@@ -268,7 +268,7 @@ export interface CourseEditorService {
     lessonId: string,
     dependencies: string[],
     expectedRev: number
-  ): Promise<{ success: true }>;
+  ): Promise<{ success: true; rev: number }>;
 
   deleteLesson(lessonId: string): Promise<{ success: true }>;
 
@@ -463,7 +463,7 @@ export function createCourseEditorService(
         lessonId,
         dependencies,
         expectedRev,
-      }) as Promise<{ success: true }>;
+      }) as Promise<{ success: true; rev: number }>;
     },
 
     async deleteLesson(lessonId) {

@@ -376,6 +376,48 @@ describe("Section edits in a Planning store whose goals live in the database", (
     ]);
   });
 
+  it("sets a Lesson's Lesson Dependencies at once and saves them", async () => {
+    const page = openPage();
+
+    page.store.setLessonDependencies("lesson-s1", ["elsewhere"]);
+
+    expect(page.store.getState().lessons[0]?.dependencies).toEqual([
+      "elsewhere",
+    ]);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      {
+        type: "set-lesson-dependencies",
+        lessonId: "lesson-s1",
+        dependencies: ["elsewhere"],
+      },
+    ]);
+  });
+
+  it("sets a new Lesson's Lesson Dependencies under its saved id", async () => {
+    const page = openPage();
+    const added = page.store.addLesson({ sectionId: "s1", title: "Later" });
+    if (!added.ok) throw new Error("not added");
+
+    page.store.setLessonDependencies("lesson-s1", [added.lesson.id]);
+
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "set-lesson-dependencies",
+      lessonId: "lesson-s1",
+      dependencies: [`saved-${added.lesson.id}`],
+    });
+  });
+
+  it("sends nothing setting the Lesson Dependencies of a Lesson it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.setLessonDependencies("gone", []);
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
+
   it("shows a new Lesson at once, saves it at the end of its Section, then reads the database", async () => {
     const page = openPage();
 

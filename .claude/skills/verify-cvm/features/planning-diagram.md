@@ -61,6 +61,25 @@ colours) is saved per Course in `planning_diagram`.
   already has is refused with a toast and the dialog stays open. A box grows
   (right and down only) so its title, its Videos and every goal of its
   Lesson whose centre is inside it fit whole.
+- **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
+  Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
+  prerequisite in a later Section's Lesson shows a fuchsia "Section order"
+  pill and glow. A goal or prerequisite with no Lesson raises neither. A
+  Lesson box whose stored Lesson Dependencies differ from the ones its goals
+  imply shows "Lesson Dependencies differ" (a Lesson holding no goal never
+  does). The palette's `Sync Lesson Dependencies (N)`, listed only while one
+  differs, opens a preview of what each Lesson loses and gains; Cancel writes
+  nothing, `Sync` WRITES the Draft's `lesson.dependencies`, and its toast's
+  `Undo` (or the palette's `Undo Sync Lesson Dependencies`) writes them back.
+- **Ambiguity Flags** — red pills on a goal box: "In two Lessons" (its
+  centre is inside two Lesson boxes), "Over another Lesson" (inside a box
+  that isn't its Lesson's) and "Outside its Lesson" (its Lesson's box is
+  placed, and it isn't in it, as after `cvm learning-goal set-lesson`).
+  Overlapping Lesson boxes get red outlines. All of them clear as boxes move.
+  The palette's `Move goals into their Lessons (N)` moves each "Outside" box
+  into its Lesson's box (growing the box downward if it's full, never into another Lesson's box); it writes only the
+  layout, never `learning_goal`. `cvm course validate` prints the same flags
+  from the saved layout.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a
@@ -169,6 +188,9 @@ What proves it works:
 graph` shows it, after a reload too;
 - a Video added from a Lesson box is a `video` row with that `lesson_id`,
   listed in the box at once and after a reload;
+- after `learning-goal set-lesson` moves a placed goal to another placed
+  Lesson, a refocus shows "Outside its Lesson", the palette fix moves the box
+  in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
   edits), `lesson` (Lesson adds and renames) and `video` (Add Video).

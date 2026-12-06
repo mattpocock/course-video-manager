@@ -3,22 +3,26 @@ import {
   computed,
   createShapeId,
   type Editor,
-  type Signal,
   type TLShapeId,
 } from "tldraw";
 import {
   computeDrift,
   type DriftReport,
 } from "@/packages/planning-diagram/drift";
+import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import type {
   LearningGoalDependency,
-  NewSection,
   PlanningGoal,
-  PlanningLesson,
-  PlanningState,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { goalBoxes, readCanvasFacts } from "./canvas-facts";
+import type {
+  PlanningDeleteRequest,
+  PlanningDeleteVia,
+  PlanningRuntime,
+} from "./planning-runtime-api";
+import { goalBoxes, readAmbiguityFlags, readCanvasFacts } from "./canvas-facts";
+import { canvasFlags } from "./canvas-flags";
+import { createLessonDependencySync } from "./lesson-dependency-sync";
 import {
   GOAL_BOX_HEIGHT,
   GOAL_BOX_WIDTH,
@@ -34,14 +38,12 @@ import {
   LESSON_BOX_WIDTH,
   LESSON_SHAPE_TYPE,
 } from "./lesson-shape-type";
-import {
-  attachLessonBoxUpkeep,
-  type LessonBoxUpkeep,
-} from "./lesson-box-upkeep";
+import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
 import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
+import { moveGoalsIntoLessons } from "./move-goals-into-lessons";
 import {
   columnLayout,
   layeredLayout,
@@ -54,7 +56,6 @@ import {
   readSectionColours,
   sectionColourName,
   writeSectionColour,
-  type SectionColourName,
 } from "./section-colours";
 
 const SPACING = {
@@ -64,64 +65,11 @@ const SPACING = {
   boxHeight: GOAL_BOX_HEIGHT,
 };
 
-export type PlanningDeleteVia = "delete" | "erase" | "tray";
-
-export interface PlanningDeleteRequest {
-  shapeIds: TLShapeId[];
-  goals: { goalId: string; title: string }[];
-  via: PlanningDeleteVia;
-}
-
-export interface PlanningRuntime {
-  readonly store: PlanningStore;
-  readonly state: Signal<PlanningState>;
-  readonly drift: Signal<DriftReport<TLShapeId>>;
-  readonly sectionColours: Signal<Record<string, SectionColourName>>;
-  readonly descriptions: DescriptionVisibility;
-  readonly videos: LessonVideos;
-  readonly lessonBoxUpkeep: LessonBoxUpkeep;
-  readonly editingDescription: Signal<TLShapeId | null>;
-  editDescription(shapeId: TLShapeId): void;
-  stopEditingDescription(): void;
-  setDescription(goalId: string, description: string): void;
-  colourOf(sectionId: string | null): SectionColourName | null;
-  setSectionColour(sectionId: string, colour: SectionColourName): void;
-  goal(goalId: string): PlanningGoal | undefined;
-  lesson(lessonId: string): PlanningLesson | undefined;
-  renameLesson(lessonId: string, title: string): void;
-  addLesson(sectionId: string, title: string): void;
-  placeLesson(lessonId: string, at?: { x: number; y: number }): void;
-  placeMissingLessons(): void;
-  describeLoop(loop: readonly string[]): string;
-  acknowledgeRename(shapeId: TLShapeId): void;
-  acknowledgeAllRenames(): void;
-  removeFromDiagram(shapeIds: readonly TLShapeId[]): void;
-  restoreBox(shapeId: TLShapeId): void;
-  restoreArrow(arrowId: TLShapeId): void;
-  addArrow(dependency: LearningGoalDependency): void;
-  addAllMissingArrows(): void;
-  setPriority(shapeIds: readonly TLShapeId[], priority: number): void;
-  unplace(shapeIds: readonly TLShapeId[]): void;
-  placeGoal(goalId: string, at?: { x: number; y: number }): void;
-  placeMissingGoals(): void;
-  deleteAllInvalidArrows(): void;
-  createGoal(): void;
-  addSection(section: NewSection): void;
-  moveSection(sectionId: string, direction: "up" | "down"): void;
-  renameSection(sectionId: string, title: string): void;
-  layOutEverything(): void;
-  tidyLayout(): void;
-  deletionRequest(
-    shapeIds: readonly TLShapeId[],
-    via: PlanningDeleteVia
-  ): PlanningDeleteRequest;
-  approveDeletion(request: PlanningDeleteRequest): void;
-  requestDeletion(shapeIds: readonly TLShapeId[]): void;
-  requestUnplacedDeletion(goalIds: readonly string[]): void;
-  deleteUnplacedGoals(goalIds: readonly string[]): void;
-  replay(run: () => void): void;
-  dispose(): void;
-}
+export type {
+  PlanningDeleteRequest,
+  PlanningDeleteVia,
+  PlanningRuntime,
+} from "./planning-runtime-api";
 
 export function createPlanningRuntime(
   editor: Editor,
@@ -153,6 +101,16 @@ export function createPlanningRuntime(
     settled = computeDrift(facts.get(), state.get());
     return settled;
   });
+  let settledFlags: AmbiguityFlag[] | null = null;
+  const ambiguityFlags = computed("planning-diagram: ambiguity flags", () => {
+    if (settledFlags && isMidGesture(editor)) return settledFlags;
+    settledFlags = readAmbiguityFlags(editor, state.get());
+    return settledFlags;
+  });
+  const flags = computed("planning-diagram: flags", () =>
+    canvasFlags(state.get(), facts.get().arrows)
+  );
+  const lessonDependencySync = createLessonDependencySync(store, state);
   const sectionColours = computed("planning-diagram: section colours", () =>
     readSectionColours(editor)
   );
@@ -374,6 +332,9 @@ export function createPlanningRuntime(
     store,
     state,
     drift,
+    ambiguityFlags,
+    flags,
+    lessonDependencySync,
     sectionColours,
     descriptions,
     videos: deps.videos,
@@ -462,6 +423,11 @@ export function createPlanningRuntime(
         editor.select(...ids);
       });
       editor.zoomToSelection({ animation: { duration: 300 } });
+    },
+    moveGoalsIntoLessons() {
+      membership.withoutDropping(() =>
+        moveGoalsIntoLessons(editor, ambiguityFlags.get())
+      );
     },
     describeLoop,
     acknowledgeRename,

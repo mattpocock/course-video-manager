@@ -30,6 +30,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     id: lesson.id,
     sectionId: lesson.sectionId,
     title: lesson.title,
+    dependencies: lesson.dependencies ?? [],
   }));
   const videos: VideosByLesson = Object.fromEntries(
     draftLessons.map((lesson) => [

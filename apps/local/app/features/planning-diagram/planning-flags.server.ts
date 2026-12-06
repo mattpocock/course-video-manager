@@ -2,11 +2,13 @@ import { Effect } from "effect";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import {
-  computeImpliedLessonDependencies,
   computePlanningFlags,
+  planLessonDependencySync,
   type PlanningFlagsInput,
 } from "@/packages/planning-diagram/flags";
+import { planningGeometryFromDocument } from "./document-geometry";
 
 export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
   function* (draftId: string) {
@@ -40,30 +42,26 @@ export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
   }
 );
 
-export const loadPlanningFlags = Effect.fn("loadPlanningFlags")(function* (
-  draftId: string
-) {
-  const { input } = yield* loadPlanningFlagsInput(draftId);
-  return computePlanningFlags(input);
-});
+export const loadCoursePlanningFlags = Effect.fn("loadCoursePlanningFlags")(
+  function* (courseId: string, draftId: string) {
+    const diagrams = yield* PlanningDiagramOperationsService;
+    const { input } = yield* loadPlanningFlagsInput(draftId);
+    const { document } = yield* diagrams.getPlanningDiagram(courseId);
+    return computePlanningFlags(input, planningGeometryFromDocument(document));
+  }
+);
 
 export const syncLessonDependencies = Effect.fn("syncLessonDependencies")(
   function* (draftId: string) {
     const lessonSections = yield* LessonSectionOperationsService;
     const { input, revs } = yield* loadPlanningFlagsInput(draftId);
-    const implied = computeImpliedLessonDependencies(input);
-    const mismatched = computePlanningFlags(input).flatMap((flag) => {
-      if (flag.kind !== "lesson-dependency-mismatch") return [];
-      const rev = revs.get(flag.lessonId);
-      return rev === undefined ? [] : [{ lessonId: flag.lessonId, rev }];
+    const changes = planLessonDependencySync(input).flatMap((change) => {
+      const rev = revs.get(change.lessonId);
+      return rev === undefined ? [] : [{ ...change, rev }];
     });
-    for (const { lessonId, rev } of mismatched) {
-      yield* lessonSections.updateLesson(
-        lessonId,
-        { dependencies: implied.get(lessonId) ?? [] },
-        rev
-      );
+    for (const { lessonId, dependencies, rev } of changes) {
+      yield* lessonSections.updateLesson(lessonId, { dependencies }, rev);
     }
-    return { updatedLessonIds: mismatched.map((m) => m.lessonId) };
+    return { updatedLessonIds: changes.map((c) => c.lessonId) };
   }
 );
