@@ -1,0 +1,270 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, render } from "vitest-browser-react/pure";
+import { page, userEvent } from "@vitest/browser/context";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { Toaster } from "@/components/ui/sonner";
+import type { PlanningSeed } from "@/packages/planning-diagram/store";
+import type { VideosByLesson } from "./lesson-videos";
+import { PlanningDiagramPage } from "./planning-diagram-page";
+
+const COURSE = "delete-lesson-course";
+const LESSON = "lesson-of-section-1";
+
+const seed: PlanningSeed = {
+  sections: [{ id: "section-1", title: "Synthetic Section" }],
+  lessons: [{ id: LESSON, sectionId: "section-1", title: "Synthetic Lesson" }],
+  goals: [
+    {
+      id: "a",
+      lessonId: LESSON,
+      sectionId: "section-1",
+      title: "Read a synthetic annotation",
+      priority: 2,
+    },
+    {
+      id: "b",
+      lessonId: LESSON,
+      sectionId: "section-1",
+      title: "Write a synthetic generic",
+      priority: 2,
+    },
+  ],
+  dependencies: [],
+};
+
+let courseEditorEvents: unknown[];
+
+beforeEach(async () => {
+  await page.viewport(1440, 900);
+  courseEditorEvents = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url === "/api/course-editor") {
+      courseEditorEvents.push(JSON.parse(String(init?.body)));
+      return Response.json({ success: true });
+    }
+    if (url.endsWith("/planning-diagram")) {
+      return Response.json({ ok: true, rev: 1 });
+    }
+    return Response.json(
+      { ok: false, refused: "not in this test" },
+      { status: 409 }
+    );
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function openPage(videos: VideosByLesson = { [LESSON]: [] }) {
+  const router = createMemoryRouter(
+    [
+      {
+        id: "root",
+        path: "/",
+        loader: () => ({ tldrawLicenseKey: undefined }),
+        HydrateFallback: () => null,
+        element: (
+          <div style={{ position: "fixed", inset: 0 }}>
+            <Toaster />
+            <PlanningDiagramPage
+              courseId={COURSE}
+              courseName="Synthetic course"
+              seed={seed}
+              videos={videos}
+              draft={{
+                id: "version-1",
+                maxSectionOrder: 1,
+                sectionRevs: {},
+                lessonRevs: {},
+              }}
+              diagram={{ document: null, rev: 0 }}
+              revalidate={() => {}}
+            />
+          </div>
+        ),
+      },
+    ],
+    {
+      hydrationData: { loaderData: { root: { tldrawLicenseKey: undefined } } },
+    }
+  );
+  render(<RouterProvider router={router} />);
+}
+
+const tray = () => page.getByRole("complementary");
+const canvas = () => {
+  const element = document.querySelector(".tl-container");
+  if (!element) throw new Error("no canvas");
+  return page.elementLocator(element);
+};
+
+async function dropLessonOnCanvas() {
+  const heading = tray().getByRole("heading", { name: "Synthetic Lesson" });
+  await expect.element(heading).toBeInTheDocument();
+  const row = heading.element().closest("[draggable=true]");
+  const target = canvas().element();
+  if (!row) throw new Error("no Lesson row");
+  const dataTransfer = new DataTransfer();
+  const { left, top, width, height } = target.getBoundingClientRect();
+  const at = {
+    bubbles: true,
+    cancelable: true,
+    dataTransfer,
+    clientX: left + width / 2,
+    clientY: top + height / 2,
+  };
+  row.dispatchEvent(new DragEvent("dragstart", at));
+  target.dispatchEvent(new DragEvent("dragover", at));
+  target.dispatchEvent(new DragEvent("drop", at));
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .toBeInTheDocument();
+}
+
+const goalBox = (title: string) => {
+  const element = canvas()
+    .getByText(title, { exact: true })
+    .element()
+    .closest(".tl-shape");
+  if (!element) throw new Error(`no box for ${title}`);
+  return element;
+};
+
+const positionOf = (title: string) => {
+  const { left, top } = goalBox(title).getBoundingClientRect();
+  return { left, top };
+};
+
+async function openLessonMenu() {
+  await userEvent.click(
+    canvas().getByText("Synthetic Lesson", { exact: true }),
+    { button: "right" }
+  );
+}
+
+const menuItem = (id: string) => page.getByTestId(`context-menu.${id}`);
+const dialog = () => page.getByRole("dialog");
+const unplacedLessonRow = () =>
+  tray()
+    .getByRole("heading", { name: "Synthetic Lesson" })
+    .element()
+    .closest("[draggable=true]");
+
+it("Remove from Diagram takes only the Lesson box off the canvas: its goals stay, in their Lesson, and the Lesson goes back to the tray", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await expect
+    .element(canvas().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  const before = positionOf("Read a synthetic annotation");
+
+  await openLessonMenu();
+  const remove = menuItem("planning-remove-lesson-from-diagram");
+  await expect.element(remove).toHaveTextContent(/^Remove from Diagram$/);
+  await remove.click();
+
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .not.toBeInTheDocument();
+  expect(unplacedLessonRow()).not.toBeNull();
+  expect(positionOf("Read a synthetic annotation")).toEqual(before);
+  await expect
+    .element(canvas().getByText("Write a synthetic generic"))
+    .toBeInTheDocument();
+  expect(goalBox("Read a synthetic annotation").textContent).toContain(
+    "Synthetic Section"
+  );
+  expect(courseEditorEvents).toEqual([]);
+
+  await userEvent.keyboard("{Control>}z{/Control}");
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .toBeInTheDocument();
+});
+
+it("Delete asks first, then deletes the Lesson and frees its goals, which keep their boxes where they are", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await expect
+    .element(canvas().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  const before = positionOf("Read a synthetic annotation");
+
+  await openLessonMenu();
+  const remove = menuItem("planning-remove-lesson-from-diagram");
+  const del = menuItem("planning-delete-lesson");
+  await expect.element(del).toHaveTextContent(/^Delete$/);
+  await expect.element(remove).toBeInTheDocument();
+  await del.click();
+
+  await expect
+    .element(dialog().getByRole("button", { name: "Remove from Diagram" }))
+    .toHaveFocus();
+  expect(courseEditorEvents).toEqual([]);
+  await userEvent.click(
+    dialog().getByRole("button", { name: "Delete Lesson" })
+  );
+
+  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect
+    .poll(() => courseEditorEvents)
+    .toEqual([{ type: "delete-lesson", lessonId: LESSON }]);
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .not.toBeInTheDocument();
+  await expect
+    .element(tray().getByRole("heading", { name: "Synthetic Lesson" }))
+    .not.toBeInTheDocument();
+  expect(positionOf("Read a synthetic annotation")).toEqual(before);
+  await expect
+    .poll(() => goalBox("Read a synthetic annotation").textContent)
+    .toContain("No Lesson");
+  expect(goalBox("Write a synthetic generic").textContent).toContain(
+    "No Lesson"
+  );
+});
+
+it("the Delete dialog's Remove from Diagram takes only the box off, deleting nothing", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+
+  await openLessonMenu();
+  await menuItem("planning-delete-lesson").click();
+  await userEvent.click(
+    dialog().getByRole("button", { name: "Remove from Diagram" })
+  );
+
+  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .not.toBeInTheDocument();
+  expect(unplacedLessonRow()).not.toBeNull();
+  await expect
+    .element(canvas().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  expect(courseEditorEvents).toEqual([]);
+});
+
+it("refuses to Delete a Lesson that has Videos, with a toast that says why", async () => {
+  openPage({ [LESSON]: [{ id: "video-1", title: "Problem" }] });
+  await dropLessonOnCanvas();
+
+  await openLessonMenu();
+  await menuItem("planning-delete-lesson").click();
+
+  await expect
+    .element(
+      page.getByText(
+        "Synthetic Lesson has Videos, so it can't be deleted. Delete its Videos first."
+      )
+    )
+    .toBeVisible();
+  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .toBeInTheDocument();
+  expect(courseEditorEvents).toEqual([]);
+});

@@ -69,6 +69,37 @@ describe("saving a Planning Diagram's Section edits", () => {
     });
   });
 
+  it("deletes a Draft Lesson through the course editor", async () => {
+    answer({ success: true }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "delete-lesson",
+      lessonId: "l1",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent()).toEqual({
+      url: "/api/course-editor",
+      body: { type: "delete-lesson", lessonId: "l1" },
+    });
+  });
+
+  it("calls a deleted Lesson that's already gone a change made elsewhere", async () => {
+    answer({ error: "Not found" }, 404);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "delete-lesson",
+      lessonId: "gone",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      refused: "This Lesson changed elsewhere. Reload to see the latest.",
+    });
+  });
+
   it("reorders the Draft's Sections through the course editor", async () => {
     answer({ success: true }, 200);
     const database = planningGoalDatabase("course-1", () => draft);

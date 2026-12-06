@@ -41,6 +41,7 @@ import {
   isLessonShape,
 } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
+import { createLessonDeletion } from "./lesson-deletion";
 import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
@@ -79,6 +80,7 @@ export function createPlanningRuntime(
     store: PlanningStore;
     onLoopRefused: (description: string) => void;
     onDeleteRequested: (request: PlanningDeleteRequest) => void;
+    onLessonDeleteRefused: (message: string) => void;
     descriptions?: DescriptionVisibility;
     videos: LessonVideos;
   }
@@ -303,6 +305,17 @@ export function createPlanningRuntime(
   const stopLayering = keepLessonBoxesBehind(editor);
   const lessonBoxUpkeep = attachLessonBoxUpkeep(editor, state);
 
+  const removeFromDiagram = (shapeIds: readonly TLShapeId[]) => {
+    editor.markHistoryStoppingPoint("planning: remove from diagram");
+    editor.deleteShapes([...shapeIds]);
+  };
+  const lessonDeletion = createLessonDeletion(editor, {
+    store,
+    videos: deps.videos,
+    removeFromDiagram,
+    onRefused: deps.onLessonDeleteRefused,
+  });
+
   const sync = attachPlanningSync(editor, {
     store,
     onCycleRefused: (loop) => deps.onLoopRefused(describeLoop(loop)),
@@ -341,6 +354,7 @@ export function createPlanningRuntime(
     descriptions,
     videos: deps.videos,
     lessonBoxUpkeep,
+    lessonDeletion,
     editingDescription,
     editDescription(shapeId) {
       editingDescription.set(shapeId);
@@ -438,10 +452,7 @@ export function createPlanningRuntime(
         acknowledgeRename(renamed.shapeId);
       }
     },
-    removeFromDiagram(shapeIds) {
-      editor.markHistoryStoppingPoint("planning: remove from diagram");
-      editor.deleteShapes([...shapeIds]);
-    },
+    removeFromDiagram,
     restoreBox(shapeId) {
       const shape = editor.getShape(shapeId);
       if (!isLearningGoalShape(shape)) return;

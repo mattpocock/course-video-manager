@@ -12,6 +12,7 @@ import type {
 import type { CanvasFlags } from "./canvas-flags";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import type { LessonBoxUpkeep } from "./lesson-box-upkeep";
+import type { LessonDeletion } from "./lesson-deletion";
 import type { LessonDependencySync } from "./lesson-dependency-sync";
 import type { LessonVideos } from "./lesson-videos";
 import type { SectionColourName } from "./section-colours";
@@ -35,6 +36,7 @@ export interface PlanningRuntime {
   readonly descriptions: DescriptionVisibility;
   readonly videos: LessonVideos;
   readonly lessonBoxUpkeep: LessonBoxUpkeep;
+  readonly lessonDeletion: LessonDeletion;
   readonly editingDescription: Signal<TLShapeId | null>;
   editDescription(shapeId: TLShapeId): void;
   stopEditingDescription(): void;

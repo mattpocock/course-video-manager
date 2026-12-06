@@ -85,6 +85,11 @@ export interface PlanningStore {
     | { ok: true; lesson: PlanningLesson }
     | Exclude<PlanningWriteResult, { ok: true }>;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
+  /**
+   * Deletes the Lesson and frees its goals: each stays, in no Lesson and so
+   * in no Section.
+   */
+  deleteLesson(lessonId: string): PlanningWriteResult;
   setLessonPriority(
     lessonId: string,
     priority: LessonPriority
@@ -362,6 +367,21 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    deleteLesson(lessonId) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.filter((l) => l.id !== lessonId),
+        goals: state.goals.map((g) =>
+          g.lessonId === lessonId
+            ? { ...g, lessonId: null, sectionId: null }
+            : g
         ),
       });
       return { ok: true };

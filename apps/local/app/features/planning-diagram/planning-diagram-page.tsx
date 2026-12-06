@@ -27,6 +27,7 @@ import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonDeleteDialog } from "./lesson-delete-dialog";
 import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
@@ -357,6 +358,7 @@ export function PlanningDiagramPage({
           onLoopRefused: toastLoopRefused,
           onDeleteRequested: (request) =>
             dispatch({ type: "delete-requested", request }),
+          onLessonDeleteRefused: (message) => toast.error(message),
           descriptions,
           videos: lessonVideos,
         });
@@ -501,6 +503,7 @@ export function PlanningDiagramPage({
           }
           onCancel={() => dispatch({ type: "add-video-cancelled" })}
         />
+        <LessonDeleteDialog />
         <LessonDependencySyncDialog />
         <PlanningLegacyImportDialog
           diff={importDiff}
