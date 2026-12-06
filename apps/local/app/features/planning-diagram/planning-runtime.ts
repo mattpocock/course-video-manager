@@ -35,6 +35,7 @@ import {
   LESSON_BOX_WIDTH,
   LESSON_SHAPE_TYPE,
 } from "./lesson-shape-type";
+import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
 import {
@@ -82,6 +83,8 @@ export interface PlanningRuntime {
   goal(goalId: string): PlanningGoal | undefined;
   lesson(lessonId: string): PlanningLesson | undefined;
   renameLesson(lessonId: string, title: string): void;
+  addLesson(sectionId: string, title: string): void;
+  placeLesson(lessonId: string, at?: { x: number; y: number }): void;
   placeMissingLessons(): void;
   describeLoop(loop: readonly string[]): string;
   acknowledgeRename(shapeId: TLShapeId): void;
@@ -130,7 +133,10 @@ export function createPlanningRuntime(
     null
   );
   const state = atom("planning-diagram: store", store.getState());
-  const unsubscribe = store.subscribe(() => state.set(store.getState()));
+  const unsubscribe = store.subscribe(() => {
+    relabelSavedLessons(editor, store.savedLessonId);
+    state.set(store.getState());
+  });
   const facts = computed("planning-diagram: canvas facts", () =>
     readCanvasFacts(editor)
   );
@@ -422,6 +428,20 @@ export function createPlanningRuntime(
       if (!current || title === "" || title === current.title) return;
       store.renameLesson(lessonId, title);
       followLessonTitlesAndSections();
+    },
+    addLesson(sectionId, title) {
+      store.addLesson({ sectionId, title });
+    },
+    placeLesson(lessonId, at) {
+      const target = lesson(lessonId);
+      if (target)
+        placeLessonWithGoals(editor, target, drift.get().unplacedGoals, at, {
+          createGoalBox: createBox,
+          drawArrowsOf,
+          moveGoalBoxesQuietly: moveBoxesQuietly,
+          placedHeight,
+          onceBoxesFit,
+        });
     },
     placeMissingLessons() {
       const missing = drift.get().unplacedLessons;

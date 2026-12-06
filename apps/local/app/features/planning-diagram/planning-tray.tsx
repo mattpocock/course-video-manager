@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { AddLessonModal } from "@/components/add-lesson-modal";
 import { CreateSectionModal } from "@/components/create-section-modal";
 import { ActionMenuContent } from "@/features/action-menu/action-menu";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
@@ -26,6 +27,8 @@ import type {
 import type { PlanningRuntime } from "./planning-runtime";
 import { NO_LESSON_GROUP, type TrayFolding } from "./tray-folding";
 import { TrayGoals } from "./planning-tray-goals";
+import { TrayLesson } from "./planning-tray-lessons";
+import { trayLessons } from "./tray-lessons";
 import {
   NO_LESSON_COLOUR,
   SECTION_COLOURS,
@@ -34,6 +37,7 @@ import {
 } from "./section-colours";
 
 export { GOAL_DRAG_TYPE } from "./planning-tray-goals";
+export { LESSON_DRAG_TYPE } from "./planning-tray-lessons";
 
 export function PlanningTray({
   runtime,
@@ -50,8 +54,9 @@ export function PlanningTray({
   const view = useValue(
     "planning-diagram: tray",
     () => {
-      const { sections, goals } = runtime.state.get();
-      const unplaced = runtime.drift.get().unplacedGoals;
+      const { sections, lessons, goals } = runtime.state.get();
+      const drift = runtime.drift.get();
+      const unplaced = drift.unplacedGoals;
       return {
         unplacedCount: unplaced.length,
         noLesson: {
@@ -63,6 +68,7 @@ export function PlanningTray({
           colourName: runtime.colourOf(section.id) ?? "slate",
           total: goals.filter((g) => g.sectionId === section.id).length,
           unplaced: unplaced.filter((g) => g.sectionId === section.id),
+          lessons: trayLessons(section.id, lessons, drift),
         })),
       };
     },
@@ -75,6 +81,7 @@ export function PlanningTray({
   const [renamingSectionId, setRenamingSectionId] = useState<string | null>(
     null
   );
+  const [addingLessonTo, setAddingLessonTo] = useState<string | null>(null);
   const lastSectionId = view.sections.at(-1)?.section.id;
 
   return (
@@ -104,11 +111,15 @@ export function PlanningTray({
           unplaced={view.noLesson.unplaced}
         />
         {view.sections.map(
-          ({ section, colourName, total, unplaced }, index) => {
+          ({ section, colourName, total, unplaced, lessons }, index) => {
             const isFolded = folded.has(section.id);
             const sectionName = section.title || "Untitled Section";
             return (
-              <section key={section.id} className="space-y-1.5">
+              <section
+                key={section.id}
+                aria-label={sectionName}
+                className="space-y-1.5"
+              >
                 <ContextMenu>
                   <ContextMenuTrigger asChild>
                     <div
@@ -188,6 +199,11 @@ export function PlanningTray({
                       create: [
                         {
                           ...STANDARD_ACTIONS.add,
+                          label: "Add Lesson",
+                          onSelect: () => setAddingLessonTo(section.id),
+                        },
+                        {
+                          ...STANDARD_ACTIONS.add,
                           label: "Add Section Before",
                           onSelect: () =>
                             setNewSection({
@@ -221,7 +237,16 @@ export function PlanningTray({
                     }}
                   />
                 </ContextMenu>
-                {!isFolded && <TrayGoals runtime={runtime} goals={unplaced} />}
+                {!isFolded &&
+                  lessons.map(({ lesson, placed, goals }) => (
+                    <TrayLesson
+                      key={lesson.id}
+                      runtime={runtime}
+                      lesson={lesson}
+                      placed={placed}
+                      goals={goals}
+                    />
+                  ))}
               </section>
             );
           }
@@ -241,6 +266,18 @@ export function PlanningTray({
           Add Section
         </button>
       </div>
+      <AddLessonModal
+        sectionId={addingLessonTo ?? ""}
+        open={addingLessonTo !== null}
+        onOpenChange={(open) => {
+          if (!open) setAddingLessonTo(null);
+        }}
+        onAddLesson={({ title }) => {
+          if (addingLessonTo === null) return;
+          if (folded.has(addingLessonTo)) folding.toggle(addingLessonTo);
+          runtime.addLesson(addingLessonTo, title);
+        }}
+      />
       <CreateSectionModal
         open={placeOfSectionBeingNamed !== null}
         onOpenChange={(open) => {

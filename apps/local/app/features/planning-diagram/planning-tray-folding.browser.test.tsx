@@ -53,6 +53,14 @@ describe("folding Sections in the tray", () => {
       createInMemoryPlanningStore(
         {
           ...seed,
+          lessons: [
+            ...seed.lessons,
+            {
+              id: "lesson-of-section-2",
+              sectionId: "section-2",
+              title: "Second Synthetic Lesson",
+            },
+          ],
           goals: seed.goals.map((goal) =>
             goal.id === "c"
               ? {
