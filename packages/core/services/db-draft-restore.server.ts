@@ -189,11 +189,14 @@ const restoreSections = (
       }
       plan.sectionIds.set(s.id, row.id);
       if (sectionLive(row) && !differs(row, sectionFields(s))) return;
+      const { title, order, description } = sectionFields(s);
       yield* makeDbCall(() =>
         transaction
           .update(sections)
           .set({
-            ...sectionFields(s),
+            title,
+            order,
+            description,
             archivedAt: null,
             rev: sql`${sections.rev} + 1`,
           })
@@ -229,10 +232,33 @@ const restoreLessons = (
         }
         plan.lessonIds.set(l.id, row.id);
         if (!row.archived && !differs(row, fields)) return;
+        const {
+          sectionId,
+          order,
+          title,
+          description,
+          icon,
+          priority,
+          dependencies,
+          authoringStatus,
+          optional,
+        } = fields;
         yield* makeDbCall(() =>
           transaction
             .update(lessons)
-            .set({ ...fields, archived: false, rev: sql`${lessons.rev} + 1` })
+            .set({
+              sectionId,
+              order,
+              title,
+              description,
+              icon,
+              priority,
+              dependencies,
+              authoringStatus,
+              optional,
+              archived: false,
+              rev: sql`${lessons.rev} + 1`,
+            })
             .where(eq(lessons.id, row.id))
         );
       })
@@ -266,11 +292,34 @@ const restoreVideos = (
         plan.videoIds.set(v.id, row.id);
         if (!row.archived && !differs(row, fields)) return;
         plan.touchedVideoIds.add(row.id);
+        const {
+          lessonId,
+          title,
+          originalFootagePath,
+          body,
+          description,
+          script,
+          setupInstructions,
+          youtubeDraftTitle,
+          youtubeDraftDescription,
+          format,
+          recorder,
+        } = fields;
         yield* makeDbCall(() =>
           transaction
             .update(videos)
             .set({
-              ...fields,
+              lessonId,
+              title,
+              originalFootagePath,
+              body,
+              description,
+              script,
+              setupInstructions,
+              youtubeDraftTitle,
+              youtubeDraftDescription,
+              format,
+              recorder,
               archived: false,
               updatedAt: sql`now()`,
               rev: sql`${videos.rev} + 1`,
