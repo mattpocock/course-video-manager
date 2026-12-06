@@ -8,7 +8,7 @@ import {
 } from "./export-hash";
 import { locateExportedVideo } from "./finished-videos.server";
 import { storageRootsConfig } from "./storage-roots";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { readExportDurationInSeconds } from "./export-sha256-sidecar";
 import {
   expectedExportDurationInSeconds,
@@ -86,7 +86,7 @@ export const findShippingVideos = Effect.fn("findShippingVideos")(function* (
   includeTodoLessons: boolean
 ) {
   const effectFs = yield* FileSystem.FileSystem;
-  const versionOps = yield* VersionOperationsService;
+  const versionOps = yield* CommitOperationsService;
   const storageRoots = yield* storageRootsConfig;
 
   const version = yield* versionOps.getVersionWithSections(versionId);

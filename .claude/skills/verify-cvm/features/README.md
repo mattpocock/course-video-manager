@@ -8,14 +8,15 @@ same behaviour.
 Every file answers four questions — what the feature is, how Matt reaches it,
 how you drive it with `agent-browser`, and what bites.
 
-| Feature                                                 | Route                           | File                                         |
-| ------------------------------------------------------- | ------------------------------- | -------------------------------------------- |
-| Course View — sections, lessons, videos, Learning Goals | `/courses/:courseId`            | [course-view.md](course-view.md)             |
-| Video Editor — clips, script, beats, overlays           | `/videos/:videoId/edit`         | [video-editor.md](video-editor.md)           |
-| Publish — readiness, Autofill, Commit                   | `/courses/:courseId/publish`    | [publish.md](publish.md)                     |
-| Videos and Shorts lists                                 | `/videos`, `/shorts`            | [videos-and-shorts.md](videos-and-shorts.md) |
-| Pitches                                                 | `/pitches`, `/pitches/:pitchId` | [pitches.md](pitches.md)                     |
-| Deliverables Calendar — the home page                   | `/`                             | [deliverables.md](deliverables.md)           |
+| Feature                                                  | Route                           | File                                         |
+| -------------------------------------------------------- | ------------------------------- | -------------------------------------------- |
+| Course View — sections, lessons, videos, Learning Goals  | `/courses/:courseId`            | [course-view.md](course-view.md)             |
+| Video Editor — clips, script, overlays                   | `/videos/:videoId/edit`         | [video-editor.md](video-editor.md)           |
+| Publish — readiness, Autofill, Commit                    | `/courses/:courseId/publish`    | [publish.md](publish.md)                     |
+| Planning Diagram — Learning Goals and their dependencies | `/courses/:courseId/planning`   | [planning-diagram.md](planning-diagram.md)   |
+| Videos and Shorts lists                                  | `/videos`, `/shorts`            | [videos-and-shorts.md](videos-and-shorts.md) |
+| Pitches                                                  | `/pitches`, `/pitches/:pitchId` | [pitches.md](pitches.md)                     |
+| Deliverables Calendar — the home page                    | `/`                             | [deliverables.md](deliverables.md)           |
 
 Not yet mapped, and worth adding the first time you drive one: Diagrams,
 Archived Courses, API Tokens, the changelog page, the AI Hero / newsletter /

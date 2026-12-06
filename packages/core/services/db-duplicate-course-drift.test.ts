@@ -73,6 +73,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "body",
         "description",
         "script",
+        "setupInstructions",
         "format",
         "recorder",
       ],
@@ -146,7 +147,7 @@ describe("duplicateCourse — schema-drift guard", () => {
     chapter: {
       table: schema.chapters,
       copied: ["name", "order"],
-      notCopied: ["id", "videoId", "archived", "createdAt"],
+      notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
     },
     beat: {
       table: schema.beats,
@@ -164,7 +165,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "voiceError",
         "order",
       ],
-      notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
+      notCopied: ["rev", "id", "videoId", "chapterId", "archived", "createdAt"],
     },
     clipMockupChapter: {
       table: schema.clipMockupChapters,
@@ -174,7 +175,13 @@ describe("duplicateCourse — schema-drift guard", () => {
     clipMockupComment: {
       table: schema.clipMockupComments,
       copied: ["body", "createdAt", "updatedAt"],
-      notCopied: ["id", "videoId", "clipMockupId", "clipMockupChapterId"],
+      notCopied: [
+        "id",
+        "videoId",
+        "clipMockupId",
+        "clipMockupChapterId",
+        "chapterId",
+      ],
     },
     thumbnail: {
       table: schema.thumbnails,
@@ -268,6 +275,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         body: "video body content",
         description: "video SEO description",
         script: "video teleprompter script",
+        setupInstructions: "- [ ] Open the editor",
       })
       .returning();
     const [clip] = await testDb

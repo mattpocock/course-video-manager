@@ -302,8 +302,8 @@ export function newFrameFilename(sourcePath: string): string {
  * A duplicate is a new Video with a new `lineageId`, but the rows copied onto
  * it keep `imagePath` and `audioPath` verbatim — so without this every frame
  * and every WAV resolves into an empty directory and the duplicate's Animatic
- * plays as sixty "frame missing" cards (#1669). The Draft Version snapshot
- * path never needed it: that copies `lineageId`, so both rows point at the
+ * plays as sixty "frame missing" cards (#1669). The Commit copy path never
+ * needed it: that copies `lineageId`, so both rows point at the
  * one directory, which is why an equal pair here is a no-op.
  *
  * The caller passes the paths the COPIED rows name, which is what keeps an

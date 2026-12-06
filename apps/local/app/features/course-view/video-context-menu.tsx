@@ -1,7 +1,6 @@
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EntityMenuContent } from "@/features/action-menu/action-menu";
 import { courseViewReducer } from "@/features/course-view/course-view-reducer";
-import { useRequestCreateBeat } from "@/features/beats/create-beat-dialog";
 import { useVideoDialogs } from "@/features/video-menu/video-dialogs";
 import { videoMenuGroups } from "@/features/video-menu/video-menu";
 import { Suspense, use, type ReactNode } from "react";
@@ -24,7 +23,7 @@ interface VideoContextMenuProps {
 
 /**
  * A Video's right-click menu in the course view, shared between the expanded
- * thumbnail grid and the compact beat tree so right-clicking a Video offers
+ * thumbnail grid and the compact Video list so right-clicking a Video offers
  * the same actions in both views. `children` is the trigger. The list itself
  * is `videoMenuGroups`, the one every Video menu in the app renders.
  */
@@ -74,7 +73,6 @@ function VideoMenu({
   isExported,
 }: MenuProps & { isExported: boolean }) {
   const openAutofillChapters = useAutofillChaptersAction();
-  const requestCreateBeat = useRequestCreateBeat();
   const canEdit = data.isDraft;
   const videoPath = `${section.title}/${lesson.path}/${video.title}`;
   const missingBody = video.warnings.some((w) => w.kind === "missingBody");
@@ -109,8 +107,6 @@ function VideoMenu({
               ? VIDEO_WARNING_LABELS.missingBody
               : undefined,
           },
-          editScript: () =>
-            dispatch({ type: "open-script-editor", videoId: video.id }),
           autofillDescription: () =>
             dispatch({ type: "open-seo-description", videoId: video.id }),
           autofillChapters:
@@ -121,8 +117,6 @@ function VideoMenu({
                     videoLabel: videoPath,
                   })
               : undefined,
-          addBeat: (kind) =>
-            requestCreateBeat({ videoId: video.id, kind, beforeBeatId: null }),
           duplicate: () =>
             dispatch({
               type: "open-copy-video",

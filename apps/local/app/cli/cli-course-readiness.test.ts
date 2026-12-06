@@ -111,7 +111,7 @@ describe("course readiness", () => {
     const out = JSON.parse(res.stdout);
 
     expect(out.courseId).toBe(s.courseAId);
-    expect(out.versionId).toBe(s.draftVersionId);
+    expect(out.versionId).toBe(s.draftId);
     expect(out.includesTodoLessons).toBe(true);
     expect(out.counts.unexportedVideos).toBe(1);
     expect(out.exportsRequired).toBe(1);
@@ -224,21 +224,24 @@ describe("course readiness", () => {
     expect(lessons).toEqual({ total: 1, todo: 0, done: 1 });
   });
 
-  it("measures the pinned version when --course-version is given", async () => {
-    const res = await run([
-      "course",
-      "readiness",
-      "--course-version",
-      s.publishedVersionId,
-      s.courseAId,
-    ]);
+  it.each(["--commit", "--course-version"])(
+    "measures the pinned Commit when %s is given",
+    async (flag) => {
+      const res = await run([
+        "course",
+        "readiness",
+        flag,
+        s.publishedCommitId,
+        s.courseAId,
+      ]);
 
-    expect(res.exitCode).toBe(0);
-    const out = JSON.parse(res.stdout);
-    expect(out.versionId).toBe(s.publishedVersionId);
-    // The published snapshot's only section carries no lessons.
-    expect(out.progress.lessons.total).toBe(0);
-  });
+      expect(res.exitCode).toBe(0);
+      const out = JSON.parse(res.stdout);
+      expect(out.versionId).toBe(s.publishedCommitId);
+      // The published Commit's only section carries no lessons.
+      expect(out.progress.lessons.total).toBe(0);
+    }
+  );
 
   it("mirrors --exclude-todo back as includesTodoLessons", async () => {
     const res = await run([

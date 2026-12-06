@@ -19,7 +19,7 @@ A single learning unit within a Section.
 _Avoid_: Exercise, Tutorial, Step
 
 **Learning Goal**:
-One thing a learner should come away knowing from a **Section**, written before its Lessons and Beats are planned. Every **Beat** in the Section should serve at least one.
+One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal of its Section.
 _Avoid_: Objective, Outcome
 
 ### Course versions
@@ -104,7 +104,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 ### Concurrent edits
 
 **Rev**:
-A count of the saves a Section, Lesson, Video, Beat, Clip Mockup, Pitch or Deliverable has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
+A count of the saves a Section, Lesson, Video, Beat, Chapter, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
 _Avoid_: Version, Revision (both are CourseVersion words)
 
 **Stale Write**:
@@ -118,7 +118,7 @@ Whether the author considers a **Lesson** todo or done.
 _Avoid_: TODO flag, Completion
 
 **Marked Ready** / **Marked TODO**:
-The changelog groups for Lessons whose **Lesson Authoring Status** changed between **Published Commits**.
+The changelog groups for Lessons whose **Lesson Authoring Status** changed between two **Commits**, matched by **Lineage**.
 _Avoid_: Completed, Reopened
 
 ### Video and clips
@@ -179,7 +179,7 @@ _Avoid_: Clip group, Divider, Marker, Section, Clip Mockup Chapter
 A record of a **Video** being posted to an external platform: which platform, where, and when.
 
 **Writer Chat**:
-The conversation with the writer for one field of a **Video** (its Lesson Body, its SEO description, its Script, …) in one writing mode, kept on the Video.
+The conversation with the writer for one field of a **Video** (its Lesson Body, its SEO description, …) in one writing mode, kept on the Video.
 _Avoid_: Messages, Conversation (unqualified), Chat history
 
 **YouTube Draft**:
@@ -215,10 +215,12 @@ _Avoid_: Message, Event, Line
 ### Video planning
 
 **Beat**:
+_Deprecated_ (ADR 0062): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Beats stay readable.
 A single planning unit of a **Video**, classified by the job it does for the viewer. A Beat is what was planned; a **Chapter** groups what was shot.
 _Avoid_: Chapter, Segment, Section, Block, Unit
 
 **Beat Description**:
+_Deprecated_ (ADR 0062), with the **Beat**: plan a Course on the **Planning Diagram** and a Video's moments as **Clip Mockups** in its **Animatic**.
 A free-text planning note on a **Beat**: what the author is actually going to do or say there.
 _Avoid_: Notes, Summary, Body, Caption
 
@@ -238,9 +240,13 @@ _Avoid_: Chapter (unqualified), Animatic Chapter, Section, Group, Divider
 A note the author pins to a **Clip Mockup** or a **Clip Mockup Chapter**.
 _Avoid_: Note, Annotation, Feedback, Review comment
 
-**Script**:
-The screenplay-style plan of a **Video**, read off the teleprompter while filming. It is written from the **Clip Mockups**, and the **Transcript** replaces it once the Video is filmed.
-_Avoid_: Body, Beat Description, Transcript, Caption
+**Setup Instructions**:
+The hand-written checklist of things for the author, or whoever is filming, to do before filming a **Video**, pinned at the top of the teleprompter. Internal: never published.
+_Avoid_: Script, Prep notes, Checklist (unqualified)
+
+**Old Script**:
+A **Video**'s Script from before **Setup Instructions**, kept as read-only text under them. It can't be edited, and feeds nothing: not the teleprompter, not a **Suggestion**.
+_Avoid_: Script (for anything that can still be written), Setup Instructions
 
 **Section Workbench**:
 The authoring view of a single **Section**.
@@ -256,8 +262,17 @@ _Avoid_: Lint warning, Lint error, Danger, Authoring issue
 The Video Warning raised when a **Video** with Clips has no **Chapter** before its first Clip.
 _Avoid_: Missing Opening Chapter, No intro chapter
 
-**Beat Warning** / **Learning Goal Warning**:
-Planning reminders: a **Beat** that serves no **Learning Goal**, or a Learning Goal that no Beat serves. They never block a Publish.
+**Chapter Warning**:
+A planning reminder: a **Chapter** of an unfilmed Video (one with no active Clips) that serves no **Learning Goal**. It never blocks a Publish.
+_Avoid_: Lint warning, Publish blocker
+
+**Learning Goal Warning**:
+A planning reminder: a **Learning Goal** that no Chapter (nor, until the **Beat** goes, Beat) in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
+_Avoid_: Lint warning, Publish blocker
+
+**Beat Warning**:
+_Deprecated_ (ADR 0062), with the **Beat**: a Learning Goal's place in a Course is planned on the **Planning Diagram**, and a Video's moments in its **Animatic**.
+A planning reminder: a **Beat** that serves no **Learning Goal**. It never blocks a Publish.
 _Avoid_: Lint warning, Publish blocker
 
 ### Video export and hashing
@@ -455,14 +470,17 @@ _Avoid_: Effect Clip, Bumper, Wipe
 ### Pitches
 
 **Pitch**:
+_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable, and their pages open by URL, but nothing in the app links to them.
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
 **Pitch State**:
+_Deprecated_ (ADR 0064), with the **Pitch**.
 Whether a **Pitch** is Idle, Scheduled or Shipped, worked out from its linked **Deliverables**.
 _Avoid_: Pitch Status, Desk State, Pipeline state
 
 **Effort**:
+_Deprecated_ (ADR 0064), with the **Pitch**.
 An estimate on a **Pitch** of how much work the video will be: low, medium or high.
 _Avoid_: Estimate, Cost, Size, Complexity
 
@@ -575,12 +593,40 @@ A run of adjacent Lessons in a **Section**, linked by **Lesson Dependencies**, g
 _Avoid_: Dependency block, Cluster, Chain, Lesson group
 
 **Learning Goal Dependency**:
-A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started.
+A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started. An archived Learning Goal's dependencies are kept, but don't count until it is restored. A Commit carries the dependencies between the goals it carries.
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 
+**Planning Flag**:
+Something wrong with a Course's plan, read from its **Learning Goals**, Lessons and **Learning Goal Dependencies**, or from the boxes on its **Planning Diagram**. It is warned about, never prevented.
+_Avoid_: Planning error, Lint, Validation error
+
+**Lesson-Order Flag**:
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a later Lesson of the same **Section**. A goal or prerequisite with no Lesson raises none.
+_Avoid_: Order Violation (that's between Lessons)
+
+**Section-Order Flag**:
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**. A goal or prerequisite with no Lesson raises none.
+_Avoid_: Cross-Section violation
+
+**Implied Lesson Dependency**:
+A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for: Lesson A implies one on Lesson B when a goal in A has a prerequisite in B, and A isn't B.
+_Avoid_: Derived dependency, Goal-based dependency
+
+**Lesson Dependency Mismatch**:
+A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. A Lesson that holds no goal raises none. The Planning Diagram's Sync Lesson Dependencies gives each flagged Lesson its implied ones, after a preview and a confirm, and can be undone.
+_Avoid_: Dependency drift
+
+**Ambiguity Flag**:
+A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box. The canvas shows them in red; its fix for a goal outside its Lesson's box moves the box, never the goal's Lesson.
+_Avoid_: Geometry error, Overlap warning
+
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves.
+A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
+
+**Unplaced Goal**:
+A **Learning Goal** with no box on the **Planning Diagram**.
+_Avoid_: Parked, Stashed, Unassigned
 
 ### Remote access
 

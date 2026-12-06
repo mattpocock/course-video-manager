@@ -1,6 +1,10 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { clipLayersRelation } from "./clip-layers-relation.js";
 import {
+  chapterPlanRelation,
+  flattenChapterLearningGoalIds,
+} from "./chapter-plan-relation.js";
+import {
   clips,
   chapters,
   courses,
@@ -30,7 +34,7 @@ import {
   recordingSessionExportColumns,
 } from "./db-recording-session-relations.server.js";
 import { toSlug } from "./lesson-path-service.js";
-import { isDraftVersion } from "./draft-version.js";
+import { isDraftRow } from "./draft-row.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -166,7 +170,7 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: isDraftVersion,
+              where: isDraftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -259,25 +263,29 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: versionId
-                ? eq(courseVersions.id, versionId)
-                : isDraftVersion,
+              where: versionId ? eq(courseVersions.id, versionId) : isDraftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
                   with: {
-                    // The pre-Beat planning artifact — what a learner should
-                    // come away knowing, authored before this section's
-                    // lessons/videos/beats are scaffolded. Read-mostly here:
-                    // the UI shows these in a collapsible; `cvm learning-goal`
-                    // is the editing surface (see db-learning-goal-operations).
-                    learningGoals: {
-                      where: eq(learningGoals.archived, false),
-                      orderBy: asc(learningGoals.order),
-                    },
                     lessons: {
                       where: eq(lessons.archived, false),
                       with: {
+                        learningGoals: {
+                          columns: {
+                            id: true,
+                            lessonId: true,
+                            title: true,
+                            description: true,
+                            priority: true,
+                            order: true,
+                          },
+                          where: eq(learningGoals.archived, false),
+                          orderBy: [
+                            asc(learningGoals.order),
+                            asc(learningGoals.id),
+                          ],
+                        },
                         videos: {
                           orderBy: asc(videos.title),
                           where: eq(videos.archived, false),
@@ -310,15 +318,7 @@ const createCourseOperations = (db: Database) => {
                                 layers: clipLayersRelation,
                               },
                             },
-                            chapters: {
-                              columns: {
-                                order: true,
-                                archived: true,
-                                // See the clips.text comment above.
-                                name: true,
-                              },
-                              where: eq(chapters.archived, false),
-                            },
+                            chapters: chapterPlanRelation,
                             beats: {
                               columns: {
                                 id: true,
@@ -392,6 +392,9 @@ const createCourseOperations = (db: Database) => {
           sections: attachDerivedPaths(
             version.sections.map((section) => ({
               ...section,
+              learningGoals: section.lessons.flatMap(
+                (lesson) => lesson.learningGoals
+              ),
               lessons: section.lessons.map((lesson) => ({
                 ...lesson,
                 videos: lesson.videos.map((video) => ({
@@ -401,6 +404,7 @@ const createCourseOperations = (db: Database) => {
                     recordingSession: withEvents(clip.recordingSession),
                   })),
                   beats: video.beats.map(flattenBeatLearningGoalIds),
+                  chapters: video.chapters.map(flattenChapterLearningGoalIds),
                 })),
               })),
             }))
@@ -420,7 +424,7 @@ const createCourseOperations = (db: Database) => {
         with: {
           versions: {
             columns: { id: true },
-            where: isDraftVersion,
+            where: isDraftRow,
             with: {
               sections: {
                 where: isNull(sections.archivedAt),
@@ -599,7 +603,7 @@ const createCourseOperations = (db: Database) => {
   });
 
   /**
-   * Every non-archived video's body in one course version.
+   * Every non-archived video's body in one Draft or Commit.
    *
    * Read by both readers of quiz ids: the writer, which needs to know which ids
    * are taken before it invents one, and the course lint, which refuses a

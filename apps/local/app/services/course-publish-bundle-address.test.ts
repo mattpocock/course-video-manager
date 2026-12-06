@@ -1,7 +1,7 @@
 /**
  * ADR 0023, amended by ADR 0029. Every input the Bundle address is computed
  * over is named here once, so a new one cannot be added without a test saying
- * what it changes. Two releases of one CourseVersion that ship different bytes
+ * what it changes. Two releases of one Commit that ship different bytes
  * must never land at one address.
  */
 
@@ -12,7 +12,7 @@ import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 const base = {
   schemaJson: '{"schemaVersion":4}',
   courseId: "course-1",
-  courseVersionId: "version-1",
+  commitId: "version-1",
   courseName: "Test Course",
   includeTodoLessons: true,
   placeholderFloor: ANNOUNCE_NOTHING,

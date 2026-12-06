@@ -25,7 +25,7 @@
 //     set, the Videos exported and uploaded. It is the shipping walk less its
 //     Text Lessons (ADR 0059), which ship their Body alone.
 //
-// The toggle never touches the frozen Published Version snapshot — these
+// The toggle never touches the frozen Commit — these
 // filters affect only what reaches Dropbox and course.json, so withholding is
 // fully reversible: flip the toggle back on (or mark the Lesson done) and
 // republish.

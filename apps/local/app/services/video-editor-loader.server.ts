@@ -1,6 +1,8 @@
 import type { DB } from "@/db/schema";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import { planChapters } from "@/services/chapter-learning-goal-warnings";
 import { loadAnimaticLines } from "@/services/animatic-lines.server";
 import { lastPassedCalibrationNow } from "@/services/av-calibration.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
@@ -143,10 +145,44 @@ export const loadVideoEditor = (videoId: string) =>
 
     const sortedItems = sortByOrder([...clipItems, ...chapterItems]);
 
+    const planLesson = video.lesson;
+    const chapterPlan = planLesson
+      ? yield* Effect.gen(function* () {
+          const learningGoalOps = yield* LearningGoalOperationsService;
+          const goals = yield* learningGoalOps.listLearningGoalsBySectionId(
+            planLesson.sectionId
+          );
+          const chapterRows = chapterItems.map((item) => item.data);
+          const goalIdsByChapter = yield* clipOps.listChapterLearningGoalIds(
+            chapterRows.map((chapter) => chapter.id)
+          );
+          const planned = planChapters(
+            {
+              clips: video.clips,
+              chapters: chapterRows.map((chapter) => ({
+                id: chapter.id,
+                name: chapter.name,
+                learningGoalIds: goalIdsByChapter[chapter.id] ?? [],
+              })),
+            },
+            new Set(goals.map((goal) => goal.id))
+          );
+          return {
+            learningGoals: goals.map((goal) => ({
+              id: goal.id,
+              title: goal.title,
+            })),
+            chapters: Object.fromEntries(
+              planned.map((chapter) => [chapter.id, chapter])
+            ),
+          };
+        })
+      : null;
+
     const lesson = video.lesson;
-    // The script itself is loaded on demand by the Script tab — the editor
-    // only needs to know one exists (to enable the Copy Video modal's "Copy
-    // script"), and script text can be long.
+    // The Old Script is loaded on demand by the Setup Instructions tab: the
+    // editor only needs to know one exists (to enable the Copy Video modal's
+    // "Copy old script"), and its text can be long.
     const { clips: _clips, chapters: _chapters, script, ...slimVideo } = video;
     const hasScript = script != null && script !== "";
 
@@ -194,6 +230,7 @@ export const loadVideoEditor = (videoId: string) =>
       referenceCandidates,
       beats,
       animatic,
+      chapterPlan,
       overlays,
       footageNotFound,
       previewGainDb: previewGains.gainDbByClipId,

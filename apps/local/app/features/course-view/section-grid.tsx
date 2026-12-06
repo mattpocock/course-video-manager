@@ -4,8 +4,6 @@ import { courseViewReducer } from "@/features/course-view/course-view-reducer";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { SectionCard } from "./section-card";
 import { DependencyDragProvider } from "./dependency-drag-context";
-import { BeatDndProvider } from "@/features/beats/beat-dnd-context";
-import { CreateBeatDialogProvider } from "@/features/beats/create-beat-dialog";
 import { type LoaderData } from "./course-view-types";
 
 import {
@@ -17,38 +15,9 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy } from "@dnd-kit/sortable";
 import { useLessonDrag } from "./use-lesson-drag";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo } from "react";
 import { useNavigate, useFetcher } from "react-router";
 import { useLessonSelectionClear } from "./use-lesson-selection-clear";
-
-function MaybeBeatDnd({
-  enabled,
-  videos,
-  submitEvent,
-  children,
-}: {
-  enabled: boolean;
-  videos: { id: string; beats: { id: string }[] }[];
-  submitEvent: (event: CourseEditorEvent) => void;
-  children: ReactNode;
-}) {
-  if (!enabled) return <>{children}</>;
-  return (
-    <BeatDndProvider
-      videos={videos}
-      onMove={(drop) =>
-        submitEvent({
-          type: "move-beat",
-          beatId: drop.beatId,
-          targetVideoId: drop.targetVideoId,
-          beforeBeatId: drop.beforeBeatId,
-        })
-      }
-    >
-      {children}
-    </BeatDndProvider>
-  );
-}
 
 export function SectionGrid({
   currentCourse,
@@ -93,7 +62,7 @@ export function SectionGrid({
         dependencies?: string[] | null;
       }[];
     }[],
-    repoVersionId: string
+    draftId: string
   ) => (event: DragEndEvent) => void;
   priorityFilter: number[];
   iconFilter: string[];
@@ -120,19 +89,6 @@ export function SectionGrid({
 
   const allSectionIds = useMemo(
     () => displaySections.map((s) => s.id),
-    [displaySections]
-  );
-
-  const allVideosForDnd = useMemo(
-    () =>
-      displaySections.flatMap((section) =>
-        section.lessons.flatMap((lesson) =>
-          lesson.videos.map((video) => ({
-            id: video.id,
-            beats: video.beats ?? [],
-          }))
-        )
-      ),
     [displaySections]
   );
 
@@ -211,62 +167,54 @@ export function SectionGrid({
         onDragCancel={onDragCancel}
       >
         <SortableContext items={allSectionIds} strategy={rectSortingStrategy}>
-          <CreateBeatDialogProvider submitEvent={submitEvent}>
-            <MaybeBeatDnd
-              enabled={viewMode === "compact" && !isReadOnly}
-              videos={allVideosForDnd}
-              submitEvent={submitEvent}
-            >
-              <div
-                className={cn(
-                  "grid grid-cols-1 gap-8",
-                  singleColumn
-                    ? "lg:grid-cols-1"
-                    : viewMode === "compact"
-                      ? "md:grid-cols-2 xl:grid-cols-3"
-                      : "lg:grid-cols-2"
-                )}
-                onClick={handleGridClick}
-              >
-                {displaySections.map((section) => (
-                  <SectionCard
-                    key={section.id}
-                    section={section}
-                    currentCourse={currentCourse}
-                    data={data}
-                    priorityFilter={priorityFilter}
-                    iconFilter={iconFilter}
-                    todoFilter={todoFilter}
-                    searchQuery={searchQuery}
-                    viewMode={viewMode}
-                    addLessonSectionId={addLessonSectionId}
-                    insertAdjacentLessonId={insertAdjacentLessonId}
-                    insertPosition={insertPosition}
-                    editSectionId={editSectionId}
-                    addVideoToLessonId={addVideoToLessonId}
-                    editDescriptionLessonId={editDescriptionLessonId}
-                    archiveSectionId={archiveSectionId}
-                    collapsedSections={collapsedSections}
-                    toggleSection={toggleSection}
-                    lessonSelection={lessonSelection}
-                    dispatch={dispatch}
-                    submitEvent={submitEvent}
-                    navigate={navigate}
-                    startExportUpload={startExportUpload}
-                    revealVideoFetcher={revealVideoFetcher}
-                    submitDeleteVideo={submitDeleteVideo}
-                    isReadOnly={isReadOnly}
-                    allSectionIds={allSectionIds}
-                    allFlatLessons={allFlatLessons}
-                    dependencyMap={dependencyMap}
-                    dropIndicator={dropIndicator}
-                    activeLesson={activeLesson}
-                    bulkDragIds={bulkDragIds}
-                  />
-                ))}
-              </div>
-            </MaybeBeatDnd>
-          </CreateBeatDialogProvider>
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-8",
+              singleColumn
+                ? "lg:grid-cols-1"
+                : viewMode === "compact"
+                  ? "md:grid-cols-2 xl:grid-cols-3"
+                  : "lg:grid-cols-2"
+            )}
+            onClick={handleGridClick}
+          >
+            {displaySections.map((section) => (
+              <SectionCard
+                key={section.id}
+                section={section}
+                currentCourse={currentCourse}
+                data={data}
+                priorityFilter={priorityFilter}
+                iconFilter={iconFilter}
+                todoFilter={todoFilter}
+                searchQuery={searchQuery}
+                viewMode={viewMode}
+                addLessonSectionId={addLessonSectionId}
+                insertAdjacentLessonId={insertAdjacentLessonId}
+                insertPosition={insertPosition}
+                editSectionId={editSectionId}
+                addVideoToLessonId={addVideoToLessonId}
+                editDescriptionLessonId={editDescriptionLessonId}
+                archiveSectionId={archiveSectionId}
+                collapsedSections={collapsedSections}
+                toggleSection={toggleSection}
+                lessonSelection={lessonSelection}
+                dispatch={dispatch}
+                submitEvent={submitEvent}
+                navigate={navigate}
+                startExportUpload={startExportUpload}
+                revealVideoFetcher={revealVideoFetcher}
+                submitDeleteVideo={submitDeleteVideo}
+                isReadOnly={isReadOnly}
+                allSectionIds={allSectionIds}
+                allFlatLessons={allFlatLessons}
+                dependencyMap={dependencyMap}
+                dropIndicator={dropIndicator}
+                activeLesson={activeLesson}
+                bulkDragIds={bulkDragIds}
+              />
+            ))}
+          </div>
         </SortableContext>
         <DragOverlay>
           {activeLesson ? (

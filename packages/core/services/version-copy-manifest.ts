@@ -15,6 +15,8 @@ import type { Database } from "./drizzle-service.server.js";
  * is decided here, and holds each decision to what the path really does.
  * copy-paths.round-trip.test.ts then holds every `copied` table to carrying
  * every column. A NEW PATH THAT COPIES A CLIP OR A VIDEO BELONGS HERE.
+ * A table outside every path's tree (the Planning Diagram, which hangs off
+ * the Course, not its Draft) needs no decision: no path can reach it.
  * The lint rule local/clip-inserts fails any Clip insert outside the allowed
  * writers in its .oxlintrc.json override, so a copy path can't skip this file
  * unnoticed.
@@ -56,10 +58,11 @@ const RECORDING_SESSION_TABLES: Record<string, CopyDecision> = {
   chat_highlight: { notCopied: SHARED_FOOTAGE },
 };
 
-/** Every table below a Course Version, decided for a whole-version copy. */
+/** Every table below a Draft or Commit, decided for a whole-tree copy. */
 const VERSION_TABLES: Record<string, CopyDecision> = {
   section: "copied",
   learning_goal: "copied",
+  learning_goal_dependency: "copied",
   lesson: "copied",
   video: "copied",
   clip: "copied",
@@ -69,6 +72,7 @@ const VERSION_TABLES: Record<string, CopyDecision> = {
   clip_layer: "copied",
   agent_session_entry: "copied",
   chapter: "copied",
+  chapter_learning_goal: "copied",
   beat: "copied",
   beat_learning_goal: "copied",
   clip_mockup: "copied",
@@ -105,13 +109,15 @@ const KEEPS_ARCHIVED_CLIPS = ["clip"] as const;
 
 const NOT_THE_TIMELINE =
   "This path builds a new Video out of filmed Clips and their Chapters only. " +
-  "The source's plan (Beats, the Animatic) and its Thumbnail describe the " +
+  "The source's plan (Beats, the Animatic, which Learning Goals a Chapter " +
+  "serves) and its Thumbnail describe the " +
   "whole source Video, not the part of its timeline that was copied.";
 
 /** Every table below a Video, for the paths that copy only its timeline. */
 const TIMELINE_TABLES: Record<string, CopyDecision> = {
   ...CLIP_TABLES,
   chapter: "copied",
+  chapter_learning_goal: { notCopied: NOT_THE_TIMELINE },
   beat: { notCopied: NOT_THE_TIMELINE },
   beat_learning_goal: { notCopied: NOT_THE_TIMELINE },
   clip_mockup: { notCopied: NOT_THE_TIMELINE },
@@ -152,6 +158,7 @@ export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
     tables: {
       ...CLIP_TABLES,
       chapter: "copied",
+      chapter_learning_goal: "copied",
       beat: "copied",
       beat_learning_goal: "copied",
       clip_mockup: "copied",
@@ -198,6 +205,9 @@ export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
         notCopied:
           "A Short is one short run of speech, with no Chapters; its ranges " +
           "are joined by jump cuts.",
+      },
+      chapter_learning_goal: {
+        notCopied: "A Short has no Chapters, so no Chapter serves a Goal.",
       },
     },
   },
@@ -292,6 +302,10 @@ const notArchived = (
   return [];
 };
 
+const RETIRED_LINKS: ReadonlySet<string> = new Set([
+  "learning_goal.section_id",
+]);
+
 /**
  * SQL that a row is one the copy path carries: LIVE (not archived, unless its
  * table is in `keepsArchived`), and every parent it points at below `root`
@@ -309,6 +323,7 @@ const carriedSql = (
   const conditions = notArchived(table, alias, keepsArchived);
   parentEdges(table).forEach((edge, i) => {
     if (!below.has(edge.to)) return;
+    if (RETIRED_LINKS.has(`${shortName(table)}.${edge.column}`)) return;
     const parent = `${alias}_${i}`;
     const exists = `EXISTS (SELECT 1 FROM ${quote(getTableName(edge.to))} ${parent} WHERE ${parent}.${quote(edge.toColumn)} = ${alias}.${quote(edge.column)} AND ${carriedSql(edge.to, parent, root, below, keepsArchived)})`;
     conditions.push(

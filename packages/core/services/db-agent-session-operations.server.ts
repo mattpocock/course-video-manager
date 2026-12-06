@@ -13,7 +13,7 @@ import {
 } from "./db-service-errors.js";
 import { and, asc, eq, inArray, notExists, sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { requireDraftVersionForVideo } from "./draft-guard.server.js";
+import { requireDraftForVideo } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { insertInChunks } from "./copy-child-rows.js";
 import { clipLayersRelation } from "./clip-layers-relation.js";
@@ -222,7 +222,7 @@ const createAgentSessionOperations = (db: Database) => {
     uploads: ReadonlyArray<AgentSessionUpload>
   ) {
     yield* requireVideo(videoId);
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
 
     const lookup = yield* lookUpSessions(uploads);
     const reasons = [...uploadProblems(uploads), ...lookup.reasons];
@@ -363,7 +363,7 @@ const createAgentSessionOperations = (db: Database) => {
   const clearVideoAgentSessions = Effect.fn("clearVideoAgentSessions")(
     function* (videoId: string) {
       yield* requireVideo(videoId);
-      yield* requireDraftVersionForVideo(db, videoId);
+      yield* requireDraftForVideo(db, videoId);
       const deleted = yield* deleteEntriesOf(videoId);
       const orphans = yield* deleteOrphanSessions();
       return {

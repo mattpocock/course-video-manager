@@ -6,15 +6,17 @@ import { publishCmd } from "./course-publish";
 import { commitCmd } from "./course-commit";
 import { revertCmd } from "./course-revert";
 import { readinessCmd } from "./course-readiness";
+import { graphCmd } from "./course-graph";
+import { validateCmd } from "./course-validate";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   detail,
   emitGet,
   emitNdjson,
   emitObject,
   notFound,
-  resolveVersionId,
+  resolveDraftOrCommitId,
 } from "@/cli/helpers";
 
 // ---------------------------------------------------------------------------
@@ -24,7 +26,10 @@ import {
 const ids = entityIdArg("course").pipe(Args.repeated);
 const id = entityIdArg("course");
 const archived = Options.boolean("archived");
-const version = Options.text("course-version").pipe(Options.optional);
+const commit = Options.text("commit").pipe(
+  Options.withAlias("course-version"),
+  Options.optional
+);
 const depth = Options.text("depth").pipe(Options.withDefault("1"));
 
 // ---------------------------------------------------------------------------
@@ -32,7 +37,7 @@ const depth = Options.text("depth").pipe(Options.withDefault("1"));
 // ---------------------------------------------------------------------------
 
 const LIST_HELP = `List every Course (the primary domain entity — a structured collection of
-versions, sections, lessons, and videos backed by a CourseRepo on disk).
+Commits, sections, lessons, and videos backed by a CourseRepo on disk).
 
 By default only ACTIVE courses are listed. Pass --archived to INCLUDE archived
 courses (course is one of only two nouns with a viewable archive). Each row is
@@ -65,12 +70,12 @@ const listCmd = Command.make("list", { archived }, ({ archived }) =>
 // ---------------------------------------------------------------------------
 
 const GET_HELP = `Fetch one or more Courses by id, SHALLOW: the course row plus the immediate
-Sections of its DRAFT Version (latest by createdAt). 'get' is variadic and
+Sections of its DRAFT. 'get' is variadic and
 ID-ONLY (find ids via 'course list').
 
 This is a fixed-depth read — the course's own fields plus a list of its Draft
 Sections (id, path, order, description). It does NOT descend into lessons,
-videos or clips, and does NOT enumerate published snapshots. To walk deeper use
+videos or clips, and does NOT enumerate Commits. To walk deeper use
 'course tree' (skeleton, --depth N|all), or drill in with the section/lesson/
 video commands.
 
@@ -81,8 +86,9 @@ OUTPUT
   Missing single id => NotFoundError on STDERR, exit 2.
 
 Fields: the course (id, name, slug, archived, memory),
-draftVersionId (the resolved Draft Version, or null if the course has none),
-and sections[] = { id, path, order, description } of that Draft Version.
+draftVersionId (the Draft's id, or null if the course has none; the field
+keeps its name until the rename is finished), and
+sections[] = { id, path, order, description } of that Draft.
 
 EXAMPLES
   cvm course get <courseId>
@@ -96,8 +102,8 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
     fetch: (cid) =>
       Effect.gen(function* () {
         const courseSvc = yield* CourseOperationsService;
-        const versionSvc = yield* VersionOperationsService;
-        // Shallow: the course row + the DRAFT version's immediate Sections.
+        const commitSvc = yield* CommitOperationsService;
+        // Shallow: the course row + the Draft's immediate Sections.
         const course = yield* courseSvc
           .getCourseById(cid)
           .pipe(
@@ -105,9 +111,9 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
           );
         if (course === undefined) return undefined;
 
-        const draft = yield* versionSvc.getDraftVersion(cid);
+        const draft = yield* commitSvc.getDraft(cid);
         const sections = draft
-          ? (yield* versionSvc.getVersionWithSections(draft.id)).sections.map(
+          ? (yield* commitSvc.getVersionWithSections(draft.id)).sections.map(
               (s) => ({
                 id: s.id,
                 path: s.path,
@@ -146,8 +152,8 @@ const node = (
   children: remaining <= 0 ? [] : childFns(),
 });
 
-const TREE_HELP = `Print the SKELETON of a Course's structure for the version's Draft (default)
-or a pinned Published Version (--course-version <id>). Each node is just
+const TREE_HELP = `Print the SKELETON of a Course's structure: its Draft (default) or a pinned
+Commit (--commit <id>). Each node is just
 { id, kind, name, children } — no full entity fields — so an agent can map the
 shape cheaply, then 'get' the specific id it wants.
 
@@ -159,9 +165,10 @@ DEPTH
   --depth N   expand N levels below the course.
   --depth all expand the full subtree (course..clips).
 
-VERSIONS
-  Defaults to the Draft Version. Pass --course-version <id> to
-  pin a Published Version snapshot; an unknown version id exits 2.
+DRAFT OR COMMIT
+  Defaults to the Draft. Pass --commit <id> to pin a Commit (find ids with
+  'cvm commit list'); an unknown id exits 2. --course-version <id> is the old
+  spelling and still works.
 
 NOTE ON FLAG ORDER
   Options must come BEFORE the positional id (e.g. 'tree --depth all <id>', NOT
@@ -170,24 +177,24 @@ NOTE ON FLAG ORDER
 EXAMPLES
   cvm course tree <courseId>
   cvm course tree --depth all <courseId>
-  cvm course tree --depth 3 --course-version <publishedVersionId> <courseId>
+  cvm course tree --depth 3 --commit <commitId> <courseId>
   cvm course tree --depth all <courseId> | jq '.. | select(.kind? == "video") | .id'`;
 
 const treeCmd = Command.make(
   "tree",
-  { id, depth, version },
-  ({ id, depth, version }) =>
+  { id, depth, commit },
+  ({ id, depth, commit }) =>
     Effect.gen(function* () {
       const maxDepth =
         depth.trim().toLowerCase() === "all"
           ? Number.POSITIVE_INFINITY
           : Number.parseInt(depth, 10);
       const svc = yield* CourseOperationsService;
-      // Validate / resolve the version (Draft by default, --course-version to pin).
-      const versionId = yield* resolveVersionId({ courseId: id, version });
+      // Validate / resolve the tree to read (the Draft by default, --commit to pin).
+      const treeId = yield* resolveDraftOrCommitId({ courseId: id, commit });
 
       const course = yield* svc
-        .getCourseWithSlimClipsById(id, versionId)
+        .getCourseWithSlimClipsById(id, treeId)
         .pipe(
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
         );
@@ -231,8 +238,7 @@ const treeCmd = Command.make(
 // transcripts <id>
 // ---------------------------------------------------------------------------
 
-const TRANSCRIPTS_HELP = `Project every Video Transcript in a Course's Draft Version (or a pinned
---course-version) as prose. A Transcript is the ordered text projection of a Video —
+const TRANSCRIPTS_HELP = `Project every Video Transcript in a Course's Draft as prose. A Transcript is the ordered text projection of a Video —
 its Clips and Chapters interleaved in timeline order — the same text shipped as
 {video}.transcript.md during Publish.
 
@@ -268,20 +274,26 @@ const transcriptsCmd = Command.make("transcripts", { id }, ({ id }) =>
 // course (parent)
 // ---------------------------------------------------------------------------
 
-export const COURSE_HELP = `Course — the primary domain entity: a structured collection of versions,
-sections, lessons, and videos, published as immutable snapshots.
+export const COURSE_HELP = `Course — the primary domain entity: a structured collection of sections,
+lessons, and videos, released by Publishing a Commit.
 
-A Course's structure is snapshotted into Course Versions: a single Draft
-Version (mutable — the only state accepting writes) and zero or more Commits
-(immutable, named). Each Commit has a Publish Status: none, in progress (at
-most one per Course), landed or failed. Version-scoped reads (tree,
-transcripts) default to the Draft Version.
+A Course has one Draft (mutable — the only thing accepting writes) and zero
+or more Commits (immutable, named copies of the Draft). Each Commit has a
+Publish Status: none, in progress (at most one per Course), landed or failed.
+Structure reads (tree, transcripts) default to the Draft.
 
 VERBS
   list                 All courses (--archived to include archived).
   get <id...>          Course + section/lesson structure summary (variadic).
-  tree <id>            Structure skeleton (--depth N|all, --course-version <id>).
-  transcripts <id>     Video transcripts for the version, keyed by video id.
+  tree <id>            Structure skeleton (--depth N|all, --commit <id>).
+  transcripts <id>     The Draft's video transcripts, keyed by video id.
+  graph <id>           The Draft's Lessons, Learning Goals (each with its
+                       Lesson) and Learning Goal Dependencies, as one JSON
+                       object.
+  validate <id>        The Draft's Planning Flags, as NDJSON: goals taught
+                       before their prerequisites' Lessons or Sections, and
+                       Lessons whose Lesson Dependencies differ from their
+                       goals'. Exits 0 either way.
   readiness <id>       What stands between this course and shipping: publishable
                        + why not, outstanding work lists, authoring progress
                        (--exclude-todo to match a publish that withholds to-do
@@ -310,6 +322,8 @@ export const courseCommand = Command.make("course").pipe(
     getCmd,
     treeCmd,
     transcriptsCmd,
+    graphCmd,
+    validateCmd,
     readinessCmd,
     commitCmd,
     revertCmd,

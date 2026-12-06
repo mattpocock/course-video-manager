@@ -6,7 +6,7 @@ import {
   ClipNotZoomableError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { requireDraftVersionForClip } from "./draft-guard.server.js";
+import { requireDraftForClip } from "./draft-guard.server.js";
 import {
   checkClipZoomEligibility,
   clipZoomIneligibilityMessage,
@@ -55,7 +55,7 @@ export const createSetClipZoom = <E>(
       });
     }
 
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     const [updated] = yield* Effect.tryPromise({
       try: () =>
         db

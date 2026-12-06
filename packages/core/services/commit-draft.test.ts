@@ -167,7 +167,7 @@ const versionRow = async (id: string) => {
   const row = await testDb.query.courseVersions.findFirst({
     where: (v, { eq }) => eq(v.id, id),
   });
-  if (!row) throw new Error(`no Course Version ${id}`);
+  if (!row) throw new Error(`no Draft or Commit ${id}`);
   return row;
 };
 

@@ -3,10 +3,12 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   beatLearningGoals,
   beats,
+  chapterLearningGoals,
   chapters,
   clipMockupChapters,
   clipMockups,
   clips,
+  learningGoalDependencies,
   learningGoals,
   lessons,
   sections,
@@ -16,12 +18,20 @@ import {
 import type { Database } from "./drizzle-service.server.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import {
+  insertGoalLinks,
   insertVideoChildren,
+  loadVersionGoals,
   loadVersionTree,
+  type GoalLinkValues,
+  type VersionGoals,
   type VersionTree,
   type VersionTreeVideo,
 } from "./db-version-copy.server.js";
-import { copyLearningGoalValues, insertInChunks } from "./copy-child-rows.js";
+import {
+  copyLearningGoalDependencyValues,
+  copyLearningGoalValues,
+  insertInChunks,
+} from "./copy-child-rows.js";
 import { newIdsFor } from "./clip-mockup-comment-copy.js";
 import {
   goalKeysOf,
@@ -55,7 +65,6 @@ const loadDraftRows = (transaction: Database, draftId: string) =>
     transaction.query.sections.findMany({
       where: eq(sections.repoVersionId, draftId),
       with: {
-        learningGoals: { where: eq(learningGoals.archived, false) },
         lessons: { with: { videos: true } },
       },
     })
@@ -103,6 +112,7 @@ const videoFields = (v: VersionTreeVideo, lessonId: string) => ({
   body: v.body,
   description: v.description,
   script: v.script,
+  setupInstructions: v.setupInstructions,
   youtubeDraftTitle: v.youtubeDraftTitle,
   youtubeDraftDescription: v.youtubeDraftDescription,
   format: v.format,
@@ -270,67 +280,115 @@ const restoreVideos = (
       })
   );
 
+const dependenciesAmong = (transaction: Database, goals: VersionGoals) =>
+  goals.length === 0
+    ? Effect.succeed([])
+    : makeDbCall(() =>
+        transaction
+          .select({
+            dependentId: learningGoalDependencies.dependentId,
+            prerequisiteId: learningGoalDependencies.prerequisiteId,
+          })
+          .from(learningGoalDependencies)
+          .where(
+            inArray(
+              learningGoalDependencies.dependentId,
+              goals.map((goal) => goal.id)
+            )
+          )
+      );
+
 const restoreGoals = (
   transaction: Database,
-  source: VersionTree,
-  draftGoals: Map<string, ReadonlyArray<typeof learningGoals.$inferSelect>>,
+  draftId: string,
+  trees: { readonly source: VersionTree; readonly draft: VersionTree },
+  goals: { readonly source: VersionGoals; readonly draft: VersionGoals },
   plan: Plan
 ) =>
   Effect.gen(function* () {
     const goalIds = new Map<string, string>();
     const replacedGoalIds = new Set<string>();
-    for (const s of source) {
-      const sectionId = yield* mapped(plan.sectionIds, s.id);
-      const held = [...(draftGoals.get(sectionId) ?? [])].sort(
-        (a, b) => a.order - b.order
+    const same =
+      goalsContentKey(
+        goals.draft,
+        trees.draft,
+        yield* dependenciesAmong(transaction, goals.draft)
+      ) ===
+      goalsContentKey(
+        goals.source,
+        trees.source,
+        yield* dependenciesAmong(transaction, goals.source)
       );
-      if (goalsContentKey(held) === goalsContentKey(s.learningGoals)) {
-        s.learningGoals.forEach((goal, i) => {
-          const kept = held[i];
-          if (kept) goalIds.set(goal.id, kept.id);
-        });
-        continue;
-      }
-      held.forEach((goal) => replacedGoalIds.add(goal.id));
-      s.learningGoals.forEach((goal) => replacedGoalIds.add(goal.id));
-      const fresh = newIdsFor(s.learningGoals);
-      fresh.forEach((id, sourceId) => goalIds.set(sourceId, id));
-      if (held.length > 0) {
-        yield* makeDbCall(() =>
-          transaction.delete(learningGoals).where(
+    if (same) {
+      goals.source.forEach((goal, i) => {
+        const kept = goals.draft[i];
+        if (kept) goalIds.set(goal.id, kept.id);
+      });
+      return { goalIds, replacedGoalIds };
+    }
+    goals.draft.forEach((goal) => replacedGoalIds.add(goal.id));
+    goals.source.forEach((goal) => replacedGoalIds.add(goal.id));
+    newIdsFor(goals.source).forEach((id, sourceId) =>
+      goalIds.set(sourceId, id)
+    );
+    if (goals.draft.length > 0) {
+      yield* makeDbCall(() =>
+        transaction
+          .update(learningGoals)
+          .set({ archived: true })
+          .where(
             inArray(
               learningGoals.id,
-              held.map((goal) => goal.id)
+              goals.draft.map((goal) => goal.id)
             )
           )
-        );
-      }
-      const values = copyLearningGoalValues(s.learningGoals, sectionId, fresh);
-      if (values.length > 0) {
-        yield* makeDbCall(() =>
-          transaction.insert(learningGoals).values(values)
-        );
-      }
+      );
     }
+    yield* makeDbCall(() =>
+      insertInChunks(
+        transaction,
+        learningGoals,
+        copyLearningGoalValues(
+          goals.source,
+          { repoVersionId: draftId },
+          goalIds,
+          plan.lessonIds
+        )
+      )
+    );
+    yield* makeDbCall(async () =>
+      insertInChunks(
+        transaction,
+        learningGoalDependencies,
+        await copyLearningGoalDependencyValues(transaction, goalIds)
+      )
+    );
     return { goalIds, replacedGoalIds };
   });
 
-const clearVideoChildren = (transaction: Database, videoId: string) =>
+const archiveVideoChildren = (transaction: Database, videoId: string) =>
   makeDbCall(async () => {
-    await transaction.delete(clips).where(eq(clips.videoId, videoId));
     await transaction
-      .delete(chapters)
+      .update(clips)
+      .set({ archived: true })
+      .where(and(eq(clips.videoId, videoId), eq(clips.archived, false)));
+    await transaction
+      .update(chapters)
+      .set({ archived: true })
       .where(and(eq(chapters.videoId, videoId), eq(chapters.archived, false)));
     await transaction
-      .delete(beats)
+      .update(beats)
+      .set({ archived: true })
       .where(and(eq(beats.videoId, videoId), eq(beats.archived, false)));
     await transaction
-      .delete(clipMockups)
+      .update(clipMockups)
+      .set({ archived: true })
       .where(
         and(eq(clipMockups.videoId, videoId), eq(clipMockups.archived, false))
       );
     await transaction
-      .delete(clipMockupChapters)
+      .update(clipMockupChapters)
+      .set({ archived: true })
       .where(
         and(
           eq(clipMockupChapters.videoId, videoId),
@@ -338,13 +396,34 @@ const clearVideoChildren = (transaction: Database, videoId: string) =>
         )
       );
     await transaction
-      .delete(thumbnails)
+      .update(thumbnails)
+      .set({ archivedAt: sql`now()` })
       .where(
         and(eq(thumbnails.videoId, videoId), isNull(thumbnails.archivedAt))
       );
   });
 
-const repointBeatLinks = (
+const takeKey = (clip: VersionTreeVideo["clips"][number]) =>
+  JSON.stringify([
+    clip.videoFilename,
+    clip.sourceStartTime,
+    clip.sourceEndTime,
+    clip.createdAt.toISOString(),
+  ]);
+
+const clipsToTakeIn = (
+  held: VersionTreeVideo | undefined,
+  source: VersionTreeVideo
+) => {
+  const heldArchived = new Set(
+    (held?.clips ?? []).filter((c) => c.archived).map(takeKey)
+  );
+  return source.clips.filter(
+    (clip) => !clip.archived || !heldArchived.has(takeKey(clip))
+  );
+};
+
+const repointGoalLinks = (
   transaction: Database,
   held: VersionTreeVideo,
   sourceVideo: VersionTreeVideo,
@@ -352,6 +431,7 @@ const repointBeatLinks = (
 ) =>
   Effect.gen(function* () {
     const heldBeatIds = held.beats.map((beat) => beat.id);
+    const heldChapterIds = held.chapters.map((chapter) => chapter.id);
     if (heldBeatIds.length > 0) {
       yield* makeDbCall(() =>
         transaction
@@ -359,7 +439,14 @@ const repointBeatLinks = (
           .where(inArray(beatLearningGoals.beatId, heldBeatIds))
       );
     }
-    return yield* Effect.forEach(
+    if (heldChapterIds.length > 0) {
+      yield* makeDbCall(() =>
+        transaction
+          .delete(chapterLearningGoals)
+          .where(inArray(chapterLearningGoals.chapterId, heldChapterIds))
+      );
+    }
+    const beatLinks = yield* Effect.forEach(
       sourceVideo.beats.flatMap((beat, i) =>
         beat.beatLearningGoals.map((link) => ({ link, beatId: heldBeatIds[i] }))
       ),
@@ -369,6 +456,23 @@ const repointBeatLinks = (
           learningGoalId: mapped(goalIds, link.learningGoalId),
         })
     );
+    const chapterLinks = yield* Effect.forEach(
+      sourceVideo.chapters.flatMap((chapter, i) =>
+        chapter.chapterLearningGoals.map((link) => ({
+          link,
+          chapterId: heldChapterIds[i],
+        }))
+      ),
+      ({ link, chapterId }) =>
+        Effect.all({
+          chapterId: Effect.fromNullable(chapterId).pipe(Effect.orDie),
+          learningGoalId: mapped(goalIds, link.learningGoalId),
+        })
+    );
+    return {
+      beats: beatLinks,
+      chapters: chapterLinks,
+    } satisfies GoalLinkValues;
   });
 
 const videosOf = (tree: VersionTree) =>
@@ -378,16 +482,17 @@ const restoreVideoChildren = (
   transaction: Database,
   source: VersionTree,
   draftTree: VersionTree,
+  goalRows: { readonly source: VersionGoals; readonly draft: VersionGoals },
   goals: { goalIds: Map<string, string>; replacedGoalIds: Set<string> },
   plan: Plan
 ) =>
   Effect.gen(function* () {
     const draftVideos = new Map(videosOf(draftTree).map((v) => [v.id, v]));
-    const draftGoalKeys = goalKeysOf(draftTree);
-    const sourceGoalKeys = goalKeysOf(source);
+    const draftGoalKeys = goalKeysOf(goalRows.draft);
+    const sourceGoalKeys = goalKeysOf(goalRows.source);
     const linksReplaced = (video: VersionTreeVideo) =>
       linkedGoalIds(video).some((id) => goals.replacedGoalIds.has(id));
-    const links: (typeof beatLearningGoals.$inferInsert)[] = [];
+    const links: GoalLinkValues[] = [];
     for (const sourceVideo of videosOf(source)) {
       const videoId = yield* mapped(plan.videoIds, sourceVideo.id);
       const held = draftVideos.get(videoId);
@@ -397,24 +502,20 @@ const restoreVideoChildren = (
           videoContentKey(sourceVideo, sourceGoalKeys);
       if (sameContent && (linksReplaced(held) || linksReplaced(sourceVideo))) {
         links.push(
-          ...(yield* repointBeatLinks(
-            transaction,
-            held,
-            sourceVideo,
-            goals.goalIds
-          ))
+          yield* repointGoalLinks(transaction, held, sourceVideo, goals.goalIds)
         );
         continue;
       }
       if (sameContent) continue;
-      yield* clearVideoChildren(transaction, videoId);
+      yield* archiveVideoChildren(transaction, videoId);
       links.push(
-        ...(yield* insertVideoChildren(
+        yield* insertVideoChildren(
           transaction,
           sourceVideo,
           videoId,
-          goals.goalIds
-        ))
+          goals.goalIds,
+          clipsToTakeIn(held, sourceVideo)
+        )
       );
       if (!plan.touchedVideoIds.has(videoId)) {
         yield* makeDbCall(() =>
@@ -425,9 +526,7 @@ const restoreVideoChildren = (
         );
       }
     }
-    yield* makeDbCall(() =>
-      insertInChunks(transaction, beatLearningGoals, links)
-    );
+    yield* insertGoalLinks(transaction, links);
   });
 
 type DraftRows = Effect.Effect.Success<ReturnType<typeof loadDraftRows>>;
@@ -535,6 +634,10 @@ export const restoreDraftTo = (
   Effect.gen(function* () {
     const source = yield* loadVersionTree(transaction, input.sourceId);
     const draftTree = yield* loadVersionTree(transaction, input.draftId);
+    const goalRows = {
+      source: yield* loadVersionGoals(transaction, input.sourceId),
+      draft: yield* loadVersionGoals(transaction, input.draftId),
+    };
     const draftRows = yield* loadDraftRows(transaction, input.draftId);
     const draftLessons = draftRows.flatMap((s) => s.lessons);
     const plan: Plan = {
@@ -569,9 +672,17 @@ export const restoreDraftTo = (
     );
     const goals = yield* restoreGoals(
       transaction,
-      source,
-      new Map(draftRows.map((s) => [s.id, s.learningGoals])),
+      input.draftId,
+      { source, draft: draftTree },
+      goalRows,
       plan
     );
-    yield* restoreVideoChildren(transaction, source, draftTree, goals, plan);
+    yield* restoreVideoChildren(
+      transaction,
+      source,
+      draftTree,
+      goalRows,
+      goals,
+      plan
+    );
   });

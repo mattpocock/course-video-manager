@@ -14,7 +14,7 @@ import {
 /**
  * A Thumbnail hangs off a Video, so a Version owns it: only a Draft's Video
  * takes a Thumbnail write (docs/DRAFT_GUARD.md). A write that names a Video
- * of a Pending or Published Version is a stranded write, and is refused.
+ * of a Commit is a stranded write, and is refused.
  */
 
 let testDb: TestDb;
@@ -71,7 +71,7 @@ const layers = { backgroundPhoto: null, diagram: null, cutout: null };
 const save = { layers, filePath: null, thumbnailDiagram: null };
 
 describe("Thumbnail writes and the Draft guard", () => {
-  it.effect("refuses a new Thumbnail on a published Version's Video", () =>
+  it.effect("refuses a new Thumbnail on a Published Commit's Video", () =>
     Effect.gen(function* () {
       const { version, video } = yield* Effect.promise(createVideo);
       yield* publish(version.id);

@@ -103,14 +103,14 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
 
       case "update-lesson-title": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(
+        const { rev } = yield* lessonSectionOps.updateLesson(
           event.lessonId,
           {
             title: event.title.trim(),
           },
           event.expectedRev
         );
-        return { success: true };
+        return { success: true, rev };
       }
 
       case "update-lesson-description": {
@@ -139,26 +139,26 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
 
       case "update-lesson-priority": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(
+        const { rev } = yield* lessonSectionOps.updateLesson(
           event.lessonId,
           {
             priority: event.priority,
           },
           event.expectedRev
         );
-        return { success: true };
+        return { success: true, rev };
       }
 
       case "update-lesson-dependencies": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(
+        const { rev } = yield* lessonSectionOps.updateLesson(
           event.lessonId,
           {
             dependencies: event.dependencies,
           },
           event.expectedRev
         );
-        return { success: true };
+        return { success: true, rev };
       }
 
       case "delete-lesson": {

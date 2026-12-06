@@ -14,7 +14,7 @@ a `course.json` receipt, landed in Dropbox.
   Autofill Job when Videos are missing a description or Chapters, and the
   Publish Job waits on it. The button reads `Filling…`, then `Publishing…`.
 - **Pre-publish warnings** — the Publish Readiness lists.
-- **Changelog preview** — the in-app diff against the last Published Commit.
+- **Changelog preview** — inside the head Commit panel, `What this release changes`: the head Commit against the live Commit (the one the receipt names, or the newest Published Commit), in the changelog's buckets.
 - **Head Commit panel** — `Publish the head Commit`, with its **Publish
   Status** (never Published, in progress, Published, last Publish failed).
 - **Reconcile banner** — a Publish left in progress is reconciled against the

@@ -36,7 +36,7 @@ export namespace publishPageReducer {
     courseName: string;
     /** The Draft: the Version the Autofill fills in. */
     versionId: string;
-    /** The previous Version's semver, or v0.0.0 (see `readVersionBase`). */
+    /** The previous Commit's semver, or v0.0.0 (see `readVersionBase`). */
     baseSemver: Semver;
     placeholders: PlaceholderFloorBand;
     /** There are Autofill Candidates, so the Autofill runs first. */
@@ -91,7 +91,7 @@ export const createInitialPublishPageState = (): publishPageReducer.State => ({
 
 /**
  * The version name is never free-typed: it is a lowercase-'v' semver bumped
- * from the previous published version, so the UI can only produce a valid
+ * from the previous Commit's name, so the UI can only produce a valid
  * semver (matching the CLI's contract). A non-semver previous name, or a
  * first-ever publish, starts from v0.0.0.
  */

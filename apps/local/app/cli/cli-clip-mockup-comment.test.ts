@@ -19,7 +19,7 @@ import {
 // ===========================================================================
 // cvm clip-mockup-comment: the author's notes on a Clip Mockup or a Clip
 // Mockup Chapter. Every case writes to the lesson-bound Video, which sits in a
-// Draft Course Version, because every write here goes through the Draft guard.
+// Draft, because every write here goes through the Draft guard.
 // ===========================================================================
 
 let testDb: TestDb;

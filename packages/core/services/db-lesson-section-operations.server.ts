@@ -1,5 +1,5 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
-import { lessons, sections, videos } from "../db/schema.js";
+import { learningGoals, lessons, sections, videos } from "../db/schema.js";
 import {
   NotFoundError,
   UnknownDBServiceError,
@@ -12,11 +12,11 @@ import type { AuthoringStatus } from "./lesson-authoring-status.js";
 import { parseLessonPath } from "./lesson-path-service.js";
 import { parseSectionPath } from "./section-path-service.js";
 import {
-  requireDraftVersion,
-  requireDraftVersionForLesson,
-  requireDraftVersionForLessons,
-  requireDraftVersionForSection,
-  requireDraftVersionForSections,
+  requireDraft,
+  requireDraftForLesson,
+  requireDraftForLessons,
+  requireDraftForSection,
+  requireDraftForSections,
 } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
@@ -144,7 +144,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     }[];
     repoVersionId: string;
   }) {
-    yield* requireDraftVersion(db, repoVersionId);
+    yield* requireDraft(db, repoVersionId);
     const seen = new Set<string>();
     for (const section of newSections) {
       if (seen.has(section.sectionPathWithNumber)) {
@@ -181,7 +181,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       lessonNumber: number;
     }[]
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
     const seen = new Set<string>();
     for (const lesson of newLessons) {
       if (seen.has(lesson.lessonPathWithNumber)) {
@@ -218,7 +218,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       order: number;
     }
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
     const lessonResult = yield* makeDbCall(() =>
       db
         .insert(lessons)
@@ -247,7 +247,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     },
     expectedRev: ExpectedRev
   ) {
-    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* requireDraftForLesson(db, lessonId);
     const rev = yield* bumpRev(db, "lesson", lessonId, expectedRev);
     yield* makeDbCall(() =>
       db
@@ -271,7 +271,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     lessonId: string,
     placement: { sectionId: string; order: number }
   ) {
-    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* requireDraftForLesson(db, lessonId);
     yield* makeDbCall(() =>
       db
         .update(lessons)
@@ -281,9 +281,15 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
   });
 
   const deleteLesson = Effect.fn("deleteLesson")(function* (lessonId: string) {
-    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* requireDraftForLesson(db, lessonId);
     const lessonResult = yield* makeDbCall(() =>
       db.update(lessons).set({ archived: true }).where(eq(lessons.id, lessonId))
+    );
+    yield* makeDbCall(() =>
+      db
+        .update(learningGoals)
+        .set({ lessonId: null })
+        .where(eq(learningGoals.lessonId, lessonId))
     );
 
     return lessonResult;
@@ -313,14 +319,14 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
    * Videos, as it was. Archive leaves `order` untouched, so the Lesson returns
    * to its original slot when no live sibling has taken that order since,
    * and to the end of the Section otherwise. Draft-guarded like archive: only
-   * the Draft Version's row changes, and the Draft is marked Has Changes.
+   * the Draft's row changes, and the Draft is marked Has Changes.
    * Refused when its Section is archived (there is nowhere to go back to) or
    * a live sibling has taken its title (LessonPathTakenError).
    */
   const unarchiveLesson = Effect.fn("unarchiveLesson")(function* (
     lessonId: string
   ) {
-    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* requireDraftForLesson(db, lessonId);
     const lesson = yield* makeDbCall(() =>
       db.query.lessons.findFirst({
         where: eq(lessons.id, lessonId),
@@ -368,7 +374,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
   const deleteSection = Effect.fn("deleteSection")(function* (
     sectionId: string
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
     const sectionResult = yield* makeDbCall(() =>
       db.delete(sections).where(eq(sections.id, sectionId))
     );
@@ -379,7 +385,21 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
   const archiveSection = Effect.fn("archiveSection")(function* (
     sectionId: string
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
+    yield* makeDbCall(() =>
+      db
+        .update(learningGoals)
+        .set({ lessonId: null })
+        .where(
+          inArray(
+            learningGoals.lessonId,
+            db
+              .select({ id: lessons.id })
+              .from(lessons)
+              .where(eq(lessons.sectionId, sectionId))
+          )
+        )
+    );
     return yield* makeDbCall(() =>
       db
         .update(sections)
@@ -392,7 +412,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     sectionId: string,
     order: number
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
     return yield* makeDbCall(() =>
       db.update(sections).set({ order }).where(eq(sections.id, sectionId))
     );
@@ -403,7 +423,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     title: string,
     expectedRev: ExpectedRev
   ) {
-    yield* requireDraftVersionForSection(db, sectionId);
+    yield* requireDraftForSection(db, sectionId);
     const rev = yield* bumpRev(db, "section", sectionId, expectedRev);
     yield* makeDbCall(() =>
       db.update(sections).set({ title }).where(eq(sections.id, sectionId))
@@ -417,7 +437,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       description: string,
       expectedRev: ExpectedRev
     ) {
-      yield* requireDraftVersionForSection(db, sectionId);
+      yield* requireDraftForSection(db, sectionId);
       const rev = yield* bumpRev(db, "section", sectionId, expectedRev);
       yield* makeDbCall(() =>
         db
@@ -441,32 +461,32 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     );
   });
 
-  const getSectionsByRepoVersionId = Effect.fn("getSectionsByRepoVersionId")(
-    function* (repoVersionId: string) {
-      return yield* makeDbCall(() =>
-        db.query.sections.findMany({
-          where: and(
-            eq(sections.repoVersionId, repoVersionId),
-            isNull(sections.archivedAt)
-          ),
-          orderBy: asc(sections.order),
-        })
-      );
-    }
-  );
-
-  /**
-   * Like getSectionsByRepoVersionId, but each section carries its lessons.
-   * Used to determine whether a
-   * section contains at least one lesson — never from its path prefix.
-   */
-  const getSectionsWithLessonsByRepoVersionId = Effect.fn(
-    "getSectionsWithLessonsByRepoVersionId"
-  )(function* (repoVersionId: string) {
+  const getSectionsByDraftOrCommitId = Effect.fn(
+    "getSectionsByDraftOrCommitId"
+  )(function* (draftOrCommitId: string) {
     return yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, repoVersionId),
+          eq(sections.repoVersionId, draftOrCommitId),
+          isNull(sections.archivedAt)
+        ),
+        orderBy: asc(sections.order),
+      })
+    );
+  });
+
+  /**
+   * Like getSectionsByDraftOrCommitId, but each section carries its lessons.
+   * Used to determine whether a
+   * section contains at least one lesson — never from its path prefix.
+   */
+  const getSectionsWithLessonsByDraftOrCommitId = Effect.fn(
+    "getSectionsWithLessonsByDraftOrCommitId"
+  )(function* (draftOrCommitId: string) {
+    return yield* makeDbCall(() =>
+      db.query.sections.findMany({
+        where: and(
+          eq(sections.repoVersionId, draftOrCommitId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -479,7 +499,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     lessonId: string,
     order: number
   ) {
-    yield* requireDraftVersionForLesson(db, lessonId);
+    yield* requireDraftForLesson(db, lessonId);
     return yield* makeDbCall(() =>
       db.update(lessons).set({ order }).where(eq(lessons.id, lessonId))
     );
@@ -497,7 +517,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       const ids = updates.map((u) => u.id);
       // Guard every distinct owning version — a mixed-version batch must not
       // slip past a first-element check.
-      yield* requireDraftVersionForLessons(db, ids);
+      yield* requireDraftForLessons(db, ids);
 
       yield* makeDbCall(() =>
         db
@@ -538,7 +558,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       const ids = updates.map((u) => u.id);
       // Guard every distinct owning version — a mixed-version batch must not
       // slip past a first-element check.
-      yield* requireDraftVersionForSections(db, ids);
+      yield* requireDraftForSections(db, ids);
 
       yield* makeDbCall(() =>
         db
@@ -582,8 +602,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     updateSectionTitle,
     updateSectionDescription,
     getSectionsByIds,
-    getSectionsByRepoVersionId,
-    getSectionsWithLessonsByRepoVersionId,
+    getSectionsByDraftOrCommitId,
+    getSectionsWithLessonsByDraftOrCommitId,
+    getSectionsByRepoVersionId: getSectionsByDraftOrCommitId,
+    getSectionsWithLessonsByRepoVersionId:
+      getSectionsWithLessonsByDraftOrCommitId,
     updateLessonOrder,
     batchUpdateLessonOrders,
     batchUpdateSectionOrders,

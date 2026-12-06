@@ -8,7 +8,7 @@ import {
 } from "@/test-utils/test-db";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -50,7 +50,7 @@ const layer = () =>
   Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     ClipMockupOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)));
@@ -76,12 +76,12 @@ const seed = async () => {
   const seeded = await run(
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const lsOps = yield* LessonSectionOperationsService;
       const videoOps = yield* VideoOperationsService;
 
       const course = yield* courseOps.createCourse({ name: "test-course" });
-      const version = yield* versionOps.createCourseVersion({
+      const version = yield* versionOps.createDraft({
         repoId: course.id,
         name: "",
       });

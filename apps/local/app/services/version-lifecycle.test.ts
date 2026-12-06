@@ -7,7 +7,7 @@ import {
 } from "@/test-utils/test-db";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -28,7 +28,7 @@ const setup = async () => {
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
     VideoOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     ClipOperationsService.Default
   ).pipe(Layer.provide(drizzleLayer));
@@ -41,12 +41,12 @@ const setup = async () => {
   const seeded = await run(
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const lsOps = yield* LessonSectionOperationsService;
       const videoOps = yield* VideoOperationsService;
 
       const course = yield* courseOps.createCourse({ name: "test-course" });
-      const version = yield* versionOps.createCourseVersion({
+      const version = yield* versionOps.createDraft({
         repoId: course.id,
         name: "",
       });
@@ -82,13 +82,13 @@ const setup = async () => {
 };
 
 const commit = (courseId: string, name = "v1.0.0") =>
-  Effect.flatMap(VersionOperationsService, (versionOps) =>
+  Effect.flatMap(CommitOperationsService, (versionOps) =>
     versionOps.commitDraft({ courseId, name, description: "First release" })
   );
 
 const commitAndPublish = (courseId: string, name = "v1.0.0") =>
   Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const { commit: made } = yield* commit(courseId, name);
     yield* versionOps.startPublish({ courseId, commitId: made.id });
     return made;
@@ -131,8 +131,8 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
           { lessonPathWithNumber: "01.02-second", lessonNumber: 2 },
         ]);
         yield* commit(course.id);
-        const versionOps = yield* VersionOperationsService;
-        return yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        return yield* versionOps.getDraftAndCommits(course.id);
       })
     );
 
@@ -156,7 +156,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
 
     const tag = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         yield* commitAndPublish(course.id);
         const { commit: next } = yield* commit(course.id, "v1.0.1");
         return yield* failureTag(
@@ -172,7 +172,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
     const { course, version, run } = await setup();
 
     const tag = await run(
-      Effect.flatMap(VersionOperationsService, (versionOps) =>
+      Effect.flatMap(CommitOperationsService, (versionOps) =>
         failureTag(
           versionOps.startPublish({ courseId: course.id, commitId: version.id })
         )
@@ -187,7 +187,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
 
     const statuses = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const { commit: made } = yield* commit(course.id);
         const statusOf = () =>
           versionOps
@@ -213,7 +213,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
 
     const result = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const made = yield* commitAndPublish(course.id);
         yield* versionOps.landPublish(made.id);
         return {
@@ -236,7 +236,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
 
     const result = await run(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const made = yield* commitAndPublish(course.id);
         yield* versionOps.failPublish(made.id);
         const failed = yield* versionOps.getCommitById(made.id);
@@ -246,7 +246,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
         });
         yield* versionOps.landPublish(made.id);
         const landed = yield* versionOps.getCommitById(made.id);
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { failed, landed, versions };
       })
     );
@@ -263,7 +263,7 @@ describe("write-closure (VersionNotDraftError)", () => {
   const publishCommit = (courseId: string) =>
     Effect.gen(function* () {
       const made = yield* commitAndPublish(courseId);
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       yield* versionOps.landPublish(made.id);
       return made;
     });

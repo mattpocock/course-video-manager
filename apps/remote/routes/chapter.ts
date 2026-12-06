@@ -5,7 +5,7 @@ import type { RemoteRuntime } from "../runtime.js";
 
 /**
  * The `chapter` verb group: `cvm chapter list | get | add | update | move |
- * delete`.
+ * delete | link-goal | unlink-goal`.
  *
  * Chapters live on the SAME service as Clips (ClipOperationsService merges the
  * chapter ops in), because Clips and Chapters share one fractional order space —
@@ -38,4 +38,16 @@ export const chapterRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/archiveChapter",
       forward(runtime, ClipOperationsService, "archiveChapter")
+    )
+    .post(
+      "/listVideoChapterPlans",
+      forward(runtime, ClipOperationsService, "listVideoChapterPlans")
+    )
+    .post(
+      "/linkChapterLearningGoals",
+      forward(runtime, ClipOperationsService, "linkChapterLearningGoals")
+    )
+    .post(
+      "/unlinkChapterLearningGoals",
+      forward(runtime, ClipOperationsService, "unlinkChapterLearningGoals")
     );

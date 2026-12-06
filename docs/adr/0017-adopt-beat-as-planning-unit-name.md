@@ -1,9 +1,13 @@
 ---
-status: accepted
+status: superseded by 0065-clip-mockups-live-inside-real-chapters
 supersedes-naming-of: 0015-video-level-segment-planning
 ---
 
 # Adopt "Beat" as the name for the film-time planning unit
+
+> **Superseded** by [ADR 0065](./0065-clip-mockups-live-inside-real-chapters.md): Chapters replace Beats as the unit a Video is planned in. Before that, [ADR 0062](./0062-beats-are-deprecated.md) superseded it in part.
+
+> **Superseded in part (#2892).** Beats are deprecated: [ADR 0062](0062-beats-are-deprecated.md). The name **Beat** stands, but the Beat is no longer the unit a Video is planned in. Planning happens on the Planning Diagram and in a Video's Animatic.
 
 The entity introduced in [ADR 0015](0015-video-level-segment-planning.md) as **Segment** is renamed to **Beat**. ADR 0015's structural decisions (video-level ownership, separation from Chapters, five kinds from the Mise en Place glossary) are unchanged — only the name moves.
 

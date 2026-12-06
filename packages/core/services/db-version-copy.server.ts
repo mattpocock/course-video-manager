@@ -11,7 +11,9 @@ import {
   thumbnails,
   videos,
   learningGoals,
+  learningGoalDependencies,
   beatLearningGoals,
+  chapterLearningGoals,
 } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, eq, isNull } from "drizzle-orm";
@@ -30,9 +32,15 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
+  clipMockupsInCopiedChapters,
+  copiedChapterId,
   copyBeatLearningGoalValues,
+  copyChapterLearningGoalValues,
   copyClipChildren,
+  copyLearningGoalDependencyValues,
   copyLearningGoalValues,
+  fillMissingLearningGoalOwners,
+  learningGoalsToCopy,
   insertInChunks,
 } from "./copy-child-rows.js";
 import { sourcesOfCopiedThumbnail } from "../lib/thumbnail-diagram-sources.js";
@@ -75,10 +83,6 @@ export const loadVersionTree = (transaction: Database, versionId: string) =>
       ),
       orderBy: asc(sections.order),
       with: {
-        learningGoals: {
-          orderBy: asc(learningGoals.order),
-          where: eq(learningGoals.archived, false),
-        },
         lessons: {
           orderBy: asc(lessons.order),
           where: eq(lessons.archived, false),
@@ -96,6 +100,7 @@ export const loadVersionTree = (transaction: Database, versionId: string) =>
                 chapters: {
                   orderBy: asc(chapters.order),
                   where: eq(chapters.archived, false),
+                  with: { chapterLearningGoals: true },
                 },
                 beats: {
                   orderBy: asc(beats.order),
@@ -128,19 +133,31 @@ export type VersionTree = Effect.Effect.Success<
 export type VersionTreeVideo =
   VersionTree[number]["lessons"][number]["videos"][number];
 
+export const loadVersionGoals = (transaction: Database, versionId: string) =>
+  makeDbCall(() => learningGoalsToCopy(transaction, versionId));
+
+export type VersionGoals = Effect.Effect.Success<
+  ReturnType<typeof loadVersionGoals>
+>;
+
+export type GoalLinkValues = {
+  readonly beats: (typeof beatLearningGoals.$inferInsert)[];
+  readonly chapters: (typeof chapterLearningGoals.$inferInsert)[];
+};
+
 export const insertVideoChildren = (
   transaction: Database,
   sourceVideo: VersionTreeVideo,
   newVideoId: string,
-  goalIds: ReadonlyMap<string, string>
+  goalIds: ReadonlyMap<string, string>,
+  sourceClips: VersionTreeVideo["clips"] = sourceVideo.clips
 ) =>
   Effect.gen(function* () {
-    const beatLinkValues: (typeof beatLearningGoals.$inferInsert)[] = [];
-    const clipIds = newIdsFor(sourceVideo.clips);
-    if (sourceVideo.clips.length > 0) {
+    const clipIds = newIdsFor(sourceClips);
+    if (sourceClips.length > 0) {
       yield* makeDbCall(() =>
         transaction.insert(clips).values(
-          sourceVideo.clips.map((clip) => ({
+          sourceClips.map((clip) => ({
             id: clipIds.get(clip.id)!,
             videoId: newVideoId,
             videoFilename: clip.videoFilename,
@@ -172,30 +189,42 @@ export const insertVideoChildren = (
         )
       );
       yield* makeDbCall(() =>
-        copyClipChildren(transaction, sourceVideo.clips, clipIds)
+        copyClipChildren(transaction, sourceClips, clipIds)
       );
     }
 
+    const chapterIds = newIdsFor(sourceVideo.chapters);
+    const chapterLinkValues = copyChapterLearningGoalValues(
+      sourceVideo.chapters.flatMap((chapter) => chapter.chapterLearningGoals),
+      chapterIds,
+      (goalId) => goalIds.get(goalId)
+    );
     if (sourceVideo.chapters.length > 0) {
       yield* makeDbCall(() =>
         transaction.insert(chapters).values(
-          sourceVideo.chapters.map((section) => ({
-            videoId: newVideoId,
-            name: section.name,
-            order: section.order,
-            archived: false,
-          }))
+          sourceVideo.chapters.flatMap((chapter) => {
+            const id = chapterIds.get(chapter.id);
+            return id === undefined
+              ? []
+              : [
+                  {
+                    id,
+                    videoId: newVideoId,
+                    name: chapter.name,
+                    order: chapter.order,
+                    archived: false,
+                  },
+                ];
+          })
         )
       );
     }
 
     const beatIds = newIdsFor(sourceVideo.beats);
-    beatLinkValues.push(
-      ...copyBeatLearningGoalValues(
-        sourceVideo.beats.flatMap((beat) => beat.beatLearningGoals),
-        beatIds,
-        (goalId) => goalIds.get(goalId)
-      )
+    const beatLinkValues = copyBeatLearningGoalValues(
+      sourceVideo.beats.flatMap((beat) => beat.beatLearningGoals),
+      beatIds,
+      (goalId) => goalIds.get(goalId)
     );
     if (sourceVideo.beats.length > 0) {
       yield* makeDbCall(() =>
@@ -214,14 +243,19 @@ export const insertVideoChildren = (
 
     // Clip Mockups copy exactly as Beats do: `order` verbatim, and
     // `imagePath` stays valid because the snapshot keeps lineageId.
-    const clipMockupIds = newIdsFor(sourceVideo.clipMockups);
+    const sourceClipMockups = clipMockupsInCopiedChapters(
+      sourceVideo.clipMockups,
+      chapterIds
+    );
+    const clipMockupIds = newIdsFor(sourceClipMockups);
     const clipMockupChapterIds = newIdsFor(sourceVideo.clipMockupChapters);
-    if (sourceVideo.clipMockups.length > 0) {
+    if (sourceClipMockups.length > 0) {
       yield* makeDbCall(() =>
         transaction.insert(clipMockups).values(
-          sourceVideo.clipMockups.map((clipMockup) => ({
+          sourceClipMockups.map((clipMockup) => ({
             id: clipMockupIds.get(clipMockup.id)!,
             videoId: newVideoId,
+            chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
             line: clipMockup.line,
             imagePath: clipMockup.imagePath,
             ...copiedVoice(clipMockup),
@@ -249,8 +283,11 @@ export const insertVideoChildren = (
     const commentValues = copyClipMockupCommentValues(
       sourceVideo.clipMockupComments,
       newVideoId,
-      clipMockupIds,
-      clipMockupChapterIds
+      {
+        clipMockups: clipMockupIds,
+        clipMockupChapters: clipMockupChapterIds,
+        chapters: chapterIds,
+      }
     );
     if (commentValues.length > 0) {
       yield* makeDbCall(() =>
@@ -273,7 +310,27 @@ export const insertVideoChildren = (
         )
       );
     }
-    return beatLinkValues;
+    return {
+      beats: beatLinkValues,
+      chapters: chapterLinkValues,
+    } satisfies GoalLinkValues;
+  });
+
+export const insertGoalLinks = (
+  transaction: Database,
+  links: ReadonlyArray<GoalLinkValues>
+) =>
+  makeDbCall(async () => {
+    await insertInChunks(
+      transaction,
+      beatLearningGoals,
+      links.flatMap((l) => l.beats)
+    );
+    await insertInChunks(
+      transaction,
+      chapterLearningGoals,
+      links.flatMap((l) => l.chapters)
+    );
   });
 
 export const copyVersionIntoCommit = (
@@ -282,6 +339,10 @@ export const copyVersionIntoCommit = (
 ) =>
   Effect.gen(function* () {
     const previous = yield* sameLineageIn(transaction, input.parentCommitId);
+    yield* makeDbCall(() =>
+      fillMissingLearningGoalOwners(transaction, input.sourceId)
+    );
+    const sourceGoals = yield* loadVersionGoals(transaction, input.sourceId);
     const sourceSections = yield* loadVersionTree(transaction, input.sourceId);
 
     const videoIdMappings: Array<{
@@ -289,13 +350,14 @@ export const copyVersionIntoCommit = (
       newVideoId: string;
     }> = [];
 
-    // Learning Goals get their new ids up front, version-wide: a Beat may
-    // serve a Goal of another Section, and its links are written last, once
-    // every Goal exists.
-    const goalIds = newIdsFor(
-      sourceSections.flatMap((section) => section.learningGoals)
+    // Learning Goals get their new ids up front, version-wide: a Beat or a
+    // Chapter may serve a Goal of another Lesson, and the links are written
+    // last, once every Goal exists.
+    const goalIds = newIdsFor(sourceGoals);
+    const lessonIds = newIdsFor(
+      sourceSections.flatMap((section) => section.lessons)
     );
-    const beatLinkValues: (typeof beatLearningGoals.$inferInsert)[] = [];
+    const links: GoalLinkValues[] = [];
 
     for (const sourceSection of sourceSections) {
       const [newSection] = yield* makeDbCall(() =>
@@ -315,22 +377,12 @@ export const copyVersionIntoCommit = (
 
       if (!newSection) continue;
 
-      const goalValues = copyLearningGoalValues(
-        sourceSection.learningGoals,
-        newSection.id,
-        goalIds
-      );
-      if (goalValues.length > 0) {
-        yield* makeDbCall(() =>
-          transaction.insert(learningGoals).values(goalValues)
-        );
-      }
-
       for (const sourceLesson of sourceSection.lessons) {
         const [newLesson] = yield* makeDbCall(() =>
           transaction
             .insert(lessons)
             .values({
+              id: lessonIds.get(sourceLesson.id),
               sectionId: newSection.id,
               previousVersionLessonId:
                 previous.lessons.get(sourceLesson.lineageId) ?? null,
@@ -361,6 +413,7 @@ export const copyVersionIntoCommit = (
                 body: sourceVideo.body,
                 description: sourceVideo.description,
                 script: sourceVideo.script,
+                setupInstructions: sourceVideo.setupInstructions,
                 youtubeDraftTitle: sourceVideo.youtubeDraftTitle,
                 youtubeDraftDescription: sourceVideo.youtubeDraftDescription,
                 format: sourceVideo.format,
@@ -376,20 +429,37 @@ export const copyVersionIntoCommit = (
             newVideoId: newVideo.id,
           });
 
-          beatLinkValues.push(
-            ...(yield* insertVideoChildren(
+          links.push(
+            yield* insertVideoChildren(
               transaction,
               sourceVideo,
               newVideo.id,
               goalIds
-            ))
+            )
           );
         }
       }
     }
 
     yield* makeDbCall(() =>
-      insertInChunks(transaction, beatLearningGoals, beatLinkValues)
+      insertInChunks(
+        transaction,
+        learningGoals,
+        copyLearningGoalValues(
+          sourceGoals,
+          { repoVersionId: input.commitId },
+          goalIds,
+          lessonIds
+        )
+      )
+    );
+    yield* insertGoalLinks(transaction, links);
+    yield* makeDbCall(async () =>
+      insertInChunks(
+        transaction,
+        learningGoalDependencies,
+        await copyLearningGoalDependencyValues(transaction, goalIds)
+      )
     );
 
     yield* assertCopyComplete(transaction, input.sourceId, input.commitId);

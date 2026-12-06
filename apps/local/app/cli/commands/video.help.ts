@@ -17,14 +17,14 @@ TRANSCRIPT (see 'video transcript').
 
 A Standalone Video has no lesson association (lessonId = NULL) and is used for
 reference or temporary content; it may be packaged by a Pitch. A lesson-bound
-Video belongs to a Lesson inside a Section of a Course Version.
+Video belongs to a Lesson inside a Section of a Course's Draft or a Commit.
 
-IDS. A lesson-bound Video's 'id' differs in every Course Version (each Commit
+IDS. A lesson-bound Video's 'id' differs in the Draft and every Commit (each Commit
 copies the Draft with fresh ids; the Draft keeps its own); its 'lineageId'
 never does. STORE THE
 lineageId. Every verb that takes a Video id (here, and --video on clip, beat,
 chapter, overlay, file, clip-mockup …) also takes the lineageId, and resolves an
-id from an older Version to the same Video in the current Draft, with a one-line
+id from a Commit to the same Video in the current Draft, with a one-line
 note on stderr naming the id it used. A Standalone Video's id never changes.
 
 Every Video has a Video Format (the 'format' field): one of 'landscape' (a
@@ -48,10 +48,10 @@ Verbs:
   tree <id>            slim skeleton: video -> clip ids + chapters (--full adds clip text)
   transcript <id>      the ordered text projection (Clips + Chapters as prose)
   chapters <id>        each Chapter's start time in the exported video (as YouTube / course.json get them)
-  script <id>          the Video's teleprompter SCRIPT (internal; never published)
+  script <id>          RETIRED: refuses (exit 3). The Old Script is 'oldScript' on 'get'
   create --name <n>    create a Video (--lesson <id> | --pitch <id> | neither=standalone; --format for standalone) (WRITE)
   move <id>            re-home a Video to a lesson/pitch (--lesson | --pitch) (WRITE)
-  update <id>          patch a Video's name / body / SEO description / script / format (WRITE)
+  update <id>          patch a Video's name / body / SEO description / Setup Instructions / format (WRITE)
   archive <id>         soft-delete a Video (WRITE)
   unarchive <id>       restore an archived Video to where it was (WRITE)
   export <id>          export the Video, as its Export button does, and wait for the Exported
@@ -81,6 +81,7 @@ Key fields:
   format     the Video Format: 'landscape' (long-form, default) or 'short'
   archived   soft-delete flag (always false here unless --archived)
   clips[]    the video's clips in timeline order (order, text, source times)
+  oldScript  the read-only OLD SCRIPT, present only when there is one
 
 Flags:
   --archived        include the ARCHIVE instead: only soft-deleted Standalone
@@ -99,7 +100,7 @@ export const GET_HELP = `Get one or more Videos by id (variadic): the video row,
 little parent context. NO Clips.
 
 Accepts ANY video id — standalone OR lesson-bound. Returns the video row, its
-non-archived Chapters, a clipCount, and its Lesson / Section / Course Version
+non-archived Chapters, a clipCount, and its Lesson / Section / Draft or Commit
 when lesson-bound.
 
 Clips are deliberately left out: on a filmed Video they run to hundreds of KB
@@ -126,6 +127,11 @@ Selected fields:
   id, title, lessonId, pitchId, archived
   clipCount  number of non-archived Clips (the Clips themselves: 'cvm clip list')
   chapters[] { id, order, name } — named YouTube-style dividers
+  setupInstructions  the SETUP INSTRUCTIONS: the Markdown checklist of things
+             to do before filming, or null. Internal: never in course.json.
+  oldScript  the OLD SCRIPT: the Video's Script from before Setup
+             Instructions, kept read-only. Present only when there is one;
+             nothing writes it.
 
 Examples:
   cvm video get <id>
@@ -182,29 +188,15 @@ Examples:
   cvm video transcript <id> | jq -r '.transcript'
   cvm video transcript <id> | jq '.wordCount'`;
 
-export const SCRIPT_HELP = `Read a Video's SCRIPT — the teleprompter plan authored before filming.
+export const SCRIPT_HELP = `RETIRED. Setup Instructions replaced the Script.
 
-The Script is one flowing, screenplay-style document per Video (verbatim prose
-for definition/framing, bracketed cues for improvised playthroughs). It is
-internal: like Beats, it is never emitted into the shipped course.json. Write it
-with 'cvm video update --script / --script-file'.
-
-Every note to the teacher — setup before the take, what to do or show during
-it — goes in an <instructions>…</instructions> region, each tag on a line of its
-own. The teleprompter sets it full width and smaller than the spoken lines.
-Anything to copy and paste (a command, a URL, a file's contents) goes in a
-\`\`\` fence; the teleprompter gives each fence a copy button.
-
-Accepts a SINGLE video id (standalone or lesson-bound). Missing id ->
-NotFoundError on stderr, exit 2.
-
-Output is one JSON object:
-  { id, title, lessonId, script }
-where 'script' is the raw script string, or null when none has been authored.
-
-Examples:
-  cvm video script <id>
-  cvm video script <id> | jq -r '.script'`;
+Every call refuses with invalid input (exit 3) and a pointer:
+  - the OLD SCRIPT (a Video's Script from before Setup Instructions) is kept
+    read-only: 'cvm video get <id>' shows it as 'oldScript' when there is one.
+    Nothing can edit it.
+  - SETUP INSTRUCTIONS, the Markdown checklist of things to do before filming,
+    are written with 'cvm video update --setup-instructions <md>' or
+    '--setup-instructions-file <path>', and read with 'cvm video get'.`;
 
 export const CREATE_HELP = `Create a Video. Requires --name <n> (the video's name / title).
 
@@ -244,8 +236,8 @@ Examples:
 
 export const UPDATE_HELP = `Patch a Video by id. A PARTIAL update: pass only the fields you want to change,
 and only those columns are written (unset flags are left untouched). At least one
-of --name / --body / --body-file / --description / --script / --script-file /
---format is required (an update with none is invalid input, exit 3).
+of --name / --body / --body-file / --description / --setup-instructions /
+--setup-instructions-file / --format is required (an update with none is invalid input, exit 3).
 
 Fields:
   --name <n>          the Video's 'name' (its 'title' column). For lesson-bound
@@ -258,11 +250,18 @@ Fields:
                       invalid input (exit 3).
   --description <s>   the Video's SEO DESCRIPTION (the 'video_description'
                       column) as inline text.
-  --script <md>       the Video's teleprompter SCRIPT (the 'script' column) as
-                      inline text. Mutually exclusive with --script-file.
-  --script-file <p>   read the SCRIPT from a file; '-' reads STDIN. Mutually
-                      exclusive with --script. An unreadable path is invalid
-                      input (exit 3).
+  --setup-instructions <md>
+                      the Video's SETUP INSTRUCTIONS: a Markdown checklist of
+                      things to do before filming, as inline text. Internal:
+                      never in course.json. "" clears them. Mutually exclusive
+                      with --setup-instructions-file.
+  --setup-instructions-file <p>
+                      read the SETUP INSTRUCTIONS from a file; '-' reads STDIN.
+                      Mutually exclusive with --setup-instructions. An
+                      unreadable path is invalid input (exit 3).
+  --script, --script-file
+                      RETIRED: refused (exit 3), nothing written. The Old
+                      Script is read-only; write Setup Instructions instead.
   --format <f>        the Video Format: 'landscape' or 'short'. IMPORTANT:
                       setting a format calls updateVideoFormat, which ALSO NULLs
                       the video's lessonId (re-homing it to standalone) — this is
@@ -297,7 +296,8 @@ Examples:
   some-tool | cvm video update --body-file - vid_123
   cvm video update --name "03-final" --description "The finished cut" vid_123
   cvm video update --format short vid_123   # re-homes to standalone, moves Footage Layers
-  cvm video update --expected-rev 7 --script-file ./script.md vid_123`;
+  cvm video update --setup-instructions "- [ ] Close Slack" vid_123
+  cvm video update --expected-rev 7 --setup-instructions-file ./setup.md vid_123`;
 
 export const ARCHIVE_HELP = `Archive a Video by id — the soft delete. The row stays in the database with
 'archived' flipped to true; nothing is destroyed, and its Clips, Chapters and
@@ -310,9 +310,8 @@ Works on ANY Video:
                   'list' covers pitch-free Standalone Videos — but it is still
                   readable by id.)
   Lesson-bound    drops out of its Lesson (and out of 'lesson tree' /
-                  'lesson get'). Its owning Course Version must be the DRAFT:
-                  archiving a Video in a Pending or Published Version is refused
-                  with VersionNotDraftError (exit 3), same as every other
+                  'lesson get'). It must be in the DRAFT: archiving a Video
+                  in a Commit is refused with VersionNotDraftError (exit 3), same as every other
                   structural write.
 
 'video unarchive' undoes it. An archived
@@ -334,8 +333,8 @@ The Video goes back where it was:
                   the Lesson or its Section has itself been archived, there is
                   nowhere live to go back to, so the Video comes back as a
                   Standalone Video instead; 'video move --lesson' re-homes it.
-                  Its Course Version must be the DRAFT (VersionNotDraftError,
-                  exit 3), as for 'archive'.
+                  It must be in the DRAFT (VersionNotDraftError, exit 3), as
+                  for 'archive'.
 
 Unarchiving a Video that is not archived is invalid input (exit 3); an unknown
 id is a not-found (exit 2). Echoes the restored row — check 'lessonId' to see

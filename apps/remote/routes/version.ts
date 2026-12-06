@@ -1,4 +1,4 @@
-import { VersionOperationsService } from "@cvm/core/services/db-version-operations.server";
+import { CommitOperationsService } from "@cvm/core/services/db-commit-operations.server";
 import { Hono } from "hono";
 import { forward } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
@@ -11,29 +11,29 @@ export const versionRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getCourseVersions",
-      forward(runtime, VersionOperationsService, "getCourseVersions")
+      forward(runtime, CommitOperationsService, "getDraftAndCommits")
     )
     .post(
       "/getCourseVersionById",
-      forward(runtime, VersionOperationsService, "getCourseVersionById")
+      forward(runtime, CommitOperationsService, "getDraftOrCommitById")
     )
     .post(
       "/getDraftVersion",
-      forward(runtime, VersionOperationsService, "getDraftVersion")
+      forward(runtime, CommitOperationsService, "getDraft")
     )
     .post(
       "/getLatestCourseVersion",
-      forward(runtime, VersionOperationsService, "getDraftVersion")
+      forward(runtime, CommitOperationsService, "getDraft")
     )
     .post(
       "/getVersionWithSections",
-      forward(runtime, VersionOperationsService, "getVersionWithSections")
+      forward(runtime, CommitOperationsService, "getVersionWithSections")
     )
     .post(
       "/findVersionSuccessor",
-      forward(runtime, VersionOperationsService, "findVersionSuccessor")
+      forward(runtime, CommitOperationsService, "findVersionSuccessor")
     )
     .post(
       "/resolveEntityRef",
-      forward(runtime, VersionOperationsService, "resolveEntityRef")
+      forward(runtime, CommitOperationsService, "resolveEntityRef")
     );

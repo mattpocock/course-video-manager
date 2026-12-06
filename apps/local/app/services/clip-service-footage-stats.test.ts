@@ -275,7 +275,7 @@ describe("ClipService.getFootageStats", () => {
           createdAt: filmed,
         }))
       );
-    // Published with one take cut (only the Published Version holds it, as
+    // Published with one take cut (only the Published Commit holds it, as
     // a Draft once carried archived Clips into the next), then in the
     // Draft the first take was cut too.
     await takes(await versionVideo("published"), [

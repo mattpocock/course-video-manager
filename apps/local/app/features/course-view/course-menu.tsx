@@ -4,10 +4,11 @@ import {
 } from "@/features/action-menu/action-menu";
 import type { ActionMenuGroups } from "@/features/action-menu/action-menu-model";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
-import { Archive, FileText, FileX, Upload } from "lucide-react";
+import { Archive, FileText, FileX, Network, Upload } from "lucide-react";
 
 /** Every action the Course menu offers. The door that renders the menu decides how each one runs. */
 export type CourseMenuAction =
+  | "open-planning-diagram"
   | "preview-changelog"
   | "view-archived-lessons"
   | "rename"
@@ -28,7 +29,7 @@ export type CourseMenuAction =
 export interface CourseMenuFacts {
   id: string;
   archived: boolean;
-  /** False while a read-only, non-Draft Version is selected. */
+  /** False while a read-only Commit is selected. */
   isDraft: boolean;
   hasVersion?: boolean;
   hasPreviousVersion?: boolean;
@@ -42,6 +43,11 @@ export function courseMenuGroups(
 ): ActionMenuGroups {
   return {
     open: [
+      {
+        label: "Open Planning Diagram",
+        icon: Network,
+        onSelect: () => run("open-planning-diagram"),
+      },
       {
         label: "Preview Changelog",
         icon: FileText,

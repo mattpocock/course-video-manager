@@ -12,7 +12,6 @@ import {
   EntityMenuContent,
 } from "@/features/action-menu/action-menu";
 import { useLocalStorageBoolean } from "@/hooks/use-local-storage";
-import { cn } from "@/lib/utils";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { Plus } from "lucide-react";
 import { Fragment, useCallback, useEffect } from "react";
@@ -27,17 +26,7 @@ import {
 import { BEAT_KIND_ICONS, BEAT_KIND_LABELS, type BeatKind } from "./beat-kinds";
 import { beatKindLeaves, beatMenuGroups } from "./beat-menu-items";
 import { BeatDescriptionEditor } from "./beat-description-editor";
-import { useShowBeatDescriptions } from "./beat-descriptions-context";
 import { BeatTitleEditor } from "./beat-title-editor";
-import {
-  BeatLearningGoalsPicker,
-  type BeatLearningGoalOption,
-} from "./beat-learning-goals-picker";
-import {
-  BEAT_WARNING_LABELS,
-  type BeatWarning,
-} from "@/services/beat-learning-goal-warnings";
-import { AlertTriangle } from "lucide-react";
 
 /**
  * The shape every surface's Beat rows agree on. A loosened `kind: string`
@@ -53,19 +42,12 @@ export type BeatListBeat = {
   description: string;
   order: string;
   rev: number;
-  /**
-   * The Learning Goal(s) this Beat serves. Optional so callers without a join
-   * (e.g. the pitch page's beats, which have no Section) keep compiling —
-   * treated as `[]` wherever it's absent.
-   */
-  learningGoalIds?: string[];
-  /** Computed by the loader (course-view-loader.server.ts); absent == none. */
-  warnings?: BeatWarning[];
 };
 
 /**
- * The canonical, ordered Beat plan for a single Video — shared by the pitch
- * view, the compact course view, and the video editor's Beat Panel.
+ * The ordered Beat plan for a single Video, on the pitch page. The course
+ * view and the video editor no longer show Beats: they are deprecated
+ * (#2891).
  *
  * `isReadOnly` toggles the two modes:
  *  - **Editable**: draggable rows (within and across Videos, via the
@@ -73,62 +55,24 @@ export type BeatListBeat = {
  *    per-Beat context menu (set-kind / add-before / add-after / delete), and
  *    an always-visible "Add beat" dropdown offering the five kinds.
  *  - **Read-only**: plain rows (kind icon + title, placeholder = kind label) —
- *    no handles, menus, or add button. Used while a capture is in progress.
+ *    no handles, menus, or add button.
  *
  * Mounting the DnD and create-Beat dialog providers is the caller's job, so
- * one surface can span several Videos (pitch/compact) or just one (editor).
+ * one surface can span several Videos.
  */
 export function BeatList({
   video,
   submitEvent,
   isReadOnly,
   showDescriptions,
-  showAddButton = true,
-  showLearningGoals = true,
-  sectionLearningGoals,
-  className,
 }: {
   video: { id: string; beats: BeatListBeat[] };
   submitEvent: (event: CourseEditorEvent) => void;
   isReadOnly: boolean;
-  /**
-   * Show the inline Beat Description note under each row. The editor's
-   * Beats tab sets it directly. The course view and Section Workbench both
-   * instead pass the Course View Display Settings value
-   * (`visibility.beatDescriptions`, see `lesson-beat-tree.tsx`) as an
-   * explicit prop, which always wins over the {@link BeatDescriptionsProvider}
-   * ambient fallback below — no current caller actually relies on that
-   * fallback.
-   */
-  showDescriptions?: boolean;
-  /**
-   * Render the "Add beat" dropdown below the rows. Defaults on; the course
-   * view's display settings (see `course-view-visibility.tsx`) turn it off
-   * independently of the Beat rows themselves. Has no effect when
-   * `isReadOnly` — that branch never shows the button either way.
-   */
-  showAddButton?: boolean;
-  /**
-   * Show each row's Learning Goal control — the picker, and the bare warning
-   * icon that stands in for it where the caller has no Section context. Off
-   * (the course view's display settings, see `course-view-visibility.tsx`)
-   * leaves a Beat row as just its title, for a phase of work that isn't
-   * about which Learning Goal a Beat serves. Defaults on.
-   */
-  showLearningGoals?: boolean;
-  /**
-   * The parent Section's Learning Goals, as picker options for each row's
-   * `BeatLearningGoalsPicker`. Absent (the video editor's Beats tab, the
-   * pitch page — neither has Section context today) means no picker: the row
-   * still shows a plain warning icon if the beat has one, just not the
-   * editable control.
-   */
-  sectionLearningGoals?: BeatLearningGoalOption[];
-  className?: string;
+  /** Show the inline Beat Description note under each row. */
+  showDescriptions: boolean;
 }) {
   useEffect(() => onRefusedBeatEdit(), []);
-  const ambientShowDescriptions = useShowBeatDescriptions();
-  const showDescription = showDescriptions ?? ambientShowDescriptions;
   const beats = video.beats;
   const dropPreview = useBeatDropPreview();
   const previewInThisVideo =
@@ -136,17 +80,15 @@ export function BeatList({
 
   if (isReadOnly) {
     return (
-      <div className={cn("space-y-0.5", className)}>
+      <div className="space-y-0.5">
         {beats.map((beat) => (
           <BeatRow
             key={beat.id}
             beat={beat}
             nextBeatId={null}
             isReadOnly
-            showDescription={showDescription}
-            showLearningGoals={showLearningGoals}
+            showDescription={showDescriptions}
             submitEvent={submitEvent}
-            sectionLearningGoals={sectionLearningGoals}
           />
         ))}
       </div>
@@ -154,7 +96,7 @@ export function BeatList({
   }
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className="space-y-1">
       <BeatSortableList
         videoId={video.id}
         beatIds={beats.map((s) => s.id)}
@@ -168,10 +110,8 @@ export function BeatList({
                 beat={beat}
                 nextBeatId={beats[index + 1]?.id ?? null}
                 isReadOnly={false}
-                showDescription={showDescription}
-                showLearningGoals={showLearningGoals}
+                showDescription={showDescriptions}
                 submitEvent={submitEvent}
-                sectionLearningGoals={sectionLearningGoals}
               />
             </SortableBeat>
           </Fragment>
@@ -179,7 +119,7 @@ export function BeatList({
         {previewInThisVideo?.beforeBeatId === null && <BeatDropLine />}
       </BeatSortableList>
 
-      {showAddButton && <AddBeatButton videoId={video.id} />}
+      <AddBeatButton videoId={video.id} />
     </div>
   );
 }
@@ -209,82 +149,18 @@ function AddBeatButton({ videoId }: { videoId: string }) {
   );
 }
 
-/**
- * A Beat row's Learning Goal control.
- *
- * An editable picker when the caller has Section context AND editing is
- * allowed; otherwise (the video editor's Beats tab, the pitch page, or a
- * capture in progress) a plain warning icon, so a Beat serving no Learning
- * Goal is still flagged, just not fixable right here.
- *
- * Nothing at all when `showLearningGoals` is off (the course view's display
- * settings, see `course-view-visibility.tsx`): that checkbox hides the whole
- * Beat <-> Learning Goal link, its warning included, so a phase of work that
- * isn't about Learning Goals gets a Beat row that is just its title.
- */
-function BeatLearningGoalsControl({
-  beat,
-  isReadOnly,
-  showLearningGoals,
-  sectionLearningGoals,
-  submitEvent,
-}: {
-  beat: BeatListBeat;
-  isReadOnly: boolean;
-  showLearningGoals: boolean;
-  sectionLearningGoals?: BeatLearningGoalOption[];
-  submitEvent: (event: CourseEditorEvent) => void;
-}) {
-  if (!showLearningGoals) return null;
-
-  const warnings = beat.warnings ?? [];
-
-  if (sectionLearningGoals && !isReadOnly) {
-    return (
-      <BeatLearningGoalsPicker
-        selectedIds={beat.learningGoalIds ?? []}
-        options={sectionLearningGoals}
-        warnings={warnings}
-        onChange={(learningGoalIds) =>
-          submitEvent({
-            type: "set-beat-learning-goals",
-            beatId: beat.id,
-            learningGoalIds,
-            expectedRev: beatRevs.claim(beat),
-          })
-        }
-      />
-    );
-  }
-
-  if (warnings.length === 0) return null;
-
-  return (
-    <span
-      title={warnings.map((w) => BEAT_WARNING_LABELS[w.kind]).join("; ")}
-      className="shrink-0"
-    >
-      <AlertTriangle className="w-3 h-3 text-amber-600" />
-    </span>
-  );
-}
-
 function BeatRow({
   beat,
   nextBeatId,
   isReadOnly,
   showDescription,
-  showLearningGoals,
   submitEvent,
-  sectionLearningGoals,
 }: {
   beat: BeatListBeat;
   nextBeatId: string | null;
   isReadOnly: boolean;
   showDescription: boolean;
-  showLearningGoals: boolean;
   submitEvent: (event: CourseEditorEvent) => void;
-  sectionLearningGoals?: BeatLearningGoalOption[];
 }) {
   const kind = beat.kind as BeatKind;
   const Icon = BEAT_KIND_ICONS[kind];
@@ -333,13 +209,6 @@ function BeatRow({
           })
         }
         onRefused={onTitleRefused}
-      />
-      <BeatLearningGoalsControl
-        beat={beat}
-        isReadOnly={isReadOnly}
-        showLearningGoals={showLearningGoals}
-        sectionLearningGoals={sectionLearningGoals}
-        submitEvent={submitEvent}
       />
     </div>
   );

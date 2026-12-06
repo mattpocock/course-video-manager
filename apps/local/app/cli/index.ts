@@ -31,11 +31,12 @@ import { searchCommand } from "./commands/search";
 export const ROOT_HELP = `cvm — agent-facing access to this Course Video Manager project's domain data.
 
 Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
-'learning-goal' (create/update/move/delete), 'beat' (add/update/move/delete),
+'learning-goal' (create/update/move/set-lesson/delete/depend/undepend),
+'beat' (add/update/move/delete),
 'clip' (add/update/move/delete), 'clip-mockup'
 (add/update/move/delete), 'clip-mockup-chapter'
 (add/update/move/delete), 'chapter'
-(add/update/move/delete), 'overlay' (add/update/delete), 'section'
+(add/update/move/delete/link-goal/unlink-goal), 'overlay' (add/update/delete), 'section'
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
@@ -45,24 +46,25 @@ Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
 
 DOMAIN MODEL
-  A Course is the primary entity. Its structure is snapshotted into Course
-  Versions: one Draft Version (editable) and zero or more Commits (immutable,
-  named), each with a Publish Status (none, in progress, landed or failed; at
-  most one in progress per Course). Version-scoped reads default to the Draft.
-  In the newer language (see 'cvm commit --help'), the Draft is the Course's
-  one mutable working copy, every frozen row is a Commit, and the Course's
-  Main Branch is its Draft with the newest Commit as head.
-  A Version contains Sections (directory-backed groupings), each containing
-  Learning Goals (the pre-Beat planning artifact — what a learner should come
-  away knowing, authored before its Lessons/Videos/Beats are scaffolded) and
-  Lessons. A Lesson contains Videos; a Video is an ordered sequence of Clips
-  (recorded timeline) and is planned as an ordered sequence of Beats
-  (intended structure, by job/kind) and, one rung finer, of Clip Mockups (one
+  A Course is the primary entity. It has one Draft (its mutable working copy,
+  the only thing that accepts writes) and zero or more Commits (immutable,
+  named copies of the Draft; see 'cvm commit --help'), each with a Publish
+  Status (none, in progress, landed or failed; at most one in progress per
+  Course). The Course's Main Branch is its Draft with the newest Commit as
+  head. Structure reads default to the Draft.
+  The Draft and each Commit contain Learning Goals (the first planning
+  artifact — what a learner should come away knowing, authored before the
+  Lessons/Videos that teach it) and Sections (directory-backed groupings),
+  each containing Lessons. A Learning Goal may belong to one Lesson, and its
+  Section is that Lesson's. A Lesson contains Videos; a Video is an ordered sequence of Clips
+  (recorded timeline) and is planned as an ordered sequence of Clip Mockups (one
   still image and one spoken line each — played in order they are the Video's
-  Animatic, watched before filming; never published). An Overlay is a visual layer composited on
+  Animatic, watched before filming; never published). A Video's Setup
+  Instructions are the hand-written checklist of things to do before filming
+  it ('video update --setup-instructions'; never published). An Overlay is a visual layer composited on
   top of the footage, anchored to a Clip at an offset in seconds and carrying a
-  Definition Card (a title + description shown on screen). Pitches are course ideas with a derived
-  Pitch State. Deliverables are calendar entries linking Courses and/or Pitches.
+  Definition Card (a title + description shown on screen). Pitches are video ideas with a derived
+  Pitch State (deprecated, ADR 0064: read them, don't author new ones). Deliverables are calendar entries linking Courses and/or Pitches.
 
 ADDRESSING (output is for agents)
   All 'get' arguments are IDs only. 'list' output is identity-rich (id, name/
@@ -70,9 +72,10 @@ ADDRESSING (output is for agents)
   Typical workflow: 'cvm <noun> list' to find an id, then 'cvm <noun> get <id>',
   or 'cvm <noun> tree <id>' then pipe to jq to drill in.
 
-VERSIONS
-  Version-scoped reads (course / section / lesson / tree) default to the Draft
-  Version. Pass --course-version <id> to pin a Published Version snapshot.
+DRAFT OR COMMIT
+  Structure reads (course tree, course readiness, section list) default to the
+  Draft. Pass --commit <id> to pin a Commit ('cvm commit list' finds ids).
+  --course-version <id> is the old spelling and still works.
 
 PUBLISH READINESS
   'cvm course readiness <courseId>' answers "what stands between this course and
@@ -90,6 +93,10 @@ SECTION LINT
   across its Lessons. Findings are
   DATA, not a failure: it exits 0 either way, so branch on 'clean'/'failedChecks'.
   It blocks no publish, and 'course readiness' reports none of it.
+  'cvm course validate <courseId>' reads the whole Draft's goal graph for
+  Planning Flags: a goal whose prerequisite is taught in a later Lesson or
+  Section, and a Lesson whose Lesson Dependencies differ from the ones its
+  goals imply. NDJSON, one flag per line; it exits 0 either way.
 
 IDS AND LINKS
   Any CVM link or id works wherever an id is expected: a positional <id> or an
@@ -113,7 +120,8 @@ OUTPUT CONTRACT
   last three are explained in WHERE THE DATA LIVES and WHAT NEEDS A MACHINE),
   8 changed underneath you (another command edited the same thing between this
   one's read and its write; nothing was written: run it again). A Stale Write
-  (below) exits 8 too.
+  (below) exits 8 too. 9 is a Learning Goal Dependency that would close a loop
+  ('cvm learning-goal depend --help').
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
@@ -169,11 +177,13 @@ WRITES
   and each echoes the affected row as one pretty JSON object. Flags come BEFORE
   any positional <id> (a flag after it exits 3). The write surface:
     learning-goal
-            create/update/move/      author a Section's pre-Beat planning
+            create/update/move/      author a Course's first planning
             delete                   artifact — what a learner should come
                                      away knowing (title/description/
-                                     priority); not editable in the UI
-    beat    add/update/move/delete   author a Video's Beat plan
+                                     priority), in one Lesson or none
+            depend/undepend          add/remove a Learning Goal Dependency
+                                     (the Planning Diagram's arrows)
+    beat    add/update/move/delete   a Video's Beat plan (deprecated: writes warn)
                                      (add --pitch <id> targets a pitch's video)
     short   create                   cut a Standalone Short from ranges of a
                                      Video, a Recording Session or a Footage
@@ -182,7 +192,8 @@ WRITES
     clip    add/update/move/delete   cut/retime/reorder/archive a Clip ('add'
                                      needs a footage file transcribed first)
     chapter add/update/move/delete   author a Video's Chapters (timeline
-                                     dividers that group its Clips)
+            link-goal/unlink-goal    dividers that group its Clips, and the
+                                     Learning Goals each one serves)
     overlay add/update/delete        place a Definition Card, Bullet Panel
                                      or (Shorts only) Chat Card or Call to
                                      Action on top of the footage, anchored
@@ -206,7 +217,7 @@ WRITES
                                      ONE order key space, so membership is
                                      implicit — a Clip Mockup belongs to the
                                      last Chapter above it). NOT local-only and
-                                     needs NO Draft Version, unlike
+                                     needs NO Draft, unlike
                                      'clip-mockup' and 'chapter'. Addressed by
                                      BARE <id> only: there is no --at, and
                                      'move' REQUIRES an anchor; 'delete' takes
@@ -215,7 +226,7 @@ WRITES
             add/update/delete        pin the author's notes to one Clip Mockup
                                      or one Clip Mockup Chapter.
                                      'list --video <id>' reads them all. NOT
-                                     local-only; needs a Draft Version;
+                                     local-only; needs the Draft;
                                      'delete' is a HARD delete
     footage transcribe               cache a raw footage file's transcript on
                                      disk (LOCAL-ONLY; feeds 'clip add')
@@ -250,7 +261,8 @@ WRITES
                                      DO need the author's machine (exit 7
                                      anywhere else, see WHAT NEEDS A MACHINE)
     pitch   create/update            create a Pitch (--title required) or patch
-                                     its copy/ranking fields
+                                     its copy/ranking fields (deprecated:
+                                     writes warn)
     deliverable
             create/update/archive    author the Deliverables Calendar — the
                                      ONLY date-of-intent in the schema. 'update'
@@ -293,7 +305,7 @@ NOUNS
 
 SEARCH
   search <query>   Case-insensitive substring search DOWN THE TREE across every
-                   active course's Draft Version + every Standalone Video
+                   active course's Draft + every Standalone Video
                    (Landscape and Short) + all pitches (--type to narrow
                    result kinds). Scoped variants: 'cvm course|section|lesson
                    search <id> <query>' confine the walk to that subtree.`;

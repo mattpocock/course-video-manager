@@ -15,10 +15,10 @@ import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import type { TranscriptionStatus } from "../features/videos/transcription-status.js";
 import {
-  requireDraftVersionForClip,
-  requireDraftVersionForClips,
-  requireDraftVersionForClipWebLink,
-  requireDraftVersionForVideo,
+  requireDraftForClip,
+  requireDraftForClips,
+  requireDraftForClipWebLink,
+  requireDraftForVideo,
 } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
@@ -138,7 +138,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
       sourceEndTime?: number;
     }
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     const [clip] = yield* makeDbCall(() =>
       db.update(clips).set(updatedClip).where(eq(clips.id, clipId)).returning()
     );
@@ -156,7 +156,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
     status: TranscriptionStatus
   ) {
     if (clipIds.length === 0) return;
-    yield* requireDraftVersionForClips(db, clipIds);
+    yield* requireDraftForClips(db, clipIds);
     yield* makeDbCall(() =>
       db
         .update(clips)
@@ -168,8 +168,8 @@ const createClipOperationsUnwrapped = (db: Database) => {
   /**
    * The Videos that hold a stuck Clip: one in `transcribing` that no live
    * Job of `jobKind` holds, so nothing will ever settle it. Only Videos a
-   * write may touch (a Draft Version's, or in no Version): a Pending or
-   * Published Version is never written to, stuck Clip or not.
+   * write may touch (the Draft's, or standalone): a Commit is never written
+   * to, stuck Clip or not.
    */
   const listVideosWithStuckTranscriptions = Effect.fn(
     "listVideosWithStuckTranscriptions"
@@ -204,7 +204,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
    */
   const failStuckTranscriptions = Effect.fn("failStuckTranscriptions")(
     function* (videoId: string, jobKind: string) {
-      yield* requireDraftVersionForVideo(db, videoId);
+      yield* requireDraftForVideo(db, videoId);
       const rows = yield* makeDbCall(() =>
         db
           .update(clips)
@@ -225,7 +225,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
   const setClipZoom = createSetClipZoom(db, { getClipById });
 
   const archiveClip = Effect.fn("archiveClip")(function* (clipId: string) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     const clipExists = yield* makeDbCall(() =>
       db.query.clips.findFirst({
         where: eq(clips.id, clipId),
@@ -256,7 +256,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
    * not-found for a clip id that doesn't exist at all.
    */
   const restoreClip = Effect.fn("restoreClip")(function* (clipId: string) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     const clipExists = yield* makeDbCall(() =>
       db.query.clips.findFirst({
         where: eq(clips.id, clipId),
@@ -281,7 +281,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
     clipId: string,
     direction: "up" | "down"
   ) {
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
     // First, get the clip to know what video we're working with
     const clip = yield* makeDbCall(() =>
       db.query.clips.findFirst({
@@ -421,7 +421,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
     transcriptWords: ReadonlyArray<TranscriptWordInput>;
     beforeItemId: string | null;
   }) {
-    yield* requireDraftVersionForVideo(db, opts.videoId);
+    yield* requireDraftForVideo(db, opts.videoId);
 
     const items = yield* listTimelineOrder(opts.videoId);
 
@@ -475,7 +475,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
     }[];
   }) {
     const { videoId, insertionPoint, clips: inputClips } = opts;
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     let prevOrder: string | null | undefined = null;
     let nextOrder: string | null | undefined = null;
 
@@ -589,7 +589,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
     }[]
   ) {
     if (links.length === 0) return [];
-    yield* requireDraftVersionForClip(db, clipId);
+    yield* requireDraftForClip(db, clipId);
 
     const inserted = yield* makeDbCall(() =>
       db
@@ -611,7 +611,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
   const deleteClipWebLink = Effect.fn("deleteClipWebLink")(function* (
     linkId: string
   ) {
-    yield* requireDraftVersionForClipWebLink(db, linkId);
+    yield* requireDraftForClipWebLink(db, linkId);
     yield* makeDbCall(() =>
       db.delete(clipWebLinks).where(eq(clipWebLinks.id, linkId))
     );
@@ -669,6 +669,9 @@ export const createClipOperations = (db: Database) =>
     "archiveChapter",
     "reorderChapter",
     "moveChapterToPosition",
+    "linkChapterLearningGoals",
+    "unlinkChapterLearningGoals",
+    "setChapterLearningGoals",
     "appendClips",
     "createClipWebLinks",
     "deleteClipWebLink",

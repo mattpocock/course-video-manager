@@ -13,7 +13,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
 /** The version-scoped nouns that record a `previousVersion…Id` link. */
 export type SuccessorEntity = "section" | "lesson";
 
-/** Where an id from an earlier Course Version lives on in a later one. */
+/** Where an id from a Commit lives on in a later Commit or the Draft. */
 export interface VersionSuccessor {
   readonly id: string;
   readonly versionId: string;
@@ -28,7 +28,7 @@ export interface VersionSuccessor {
 const MAX_LINKS = 100;
 
 /**
- * Follow a Section or Lesson id forward through later Course Versions to its
+ * Follow a Section or Lesson id forward through later Commits to its
  * equivalent in the Draft, for an id that no longer resolves.
  *
  * Each copied row records its same-Lineage row in the version before it

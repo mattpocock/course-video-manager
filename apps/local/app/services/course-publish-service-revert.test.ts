@@ -57,7 +57,7 @@ describe("Publishing a Revert", () => {
     );
     const result = await publishCommit(run, course.id, revert.id);
 
-    expect(result.publishedVersionId).toBe(revert.id);
+    expect(result.commitId).toBe(revert.id);
     expect(receiptManifest().courseVersionId).toBe(revert.id);
     expect(JSON.stringify(receiptManifest())).not.toContain("A bad edit");
     expect(videoUploadCount()).toBe(uploadsBefore);

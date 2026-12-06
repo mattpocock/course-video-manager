@@ -237,7 +237,7 @@ export function createEditEffectHandlers(
     },
     "update-chapter": (_state, effect, dispatch) => {
       clipService
-        .updateChapter(effect.chapterId, effect.name)
+        .updateChapter(effect.chapterId, effect.name, effect.expectedRev)
         .catch((error) => {
           dispatch({
             type: "effect-failed",

@@ -60,6 +60,14 @@ export const ndjson = (stdout: string): unknown[] =>
     .filter((line) => line.length > 0)
     .map((line) => JSON.parse(line));
 
+export const stderrError = <T extends object>(stderr: string): T =>
+  JSON.parse(
+    stderr
+      .split("\n")
+      .filter((line) => line.length > 0)
+      .at(-1) ?? ""
+  ) as T;
+
 /** Parse a write verb's single pretty-printed JSON object. */
 export const one = <T = Record<string, unknown>>(stdout: string): T =>
   JSON.parse(stdout) as T;
@@ -148,6 +156,7 @@ export const makeTempClipMockupDir = (): {
 };
 
 export interface WriteSeed {
+  courseId: string;
   draftSectionId: string;
   lessonId: string;
   lessonVideoId: string;
@@ -160,26 +169,26 @@ export interface WriteSeed {
 }
 
 /**
- * Minimal fixture for the write-verb suites: one course → draft version →
+ * Minimal fixture for the write-verb suites: one course → its Draft →
  * section → lesson → lesson-bound video, plus a standalone video and an active
  * + archived pitch. Enough to exercise every create/move/update/link path.
  */
 export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
-  const [course] = await db
+  const courseId = crypto.randomUUID();
+  await db
     .insert(schema.courses)
-    .values({ name: "Alpha", slug: "alpha" })
-    .returning();
-  const [draftVersion] = await db
+    .values({ id: courseId, name: "Alpha", slug: "alpha" });
+  const [draft] = await db
     .insert(schema.courseVersions)
     .values({
-      repoId: course!.id,
+      repoId: courseId,
       name: "",
       createdAt: toDate("2024-01-01T00:00:00Z"),
     })
     .returning();
   const [draftSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draftVersion!.id, title: "01-intro", order: 1 })
+    .values({ repoVersionId: draft!.id, title: "01-intro", order: 1 })
     .returning();
   const [lesson] = await db
     .insert(schema.lessons)
@@ -220,6 +229,7 @@ export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
     .returning();
 
   return {
+    courseId,
     draftSectionId: draftSection!.id,
     lessonId: lesson!.id,
     lessonVideoId: lessonVideo!.id,

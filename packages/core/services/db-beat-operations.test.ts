@@ -60,7 +60,7 @@ const makeLearningGoal = async (id: string, order = 1) => {
     .returning();
   await testDb
     .insert(learningGoals)
-    .values({ id, sectionId: section!.id, order });
+    .values({ id, repoVersionId: section!.repoVersionId, order });
 };
 
 describe("createBeat", () => {

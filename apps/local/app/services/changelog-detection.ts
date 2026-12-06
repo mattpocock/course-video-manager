@@ -2,26 +2,28 @@ import {
   effectiveAuthoringStatus,
   isTodoLesson,
 } from "@cvm/core/lib/authoring-status";
+import type { DraftOrCommitState } from "@cvm/core/db/schema";
 import type { TranscriptItem } from "@/lib/transcript-builder";
 import { toDiffArray } from "@/lib/transcript-builder";
 
-export type VersionWithStructure = {
+export type CommitWithStructure = {
   id: string;
   name: string;
   description: string;
-  commitState: string;
+  commitState: DraftOrCommitState;
   createdAt: Date;
   sections: Array<{
     id: string;
+    lineageId: string;
     path: string;
-    previousVersionSectionId: string | null;
     lessons: Array<{
       id: string;
+      lineageId: string;
       path: string;
-      previousVersionLessonId: string | null;
       authoringStatus: "todo" | "done" | null;
       videos: Array<{
         id: string;
+        lineageId: string;
         title: string;
         transcript: TranscriptItem[];
       }>;
@@ -29,7 +31,7 @@ export type VersionWithStructure = {
   }>;
 };
 
-type Lesson = VersionWithStructure["sections"][number]["lessons"][number];
+type Lesson = CommitWithStructure["sections"][number]["lessons"][number];
 type VideoEntry = Lesson["videos"][number];
 
 export type VideoChange =
@@ -42,7 +44,7 @@ export type VideoChange =
   | { type: "new"; videoTitle: string }
   | { type: "deleted"; videoTitle: string };
 
-export type VersionChanges = {
+export type CommitChanges = {
   newLessons: Array<{
     sectionPath: string;
     lessonPath: string;
@@ -81,30 +83,35 @@ function lessonHasContent(lesson: Lesson): boolean {
 type VideoData = { videoTitle: string; diffArray: string[] };
 
 type LessonLookupEntry = {
+  sectionLineageId: string;
   sectionPath: string;
   lessonPath: string;
   lesson: Lesson;
-  videosByTitle: Map<string, VideoData>;
+  videosByLineage: Map<string, VideoData>;
 };
 
+const diffArrayOf = (video: VideoEntry): string[] =>
+  toDiffArray(video.transcript).map((line) => line.trim());
+
 function buildLessonLookup(
-  version: VersionWithStructure
+  commit: CommitWithStructure
 ): Map<string, LessonLookupEntry> {
   const lookup = new Map<string, LessonLookupEntry>();
-  for (const section of version.sections) {
+  for (const section of commit.sections) {
     for (const lesson of section.lessons) {
-      const videosByTitle = new Map<string, VideoData>();
+      const videosByLineage = new Map<string, VideoData>();
       for (const video of lesson.videos) {
-        videosByTitle.set(video.title, {
+        videosByLineage.set(video.lineageId, {
           videoTitle: video.title,
-          diffArray: toDiffArray(video.transcript).map((line) => line.trim()),
+          diffArray: diffArrayOf(video),
         });
       }
-      lookup.set(lesson.id, {
+      lookup.set(lesson.lineageId, {
+        sectionLineageId: section.lineageId,
         sectionPath: section.path,
         lessonPath: lesson.path,
         lesson,
-        videosByTitle,
+        videosByLineage,
       });
     }
   }
@@ -120,56 +127,36 @@ function detectVideoChanges(
   prevEntry: LessonLookupEntry
 ): VideoChange[] {
   const changes: VideoChange[] = [];
-  const currentVideosByTitle = new Map<string, string[]>();
-  for (const video of currentLesson.videos) {
-    currentVideosByTitle.set(
-      video.title,
-      toDiffArray(video.transcript).map((line) => line.trim())
-    );
-  }
+  const currentLineages = new Set<string>();
 
-  for (const [videoTitle, currentItems] of currentVideosByTitle) {
-    const prevVideo = prevEntry.videosByTitle.get(videoTitle);
+  for (const video of currentLesson.videos) {
+    currentLineages.add(video.lineageId);
+    const videoTitle = video.title;
+    const currentItems = diffArrayOf(video);
+    const prevVideo = prevEntry.videosByLineage.get(video.lineageId);
     if (!prevVideo || prevVideo.diffArray.length === 0) {
       if (currentItems.length > 0) {
         changes.push({ type: "new", videoTitle });
       }
     } else if (currentItems.length === 0) {
       changes.push({ type: "deleted", videoTitle });
-    } else {
-      const oldJoined = prevVideo.diffArray.join(" ");
-      const newJoined = currentItems.join(" ");
-      if (oldJoined !== newJoined) {
-        changes.push({
-          type: "updated",
-          videoTitle,
-          oldClips: prevVideo.diffArray,
-          newClips: currentItems,
-        });
-      }
+    } else if (prevVideo.diffArray.join(" ") !== currentItems.join(" ")) {
+      changes.push({
+        type: "updated",
+        videoTitle,
+        oldClips: prevVideo.diffArray,
+        newClips: currentItems,
+      });
     }
   }
 
-  for (const [videoTitle, prevVideo] of prevEntry.videosByTitle) {
-    if (
-      !currentVideosByTitle.has(videoTitle) &&
-      prevVideo.diffArray.length > 0
-    ) {
-      changes.push({ type: "deleted", videoTitle });
+  for (const [lineageId, prevVideo] of prevEntry.videosByLineage) {
+    if (!currentLineages.has(lineageId) && prevVideo.diffArray.length > 0) {
+      changes.push({ type: "deleted", videoTitle: prevVideo.videoTitle });
     }
   }
 
   return changes;
-}
-
-function buildSectionLookup(
-  version: VersionWithStructure
-): Map<string, string> {
-  const lookup = new Map<string, string>();
-  for (const section of version.sections) {
-    lookup.set(section.id, section.path);
-  }
-  return lookup;
 }
 
 function stripNumericPrefix(path: string): string {
@@ -181,14 +168,10 @@ function hasNameChanged(oldPath: string, newPath: string): boolean {
 }
 
 export function detectChanges(
-  currentVersion: VersionWithStructure,
-  previousVersion: VersionWithStructure | undefined
-): VersionChanges | null {
-  if (!previousVersion) {
-    return null;
-  }
-
-  const changes: VersionChanges = {
+  newer: CommitWithStructure,
+  older: CommitWithStructure
+): CommitChanges {
+  const changes: CommitChanges = {
     newLessons: [],
     renamedSections: [],
     renamedLessons: [],
@@ -199,31 +182,29 @@ export function detectChanges(
     deletedLessons: [],
   };
 
-  const prevLessonLookup = buildLessonLookup(previousVersion);
-  const prevSectionLookup = buildSectionLookup(previousVersion);
-  const renamedSectionIds = new Set<string>();
+  const prevLessonLookup = buildLessonLookup(older);
+  const prevSectionPaths = new Map(
+    older.sections.map((s) => [s.lineageId, s.path])
+  );
 
-  for (const section of currentVersion.sections) {
-    if (section.previousVersionSectionId) {
-      const prevSectionPath = prevSectionLookup.get(
-        section.previousVersionSectionId
-      );
-      if (prevSectionPath && hasNameChanged(prevSectionPath, section.path)) {
-        if (!renamedSectionIds.has(section.previousVersionSectionId)) {
-          changes.renamedSections.push({
-            oldPath: prevSectionPath,
-            newPath: section.path,
-          });
-          renamedSectionIds.add(section.previousVersionSectionId);
-        }
-      }
+  for (const section of newer.sections) {
+    const prevSectionPath = prevSectionPaths.get(section.lineageId);
+    if (
+      prevSectionPath !== undefined &&
+      hasNameChanged(prevSectionPath, section.path)
+    ) {
+      changes.renamedSections.push({
+        oldPath: prevSectionPath,
+        newPath: section.path,
+      });
     }
 
     for (const lesson of section.lessons) {
       const currentHasContent = lessonHasContent(lesson);
       const isTodo = isTodoLesson(lesson);
+      const prevLesson = prevLessonLookup.get(lesson.lineageId);
 
-      if (!lesson.previousVersionLessonId) {
+      if (!prevLesson) {
         if (currentHasContent || isTodo) {
           changes.newLessons.push({
             sectionPath: section.path,
@@ -232,108 +213,96 @@ export function detectChanges(
             authoringStatus: lesson.authoringStatus,
           });
         }
-      } else {
-        const prevLesson = prevLessonLookup.get(lesson.previousVersionLessonId);
-        if (!prevLesson) {
-          if (currentHasContent || isTodo) {
-            changes.newLessons.push({
-              sectionPath: section.path,
-              lessonPath: lesson.path,
-              videoTitles: getVideosWithContent(lesson),
-              authoringStatus: lesson.authoringStatus,
-            });
-          }
+        continue;
+      }
+
+      const prevHadContent = lessonHasContent(prevLesson.lesson);
+      const prevStatus = effectiveAuthoringStatus(
+        prevLesson.lesson.authoringStatus
+      );
+      const curStatus = effectiveAuthoringStatus(lesson.authoringStatus);
+
+      if (prevStatus !== curStatus) {
+        if (prevStatus === "todo" && curStatus === "done") {
+          changes.markedReady.push({
+            sectionPath: section.path,
+            lessonPath: lesson.path,
+          });
         } else {
-          const prevHadContent = lessonHasContent(prevLesson.lesson);
-          const prevStatus = effectiveAuthoringStatus(
-            prevLesson.lesson.authoringStatus
-          );
-          const curStatus = effectiveAuthoringStatus(lesson.authoringStatus);
-          const statusFlipped = prevStatus !== curStatus;
-
-          if (statusFlipped) {
-            if (prevStatus === "todo" && curStatus === "done") {
-              changes.markedReady.push({
-                sectionPath: section.path,
-                lessonPath: lesson.path,
-              });
-            } else {
-              changes.markedTodo.push({
-                sectionPath: section.path,
-                lessonPath: lesson.path,
-              });
-            }
-            // Status transitions take precedence — skip the rename bucket for
-            // this lesson. Still emit any video-content changes below.
-            if (prevHadContent && currentHasContent) {
-              const videoChanges = detectVideoChanges(lesson, prevLesson);
-              if (videoChanges.length > 0) {
-                changes.updatedLessons.push({
-                  sectionPath: section.path,
-                  lessonPath: lesson.path,
-                  videoChanges,
-                });
-              }
-            }
-          } else if (!prevHadContent && currentHasContent) {
-            changes.newLessons.push({
+          changes.markedTodo.push({
+            sectionPath: section.path,
+            lessonPath: lesson.path,
+          });
+        }
+        // Status transitions take precedence — skip the rename bucket for
+        // this lesson. Still emit any video-content changes below.
+        if (prevHadContent && currentHasContent) {
+          const videoChanges = detectVideoChanges(lesson, prevLesson);
+          if (videoChanges.length > 0) {
+            changes.updatedLessons.push({
               sectionPath: section.path,
               lessonPath: lesson.path,
-              videoTitles: getVideosWithContent(lesson),
-              authoringStatus: lesson.authoringStatus,
+              videoChanges,
             });
-          } else if (prevHadContent && !currentHasContent) {
-            changes.deletedLessons.push({
-              sectionPath: section.path,
-              lessonPath: prevLesson.lessonPath,
-              videoTitles: [...prevLesson.videosByTitle.entries()]
-                .filter(([, v]) => v.diffArray.length > 0)
-                .map(([p]) => p),
-            });
-          } else if (prevHadContent && currentHasContent) {
-            if (hasNameChanged(prevLesson.lessonPath, lesson.path)) {
-              changes.renamedLessons.push({
-                sectionPath: section.path,
-                oldPath: prevLesson.lessonPath,
-                newPath: lesson.path,
-              });
-            }
-
-            const videoChanges = detectVideoChanges(lesson, prevLesson);
-            if (videoChanges.length > 0) {
-              changes.updatedLessons.push({
-                sectionPath: section.path,
-                lessonPath: lesson.path,
-                videoChanges,
-              });
-            }
           }
+        }
+      } else if (!prevHadContent && currentHasContent) {
+        changes.newLessons.push({
+          sectionPath: section.path,
+          lessonPath: lesson.path,
+          videoTitles: getVideosWithContent(lesson),
+          authoringStatus: lesson.authoringStatus,
+        });
+      } else if (prevHadContent && !currentHasContent) {
+        changes.deletedLessons.push({
+          sectionPath: section.path,
+          lessonPath: prevLesson.lessonPath,
+          videoTitles: [...prevLesson.videosByLineage.values()]
+            .filter((v) => v.diffArray.length > 0)
+            .map((v) => v.videoTitle),
+        });
+      } else if (prevHadContent && currentHasContent) {
+        const moved = prevLesson.sectionLineageId !== section.lineageId;
+        if (moved) {
+          changes.renamedLessons.push({
+            sectionPath: section.path,
+            oldPath: `${prevLesson.sectionPath}/${prevLesson.lessonPath}`,
+            newPath: `${section.path}/${lesson.path}`,
+          });
+        } else if (hasNameChanged(prevLesson.lessonPath, lesson.path)) {
+          changes.renamedLessons.push({
+            sectionPath: section.path,
+            oldPath: prevLesson.lessonPath,
+            newPath: lesson.path,
+          });
+        }
+
+        const videoChanges = detectVideoChanges(lesson, prevLesson);
+        if (videoChanges.length > 0) {
+          changes.updatedLessons.push({
+            sectionPath: section.path,
+            lessonPath: lesson.path,
+            videoChanges,
+          });
         }
       }
     }
   }
 
-  const referencedSectionIds = new Set<string>();
-  const referencedLessonIds = new Set<string>();
+  const currentSectionLineages = new Set(
+    newer.sections.map((s) => s.lineageId)
+  );
+  const currentLessonLineages = new Set(
+    newer.sections.flatMap((s) => s.lessons.map((l) => l.lineageId))
+  );
 
-  for (const section of currentVersion.sections) {
-    if (section.previousVersionSectionId) {
-      referencedSectionIds.add(section.previousVersionSectionId);
-    }
-    for (const lesson of section.lessons) {
-      if (lesson.previousVersionLessonId) {
-        referencedLessonIds.add(lesson.previousVersionLessonId);
-      }
-    }
-  }
-
-  for (const prevSection of previousVersion.sections) {
-    if (!referencedSectionIds.has(prevSection.id)) {
+  for (const prevSection of older.sections) {
+    if (!currentSectionLineages.has(prevSection.lineageId)) {
       changes.deletedSections.push({ sectionPath: prevSection.path });
     } else {
       for (const prevLesson of prevSection.lessons) {
         if (
-          !referencedLessonIds.has(prevLesson.id) &&
+          !currentLessonLineages.has(prevLesson.lineageId) &&
           lessonHasContent(prevLesson)
         ) {
           changes.deletedLessons.push({

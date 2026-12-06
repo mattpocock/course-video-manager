@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import type { DraftOrCommitRow } from "@cvm/core/services/commit";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   loadExportStatusMap,
   loadLessonFsMaps,
@@ -10,12 +11,12 @@ import {
   computeLessonWarnings,
   findCourseQuizIdCollisions,
 } from "@/services/lesson-warnings";
-import {
-  computeBeatWarnings,
-  computeLearningGoalWarnings,
-  sectionHasLearningGoals,
-} from "@/services/beat-learning-goal-warnings";
 import { toExportClips } from "@/services/export-hash";
+import {
+  computeLearningGoalWarnings,
+  planChapters,
+  sectionHasUnfilmedVideo,
+} from "@/services/chapter-learning-goal-warnings";
 import { runtimeLive } from "@/services/layer.server";
 import {
   toTranscriptItems,
@@ -39,26 +40,22 @@ export function courseViewEffect(input: {
   return Effect.gen(function* () {
     const { courseId: selectedCourseId, selectedVersionId, viewMode } = input;
     const courseOps = yield* CourseOperationsService;
-    const versionOps = yield* VersionOperationsService;
+    const commitOps = yield* CommitOperationsService;
 
     const courses = yield* courseOps.getCourses();
 
-    const versions = yield* versionOps.getCourseVersions(selectedCourseId);
+    const versions = yield* commitOps.getDraftAndCommits(selectedCourseId);
 
-    let selectedVersion: Awaited<
-      ReturnType<typeof versionOps.getDraftVersion>
-    > extends Effect.Effect<infer R, infer _E, infer _Services>
-      ? R
-      : never = undefined;
+    let selectedVersion: DraftOrCommitRow | undefined = undefined;
 
     if (selectedVersionId) {
-      selectedVersion = yield* versionOps
-        .getCourseVersionById(selectedVersionId)
+      selectedVersion = yield* commitOps
+        .getDraftOrCommitById(selectedVersionId)
         .pipe(
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
         );
     } else {
-      selectedVersion = yield* versionOps.getDraftVersion(selectedCourseId);
+      selectedVersion = yield* commitOps.getDraft(selectedCourseId);
     }
 
     const selectedCourse = yield* courseOps
@@ -96,20 +93,17 @@ export function courseViewEffect(input: {
             ...courseRest,
             sections: sections.map((section) => {
               const { lessons, learningGoals, ...sectionRest } = section;
-              // Every Beat is expected to serve >=1 of the Section's Learning
-              // Goals, but ONLY once the Section has any — see
-              // beat-learning-goal-warnings.ts. Known up front, so it can be
-              // baked into each Beat's warnings as the Lessons are slimmed
-              // below, without a second walk.
-              const hasLearningGoals = sectionHasLearningGoals(learningGoals);
-
+              const sectionGoalIds = new Set(learningGoals.map((g) => g.id));
               const slimLessons = lessons.map((lesson) => {
                 const { videos, ...lessonRest } = lesson;
                 return {
                   ...lessonRest,
                   videos: videos.map((video) => {
-                    const slim = toSlimVideo(video);
-                    const withQuizWarning = videosInQuizIdClash.has(video.id)
+                    const slim = {
+                      ...toSlimVideo(video),
+                      chapters: planChapters(video, sectionGoalIds),
+                    };
+                    return videosInQuizIdClash.has(video.id)
                       ? {
                           ...slim,
                           warnings: [
@@ -118,36 +112,32 @@ export function courseViewEffect(input: {
                           ],
                         }
                       : slim;
-                    return {
-                      ...withQuizWarning,
-                      beats: withQuizWarning.beats.map((beat) => ({
-                        ...beat,
-                        warnings: computeBeatWarnings({
-                          kind: beat.kind,
-                          sectionHasLearningGoals: hasLearningGoals,
-                          learningGoalIds: beat.learningGoalIds,
-                        }),
-                      })),
-                    };
                   }),
                   lessonWarnings: computeLessonWarnings({ videos }),
                 };
               });
 
-              // Every Beat across the whole Section (not just one Lesson), so
-              // a Learning Goal served from a different Lesson's Video still
-              // counts — the dependency is Section-scoped, not Lesson-scoped.
-              const allBeats = slimLessons.flatMap((lesson) =>
-                lesson.videos.flatMap((video) => video.beats)
+              const servers = slimLessons.flatMap((lesson) =>
+                lesson.videos.flatMap((video) => [
+                  ...video.chapters,
+                  ...video.beats,
+                ])
               );
-
+              const hasUnfilmedVideo = sectionHasUnfilmedVideo(
+                lessons.flatMap((lesson) =>
+                  lesson.videos.map((video) => ({
+                    filmed: video.clips.length > 0,
+                  }))
+                )
+              );
               return {
                 ...sectionRest,
                 learningGoals: learningGoals.map((goal) => ({
                   ...goal,
                   warnings: computeLearningGoalWarnings({
                     learningGoalId: goal.id,
-                    beats: allBeats,
+                    sectionHasUnfilmedVideo: hasUnfilmedVideo,
+                    servers,
                   }),
                 })),
                 lessons: slimLessons,

@@ -5,13 +5,15 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import {
-  requireDraftVersionForChapter,
-  requireDraftVersionForVideo,
+  requireDraftForChapter,
+  requireDraftForVideo,
 } from "./draft-guard.server.js";
 import {
   compareOrderStrings,
   orderKeyBeforeItem,
 } from "../lib/sort-by-order.js";
+import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { createChapterLearningGoalOperationsUnwrapped } from "./db-chapter-learning-goal-operations.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -31,12 +33,24 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
  * every existing caller keeps going through that one service.
  */
 export const createChapterOperationsUnwrapped = (db: Database) => {
+  const goalOps = createChapterLearningGoalOperationsUnwrapped(db);
+
+  const withLearningGoalIds = <T extends { id: string }>(rows: T[]) =>
+    goalOps.listChapterLearningGoalIds(rows.map((row) => row.id)).pipe(
+      Effect.map((byChapter) =>
+        rows.map((row) => ({
+          ...row,
+          learningGoalIds: byChapter[row.id] ?? [],
+        }))
+      )
+    );
+
   const createChapter = Effect.fn("createChapter")(function* (
     videoId: string,
     name: string,
     order: string
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     const [chapter] = yield* makeDbCall(() =>
       db
         .insert(chapters)
@@ -68,7 +82,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       | { type: "after-clip"; databaseClipId: string }
       | { type: "after-chapter"; chapterId: string }
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     // Get all non-archived clips and chapters for this video, ordered
     const allClips = yield* makeDbCall(() =>
       db.query.clips.findMany({
@@ -174,7 +188,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       targetItemId: string,
       targetItemType: "clip" | "chapter"
     ) {
-      yield* requireDraftVersionForVideo(db, videoId);
+      yield* requireDraftForVideo(db, videoId);
       // Get all non-archived clips and chapters for this video, ordered
       const allClips = yield* makeDbCall(() =>
         db.query.clips.findMany({
@@ -278,9 +292,17 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     chapterId: string,
     updates: {
       name?: string;
-    }
+    },
+    expectedRev: ExpectedRev
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
+    const rev = yield* bumpRev(db, "chapter", chapterId, expectedRev);
+    if (rev === null) {
+      return yield* new NotFoundError({
+        type: "updateChapter",
+        params: { chapterId },
+      });
+    }
     const [chapter] = yield* makeDbCall(() =>
       db
         .update(chapters)
@@ -302,7 +324,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
   const archiveChapter = Effect.fn("archiveChapter")(function* (
     chapterId: string
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     const chapterExists = yield* makeDbCall(() =>
       db.query.chapters.findFirst({
         where: eq(chapters.id, chapterId),
@@ -330,7 +352,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     chapterId: string,
     direction: "up" | "down"
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     // Get the chapter to know what video we're working with
     const chapter = yield* makeDbCall(() =>
       db.query.chapters.findFirst({
@@ -448,27 +470,35 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     ].sort((a, b) => compareOrderStrings(a.order, b.order));
   });
 
-  /** Active chapters of a Video, in timeline order — backs `chapter list`. */
+  /**
+   * Active chapters of a Video, in timeline order, each with the Learning
+   * Goals it serves — backs `chapter list`.
+   */
   const listChaptersByVideoId = Effect.fn("listChaptersByVideoId")(function* (
     videoId: string
   ) {
-    return yield* makeDbCall(() =>
+    const rows = yield* makeDbCall(() =>
       db.query.chapters.findMany({
         where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
         orderBy: asc(chapters.order),
       })
     );
+    return yield* withLearningGoalIds(rows);
   });
 
-  /** Fetch chapters by id (any archived state) — backs `chapter get`. */
+  /**
+   * Fetch chapters by id (any archived state), each with the Learning Goals
+   * it serves — backs `chapter get`.
+   */
   const getChaptersByIds = Effect.fn("getChaptersByIds")(function* (
     chapterIds: readonly string[]
   ) {
-    return yield* makeDbCall(() =>
+    const rows = yield* makeDbCall(() =>
       db.query.chapters.findMany({
-        where: inArray(chapters.id, chapterIds),
+        where: inArray(chapters.id, [...chapterIds]),
       })
     );
+    return yield* withLearningGoalIds(rows);
   });
 
   /**
@@ -483,7 +513,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     name: string,
     beforeItemId: string | null
   ) {
-    yield* requireDraftVersionForVideo(db, videoId);
+    yield* requireDraftForVideo(db, videoId);
     const items = yield* mergedTimeline(videoId);
 
     const order = orderKeyBeforeItem(items, beforeItemId);
@@ -518,7 +548,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     chapterId: string,
     beforeItemId: string | null
   ) {
-    yield* requireDraftVersionForChapter(db, chapterId);
+    yield* requireDraftForChapter(db, chapterId);
     const chapter = yield* getChapterById(chapterId);
 
     const items = (yield* mergedTimeline(chapter.videoId)).filter(
@@ -552,5 +582,6 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     archiveChapter,
     reorderChapter,
     moveChapterToPosition,
+    ...goalOps,
   };
 };

@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import Markdown from "react-markdown";
+import rehypeRaw from "rehype-raw";
 import type { PublishStatus } from "@cvm/core/services/commit";
 import {
   decideHeadPublishAction,
@@ -14,6 +16,10 @@ export interface HeadCommit {
     readonly withTodo: number;
     readonly withoutTodo: number;
   };
+  readonly preview: {
+    readonly liveName: string | null;
+    readonly changelog: string;
+  } | null;
 }
 
 export function HeadCommitPanel({
@@ -74,6 +80,20 @@ export function HeadCommitPanel({
       </Button>
       {action.blocked !== null && (
         <p className="text-sm text-destructive">{action.blocked}</p>
+      )}
+      {head.preview !== null && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">
+            {head.preview.liveName === null
+              ? "What this release changes: nothing is live yet"
+              : `What this release changes since ${head.preview.liveName}, the live Commit`}
+          </summary>
+          <div className="prose prose-sm dark:prose-invert max-w-none mt-2">
+            <Markdown rehypePlugins={[rehypeRaw]}>
+              {head.preview.changelog}
+            </Markdown>
+          </div>
+        </details>
       )}
     </div>
   );

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
 import fs from "node:fs";
 import path from "node:path";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoExportService } from "@/services/video-export-service";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { computeExportHash, toExportClips } from "@/services/export-hash";
@@ -32,7 +32,7 @@ describe("CoursePublishService — Commit before export", () => {
     const exportHashesFor = (versionId: string) =>
       run(
         Effect.gen(function* () {
-          const versionOps = yield* VersionOperationsService;
+          const versionOps = yield* CommitOperationsService;
           const withSections =
             yield* versionOps.getVersionWithSections(versionId);
           return withSections.sections.flatMap((section) =>
@@ -47,7 +47,7 @@ describe("CoursePublishService — Commit before export", () => {
 
     const before = await exportHashesFor(version.id);
 
-    const { publishedVersionId, newDraftVersionId } = await run(
+    const { commitId, draftId } = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
@@ -64,10 +64,10 @@ describe("CoursePublishService — Commit before export", () => {
     expect(before[0]).toBeTruthy();
     // Unchanged on the Draft, which stays put, and carried verbatim into the
     // Commit that was Published.
-    expect(newDraftVersionId).toBe(version.id);
-    expect(publishedVersionId).not.toBe(version.id);
+    expect(draftId).toBe(version.id);
+    expect(commitId).not.toBe(version.id);
     expect(await exportHashesFor(version.id)).toEqual(before);
-    expect(await exportHashesFor(publishedVersionId)).toEqual(before);
+    expect(await exportHashesFor(commitId)).toEqual(before);
   });
 
   it("Commits before exporting, so encoding operates on a Commit with its Publish in progress", async () => {
@@ -129,7 +129,7 @@ describe("CoursePublishService — Commit before export", () => {
     // then on, a failure may leave its Publish in progress, to reconcile.
     const { course, run } = await setup();
     const timeline: string[] = [];
-    const { publishedVersionId } = await run(
+    const { commitId: publishedId } = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
@@ -147,7 +147,7 @@ describe("CoursePublishService — Commit before export", () => {
         });
       })
     );
-    const committedAt = timeline.indexOf(`committed ${publishedVersionId}`);
+    const committedAt = timeline.indexOf(`committed ${publishedId}`);
     expect(timeline.filter((t) => t.startsWith("committed "))).toHaveLength(1);
     expect(committedAt).toBeGreaterThan(timeline.indexOf("committing"));
     expect(committedAt).toBeLessThan(timeline.indexOf("uploading"));
@@ -205,9 +205,9 @@ describe("CoursePublishService — Commit before export", () => {
             },
           })
           .pipe(Effect.catchTag("PublishValidationError", () => Effect.void));
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         const commit = yield* versionOps.getCommitById(commitId);
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         return { commit, versions };
       })
     );
@@ -229,7 +229,7 @@ describe("CoursePublishService — Commit before export", () => {
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.getCommitById(failed.commit.id);
       })
     );

@@ -2,17 +2,21 @@ import type { PgInsertValue, PgTable } from "drizzle-orm/pg-core";
 import {
   agentSessionEntries,
   beatLearningGoals,
+  chapterLearningGoals,
   clipLayers,
   clips,
   clipTranscriptWords,
   clipWebLinks,
+  learningGoalDependencies,
   learningGoals,
   overlays,
+  sections,
 } from "../db/schema.js";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
- * The rows that hang off a copied Section, Beat or Clip, shared by every copy
+ * The rows that hang off a copied Section, Beat, Chapter or Clip, shared by every copy
  * path (the Commit's copy, duplicateCourse, the Video copy). Each path
  * makes the new parent ids itself (see `newIdsFor`), then hands the old -> new
  * maps here so the children are re-pointed at the COPY of their parent. A child
@@ -23,8 +27,18 @@ import type { Database } from "./drizzle-service.server.js";
  * guard in copy-paths-table-guard.test.ts.
  */
 
-type LearningGoalRow = typeof learningGoals.$inferSelect;
+type LearningGoalRow = Pick<
+  typeof learningGoals.$inferSelect,
+  | "id"
+  | "lessonId"
+  | "title"
+  | "description"
+  | "priority"
+  | "order"
+  | "archived"
+>;
 type BeatLearningGoalRow = typeof beatLearningGoals.$inferSelect;
+type ChapterLearningGoalRow = typeof chapterLearningGoals.$inferSelect;
 
 export type ClipWithChildren = {
   readonly id: string;
@@ -69,13 +83,17 @@ export const insertInChunks = async <T extends PgTable>(
 };
 
 /**
- * A Section's live Learning Goals, onto the copy of that Section. Ids come
- * from `goalIds` so the Beat links can be re-pointed afterwards.
+ * A Draft's live Learning Goals, owned by the copy's Course Version. Ids come
+ * from `goalIds` so the Beat links can be re-pointed afterwards; each goal's
+ * Lesson goes through `lessonIds` to its copy, or to none when that Lesson
+ * was not copied. A goal's Section is its Lesson's, so nothing else places
+ * it. Insert them after the Lessons, which they point at.
  */
 export const copyLearningGoalValues = (
   goals: ReadonlyArray<LearningGoalRow>,
-  newSectionId: string,
-  goalIds: ReadonlyMap<string, string>
+  copy: { readonly repoVersionId: string },
+  goalIds: ReadonlyMap<string, string>,
+  lessonIds: ReadonlyMap<string, string>
 ): (typeof learningGoals.$inferInsert)[] =>
   goals.flatMap((goal) => {
     const id = goalIds.get(goal.id);
@@ -83,7 +101,8 @@ export const copyLearningGoalValues = (
     return [
       {
         id,
-        sectionId: newSectionId,
+        repoVersionId: copy.repoVersionId,
+        lessonId: (goal.lessonId && lessonIds.get(goal.lessonId)) ?? null,
         title: goal.title,
         description: goal.description,
         priority: goal.priority,
@@ -91,6 +110,53 @@ export const copyLearningGoalValues = (
       },
     ];
   });
+
+export const learningGoalsToCopy = (
+  db: Pick<Database, "select">,
+  versionId: string
+) =>
+  db
+    .select({
+      id: learningGoals.id,
+      lessonId: learningGoals.lessonId,
+      title: learningGoals.title,
+      description: learningGoals.description,
+      priority: learningGoals.priority,
+      order: learningGoals.order,
+      archived: learningGoals.archived,
+    })
+    .from(learningGoals)
+    .where(
+      and(
+        or(
+          eq(learningGoals.repoVersionId, versionId),
+          and(
+            isNull(learningGoals.repoVersionId),
+            inArray(
+              learningGoals.sectionId,
+              db
+                .select({ id: sections.id })
+                .from(sections)
+                .where(eq(sections.repoVersionId, versionId))
+            )
+          )
+        ),
+        eq(learningGoals.archived, false)
+      )
+    )
+    .orderBy(asc(learningGoals.order), asc(learningGoals.id));
+
+export const fillMissingLearningGoalOwners = (
+  db: Pick<Database, "execute">,
+  versionId: string
+) =>
+  db.execute(sql`
+    UPDATE ${learningGoals} SET ${sql.identifier(learningGoals.repoVersionId.name)} = ${sections.repoVersionId}
+    FROM ${sections}
+    WHERE ${learningGoals.sectionId} = ${sections.id}
+      AND ${learningGoals.repoVersionId} IS NULL
+      AND ${sections.repoVersionId} = ${versionId}
+  `);
 
 /**
  * Beat -> Learning Goal links, re-pointed at the copied Beat and at whatever
@@ -108,6 +174,52 @@ export const copyBeatLearningGoalValues = (
     const learningGoalId = goalIdFor(link.learningGoalId);
     return beatId && learningGoalId ? [{ beatId, learningGoalId }] : [];
   });
+
+export const copyChapterLearningGoalValues = (
+  links: ReadonlyArray<ChapterLearningGoalRow>,
+  chapterIds: ReadonlyMap<string, string>,
+  goalIdFor: (sourceGoalId: string) => string | undefined
+): ChapterLearningGoalRow[] =>
+  links.flatMap((link) => {
+    const chapterId = chapterIds.get(link.chapterId);
+    const learningGoalId = goalIdFor(link.learningGoalId);
+    return chapterId && learningGoalId ? [{ chapterId, learningGoalId }] : [];
+  });
+
+export const clipMockupsInCopiedChapters = <
+  R extends { readonly chapterId: string | null },
+>(
+  clipMockups: ReadonlyArray<R>,
+  chapterIds: ReadonlyMap<string, string>
+): R[] =>
+  clipMockups.filter(
+    (clipMockup) =>
+      clipMockup.chapterId === null || chapterIds.has(clipMockup.chapterId)
+  );
+
+export const copiedChapterId = (
+  chapterId: string | null,
+  chapterIds: ReadonlyMap<string, string>
+): string | null =>
+  chapterId === null ? null : (chapterIds.get(chapterId) ?? null);
+
+export const copyLearningGoalDependencyValues = async (
+  db: Pick<Database, "select">,
+  goalIds: ReadonlyMap<string, string>
+): Promise<(typeof learningGoalDependencies.$inferInsert)[]> => {
+  if (goalIds.size === 0) return [];
+  const rows = await db
+    .select()
+    .from(learningGoalDependencies)
+    .where(inArray(learningGoalDependencies.dependentId, [...goalIds.keys()]));
+  return rows.flatMap((row) => {
+    const dependentId = goalIds.get(row.dependentId);
+    const prerequisiteId = goalIds.get(row.prerequisiteId);
+    return dependentId && prerequisiteId
+      ? [{ dependentId, prerequisiteId }]
+      : [];
+  });
+};
 
 /** Every column but `id`, re-pointed at the copied Clip. */
 const rebaseOntoClips = <R extends { id: string; clipId: string }>(

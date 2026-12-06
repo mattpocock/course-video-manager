@@ -78,7 +78,7 @@ export const courses = createTable(
 );
 
 /**
- * The stored lifecycle of a course version row (ADR 0059): the Draft, or a
+ * The stored lifecycle of a Draft or Commit row (ADR 0059): the Draft, or a
  * Commit and its Publish.
  * - `draft`: the single mutable working copy per course — the only state
  *   that accepts section/lesson/video/clip writes.
@@ -95,8 +95,9 @@ export const courses = createTable(
  * mapping in `services/commit.ts` (issue #2825). A plain text column with no
  * check constraint, so a new value needs no migration.
  */
-export type CourseVersionCommitState =
+export type DraftOrCommitState =
   "draft" | "committed" | "pending" | "published" | "publish_failed";
+export type CourseVersionCommitState = DraftOrCommitState;
 
 export const courseVersions = createTable(
   "course_version",
@@ -111,13 +112,13 @@ export const courseVersions = createTable(
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
     commitState: text("commit_state")
-      .$type<CourseVersionCommitState>()
+      .$type<DraftOrCommitState>()
       .notNull()
       .default("draft"),
     // Set true the moment a Draft accepts a section/lesson/video/clip write
     // (see draft-guard.server.ts's lockAndAssertDraft, the single choke point
     // every such write passes through). Answers "does this Draft need a
-    // Publish?" without diffing against the last Published Version. Reset to
+    // Publish?" without diffing against the last Published Commit. Reset to
     // false by every Commit, in the Commit's own transaction. Meaningless on
     // a Commit (immutable): never read there. Existing rows
     // predate this column and read `false` regardless of prior edits — no
@@ -225,11 +226,15 @@ export const lessons = createTable(
 );
 
 /**
- * A Learning Goal — the pre-Beat planning artifact for a Section: what a
- * learner is expected to come away knowing, authored BEFORE lessons, videos
- * or Beats are scaffolded (Learning Goals -> scaffold Lessons/Videos/Beats ->
- * Script -> recording -> article). Read-mostly in the UI (a collapsible on
- * the Section card); the `cvm` CLI is the primary editing surface.
+ * A Learning Goal — what a learner is expected to come away knowing,
+ * authored BEFORE lessons, videos or Beats are scaffolded. It belongs to a
+ * Course Version (its Draft, or a Commit's copy) and to at most one Lesson
+ * (ADR 0063); its Section is derived from that Lesson.
+ *
+ * Expand phase: `sectionId` is still written and read, and `repoVersionId`
+ * is nullable only because code from before 0060 inserts goals without it.
+ * Every insert here writes it. A later contract migration drops `sectionId`
+ * and makes `repoVersionId` NOT NULL.
  */
 export const learningGoals = createTable(
   "learning_goal",
@@ -238,9 +243,18 @@ export const learningGoals = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    sectionId: varchar("section_id", { length: 255 })
-      .references(() => sections.id, { onDelete: "cascade" })
-      .notNull(),
+    repoVersionId: varchar("course_version_id", { length: 255 }).references(
+      () => courseVersions.id,
+      { onDelete: "cascade" }
+    ),
+    lessonId: varchar("lesson_id", { length: 255 }).references(
+      () => lessons.id,
+      { onDelete: "set null" }
+    ),
+    sectionId: varchar("section_id", { length: 255 }).references(
+      () => sections.id,
+      { onDelete: "cascade" }
+    ),
     title: text("title").notNull().default(""),
     description: text("description").notNull().default(""),
     priority: integer("priority").notNull().default(2),
@@ -254,10 +268,9 @@ export const learningGoals = createTable(
     archived: boolean("archived").notNull().default(false),
   },
   (table) => [
-    uniqueIndex("learning_goal_section_order_uniq")
-      .on(table.sectionId, table.order)
-      .where(sql`NOT ${table.archived}`),
     index("learning_goal_section_id_idx").on(table.sectionId),
+    index("learning_goal_course_version_id_idx").on(table.repoVersionId),
+    index("learning_goal_lesson_id_idx").on(table.lessonId),
   ]
 );
 
@@ -320,6 +333,7 @@ export const videos = createTable(
     // filming. Internal like beats: copied into version snapshots but never
     // emitted into the shipped course.json.
     script: text("script"),
+    setupInstructions: text("setup_instructions"),
     /**
      * The YouTube Draft: the title and description typed on the Video's
      * YouTube page, saved as they are typed. Null until first saved (the page
@@ -1139,6 +1153,7 @@ export const chapters = createTable(
     name: text("name").notNull(),
     order: varcharCollateC("order").notNull(),
     archived: boolean("archived").notNull().default(false),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -1214,6 +1229,10 @@ export const clipMockups = createTable(
     videoId: varchar("video_id", { length: 255 })
       .references(() => videos.id, { onDelete: "cascade" })
       .notNull(),
+    chapterId: varchar("chapter_id", { length: 255 }).references(
+      () => chapters.id,
+      { onDelete: "set null" }
+    ),
     // The spoken line. NOT NULL with no default on purpose: a Clip Mockup with
     // no line is not a thing, and there are no silent holds.
     line: text("line").notNull(),
@@ -1256,6 +1275,7 @@ export const clipMockups = createTable(
     // Same FK-indexing gap as beat.video_id — resolving a Video's Clip Mockups
     // otherwise seq-scans the whole clip_mockup table once per Video.
     index("clip_mockup_video_id_idx").on(table.videoId),
+    index("clip_mockup_chapter_id_idx").on(table.chapterId),
     index("clip_mockup_pending_voice_video_id_order_idx")
       .on(table.videoId, table.order)
       .where(sql`${table.voiceStatus} = 'pending' AND NOT ${table.archived}`),
@@ -1354,6 +1374,10 @@ export const clipMockupComments = createTable(
     clipMockupChapterId: varchar("clip_mockup_chapter_id", {
       length: 255,
     }).references(() => clipMockupChapters.id, { onDelete: "cascade" }),
+    chapterId: varchar("chapter_id", { length: 255 }).references(
+      () => chapters.id,
+      { onDelete: "cascade" }
+    ),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", {
       mode: "date",
@@ -1374,9 +1398,10 @@ export const clipMockupComments = createTable(
     index("clip_mockup_comment_clip_mockup_chapter_id_idx").on(
       table.clipMockupChapterId
     ),
+    index("clip_mockup_comment_chapter_id_idx").on(table.chapterId),
     check(
       "clip_mockup_comment_one_parent",
-      sql`(${table.clipMockupId} IS NULL) <> (${table.clipMockupChapterId} IS NULL)`
+      sql`num_nonnulls(${table.clipMockupId}, ${table.clipMockupChapterId}, ${table.chapterId}) = 1`
     ),
   ]
 );
@@ -1408,6 +1433,71 @@ export const beatLearningGoals = createTable(
     index("beat_learning_goal_learning_goal_id_idx").on(table.learningGoalId),
   ]
 );
+
+export const chapterLearningGoals = createTable(
+  "chapter_learning_goal",
+  {
+    chapterId: varchar("chapter_id", { length: 255 })
+      .notNull()
+      .references(() => chapters.id, { onDelete: "cascade" }),
+    learningGoalId: varchar("learning_goal_id", { length: 255 })
+      .notNull()
+      .references(() => learningGoals.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.chapterId, table.learningGoalId] }),
+    index("chapter_learning_goal_learning_goal_id_idx").on(
+      table.learningGoalId
+    ),
+  ]
+);
+
+export const learningGoalDependencies = createTable(
+  "learning_goal_dependency",
+  {
+    dependentId: varchar("dependent_id", { length: 255 })
+      .notNull()
+      .references(() => learningGoals.id, { onDelete: "cascade" }),
+    prerequisiteId: varchar("prerequisite_id", { length: 255 })
+      .notNull()
+      .references(() => learningGoals.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", {
+      mode: "date",
+      withTimezone: true,
+    })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dependentId, table.prerequisiteId] }),
+    check(
+      "learning_goal_dependency_not_self",
+      sql`${table.dependentId} <> ${table.prerequisiteId}`
+    ),
+    index("learning_goal_dependency_prerequisite_id_idx").on(
+      table.prerequisiteId
+    ),
+  ]
+);
+
+export const planningDiagrams = createTable("planning_diagram", {
+  id: varchar("id", { length: 255 })
+    .notNull()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  courseId: varchar("course_id", { length: 255 })
+    .notNull()
+    .unique("planning_diagram_course_id_uniq")
+    .references(() => courses.id, { onDelete: "cascade" }),
+  document: jsonb("document").$type<unknown>().notNull(),
+  rev: integer("rev").notNull().default(0),
+  updatedAt: timestamp("updated_at", {
+    mode: "date",
+    withTimezone: true,
+  })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
 
 export namespace DB {
   export interface Clip extends Omit<InferSelectModel<typeof clips>, "id"> {
@@ -1552,12 +1642,27 @@ export const videoPostsRelations = relations(videoPosts, ({ one }) => ({
   }),
 }));
 
-export const chaptersRelations = relations(chapters, ({ one }) => ({
+export const chaptersRelations = relations(chapters, ({ one, many }) => ({
   video: one(videos, {
     fields: [chapters.videoId],
     references: [videos.id],
   }),
+  chapterLearningGoals: many(chapterLearningGoals),
 }));
+
+export const chapterLearningGoalsRelations = relations(
+  chapterLearningGoals,
+  ({ one }) => ({
+    chapter: one(chapters, {
+      fields: [chapterLearningGoals.chapterId],
+      references: [chapters.id],
+    }),
+    learningGoal: one(learningGoals, {
+      fields: [chapterLearningGoals.learningGoalId],
+      references: [learningGoals.id],
+    }),
+  })
+);
 
 export const pitchesRelations = relations(pitches, ({ many }) => ({
   videos: many(videos),
@@ -1643,14 +1748,19 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
     references: [sections.id],
   }),
   videos: many(videos),
+  learningGoals: many(learningGoals),
 }));
 
 export const learningGoalsRelations = relations(
   learningGoals,
   ({ one, many }) => ({
-    section: one(sections, {
-      fields: [learningGoals.sectionId],
-      references: [sections.id],
+    repoVersion: one(courseVersions, {
+      fields: [learningGoals.repoVersionId],
+      references: [courseVersions.id],
+    }),
+    lesson: one(lessons, {
+      fields: [learningGoals.lessonId],
+      references: [lessons.id],
     }),
     beatLearningGoals: many(beatLearningGoals),
   })
@@ -1662,7 +1772,6 @@ export const sectionsRelations = relations(sections, ({ one, many }) => ({
     references: [courseVersions.id],
   }),
   lessons: many(lessons),
-  learningGoals: many(learningGoals),
 }));
 
 export const courseVersionsRelations = relations(
@@ -1673,6 +1782,7 @@ export const courseVersionsRelations = relations(
       references: [courses.id],
     }),
     sections: many(sections),
+    learningGoals: many(learningGoals),
   })
 );
 

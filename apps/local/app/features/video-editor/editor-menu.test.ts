@@ -31,12 +31,10 @@ const everyAction: Required<VideoMenuActions> = {
   openInVSCode: run,
   rename: run,
   editLessonBody: run,
-  editScript: run,
   autofillDescription: run,
   autofillChapters: run,
   unarchive: run,
   silenceLength: { value: "short", onValueChange: run },
-  addBeat: run,
   addNote: run,
   duplicate: run,
   addVideoToLesson: run,
@@ -79,6 +77,16 @@ const labelsOf = (keys: string[]) =>
       []
     )
   );
+
+describe("every Video menu", () => {
+  it("offers no Beat items, since Beats are deprecated", () => {
+    expect(
+      labels(videoMenuGroups(everyAction)).filter((label) =>
+        /beat/i.test(label)
+      )
+    ).toEqual([]);
+  });
+});
 
 describe("the video editors' Actions menu", () => {
   const landscape = editorVideoMenuGroups("landscape", everyAction);
@@ -129,8 +137,6 @@ describe("the video editors' Actions menu", () => {
   it("keeps both menus to ten top-level entries (CODING_STANDARDS.md rule 9)", () => {
     // The actions an editor really has: a Lesson's Video, and a Short.
     const {
-      addBeat,
-      editScript,
       unarchive,
       moveToLesson,
       moveToCourse,
@@ -138,15 +144,7 @@ describe("the video editors' Actions menu", () => {
       archive,
       ...editorActions
     } = everyAction;
-    void [
-      addBeat,
-      editScript,
-      unarchive,
-      moveToLesson,
-      moveToCourse,
-      purgeExport,
-      archive,
-    ];
+    void [unarchive, moveToLesson, moveToCourse, purgeExport, archive];
     expect(
       topLevel(editorVideoMenuGroups("landscape", editorActions)).length
     ).toBeLessThanOrEqual(10);

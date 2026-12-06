@@ -13,7 +13,9 @@ any of them becomes a Video.
 
 ## How to get to it (user POV)
 
-The `Pitches` entry in the sidebar rail.
+Only by URL. Pitches are deprecated (ADR 0064): the sidebar, Global Search and
+the Video page's back button no longer lead here, and a Deliverable's Pitch
+badge is plain text.
 
 ## Driving it with agent-browser
 

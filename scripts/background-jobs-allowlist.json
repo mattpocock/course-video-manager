@@ -107,6 +107,16 @@
   ],
   "network": [
     {
+      "file": "apps/local/app/features/planning-diagram/planning-goal-database.ts",
+      "count": 2,
+      "reason": "Browser: POSTs one Planning Diagram goal edit, or one arrow between goal boxes, to the app's own planning-goals or planning-dependencies route action while the author is on the diagram, and answers its refusal. Not outbound."
+    },
+    {
+      "file": "apps/local/app/features/planning-diagram/planning-persistence.ts",
+      "count": 2,
+      "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal; and POSTs the author's one-time import of the diagram this browser kept before the database did to the app's own planning-import route action when he confirms it. Not outbound."
+    },
+    {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",
       "count": 1,
       "reason": "Interactive: the Dropbox OAuth callback trades its code for a token once, while the author's browser waits on the redirect."
@@ -134,7 +144,7 @@
     {
       "file": "apps/local/app/routes/videos.$videoId.suggest-next-clip.ts",
       "count": 1,
-      "reason": "The author watches: the Suggestions tab's next line, streamed to the editor and the teleprompter while the tab is open, not background work."
+      "reason": "The author watches: the next line, streamed to the editor and the teleprompter while the Suggestions tab or the teleprompter's Suggestion view is open, not background work."
     },
     {
       "file": "apps/local/app/services/ai-hero-auth-service.ts",

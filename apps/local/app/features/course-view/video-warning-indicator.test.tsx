@@ -34,7 +34,7 @@ describe("VideoWarningIndicator", () => {
     expect(render({ warnings: [] })).toBe("");
   });
 
-  it("renders nothing on a read-only (old) course version", () => {
+  it("renders nothing on a read-only Commit", () => {
     expect(
       render({ warnings: [{ kind: "missingBody" }], isReadOnly: true })
     ).toBe("");

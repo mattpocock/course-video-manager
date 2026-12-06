@@ -5,6 +5,13 @@
  */
 export const HELP = `Beat — the film-time planning units of a single Video.
 
+DEPRECATED (ADR 0062). Planning has moved to the Planning Diagram (Learning
+Goals grouped into Lessons) and to a Video's Animatic ('cvm clip-mockup').
+Don't plan new Videos in Beats. Existing Beats stay readable: 'list' and a
+Learning Goal's 'beatIds' work as before, silently. Every write ('add',
+'update', 'move', 'delete') still works but prints one deprecation warning on
+stderr first; stdout and the exit code are unchanged.
+
 A Beat is one unit of a Video's PLAN: an ordered, pre-recording sketch of
 "what this video does for the viewer", authored before the video is recorded.
 Beats belong to a Video (not the Lesson/Pitch); each Video carries its own

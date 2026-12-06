@@ -5,8 +5,8 @@ import { unifiedLineDiff } from "@/lib/unified-line-diff";
  * The prompt behind the Video Editor's **Suggestions** tab: what should the
  * author say in the next **Clip**?
  *
- * The guide is the **Script** or the **Animatic** (whichever sources the author
- * ticked); the **Beats** say what each part of the Video is for. Every Clip
+ * The guide is the **Animatic**, grouped under its Chapters (when the author
+ * ticked it); the **Beats** say what each part of the Video is for. Every Clip
  * recorded so far goes in, numbered in order; the last few are set apart as
  * where the author is now, matched against that guide. Every source is optional: an unticked or missing one is
  * simply left out. The repo files the author picked in the Context modal,
@@ -26,7 +26,6 @@ export type SuggestNextClipInput = {
    * for the next Clip, which outranks everything else.
    */
   steer?: string;
-  script?: string;
   animatic?: string;
   beats?: string;
   /**
@@ -192,11 +191,6 @@ export const generateSuggestNextClipPromptParts = (
       formatRepoFiles(input.files)
     ),
     section(
-      "script",
-      "The Script: the planned words for this video, read off a teleprompter.",
-      input.script
-    ),
-    section(
       "animatic",
       "The Animatic: the planned moments of this video, one spoken line per Mockup, grouped under chapters. Each Mockup is roughly one clip.",
       input.animatic
@@ -250,7 +244,7 @@ ${previousVideo ? `\n${previousVideo}\n` : ""}`.trim();
 
   const steer = section(
     "steer",
-    "The creator's own instruction for the next clip: where they are going next. It takes PRIORITY over everything else: where it disagrees with the Script, the Animatic or the Beats, follow it.",
+    "The creator's own instruction for the next clip: where they are going next. It takes PRIORITY over everything else: where it disagrees with the Animatic or the Beats, follow it.",
     input.steer
   );
 
@@ -260,7 +254,7 @@ ${diagram ? `\n${diagram}\n` : ""}${steer ? `\n${steer}\n` : ""}
 <the-ask>
 Work out where the most recent clips sit in the plan, then write the one thing the creator should say next.
 
-- ${steer ? "Follow the creator's instruction for the next clip; use the plan only for what it leaves open." : "Follow the plan: the Script or the Animatic is the guide for what comes next. Give the best single guess."}
+- ${steer ? "Follow the creator's instruction for the next clip; use the plan only for what it leaves open." : "Follow the plan: the Animatic is the guide for what comes next. Give the best single guess."}
 - Do not repeat anything the creator has already recorded, in any clip. Skip what the clips already cover.
 - Keep it short: one clip's worth, one or two sentences at most.
 - Write it in the creator's own voice, as heard in the clips: conversational, natural when read aloud.

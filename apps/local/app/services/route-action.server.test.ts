@@ -360,9 +360,7 @@ describe("makeAction", () => {
         {
           errors: { NotFoundError: 404 },
           effect: () =>
-            Effect.fail(
-              new NotFoundError({ message: "Course version not found" })
-            ),
+            Effect.fail(new NotFoundError({ message: "Commit not found" })),
         },
         runtime
       );
@@ -373,7 +371,7 @@ describe("makeAction", () => {
       } catch (error) {
         const defect = extractDieDefect(error);
         expect(defect.init.status).toBe(404);
-        expect(defect.data).toBe("Course version not found");
+        expect(defect.data).toBe("Commit not found");
       }
     });
 
@@ -592,9 +590,7 @@ describe("makeLoader", () => {
         {
           errors: { NotFoundError: 404 },
           effect: () =>
-            Effect.fail(
-              new NotFoundError({ message: "Course version not found" })
-            ),
+            Effect.fail(new NotFoundError({ message: "Commit not found" })),
         },
         runtime
       );
@@ -605,7 +601,7 @@ describe("makeLoader", () => {
       } catch (error) {
         const defect = extractDieDefect(error);
         expect(defect.init.status).toBe(404);
-        expect(defect.data).toBe("Course version not found");
+        expect(defect.data).toBe("Commit not found");
       }
     });
   });

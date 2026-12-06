@@ -52,6 +52,7 @@ const NOT_CARRIED: Record<string, string> = {
   "clip_mockup.order": "re-keyed, as clip.order",
   "clip_mockup_chapter.order": "re-keyed, as clip.order",
   "beat.rev": "a copy is a new row: its Rev starts at 0",
+  "chapter.rev": "a copy is a new row: its Rev starts at 0",
   "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
   "clip.origin":
     "every Video-level copy is a user-made copy, stamped `copy` (tested apart)",
@@ -105,11 +106,13 @@ const overrides = (ctx: {
   "agent_session_entry.via": () => "slashCommand",
   // A Learning Goal belongs to the Video's Section, which every copy shares.
   "beat_learning_goal.learningGoalId": () => ctx.learningGoalId,
+  "chapter_learning_goal.learningGoalId": () => ctx.learningGoalId,
   // CHECK clip_mockup_comment_one_parent: row 0 on a Clip Mockup, row 1 on
-  // a Clip Mockup Chapter.
-  "clip_mockup_comment.clipMockupId": (i) => (i % 2 === 0 ? undefined : null),
+  // a Clip Mockup Chapter, row 2 on a Chapter.
+  "clip_mockup_comment.clipMockupId": (i) => (i % 3 === 0 ? undefined : null),
   "clip_mockup_comment.clipMockupChapterId": (i) =>
-    i % 2 === 1 ? undefined : null,
+    i % 3 === 1 ? undefined : null,
+  "clip_mockup_comment.chapterId": (i) => (i % 3 === 2 ? undefined : null),
 });
 
 let testDb: TestDb;
@@ -139,7 +142,7 @@ async function generateVideoTree(path: CopyPathName) {
     .returning();
   const [goal] = await testDb
     .insert(schema.learningGoals)
-    .values({ sectionId: section!.id, title: "Goal", order: 1 })
+    .values({ repoVersionId: version!.id, title: "Goal", order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)

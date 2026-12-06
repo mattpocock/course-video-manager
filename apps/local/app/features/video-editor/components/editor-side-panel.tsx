@@ -1,32 +1,27 @@
-import { useDeepLinkFocus } from "@/features/entity-links/use-deep-link-focus";
 import { cn } from "@/lib/utils";
-import type { CourseEditorEvent } from "@/services/course-editor-service";
-import { CreateBeatDialogProvider } from "@/features/beats/create-beat-dialog";
-import { BeatDndProvider } from "@/features/beats/beat-dnd-context";
-import { BeatList, type BeatListBeat } from "@/features/beats/beat-list";
-import type { BeatTab } from "../beat-tab";
+import type { SidePanelTab } from "../side-panel-tab";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 import { AnimaticPanel } from "./animatic-panel";
 import { ReferencePanel, type ReferenceCandidate } from "./reference-panel";
-import { ScriptPanel } from "./script-panel";
+import { SetupInstructionsPanel } from "./setup-instructions-panel";
 import { SuggestionsPanel } from "./suggestions-panel";
 import type { SuggestionsTab } from "../hooks/use-suggestions";
 
 /**
- * The editor's middle 40ch slot as a tabbed container holding five mutually
- * exclusive panels that share the space: **Script** (this video's teleprompter
- * script), **Animatic** (its Clip Mockups read as lines), **Beats** (this
- * video's own plan), **Suggestions** (the next line, guided by a Steer
- * and streamed onto the teleprompter while the tab is open) and **Reference** (the sibling-video
- * reader). Landscape and Short editors share this panel. "Reference"
- * stays reserved for the sibling reader — the beat view is the Beat Panel,
- * never a "reference".
+ * The editor's middle 40ch slot as a tabbed container holding four mutually
+ * exclusive panels that share the space: **Setup Instructions** (the checklist
+ * of things to do before filming, with any Old Script read-only under it),
+ * **Animatic** (its Clip Mockups read as lines), **Suggestions** (the
+ * next line, guided by a Steer and streamed onto the teleprompter while the tab
+ * is open) and **Reference** (the sibling-video reader). Landscape and Short
+ * editors share this panel. "Reference" stays reserved for the sibling reader.
+ * There is no Beats tab: Beats are deprecated (#2891).
  *
- * The Animatic tab is available iff the video has ≥1 Clip Mockup, the Beats
- * tab iff it has ≥1 beat, and the Reference tab iff a reference video is
- * selected; the Script tab is ALWAYS available (you author the script there,
- * empty or not), so this panel always renders. The tab strip always shows so
- * the UI stays structurally stable as tabs appear. Suggestions, like Script,
+ * The Animatic tab is available iff the video has ≥1 Clip Mockup, and the
+ * Reference tab iff a reference video is selected; the Setup Instructions tab
+ * is ALWAYS available (you write them there, empty or not), so this panel
+ * always renders. The tab strip always shows so the UI stays structurally
+ * stable as tabs appear. Suggestions, like Setup Instructions,
  * is always available: it works from whichever sources the video has.
  *
  * The Animatic tab is READ-ONLY, and must stay so. An earlier, editable
@@ -36,20 +31,15 @@ import type { SuggestionsTab } from "../hooks/use-suggestions";
  * clip-mockup` and watched on the Animatic page.
  */
 export function EditorSidePanel(props: {
-  activeTab: BeatTab;
-  hasBeats: boolean;
+  activeTab: SidePanelTab;
   hasReference: boolean;
-  onTabChange: (tab: BeatTab) => void;
+  onTabChange: (tab: SidePanelTab) => void;
 
   // Animatic tab — empty when the Video has no Clip Mockups
   animatic: AnimaticLine[];
 
-  // Beats tab
+  // Setup Instructions tab
   videoId: string;
-  beats: BeatListBeat[];
-  /** Read-only while a capture is in progress (recording or settling). */
-  isBeatsReadOnly: boolean;
-  onBeatEvent: (event: CourseEditorEvent) => void;
 
   // Suggestions tab
   suggestions: SuggestionsTab;
@@ -65,31 +55,24 @@ export function EditorSidePanel(props: {
     position: "before" | "after";
     name: string;
   }) => void;
-  onEditReferenceChapterName: (chapterId: string, name: string) => void;
+  onEditReferenceChapterName: (
+    chapterId: string,
+    name: string,
+    rev: number
+  ) => void;
   onDeleteReferenceChapter: (chapterId: string) => void;
   onAutofillReferenceChapters: () => void;
 }) {
-  // A copied `?beat=` link opens the Beats tab on its Beat.
-  useDeepLinkFocus({
-    types: ["beat"],
-    candidates: props.beats.map((beat) => ({
-      type: "beat",
-      id: beat.id,
-      key: beat.id,
-    })),
-    onFocus: () => props.onTabChange("beats"),
-  });
-
   return (
     <div className="border rounded-lg bg-muted/30 flex flex-col min-h-0 h-full">
       <div className="flex items-center gap-1 px-1.5 py-1 border-b bg-muted/50 shrink-0">
-        {/* Script leads: it's the default tab and the one the teleprompter
-            mirrors, so it gets the position the eye starts from. */}
+        {/* Setup Instructions lead: they are what to do before filming, so
+            they get the position the eye starts from. */}
         <TabButton
-          active={props.activeTab === "script"}
-          onClick={() => props.onTabChange("script")}
+          active={props.activeTab === "setup-instructions"}
+          onClick={() => props.onTabChange("setup-instructions")}
         >
-          Script
+          Setup Instructions
         </TabButton>
         {props.animatic.length > 0 && (
           <TabButton
@@ -97,14 +80,6 @@ export function EditorSidePanel(props: {
             onClick={() => props.onTabChange("animatic")}
           >
             Animatic
-          </TabButton>
-        )}
-        {props.hasBeats && (
-          <TabButton
-            active={props.activeTab === "beats"}
-            onClick={() => props.onTabChange("beats")}
-          >
-            Beats
           </TabButton>
         )}
         <TabButton
@@ -123,8 +98,8 @@ export function EditorSidePanel(props: {
         )}
       </div>
 
-      {props.activeTab === "script" ? (
-        <ScriptPanel videoId={props.videoId} />
+      {props.activeTab === "setup-instructions" ? (
+        <SetupInstructionsPanel videoId={props.videoId} />
       ) : props.activeTab === "suggestions" ? (
         <SuggestionsPanel
           state={props.suggestions.state}
@@ -141,34 +116,6 @@ export function EditorSidePanel(props: {
         />
       ) : props.activeTab === "animatic" ? (
         <AnimaticPanel lines={props.animatic} />
-      ) : props.activeTab === "beats" ? (
-        <div className="overflow-y-auto flex-1 px-3 py-2">
-          <CreateBeatDialogProvider submitEvent={props.onBeatEvent}>
-            <BeatDndProvider
-              videos={[
-                {
-                  id: props.videoId,
-                  beats: props.beats.map((s) => ({ id: s.id })),
-                },
-              ]}
-              onMove={(drop) =>
-                props.onBeatEvent({
-                  type: "move-beat",
-                  beatId: drop.beatId,
-                  targetVideoId: drop.targetVideoId,
-                  beforeBeatId: drop.beforeBeatId,
-                })
-              }
-            >
-              <BeatList
-                video={{ id: props.videoId, beats: props.beats }}
-                submitEvent={props.onBeatEvent}
-                isReadOnly={props.isBeatsReadOnly}
-                showDescriptions
-              />
-            </BeatDndProvider>
-          </CreateBeatDialogProvider>
-        </div>
       ) : props.referenceVideoId ? (
         <ReferencePanel
           className="flex-1 min-h-0"

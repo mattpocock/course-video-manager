@@ -38,7 +38,7 @@ export class AutofillRunError extends Data.TaggedError("AutofillRunError")<{
 
 /**
  * **Course Autofill** (#10 in docs/plans/background-jobs-sidecar.md): the
- * same `AutofillService.autofillCourseVersion` the `autofill-sse` route used
+ * same `AutofillService.autofillDraft` the `autofill-sse` route used
  * to run — six Videos at a time, a Video's two fields in one transaction, a
  * rate limit backed off `recurs(3)` inside the service — now driven by the
  * sidecar, so closing the tab no longer stops it.
@@ -66,7 +66,7 @@ export const autofillJobKind = defineJobKind({
       stage("selecting");
 
       const result = yield* autofill
-        .autofillCourseVersion({
+        .autofillDraft({
           versionId: params.versionId,
           includeTodoLessons: params.includeTodoLessons,
           // Only candidates are named: a Video with no work gets no row.
@@ -100,12 +100,12 @@ export const autofillJobKind = defineJobKind({
             AutofillVersionNotDraftError: (cause) =>
               new AutofillRunError({
                 message:
-                  "Only a Draft Version can be autofilled — reload the publish page",
+                  "Only the Draft can be autofilled — reload the publish page",
                 cause,
               }),
             NotFoundError: (cause) =>
               new AutofillRunError({
-                message: "Course version not found",
+                message: "Draft not found",
                 cause,
               }),
           })

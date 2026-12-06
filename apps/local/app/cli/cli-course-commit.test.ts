@@ -54,7 +54,7 @@ const sectionIdsOf = async (versionId: string) =>
 
 describe("cvm course commit", () => {
   it("records a named Commit, leaving the Draft's ids where they were", async () => {
-    const before = await sectionIdsOf(s.draftVersionId);
+    const before = await sectionIdsOf(s.draftId);
 
     const { stdout, stderr, exitCode } = await run([
       "course",
@@ -75,8 +75,8 @@ describe("cvm course commit", () => {
       description: "second cut",
       publishStatus: "none",
     });
-    expect(commitId).not.toBe(s.draftVersionId);
-    expect(await sectionIdsOf(s.draftVersionId)).toEqual(before);
+    expect(commitId).not.toBe(s.draftId);
+    expect(await sectionIdsOf(s.draftId)).toEqual(before);
 
     const listed = await run(["commit", "list", "--course", s.courseAId]);
     expect(ndjson(listed.stdout)[0]).toMatchObject({

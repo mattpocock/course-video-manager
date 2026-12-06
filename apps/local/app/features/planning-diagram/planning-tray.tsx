@@ -1,38 +1,88 @@
+import { useEffect, useRef, useState } from "react";
 import { useValue } from "tldraw";
-import { CheckCircle2, GripVertical, LayoutList, Plus } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  LayoutList,
+  Plus,
+} from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { AddLessonModal } from "@/components/add-lesson-modal";
+import { CreateSectionModal } from "@/components/create-section-modal";
+import { ActionMenuContent } from "@/features/action-menu/action-menu";
+import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { cn } from "@/lib/utils";
+import { after } from "@/packages/clock";
+import type {
+  NewSection,
+  PlanningGoal,
+} from "@/packages/planning-diagram/store";
 import type { PlanningRuntime } from "./planning-runtime";
+import { NO_LESSON_GROUP, type TrayFolding } from "./tray-folding";
+import { TrayGoals } from "./planning-tray-goals";
+import { TrayLesson } from "./planning-tray-lessons";
+import { trayLessons } from "./tray-lessons";
 import {
+  NO_LESSON_COLOUR,
   SECTION_COLOURS,
   SECTION_COLOUR_NAMES,
   type SectionColourName,
 } from "./section-colours";
 
-export const GOAL_DRAG_TYPE = "application/x-cvm-learning-goal";
+export { GOAL_DRAG_TYPE } from "./planning-tray-goals";
+export { LESSON_DRAG_TYPE } from "./planning-tray-lessons";
 
-export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
+export function PlanningTray({
+  runtime,
+  folding,
+}: {
+  runtime: PlanningRuntime;
+  folding: TrayFolding;
+}) {
+  const folded = useValue(
+    "planning-diagram: tray folding",
+    () => folding.folded.get(),
+    [folding]
+  );
   const view = useValue(
     "planning-diagram: tray",
     () => {
-      const { sections, goals } = runtime.state.get();
-      const unplaced = runtime.drift.get().unplacedGoals;
+      const { sections, lessons, goals } = runtime.state.get();
+      const drift = runtime.drift.get();
+      const unplaced = drift.unplacedGoals;
       return {
         unplacedCount: unplaced.length,
+        noLesson: {
+          total: goals.filter((g) => g.lessonId === null).length,
+          unplaced: unplaced.filter((g) => g.lessonId === null),
+        },
         sections: sections.map((section) => ({
           section,
-          colourName: runtime.colourOf(section.id),
+          colourName: runtime.colourOf(section.id) ?? "slate",
           total: goals.filter((g) => g.sectionId === section.id).length,
           unplaced: unplaced.filter((g) => g.sectionId === section.id),
+          lessons: trayLessons(section.id, lessons, drift),
         })),
       };
     },
     [runtime]
   );
+  const [placeOfSectionBeingNamed, setNewSection] = useState<Omit<
+    NewSection,
+    "title"
+  > | null>(null);
+  const [renamingSectionId, setRenamingSectionId] = useState<string | null>(
+    null
+  );
+  const [addingLessonTo, setAddingLessonTo] = useState<string | null>(null);
+  const lastSectionId = view.sections.at(-1)?.section.id;
 
   return (
     <aside className="flex w-72 shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-200">
@@ -40,9 +90,6 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
         <h2 className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">
           Unplaced goals
         </h2>
-        <span className="rounded-full bg-zinc-800 px-1.5 text-[11px] text-zinc-300 tabular-nums">
-          {view.unplacedCount}
-        </span>
         {view.unplacedCount > 0 && (
           <button
             type="button"
@@ -55,64 +102,303 @@ export function PlanningTray({ runtime }: { runtime: PlanningRuntime }) {
           </button>
         )}
       </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
-        {view.sections.map(({ section, colourName, total, unplaced }) => (
-          <section key={section.id} className="space-y-1.5">
-            <div className="flex items-center gap-2 px-1">
-              <ColourSwatch
-                colourName={colourName}
-                onPick={(colour) =>
-                  runtime.setSectionColour(section.id, colour)
-                }
-              />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100">
-                {section.title || "Untitled Section"}
-              </span>
-              <span className="text-[11px] text-zinc-500 tabular-nums">
-                {total - unplaced.length}/{total}
-              </span>
-              <button
-                type="button"
-                title="New learning goal in this Section"
-                onClick={() => runtime.createGoal(section.id)}
-                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pt-3 pb-20 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
+        <NoLessonGroup
+          runtime={runtime}
+          folding={folding}
+          folded={folded.has(NO_LESSON_GROUP)}
+          total={view.noLesson.total}
+          unplaced={view.noLesson.unplaced}
+        />
+        {view.sections.map(
+          ({ section, colourName, total, unplaced, lessons }, index) => {
+            const isFolded = folded.has(section.id);
+            const sectionName = section.title || "Untitled Section";
+            return (
+              <section
+                key={section.id}
+                aria-label={sectionName}
+                className="space-y-1.5"
               >
-                <Plus className="size-4" />
-              </button>
-            </div>
-            {unplaced.map((goal) => (
-              <button
-                key={goal.id}
-                type="button"
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
-                  e.dataTransfer.effectAllowed = "copy";
-                }}
-                onClick={() => runtime.placeGoal(goal.id)}
-                title="Click to place in view, or drag onto the canvas"
-                className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
-                style={{
-                  borderLeftColor: SECTION_COLOURS[colourName],
-                  borderLeftWidth: 3,
-                }}
-              >
-                <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
-                <span className="line-clamp-2">
-                  {goal.title || "Untitled goal"}
-                </span>
-              </button>
-            ))}
-          </section>
-        ))}
-        {view.unplacedCount === 0 && (
-          <p className="flex items-center gap-2 px-1 text-xs text-zinc-500">
-            <CheckCircle2 className="size-3.5 text-emerald-500" />
-            Every goal is on the diagram.
-          </p>
+                <ContextMenu>
+                  <ContextMenuTrigger asChild>
+                    <div
+                      className="flex cursor-pointer items-center gap-2 px-1"
+                      onClick={(e) => {
+                        if (isFromAControl(e.target)) return;
+                        folding.toggle(section.id);
+                      }}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`${isFolded ? "Unfold" : "Fold"} ${sectionName}`}
+                        aria-expanded={!isFolded}
+                        onClick={() => folding.toggle(section.id)}
+                        className="-mr-1 rounded text-zinc-500 hover:text-zinc-200"
+                      >
+                        {isFolded ? (
+                          <ChevronRight className="size-3.5" />
+                        ) : (
+                          <ChevronDown className="size-3.5" />
+                        )}
+                      </button>
+                      <ColourSwatch
+                        colourName={colourName}
+                        onPick={(colour) =>
+                          runtime.setSectionColour(section.id, colour)
+                        }
+                      />
+                      {renamingSectionId === section.id ? (
+                        <SectionTitleInput
+                          title={section.title}
+                          onDone={(title) => {
+                            setRenamingSectionId(null);
+                            if (title !== null && title !== section.title)
+                              runtime.renameSection(section.id, title);
+                          }}
+                        />
+                      ) : (
+                        <h3
+                          className="min-w-0 flex-1 text-sm font-medium break-words text-zinc-100"
+                          onDoubleClick={() => setRenamingSectionId(section.id)}
+                        >
+                          {sectionName}
+                        </h3>
+                      )}
+                      <span className="text-[11px] text-zinc-500 tabular-nums">
+                        {total - unplaced.length}/{total}
+                      </span>
+                    </div>
+                  </ContextMenuTrigger>
+                  <ActionMenuContent
+                    menu="context"
+                    groups={{
+                      open: [
+                        {
+                          label: "Fold All",
+                          icon: ChevronsDownUp,
+                          onSelect: () =>
+                            folding.foldAll([
+                              NO_LESSON_GROUP,
+                              ...view.sections.map(({ section }) => section.id),
+                            ]),
+                        },
+                        {
+                          label: "Unfold All",
+                          icon: ChevronsUpDown,
+                          onSelect: () => folding.unfoldAll(),
+                        },
+                      ],
+                      edit: [
+                        {
+                          ...STANDARD_ACTIONS.rename,
+                          label: "Rename Section",
+                          onSelect: () => setRenamingSectionId(section.id),
+                        },
+                      ],
+                      create: [
+                        {
+                          ...STANDARD_ACTIONS.add,
+                          label: "Add Lesson",
+                          onSelect: () => setAddingLessonTo(section.id),
+                        },
+                        {
+                          ...STANDARD_ACTIONS.add,
+                          label: "Add Section Before",
+                          onSelect: () =>
+                            setNewSection({
+                              adjacentSectionId: section.id,
+                              position: "before",
+                            }),
+                        },
+                        {
+                          ...STANDARD_ACTIONS.add,
+                          label: "Add Section After",
+                          onSelect: () =>
+                            setNewSection({
+                              adjacentSectionId: section.id,
+                              position: "after",
+                            }),
+                        },
+                      ],
+                      move: [
+                        {
+                          ...STANDARD_ACTIONS.moveUp,
+                          disabled: index === 0,
+                          onSelect: () => runtime.moveSection(section.id, "up"),
+                        },
+                        {
+                          ...STANDARD_ACTIONS.moveDown,
+                          disabled: index === view.sections.length - 1,
+                          onSelect: () =>
+                            runtime.moveSection(section.id, "down"),
+                        },
+                      ],
+                    }}
+                  />
+                </ContextMenu>
+                {!isFolded &&
+                  lessons.map(({ lesson, placed, goals }) => (
+                    <TrayLesson
+                      key={lesson.id}
+                      runtime={runtime}
+                      lesson={lesson}
+                      placed={placed}
+                      goals={goals}
+                    />
+                  ))}
+              </section>
+            );
+          }
         )}
+        <button
+          type="button"
+          onClick={() =>
+            setNewSection(
+              lastSectionId === undefined
+                ? {}
+                : { adjacentSectionId: lastSectionId, position: "after" }
+            )
+          }
+          className="inline-flex items-center gap-1 rounded-md px-1 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <Plus className="size-3.5" />
+          Add Section
+        </button>
       </div>
+      <AddLessonModal
+        sectionId={addingLessonTo ?? ""}
+        open={addingLessonTo !== null}
+        onOpenChange={(open) => {
+          if (!open) setAddingLessonTo(null);
+        }}
+        onAddLesson={({ title }) => {
+          if (addingLessonTo === null) return;
+          if (folded.has(addingLessonTo)) folding.toggle(addingLessonTo);
+          runtime.addLesson(addingLessonTo, title);
+        }}
+      />
+      <CreateSectionModal
+        open={placeOfSectionBeingNamed !== null}
+        onOpenChange={(open) => {
+          if (!open) setNewSection(null);
+        }}
+        onCreateSection={(title) => {
+          if (placeOfSectionBeingNamed)
+            runtime.addSection({ ...placeOfSectionBeingNamed, title });
+        }}
+      />
     </aside>
+  );
+}
+
+function NoLessonGroup({
+  runtime,
+  folding,
+  folded,
+  total,
+  unplaced,
+}: {
+  runtime: PlanningRuntime;
+  folding: TrayFolding;
+  folded: boolean;
+  total: number;
+  unplaced: readonly PlanningGoal[];
+}) {
+  return (
+    <section aria-label="No Lesson" className="space-y-1.5">
+      <div
+        className="flex cursor-pointer items-center gap-2 px-1"
+        onClick={(e) => {
+          if (isFromAControl(e.target)) return;
+          folding.toggle(NO_LESSON_GROUP);
+        }}
+      >
+        <button
+          type="button"
+          aria-label={`${folded ? "Unfold" : "Fold"} No Lesson`}
+          aria-expanded={!folded}
+          onClick={() => folding.toggle(NO_LESSON_GROUP)}
+          className="-mr-1 rounded text-zinc-500 hover:text-zinc-200"
+        >
+          {folded ? (
+            <ChevronRight className="size-3.5" />
+          ) : (
+            <ChevronDown className="size-3.5" />
+          )}
+        </button>
+        <span
+          className="size-3.5 shrink-0 rounded-full"
+          style={{ backgroundColor: NO_LESSON_COLOUR }}
+        />
+        <h3 className="min-w-0 flex-1 text-sm font-medium text-zinc-100">
+          No Lesson
+        </h3>
+        <span className="text-[11px] text-zinc-500 tabular-nums">
+          {total - unplaced.length}/{total}
+        </span>
+        <button
+          type="button"
+          title="New learning goal"
+          onClick={() => runtime.createGoal()}
+          className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <Plus className="size-4" />
+        </button>
+      </div>
+      {!folded && <TrayGoals runtime={runtime} goals={unplaced} />}
+    </section>
+  );
+}
+
+const isFromAControl = (target: EventTarget) =>
+  target instanceof Element && target.closest("button, input") !== null;
+
+function SectionTitleInput({
+  title,
+  onDone,
+}: {
+  title: string;
+  onDone: (title: string | null) => void;
+}) {
+  const [value, setValue] = useState(title);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  useEffect(
+    () =>
+      after(50, () => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }),
+    []
+  );
+  useEffect(() => {
+    const takeKeyBeforeTheCanvas = (e: KeyboardEvent) => {
+      const input = inputRef.current;
+      if (!input || e.target !== input) return;
+      if (e.key !== "Escape" && e.key !== "Enter") return;
+      e.stopPropagation();
+      e.preventDefault();
+      onDoneRef.current(e.key === "Enter" ? input.value.trim() || null : null);
+    };
+    window.addEventListener("keydown", takeKeyBeforeTheCanvas, {
+      capture: true,
+    });
+    return () =>
+      window.removeEventListener("keydown", takeKeyBeforeTheCanvas, {
+        capture: true,
+      });
+  }, []);
+  return (
+    <input
+      ref={inputRef}
+      aria-label="Section title"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-1 text-sm font-medium text-zinc-100 outline-none focus:border-zinc-400"
+    />
   );
 }
 

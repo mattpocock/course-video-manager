@@ -205,7 +205,7 @@ export const JOB_PARAMS = {
     courseId: Schema.String,
     commitId: Schema.optional(Schema.String),
     name: Schema.String,
-    // Required, like name: a Published Version always carries a description.
+    // Required, like name: a Commit always carries a description.
     description: Schema.String,
     includeTodoLessons: Schema.optionalWith(Schema.Boolean, {
       default: () => true,

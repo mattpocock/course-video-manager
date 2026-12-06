@@ -4,7 +4,6 @@ export type SidebarEntry =
   | "search"
   | "deliverables"
   | "courses"
-  | "pitches"
   | "diagrams"
   | "shorts"
   | "streaming"
@@ -48,6 +47,10 @@ const PLANNING_SURFACES: readonly {
       "/api/courses/:id/rename-course",
       "/api/courses/:id/update-memory",
       "/api/courses/:id/archive",
+      "/api/courses/:id/planning-goals",
+      "/api/courses/:id/planning-dependencies",
+      "/api/courses/:id/planning-diagram",
+      "/api/courses/:id/planning-import",
       "/api/lessons/:id/unarchive",
       "/api/videos/delete",
       "/api/videos/:id/script",

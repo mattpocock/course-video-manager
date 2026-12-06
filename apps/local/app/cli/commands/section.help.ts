@@ -3,13 +3,12 @@
  * to keep that command module under the repo's per-file token budget. These
  * are domain-teaching prose strings consumed only by Command.withDescription.
  */
-export const SECTION_HELP = `cvm section — Sections of a Course Version.
+export const SECTION_HELP = `cvm section — Sections of a Course's Draft, or of a Commit.
 
 WHAT IS A SECTION
-  A Section is a grouping of Lessons inside a single Course Version, ordered by a
-  fractional 'order' index. Sections are version-scoped: every read resolves a
-  Version first (the DRAFT by default, or --course-version <id> to pin a
-  Published Version snapshot).
+  A Section is a grouping of Lessons inside a Course's Draft or one of its
+  Commits, ordered by a fractional 'order' index. Every list resolves which
+  one first: the DRAFT by default, or --commit <id> to pin a Commit.
 
   An empty Section (no Lessons) has no derived numbered path — its path falls back
   to its title — and is skipped from the numbered view; it gains a number once it
@@ -27,48 +26,52 @@ ARCHIVING
 OUTPUT FIELDS
   id            section id (use with 'get' / 'tree').
   path          the section's directory name / display name (e.g. "01-intro").
-  order         fractional sort key within the Version (ascending).
+  order         fractional sort key within its Draft or Commit (ascending).
   description   free-text section description (default "").
-  repoVersionId the Course Version this section belongs to.
+  repoVersionId the Draft or Commit this section belongs to (the column
+                keeps its name until the final migration).
   archivedAt    deletion timestamp; always null in CLI output (archived hidden),
                 EXCEPT in the one-time echo from 'archive' itself.
   lessons       (get only) the section's ACTIVE Lessons.
 
 VERBS
-  list   All sections of a Version (requires --course-version <id> or --course <id>).
+  list   All sections of the Draft or a Commit (requires --commit <id> or
+         --course <id>).
   get    One or more sections by id (variadic), each with its active Lessons.
   tree   Skeleton of section -> lessons -> videos.
   lint <id>             Check the section's PLAN against the section-authoring
-                        quality bar: orphaned Learning Goals, unlinked Beats,
-                        stub Beats and quest pacing. Findings are DATA — it
+                        quality bar: orphaned Learning Goals, unlinked
+                        Chapters, unlinked Beats, stub Beats and quest
+                        pacing. Findings are DATA — it
                         exits 0 whether or not it finds any.
   search <id> <query>  Substring search down this section's subtree
                        (--type section|lesson|video|beat).
-  create --course-version <id>|--course <id> --title <t> [--before|--after <id>]
-                        Create a section in a Version (WRITE).
+  create --course <id>|--draft <id> --title <t> [--before|--after <id>]
+                        Create a section in the Draft (WRITE).
   rename <id> --title <t> [--expected-rev <n>]
                         Rename a section (WRITE). A rename bumps the Section's
                         Rev; move and archive leave it alone.
   move <id> [--before|--after <sectionId>]
-                        Reorder a section within its Version (WRITE).
+                        Reorder a section within the Draft (WRITE).
   archive <id>          Hard, one-way soft-delete of a section (WRITE) — see
                         "ARCHIVING" above.
 
-IDS. A Section's 'id' differs in every Course Version (each Commit copies the
-Draft with fresh ids; the Draft keeps its own); its 'lineageId' never does. STORE THE lineageId. Every
-verb that takes a Section id also takes the lineageId, and resolves an id from an
-older Version to the same Section in the current Draft, with a one-line note on
+IDS. A Section's 'id' differs in the Draft and in every Commit (each Commit
+copies the Draft with fresh ids; the Draft keeps its own); its 'lineageId'
+never does. STORE THE lineageId. Every verb that takes a Section id also takes
+the lineageId, and resolves an id from a Commit to the same Section in the
+Draft, with a one-line note on
 stderr naming the id it used. An id whose Section has no copy in the Draft is a
 not-found (exit 2) naming its latest copy.
 
-WRITES only ever target the Draft (latest) version.
+WRITES only ever target the Draft.
 
 EXAMPLES
-  # All sections of a course's Draft Version, mapping name -> id:
+  # All sections of a course's Draft, mapping name -> id:
   cvm section list --course <courseId> | jq '{id, path}'
 
-  # Sections of a pinned Published Version:
-  cvm section list --course-version <versionId>
+  # Sections of a pinned Commit:
+  cvm section list --commit <commitId>
 
   # Inspect one section plus its lessons:
   cvm section get <sectionId>
@@ -82,11 +85,11 @@ EXAMPLES
   cvm section move <sectionId> --before <otherSectionId>
   cvm section archive <sectionId>`;
 
-export const LIST_HELP = `List ALL Sections of one Course Version (the complete set, never a UI-bounded subset), as NDJSON — one compact JSON object per line, ordered by 'order' ascending.
+export const LIST_HELP = `List ALL Sections of a Course's Draft or of one Commit (the complete set, never a UI-bounded subset), as NDJSON — one compact JSON object per line, ordered by 'order' ascending.
 
 By DEFAULT each line is the compact projection { id, lineageId, name } —
 enough to map a section name to its id in a single call. 'lineageId' is the
-stable id to store: 'id' changes with every Course Version. 'order' is omitted from this
+stable id to store: 'id' differs in the Draft and every Commit. 'order' is omitted from this
 projection: the NDJSON stream is already sorted by it, so the field would
 only repeat each line's own position. 'name' is the uniform display label
 every noun's 'list' carries (for a section it mirrors 'path'). Pass --full for
@@ -94,16 +97,18 @@ the complete row (order, description, repoVersionId, etc).
 Lessons are NOT included either way — list goes one level deep; use 'section
 get <id>' or 'lesson list --section <id>' to drill in.
 
-You MUST scope the read to a Version:
-  --course-version <id>   pin a specific Course Version (Draft or Published).
-  --course <id>    resolve the course's DRAFT Version automatically.
+You MUST scope the read:
+  --course <id>    the course's DRAFT, resolved automatically.
+  --commit <id>    pin a Commit (find ids with 'cvm commit list'; the Draft's
+                   own id is accepted too). --course-version <id> is the old
+                   spelling and still works.
 Pass exactly one. Archived (deleted) sections are never included.
 
 EXAMPLES
   cvm section list --course <courseId>
-  cvm section list --full --course-version <versionId> | jq '{id, path}'`;
+  cvm section list --full --commit <commitId> | jq '{id, path}'`;
 
-export const GET_HELP = `Get one or more Sections BY ID (variadic). A single id prints one pretty JSON object; multiple ids print NDJSON (one compact object per line) of those found. Each section is returned with its parent context (its Course Version and Course) and its ACTIVE Lessons (the section's immediate natural children).
+export const GET_HELP = `Get one or more Sections BY ID (variadic). A single id prints one pretty JSON object; multiple ids print NDJSON (one compact object per line) of those found. Each section is returned with its parent context (its Draft or Commit, and its Course) and its ACTIVE Lessons (the section's immediate natural children).
 
 The owning course's free-text 'memory' field is STRIPPED from that parent
 context by default (it can run to 1000+ chars and is rarely what a section
@@ -136,20 +141,21 @@ EXAMPLES
   cvm section tree <sectionId>
   cvm section tree --depth all <sectionId> | jq '.children[] | {id, title}'`;
 
-export const CREATE_HELP = `Create a Section inside a Course Version. Requires --title <t> and exactly one
-of --course-version <id> / --course <id> (same scoping as 'section list').
+export const CREATE_HELP = `Create a Section in a Course's Draft. Requires --title <t> and exactly one
+of --course <id> / --draft <id>.
 
 Flags:
-  --course-version <id>  pin a specific (Draft or Published) Version to create in.
-  --course <id>          resolve the course's DRAFT Version automatically.
+  --course <id>          create in the course's DRAFT, resolved automatically.
+  --draft <id>           name the Draft by its id instead (--course-version
+                         <id> is the old spelling and still works).
   --title <text>         (required) the section title (also its display path).
   --before <sectionId>   place immediately before that section.
   --after  <sectionId>   place immediately after that section.
-                        (omit both to append to the end of the Version.)
+                        (omit both to append to the end of the Draft.)
 
 --before/--after are mutually exclusive; an anchor that is not a section of the
-resolved Version is a not-found (exit 2). Creating in a non-Draft (published)
-Version is refused (exit 3) — writes only ever target the Draft. Echoes the
+Draft is a not-found (exit 2). A Commit's id is refused (exit 3) — writes only
+ever target the Draft. Echoes the
 created section row as one pretty JSON object.
 
 EXAMPLES
@@ -162,8 +168,8 @@ empty/whitespace-only value is invalid input, exit 3).
 This ONLY changes the section's title/display path. It never hides or archives
 the section, whatever the title says — use 'cvm section archive' for that.
 
-Edits go to the Draft: an id from a published (frozen) version resolves to its
-Draft copy. Echoes the renamed section with its Version/Course hierarchy (as
+Edits go to the Draft: an id from a Commit resolves to its Draft copy. Echoes
+the renamed section with its Draft/Course hierarchy (as
 'get'), its new 'rev' included.
 
   --expected-rev <n>  the Rev you last read: the 'rev' every get and every
@@ -178,24 +184,24 @@ EXAMPLES
   cvm section rename <sectionId> --title "A clearer title"
   cvm section rename --expected-rev 4 --title "A clearer title" <sectionId>`;
 
-export const MOVE_HELP = `Reorder a section within its Course Version.
+export const MOVE_HELP = `Reorder a section within the Draft.
 
   cvm section move <id> [--before|--after <sectionId>]
 
   --before <sectionId>  place immediately before that section.
   --after  <sectionId>  place immediately after that section.
-                        (omit both anchors to append to the end of the Version.)
+                        (omit both anchors to append to the end of the Draft.)
 
-A section's parent is the Course Version itself, so — unlike 'cvm lesson move'
-— there is no destination flag to re-home it elsewhere; this only reorders
-siblings within the section's current Version.
+A section's parent is the Draft itself, so — unlike 'cvm lesson move' — there
+is no destination flag to re-home it elsewhere; this only reorders siblings
+within the Draft.
 
 --before/--after are mutually exclusive. The anchor must be a sibling section in
-the same Version, and must not be the section being moved — otherwise not-found
-(exit 2) / invalid input (exit 3) respectively. Editing a published (frozen)
-version is refused (exit 3).
+the Draft, and must not be the section being moved — otherwise not-found
+(exit 2) / invalid input (exit 3) respectively. Editing a Commit is refused
+(exit 3).
 
-Echoes the moved section with its Version/Course hierarchy (as 'get').
+Echoes the moved section with its Draft/Course hierarchy (as 'get').
 
 EXAMPLES
   cvm section move <sectionId> --before <otherSectionId>
@@ -206,7 +212,7 @@ export const ARCHIVE_HELP = `WRITE. Hard, one-way soft-delete of a section — t
 
 Sets archivedAt. The section drops out of this CLI entirely: it stops appearing
 in 'list'/'tree', 'get' returns not-found, and 'rename'/'move'/'archive' can no
-longer address it. Editing a published (frozen) version is refused (exit 3);
+longer address it. Editing a Commit is refused (exit 3);
 archiving only ever targets the Draft. Echoes the archived section (shaped like
 'get', with archivedAt set) one last time — since 'archive' does not re-fetch
 after the write.
@@ -219,22 +225,29 @@ EXAMPLES
   cvm section list --course <courseId> | jq -r 'select(.path=="Scratch") | .id' \\
     | xargs -n1 cvm section archive`;
 
-export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: five checks over its Learning Goals and the Beats of every Video of every active Lesson.
+export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: six checks over its Learning Goals and the Chapters and Beats of every Video of every active Lesson.
 
 This is the PLANNING-stage counterpart to 'cvm course readiness'. Readiness is
 course-scoped and asks "what stands between this Course and SHIPPING", over
-Lesson/Video fields that reach published output. These five checks are
+Lesson/Video fields that reach published output. These six checks are
 section-scoped and ask "is this Section's plan actually wired up", over Learning
-Goals and Beats — planning artifacts Publish never emits. Neither verb reports
+Goals, the Chapters that serve them, and Beats — planning links Publish never
+emits. Neither verb reports
 the other's findings, and a lint finding here never blocks a publish.
 
-THE FIVE CHECKS
+THE SIX CHECKS
   noLearningGoals        The Section has no Learning Goals at all. Every Beat in
                          it then serves nothing, so it also lands in
                          unlinkedBeats (setup Beats aside).
-  orphanedLearningGoals  A Learning Goal no Beat anywhere in the Section serves
-                         (its beatIds are empty). The same predicate the course
-                         view draws the "noBeats" Learning Goal Warning from.
+  orphanedLearningGoals  The Learning Goal Warning: a Learning Goal no Chapter
+                         (and no Beat) anywhere in the Section serves. Raised
+                         only while the Section has at least one unfilmed
+                         Video (no active Clips). The same predicate the course
+                         view draws its Learning Goal Warning from.
+  unlinkedChapters       The Chapter Warning: a Chapter of an unfilmed Video
+                         that serves no Learning Goal. A filmed Video's
+                         Chapters never fire. Link one with
+                         'cvm chapter link-goal'.
   unlinkedBeats          A Beat whose kind is NOT 'setup' and which serves no
                          Learning Goal. One exemption: a 'setup' Beat records a
                          playground/repo requirement, not something the viewer
@@ -253,7 +266,7 @@ THE FIVE CHECKS
                          other checks.
 
 ARCHIVED ROWS ARE INVISIBLE THROUGHOUT
-  Archived Lessons, Videos, Beats and Learning Goals are excluded before any
+  Archived Lessons, Videos, Chapters, Clips, Beats and Learning Goals are excluded before any
   check runs, and a deleted Beat's id never lingers in a Goal's beatIds, so an
   orphan is a real orphan. Linting an archived Section is a not-found (exit 2),
   not a clean report.
@@ -275,9 +288,12 @@ OUTPUT (one pretty JSON object)
                          false, in one field. Empty when clean.
   counts                 One integer per check, for a cheap glance:
                          { noLearningGoals (0 or 1), orphanedLearningGoals,
-                           unlinkedBeats, stubBeats, questlessLessons }.
+                           unlinkedChapters, unlinkedBeats, stubBeats,
+                           questlessLessons }.
   noLearningGoals          true when the Section has no Learning Goals at all.
   orphanedLearningGoals[]  { id, title }
+  unlinkedChapters[]       { id, title, videoId, videoTitle, lessonId,
+                             lessonTitle }
   unlinkedBeats[]          { id, title, kind, videoId, videoTitle, lessonId,
                              lessonTitle } — every Beat finding carries its full
                              address, so a fix needs no lookup.

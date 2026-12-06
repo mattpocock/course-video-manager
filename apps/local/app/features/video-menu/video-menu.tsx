@@ -5,9 +5,7 @@ import {
   type ActionMenuGroups,
 } from "@/features/action-menu/action-menu-model";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
-import type { BeatKind } from "@/features/beats/beat-kinds";
 import type { SilenceLength } from "@/silence-detection-constants";
-import { beatKindLeaves } from "@/features/beats/beat-menu-items";
 import {
   BookOpenIcon,
   Clapperboard,
@@ -20,7 +18,6 @@ import {
   MonitorSpeaker,
   PlayIcon,
   RefreshCwIcon,
-  ScrollText,
   ScrollTextIcon,
   ListPlusIcon,
   Sparkles,
@@ -58,7 +55,6 @@ export interface VideoMenuActions {
   // edit
   rename?: VideoAction;
   editLessonBody?: VideoAction;
-  editScript?: VideoAction;
   autofillDescription?: VideoAction;
   autofillChapters?: VideoAction;
   /** Only on an archived Video: puts it back where it was. */
@@ -70,7 +66,6 @@ export interface VideoMenuActions {
     disabled?: boolean;
   };
   // create
-  addBeat?: (kind: BeatKind) => void;
   /** Opens the paste dialog that adds the clipboard to the Video as a note. */
   addNote?: VideoAction;
   duplicate?: VideoAction;
@@ -169,10 +164,6 @@ export function videoMenuGroups(
           a.editLessonBody
         ),
         leaf(
-          { label: "Edit Script", icon: ScrollText, opensDialog: true },
-          a.editScript
-        ),
-        leaf(
           { label: "Autofill Description", icon: Sparkles, opensDialog: true },
           a.autofillDescription
         ),
@@ -185,11 +176,6 @@ export function videoMenuGroups(
       a.silenceLength && silenceLengthPicker(a.silenceLength),
     ],
     create: [
-      a.addBeat && {
-        ...STANDARD_ACTIONS.add,
-        label: "Add Beat",
-        items: beatKindLeaves(a.addBeat, { opensDialog: true }),
-      },
       leaf(
         { label: "Add Note", icon: ClipboardIcon, opensDialog: true },
         a.addNote

@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { assertUnderFinishedVideos } from "@/services/finished-videos.server";
 import { storageRootsConfig } from "@/services/storage-roots";
 import { FileSystem } from "@effect/platform";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeAction } from "@/services/route-action.server";
 import { CoursePublishReadService } from "@/services/course-publish-reads";
 
@@ -17,11 +17,11 @@ export const action = makeAction({
       const { versionId } =
         yield* Schema.decodeUnknown(purgeExportsSchema)(payload);
 
-      const versionOps = yield* VersionOperationsService;
+      const commitOps = yield* CommitOperationsService;
       const fs = yield* FileSystem.FileSystem;
       const publishService = yield* CoursePublishReadService;
 
-      const videoIds = yield* versionOps.getVideoIdsForVersion(versionId);
+      const videoIds = yield* commitOps.getVideoIdsForVersion(versionId);
       const storageRoots = yield* storageRootsConfig;
 
       let deletedCount = 0;

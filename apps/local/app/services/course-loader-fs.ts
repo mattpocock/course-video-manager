@@ -85,12 +85,19 @@ export function toSlimVideo<
     body?: string | null;
     description?: string | null;
     script?: string | null;
+    setupInstructions?: string | null;
   },
 >(video: T) {
-  // Drop the full script text from the slim video — it can be large and the
-  // course-view tree only needs to know whether one exists (e.g. to enable the
-  // "Copy script" option). The editor loads the full script separately.
-  const { clips, chapters, script, ...rest } = video;
+  // Drop the Old Script and the Setup Instructions: they can be long, and the
+  // tree only needs to know an Old Script exists (for "Copy old script"). The
+  // editor and the Setup Instructions tab load them separately.
+  const {
+    clips,
+    chapters,
+    script,
+    setupInstructions: _setupInstructions,
+    ...rest
+  } = video;
   return {
     ...rest,
     hasScript: script != null && script !== "",

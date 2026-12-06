@@ -11,6 +11,7 @@ import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 import { usePlanningRuntime } from "./planning-context";
 import { goalBoxes } from "./canvas-facts";
+import { ORDER_FLAG_STYLES } from "./canvas-flags";
 
 interface Point {
   x: number;
@@ -57,7 +58,7 @@ function arrowOutline(editor: Editor, arrowId: TLShapeId) {
 }
 
 const chipClass =
-  "pointer-events-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium shadow-md shadow-black/50";
+  "pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium shadow-md shadow-black/50";
 
 export function DriftOverlay() {
   const editor = useEditor();
@@ -75,6 +76,10 @@ export function DriftOverlay() {
         invalid: drift.invalidArrows.flatMap((a) => {
           const outline = arrowOutline(editor, a.arrowId);
           return outline ? [{ ...outline, reason: a.reason }] : [];
+        }),
+        flagged: runtime.flags.get().arrows.flatMap((a) => {
+          const outline = arrowOutline(editor, a.arrowId);
+          return outline ? [{ ...outline, kind: a.kind }] : [];
         }),
         zoom: editor.getZoomLevel(),
       };
@@ -118,6 +123,19 @@ export function DriftOverlay() {
             markerEnd="url(#planning-ghost-head)"
           />
         ))}
+        {view.flagged.map(({ arrowId, d, kind }) => (
+          <path
+            key={`flag:${arrowId}`}
+            data-planning-flag={kind}
+            d={d}
+            fill="none"
+            stroke={ORDER_FLAG_STYLES[kind].stroke}
+            strokeOpacity={0.55}
+            strokeWidth={9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
         {view.invalid.map(({ arrowId, d }) => (
           <path
             key={arrowId}
@@ -134,7 +152,7 @@ export function DriftOverlay() {
       {view.ghosts.map(({ dependency, start, end }) => (
         <div
           key={`chip:${dependency.prerequisiteId}>${dependency.dependentId}`}
-          className="absolute"
+          className="absolute w-max"
           style={{
             left: (start.x + end.x) / 2,
             top: (start.y + end.y) / 2,
@@ -156,7 +174,7 @@ export function DriftOverlay() {
       {view.invalid.map(({ arrowId, centre, reason }) => (
         <div
           key={`chip:${arrowId}`}
-          className="absolute flex items-center gap-1"
+          className="absolute flex w-max items-center gap-1"
           style={{
             left: centre.x,
             top: centre.y,

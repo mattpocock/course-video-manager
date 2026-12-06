@@ -3,7 +3,9 @@ import type {
   DeletedGoalRecord,
   LearningGoalDependency,
   PlanningGoal,
+  PlanningLesson,
   PlanningRestoreResult,
+  PlanningSection,
   PlanningSeed,
   PlanningSnapshot,
   PlanningState,
@@ -16,6 +18,7 @@ export type {
   PlanningRestoreResult,
   PlanningSnapshot,
   PlanningGoal,
+  PlanningLesson,
   PlanningSection,
   PlanningSeed,
   PlanningState,
@@ -24,11 +27,10 @@ export type {
 } from "./lib/types";
 
 /**
- * Where a Planning Diagram reads and writes a Course's Learning Goals, their
- * Sections and the Learning Goal Dependencies between them. Every writer (the
- * canvas, an agent, the dev panel) goes through it, so its rules hold for
- * all of them: above all, it never stores a dependency that would close a
- * loop.
+ * Where a Planning Diagram reads and writes a Course's Learning Goals, its
+ * Sections and Lessons, and the Learning Goal Dependencies between goals. Every edit the
+ * canvas makes goes through it, so its rules hold for all of them: above
+ * all, it never stores a dependency that would close a loop.
  *
  * Writes answer synchronously, so the canvas can refuse an arrow in the same
  * gesture. A real adapter keeps that shape by holding the Course's graph in
@@ -38,14 +40,18 @@ export interface PlanningStore {
   getState(): PlanningState;
   /** Called after every change, from any writer. Returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
-  /** A new goal at the end of its Section. */
-  addGoal(goal: {
-    sectionId: string;
-    title: string;
-  }):
-    | { ok: true; goal: PlanningGoal }
-    | Exclude<PlanningWriteResult, { ok: true }>;
+  /**
+   * A new goal at the end of the Course, in no Lesson (so in no Section),
+   * with no description, at priority 2 unless given one.
+   */
+  addGoal(goal: { title: string; priority?: number }): {
+    ok: true;
+    goal: PlanningGoal;
+  };
   renameGoal(goalId: string, title: string): PlanningWriteResult;
+  setGoalPriority(goalId: string, priority: number): PlanningWriteResult;
+  /** An empty description clears it. */
+  setGoalDescription(goalId: string, description: string): PlanningWriteResult;
   /** Deletes the goal and every dependency that names it. */
   deleteGoal(goalId: string): PlanningWriteResult;
   /**
@@ -60,11 +66,84 @@ export interface PlanningStore {
   addDependency(dependency: LearningGoalDependency): PlanningWriteResult;
   /** Removing one that doesn't exist is a no-op. */
   removeDependency(dependency: LearningGoalDependency): PlanningWriteResult;
+  /**
+   * A new Section next to `adjacentSectionId` (before or after it), or at the
+   * end when none is given.
+   */
+  addSection(
+    section: NewSection
+  ):
+    | { ok: true; section: PlanningSection }
+    | Exclude<PlanningWriteResult, { ok: true }>;
+  /** Swaps the Section with its neighbour. At either end, a no-op. */
+  moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
+  renameSection(sectionId: string, title: string): PlanningWriteResult;
+  /** A new Lesson at the end of its Section, holding no goals. */
+  addLesson(
+    lesson: NewLesson
+  ):
+    | { ok: true; lesson: PlanningLesson }
+    | Exclude<PlanningWriteResult, { ok: true }>;
+  renameLesson(lessonId: string, title: string): PlanningWriteResult;
+  /**
+   * Swaps the Lesson with its neighbour in its Section. At either end, a
+   * no-op.
+   */
+  moveLesson(lessonId: string, direction: "up" | "down"): PlanningWriteResult;
+  /**
+   * Moves the Lesson to the end of another Section, and its goals with it.
+   * Its own Section, a no-op.
+   */
+  moveLessonToSection(lessonId: string, sectionId: string): PlanningWriteResult;
+  /**
+   * Deletes the Lesson and frees its goals: each stays, in no Lesson and so
+   * in no Section.
+   */
+  deleteLesson(lessonId: string): PlanningWriteResult;
+  setLessonPriority(
+    lessonId: string,
+    priority: LessonPriority
+  ): PlanningWriteResult;
+  /** Replaces the Lesson's stored Lesson Dependencies. */
+  setLessonDependencies(
+    lessonId: string,
+    dependencies: readonly string[]
+  ): PlanningWriteResult;
+  /**
+   * The id a Lesson added here is saved under, once the database has
+   * answered with it; until then, and for every other Lesson, `lessonId`.
+   */
+  savedLessonId(lessonId: string): string;
+  /**
+   * Puts a goal in a Lesson, so in that Lesson's Section, or in none with
+   * `null`. Setting the Lesson it already has changes nothing.
+   */
+  setGoalLesson(goalId: string, lessonId: string | null): PlanningWriteResult;
+}
+
+/** The priorities a Lesson can have, as in the database. */
+export type LessonPriority = 1 | 2 | 3;
+
+export const isLessonPriority = (value: number): value is LessonPriority =>
+  value === 1 || value === 2 || value === 3;
+
+/** A Lesson to add at the end of its Section. */
+export interface NewLesson {
+  sectionId: string;
+  title: string;
+}
+
+/** Where a new Section goes: next to another, or at the end. */
+export interface NewSection {
+  title: string;
+  adjacentSectionId?: string;
+  position?: "before" | "after";
 }
 
 /**
- * The prototype's store: a PlanningStore that can also hand over everything it
- * holds, and take another copy's over, so tabs can share one graph.
+ * A PlanningStore held wholly in memory, which can also hand over everything
+ * it holds and take a fresh copy over: the database store adopts each read of
+ * the database through it.
  */
 export interface InMemoryPlanningStore extends PlanningStore {
   snapshot(): PlanningSnapshot;
@@ -72,13 +151,19 @@ export interface InMemoryPlanningStore extends PlanningStore {
   adopt(snapshot: PlanningSnapshot): void;
 }
 
+/** A Learning Goal's or Lesson's priority when none is given, as in the database. */
+export const DEFAULT_PRIORITY = 2;
+
 const sameDependency = (a: LearningGoalDependency, b: LearningGoalDependency) =>
   a.prerequisiteId === b.prerequisiteId && a.dependentId === b.dependentId;
 
 /**
- * The prototype's PlanningStore: the whole graph in memory, starting from
+ * The PlanningStore's rules over a graph held in memory, starting from
  * `seed`. Seed dependencies that would close a loop, or name a goal the seed
- * lacks, are dropped. `newId` names each new goal.
+ * lacks, are dropped. `newId` names each new goal or Section.
+ *
+ * It persists nothing. The database store builds on it for the page, and
+ * tests use it alone wherever a PlanningStore is needed.
  */
 export function createInMemoryPlanningStore(
   seed: PlanningSeed,
@@ -87,6 +172,7 @@ export function createInMemoryPlanningStore(
   const goalIds = new Set(seed.goals.map((goal) => goal.id));
   let state: PlanningState = {
     sections: seed.sections,
+    lessons: seed.lessons,
     goals: seed.goals,
     dependencies: [],
   };
@@ -121,11 +207,15 @@ export function createInMemoryPlanningStore(
         listeners.delete(listener);
       };
     },
-    addGoal({ sectionId, title }) {
-      if (!hasSection(sectionId)) {
-        return { ok: false, reason: "missing-section", sectionId };
-      }
-      const goal = { id: options.newId(), sectionId, title };
+    addGoal({ title, priority = DEFAULT_PRIORITY }) {
+      const goal: PlanningGoal = {
+        id: options.newId(),
+        lessonId: null,
+        sectionId: null,
+        title,
+        description: "",
+        priority,
+      };
       commit({ ...state, goals: [...state.goals, goal] });
       return { ok: true, goal };
     },
@@ -135,6 +225,28 @@ export function createInMemoryPlanningStore(
       commit({
         ...state,
         goals: state.goals.map((g) => (g.id === goalId ? { ...g, title } : g)),
+      });
+      return { ok: true };
+    },
+    setGoalPriority(goalId, priority) {
+      if (!hasGoal(goalId))
+        return { ok: false, reason: "missing-goal", goalId };
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId ? { ...g, priority } : g
+        ),
+      });
+      return { ok: true };
+    },
+    setGoalDescription(goalId, description) {
+      if (!hasGoal(goalId))
+        return { ok: false, reason: "missing-goal", goalId };
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId ? { ...g, description } : g
+        ),
       });
       return { ok: true };
     },
@@ -158,13 +270,6 @@ export function createInMemoryPlanningStore(
       if (hasGoal(fallback.id)) return { ok: true, refusedLoops: [] };
       const record = deleted.get(fallback.id);
       const goal = record?.goal ?? fallback;
-      if (!hasSection(goal.sectionId)) {
-        return {
-          ok: false,
-          reason: "missing-section",
-          sectionId: goal.sectionId,
-        };
-      }
       deleted.delete(goal.id);
       let next: PlanningState = { ...state, goals: [...state.goals, goal] };
       const refusedLoops: string[][] = [];
@@ -211,10 +316,170 @@ export function createInMemoryPlanningStore(
       });
       return { ok: true };
     },
+    addSection({ title, adjacentSectionId, position = "after" }) {
+      const section = { id: options.newId(), title };
+      if (adjacentSectionId === undefined) {
+        commit({ ...state, sections: [...state.sections, section] });
+        return { ok: true, section };
+      }
+      const at = state.sections.findIndex((s) => s.id === adjacentSectionId);
+      if (at === -1) {
+        return {
+          ok: false,
+          reason: "missing-section",
+          sectionId: adjacentSectionId,
+        };
+      }
+      const sections = [...state.sections];
+      sections.splice(position === "after" ? at + 1 : at, 0, section);
+      commit({ ...state, sections });
+      return { ok: true, section };
+    },
+    moveSection(sectionId, direction) {
+      const at = state.sections.findIndex((s) => s.id === sectionId);
+      if (at === -1) return { ok: false, reason: "missing-section", sectionId };
+      const to = direction === "up" ? at - 1 : at + 1;
+      const moving = state.sections[at];
+      const other = state.sections[to];
+      if (!moving || !other) return { ok: true };
+      const sections = [...state.sections];
+      sections[to] = moving;
+      sections[at] = other;
+      commit({ ...state, sections });
+      return { ok: true };
+    },
+    renameSection(sectionId, title) {
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      commit({
+        ...state,
+        sections: state.sections.map((s) =>
+          s.id === sectionId ? { ...s, title } : s
+        ),
+      });
+      return { ok: true };
+    },
+    addLesson({ sectionId, title }) {
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      const lesson = { id: options.newId(), sectionId, title };
+      commit({ ...state, lessons: [...state.lessons, lesson] });
+      return { ok: true, lesson };
+    },
+    savedLessonId: (lessonId) => lessonId,
+    renameLesson(lessonId, title) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    moveLesson(lessonId, direction) {
+      const moving = state.lessons.find((l) => l.id === lessonId);
+      if (!moving) return { ok: false, reason: "missing-lesson", lessonId };
+      const siblings = state.lessons.filter(
+        (l) => l.sectionId === moving.sectionId
+      );
+      const at = siblings.indexOf(moving);
+      const other = siblings[direction === "up" ? at - 1 : at + 1];
+      if (!other) return { ok: true };
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l === moving ? other : l === other ? moving : l
+        ),
+      });
+      return { ok: true };
+    },
+    moveLessonToSection(lessonId, sectionId) {
+      const moving = state.lessons.find((l) => l.id === lessonId);
+      if (!moving) return { ok: false, reason: "missing-lesson", lessonId };
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      if (moving.sectionId === sectionId) return { ok: true };
+      commit({
+        ...state,
+        lessons: [
+          ...state.lessons.filter((l) => l !== moving),
+          { ...moving, sectionId },
+        ],
+        goals: state.goals.map((g) =>
+          g.lessonId === lessonId ? { ...g, sectionId } : g
+        ),
+      });
+      return { ok: true };
+    },
+    deleteLesson(lessonId) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.filter((l) => l.id !== lessonId),
+        goals: state.goals.map((g) =>
+          g.lessonId === lessonId
+            ? { ...g, lessonId: null, sectionId: null }
+            : g
+        ),
+      });
+      return { ok: true };
+    },
+    setLessonPriority(lessonId, priority) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, priority } : l
+        ),
+      });
+      return { ok: true };
+    },
+    setLessonDependencies(lessonId, dependencies) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, dependencies: [...dependencies] } : l
+        ),
+      });
+      return { ok: true };
+    },
+    setGoalLesson(goalId, lessonId) {
+      const goal = state.goals.find((g) => g.id === goalId);
+      if (!goal) return { ok: false, reason: "missing-goal", goalId };
+      const lesson =
+        lessonId === null ? null : state.lessons.find((l) => l.id === lessonId);
+      if (lesson === undefined && lessonId !== null) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      if (goal.lessonId === lessonId) return { ok: true };
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId
+            ? { ...g, lessonId, sectionId: lesson?.sectionId ?? null }
+            : g
+        ),
+      });
+      return { ok: true };
+    },
   };
 }
 
-function closesLoop(
+/** The loop `dependency` would close among `dependencies`, or null. */
+export function closesLoop(
   dependencies: readonly LearningGoalDependency[],
   dependency: LearningGoalDependency
 ): string[] | null {

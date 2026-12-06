@@ -12,6 +12,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  stderrError,
 } from "./cli-write-test-harness";
 
 // ===========================================================================
@@ -58,14 +59,14 @@ describe("beat writes (add / update / move / delete)", () => {
     return v!.id;
   };
   const addLearningGoal = async (
-    sectionId: string,
+    courseId: string,
     title: string
   ): Promise<string> => {
     const { stdout } = await run([
       "learning-goal",
       "create",
-      "--section",
-      sectionId,
+      "--course",
+      courseId,
       "--title",
       title,
     ]);
@@ -80,7 +81,7 @@ describe("beat writes (add / update / move / delete)", () => {
       s.standaloneActiveId,
     ]);
     expect(exitCode).toBe(0);
-    expect(stderr).toBe("");
+    expect(stderr).toMatch(/^warning: Beats are deprecated/);
     expect(stdout).toMatch(/^\{\n/);
     const seg = obj(stdout);
     expect(seg.videoId).toBe(s.standaloneActiveId);
@@ -148,9 +149,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((JSON.parse(stderr.trim()) as { _tag: string })._tag).toBe(
-      "ParseError"
-    );
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("update patches only the fields passed, preserving the rest", async () => {
@@ -189,9 +188,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((JSON.parse(stderr.trim()) as { _tag: string })._tag).toBe(
-      "ParseError"
-    );
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("update with a bogus --kind => invalid input, exit 3", async () => {
@@ -207,7 +204,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("add --learning-goal links the Goal at creation time, in ONE call", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const seg = await add(s.lessonVideoId, "--learning-goal", goalA);
     expect(seg.learningGoalIds).toEqual([goalA]);
 
@@ -217,8 +214,8 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("add --learning-goal (repeated) links every Goal given", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
-    const goalB = await addLearningGoal(s.draftSectionId, "Goal B");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
+    const goalB = await addLearningGoal(s.courseId, "Goal B");
     const seg = await add(
       s.lessonVideoId,
       "--title",
@@ -243,7 +240,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
-    const err = JSON.parse(stderr.trim()) as { _tag: string; entity: string };
+    const err = stderrError<{ _tag: string; entity: string }>(stderr);
     expect(err._tag).toBe("NotFoundError");
     expect(err.entity).toBe("learningGoal");
     // The whole verb failed: no orphan, unlinked Beat left for the caller
@@ -252,7 +249,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("add --learning-goal with an archived Goal => NotFoundError, exit 2 (same as update)", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     await run(["learning-goal", "delete", goalA]);
 
     const { stderr, exitCode } = await run([
@@ -264,14 +261,12 @@ describe("beat writes (add / update / move / delete)", () => {
       goalA,
     ]);
     expect(exitCode).toBe(2);
-    expect((JSON.parse(stderr.trim()) as { entity: string }).entity).toBe(
-      "learningGoal"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("learningGoal");
   });
 
   it("update --learning-goal attaches Learning Goals, replacing the full set", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
-    const goalB = await addLearningGoal(s.draftSectionId, "Goal B");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
+    const goalB = await addLearningGoal(s.courseId, "Goal B");
     const created = await add(s.lessonVideoId);
 
     const first = obj(
@@ -288,7 +283,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("update --clear-learning-goals detaches every Learning Goal", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const created = await add(s.lessonVideoId);
     await run(["beat", "update", "--learning-goal", goalA, created.id]);
 
@@ -300,7 +295,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("update --learning-goal with both --clear-learning-goals => invalid input, exit 3", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const created = await add(s.lessonVideoId);
 
     const { stdout, stderr, exitCode } = await run([
@@ -313,9 +308,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((JSON.parse(stderr.trim()) as { _tag: string })._tag).toBe(
-      "ParseError"
-    );
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("update --learning-goal with an unknown id => NotFoundError, exit 2", async () => {
@@ -330,7 +323,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
-    const err = JSON.parse(stderr.trim()) as { _tag: string; entity: string };
+    const err = stderrError<{ _tag: string; entity: string }>(stderr);
     expect(err._tag).toBe("NotFoundError");
     expect(err.entity).toBe("learningGoal");
   });
@@ -346,7 +339,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("delete removes the beat's id from its Learning Goals' beatIds (no dangling reference)", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const created = await add(s.lessonVideoId);
     await run(["beat", "update", "--learning-goal", goalA, created.id]);
 
@@ -431,9 +424,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((JSON.parse(stderr.trim()) as { _tag: string })._tag).toBe(
-      "ParseError"
-    );
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("move --before an id not in the target video => NotFoundError, exit 2", async () => {
@@ -449,8 +440,6 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
-    expect((JSON.parse(stderr.trim()) as { entity: string }).entity).toBe(
-      "beat"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("beat");
   });
 });

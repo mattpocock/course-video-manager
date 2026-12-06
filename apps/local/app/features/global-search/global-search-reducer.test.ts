@@ -8,9 +8,10 @@ import { globalSearchRows } from "./global-search-selectors";
 
 type Hit = globalSearchReducer.Hit;
 
-const pitch: Hit = {
-  kind: "pitch",
-  id: "p1",
+const video: Hit = {
+  kind: "video",
+  id: "v1",
+  format: "landscape",
   title: "Effect in anger",
   field: "title",
   snippet: "Effect in anger",
@@ -93,7 +94,7 @@ describe("globalSearchReducer", () => {
     ]);
     expect(t.getState().status).toBe("searching");
 
-    t.send({ type: "results-arrived", query: "ef", hits: [pitch] });
+    t.send({ type: "results-arrived", query: "ef", hits: [video] });
     expect(t.getState()).toMatchObject({ status: "searching", hits: [] });
 
     t.send({ type: "results-arrived", query: "effect", hits: [course] });
@@ -107,12 +108,12 @@ describe("globalSearchReducer", () => {
       .send({
         type: "results-arrived",
         query: "effect",
-        hits: [course, lesson, short, pitch],
+        hits: [course, lesson, short, video],
       });
 
-    // Grouped by kind: Pitches, Videos, Shorts, Courses, Sections, Lessons.
+    // Grouped by kind: Videos, Shorts, Courses, Sections, Lessons.
     expect(globalSearchRows(t.getState()).map((r) => r.hit.id)).toEqual([
-      "p1",
+      "v1",
       "v-short",
       "c1",
       "l1",
@@ -126,7 +127,7 @@ describe("globalSearchReducer", () => {
     ]);
     expect(t.getState().open).toBe(false);
 
-    // A Lesson opens its Section page at the Lesson; a Pitch its own page.
+    // A Lesson opens its Section page at the Lesson; a Video its editor.
     const reopen = () =>
       t
         .resetExec()
@@ -135,7 +136,7 @@ describe("globalSearchReducer", () => {
         .send({
           type: "results-arrived",
           query: "effect",
-          hits: [course, lesson, short, pitch],
+          hits: [course, lesson, short, video],
         })
         .resetExec();
 
@@ -145,6 +146,8 @@ describe("globalSearchReducer", () => {
     ]);
 
     reopen().send({ type: "result-picked", index: 0 });
-    expect(t.getEffects()).toEqual([{ type: "navigate", path: "/pitches/p1" }]);
+    expect(t.getEffects()).toEqual([
+      { type: "navigate", path: "/videos/v1/edit" },
+    ]);
   });
 });

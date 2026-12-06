@@ -121,7 +121,7 @@ describe("cvm course revert", () => {
       await testDb
         .update(schema.courseVersions)
         .set({ hasChanges: true })
-        .where(eq(schema.courseVersions.id, s.draftVersionId));
+        .where(eq(schema.courseVersions.id, s.draftId));
     }
     const commitArgs = reason === "not-head" ? ["--commit", before] : [];
 

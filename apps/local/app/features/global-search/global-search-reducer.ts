@@ -9,12 +9,12 @@ import { globalSearchRows, hitEntity } from "./global-search-selectors";
 
 /**
  * Global Search: the main app's Ctrl/Cmd+K dialog that finds any non-archived
- * Course, Section, Lesson, Video or Pitch, in each Course's Draft Version, and
+ * Course, Section, Lesson or Video, in each Course's Draft, and
  * opens it. See docs/FRONTEND_STATE.md.
  */
 export namespace globalSearchReducer {
-  /** What Global Search searches: every kind but Beats. */
-  export type Hit = Exclude<SearchHit, { kind: "beat" }>;
+  /** What Global Search searches: every kind but Beats and Pitches (ADR 0064). */
+  export type Hit = Exclude<SearchHit, { kind: "beat" } | { kind: "pitch" }>;
 
   export interface State {
     open: boolean;

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
 import { copyVideoImpl } from "./db-video-operations.copy.server.js";
@@ -30,7 +30,7 @@ import {
  * (version-copy-check.server.ts).
  *
  * This one derives, from the Drizzle schema's foreign keys, every table that
- * hangs below each copy path's root — a Course Version for Commit and
+ * hangs below each copy path's root — the Draft for Commit and
  * duplicateCourse, a Video for the Video-level paths — and demands a decision for
  * each in version-copy-manifest.ts: `copied`, or `notCopied` with the reason. A new child table fails here
  * until someone decides. The end-to-end test then holds each decision to the
@@ -40,11 +40,11 @@ import {
 // ---------------------------------------------------------------------------
 
 let testDb: TestDb;
-let versionLayer: Layer.Layer<VersionOperationsService>;
+let versionLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  versionLayer = VersionOperationsService.Default.pipe(
+  versionLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -55,7 +55,7 @@ beforeEach(async () => {
 
 const db = () => testDb as unknown as Database;
 
-/** One live row in every table below a Course Version. */
+/** One live row in every table below a Draft. */
 async function seedEveryTable() {
   const [course] = await testDb
     .insert(schema.courses)
@@ -69,13 +69,25 @@ async function seedEveryTable() {
     .insert(schema.sections)
     .values({ repoVersionId: version!.id, title: "Section", order: 1 })
     .returning();
-  const [goal] = await testDb
+  const sectionId = section!.id;
+  const [goal, prerequisite] = await testDb
     .insert(schema.learningGoals)
-    .values({ sectionId: section!.id, title: "Goal", order: 1 })
+    .values([
+      { repoVersionId: section?.repoVersionId, title: "Goal", order: 1 },
+      {
+        repoVersionId: section?.repoVersionId,
+        title: "Prerequisite",
+        order: 2,
+      },
+    ])
     .returning();
+  if (!goal || !prerequisite) throw new Error("No goals");
+  await testDb
+    .insert(schema.learningGoalDependencies)
+    .values({ dependentId: goal.id, prerequisiteId: prerequisite.id });
   const [lesson] = await testDb
     .insert(schema.lessons)
-    .values({ sectionId: section!.id, title: "Lesson", order: 1 })
+    .values({ sectionId, title: "Lesson", order: 1 })
     .returning();
   const [video] = await testDb
     .insert(schema.videos)
@@ -147,16 +159,21 @@ async function seedEveryTable() {
     kind: "userPrompt",
     text: "Hi",
   });
-  await testDb
+  const [chapter] = await testDb
     .insert(schema.chapters)
-    .values({ videoId, name: "Chapter", order: "a0" });
+    .values({ videoId, name: "Chapter", order: "a0" })
+    .returning();
+  if (!chapter) throw new Error("No chapter");
+  await testDb
+    .insert(schema.chapterLearningGoals)
+    .values({ chapterId: chapter.id, learningGoalId: goal.id });
   const [beat] = await testDb
     .insert(schema.beats)
     .values({ videoId, kind: "definition", title: "Beat", order: "a0" })
     .returning();
   await testDb
     .insert(schema.beatLearningGoals)
-    .values({ beatId: beat!.id, learningGoalId: goal!.id });
+    .values({ beatId: beat!.id, learningGoalId: goal.id });
   const [mockup] = await testDb
     .insert(schema.clipMockups)
     .values({
@@ -166,14 +183,16 @@ async function seedEveryTable() {
       audioPath: "a.wav",
       durationSeconds: 1,
       order: "a0",
+      chapterId: chapter.id,
     })
     .returning();
   await testDb
     .insert(schema.clipMockupChapters)
     .values({ videoId, name: "Part", order: "a1" });
-  await testDb
-    .insert(schema.clipMockupComments)
-    .values({ videoId, clipMockupId: mockup!.id, body: "Note" });
+  await testDb.insert(schema.clipMockupComments).values([
+    { videoId, clipMockupId: mockup!.id, body: "Note" },
+    { videoId, chapterId: chapter.id, body: "Chapter note" },
+  ]);
   await testDb
     .insert(schema.thumbnails)
     .values({ videoId, layers: [], filePath: null });
@@ -195,7 +214,7 @@ const RUN_PATH: Record<
   commit: async ({ course }) => {
     const result = await Effect.runPromise(
       Effect.gen(function* () {
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return yield* versionOps.commitDraft({
           courseId: course.id,
           name: "v1",
@@ -270,6 +289,12 @@ const sourceRootId = (
   COPY_PATHS[path].root === schema.videos ? seed.video.id : seed.version.id;
 
 describe("copy paths — table-level guard", () => {
+  it("no path reaches the Planning Diagram: it is the Course's, outside the Draft/Commit tree", () => {
+    for (const spec of Object.values(COPY_PATHS)) {
+      expect(tablesBelow(spec.root)).not.toContain(schema.planningDiagrams);
+    }
+  });
+
   for (const [path, spec] of Object.entries(COPY_PATHS) as Array<
     [PathName, (typeof COPY_PATHS)[PathName]]
   >) {

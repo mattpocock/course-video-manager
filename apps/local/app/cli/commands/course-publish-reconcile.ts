@@ -5,7 +5,7 @@ import { DrizzleService } from "@/services/drizzle-service.server";
 import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { reconcilePublish } from "@/services/publish-reconcile.server";
 import { loadRepoEnv } from "@/packages/env";
@@ -18,7 +18,7 @@ const NEEDS_THE_RECEIPT =
 
 const reconcileLayer = Layer.mergeAll(
   CourseOperationsService.Default,
-  VersionOperationsService.Default,
+  CommitOperationsService.Default,
   LinkAuthOperationsService.Default,
   JobOperationsService.Default,
   NodeContext.layer

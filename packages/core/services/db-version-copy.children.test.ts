@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { VersionOperationsService } from "./db-version-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -10,12 +10,12 @@ import {
 import * as schema from "../db/schema.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VersionOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = VersionOperationsService.Default.pipe(
+  testLayer = CommitOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
@@ -27,7 +27,7 @@ beforeEach(async () => {
 const commit = (repoId: string) =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       return yield* versionOps.commitDraft({
         courseId: repoId,
         name: "v1",
@@ -37,7 +37,7 @@ const commit = (repoId: string) =>
   );
 
 /**
- * A Draft whose Section has Learning Goals served by Beats, and whose Clip has
+ * A Draft with Learning Goals served by Beats, and whose Clip has
  * Web Links, Transcript Words and an Overlay — everything the copy once dropped.
  */
 async function draftWithChildren() {
@@ -57,14 +57,14 @@ async function draftWithChildren() {
     .insert(schema.learningGoals)
     .values([
       {
-        sectionId: section!.id,
+        repoVersionId: version!.id,
         title: "Knows what a Beat is",
         description: "and why it is not a Chapter",
         priority: 1,
         order: 2,
       },
       {
-        sectionId: section!.id,
+        repoVersionId: version!.id,
         title: "Deleted goal",
         order: 3,
         archived: true,
@@ -134,16 +134,15 @@ async function draftWithChildren() {
 }
 
 describe("Commit — the Commit keeps every child row", () => {
-  it("carries the Section's live Learning Goals onto the new Section", async () => {
+  it("carries the Draft's live Learning Goals into the Commit", async () => {
     const { course, goal } = await draftWithChildren();
 
     const result = await commit(course.id);
 
-    const [newSection] = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
-      with: { learningGoals: true },
+    const copied = await testDb.query.learningGoals.findMany({
+      where: (g, { eq }) => eq(g.repoVersionId, result.commit.id),
     });
-    expect(newSection!.learningGoals).toEqual([
+    expect(copied).toEqual([
       expect.objectContaining({
         title: goal.title,
         description: goal.description,
@@ -152,7 +151,7 @@ describe("Commit — the Commit keeps every child row", () => {
         archived: false,
       }),
     ]);
-    expect(newSection!.learningGoals[0]!.id).not.toBe(goal.id);
+    expect(copied[0]!.id).not.toBe(goal.id);
   });
 
   it("re-points each live Beat's Learning Goal link at the new Beat and new Goal", async () => {
@@ -164,15 +163,14 @@ describe("Commit — the Commit keeps every child row", () => {
       where: (v, { eq }) => eq(v.id, result.videoIdMappings[0]!.newVideoId),
       with: { beats: { with: { beatLearningGoals: true } } },
     });
-    const [newSection] = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
-      with: { learningGoals: true },
+    const copied = await testDb.query.learningGoals.findMany({
+      where: (g, { eq }) => eq(g.repoVersionId, result.commit.id),
     });
     expect(newVideo!.beats).toHaveLength(1);
     expect(newVideo!.beats[0]!.beatLearningGoals).toEqual([
       {
         beatId: newVideo!.beats[0]!.id,
-        learningGoalId: newSection!.learningGoals[0]!.id,
+        learningGoalId: copied[0]!.id,
       },
     ]);
   });

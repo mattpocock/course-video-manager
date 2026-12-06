@@ -1,5 +1,6 @@
 import { chapters } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { bumpRev } from "@cvm/core/services/stale-write-guard.server";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import type { Database } from "@/services/drizzle-service.server";
@@ -161,6 +162,12 @@ export const updateChapter = (
   event: ClipServiceEventOf<"update-chapter">
 ) =>
   Effect.gen(function* () {
+    const rev = yield* bumpRev(
+      db,
+      "chapter",
+      event.chapterId,
+      event.expectedRev
+    );
     yield* dbCall(() =>
       db
         .update(chapters)
@@ -181,6 +188,7 @@ export const updateChapter = (
         name: event.name,
       });
     }
+    return { rev };
   });
 
 export const archiveChapters = (

@@ -1,69 +1,95 @@
-import { FileSystem } from "@effect/platform";
-import { Config, Effect, Option } from "effect";
+import { Effect } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
-import { parseDependencyGraph } from "@/packages/planning-diagram/seed-graph";
-import type {
-  LearningGoalDependency,
-  PlanningSeed,
-} from "@/packages/planning-diagram/store";
-
-const readSeedGraph: Effect.Effect<
-  LearningGoalDependency[],
-  never,
-  FileSystem.FileSystem
-> = Effect.gen(function* () {
-  const path = yield* Config.option(Config.string("PLANNING_SEED_GRAPH")).pipe(
-    Effect.map(Option.filter((value) => value.trim().length > 0)),
-    Effect.catchAll((error) =>
-      Effect.logWarning(
-        "Couldn't read the PLANNING_SEED_GRAPH setting",
-        error
-      ).pipe(Effect.as(Option.none<string>()))
-    )
-  );
-  if (Option.isNone(path)) return [];
-  const fs = yield* FileSystem.FileSystem;
-  return yield* fs.readFileString(path.value).pipe(
-    Effect.flatMap((json) => {
-      const dependencies = parseDependencyGraph(json);
-      return dependencies.length === 0 && json.trim().length > 0
-        ? Effect.logWarning(
-            "PLANNING_SEED_GRAPH has no dependencies in the expected shape"
-          ).pipe(Effect.as(dependencies))
-        : Effect.succeed(dependencies);
-    }),
-    Effect.catchAll((error) =>
-      Effect.logWarning("Couldn't read PLANNING_SEED_GRAPH", error).pipe(
-        Effect.as([])
-      )
-    )
-  );
-});
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
+import {
+  isPlanningDocument,
+  type SavedPlanningDocument,
+} from "@/packages/planning-diagram/document-store";
+import type { PlanningDraft } from "./planning-goal-database";
+import type { VideosByLesson } from "./lesson-videos";
+import type { PlanningSeed } from "@/packages/planning-diagram/store";
 
 export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   courseId: string
 ) {
   const courseOps = yield* CourseOperationsService;
   const goalOps = yield* LearningGoalOperationsService;
+  const dependencyOps = yield* LearningGoalDependencyOperationsService;
+  const diagramOps = yield* PlanningDiagramOperationsService;
   const course = yield* courseOps.getCourseNavigationData(courseId);
-  const sections = (course.versions[0]?.sections ?? []).map((section) => ({
+  const draftVersion = course.versions[0];
+  const draftSections = draftVersion?.sections ?? [];
+  const sections = draftSections.map((section) => ({
     id: section.id,
     title: section.title,
   }));
-  const goalsBySection = yield* Effect.forEach(
-    sections,
-    (section) => goalOps.listLearningGoalsBySectionId(section.id),
-    { concurrency: 4 }
+  const draftLessons = draftSections.flatMap((section) => section.lessons);
+  const lessons = draftLessons.map((lesson) => ({
+    id: lesson.id,
+    sectionId: lesson.sectionId,
+    title: lesson.title,
+    dependencies: lesson.dependencies ?? [],
+    priority: lesson.priority,
+  }));
+  const videos: VideosByLesson = Object.fromEntries(
+    draftLessons.map((lesson) => [
+      lesson.id,
+      lesson.videos.map((video) => ({ id: video.id, title: video.title })),
+    ])
   );
+  const draftGoals = draftVersion
+    ? yield* goalOps.listLearningGoalsByVersionId(draftVersion.id)
+    : [];
+  const goals = draftGoals.map((goal) => ({
+    id: goal.id,
+    lessonId: goal.lessonId,
+    sectionId: goal.sectionId,
+    title: goal.title,
+    description: goal.description,
+    priority: goal.priority,
+  }));
+  const live = new Set(goals.map((goal) => goal.id));
+  const graph = draftVersion
+    ? yield* dependencyOps.getVersionGraph(draftVersion.id)
+    : { dependencies: [] };
   const seed: PlanningSeed = {
     sections,
-    goals: goalsBySection.flat().map((goal) => ({
-      id: goal.id,
-      sectionId: goal.sectionId,
-      title: goal.title,
-    })),
-    dependencies: yield* readSeedGraph,
+    lessons,
+    goals,
+    dependencies: graph.dependencies
+      .filter((d) => live.has(d.prerequisiteId) && live.has(d.dependentId))
+      .map((d) => ({
+        prerequisiteId: d.prerequisiteId,
+        dependentId: d.dependentId,
+      }))
+      .sort(
+        (x, y) =>
+          x.prerequisiteId.localeCompare(y.prerequisiteId) ||
+          x.dependentId.localeCompare(y.dependentId)
+      ),
   };
-  return { course: { id: course.id, name: course.name }, seed };
+  const draft: PlanningDraft | null = draftVersion
+    ? {
+        id: draftVersion.id,
+        maxSectionOrder: Math.max(0, ...draftSections.map((s) => s.order)),
+        sectionRevs: Object.fromEntries(
+          draftSections.map((s) => [s.id, s.rev])
+        ),
+        lessonRevs: Object.fromEntries(draftLessons.map((l) => [l.id, l.rev])),
+      }
+    : null;
+  const saved = yield* diagramOps.getPlanningDiagram(courseId);
+  const diagram: SavedPlanningDocument = {
+    document: isPlanningDocument(saved.document) ? saved.document : null,
+    rev: saved.rev,
+  };
+  return {
+    course: { id: course.id, name: course.name },
+    seed,
+    videos,
+    draft,
+    diagram,
+  };
 });

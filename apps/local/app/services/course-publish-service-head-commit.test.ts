@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
 import { sql, eq } from "drizzle-orm";
 import { CoursePublishService } from "@/services/course-publish-service";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import {
   courseVersions as courseVersionsTable,
@@ -25,7 +25,7 @@ type Run = Awaited<ReturnType<typeof setup>>["run"];
 
 const commitDraft = (run: Run, courseId: string, name: string) =>
   run(
-    Effect.flatMap(VersionOperationsService, (ops) =>
+    Effect.flatMap(CommitOperationsService, (ops) =>
       ops.commitDraft({ courseId, name, description: `${name} notes` })
     )
   ).then(({ commit }) => commit);
@@ -74,8 +74,8 @@ describe("Publish releases the Main Branch's head Commit", () => {
 
     const result = await publishCommit(run, course.id, head.id);
 
-    expect(result.publishedVersionId).toBe(head.id);
-    expect(result.newDraftVersionId).toBe(version.id);
+    expect(result.commitId).toBe(head.id);
+    expect(result.draftId).toBe(version.id);
     expect(receiptManifest().courseVersionId).toBe(head.id);
     const rows = await commitRows(course.id);
     expect(rows.map((row) => [row.name, row.commitState])).toEqual([
@@ -92,7 +92,7 @@ describe("Publish releases the Main Branch's head Commit", () => {
 
     const second = await publishCommit(run, course.id, head.id);
 
-    expect(second.publishedVersionId).toBe(head.id);
+    expect(second.commitId).toBe(head.id);
     expect(videoUploadCount()).toBe(uploadsAfterFirst);
     expect(receiptManifest().courseVersionId).toBe(head.id);
     expect(
@@ -139,9 +139,9 @@ describe("Publish releases the Main Branch's head Commit", () => {
     await commitDraft(run, course.id, "v1.0.0");
     const otherCommit = await Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const other = yield* courseOps.createCourse({ name: "other-course" });
-      yield* versionOps.createCourseVersion({ repoId: other.id, name: "" });
+      yield* versionOps.createDraft({ repoId: other.id, name: "" });
       const { commit } = yield* versionOps.commitDraft({
         courseId: other.id,
         name: "v9.0.0",
@@ -185,7 +185,7 @@ describe("Publish releases the Main Branch's head Commit", () => {
       .from(videosTable)
       .where(eq(videosTable.id, video.id));
     expect(draftVideo?.title).toBe("Edited after the Commit");
-    expect(version.id).toBe(result.newDraftVersionId);
+    expect(version.id).toBe(result.draftId);
   });
 
   it("a failed Publish of an existing Commit keeps the Commit, failed", async () => {

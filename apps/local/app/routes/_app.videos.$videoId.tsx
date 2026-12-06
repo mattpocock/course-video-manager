@@ -148,7 +148,6 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
     repoId,
     lessonId,
     sectionId,
-    pitchId,
     isStandalone,
     format,
     nextVideoId,
@@ -188,7 +187,7 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
                 ? "newsletter"
                 : "edit";
 
-  const backButtonUrl = getBackButtonUrl(repoId, lessonId, format, pitchId);
+  const backButtonUrl = getBackButtonUrl(repoId, lessonId, format);
 
   // The Video's menu on the breadcrumb, for every tab outside the editor (the
   // editor's own breadcrumb carries its fuller list). Only what this page

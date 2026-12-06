@@ -84,7 +84,7 @@ describe("output contract: NDJSON / single object / empty", () => {
       versions?: unknown;
     };
     expect(obj.id).toBe(s.courseAId);
-    expect(obj.draftVersionId).toBe(s.draftVersionId);
+    expect(obj.draftVersionId).toBe(s.draftId);
     expect(obj).not.toHaveProperty("versions");
     expect(obj.sections.map((sec) => sec.id)).toEqual([s.draftSectionId]);
     expect(Object.keys(obj.sections[0]!).sort()).toEqual([
@@ -190,7 +190,7 @@ describe("error -> exit code mapping", () => {
       "tree",
       "--depth",
       "not-a-number",
-      s.draftVersionId,
+      s.draftId,
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
@@ -210,7 +210,7 @@ describe("error -> exit code mapping", () => {
     const { stdout, stderr, exitCode } = await run([
       "version",
       "tree",
-      s.draftVersionId,
+      s.draftId,
       "--depth",
       "2",
     ]);
@@ -465,7 +465,7 @@ describe("archived filtering", () => {
       "tree",
       "--depth",
       "all",
-      s.draftVersionId,
+      s.draftId,
     ]);
     expect(exitCode).toBe(0);
     const tree = JSON.parse(stdout);
@@ -481,13 +481,13 @@ describe("archived filtering", () => {
 });
 
 // ===========================================================================
-// Version default (Draft when --course-version omitted)
+// The Draft by default (--commit omitted)
 // ===========================================================================
 
-describe("version resolution defaults to Draft", () => {
+describe("Draft-or-Commit resolution defaults to the Draft", () => {
   beforeAll(reseed);
 
-  it("section list --course resolves the DRAFT version", async () => {
+  it("section list --course resolves the Draft", async () => {
     const rows = ndjson(
       (await run(["section", "list", "--course", s.courseAId])).stdout
     ) as { id: string; name: string }[];
@@ -495,24 +495,26 @@ describe("version resolution defaults to Draft", () => {
     expect(rows[0]!.name).toBe("01-intro");
   });
 
-  it("section list --course-version pins the published snapshot", async () => {
-    const rows = ndjson(
-      (await run(["section", "list", "--course-version", s.publishedVersionId]))
-        .stdout
-    ) as { id: string; name: string }[];
-    expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
-    expect(rows[0]!.name).toBe("00-old");
-  });
+  it.each(["--commit", "--course-version"])(
+    "section list %s pins the published Commit",
+    async (flag) => {
+      const rows = ndjson(
+        (await run(["section", "list", flag, s.publishedCommitId])).stdout
+      ) as { id: string; name: string }[];
+      expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
+      expect(rows[0]!.name).toBe("00-old");
+    }
+  );
 });
 
-describe("version resolution finds the Draft by its state", () => {
+describe("Draft-or-Commit resolution finds the Draft by its state", () => {
   beforeEach(reseed);
 
-  it("section list --course resolves the Draft under a newer Published Version", async () => {
+  it("section list --course resolves the Draft under a newer Commit", async () => {
     await testDb
       .update(schema.courseVersions)
       .set({ createdAt: toDate("2030-01-01T00:00:00Z") })
-      .where(eq(schema.courseVersions.id, s.publishedVersionId));
+      .where(eq(schema.courseVersions.id, s.publishedCommitId));
 
     const { stdout } = await run(["section", "list", "--course", s.courseAId]);
     expect(stdout).toContain(s.draftSectionId);
@@ -538,11 +540,7 @@ describe("tree skeleton + depth", () => {
   };
 
   it("default depth 1 = entity + direct children only", async () => {
-    const { stdout, exitCode } = await run([
-      "version",
-      "tree",
-      s.draftVersionId,
-    ]);
+    const { stdout, exitCode } = await run(["version", "tree", s.draftId]);
     expect(exitCode).toBe(0);
     const tree = JSON.parse(stdout);
     expect(Object.keys(tree).sort()).toEqual([
@@ -552,7 +550,7 @@ describe("tree skeleton + depth", () => {
       "name",
     ]);
     expect(tree.kind).toBe("version");
-    expect(tree.id).toBe(s.draftVersionId);
+    expect(tree.id).toBe(s.draftId);
     expect(tree.children.map((c: any) => c.kind)).toEqual(["section"]);
     expect(tree.children[0].id).toBe(s.draftSectionId);
     expect(tree.children[0].children).toEqual([]);
@@ -564,7 +562,7 @@ describe("tree skeleton + depth", () => {
       "tree",
       "--depth",
       "2",
-      s.draftVersionId,
+      s.draftId,
     ]);
     const tree = JSON.parse(stdout);
     const lessons = tree.children[0].children;
@@ -580,7 +578,7 @@ describe("tree skeleton + depth", () => {
       "tree",
       "--depth",
       "all",
-      s.draftVersionId,
+      s.draftId,
     ]);
     const tree = JSON.parse(stdout);
     const kinds = kindsAtDepth(tree);
@@ -690,14 +688,14 @@ describe("compact list projections default on, --full opts out", () => {
     expect(full[0]).toHaveProperty("repoVersionId");
   });
 
-  it("learning-goal list defaults to { id, priority, title, beatIds } (order omitted)", async () => {
+  it("learning-goal list defaults to { id, priority, title, lessonId, sectionId, beatIds } (order omitted)", async () => {
     const created = JSON.parse(
       (
         await run([
           "learning-goal",
           "create",
-          "--section",
-          s.draftSectionId,
+          "--course",
+          s.courseAId,
           "--title",
           "Understand generics",
           "--description",
@@ -707,32 +705,26 @@ describe("compact list projections default on, --full opts out", () => {
     );
 
     const rows = ndjson(
-      (await run(["learning-goal", "list", "--section", s.draftSectionId]))
-        .stdout
+      (await run(["learning-goal", "list", "--course", s.courseAId])).stdout
     ) as Record<string, unknown>[];
     const row = rows.find((r) => r.id === created.id)!;
     expect(Object.keys(row).sort()).toEqual([
       "beatIds",
       "id",
+      "lessonId",
       "priority",
+      "sectionId",
       "title",
     ]);
 
     const full = ndjson(
-      (
-        await run([
-          "learning-goal",
-          "list",
-          "--full",
-          "--section",
-          s.draftSectionId,
-        ])
-      ).stdout
+      (await run(["learning-goal", "list", "--full", "--course", s.courseAId]))
+        .stdout
     ) as Record<string, unknown>[];
     const fullRow = full.find((r) => r.id === created.id)!;
     expect(fullRow).toHaveProperty("order");
     expect(fullRow).toHaveProperty("description");
-    expect(fullRow).toHaveProperty("sectionId");
+    expect(fullRow).toHaveProperty("repoVersionId");
   });
 
   it("beat list defaults to { id, kind, title, learningGoalIds } (order omitted)", async () => {

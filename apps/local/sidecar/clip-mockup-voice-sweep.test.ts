@@ -9,9 +9,9 @@ import {
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { ClipMockupVoiceOperationsService } from "@/services/db-clip-mockup-voice-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import * as schema from "@cvm/core/db/schema";
-import { seedCourseVersion } from "@/test-utils/autofill-service-test-setup";
+import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { sweepUnqueuedVoices } from "./clip-mockup-voice-sweep";
 
 // ===========================================================================
@@ -26,7 +26,7 @@ let testDb: TestDb;
 let layer: Layer.Layer<
   | JobOperationsService
   | ClipMockupVoiceOperationsService
-  | VersionOperationsService
+  | CommitOperationsService
 >;
 
 beforeAll(async () => {
@@ -34,7 +34,7 @@ beforeAll(async () => {
   layer = Layer.mergeAll(
     JobOperationsService.Default,
     ClipMockupVoiceOperationsService.Default,
-    VersionOperationsService.Default
+    CommitOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
 });
 
@@ -48,13 +48,13 @@ const run = <A, E>(
     E,
     | JobOperationsService
     | ClipMockupVoiceOperationsService
-    | VersionOperationsService
+    | CommitOperationsService
   >
 ) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
 
 describe("copying a Version's Clip Mockups", () => {
   it("keeps a ready voice's WAV and a failed one failed in the Commit, and voices only the Draft's pending one", async () => {
-    const { courseId, videoIds } = await seedCourseVersion(testDb, [
+    const { courseId, videoIds } = await seedDraft(testDb, [
       { path: "01-intro", videos: [{}] },
     ]);
     const videoId = Object.values(videoIds)[0]!;
@@ -93,7 +93,7 @@ describe("copying a Version's Clip Mockups", () => {
     if (!draftPending) throw new Error("seeded no pending Clip Mockup");
 
     const { commit } = await run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
+      Effect.flatMap(CommitOperationsService, (ops) =>
         ops.commitDraft({
           courseId: courseId,
           name: "v1",

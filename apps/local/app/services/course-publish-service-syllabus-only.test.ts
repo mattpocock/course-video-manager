@@ -17,7 +17,7 @@ import { describe, it, expect, vi } from "vitest";
 import { Effect } from "effect";
 import fs from "node:fs";
 import path from "node:path";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
@@ -58,10 +58,10 @@ describe("CoursePublishService — a syllabus-only release", () => {
           placeholderFloor: ANNOUNCE_P2,
           onStageChange: (stage) => stages.push(stage),
         });
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return {
           outcome,
-          versions: yield* versionOps.getCourseVersions(course.id),
+          versions: yield* versionOps.getDraftAndCommits(course.id),
         };
       })
     );
@@ -73,10 +73,10 @@ describe("CoursePublishService — a syllabus-only release", () => {
 
     // The Commit landed and the Draft stands.
     const published = result.versions.find(
-      (version) => version.id === result.outcome.publishedVersionId
+      (version) => version.id === result.outcome.commitId
     );
     const draft = result.versions.find(
-      (version) => version.id === result.outcome.newDraftVersionId
+      (version) => version.id === result.outcome.draftId
     );
     expect(published).toMatchObject({ name: "v0.1", commitState: "published" });
     expect(draft).toMatchObject({ id: version.id, commitState: "draft" });
@@ -114,33 +114,31 @@ describe("CoursePublishService — a syllabus-only release", () => {
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return {
           outcome,
-          versions: yield* versionOps.getCourseVersions(course.id),
+          versions: yield* versionOps.getDraftAndCommits(course.id),
         };
       })
     );
 
     expect(receiptManifest().sections).toEqual([]);
     expect(
-      result.versions.find(
-        (version) => version.id === result.outcome.publishedVersionId
-      )
+      result.versions.find((version) => version.id === result.outcome.commitId)
     ).toMatchObject({ commitState: "published" });
   }, 30_000);
 
   it("reclaims nothing rather than failing when there is no export pool", async () => {
     const { course, run } = await syllabusOnlyCourse();
 
-    // An export no Course Version can reach. Garbage collection runs only
+    // An export no Commit can reach. Garbage collection runs only
     // behind an export pool that had work, so a release with nothing to encode
     // reclaims nothing — and, crucially, does not fail trying.
     const stalePath = path.join(
       finishedVideosDir,
       `${course.id}-stale0000000000000000000000000000.mp4`
     );
-    fs.writeFileSync(stalePath, "an export no Course Version can reach");
+    fs.writeFileSync(stalePath, "an export no Commit can reach");
 
     await run(
       Effect.gen(function* () {
@@ -204,8 +202,8 @@ describe("CoursePublishService — a syllabus-only release", () => {
               Effect.succeed({ error: true as const, errorDetails: error })
             )
           );
-        const versionOps = yield* VersionOperationsService;
-        const versions = yield* versionOps.getCourseVersions(course.id);
+        const versionOps = yield* CommitOperationsService;
+        const versions = yield* versionOps.getDraftAndCommits(course.id);
         const draft = yield* versionOps.getVersionWithSections(
           (outcome as any).errorDetails.newDraftVersionId
         );

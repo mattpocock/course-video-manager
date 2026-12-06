@@ -1,136 +1,128 @@
 import { Either, Schema } from "effect";
-import { getSnapshot, type Editor, type TLStoreSnapshot } from "tldraw";
-import { after } from "@/packages/clock";
-import { log } from "@/packages/log";
 import {
-  readStored,
-  writeStored,
-  removeStoredByPrefix,
-} from "@/hooks/use-local-storage";
+  getSnapshot,
+  loadSnapshot,
+  type Editor,
+  type TLStoreSnapshot,
+} from "tldraw";
+import { httpRequest } from "@/packages/http";
+import { readStored, removeStoredByPrefix } from "@/hooks/use-local-storage";
+import {
+  isPlanningDocument,
+  type DocumentDatabase,
+  type DocumentSaveAnswer,
+  type PlanningDocument,
+  type PlanningDocumentStore,
+} from "@/packages/planning-diagram/document-store";
 import type {
-  PlanningSlot,
-  SharedPlanningSnapshot,
-} from "@/packages/planning-diagram/tab-sync";
+  LegacyData,
+  LegacyImport,
+  LegacyImportAnswer,
+  LegacyStorage,
+} from "./legacy-import";
 
-const canvasKey = (courseId: string) => `planning-diagram:${courseId}:canvas`;
-const storeKey = (courseId: string) => `planning-diagram:${courseId}:store`;
-
-const SAVE_DELAY_MS = 400;
-
-const GoalSchema = Schema.Struct({
-  id: Schema.String,
-  sectionId: Schema.String,
-  title: Schema.String,
-});
-
-const DependencySchema = Schema.Struct({
-  prerequisiteId: Schema.String,
-  dependentId: Schema.String,
-});
-
-const PlanningStateSchema = Schema.Struct({
-  sections: Schema.Array(
-    Schema.Struct({ id: Schema.String, title: Schema.String })
-  ),
-  goals: Schema.Array(GoalSchema),
-  dependencies: Schema.Array(DependencySchema),
-});
-
-const StoredShared = Schema.parseJson(
-  Schema.Union(
-    Schema.Struct({
-      revision: Schema.Number,
-      writer: Schema.String,
-      snapshot: Schema.Struct({
-        state: PlanningStateSchema,
-        deleted: Schema.Array(
-          Schema.Struct({
-            goal: GoalSchema,
-            dependencies: Schema.Array(DependencySchema),
-          })
-        ),
-      }),
-    }),
-    PlanningStateSchema
-  )
+const SaveAnswer = Schema.Union(
+  Schema.Struct({ ok: Schema.Literal(true), rev: Schema.Number }),
+  Schema.Struct({ ok: Schema.Literal(false), refused: Schema.String })
 );
 
-function readShared(courseId: string): SharedPlanningSnapshot | null {
-  const raw = readStored(storeKey(courseId));
-  if (raw === null) return null;
-  const decoded = Schema.decodeUnknownEither(StoredShared)(raw);
-  if (Either.isLeft(decoded)) return null;
-  const stored = decoded.right;
-  return "snapshot" in stored
-    ? stored
-    : { revision: 0, writer: "", snapshot: { state: stored, deleted: [] } };
-}
-
-export function localPlanningSlot(courseId: string): PlanningSlot {
-  const key = storeKey(courseId);
+export function planningDocumentDatabase(courseId: string): DocumentDatabase {
+  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-diagram`;
   return {
-    read: () => readShared(courseId),
-    write: (shared) => writeStored(key, JSON.stringify(shared)),
-    subscribe(listener) {
-      const onStorage = (event: StorageEvent) => {
-        if (event.key === key || event.key === null) listener();
-      };
-      window.addEventListener("storage", onStorage);
-      return () => window.removeEventListener("storage", onStorage);
+    async save(document, rev): Promise<DocumentSaveAnswer> {
+      const response = await httpRequest(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document, rev }),
+      });
+      const body: unknown = await response.json().catch(() => null);
+      const answer = Schema.decodeUnknownEither(SaveAnswer)(body);
+      if (Either.isRight(answer) && (response.ok || response.status === 409)) {
+        return answer.right;
+      }
+      throw new Error(
+        `Saving the Planning Diagram failed (${response.status})`
+      );
     },
   };
 }
 
-export function forgetPlanningState(courseId: string) {
-  try {
-    removeStoredByPrefix([storeKey(courseId)]);
-  } catch (error) {
-    log.warn("Couldn't forget the saved planning store", error);
-  }
-}
+export const readCanvasDocument = (editor: Editor): PlanningDocument =>
+  getSnapshot(editor.store).document;
 
 const isStoreSnapshot = (value: unknown): value is TLStoreSnapshot =>
-  typeof value === "object" &&
-  value !== null &&
-  "store" in value &&
-  "schema" in value;
+  isPlanningDocument(value);
 
-export function readSavedCanvas(courseId: string): TLStoreSnapshot | null {
-  const raw = readStored(canvasKey(courseId));
-  if (raw === null) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return isStoreSnapshot(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+export function loadCanvasDocument(editor: Editor, document: PlanningDocument) {
+  if (!isStoreSnapshot(document)) return;
+  loadSnapshot(editor.store, { document });
 }
 
-export function autosaveCanvas(editor: Editor, courseId: string): () => void {
-  let cancel: (() => void) | null = null;
-  const save = () => {
-    cancel = null;
-    writeStored(
-      canvasKey(courseId),
-      JSON.stringify(getSnapshot(editor.store).document)
-    );
-  };
-  const flush = () => {
-    if (!cancel) return;
-    cancel();
-    save();
-  };
-  const stopListening = editor.store.listen(
-    () => {
-      cancel?.();
-      cancel = after(SAVE_DELAY_MS, save);
-    },
-    { scope: "document" }
-  );
+export function autosaveCanvas(
+  editor: Editor,
+  documents: PlanningDocumentStore
+): () => void {
+  const flush = () => documents.flush();
+  const stopListening = editor.store.listen(() => documents.changed(), {
+    scope: "document",
+  });
   window.addEventListener("pagehide", flush);
   return () => {
     flush();
     stopListening();
     window.removeEventListener("pagehide", flush);
   };
+}
+
+const legacyKeys = (courseId: string) => ({
+  store: `planning-diagram:${courseId}:store`,
+  canvas: `planning-diagram:${courseId}:canvas`,
+});
+
+export function readLegacyStorage(courseId: string): LegacyStorage {
+  const keys = legacyKeys(courseId);
+  return { store: readStored(keys.store), canvas: readStored(keys.canvas) };
+}
+
+export function forgetReadLegacyStorage(courseId: string, read: LegacyData) {
+  const keys = legacyKeys(courseId);
+  removeStoredByPrefix([
+    ...(read.dependencies === null ? [] : [keys.store]),
+    ...(read.document === null ? [] : [keys.canvas]),
+  ]);
+}
+
+const Dependency = Schema.Struct({
+  prerequisiteId: Schema.String,
+  dependentId: Schema.String,
+});
+
+const ImportAnswer = Schema.Union(
+  Schema.Struct({
+    ok: Schema.Literal(true),
+    rev: Schema.NullOr(Schema.Number),
+    refusedLoops: Schema.mutable(
+      Schema.Array(Schema.mutable(Schema.Array(Schema.String)))
+    ),
+    notImported: Schema.mutable(Schema.Array(Dependency)),
+  }),
+  Schema.Struct({ ok: Schema.Literal(false), refused: Schema.String })
+);
+
+export async function importLegacy(
+  courseId: string,
+  request: LegacyImport
+): Promise<LegacyImportAnswer> {
+  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-import`;
+  const response = await httpRequest(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  const answer = Schema.decodeUnknownEither(ImportAnswer)(body);
+  if (Either.isRight(answer) && (response.ok || response.status === 409)) {
+    return answer.right;
+  }
+  throw new Error(`Saving this browser's diagram failed (${response.status})`);
 }

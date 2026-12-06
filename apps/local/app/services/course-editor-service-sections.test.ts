@@ -155,7 +155,7 @@ describe("CourseEditorService — sections", () => {
       const result = await svc().createSection(version.id, "To Archive", 0);
       await svc().archiveSection(result.sectionId);
 
-      // Section should not appear in getSectionsByRepoVersionId (filters archived)
+      // Section should not appear in getSectionsByDraftOrCommitId (filters archived)
       const sections = await getSections(version.id);
       expect(sections).toHaveLength(0);
 

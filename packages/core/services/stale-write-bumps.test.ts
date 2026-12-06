@@ -53,6 +53,7 @@ const NOUN_TABLES = {
       "body",
       "description",
       "script",
+      "setupInstructions",
       "youtubeDraftTitle",
       "youtubeDraftDescription",
       "format",
@@ -84,6 +85,19 @@ const NOUN_TABLES = {
       "voiceStatus",
       "voiceError",
     ],
+    exempt: [
+      "id",
+      "videoId",
+      "chapterId",
+      "order",
+      "archived",
+      "rev",
+      "createdAt",
+    ],
+  },
+  chapters: {
+    table: schema.chapters,
+    bumps: ["name"],
     exempt: ["id", "videoId", "order", "archived", "rev", "createdAt"],
   },
   pitches: {
@@ -235,7 +249,7 @@ const sourceFiles = () =>
       .filter(isScanned)
   );
 
-describe("every column of the seven nouns is classified", () => {
+describe("every column of the eight nouns is classified", () => {
   it("covers every table the guard knows", () => {
     expect(
       new Set(Object.values(NOUN_TABLES).map((spec) => spec.table))
@@ -342,7 +356,7 @@ const save = (db, script) => db.update(videosTable).set({ script });
   });
 });
 
-describe("no write to the seven nouns skips the Rev", () => {
+describe("no write to the eight nouns skips the Rev", () => {
   it("bumps, or runs the guard, wherever it writes one of their fields", () => {
     const unbumped = sourceFiles().flatMap((file) =>
       findUnbumpedWrites(file, readFileSync(path.join(REPO, file), "utf8"))

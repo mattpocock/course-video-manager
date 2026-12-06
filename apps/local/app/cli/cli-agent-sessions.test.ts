@@ -21,7 +21,7 @@ import {
 import { toDate } from "@/packages/clock";
 import { Effect, Layer } from "effect";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
   buildCourseJson,
   placeholderFloorFromBand,
@@ -145,7 +145,7 @@ const courseJsonVisibleFrom = async () => {
     .where(eq(schema.videos.id, s.lessonVideoId));
   const manifest = await Effect.runPromise(
     Effect.gen(function* () {
-      const versionOps = yield* VersionOperationsService;
+      const versionOps = yield* CommitOperationsService;
       const tree = yield* versionOps.getCourseWithSectionsByVersion({
         repoId: version.repoId,
         versionId: version.id,
@@ -165,7 +165,7 @@ const courseJsonVisibleFrom = async () => {
       });
     }).pipe(
       Effect.provide(
-        VersionOperationsService.Default.pipe(
+        CommitOperationsService.Default.pipe(
           Layer.provide(
             Layer.succeed(DrizzleService, DrizzleService.make(testDb))
           )

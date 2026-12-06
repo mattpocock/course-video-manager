@@ -31,7 +31,7 @@ export type TeleprompterEditorState = {
   latestTranscript?: string | null;
   /** The Video's length so far in seconds, for beside the mic on the glass. */
   videoLengthSeconds?: number | null;
-  /** The Suggestions tab's line, shown in place of the Script; `null` when closed. */
+  /** The Suggestion, for the glass's Suggestion view; `null` when there is none. */
   suggestion?: string | null;
   /** Which suggestion that is; a new id means a new one started. */
   suggestionId?: number | null;
@@ -77,16 +77,4 @@ export function enableTeleprompterEditorMode(
  */
 export function pushTeleprompterState(state: TeleprompterEditorState): void {
   teleprompterChannel.sendToChild({ type: "editorState", ...state });
-}
-
-/**
- * Mirror the script being typed onto the glass, on every keystroke.
- *
- * Deliberately unthrottled: this is a same-origin structured clone handed to
- * another window in-process, so a few KB per keypress costs nothing, and rate
- * limiting it only buys a glass that lags the editor. (The save this rides
- * alongside is the expensive half, and that one is worth batching.)
- */
-export function pushTeleprompterScript(videoId: string, script: string): void {
-  teleprompterChannel.sendToChild({ type: "scriptChanged", videoId, script });
 }

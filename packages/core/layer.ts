@@ -12,13 +12,15 @@ import { DeliverableOperationsService } from "./services/db-deliverable-operatio
 import { DiagramComponentOperationsService } from "./services/db-diagram-component-operations.server.js";
 import { DiagramOperationsService } from "./services/db-diagram-operations.server.js";
 import { DiagramThumbnailStore } from "./services/diagram-thumbnail-store.js";
+import { LearningGoalDependencyOperationsService } from "./services/db-learning-goal-dependency-operations.server.js";
 import { LearningGoalOperationsService } from "./services/db-learning-goal-operations.server.js";
 import { LessonSectionOperationsService } from "./services/db-lesson-section-operations.server.js";
 import { OverlayOperationsService } from "./services/db-overlay-operations.server.js";
+import { PlanningDiagramOperationsService } from "./services/db-planning-diagram-operations.server.js";
 import { PitchOperationsService } from "./services/db-pitch-operations.server.js";
 import { PostingQueueOperationsService } from "./services/db-posting-queue-operations.server.js";
 import { SearchOperationsService } from "./services/db-search-operations.server.js";
-import { VersionOperationsService } from "./services/db-version-operations.server.js";
+import { CommitOperationsService } from "./services/db-commit-operations.server.js";
 import { VideoOperationsService } from "./services/db-video-operations.server.js";
 
 /**
@@ -38,9 +40,11 @@ export const domainServicesLayer = Layer.mergeAll(
   ApiTokenOperationsService.Default,
   SearchOperationsService.Default,
   CourseOperationsService.Default,
-  VersionOperationsService.Default,
+  CommitOperationsService.Default,
   LessonSectionOperationsService.Default,
   LearningGoalOperationsService.Default,
+  LearningGoalDependencyOperationsService.Default,
+  PlanningDiagramOperationsService.Default,
   VideoOperationsService.Default,
   ClipOperationsService.Default,
   ClipMockupOperationsService.Default,

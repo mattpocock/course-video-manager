@@ -6,7 +6,8 @@ import { lessonSearchCmd } from "./search";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { AUTHORING_STATUSES } from "@/services/lesson-authoring-status";
 import { lessonPatch, OPTIONAL_VALUES } from "./lesson.patch";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { isDraft } from "@cvm/core/services/commit";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
 import { expectedRevOf, expectedRevOption } from "../expected-rev";
@@ -34,26 +35,23 @@ import {
 } from "./lesson.help";
 
 /**
- * Refuse a write that targets a non-Draft (Pending/Published) version.
+ * Refuse a write that targets a Commit rather than the Draft.
  *
- * The version's `commitState` is authoritative (no positional inference): only
- * a Draft accepts structural writes; a Pending or Published Version is an
- * immutable snapshot, and mutating one would silently corrupt history.
- * Structural writes (`create`, `update`, `move`) all gate on this so a stale
- * id can never edit a snapshot. (The DB-mutation layer enforces the same rule
+ * The row's `commitState` is authoritative (no positional inference): only
+ * the Draft accepts structural writes; a Commit is immutable, and mutating
+ * one would silently corrupt history. Structural writes (`create`, `update`,
+ * `move`) all gate on this so a stale id can never edit a Commit. (The DB-mutation layer enforces the same rule
  * with VersionNotDraftError; this pre-check just gives a friendlier exit-3
  * message.) Rejection is invalid-input (exit 3), not not-found — the id
  * resolves fine, it just isn't editable.
  */
-const assertDraftVersion = (coords: { repoId: string; versionId: string }) =>
+const assertDraft = (coords: { repoId: string; draftOrCommitId: string }) =>
   Effect.gen(function* () {
-    const versionOps = yield* VersionOperationsService;
-    const version = yield* versionOps.getCourseVersionById(coords.versionId);
-    if (version.commitState !== "draft") {
+    const commitOps = yield* CommitOperationsService;
+    const row = yield* commitOps.getCourseVersionById(coords.draftOrCommitId);
+    if (!isDraft(row)) {
       return yield* parseError(
-        "cannot edit a " +
-          version.commitState +
-          " version — edits go to the Draft",
+        "cannot edit a Commit — edits go to the Draft",
         "lesson"
       );
     }
@@ -63,9 +61,9 @@ const assertDraftVersion = (coords: { repoId: string; versionId: string }) =>
 const assertDraftLesson = (lesson: {
   section: { repoVersionId: string; repoVersion: { repoId: string } };
 }) =>
-  assertDraftVersion({
+  assertDraft({
     repoId: lesson.section.repoVersion.repoId,
-    versionId: lesson.section.repoVersionId,
+    draftOrCommitId: lesson.section.repoVersionId,
   });
 
 // ---------------------------------------------------------------------------
@@ -260,9 +258,9 @@ const createCmd = Command.make(
           Effect.catchTag("NotFoundError", () => notFound("section", section))
         );
 
-      yield* assertDraftVersion({
+      yield* assertDraft({
         repoId: targetSection.repoVersion.repoId,
-        versionId: targetSection.repoVersionId,
+        draftOrCommitId: targetSection.repoVersionId,
       });
 
       const siblings = yield* svc.getLessonsBySectionId(section);

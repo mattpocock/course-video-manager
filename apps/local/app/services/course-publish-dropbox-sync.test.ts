@@ -44,7 +44,7 @@ const setupSync = async () => {
 const remotePath = (relativePath: string) =>
   `${DROPBOX_REMOTE_PATH}/test-course/${relativePath}`;
 
-describe("syncFrozenCourseVersionToDropbox (Dropbox HTTP API)", () => {
+describe("syncCommitBundleIntoDropbox (Dropbox HTTP API)", () => {
   it("uploads videos for all lessons", async () => {
     const { sync } = await setupSync();
 

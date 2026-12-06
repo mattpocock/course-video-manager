@@ -46,8 +46,8 @@ export class NotLatestVersionError extends Data.TaggedError(
 }> {}
 
 /**
- * Write-closure: only a Draft Version accepts section/lesson/video/clip
- * writes. A Pending or Published Version is immutable, and every DB-mutation
+ * Write-closure: only the Draft accepts section/lesson/video/clip
+ * writes. A Commit is immutable, and every DB-mutation
  * entry point rejects writes into one with this error (see issue #1348).
  */
 interface NotDraftFields {
@@ -382,3 +382,57 @@ export class PostingQueueChangeRefusedError extends Data.TaggedError(
   refusals: ReadonlyArray<{ videoId: string; reason: string }>;
   message: string;
 }> {}
+
+export class LearningGoalSelfDependencyError extends Data.TaggedError(
+  "LearningGoalSelfDependencyError"
+)<{
+  learningGoalId: string;
+}> {
+  override get message() {
+    return `A Learning Goal cannot depend on itself (${this.learningGoalId})`;
+  }
+}
+
+export class LearningGoalDependencyLoopError extends Data.TaggedError(
+  "LearningGoalDependencyLoopError"
+)<{
+  dependentId: string;
+  prerequisiteId: string;
+  loop: ReadonlyArray<string>;
+}> {
+  override get message() {
+    return `This dependency would close a loop: ${this.loop.join(" -> ")}`;
+  }
+}
+
+export class LearningGoalDependencyCrossVersionError extends Data.TaggedError(
+  "LearningGoalDependencyCrossVersionError"
+)<{
+  dependentId: string;
+  prerequisiteId: string;
+}> {
+  override get message() {
+    return `Learning Goals ${this.dependentId} and ${this.prerequisiteId} are in different Course versions`;
+  }
+}
+
+export class LearningGoalArchivedError extends Data.TaggedError(
+  "LearningGoalArchivedError"
+)<{
+  learningGoalId: string;
+}> {
+  override get message() {
+    return `Learning Goal ${this.learningGoalId} is archived`;
+  }
+}
+
+export class ChapterLearningGoalCrossSectionError extends Data.TaggedError(
+  "ChapterLearningGoalCrossSectionError"
+)<{
+  chapterId: string;
+  learningGoalId: string;
+}> {
+  override get message() {
+    return `Learning Goal ${this.learningGoalId} is not in the Section of Chapter ${this.chapterId}`;
+  }
+}

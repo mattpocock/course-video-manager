@@ -7,9 +7,13 @@ import { ErrorOverlay } from "./components/error-overlay";
 import { type ReferenceCandidate } from "./components/reference-panel";
 import { EditorSidePanel } from "./components/editor-side-panel";
 import { useSuggestions } from "./hooks/use-suggestions";
-import { useSubmitBeatEvent } from "./hooks/use-submit-beat-event";
 import { useVideoEditor } from "./hooks/use-video-editor";
-import { BEAT_TAB_STORAGE_KEY, BEAT_TABS, resolveBeatTab } from "./beat-tab";
+import {
+  resolveSidePanelTab,
+  DEFAULT_SIDE_PANEL_TAB,
+  SIDE_PANEL_TAB_STORAGE_KEY,
+  SIDE_PANEL_TABS,
+} from "./side-panel-tab";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 import type { BeatListBeat } from "@/features/beats/beat-list";
 import { useAutofillChaptersModal } from "./hooks/use-autofill-chapters-modal";
@@ -17,6 +21,7 @@ import { useChapterModal } from "./hooks/use-chapter-modal";
 import { getHasLivePreview } from "./live-preview";
 import { useKeyboardShortcuts } from "./hooks/use-keyboard-shortcuts";
 import { useTeleprompterEditorMode } from "./hooks/use-teleprompter-editor-mode";
+import { useTeleprompterView } from "@/features/teleprompter/teleprompter-view";
 import { toCaptureStatus } from "./recorder-capture";
 import { useTeleprompterConnected } from "./hooks/use-teleprompter-connected";
 import { useWebSocket } from "./hooks/use-websocket";
@@ -55,12 +60,11 @@ import {
   getAllClipsHaveText,
   getClipComputedProps,
   getAreAnyClipsDangerous,
-  isCaptureInProgress,
 } from "./video-editor-selectors";
 
 /** The parts of the editor a layout places. */
 export type VideoEditorLayoutParts = {
-  /** The Script, Beats, Reference, Animatic and Suggestions tabs. */
+  /** The Setup Instructions, Reference, Animatic and Suggestions tabs. */
   sidePanel: ReactNode;
 };
 
@@ -122,7 +126,7 @@ export type VideoEditorProps = {
    * (one added since the page loaded) gets `clipPreviewGainDb`'s fallback.
    */
   previewGainDb: Record<string, number>;
-  /** Does this video have a teleprompter script? Enables "Copy script". */
+  /** Does this video have an Old Script? Enables "Copy old script". */
   hasScript: boolean;
   referenceCandidates: ReferenceCandidate[];
   onAddReferenceChapterAt: (input: {
@@ -132,7 +136,11 @@ export type VideoEditorProps = {
     position: "before" | "after";
     name: string;
   }) => void;
-  onEditReferenceChapterName: (chapterId: string, name: string) => void;
+  onEditReferenceChapterName: (
+    chapterId: string,
+    name: string,
+    rev: number
+  ) => void;
   onDeleteReferenceChapter: (chapterId: string) => void;
   onAutofillChapters: (
     videoId: string,
@@ -317,10 +325,10 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const referenceVideoId = storedReferenceVideoId || null;
 
   // One choice for every Video: the next Video opens on the same tab.
-  const [persistedBeatTab, setPersistedBeatTab] = useLocalStorageOneOf(
-    BEAT_TAB_STORAGE_KEY,
-    BEAT_TABS,
-    "script"
+  const [persistedTab, setPersistedTab] = useLocalStorageOneOf(
+    SIDE_PANEL_TAB_STORAGE_KEY,
+    SIDE_PANEL_TABS,
+    DEFAULT_SIDE_PANEL_TAB
   );
 
   const activeReference =
@@ -330,20 +338,22 @@ export const VideoEditor = (props: VideoEditorProps) => {
       : null;
 
   const hasReference = activeReference !== null;
-  const hasBeats = props.beats.length > 0;
   const hasAnimatic = props.animatic.length > 0;
-  const activeTab = resolveBeatTab({
-    persistedTab: persistedBeatTab,
-    hasBeats,
+  const activeTab = resolveSidePanelTab({
+    persistedTab,
     hasReference,
     hasAnimatic,
   });
 
+  const isTeleprompterConnected = useTeleprompterConnected();
+  const teleprompterView = useTeleprompterView();
+
   // Above the error-overlay early return, because these are hooks.
-  // Suggestions run only while their tab is the one showing.
   const suggestions = useSuggestions({
     videoId: props.videoId,
-    open: activeTab === "suggestions",
+    tabShowing: activeTab === "suggestions",
+    teleprompterConnected: isTeleprompterConnected,
+    teleprompterView,
     animatic: props.animatic,
     beats: props.beats,
     items: timelineItems,
@@ -370,33 +380,14 @@ export const VideoEditor = (props: VideoEditorProps) => {
       }),
   });
 
-  const isTeleprompterConnected = useTeleprompterConnected();
-
   // Adding a reference auto-switches the persisted tab to Reference so the
   // newly-added reader surfaces; removing (next === null) leaves the tab alone.
   const handleSetReferenceVideoId = useCallback(
     (next: string | null) => {
       setStoredReferenceVideoId(next ?? "");
-      if (next) setPersistedBeatTab("reference");
+      if (next) setPersistedTab("reference");
     },
-    [setStoredReferenceVideoId, setPersistedBeatTab]
-  );
-
-  const submitBeatEvent = useSubmitBeatEvent();
-
-  // The Beat Panel is read-only the instant a capture starts and through
-  // the post-recording settling window (recording, polling, or unresolved
-  // optimistic clips) — see isCaptureInProgress.
-  const captureInProgress = isCaptureInProgress(items, sessions);
-
-  const onShowBeatPanel = useCallback(
-    () => setPersistedBeatTab("beats"),
-    [setPersistedBeatTab]
-  );
-
-  const onShowScriptPanel = useCallback(
-    () => setPersistedBeatTab("script"),
-    [setPersistedBeatTab]
+    [setStoredReferenceVideoId, setPersistedTab]
   );
 
   const contextValue = useMemo(
@@ -451,9 +442,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
       referenceCandidates: props.referenceCandidates,
       referenceVideoId,
       setReferenceVideoId: handleSetReferenceVideoId,
-      hasBeats: props.beats.length > 0,
-      onShowBeatPanel,
-      onShowScriptPanel,
       insertionPoint: insertionPoint,
       cvmRecorder: props.cvmRecorder,
       calibrationGate: props.calibrationGate,
@@ -545,9 +533,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
       props.referenceCandidates,
       referenceVideoId,
       handleSetReferenceVideoId,
-      props.beats,
-      onShowBeatPanel,
-      onShowScriptPanel,
       insertionPoint,
       props.cvmRecorder,
       props.calibrationGate,
@@ -607,14 +592,10 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const sidePanel: ReactNode = (
     <EditorSidePanel
       activeTab={activeTab}
-      hasBeats={hasBeats}
       hasReference={hasReference}
       animatic={props.animatic}
-      onTabChange={setPersistedBeatTab}
+      onTabChange={setPersistedTab}
       videoId={props.videoId}
-      beats={props.beats}
-      isBeatsReadOnly={captureInProgress}
-      onBeatEvent={submitBeatEvent}
       suggestions={suggestions}
       referenceCandidates={props.referenceCandidates}
       referenceVideoId={activeReference}

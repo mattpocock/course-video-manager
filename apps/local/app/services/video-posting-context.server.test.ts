@@ -9,7 +9,7 @@ import { FileSystem } from "@effect/platform";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
@@ -35,7 +35,7 @@ type TestServices =
   | ClipOperationsService
   | VideoOperationsService
   | CourseOperationsService
-  | VersionOperationsService
+  | CommitOperationsService
   | LessonSectionOperationsService
   | LinkAuthOperationsService
   | BeatOperationsService
@@ -72,7 +72,7 @@ beforeAll(async () => {
     ClipOperationsService.Default,
     VideoOperationsService.Default,
     CourseOperationsService.Default,
-    VersionOperationsService.Default,
+    CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     LinkAuthOperationsService.Default,
     BeatOperationsService.Default,
@@ -148,14 +148,14 @@ const createLessonVideo = (setupFiles?: (lessonDir: string) => void) =>
     }
 
     const courseOps = yield* CourseOperationsService;
-    const versionOps = yield* VersionOperationsService;
+    const versionOps = yield* CommitOperationsService;
     const lsOps = yield* LessonSectionOperationsService;
     const videoOps = yield* VideoOperationsService;
 
     const course = yield* courseOps.createCourse({
       name: "test-course",
     });
-    const version = yield* versionOps.createCourseVersion({
+    const version = yield* versionOps.createDraft({
       repoId: course.id,
       name: "v1",
     });

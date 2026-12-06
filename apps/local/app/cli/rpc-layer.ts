@@ -12,15 +12,19 @@ import { DiagramOperationsService } from "@/services/db-diagram-operations.serve
 import { DiagramComponentOperationsService } from "@/services/db-diagram-component-operations.server";
 import { diagramComponentService, diagramService } from "./rpc-layer.diagram";
 import { clipService } from "./rpc-layer.clip";
+import { planningDiagramService } from "./rpc-layer.planning-diagram";
+import { pitchService } from "./rpc-layer.pitch";
 import { postingQueueService } from "./rpc-layer.short";
 import { videoService } from "./rpc-layer.video";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
+import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import {
   callRpc,
@@ -87,7 +91,7 @@ const courseService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<CourseOperationsService>;
 
-const versionService = (client: RpcClient) =>
+const commitService = (client: RpcClient) =>
   ({
     _tag: "VersionOperationsService",
     getCourseVersions: rpcMethod((json) =>
@@ -127,7 +131,7 @@ const versionService = (client: RpcClient) =>
     findDraftSuccessor: rpcMethod((json) =>
       client.rpc.commit.findDraftSuccessor.$post({ json })
     ),
-  }) satisfies RemoteService<VersionOperationsService>;
+  }) satisfies RemoteService<CommitOperationsService>;
 
 /**
  * Sections and Lessons are two nouns to an agent but one service here, so this
@@ -354,6 +358,9 @@ const clipMockupCommentService = (client: RpcClient) =>
 const learningGoalService = (client: RpcClient) =>
   ({
     _tag: "LearningGoalOperationsService",
+    listLearningGoalsByVersionId: rpcMethod((json) =>
+      client.rpc["learning-goal"].listLearningGoalsByVersionId.$post({ json })
+    ),
     listLearningGoalsBySectionId: rpcMethod((json) =>
       client.rpc["learning-goal"].listLearningGoalsBySectionId.$post({ json })
     ),
@@ -366,6 +373,9 @@ const learningGoalService = (client: RpcClient) =>
     updateLearningGoal: rpcMethod((json) =>
       client.rpc["learning-goal"].updateLearningGoal.$post({ json })
     ),
+    setLearningGoalLesson: rpcMethod((json) =>
+      client.rpc["learning-goal"].setLearningGoalLesson.$post({ json })
+    ),
     moveLearningGoal: rpcMethod((json) =>
       client.rpc["learning-goal"].moveLearningGoal.$post({ json })
     ),
@@ -377,26 +387,22 @@ const learningGoalService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<LearningGoalOperationsService>;
 
-const pitchService = (client: RpcClient) =>
+const learningGoalDependencyService = (client: RpcClient) =>
   ({
-    _tag: "PitchOperationsService",
-    listPitches: rpcMethod((json) =>
-      client.rpc.pitch.listPitches.$post({ json })
+    _tag: "LearningGoalDependencyOperationsService",
+    listDependencies: rpcMethod((json) =>
+      client.rpc["learning-goal"].listDependencies.$post({ json })
     ),
-    getPitch: rpcMethod((json) => client.rpc.pitch.getPitch.$post({ json })),
-    getPitchWithVideos: rpcMethod((json) =>
-      client.rpc.pitch.getPitchWithVideos.$post({ json })
+    addDependency: rpcMethod((json) =>
+      client.rpc["learning-goal"].addDependency.$post({ json })
     ),
-    createPitch: rpcMethod((json) =>
-      client.rpc.pitch.createPitch.$post({ json })
+    removeDependency: rpcMethod((json) =>
+      client.rpc["learning-goal"].removeDependency.$post({ json })
     ),
-    updatePitch: rpcMethod((json) =>
-      client.rpc.pitch.updatePitch.$post({ json })
+    getVersionGraph: rpcMethod((json) =>
+      client.rpc.course.getVersionGraph.$post({ json })
     ),
-    createVideoFromPitch: rpcMethod((json) =>
-      client.rpc.pitch.createVideoFromPitch.$post({ json })
-    ),
-  }) satisfies RemoteService<PitchOperationsService>;
+  }) satisfies RemoteService<LearningGoalDependencyOperationsService>;
 
 const deliverableService = (client: RpcClient) =>
   ({
@@ -436,9 +442,10 @@ const searchService = (client: RpcClient) =>
 export type RemoteServices =
   | SearchOperationsService
   | CourseOperationsService
-  | VersionOperationsService
+  | CommitOperationsService
   | LessonSectionOperationsService
   | LearningGoalOperationsService
+  | LearningGoalDependencyOperationsService
   | VideoOperationsService
   | ClipOperationsService
   | OverlayOperationsService
@@ -447,6 +454,7 @@ export type RemoteServices =
   | ClipMockupChapterOperationsService
   | ClipMockupCommentOperationsService
   | AgentSessionOperationsService
+  | PlanningDiagramOperationsService
   | PitchOperationsService
   | DeliverableOperationsService
   | PostingQueueOperationsService
@@ -480,9 +488,14 @@ export const makeRemoteLayer = (
   return Layer.mergeAll(
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
-    remoteLayer(VersionOperationsService, versionService, client),
+    remoteLayer(CommitOperationsService, commitService, client),
     remoteLayer(LessonSectionOperationsService, lessonSectionService, client),
     remoteLayer(LearningGoalOperationsService, learningGoalService, client),
+    remoteLayer(
+      LearningGoalDependencyOperationsService,
+      learningGoalDependencyService,
+      client
+    ),
     remoteLayer(VideoOperationsService, videoService, client),
     remoteLayer(ClipOperationsService, clipService, client),
     remoteLayer(OverlayOperationsService, overlayService, client),
@@ -499,6 +512,11 @@ export const makeRemoteLayer = (
       client
     ),
     remoteLayer(AgentSessionOperationsService, agentSessionService, client),
+    remoteLayer(
+      PlanningDiagramOperationsService,
+      planningDiagramService,
+      client
+    ),
     remoteLayer(PitchOperationsService, pitchService, client),
     remoteLayer(DeliverableOperationsService, deliverableService, client),
     remoteLayer(PostingQueueOperationsService, postingQueueService, client),

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CoursePublishService } from "@/services/course-publish-service";
 import {
   setupPublishServiceTests,
@@ -36,10 +36,10 @@ describe("CoursePublishService — a publish name is checked at the Commit", () 
       Effect.gen(function* () {
         yield* publishV1;
         const second = yield* publishV1.pipe(Effect.flip);
-        const versionOps = yield* VersionOperationsService;
+        const versionOps = yield* CommitOperationsService;
         return {
           second,
-          versions: yield* versionOps.getCourseVersions(course.id),
+          versions: yield* versionOps.getDraftAndCommits(course.id),
         };
       })
     );

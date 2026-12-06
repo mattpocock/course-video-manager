@@ -411,8 +411,6 @@ export default function Component(props: Route.ComponentProps) {
 
                       {loaderData.selectedVersion && loaderData.isDraft && (
                         <CreateSectionModal
-                          repoVersionId={loaderData.selectedVersion.id}
-                          maxOrder={displaySections.length}
                           open={isCreateSectionModalOpen}
                           onOpenChange={(open) =>
                             dispatch({

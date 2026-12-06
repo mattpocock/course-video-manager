@@ -5,6 +5,8 @@ import {
   LearningGoalOperationsService,
   type LearningGoalFields,
 } from "@/services/db-learning-goal-operations.server";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
+import { CourseOperationsService } from "@/services/db-course-operations.server";
 import {
   detail,
   emitGet,
@@ -14,6 +16,7 @@ import {
   notFound,
   parseError,
   rejectBothFlags,
+  resolveDraftOrCommitId,
 } from "@/cli/helpers";
 import {
   HELP,
@@ -22,15 +25,38 @@ import {
   CREATE_HELP,
   UPDATE_HELP,
   MOVE_HELP,
+  SET_LESSON_HELP,
   DELETE_HELP,
+  DEPS_HELP,
+  DEPEND_HELP,
+  UNDEPEND_HELP,
 } from "./learning-goal.help";
+import { warnBeatDeprecated } from "./beat-deprecation";
 
 // ---------------------------------------------------------------------------
 // Options / Args
 // ---------------------------------------------------------------------------
 
-const sectionOption = draftIdOption("section", "section").pipe(
-  Options.withDescription("The parent Section id (required).")
+const courseOption = entityIdOption("course", "course").pipe(
+  Options.withDescription("The Course whose Draft owns the goals (required).")
+);
+
+const lessonOption = draftIdOption("lesson", "lesson").pipe(
+  Options.withDescription("A Lesson of that Course's Draft (optional)."),
+  Options.optional
+);
+
+const setLessonOption = draftIdOption("lesson", "lesson").pipe(
+  Options.withDescription(
+    "Put the goal in this live Lesson of its Draft (mutually exclusive with --none)."
+  ),
+  Options.optional
+);
+
+const noneOption = Options.boolean("none").pipe(
+  Options.withDescription(
+    "Take the goal out of its Lesson (mutually exclusive with --lesson)."
+  )
 );
 
 const titleOption = Options.text("title").pipe(
@@ -70,6 +96,12 @@ const afterOption = Options.text("after").pipe(
     "Place immediately after this Learning Goal (mutually exclusive with --before)."
   ),
   Options.optional
+);
+
+const onOption = Options.text("on").pipe(
+  Options.withDescription(
+    "The prerequisite: the Learning Goal id that <id> depends on (required)."
+  )
 );
 
 const idArg = Args.text({ name: "id" });
@@ -127,23 +159,60 @@ const requireActiveLearningGoal = (id: string) =>
     return row;
   });
 
+const draftOfCourse = (courseId: string) =>
+  Effect.gen(function* () {
+    const courses = yield* CourseOperationsService;
+    yield* courses
+      .getCourseById(courseId)
+      .pipe(
+        Effect.catchTag("NotFoundError", () => notFound("course", courseId))
+      );
+    return yield* resolveDraftOrCommitId({ courseId });
+  });
+
+const goalsOf = (draftId: string, lessonId: string | null | undefined) =>
+  Effect.flatMap(LearningGoalOperationsService, (svc) =>
+    svc
+      .listLearningGoalsByVersionId(draftId)
+      .pipe(
+        Effect.map((rows) =>
+          lessonId === undefined
+            ? rows
+            : rows.filter((r) => r.lessonId === lessonId)
+        )
+      )
+  );
+
+const withDependencyIds = <T extends { id: string }>(row: T) =>
+  Effect.flatMap(LearningGoalDependencyOperationsService, (deps) =>
+    deps.listDependencies(row.id).pipe(
+      Effect.map((found) => ({
+        ...row,
+        dependencies: found.dependencies.map((d) => d.id),
+      }))
+    )
+  );
+
+const asCliNotFound = (e: { params: object }) =>
+  notFound(
+    "learningGoal",
+    "id" in e.params && typeof e.params.id === "string" ? e.params.id : ""
+  );
+
 // ---------------------------------------------------------------------------
 // Verbs
 // ---------------------------------------------------------------------------
 
 const listCmd = Command.make(
   "list",
-  { section: sectionOption, full: fullOption },
-  ({ section: sectionRef, full }) =>
+  { course: courseOption, lesson: lessonOption, full: fullOption },
+  ({ course, lesson: lessonRef, full }) =>
     Effect.gen(function* () {
-      const section = yield* sectionRef;
-      const svc = yield* LearningGoalOperationsService;
-      const rows = yield* svc.listLearningGoalsBySectionId(section);
-      // Compact by default: id/priority/title/beatIds is what a triage pass
-      // actually acts on. 'order' is omitted — the NDJSON stream is already
-      // sorted by it, so the field would only repeat the row's own position.
-      // --full adds order back plus description, sectionId (redundant with
-      // --section) and createdAt.
+      const draftId = yield* draftOfCourse(course);
+      const lesson = Option.isSome(lessonRef)
+        ? yield* lessonRef.value
+        : undefined;
+      const rows = yield* goalsOf(draftId, lesson);
       yield* emitNdjson(
         full
           ? rows
@@ -151,6 +220,8 @@ const listCmd = Command.make(
               id: r.id,
               priority: r.priority,
               title: r.title,
+              lessonId: r.lessonId,
+              sectionId: r.sectionId,
               beatIds: r.beatIds,
             }))
       );
@@ -165,7 +236,11 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
       Effect.flatMap(LearningGoalOperationsService, (svc) =>
         svc.getLearningGoalById(id).pipe(
           Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)),
-          Effect.map((row) => (row?.archived ? undefined : row))
+          Effect.flatMap((row) =>
+            row === undefined || row.archived
+              ? Effect.succeed(undefined)
+              : withDependencyIds(row)
+          )
         )
       ),
   })
@@ -174,18 +249,28 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
 const createCmd = Command.make(
   "create",
   {
-    section: sectionOption,
+    course: courseOption,
+    lesson: lessonOption,
     title: titleOption,
     description: descriptionOption,
     priority: priorityOption,
     before: beforeOption,
     after: afterOption,
   },
-  ({ section: sectionRef, title, description, priority, before, after }) =>
+  ({
+    course,
+    lesson: lessonRef,
+    title,
+    description,
+    priority,
+    before,
+    after,
+  }) =>
     Effect.gen(function* () {
-      const section = yield* sectionRef;
+      const draftId = yield* draftOfCourse(course);
+      const lesson = Option.isSome(lessonRef) ? yield* lessonRef.value : null;
       const svc = yield* LearningGoalOperationsService;
-      const siblings = yield* svc.listLearningGoalsBySectionId(section);
+      const siblings = yield* goalsOf(draftId, lesson);
       const beforeLearningGoalId = yield* resolveBeforeId({
         siblings,
         before,
@@ -196,11 +281,17 @@ const createCmd = Command.make(
         description: Option.getOrUndefined(description),
         priority: Option.getOrUndefined(priority),
       };
-      const goal = yield* svc.createLearningGoal(
-        section,
-        fields,
-        beforeLearningGoalId
-      );
+      const goal = yield* svc
+        .createLearningGoal(draftId, lesson, fields, beforeLearningGoalId)
+        .pipe(
+          Effect.catchTag("NotFoundError", (e) =>
+            Effect.fail(
+              e.type === "lesson" && lesson !== null
+                ? notFound("lesson", lesson)
+                : e
+            )
+          )
+        );
       yield* emitObject(goal);
     })
 ).pipe(Command.withDescription(detail(CREATE_HELP)));
@@ -222,6 +313,7 @@ const updateCmd = Command.make(
         priority: Option.getOrUndefined(priority),
       };
       const unlinkBeatId = Option.getOrUndefined(unlinkBeat);
+      if (unlinkBeatId !== undefined) yield* warnBeatDeprecated;
       const touchesContent = Object.values(fields).some((v) => v !== undefined);
 
       if (!touchesContent && unlinkBeatId === undefined) {
@@ -252,9 +344,11 @@ const moveCmd = Command.make(
     Effect.gen(function* () {
       const svc = yield* LearningGoalOperationsService;
       const current = yield* requireActiveLearningGoal(id);
-      const siblings = (yield* svc.listLearningGoalsBySectionId(
-        current.sectionId
-      )).filter((s) => s.id !== id);
+      const siblings = (
+        current.repoVersionId === null
+          ? []
+          : yield* goalsOf(current.repoVersionId, current.lessonId)
+      ).filter((s) => s.id !== id);
       const beforeLearningGoalId = yield* resolveBeforeId({
         siblings,
         before,
@@ -271,6 +365,35 @@ const moveCmd = Command.make(
     })
 ).pipe(Command.withDescription(detail(MOVE_HELP)));
 
+const setLessonCmd = Command.make(
+  "set-lesson",
+  { id: idArg, lesson: setLessonOption, none: noneOption },
+  ({ id, lesson: lessonRef, none }) =>
+    Effect.gen(function* () {
+      if (Option.isSome(lessonRef) === none) {
+        return yield* parseError(
+          "set-lesson needs exactly one of --lesson <id> / --none",
+          "learningGoal"
+        );
+      }
+      const lesson = Option.isSome(lessonRef) ? yield* lessonRef.value : null;
+      const svc = yield* LearningGoalOperationsService;
+      yield* requireActiveLearningGoal(id);
+      const goal = yield* svc
+        .setLearningGoalLesson(id, lesson)
+        .pipe(
+          Effect.catchTag("NotFoundError", (e) =>
+            Effect.fail(
+              e.type === "lesson" && lesson !== null
+                ? notFound("lesson", lesson)
+                : notFound("learningGoal", id)
+            )
+          )
+        );
+      yield* emitObject(goal);
+    })
+).pipe(Command.withDescription(detail(SET_LESSON_HELP)));
+
 const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   Effect.gen(function* () {
     const svc = yield* LearningGoalOperationsService;
@@ -285,6 +408,42 @@ const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   })
 ).pipe(Command.withDescription(detail(DELETE_HELP)));
 
+const depsCmd = Command.make("deps", { id: idArg }, ({ id }) =>
+  Effect.gen(function* () {
+    const deps = yield* LearningGoalDependencyOperationsService;
+    const found = yield* deps
+      .listDependencies(id)
+      .pipe(Effect.catchTag("NotFoundError", asCliNotFound));
+    yield* emitObject(found);
+  })
+).pipe(Command.withDescription(detail(DEPS_HELP)));
+
+const dependCmd = Command.make(
+  "depend",
+  { on: onOption, id: idArg },
+  ({ on, id }) =>
+    Effect.gen(function* () {
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const found = yield* deps
+        .addDependency(id, on)
+        .pipe(Effect.catchTag("NotFoundError", asCliNotFound));
+      yield* emitObject(found);
+    })
+).pipe(Command.withDescription(detail(DEPEND_HELP)));
+
+const undependCmd = Command.make(
+  "undepend",
+  { on: onOption, id: idArg },
+  ({ on, id }) =>
+    Effect.gen(function* () {
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const found = yield* deps
+        .removeDependency(id, on)
+        .pipe(Effect.catchTag("NotFoundError", asCliNotFound));
+      yield* emitObject(found);
+    })
+).pipe(Command.withDescription(detail(UNDEPEND_HELP)));
+
 export const learningGoalCommand = Command.make("learning-goal").pipe(
   Command.withDescription(detail(HELP)),
   Command.withSubcommands([
@@ -293,6 +452,10 @@ export const learningGoalCommand = Command.make("learning-goal").pipe(
     createCmd,
     updateCmd,
     moveCmd,
+    setLessonCmd,
     deleteCmd,
+    depsCmd,
+    dependCmd,
+    undependCmd,
   ])
 );

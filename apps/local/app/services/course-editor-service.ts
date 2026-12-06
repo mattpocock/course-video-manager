@@ -199,7 +199,7 @@ export type CourseEditorTransport = (
 export interface CourseEditorService {
   // Section operations
   createSection(
-    repoVersionId: string,
+    draftId: string,
     title: string,
     maxOrder: number,
     opts?: { adjacentSectionId: string; position: "before" | "after" }
@@ -244,7 +244,7 @@ export interface CourseEditorService {
     lessonId: string,
     title: string,
     expectedRev: number
-  ): Promise<{ success: true }>;
+  ): Promise<{ success: true; rev: number }>;
 
   updateLessonDescription(
     lessonId: string,
@@ -262,13 +262,13 @@ export interface CourseEditorService {
     lessonId: string,
     priority: 1 | 2 | 3,
     expectedRev: number
-  ): Promise<{ success: true }>;
+  ): Promise<{ success: true; rev: number }>;
 
   updateLessonDependencies(
     lessonId: string,
     dependencies: string[],
     expectedRev: number
-  ): Promise<{ success: true }>;
+  ): Promise<{ success: true; rev: number }>;
 
   deleteLesson(lessonId: string): Promise<{ success: true }>;
 
@@ -345,10 +345,10 @@ export function createCourseEditorService(
 ): CourseEditorService {
   return {
     // --- Section operations ---
-    async createSection(repoVersionId, title, maxOrder, opts) {
+    async createSection(draftId, title, maxOrder, opts) {
       return send({
         type: "create-section",
-        repoVersionId,
+        repoVersionId: draftId,
         title,
         maxOrder,
         ...opts,
@@ -427,7 +427,7 @@ export function createCourseEditorService(
         lessonId,
         title,
         expectedRev,
-      }) as Promise<{ success: true }>;
+      }) as Promise<{ success: true; rev: number }>;
     },
 
     async updateLessonDescription(lessonId, description, expectedRev) {
@@ -454,7 +454,7 @@ export function createCourseEditorService(
         lessonId,
         priority,
         expectedRev,
-      }) as Promise<{ success: true }>;
+      }) as Promise<{ success: true; rev: number }>;
     },
 
     async updateLessonDependencies(lessonId, dependencies, expectedRev) {
@@ -463,7 +463,7 @@ export function createCourseEditorService(
         lessonId,
         dependencies,
         expectedRev,
-      }) as Promise<{ success: true }>;
+      }) as Promise<{ success: true; rev: number }>;
     },
 
     async deleteLesson(lessonId) {

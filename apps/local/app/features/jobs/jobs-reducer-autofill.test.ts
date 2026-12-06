@@ -176,7 +176,7 @@ describe("a Course Autofill Job", () => {
           error: {
             tag: "AutofillRunError",
             message:
-              "Only a Draft Version can be autofilled — reload the publish page",
+              "Only the Draft can be autofilled — reload the publish page",
           },
         })
       );
@@ -186,8 +186,7 @@ describe("a Course Autofill Job", () => {
         jobId: JOB_ID,
         kind: "autofill",
         title: "Autofill Generics",
-        message:
-          "Only a Draft Version can be autofilled — reload the publish page",
+        message: "Only the Draft can be autofilled — reload the publish page",
         hasLog: true,
       },
     ]);

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { VideoEditor } from "@/features/video-editor/video-editor";
+import { ChapterPlanContext } from "@/features/chapter-learning-goals/chapter-learning-goals-context";
 import { EditorLayout } from "@/features/video-editor/components/editor-layout";
 import { useVideoEditorWiring } from "@/features/video-editor/use-video-editor-wiring";
 import {
@@ -46,8 +47,7 @@ export const ComponentInner = (props: Route.ComponentProps) => {
       backButtonUrl: getBackButtonUrl(
         parentData.repoId,
         parentData.lessonId,
-        parentData.format,
-        parentData.pitchId
+        parentData.format
       ),
       breadcrumb,
       nextVideoId: parentData.nextVideoId,
@@ -62,12 +62,14 @@ export const ComponentInner = (props: Route.ComponentProps) => {
   const wiring = useVideoEditorWiring(props.loaderData);
 
   return (
-    <VideoEditor
-      {...wiring}
-      replay
-      layout={({ sidePanel }) => (
-        <EditorLayout navigation={navigation} sidePanel={sidePanel} />
-      )}
-    />
+    <ChapterPlanContext.Provider value={props.loaderData.chapterPlan}>
+      <VideoEditor
+        {...wiring}
+        replay
+        layout={({ sidePanel }) => (
+          <EditorLayout navigation={navigation} sidePanel={sidePanel} />
+        )}
+      />
+    </ChapterPlanContext.Provider>
   );
 };

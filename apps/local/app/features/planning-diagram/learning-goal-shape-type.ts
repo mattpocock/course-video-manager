@@ -9,6 +9,7 @@ export interface LearningGoalShapeProps {
   goalId: string;
   seenTitle: string;
   sectionId: string;
+  priority: number;
   w: number;
   h: number;
 }
