@@ -39,7 +39,14 @@ colours) is saved per Course in `planning_diagram`.
   WRITES the Draft's `lesson`. A box's position and size are in the layout.
   An archived Lesson's box turns red ("Lesson deleted"); the palette's
   `Remove deleted Lessons from diagram (N)` takes it off. A box takes a
-  Lesson renamed elsewhere without asking.
+  Lesson renamed elsewhere without asking. Dropping a goal box (or making
+  or pasting one) with its centre inside a Lesson box puts the goal in that
+  Lesson; dropped outside every box it has no Lesson. These WRITE
+  `learning_goal.lesson_id`; a drop that changes nothing writes nothing. A
+  centre inside two boxes keeps the old Lesson, and so does a goal whose
+  Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
+  step; resizing it moves nothing); goals it ends up covering keep their own
+  Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a
@@ -141,7 +148,9 @@ What proves it works:
   keeps offering it, and Save swaps the rows, clears the
   `planning-diagram:` localStorage keys and hides the action;
 - a renamed Section's new title is in `section` and holds after a reload;
-- the Ledger shows the server writing only `learning_goal` (renames),
+- a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
+graph` shows it, after a reload too;
+- the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram` and `section` (Section
   edits).
 
