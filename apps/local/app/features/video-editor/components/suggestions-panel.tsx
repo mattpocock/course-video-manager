@@ -27,7 +27,6 @@ import {
 import { SuggestionsContextModal } from "./suggestions-context-modal";
 
 const SOURCE_LABELS: Record<suggestionsReducer.Source, string> = {
-  script: "Script",
   animatic: "Animatic",
   beats: "Beats",
   diagram: "Diagram",
@@ -86,7 +85,6 @@ export function SuggestionsPanel(props: {
       (sum, source) => sum + estimateTokens(input[source] ?? ""),
       0
     );
-  const scriptLoading = state.script === null;
   const busy = state.status === "waiting" || state.status === "streaming";
   const previousVideoInReach = isPreviousVideoInReach(state);
 
@@ -109,8 +107,7 @@ export function SuggestionsPanel(props: {
         {suggestionsReducer.SOURCES.map((source) => {
           const present = texts[source].trim().length > 0;
           const reason = disabledReason(source, present, previousVideoInReach);
-          const disabled =
-            reason !== null && !(source === "script" && scriptLoading);
+          const disabled = reason !== null;
           const on = state.included[source] && !disabled && present;
           return (
             <button
@@ -171,7 +168,6 @@ export function SuggestionsPanel(props: {
             size="sm"
             className="size-6 p-0"
             onClick={props.onRefresh}
-            disabled={scriptLoading}
             aria-label="Suggest again"
           >
             <RefreshCwIcon className={cn("size-3.5", busy && "animate-spin")} />
@@ -198,9 +194,6 @@ export function SuggestionsPanel(props: {
             <div className="h-4 w-1/2 animate-pulse rounded bg-muted/50" />
           </div>
         )}
-        <p className="mt-4 text-xs text-muted-foreground">
-          Shown on the teleprompter while this tab is open.
-        </p>
       </div>
       <SuggestionsContextModal
         state={state}

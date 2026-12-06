@@ -44,9 +44,9 @@ export type TeleprompterEditorInput = {
   /** The Clip the editor's player is playing, or `null` when it is paused. */
   playingClipId: string | null;
   /**
-   * The Suggestions tab's line while that tab is open (empty until the first
-   * words arrive), with the Clips just before it, or `null`: the glass shows
-   * it in place of the Script.
+   * The Suggestion while Suggestions are open (empty until the first words
+   * arrive), with the Clips just before it, or `null`: the glass shows it in
+   * its Suggestion view.
    */
   suggestion: TeleprompterSuggestion | null;
   /** A dot on the glass was clicked: play its Clip, or pause it. */
