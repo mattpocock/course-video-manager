@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react/pure";
 import { page, userEvent } from "@vitest/browser/context";
+import { toRichText } from "tldraw";
 import type { PlanningStore } from "@/packages/planning-diagram/store";
 import { PlanningTray } from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
@@ -126,6 +127,55 @@ describe("the right-click menu on a box", () => {
         goals: [{ goalId: "c", title: "Infer a synthetic return" }],
       }),
     ]);
+  });
+
+  it("shows exactly one Delete on a goal box, ours, not tldraw's too", async () => {
+    await openDiagram();
+
+    await rightClick("Infer a synthetic return");
+    await expect
+      .element(page.getByTestId("context-menu.planning-delete-goal"))
+      .toBeVisible();
+
+    expect(page.getByText("Delete", { exact: true }).elements()).toHaveLength(
+      1
+    );
+    expect(page.getByTestId("context-menu.delete").elements()).toHaveLength(0);
+  });
+
+  it("offers only Remove from Diagram, no Delete, on a box whose goal was deleted", async () => {
+    const store = await openDiagram();
+    store.deleteGoal("c");
+    await nextFrame();
+
+    await rightClick("Infer a synthetic return");
+    await expect
+      .element(page.getByText("Remove from Diagram", { exact: true }))
+      .toBeVisible();
+
+    expect(page.getByText("Delete", { exact: true }).elements()).toHaveLength(
+      0
+    );
+  });
+
+  it("leaves tldraw's Delete on a note", async () => {
+    await openDiagram();
+    const { x, y } = editor.getViewportPageBounds();
+    editor.createShape({
+      type: "note",
+      x: x + 20,
+      y: y + 20,
+      props: { richText: toRichText("Loose note") },
+    });
+    await nextFrame();
+
+    await userEvent.click(page.getByTestId("canvas").getByText("Loose note"), {
+      button: "right",
+    });
+    await expect.element(page.getByTestId("context-menu.delete")).toBeVisible();
+    expect(page.getByText("Delete", { exact: true }).elements()).toHaveLength(
+      1
+    );
   });
 
   it("offers Restore to Database on a box whose goal was deleted", async () => {
