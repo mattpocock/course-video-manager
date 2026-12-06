@@ -37,6 +37,7 @@ const DependencyAnswer = Schema.Union(
 
 const Refusal = Schema.Struct({ refused: Schema.String });
 const CreatedSection = Schema.Struct({ sectionId: Schema.String });
+const CreatedLesson = Schema.Struct({ lessonId: Schema.String });
 const Renamed = Schema.Struct({ rev: Schema.Number });
 
 function courseEditorEvent(
@@ -57,6 +58,12 @@ function courseEditorEvent(
               adjacentSectionId: write.adjacentSectionId,
               position: write.position ?? "after",
             }),
+      };
+    case "add-lesson":
+      return {
+        type: "add-lesson",
+        sectionId: write.lesson.sectionId,
+        title: write.lesson.title,
       };
     case "reorder-sections":
       return { type: "reorder-sections", sectionIds: write.sectionIds };
@@ -173,6 +180,12 @@ export function planningGoalDatabase(
       const renamed = Schema.decodeUnknownOption(Renamed)(body);
       if (isRevChecked(write) && Option.isSome(renamed)) {
         answeredRevs.set(rowKey(write), renamed.value.rev);
+      }
+      if (write.type === "add-lesson") {
+        const lesson = Schema.decodeUnknownOption(CreatedLesson)(body);
+        return Option.isSome(lesson)
+          ? { ok: true, lessonId: lesson.value.lessonId }
+          : { ok: true };
       }
       const created = Schema.decodeUnknownOption(CreatedSection)(body);
       return Option.isSome(created)

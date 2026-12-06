@@ -132,3 +132,46 @@ it("heads the page with the Course and the title only: no counts, no chips, no p
     "Synthetic course/Planning diagram"
   );
 });
+
+it("places a Lesson dragged from the tray where it is dropped, with its goals inside it", async () => {
+  openPage();
+  const heading = tray().getByRole("heading", { name: "Synthetic Lesson" });
+  await expect.element(heading).toBeInTheDocument();
+  const row = heading.element().closest("[draggable=true]");
+  const canvas = document.querySelector(".tl-container");
+  if (!row || !canvas) throw new Error("no Lesson row or canvas");
+  const dataTransfer = new DataTransfer();
+  const { left, top, width, height } = canvas.getBoundingClientRect();
+  const at = {
+    bubbles: true,
+    cancelable: true,
+    dataTransfer,
+    clientX: left + width / 2,
+    clientY: top + height / 2,
+  };
+
+  row.dispatchEvent(new DragEvent("dragstart", at));
+  canvas.dispatchEvent(new DragEvent("dragover", at));
+  canvas.dispatchEvent(new DragEvent("drop", at));
+
+  await expect
+    .element(tray().getByRole("heading", { name: "Synthetic Lesson" }))
+    .not.toBeInTheDocument();
+  await expect
+    .element(tray().getByText("Read a synthetic annotation"))
+    .not.toBeInTheDocument();
+  const lessonTitle = page.getByText("Synthetic Lesson", { exact: true });
+  await expect.element(lessonTitle).toBeInTheDocument();
+  const lessonBox = lessonTitle.element().closest(".tl-shape");
+  const goalBox = page
+    .getByText("Read a synthetic annotation", { exact: true })
+    .element()
+    .closest(".tl-shape");
+  if (!lessonBox || !goalBox) throw new Error("no boxes on the canvas");
+  const outer = lessonBox.getBoundingClientRect();
+  const inner = goalBox.getBoundingClientRect();
+  expect(inner.left).toBeGreaterThanOrEqual(outer.left);
+  expect(inner.right).toBeLessThanOrEqual(outer.right);
+  expect(inner.top).toBeGreaterThanOrEqual(outer.top);
+  expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
+});

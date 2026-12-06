@@ -1,5 +1,11 @@
-import type { PlanningFlag } from "@/packages/planning-diagram/flags";
-import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
+import {
+  computePlanningFlags,
+  planningFlagsInputOf,
+} from "@/packages/planning-diagram/flags";
+import type {
+  LearningGoalDependency,
+  PlanningState,
+} from "@/packages/planning-diagram/store";
 
 export type OrderFlagKind = "lesson-order" | "section-order";
 
@@ -28,7 +34,7 @@ export interface CanvasFlags<ArrowId> {
 const ORDER: readonly OrderFlagKind[] = ["lesson-order", "section-order"];
 
 export function canvasFlags<ArrowId>(
-  flags: readonly PlanningFlag[],
+  state: PlanningState,
   arrows: readonly (LearningGoalDependency & { arrowId: ArrowId })[]
 ): CanvasFlags<ArrowId> {
   const goals = new Map<string, Set<OrderFlagKind>>();
@@ -36,7 +42,7 @@ export function canvasFlags<ArrowId>(
   const mismatchedLessons = new Set<string>();
   const edge = (prerequisiteId: string, dependentId: string) =>
     `${prerequisiteId}>${dependentId}`;
-  for (const flag of flags) {
+  for (const flag of computePlanningFlags(planningFlagsInputOf(state))) {
     if (flag.kind === "lesson-dependency-mismatch") {
       mismatchedLessons.add(flag.lessonId);
     } else if (flag.kind === "lesson-order" || flag.kind === "section-order") {

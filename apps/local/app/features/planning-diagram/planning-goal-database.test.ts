@@ -53,6 +53,22 @@ describe("saving a Planning Diagram's Section edits", () => {
     });
   });
 
+  it("adds a Lesson at the end of its Section through the course editor, answering its saved id", async () => {
+    answer({ success: true, lessonId: "saved-lesson" }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "add-lesson",
+      lesson: { id: "local-1", sectionId: "s1", title: "Generics" },
+    });
+
+    expect(result).toEqual({ ok: true, lessonId: "saved-lesson" });
+    expect(sent()).toEqual({
+      url: "/api/course-editor",
+      body: { type: "add-lesson", sectionId: "s1", title: "Generics" },
+    });
+  });
+
   it("reorders the Draft's Sections through the course editor", async () => {
     answer({ success: true }, 200);
     const database = planningGoalDatabase("course-1", () => draft);

@@ -7,15 +7,21 @@ colours) is saved per Course in `planning_diagram`.
 
 ## Sub-features
 
-- **Unplaced goals tray** — every goal with no box. Clicking one places it in
-  view. A "No Lesson" group comes first: the goals with no Lesson (and so no
-  Section), in a neutral grey, with the `New learning goal` button (a new
-  goal has no Lesson). Then each Section lists the goals of its Lessons.
+- **Unplaced goals tray** — every goal with no box, and every Lesson with
+  no box. Clicking a goal places it in view. A "No Lesson" group comes first:
+  the goals with no Lesson (and so no Section), in a neutral grey, with the
+  `New learning goal` button (a new goal has no Lesson). Then each Section,
+  its Lessons in order, and under each Lesson its goals with no box. A Lesson
+  with no box is a dashed, draggable row: drag it onto the canvas (or click
+  it) to place its box with those goals inside it. A placed Lesson is listed
+  only while it still has goals with no box, with a filled `Placed` pill.
   `Place all`, `Add Section` and the Section colour button live here. Placing WRITES the layout. A Section
-  header's right-click menu has `Rename Section`, `Add Section Before/After`
+  header's right-click menu has `Add Lesson` (named in a dialog; it goes at
+  the end of the Section, WRITES the Draft's `lesson`, and is listed ready to
+  drag), `Rename Section`, `Add Section Before/After`
   and `Move Up/Down`; double-clicking its title renames it too (Enter saves,
   Escape cancels). These WRITE the Draft's `section`. Clicking a Section's
-  header or its chevron folds it, hiding its goals; the same menu's
+  header or its chevron folds it, hiding its Lessons and goals; the same menu's
   `Fold All` and `Unfold All` (and the palette's `Fold all Sections` /
   `Unfold all Sections`) do every Section. Folding WRITES nothing: it is kept
   in this browser's localStorage under `planning-diagram:<courseId>:tray-folded`.
@@ -158,11 +164,14 @@ What proves it works:
   keeps offering it, and Save swaps the rows, clears the
   `planning-diagram:` localStorage keys and hides the action;
 - a renamed Section's new title is in `section` and holds after a reload;
+- a Lesson added from a Section header's menu is a `lesson` row at the end
+  of that Section, and dragging it from the tray leaves its box with its
+  goals inside after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
-  `learning_goal_dependency`, `planning_diagram` and `section` (Section
-  edits).
+  `learning_goal_dependency`, `planning_diagram`, `section` (Section
+  edits) and `lesson` (Lesson adds and renames).
 
 ## Gotchas
 

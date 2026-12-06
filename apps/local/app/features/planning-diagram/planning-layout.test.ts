@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { columnLayout, layeredLayout, lessonSpots } from "./planning-layout";
+import {
+  columnLayout,
+  layeredLayout,
+  lessonInterior,
+  lessonSpots,
+} from "./planning-layout";
 
 const goal = (id: string, sectionId = "s1") => ({
   id,
@@ -119,5 +124,50 @@ describe("lessonSpots", () => {
     });
 
     expect(spots.get("l1")).toEqual({ x: 2400, y: 0 });
+  });
+});
+
+describe("lessonInterior", () => {
+  const spacing = {
+    boxWidth: 200,
+    boxHeight: 50,
+    gap: 10,
+    padding: 20,
+    header: 60,
+    columns: 2,
+    minSize: { w: 300, h: 150 },
+  };
+
+  it("lays a Lesson's goals in rows of two under its title, and sizes the box to hold them", () => {
+    const { positions, size } = lessonInterior(
+      ["a", "b", "c"],
+      { x: 100, y: 1000 },
+      spacing
+    );
+
+    expect(positions.get("a")).toEqual({ x: 120, y: 1060 });
+    expect(positions.get("b")).toEqual({ x: 330, y: 1060 });
+    expect(positions.get("c")).toEqual({ x: 120, y: 1120 });
+    expect(size).toEqual({ w: 450, h: 190 });
+  });
+
+  it("makes each row as tall as its tallest goal", () => {
+    const heights: Record<string, number> = { a: 50, b: 90, c: 50 };
+    const { positions, size } = lessonInterior(
+      ["a", "b", "c"],
+      { x: 0, y: 0 },
+      spacing,
+      (goalId) => heights[goalId]
+    );
+
+    expect(positions.get("c")).toEqual({ x: 20, y: 160 });
+    expect(size.h).toBe(230);
+  });
+
+  it("keeps a Lesson with no goals at its usual size", () => {
+    expect(lessonInterior([], { x: 0, y: 0 }, spacing).size).toEqual({
+      w: 300,
+      h: 150,
+    });
   });
 });

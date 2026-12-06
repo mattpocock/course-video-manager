@@ -3,6 +3,7 @@ import type {
   DeletedGoalRecord,
   LearningGoalDependency,
   PlanningGoal,
+  PlanningLesson,
   PlanningRestoreResult,
   PlanningSection,
   PlanningSeed,
@@ -77,6 +78,12 @@ export interface PlanningStore {
   /** Swaps the Section with its neighbour. At either end, a no-op. */
   moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
   renameSection(sectionId: string, title: string): PlanningWriteResult;
+  /** A new Lesson at the end of its Section, holding no goals. */
+  addLesson(
+    lesson: NewLesson
+  ):
+    | { ok: true; lesson: PlanningLesson }
+    | Exclude<PlanningWriteResult, { ok: true }>;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
   /** Replaces the Lesson's stored Lesson Dependencies. */
   setLessonDependencies(
@@ -84,10 +91,21 @@ export interface PlanningStore {
     dependencies: readonly string[]
   ): PlanningWriteResult;
   /**
+   * The id a Lesson added here is saved under, once the database has
+   * answered with it; until then, and for every other Lesson, `lessonId`.
+   */
+  savedLessonId(lessonId: string): string;
+  /**
    * Puts a goal in a Lesson, so in that Lesson's Section, or in none with
    * `null`. Setting the Lesson it already has changes nothing.
    */
   setGoalLesson(goalId: string, lessonId: string | null): PlanningWriteResult;
+}
+
+/** A Lesson to add at the end of its Section. */
+export interface NewLesson {
+  sectionId: string;
+  title: string;
 }
 
 /** Where a new Section goes: next to another, or at the end. */
@@ -317,6 +335,15 @@ export function createInMemoryPlanningStore(
       });
       return { ok: true };
     },
+    addLesson({ sectionId, title }) {
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      const lesson = { id: options.newId(), sectionId, title };
+      commit({ ...state, lessons: [...state.lessons, lesson] });
+      return { ok: true, lesson };
+    },
+    savedLessonId: (lessonId) => lessonId,
     renameLesson(lessonId, title) {
       if (!state.lessons.some((l) => l.id === lessonId)) {
         return { ok: false, reason: "missing-lesson", lessonId };
