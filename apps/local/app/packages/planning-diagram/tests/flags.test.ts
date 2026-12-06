@@ -1,0 +1,274 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeImpliedLessonDependencies,
+  computePlanningFlags,
+  type PlanningFlagsInput,
+  type PlanningGeometry,
+} from "@/packages/planning-diagram/flags";
+
+const base: PlanningFlagsInput = {
+  sections: [{ id: "s1" }, { id: "s2" }],
+  lessons: [
+    { id: "l2", sectionId: "s1", order: 2, dependencies: [] },
+    { id: "l1", sectionId: "s1", order: 1, dependencies: [] },
+    { id: "l3", sectionId: "s2", order: 1, dependencies: [] },
+  ],
+  goals: [
+    { id: "a", lessonId: "l1" },
+    { id: "b", lessonId: "l2" },
+    { id: "c", lessonId: "l3" },
+    { id: "free", lessonId: null },
+    { id: "a2", lessonId: "l1" },
+  ],
+  dependencies: [],
+};
+
+const withDeps = (
+  dependencies: PlanningFlagsInput["dependencies"],
+  lessonDeps: Record<string, string[]> = {}
+): PlanningFlagsInput => ({
+  ...base,
+  dependencies,
+  lessons: base.lessons.map((l) => ({
+    ...l,
+    dependencies: lessonDeps[l.id] ?? [],
+  })),
+});
+
+const dep = (dependentId: string, prerequisiteId: string) => ({
+  dependentId,
+  prerequisiteId,
+});
+
+describe("computePlanningFlags: order", () => {
+  it("raises nothing for a Course whose prerequisites all come first", () => {
+    const input = withDeps([dep("b", "a"), dep("c", "b")], {
+      l2: ["l1"],
+      l3: ["l2"],
+    });
+
+    expect(computePlanningFlags(input)).toEqual([]);
+  });
+
+  it("flags a goal whose prerequisite is in a later Lesson of the same Section", () => {
+    const input = withDeps([dep("a", "b")], { l1: ["l2"] });
+
+    expect(computePlanningFlags(input)).toEqual([
+      {
+        kind: "lesson-order",
+        goalId: "a",
+        lessonId: "l1",
+        prerequisiteId: "b",
+        prerequisiteLessonId: "l2",
+      },
+    ]);
+  });
+
+  it("flags a goal whose prerequisite is in a Lesson of a later Section", () => {
+    const input = withDeps([dep("b", "c")], { l2: ["l3"] });
+
+    expect(computePlanningFlags(input)).toEqual([
+      {
+        kind: "section-order",
+        goalId: "b",
+        lessonId: "l2",
+        sectionId: "s1",
+        prerequisiteId: "c",
+        prerequisiteLessonId: "l3",
+        prerequisiteSectionId: "s2",
+      },
+    ]);
+  });
+
+  it("raises nothing for a prerequisite with no Lesson", () => {
+    expect(computePlanningFlags(withDeps([dep("a", "free")]))).toEqual([]);
+  });
+
+  it("raises nothing for a goal with no Lesson", () => {
+    expect(computePlanningFlags(withDeps([dep("free", "c")]))).toEqual([]);
+  });
+
+  it("raises nothing for a prerequisite in the same Lesson", () => {
+    expect(computePlanningFlags(withDeps([dep("a", "a2")]))).toEqual([]);
+  });
+});
+
+describe("computePlanningFlags: Lesson Dependency mismatch", () => {
+  it("names the missing and the extra Lesson Dependencies", () => {
+    const input = withDeps([dep("c", "a"), dep("c", "b")], {
+      l3: ["l2", "gone"],
+      l2: ["l1"],
+    });
+
+    expect(computePlanningFlags(input)).toEqual([
+      {
+        kind: "lesson-dependency-mismatch",
+        lessonId: "l2",
+        missing: [],
+        extra: ["l1"],
+      },
+      {
+        kind: "lesson-dependency-mismatch",
+        lessonId: "l3",
+        missing: ["l1"],
+        extra: ["gone"],
+      },
+    ]);
+  });
+
+  it("ignores the order the stored Lesson Dependencies are in", () => {
+    const input = withDeps([dep("c", "a"), dep("c", "b")], {
+      l3: ["l2", "l1"],
+    });
+
+    expect(computePlanningFlags(input)).toEqual([]);
+  });
+});
+
+describe("computeImpliedLessonDependencies", () => {
+  it("gives each Lesson the Lessons its goals' prerequisites are in, in Course order", () => {
+    const input = withDeps([
+      dep("c", "b"),
+      dep("c", "a"),
+      dep("c", "a2"),
+      dep("a", "a2"),
+      dep("b", "free"),
+      dep("free", "a"),
+    ]);
+
+    expect(computeImpliedLessonDependencies(input)).toEqual(
+      new Map([
+        ["l1", []],
+        ["l2", []],
+        ["l3", ["l1", "l2"]],
+      ])
+    );
+  });
+});
+
+const box = (x: number, y: number, w = 100, h = 100) => ({ x, y, w, h });
+
+describe("computePlanningFlags: geometry", () => {
+  const placed = (
+    goals: PlanningGeometry["goals"],
+    lessons: PlanningGeometry["lessons"]
+  ): PlanningGeometry => ({ goals, lessons });
+
+  it("raises nothing when every placed goal sits in its own Lesson's box", () => {
+    const geometry = placed(
+      [
+        { goalId: "a", center: { x: 50, y: 50 } },
+        { goalId: "b", center: { x: 250, y: 50 } },
+        { goalId: "free", center: { x: 500, y: 500 } },
+      ],
+      [
+        { lessonId: "l1", box: box(0, 0) },
+        { lessonId: "l2", box: box(200, 0) },
+      ]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([]);
+  });
+
+  it("flags a goal whose centre is inside two Lesson boxes, and the overlap", () => {
+    const geometry = placed(
+      [{ goalId: "a", center: { x: 90, y: 50 } }],
+      [
+        { lessonId: "l1", box: box(0, 0) },
+        { lessonId: "l2", box: box(80, 0) },
+      ]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([
+      { kind: "goal-in-two-lessons", goalId: "a", lessonIds: ["l1", "l2"] },
+      { kind: "overlapping-lessons", lessonIds: ["l1", "l2"] },
+    ]);
+  });
+
+  it("doesn't count Lesson boxes that only touch as overlapping", () => {
+    const geometry = placed(
+      [],
+      [
+        { lessonId: "l1", box: box(0, 0) },
+        { lessonId: "l2", box: box(100, 0) },
+      ]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([]);
+  });
+
+  it("flags a goal inside a Lesson box it doesn't belong to", () => {
+    const geometry = placed(
+      [{ goalId: "free", center: { x: 50, y: 50 } }],
+      [{ lessonId: "l1", box: box(0, 0) }]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([
+      { kind: "goal-in-other-lesson", goalId: "free", lessonId: "l1" },
+    ]);
+  });
+
+  it("flags a placed goal outside its own Lesson's placed box", () => {
+    const geometry = placed(
+      [
+        { goalId: "a", center: { x: 500, y: 500 } },
+        { goalId: "c", center: { x: 900, y: 900 } },
+      ],
+      [{ lessonId: "l1", box: box(0, 0) }]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([
+      { kind: "goal-outside-own-lesson", goalId: "a", lessonId: "l1" },
+    ]);
+  });
+
+  it("flags a goal in another Lesson's box and outside its own", () => {
+    const geometry = placed(
+      [{ goalId: "a", center: { x: 250, y: 50 } }],
+      [
+        { lessonId: "l1", box: box(0, 0) },
+        { lessonId: "l2", box: box(200, 0) },
+      ]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([
+      { kind: "goal-in-other-lesson", goalId: "a", lessonId: "l2" },
+      { kind: "goal-outside-own-lesson", goalId: "a", lessonId: "l1" },
+    ]);
+  });
+});
+
+describe("computePlanningFlags: determinism", () => {
+  it("gives the same flags however its inputs are ordered", () => {
+    const input = withDeps([dep("a", "b"), dep("b", "c"), dep("a2", "c")], {
+      l1: ["l3"],
+    });
+    const geometry: PlanningGeometry = {
+      goals: [
+        { goalId: "a", center: { x: 90, y: 50 } },
+        { goalId: "free", center: { x: 10, y: 10 } },
+      ],
+      lessons: [
+        { lessonId: "l1", box: box(0, 0) },
+        { lessonId: "l2", box: box(80, 0) },
+        { lessonId: "l3", box: box(50, 50) },
+      ],
+    };
+    const shuffled: PlanningFlagsInput = {
+      ...input,
+      lessons: input.lessons.toReversed(),
+      goals: input.goals.toReversed(),
+      dependencies: input.dependencies.toReversed(),
+    };
+    const shuffledGeometry: PlanningGeometry = {
+      goals: geometry.goals.toReversed(),
+      lessons: geometry.lessons.toReversed(),
+    };
+
+    const flags = computePlanningFlags(input, geometry);
+
+    expect(flags.length).toBeGreaterThan(5);
+    expect(computePlanningFlags(shuffled, shuffledGeometry)).toEqual(flags);
+    expect(computePlanningFlags(input, geometry)).toEqual(flags);
+  });
+});
