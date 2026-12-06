@@ -17,6 +17,12 @@ export interface PlanningFlagsInput {
   dependencies: readonly LearningGoalDependency[];
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** A box's top-left corner and size. A point on its right or bottom edge is outside it. */
 export interface Rectangle {
   x: number;
   y: number;
@@ -26,7 +32,7 @@ export interface Rectangle {
 
 /** Where the Planning Diagram's goal boxes and Lesson boxes sit. */
 export interface PlanningGeometry {
-  goals: readonly { goalId: string; center: { x: number; y: number } }[];
+  goals: readonly { goalId: string; center: Point }[];
   lessons: readonly { lessonId: string; box: Rectangle }[];
 }
 
@@ -111,8 +117,8 @@ export function computeImpliedLessonDependencies(
   );
 }
 
-const inside = (p: { x: number; y: number }, r: Rectangle) =>
-  p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+const inside = (p: Point, r: Rectangle) =>
+  p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
 
 const overlap = (a: Rectangle, b: Rectangle) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -146,7 +152,7 @@ export function computePlanningFlags(
 }
 
 function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {
-  const { lessons, sectionRank, lessonRank } = lessonsInCourseOrder(input);
+  const { lessons, sectionRank } = lessonsInCourseOrder(input);
   const lessonById = new Map(lessons.map((l) => [l.id, l]));
   const lessonOf = new Map(input.goals.map((g) => [g.id, g.lessonId]));
   return input.dependencies.flatMap(
@@ -174,9 +180,7 @@ function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {
           },
         ];
       }
-      const later =
-        (lessonRank.get(prerequisiteLesson.id) ?? 0) >
-        (lessonRank.get(lesson.id) ?? 0);
+      const later = prerequisiteLesson.order > lesson.order;
       if (sectionDelta < 0 || !later) return [];
       return [
         {

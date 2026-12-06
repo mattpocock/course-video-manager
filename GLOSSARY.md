@@ -581,15 +581,15 @@ A link from a **Learning Goal** to another that must be learned first. It may cr
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 
 **Planning Flag**:
-Something wrong with a Course's plan, read from its **Learning Goals**, Lessons and **Learning Goal Dependencies**, or from the boxes on its **Planning Diagram**. It is warned about, never prevented. A goal with no Lesson raises none.
+Something wrong with a Course's plan, read from its **Learning Goals**, Lessons and **Learning Goal Dependencies**, or from the boxes on its **Planning Diagram**. It is warned about, never prevented.
 _Avoid_: Planning error, Lint, Validation error
 
 **Lesson-Order Flag**:
-A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a later Lesson of the same **Section**. A prerequisite with no Lesson, or in the same Lesson, raises none.
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a later Lesson of the same **Section**. A goal or prerequisite with no Lesson raises none.
 _Avoid_: Order Violation (that's between Lessons)
 
 **Section-Order Flag**:
-A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**.
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**. A goal or prerequisite with no Lesson raises none.
 _Avoid_: Cross-Section violation
 
 **Implied Lesson Dependency**:
@@ -597,7 +597,7 @@ A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for:
 _Avoid_: Derived dependency, Goal-based dependency
 
 **Lesson Dependency Mismatch**:
-A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. Syncing a Course sets each Lesson's Lesson Dependencies to the implied ones.
+A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones.
 _Avoid_: Dependency drift
 
 **Ambiguity Flag**:

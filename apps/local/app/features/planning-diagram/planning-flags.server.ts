@@ -52,16 +52,18 @@ export const syncLessonDependencies = Effect.fn("syncLessonDependencies")(
     const lessonSections = yield* LessonSectionOperationsService;
     const { input, revs } = yield* loadPlanningFlagsInput(draftId);
     const implied = computeImpliedLessonDependencies(input);
-    const mismatched = computePlanningFlags(input).flatMap((flag) =>
-      flag.kind === "lesson-dependency-mismatch" ? [flag.lessonId] : []
-    );
-    for (const lessonId of mismatched) {
+    const mismatched = computePlanningFlags(input).flatMap((flag) => {
+      if (flag.kind !== "lesson-dependency-mismatch") return [];
+      const rev = revs.get(flag.lessonId);
+      return rev === undefined ? [] : [{ lessonId: flag.lessonId, rev }];
+    });
+    for (const { lessonId, rev } of mismatched) {
       yield* lessonSections.updateLesson(
         lessonId,
         { dependencies: implied.get(lessonId) ?? [] },
-        revs.get(lessonId) ?? "unchecked"
+        rev
       );
     }
-    return { updatedLessonIds: mismatched };
+    return { updatedLessonIds: mismatched.map((m) => m.lessonId) };
   }
 );

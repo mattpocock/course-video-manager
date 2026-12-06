@@ -117,6 +117,7 @@ describe("course validate", () => {
     await depend(a, b);
     await depend(b, c);
     await setLessonDependencies(s.lessonId, [laterLessonId]);
+    await setLessonDependencies(laterSectionLessonId, [s.lessonId]);
 
     const { stdout, stderr, exitCode } = await validate();
 
@@ -145,6 +146,12 @@ describe("course validate", () => {
         lessonId: laterLessonId,
         missing: [laterSectionLessonId],
         extra: [],
+      },
+      {
+        kind: "lesson-dependency-mismatch",
+        lessonId: laterSectionLessonId,
+        missing: [],
+        extra: [s.lessonId],
       },
     ]);
   });

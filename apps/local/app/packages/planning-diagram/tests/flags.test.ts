@@ -88,6 +88,18 @@ describe("computePlanningFlags: order", () => {
     expect(computePlanningFlags(withDeps([dep("free", "c")]))).toEqual([]);
   });
 
+  it("raises nothing for a prerequisite in a Lesson with the same order", () => {
+    const input: PlanningFlagsInput = {
+      ...withDeps([dep("a", "b")], { l1: ["l2"] }),
+      lessons: [
+        { id: "l1", sectionId: "s1", order: 1, dependencies: ["l2"] },
+        { id: "l2", sectionId: "s1", order: 1, dependencies: [] },
+      ],
+    };
+
+    expect(computePlanningFlags(input)).toEqual([]);
+  });
+
   it("raises nothing for a prerequisite in the same Lesson", () => {
     expect(computePlanningFlags(withDeps([dep("a", "a2")]))).toEqual([]);
   });
@@ -188,6 +200,18 @@ describe("computePlanningFlags: geometry", () => {
   it("doesn't count Lesson boxes that only touch as overlapping", () => {
     const geometry = placed(
       [],
+      [
+        { lessonId: "l1", box: box(0, 0) },
+        { lessonId: "l2", box: box(100, 0) },
+      ]
+    );
+
+    expect(computePlanningFlags(base, geometry)).toEqual([]);
+  });
+
+  it("puts a centre on the edge two touching boxes share in only one of them", () => {
+    const geometry = placed(
+      [{ goalId: "b", center: { x: 100, y: 50 } }],
       [
         { lessonId: "l1", box: box(0, 0) },
         { lessonId: "l2", box: box(100, 0) },
