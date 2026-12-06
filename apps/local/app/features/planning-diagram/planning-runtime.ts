@@ -10,6 +10,7 @@ import {
   computeDrift,
   type DriftReport,
 } from "@/packages/planning-diagram/drift";
+import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import type {
   LearningGoalDependency,
   PlanningGoal,
@@ -20,7 +21,12 @@ import type {
   PlanningDeleteVia,
   PlanningRuntime,
 } from "./planning-runtime-api";
-import { goalBoxes, lessonBoxes, readCanvasFacts } from "./canvas-facts";
+import {
+  goalBoxes,
+  lessonBoxes,
+  readAmbiguityFlags,
+  readCanvasFacts,
+} from "./canvas-facts";
 import { canvasFlags } from "./canvas-flags";
 import { createLessonDependencySync } from "./lesson-dependency-sync";
 import {
@@ -41,6 +47,7 @@ import {
 import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
+import { moveGoalsIntoLessons } from "./move-goals-into-lessons";
 import {
   columnLayout,
   layeredLayout,
@@ -96,6 +103,12 @@ export function createPlanningRuntime(
     if (settled && isMidGesture(editor)) return settled;
     settled = computeDrift(facts.get(), state.get());
     return settled;
+  });
+  let settledFlags: AmbiguityFlag[] | null = null;
+  const ambiguityFlags = computed("planning-diagram: ambiguity flags", () => {
+    if (settledFlags && isMidGesture(editor)) return settledFlags;
+    settledFlags = readAmbiguityFlags(editor, state.get());
+    return settledFlags;
   });
   const flags = computed("planning-diagram: flags", () =>
     canvasFlags(state.get(), facts.get().arrows)
@@ -348,6 +361,7 @@ export function createPlanningRuntime(
     store,
     state,
     drift,
+    ambiguityFlags,
     flags,
     lessonDependencySync,
     sectionColours,
@@ -442,6 +456,11 @@ export function createPlanningRuntime(
         editor.select(...ids);
       });
       editor.zoomToSelection({ animation: { duration: 300 } });
+    },
+    moveGoalsIntoLessons() {
+      membership.withoutDropping(() =>
+        moveGoalsIntoLessons(editor, ambiguityFlags.get())
+      );
     },
     describeLoop,
     acknowledgeRename,

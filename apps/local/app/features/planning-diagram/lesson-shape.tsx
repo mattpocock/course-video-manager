@@ -75,6 +75,13 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
           lesson?.sectionId ?? (shape.props.sectionId || null)
         ),
         deleted: !lesson,
+        overlapping: runtime.ambiguityFlags
+          .get()
+          .some(
+            (flag) =>
+              flag.kind === "overlapping-lessons" &&
+              flag.lessonIds.includes(shape.props.lessonId)
+          ),
         mismatched: runtime.flags
           .get()
           .mismatchedLessons.has(shape.props.lessonId),
@@ -110,12 +117,17 @@ function LessonBox({ shape }: { shape: LessonShape }) {
       }}
     >
       <div
+        role="group"
+        aria-label={view.title}
+        aria-invalid={view.overlapping}
         className={cn(
           "h-full w-full rounded-2xl border-2 px-4 py-3",
-          view.deleted && "border-dashed"
+          view.deleted && "border-dashed",
+          view.overlapping && "ring-2 ring-red-500/40"
         )}
         style={{
-          borderColor: view.deleted ? "#ef4444" : `${view.colour}b3`,
+          borderColor:
+            view.deleted || view.overlapping ? "#ef4444" : `${view.colour}b3`,
           backgroundColor: view.deleted ? "#7f1d1d33" : `${view.colour}14`,
         }}
       >

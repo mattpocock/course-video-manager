@@ -2,7 +2,7 @@ import { Command } from "@effect/cli";
 import { Effect } from "effect";
 import { entityIdArg } from "../entity-id";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { loadPlanningFlags } from "@/features/planning-diagram/planning-flags.server";
+import { loadCoursePlanningFlags } from "@/features/planning-diagram/planning-flags.server";
 import {
   detail,
   emitNdjson,
@@ -11,8 +11,9 @@ import {
 } from "@/cli/helpers";
 
 export const VALIDATE_HELP = `Print every Planning Flag in a Course's Draft: what is wrong with its plan,
-read from its Learning Goals, Lessons and Learning Goal Dependencies. Flags
-are warnings; nothing is blocked.
+read from its Learning Goals, Lessons and Learning Goal Dependencies, and
+from where their boxes sit on the Course's Planning Diagram. Flags are
+warnings; nothing is blocked.
 
 OUTPUT
   NDJSON, one flag per line, each with a 'kind' and the ids involved. A clean
@@ -35,7 +36,29 @@ OUTPUT
                   { kind, lessonId, missing: [lessonId], extra: [lessonId] }
 
   A goal with no Lesson raises nothing, and so does a prerequisite with no
-  Lesson or in the same Lesson. Flags come in that kind order.
+  Lesson or in the same Lesson.
+
+  The Ambiguity Flags come from the Planning Diagram as last saved: a goal
+  box's centre, and each Lesson box. Goals and Lessons with no box raise
+  none of them.
+
+  goal-in-two-lessons
+                  A goal box whose centre is inside two Lesson boxes. The
+                  goal keeps the Lesson it had.
+                  { kind, goalId, lessonIds: [lessonId] }
+  overlapping-lessons
+                  Two Lesson boxes that overlap (touching isn't).
+                  { kind, lessonIds: [lessonId, lessonId] }
+  goal-in-other-lesson
+                  A goal box inside one Lesson box that isn't its Lesson's.
+                  { kind, goalId, lessonId }
+  goal-outside-own-lesson
+                  A goal box outside its own Lesson's box, as after
+                  'learning-goal set-lesson'. The canvas's Ctrl+K "Move goals
+                  into their Lessons" moves the boxes.
+                  { kind, goalId, lessonId }
+
+  Flags come in that kind order.
 
 EXIT CODES
   0 whether or not it found flags: a flag is a finding, not a failure.
@@ -59,6 +82,6 @@ export const validateCmd = Command.make(
         .getCourseById(id)
         .pipe(Effect.catchTag("NotFoundError", () => notFound("course", id)));
       const draftId = yield* resolveDraftOrCommitId({ courseId: id });
-      yield* emitNdjson(yield* loadPlanningFlags(draftId));
+      yield* emitNdjson(yield* loadCoursePlanningFlags(id, draftId));
     })
 ).pipe(Command.withDescription(detail(VALIDATE_HELP)));

@@ -156,6 +156,92 @@ describe("course validate", () => {
     ]);
   });
 
+  it("prints the Ambiguity Flags from the stored Planning Diagram beside the data flags", async () => {
+    const inBoth = await goal("In both", s.lessonId);
+    const covered = await goal("Covered", null);
+    const strayed = await goal("Strayed", laterSectionLessonId);
+    await setLessonDependencies(laterSectionLessonId, []);
+    const box = (
+      id: string,
+      type: string,
+      x: number,
+      y: number,
+      props: object
+    ) => ({
+      [`shape:${id}`]: {
+        typeName: "shape",
+        id: `shape:${id}`,
+        type,
+        x,
+        y,
+        rotation: 0,
+        parentId: "page:page",
+        props,
+      },
+    });
+    await testDb.insert(schema.planningDiagrams).values({
+      courseId: s.courseId,
+      rev: 1,
+      document: {
+        schema: { schemaVersion: 2, sequences: {} },
+        store: {
+          ...box("l1", "cvm-lesson", 0, 0, {
+            lessonId: s.lessonId,
+            w: 500,
+            h: 300,
+          }),
+          ...box("l2", "cvm-lesson", 400, 0, {
+            lessonId: laterLessonId,
+            w: 500,
+            h: 300,
+          }),
+          ...box("l3", "cvm-lesson", 0, 1000, {
+            lessonId: laterSectionLessonId,
+            w: 500,
+            h: 300,
+          }),
+          ...box("g1", "cvm-learning-goal", 320, 100, {
+            goalId: inBoth,
+            w: 160,
+            h: 100,
+          }),
+          ...box("g2", "cvm-learning-goal", 700, 100, {
+            goalId: covered,
+            w: 100,
+            h: 100,
+          }),
+          ...box("g3", "cvm-learning-goal", 2000, 2000, {
+            goalId: strayed,
+            w: 100,
+            h: 100,
+          }),
+        },
+      },
+    });
+
+    const { stdout, exitCode } = await validate();
+
+    expect(exitCode).toBe(0);
+    expect(ndjson(stdout)).toEqual([
+      {
+        kind: "goal-in-two-lessons",
+        goalId: inBoth,
+        lessonIds: [s.lessonId, laterLessonId],
+      },
+      { kind: "overlapping-lessons", lessonIds: [s.lessonId, laterLessonId] },
+      {
+        kind: "goal-in-other-lesson",
+        goalId: covered,
+        lessonId: laterLessonId,
+      },
+      {
+        kind: "goal-outside-own-lesson",
+        goalId: strayed,
+        lessonId: laterSectionLessonId,
+      },
+    ]);
+  });
+
   it("exits 2 for an unknown Course", async () => {
     const result = await run(["course", "validate", crypto.randomUUID()]);
 
