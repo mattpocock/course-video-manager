@@ -9,13 +9,16 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
+  CHAPTER_GOAL_FLAG_LABELS,
   CHAPTER_WARNING_LABELS,
+  computeChapterGoalFlags,
   type ChapterWarning,
 } from "@/services/chapter-learning-goal-warnings";
 
 export interface ChapterLearningGoalOption {
   id: string;
   title: string;
+  lessonId: string | null;
 }
 
 const pendingLearningGoalIds = (json: unknown): string[] | undefined =>
@@ -38,12 +41,14 @@ export function ChapterLearningGoalsPicker({
   chapterId,
   learningGoalIds,
   options,
+  videoLessonId,
   warnings,
   isReadOnly,
 }: {
   chapterId: string;
   learningGoalIds: readonly string[];
   options: readonly ChapterLearningGoalOption[];
+  videoLessonId: string;
   warnings: readonly ChapterWarning[];
   isReadOnly: boolean;
 }) {
@@ -106,7 +111,11 @@ export function ChapterLearningGoalsPicker({
           </PopoverContent>
         </Popover>
       )}
-      <ChapterLearningGoalPills options={options} selectedIds={selectedIds} />
+      <ChapterLearningGoalPills
+        options={options}
+        selectedIds={selectedIds}
+        videoLessonId={videoLessonId}
+      />
     </div>
   );
 }
@@ -114,22 +123,40 @@ export function ChapterLearningGoalsPicker({
 export function ChapterLearningGoalPills({
   options,
   selectedIds,
+  videoLessonId,
 }: {
   options: readonly ChapterLearningGoalOption[];
   selectedIds: readonly string[];
+  videoLessonId: string;
 }) {
   const selected = options.filter((goal) => selectedIds.includes(goal.id));
   if (selected.length === 0) return null;
+  const flags = new Map(
+    computeChapterGoalFlags({
+      videoLessonId,
+      learningGoalIds: selected.map((goal) => goal.id),
+      goals: options,
+    }).map((flag) => [flag.learningGoalId, flag.kind])
+  );
   return (
     <>
-      {selected.map((goal) => (
-        <span
-          key={goal.id}
-          className="rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2 py-0.5 text-[11px] leading-tight break-words"
-        >
-          {goal.title || "(untitled)"}
-        </span>
-      ))}
+      {selected.map((goal) => {
+        const flag = flags.get(goal.id);
+        return (
+          <span
+            key={goal.id}
+            title={flag ? CHAPTER_GOAL_FLAG_LABELS[flag] : undefined}
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[11px] leading-tight break-words",
+              flag
+                ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                : "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+            )}
+          >
+            {goal.title || "(untitled)"}
+          </span>
+        );
+      })}
     </>
   );
 }
@@ -156,7 +183,7 @@ export function ChapterLearningGoalOptions({
       >
         {options.length === 0 ? (
           <div className="px-3 py-6 text-sm text-muted-foreground text-center">
-            This Section has no Learning Goals yet
+            This Course has no Learning Goals yet
           </div>
         ) : (
           options.map((goal) => (

@@ -3,10 +3,16 @@ import { entityIdArg, entityIdOption, draftIdOption } from "../entity-id";
 import { Effect, Option } from "effect";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import {
+  computeChapterGoalFlags,
+  type ChapterGoalFlagKind,
+} from "@/services/chapter-learning-goal-warnings";
 import {
   detail,
   emitNdjson,
   emitObject,
+  note,
   notFound,
   notFoundMany,
   parseError,
@@ -222,6 +228,34 @@ const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   })
 ).pipe(Command.withDescription(detail(DELETE_HELP)));
 
+const CHAPTER_GOAL_FLAG_WARNINGS: Record<ChapterGoalFlagKind, string> = {
+  noLesson: "is in no Lesson",
+  otherLesson: "is in another Lesson than the Chapter's Video",
+};
+
+const warnChapterGoalFlags = (
+  videoId: string,
+  learningGoalIds: readonly string[]
+) =>
+  Effect.gen(function* () {
+    const videoOps = yield* VideoOperationsService;
+    const goalOps = yield* LearningGoalOperationsService;
+    const video = yield* videoOps.getVideoWithClipsById(videoId);
+    const goals = yield* Effect.forEach([...new Set(learningGoalIds)], (id) =>
+      goalOps.getLearningGoalById(id)
+    );
+    const flags = computeChapterGoalFlags({
+      videoLessonId: video.lessonId,
+      learningGoalIds,
+      goals,
+    });
+    for (const flag of flags) {
+      yield* note(
+        `warning: Learning Goal ${flag.learningGoalId} ${CHAPTER_GOAL_FLAG_WARNINGS[flag.kind]}. Linked anyway.`
+      );
+    }
+  });
+
 const goalLinkCmd = (name: "link-goal" | "unlink-goal", description: string) =>
   Command.make(
     name,
@@ -234,11 +268,14 @@ const goalLinkCmd = (name: "link-goal" | "unlink-goal", description: string) =>
             "chapter"
           );
         }
-        yield* requireActiveChapter(id);
+        const chapter = yield* requireActiveChapter(id);
         const clipOps = yield* ClipOperationsService;
-        yield* name === "link-goal"
-          ? clipOps.linkChapterLearningGoals(id, learningGoals)
-          : clipOps.unlinkChapterLearningGoals(id, learningGoals);
+        if (name === "link-goal") {
+          yield* clipOps.linkChapterLearningGoals(id, learningGoals);
+          yield* warnChapterGoalFlags(chapter.videoId, learningGoals);
+        } else {
+          yield* clipOps.unlinkChapterLearningGoals(id, learningGoals);
+        }
         const [row] = yield* clipOps.getChaptersByIds([id]);
         yield* emitObject(row);
       })

@@ -10,7 +10,7 @@ export const action = makeAction({
   input: "json",
   errors: {
     NotFoundError: 404,
-    ChapterLearningGoalCrossSectionError: 400,
+    ChapterLearningGoalCrossCourseError: 400,
     LearningGoalArchivedError: 400,
     VersionNotDraftError: 409,
   },

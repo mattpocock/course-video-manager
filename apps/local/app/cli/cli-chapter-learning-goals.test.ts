@@ -61,7 +61,7 @@ const addChapter = async (videoId: string, title: string) =>
     (await run(["chapter", "add", "--video", videoId, "--title", title])).stdout
   );
 
-const otherSectionLesson = async () => {
+const otherLesson = async () => {
   const [section] = await testDb
     .insert(schema.sections)
     .values({
@@ -123,7 +123,7 @@ const committedChapterAndGoal = async () => {
 };
 
 describe("chapter link-goal", () => {
-  it("links a Learning Goal of the Chapter's Section, shown by get and list", async () => {
+  it("links a Learning Goal of the Chapter's Lesson, shown by get and list", async () => {
     const goal = await addGoal(s.lessonId, "Explain the loop");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     expect(chapter.learningGoalIds).toEqual([]);
@@ -170,26 +170,24 @@ describe("chapter link-goal", () => {
     );
   });
 
-  it("refuses a Learning Goal of another Section (exit 3) and links nothing", async () => {
-    const lesson = await otherSectionLesson();
-    const foreign = await addGoal(lesson.id, "Elsewhere");
+  it("links a Learning Goal of another Lesson, with a warning, not an error", async () => {
+    const lesson = await otherLesson();
+    const elsewhere = await addGoal(lesson.id, "Elsewhere");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     const r = await run([
       "chapter",
       "link-goal",
       "--learning-goal",
-      foreign.id,
+      elsewhere.id,
       chapter.id,
     ]);
-    expect(r.exitCode).toBe(3);
-    expect(stderrError<{ _tag: string }>(r.stderr)._tag).toBe(
-      "ChapterLearningGoalCrossSectionError"
-    );
-    const links = await testDb.query.chapterLearningGoals.findMany();
-    expect(links).toEqual([]);
+    expect(r.exitCode).toBe(0);
+    expect(one<ChapterRow>(r.stdout).learningGoalIds).toEqual([elsewhere.id]);
+    expect(r.stderr).toContain(`warning: Learning Goal ${elsewhere.id}`);
+    expect(r.stderr).toContain("another Lesson");
   });
 
-  it("refuses a Learning Goal in no Lesson, so in no Section (exit 3)", async () => {
+  it("links a Learning Goal in no Lesson, with a warning, not an error", async () => {
     const loose = await addGoal(null, "Unplaced");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     const r = await run([
@@ -199,10 +197,44 @@ describe("chapter link-goal", () => {
       loose.id,
       chapter.id,
     ]);
-    expect(r.exitCode).toBe(3);
+    expect(r.exitCode).toBe(0);
+    expect(one<ChapterRow>(r.stdout).learningGoalIds).toEqual([loose.id]);
+    expect(r.stderr).toContain(`warning: Learning Goal ${loose.id}`);
+    expect(r.stderr).toContain("no Lesson");
   });
 
-  it("refuses any Learning Goal for a Chapter of a Video in no Section", async () => {
+  it("warns about nothing for a Learning Goal of the Video's own Lesson", async () => {
+    const goal = await addGoal(s.lessonId, "Here");
+    const chapter = await addChapter(s.lessonVideoId, "Intro");
+    const r = await run([
+      "chapter",
+      "link-goal",
+      "--learning-goal",
+      goal.id,
+      chapter.id,
+    ]);
+    expect(r.exitCode).toBe(0);
+    expect(r.stderr).toBe("");
+  });
+
+  it("refuses a Learning Goal of another Course (exit 3) and links nothing", async () => {
+    const { goalId } = await committedChapterAndGoal();
+    const chapter = await addChapter(s.lessonVideoId, "Intro");
+    const r = await run([
+      "chapter",
+      "link-goal",
+      "--learning-goal",
+      goalId,
+      chapter.id,
+    ]);
+    expect(r.exitCode).toBe(3);
+    expect(stderrError<{ _tag: string }>(r.stderr)._tag).toBe(
+      "ChapterLearningGoalCrossCourseError"
+    );
+    expect(await testDb.query.chapterLearningGoals.findMany()).toEqual([]);
+  });
+
+  it("refuses any Learning Goal for a Chapter of a Video in no Course", async () => {
     const goal = await addGoal(s.lessonId, "A");
     const chapter = await addChapter(s.standaloneActiveId, "Intro");
     const r = await run([
