@@ -75,6 +75,18 @@ describe("folding Sections in the tray", () => {
       .toBeInTheDocument();
   });
 
+  it("leaves the fold alone when a double-click opens the rename", async () => {
+    await openTrayWithUnplacedGoals();
+
+    await userEvent.dblClick(sectionHeading("Synthetic Section"));
+    await expect
+      .element(inTray().getByRole("textbox", { name: "Section title" }))
+      .toBeInTheDocument();
+    await expect
+      .element(goalRow("Read a synthetic annotation"))
+      .toBeInTheDocument();
+  });
+
   it("folds and unfolds every Section from any Section header's menu", async () => {
     await openTrayWithUnplacedGoals();
 
