@@ -10,29 +10,36 @@ import {
   resolveDraftOrCommitId,
 } from "@/cli/helpers";
 
-const GRAPH_HELP = `Print a Course's whole Learning Goal graph, from its Draft, as one pretty
-JSON object: every live Learning Goal and every Learning Goal Dependency
-between them.
+const GRAPH_HELP = `Print a Course's whole plan, from its Draft, as one pretty JSON object: its
+live Lessons, every live Learning Goal with its Lesson, and every Learning
+Goal Dependency between them.
 
 OUTPUT
   {
     courseId,
-    goals:        [{ id, title, priority, sectionId, sectionTitle }, ...],
+    lessons:      [{ id, title, sectionId, order }, ...],
+    goals:        [{ id, title, priority, lessonId, sectionId, sectionTitle }, ...],
     dependencies: [{ dependentId, prerequisiteId }, ...]
   }
-  'goals' are in the Course's goal order. A goal's sectionId and
-  sectionTitle are its Lesson's Section's, and null for a goal with no
-  Lesson. Each dependency says dependentId depends on prerequisiteId, which
-  must be learned first. An archived Learning Goal is left out, and so is
-  every dependency touching it.
+  'lessons' are in Section order, then Lesson order within a Section; an
+  archived Lesson (or one in an archived Section) is left out. 'goals' are
+  in the Course's goal order. A goal's lessonId is its Lesson, and null for
+  a goal with no Lesson; its sectionId and sectionTitle are its Lesson's
+  Section's, and null with no Lesson. Each dependency says dependentId
+  depends on prerequisiteId, which must be learned first. An archived
+  Learning Goal is left out, and so is every dependency touching it.
 
-ID-ONLY: pass the course id (find it via 'course list'). An unknown course,
-or one with no Draft, exits 2. Edit the graph with 'cvm learning-goal depend'
-and 'undepend'; read one goal's neighbours with 'cvm learning-goal deps'.
+ID-ONLY: pass the course id (find it via 'course list'). Exits 0 with the
+graph, and 2 for an unknown course or one with no Draft. Edit the graph with
+'cvm learning-goal depend' and 'undepend', group goals into Lessons with
+'cvm learning-goal set-lesson', and read one goal's neighbours with
+'cvm learning-goal deps'.
 
 EXAMPLES
   cvm course graph <courseId>
-  cvm course graph <courseId> | jq '.dependencies | length'`;
+  cvm course graph <courseId> | jq '.dependencies | length'
+  cvm course graph <courseId> | jq -c '.goals[] | select(.lessonId == null)'
+  cvm course graph <courseId> | jq -r '.lessons[].title'`;
 
 export const graphCmd = Command.make(
   "graph",
