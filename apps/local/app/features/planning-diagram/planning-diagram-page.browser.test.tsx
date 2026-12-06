@@ -78,6 +78,7 @@ function openPage() {
               courseId="course-1"
               courseName="Synthetic course"
               seed={seed}
+              videos={{}}
               draft={{
                 id: "version-1",
                 maxSectionOrder: 1,

@@ -8,6 +8,7 @@ import {
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
 import type { PlanningDraft } from "./planning-goal-database";
+import type { VideosByLesson } from "./lesson-videos";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 
 export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
@@ -30,6 +31,12 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     sectionId: lesson.sectionId,
     title: lesson.title,
   }));
+  const videos: VideosByLesson = Object.fromEntries(
+    draftLessons.map((lesson) => [
+      lesson.id,
+      lesson.videos.map((video) => ({ id: video.id, title: video.title })),
+    ])
+  );
   const draftGoals = draftVersion
     ? yield* goalOps.listLearningGoalsByVersionId(draftVersion.id)
     : [];
@@ -79,6 +86,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   return {
     course: { id: course.id, name: course.name },
     seed,
+    videos,
     draft,
     diagram,
   };

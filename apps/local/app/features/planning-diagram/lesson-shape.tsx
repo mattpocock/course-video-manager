@@ -8,7 +8,7 @@ import {
   type RecordProps,
 } from "tldraw";
 import { useLayoutEffect, useRef } from "react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlanningRuntime } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
@@ -18,10 +18,12 @@ import {
   LESSON_SHAPE_TYPE,
   type LessonShape,
 } from "./lesson-shape-type";
+import type { PlanningVideo } from "./lesson-videos";
 import { colourHex } from "./section-colours";
 import { TitleInput } from "./title-input";
 
 const TITLE_CHROME_HEIGHT = 40;
+const VIDEOS_CHROME_HEIGHT = 14;
 
 export class LessonShapeUtil extends BaseBoxShapeUtil<LessonShape> {
   static override type = LESSON_SHAPE_TYPE;
@@ -69,6 +71,7 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
       if (!runtime) return null;
       const lesson = runtime.lesson(shape.props.lessonId);
       return {
+        videos: runtime.videos.of(shape.props.lessonId),
         title: lesson?.title ?? shape.props.seenTitle,
         colour: sectionColour(
           runtime,
@@ -95,7 +98,7 @@ function LessonBox({ shape }: { shape: LessonShape }) {
     () => editor.getEditingShapeId() === shape.id,
     [editor, shape.id]
   );
-  const heading = useFitTitle(shape, view !== null);
+  const { heading, videos } = useFitRoom(shape, runtime, view?.deleted);
   if (!view || !runtime) return null;
 
   return (
@@ -108,7 +111,7 @@ function LessonBox({ shape }: { shape: LessonShape }) {
     >
       <div
         className={cn(
-          "h-full w-full rounded-2xl border-2 px-4 py-3",
+          "flex h-full w-full flex-col justify-between gap-2 rounded-2xl border-2 px-4 py-3",
           view.deleted && "border-dashed"
         )}
         style={{
@@ -154,38 +157,74 @@ function LessonBox({ shape }: { shape: LessonShape }) {
             </div>
           )}
         </div>
+        {!view.deleted && (
+          <div ref={videos}>
+            <LessonVideos
+              videos={view.videos}
+              onAdd={() => runtime.videos.requestAdd(shape.props.lessonId)}
+            />
+          </div>
+        )}
       </div>
     </HTMLContainer>
   );
 }
 
-function useFitTitle(shape: LessonShape, rendered: boolean) {
-  const editor = useEditor();
+function LessonVideos({
+  videos,
+  onAdd,
+}: {
+  videos: readonly PlanningVideo[];
+  onAdd: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      {videos.length > 0 && (
+        <ul className="flex flex-col gap-0.5 text-sm text-zinc-300">
+          {videos.map((video) => (
+            <li key={video.id} className="break-words">
+              {video.title}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        onPointerDown={stopEventPropagation}
+        onClick={onAdd}
+        className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+      >
+        <Plus className="size-3" />
+        Add Video
+      </button>
+    </div>
+  );
+}
+
+function useFitRoom(
+  shape: LessonShape,
+  runtime: PlanningRuntime | null,
+  deleted: boolean | undefined
+) {
   const heading = useRef<HTMLDivElement>(null);
-  const shapeRef = useRef(shape);
-  shapeRef.current = shape;
+  const videos = useRef<HTMLDivElement>(null);
+  const shapeId = shape.id;
   useLayoutEffect(() => {
-    const element = heading.current;
-    if (!element) return;
-    const fit = () => {
-      const current = shapeRef.current;
-      const needed = Math.ceil(element.offsetHeight + TITLE_CHROME_HEIGHT);
-      if (needed <= current.props.h) return;
-      if (!editor.getShape(current.id)) return;
-      editor.run(
-        () =>
-          editor.updateShape({
-            id: current.id,
-            type: LESSON_SHAPE_TYPE,
-            props: { h: needed },
-          }),
-        { history: "ignore" }
-      );
-    };
+    const top = heading.current;
+    if (!top || !runtime) return;
+    const bottom = videos.current;
+    const fit = () =>
+      runtime.lessonBoxUpkeep.fit(shapeId, {
+        heading: Math.ceil(top.offsetHeight + TITLE_CHROME_HEIGHT),
+        videos: bottom
+          ? Math.ceil(bottom.offsetHeight + VIDEOS_CHROME_HEIGHT)
+          : 0,
+      });
     fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(element);
+    observer.observe(top);
+    if (bottom) observer.observe(bottom);
     return () => observer.disconnect();
-  }, [editor, rendered]);
-  return heading;
+  }, [runtime, shapeId, deleted]);
+  return { heading, videos };
 }

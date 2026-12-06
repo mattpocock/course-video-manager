@@ -464,4 +464,44 @@ describe("loadPlanningSeed", () => {
         expect(loaded.draft?.lessonRevs).toEqual({ l0: 4, l1: 0, l2: 0 });
       }).pipe(Effect.provide(testLayer))
   );
+
+  it.effect(
+    "reads each Lesson's live Videos in title order, by full title",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() =>
+          testDb.insert(schema.videos).values([
+            {
+              id: "v2",
+              lessonId: "l1",
+              title: "02-solution",
+              originalFootagePath: "",
+            },
+            {
+              id: "v1",
+              lessonId: "l1",
+              title: "01-problem",
+              originalFootagePath: "",
+            },
+            {
+              id: "gone",
+              lessonId: "l1",
+              title: "00-archived",
+              originalFootagePath: "",
+              archived: true,
+            },
+          ])
+        );
+
+        const loaded = yield* loadPlanningSeed("course-1");
+
+        expect(loaded.videos).toEqual({
+          l1: [
+            { id: "v1", title: "01-problem" },
+            { id: "v2", title: "02-solution" },
+          ],
+          l2: [],
+        });
+      }).pipe(Effect.provide(testLayer))
+  );
 });

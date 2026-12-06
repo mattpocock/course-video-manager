@@ -15,6 +15,12 @@ import { DriftOverlay } from "./drift-overlay";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { LessonShapeUtil } from "./lesson-shape";
+import {
+  createLessonVideos,
+  type AddVideoRequest,
+  type LessonVideos,
+  type VideosByLesson,
+} from "./lesson-videos";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
@@ -73,6 +79,8 @@ let showRuntime: (runtime: PlanningRuntime | null) => void = () => {};
 export let runtime: PlanningRuntime | null = null;
 export let loops: string[] = [];
 export let deleteRequests: PlanningDeleteRequest[] = [];
+export let addVideoRequests: AddVideoRequest[] = [];
+export let lessonVideos: LessonVideos = createLessonVideos({}, () => {});
 
 function Host({ onMount }: { onMount: (editor: Editor) => void }) {
   const [current, setCurrent] = useState<PlanningRuntime | null>(null);
@@ -130,7 +138,10 @@ export async function openDiagram(): Promise<PlanningStore> {
 
 export async function openDiagramOn<Store extends PlanningStore>(
   store: Store,
-  options: { descriptions?: DescriptionVisibility } = {}
+  options: {
+    descriptions?: DescriptionVisibility;
+    videos?: VideosByLesson;
+  } = {}
 ): Promise<Store> {
   editor.menus.clearOpenMenus();
   runtime?.dispose();
@@ -139,11 +150,16 @@ export async function openDiagramOn<Store extends PlanningStore>(
   });
   loops = [];
   deleteRequests = [];
+  addVideoRequests = [];
+  lessonVideos = createLessonVideos(options.videos ?? {}, (request) =>
+    addVideoRequests.push(request)
+  );
   runtime = createPlanningRuntime(editor, {
     store,
     onLoopRefused: (loop) => loops.push(loop),
     onDeleteRequested: (request) => deleteRequests.push(request),
     descriptions: options.descriptions,
+    videos: lessonVideos,
   });
   runtime.layOutEverything();
   editor.clearHistory();
