@@ -321,6 +321,7 @@ export const videos = createTable(
     // filming. Internal like beats: copied into version snapshots but never
     // emitted into the shipped course.json.
     script: text("script"),
+    setupInstructions: text("setup_instructions"),
     /**
      * The YouTube Draft: the title and description typed on the Video's
      * YouTube page, saved as they are typed. Null until first saved (the page
@@ -1140,6 +1141,7 @@ export const chapters = createTable(
     name: text("name").notNull(),
     order: varcharCollateC("order").notNull(),
     archived: boolean("archived").notNull().default(false),
+    rev: integer("rev").notNull().default(0),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -1215,6 +1217,10 @@ export const clipMockups = createTable(
     videoId: varchar("video_id", { length: 255 })
       .references(() => videos.id, { onDelete: "cascade" })
       .notNull(),
+    chapterId: varchar("chapter_id", { length: 255 }).references(
+      () => chapters.id,
+      { onDelete: "set null" }
+    ),
     // The spoken line. NOT NULL with no default on purpose: a Clip Mockup with
     // no line is not a thing, and there are no silent holds.
     line: text("line").notNull(),
@@ -1257,6 +1263,7 @@ export const clipMockups = createTable(
     // Same FK-indexing gap as beat.video_id — resolving a Video's Clip Mockups
     // otherwise seq-scans the whole clip_mockup table once per Video.
     index("clip_mockup_video_id_idx").on(table.videoId),
+    index("clip_mockup_chapter_id_idx").on(table.chapterId),
     index("clip_mockup_pending_voice_video_id_order_idx")
       .on(table.videoId, table.order)
       .where(sql`${table.voiceStatus} = 'pending' AND NOT ${table.archived}`),
@@ -1355,6 +1362,10 @@ export const clipMockupComments = createTable(
     clipMockupChapterId: varchar("clip_mockup_chapter_id", {
       length: 255,
     }).references(() => clipMockupChapters.id, { onDelete: "cascade" }),
+    chapterId: varchar("chapter_id", { length: 255 }).references(
+      () => chapters.id,
+      { onDelete: "cascade" }
+    ),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", {
       mode: "date",
@@ -1375,9 +1386,10 @@ export const clipMockupComments = createTable(
     index("clip_mockup_comment_clip_mockup_chapter_id_idx").on(
       table.clipMockupChapterId
     ),
+    index("clip_mockup_comment_chapter_id_idx").on(table.chapterId),
     check(
       "clip_mockup_comment_one_parent",
-      sql`(${table.clipMockupId} IS NULL) <> (${table.clipMockupChapterId} IS NULL)`
+      sql`num_nonnulls(${table.clipMockupId}, ${table.clipMockupChapterId}, ${table.chapterId}) = 1`
     ),
   ]
 );
@@ -1407,6 +1419,24 @@ export const beatLearningGoals = createTable(
     // learningGoalId — resolving a Learning Goal's Beats (the "which Learning
     // Goals have no Beat yet" warning) would otherwise seq-scan this table.
     index("beat_learning_goal_learning_goal_id_idx").on(table.learningGoalId),
+  ]
+);
+
+export const chapterLearningGoals = createTable(
+  "chapter_learning_goal",
+  {
+    chapterId: varchar("chapter_id", { length: 255 })
+      .notNull()
+      .references(() => chapters.id, { onDelete: "cascade" }),
+    learningGoalId: varchar("learning_goal_id", { length: 255 })
+      .notNull()
+      .references(() => learningGoals.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.chapterId, table.learningGoalId] }),
+    index("chapter_learning_goal_learning_goal_id_idx").on(
+      table.learningGoalId
+    ),
   ]
 );
 
@@ -1600,12 +1630,27 @@ export const videoPostsRelations = relations(videoPosts, ({ one }) => ({
   }),
 }));
 
-export const chaptersRelations = relations(chapters, ({ one }) => ({
+export const chaptersRelations = relations(chapters, ({ one, many }) => ({
   video: one(videos, {
     fields: [chapters.videoId],
     references: [videos.id],
   }),
+  chapterLearningGoals: many(chapterLearningGoals),
 }));
+
+export const chapterLearningGoalsRelations = relations(
+  chapterLearningGoals,
+  ({ one }) => ({
+    chapter: one(chapters, {
+      fields: [chapterLearningGoals.chapterId],
+      references: [chapters.id],
+    }),
+    learningGoal: one(learningGoals, {
+      fields: [chapterLearningGoals.learningGoalId],
+      references: [learningGoals.id],
+    }),
+  })
+);
 
 export const pitchesRelations = relations(pitches, ({ many }) => ({
   videos: many(videos),
