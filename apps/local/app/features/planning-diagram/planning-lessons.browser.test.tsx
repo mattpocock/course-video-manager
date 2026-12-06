@@ -253,7 +253,6 @@ describe("renaming a Lesson from its box", () => {
     await expect
       .element(page.getByText("A renamed synthetic Lesson"))
       .toBeVisible();
-    expect(current().drift.get().renamedLessonBoxes).toEqual([]);
   });
 
   it("double-click edits the title, and clicking away saves it", async () => {

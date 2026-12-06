@@ -18,7 +18,7 @@ import {
   LESSON_SHAPE_TYPE,
   type LessonShape,
 } from "./lesson-shape-type";
-import { NO_LESSON_COLOUR, SECTION_COLOURS } from "./section-colours";
+import { colourHex } from "./section-colours";
 import { TitleInput } from "./title-input";
 
 const TITLE_CHROME_HEIGHT = 40;
@@ -59,8 +59,7 @@ export class LessonShapeUtil extends BaseBoxShapeUtil<LessonShape> {
 }
 
 function sectionColour(runtime: PlanningRuntime, sectionId: string | null) {
-  const name = sectionId === null ? null : runtime.colourOf(sectionId);
-  return name === null ? NO_LESSON_COLOUR : SECTION_COLOURS[name];
+  return colourHex(sectionId === null ? null : runtime.colourOf(sectionId));
 }
 
 function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {

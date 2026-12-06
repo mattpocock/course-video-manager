@@ -60,7 +60,6 @@ export function readCanvasFacts(editor: Editor): CanvasFacts<TLShapeId> {
     lessonBoxes: shapes.filter(isLessonShape).map((box) => ({
       shapeId: box.id,
       lessonId: box.props.lessonId,
-      seenTitle: box.props.seenTitle,
     })),
     arrows: shapes.flatMap((shape) => {
       if (shape.type !== "arrow") return [];

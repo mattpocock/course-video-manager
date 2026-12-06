@@ -9,12 +9,8 @@ import type {
 export interface CanvasFacts<ShapeId extends string = string> {
   /** Every learning-goal box, with the title it last showed as accepted. */
   boxes: readonly { shapeId: ShapeId; goalId: string; seenTitle: string }[];
-  /** Every Lesson box, with the title it last showed. */
-  lessonBoxes: readonly {
-    shapeId: ShapeId;
-    lessonId: string;
-    seenTitle: string;
-  }[];
+  /** Every Lesson box. */
+  lessonBoxes: readonly { shapeId: ShapeId; lessonId: string }[];
   /** Only the arrows with both ends bound to learning-goal boxes. */
   arrows: readonly {
     arrowId: ShapeId;
@@ -50,16 +46,6 @@ export interface DriftReport<ShapeId extends string = string> {
   unplacedLessons: PlanningLesson[];
   /** Lesson boxes whose Lesson the store no longer has (archived). */
   deletedLessonBoxes: { shapeId: ShapeId; lessonId: string }[];
-  /**
-   * Lesson boxes whose Lesson's title changed since the box last showed it.
-   * Unlike a goal's, the box takes the new title without asking.
-   */
-  renamedLessonBoxes: {
-    shapeId: ShapeId;
-    lessonId: string;
-    title: string;
-    seenTitle: string;
-  }[];
 }
 
 const dependencyKey = (d: LearningGoalDependency) =>
@@ -121,12 +107,5 @@ export function computeDrift<ShapeId extends string>(
     deletedLessonBoxes: canvas.lessonBoxes
       .filter((b) => !lessons.has(b.lessonId))
       .map(({ shapeId, lessonId }) => ({ shapeId, lessonId })),
-    renamedLessonBoxes: canvas.lessonBoxes.flatMap(
-      ({ shapeId, lessonId, seenTitle }) => {
-        const lesson = lessons.get(lessonId);
-        if (!lesson || lesson.title === seenTitle) return [];
-        return [{ shapeId, lessonId, title: lesson.title, seenTitle }];
-      }
-    ),
   };
 }

@@ -44,13 +44,9 @@ const box = (goalId: string, seenTitle?: string) => ({
     seenTitle ?? store.goals.find((g) => g.id === goalId)?.title ?? goalId,
 });
 
-const lessonBox = (lessonId: string, seenTitle?: string) => ({
+const lessonBox = (lessonId: string) => ({
   shapeId: `shape:${lessonId}`,
   lessonId,
-  seenTitle:
-    seenTitle ??
-    store.lessons.find((l) => l.id === lessonId)?.title ??
-    lessonId,
 });
 
 const inSync: CanvasFacts = {
@@ -74,7 +70,6 @@ describe("computeDrift", () => {
       renamedBoxes: [],
       unplacedLessons: [],
       deletedLessonBoxes: [],
-      renamedLessonBoxes: [],
     });
   });
 
@@ -177,24 +172,6 @@ describe("computeDrift", () => {
 
       expect(computeDrift(inSync, archived).deletedLessonBoxes).toEqual([
         { shapeId: "shape:lesson-s1-b", lessonId: "lesson-s1-b" },
-      ]);
-    });
-
-    it("names a box whose Lesson was renamed elsewhere, so it can take the new title", () => {
-      const renamed = {
-        ...store,
-        lessons: store.lessons.map((l) =>
-          l.id === "lesson-s1" ? { ...l, title: "Reading generics" } : l
-        ),
-      };
-
-      expect(computeDrift(inSync, renamed).renamedLessonBoxes).toEqual([
-        {
-          shapeId: "shape:lesson-s1",
-          lessonId: "lesson-s1",
-          title: "Reading generics",
-          seenTitle: "Reading types",
-        },
       ]);
     });
   });

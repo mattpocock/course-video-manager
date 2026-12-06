@@ -22,7 +22,7 @@ import {
   LEARNING_GOAL_SHAPE_TYPE,
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
-import { NO_LESSON_COLOUR, SECTION_COLOURS } from "./section-colours";
+import { NO_LESSON_COLOUR, colourHex } from "./section-colours";
 import { PriorityBadge } from "./priority-badge";
 import { GoalDescriptionInput } from "./goal-description-input";
 import { TitleInput } from "./title-input";
@@ -104,8 +104,7 @@ function sectionBadge(runtime: PlanningRuntime, sectionId: string | null) {
   const colourName = runtime.colourOf(sectionId);
   return {
     sectionTitle: section?.title || "Section",
-    colour:
-      colourName === null ? NO_LESSON_COLOUR : SECTION_COLOURS[colourName],
+    colour: colourHex(colourName),
   };
 }
 
