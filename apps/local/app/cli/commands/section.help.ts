@@ -40,8 +40,9 @@ VERBS
   get    One or more sections by id (variadic), each with its active Lessons.
   tree   Skeleton of section -> lessons -> videos.
   lint <id>             Check the section's PLAN against the section-authoring
-                        quality bar: orphaned Learning Goals, unlinked Beats,
-                        stub Beats and quest pacing. Findings are DATA — it
+                        quality bar: orphaned Learning Goals, unlinked
+                        Chapters, unlinked Beats, stub Beats and quest
+                        pacing. Findings are DATA — it
                         exits 0 whether or not it finds any.
   search <id> <query>  Substring search down this section's subtree
                        (--type section|lesson|video|beat).
@@ -224,22 +225,29 @@ EXAMPLES
   cvm section list --course <courseId> | jq -r 'select(.path=="Scratch") | .id' \\
     | xargs -n1 cvm section archive`;
 
-export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: five checks over its Learning Goals and the Beats of every Video of every active Lesson.
+export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: six checks over its Learning Goals and the Chapters and Beats of every Video of every active Lesson.
 
 This is the PLANNING-stage counterpart to 'cvm course readiness'. Readiness is
 course-scoped and asks "what stands between this Course and SHIPPING", over
-Lesson/Video fields that reach published output. These five checks are
+Lesson/Video fields that reach published output. These six checks are
 section-scoped and ask "is this Section's plan actually wired up", over Learning
-Goals and Beats — planning artifacts Publish never emits. Neither verb reports
+Goals, the Chapters that serve them, and Beats — planning links Publish never
+emits. Neither verb reports
 the other's findings, and a lint finding here never blocks a publish.
 
-THE FIVE CHECKS
+THE SIX CHECKS
   noLearningGoals        The Section has no Learning Goals at all. Every Beat in
                          it then serves nothing, so it also lands in
                          unlinkedBeats (setup Beats aside).
-  orphanedLearningGoals  A Learning Goal no Beat anywhere in the Section serves
-                         (its beatIds are empty). The same predicate the course
-                         view draws the "noBeats" Learning Goal Warning from.
+  orphanedLearningGoals  The Learning Goal Warning: a Learning Goal no Chapter
+                         (and no Beat) anywhere in the Section serves. Raised
+                         only while the Section has at least one unfilmed
+                         Video (no active Clips). The same predicate the course
+                         view draws its Learning Goal Warning from.
+  unlinkedChapters       The Chapter Warning: a Chapter of an unfilmed Video
+                         that serves no Learning Goal. A filmed Video's
+                         Chapters never fire. Link one with
+                         'cvm chapter link-goal'.
   unlinkedBeats          A Beat whose kind is NOT 'setup' and which serves no
                          Learning Goal. One exemption: a 'setup' Beat records a
                          playground/repo requirement, not something the viewer
@@ -258,7 +266,7 @@ THE FIVE CHECKS
                          other checks.
 
 ARCHIVED ROWS ARE INVISIBLE THROUGHOUT
-  Archived Lessons, Videos, Beats and Learning Goals are excluded before any
+  Archived Lessons, Videos, Chapters, Clips, Beats and Learning Goals are excluded before any
   check runs, and a deleted Beat's id never lingers in a Goal's beatIds, so an
   orphan is a real orphan. Linting an archived Section is a not-found (exit 2),
   not a clean report.
@@ -280,9 +288,12 @@ OUTPUT (one pretty JSON object)
                          false, in one field. Empty when clean.
   counts                 One integer per check, for a cheap glance:
                          { noLearningGoals (0 or 1), orphanedLearningGoals,
-                           unlinkedBeats, stubBeats, questlessLessons }.
+                           unlinkedChapters, unlinkedBeats, stubBeats,
+                           questlessLessons }.
   noLearningGoals          true when the Section has no Learning Goals at all.
   orphanedLearningGoals[]  { id, title }
+  unlinkedChapters[]       { id, title, videoId, videoTitle, lessonId,
+                             lessonTitle }
   unlinkedBeats[]          { id, title, kind, videoId, videoTitle, lessonId,
                              lessonTitle } — every Beat finding carries its full
                              address, so a fix needs no lookup.

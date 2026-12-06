@@ -8,6 +8,8 @@ import { useContextSelector } from "use-context-selector";
 import { VideoEditorContext } from "../video-editor-context";
 import { timelineItemMenuGroups } from "./timeline-item-menu";
 import { getChapterPercentComplete } from "../video-editor-selectors";
+import { useChapterPlan } from "@/features/chapter-learning-goals/chapter-learning-goals-context";
+import { ChapterLearningGoalsPicker } from "@/features/chapter-learning-goals/chapter-learning-goals-picker";
 
 /**
  * ChapterItem component displays a chapter divider with context menu
@@ -104,10 +106,30 @@ export const ChapterItem = (props: {
           onAddChapterAfter={props.onAddChapterAfter}
         />
       </ContextMenu>
+      {props.chapter.type === "chapter-on-database" && (
+        <ChapterGoals chapterId={props.chapter.databaseId} />
+      )}
       {insertionPoint.type === "after-chapter" &&
         insertionPoint.frontendChapterId === props.chapter.frontendId && (
           <InsertionPointWithSession />
         )}
+    </div>
+  );
+};
+
+const ChapterGoals = (props: { chapterId: string }) => {
+  const plan = useChapterPlan();
+  const chapter = plan?.chapters[props.chapterId];
+  if (!plan || !chapter) return null;
+  return (
+    <div className="flex justify-center px-3 pb-1">
+      <ChapterLearningGoalsPicker
+        chapterId={props.chapterId}
+        learningGoalIds={chapter.learningGoalIds}
+        options={plan.learningGoals}
+        warnings={chapter.warnings}
+        isReadOnly={false}
+      />
     </div>
   );
 };

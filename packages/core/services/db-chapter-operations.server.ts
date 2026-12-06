@@ -13,6 +13,7 @@ import {
   orderKeyBeforeItem,
 } from "../lib/sort-by-order.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { createChapterLearningGoalOperationsUnwrapped } from "./db-chapter-learning-goal-operations.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -32,6 +33,18 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
  * every existing caller keeps going through that one service.
  */
 export const createChapterOperationsUnwrapped = (db: Database) => {
+  const goalOps = createChapterLearningGoalOperationsUnwrapped(db);
+
+  const withLearningGoalIds = <T extends { id: string }>(rows: T[]) =>
+    goalOps.listChapterLearningGoalIds(rows.map((row) => row.id)).pipe(
+      Effect.map((byChapter) =>
+        rows.map((row) => ({
+          ...row,
+          learningGoalIds: byChapter[row.id] ?? [],
+        }))
+      )
+    );
+
   const createChapter = Effect.fn("createChapter")(function* (
     videoId: string,
     name: string,
@@ -457,27 +470,35 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     ].sort((a, b) => compareOrderStrings(a.order, b.order));
   });
 
-  /** Active chapters of a Video, in timeline order — backs `chapter list`. */
+  /**
+   * Active chapters of a Video, in timeline order, each with the Learning
+   * Goals it serves — backs `chapter list`.
+   */
   const listChaptersByVideoId = Effect.fn("listChaptersByVideoId")(function* (
     videoId: string
   ) {
-    return yield* makeDbCall(() =>
+    const rows = yield* makeDbCall(() =>
       db.query.chapters.findMany({
         where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
         orderBy: asc(chapters.order),
       })
     );
+    return yield* withLearningGoalIds(rows);
   });
 
-  /** Fetch chapters by id (any archived state) — backs `chapter get`. */
+  /**
+   * Fetch chapters by id (any archived state), each with the Learning Goals
+   * it serves — backs `chapter get`.
+   */
   const getChaptersByIds = Effect.fn("getChaptersByIds")(function* (
     chapterIds: readonly string[]
   ) {
-    return yield* makeDbCall(() =>
+    const rows = yield* makeDbCall(() =>
       db.query.chapters.findMany({
-        where: inArray(chapters.id, chapterIds),
+        where: inArray(chapters.id, [...chapterIds]),
       })
     );
+    return yield* withLearningGoalIds(rows);
   });
 
   /**
@@ -561,5 +582,6 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     archiveChapter,
     reorderChapter,
     moveChapterToPosition,
+    ...goalOps,
   };
 };

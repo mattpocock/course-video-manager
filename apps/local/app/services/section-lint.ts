@@ -1,10 +1,11 @@
 /**
  * Section Lint — the section-authoring quality bar, as code.
  *
- * Five checks over ONE Section's Learning Goals and the Beats across all its
- * Lessons' Videos. Pure and derived, never stored — the same category as
- * beat-learning-goal-warnings.ts (whose two predicates this reuses outright)
- * and video-warnings.ts.
+ * Six checks over ONE Section's Learning Goals and the Chapters and Beats
+ * across all its Lessons' Videos. Pure and derived, never stored — the same
+ * category as chapter-learning-goal-warnings.ts and
+ * beat-learning-goal-warnings.ts (whose predicates this reuses outright) and
+ * video-warnings.ts.
  *
  * WHY THIS IS NOT `course readiness`. Readiness answers "what stands between
  * this Course and SHIPPING", course-scoped, over Lesson/Video fields that reach
@@ -24,9 +25,13 @@
 import type { BeatKind } from "@/features/beats/beat-kinds";
 import {
   computeBeatWarnings,
-  computeLearningGoalWarnings,
   sectionHasLearningGoals,
 } from "./beat-learning-goal-warnings";
+import {
+  computeChapterWarnings,
+  computeLearningGoalWarnings,
+  sectionHasUnfilmedVideo,
+} from "./chapter-learning-goal-warnings";
 
 // ---------------------------------------------------------------------------
 // Input — the Section's planning tree, already fetched and de-archived
@@ -40,9 +45,17 @@ export interface SectionLintBeat {
   readonly learningGoalIds: readonly string[];
 }
 
+export interface SectionLintChapter {
+  readonly id: string;
+  readonly title: string;
+  readonly learningGoalIds: readonly string[];
+}
+
 export interface SectionLintVideo {
   readonly id: string;
   readonly title: string;
+  readonly filmed: boolean;
+  readonly chapters: readonly SectionLintChapter[];
   readonly beats: readonly SectionLintBeat[];
 }
 
@@ -73,6 +86,7 @@ export interface SectionLintInput {
 export const SECTION_LINT_CHECKS = [
   "noLearningGoals",
   "orphanedLearningGoals",
+  "unlinkedChapters",
   "unlinkedBeats",
   "stubBeats",
   "questlessLessons",
@@ -80,10 +94,22 @@ export const SECTION_LINT_CHECKS = [
 
 export type SectionLintCheck = (typeof SECTION_LINT_CHECKS)[number];
 
-/** A Learning Goal no Beat in the Section serves. */
+/**
+ * A Learning Goal nothing in the Section serves (the Learning Goal Warning),
+ * reported only while the Section has an unfilmed Video.
+ */
 export interface OrphanedLearningGoal {
   readonly id: string;
   readonly title: string;
+}
+
+export interface SectionLintChapterFinding {
+  readonly id: string;
+  readonly title: string;
+  readonly videoId: string;
+  readonly videoTitle: string;
+  readonly lessonId: string;
+  readonly lessonTitle: string;
 }
 
 /** A Beat, located by the Lesson and Video it sits in. */
@@ -113,6 +139,7 @@ export interface SectionLintReport {
   /** The Section has no Learning Goals at all — nothing for a Beat to serve. */
   readonly noLearningGoals: boolean;
   readonly orphanedLearningGoals: ReadonlyArray<OrphanedLearningGoal>;
+  readonly unlinkedChapters: ReadonlyArray<SectionLintChapterFinding>;
   readonly unlinkedBeats: ReadonlyArray<SectionLintBeatFinding>;
   readonly stubBeats: ReadonlyArray<SectionLintBeatFinding>;
   readonly questlessLessons: ReadonlyArray<QuestPacingLesson>;
@@ -159,22 +186,66 @@ const flattenBeats = (
     )
   );
 
+const flattenChapters = (lessons: SectionLintInput["lessons"]) =>
+  lessons.flatMap((lesson) =>
+    lesson.videos.flatMap((video) =>
+      video.chapters.map((chapter) => ({
+        chapter,
+        filmed: video.filmed,
+        finding: {
+          id: chapter.id,
+          title: chapter.title,
+          videoId: video.id,
+          videoTitle: video.title,
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+        },
+      }))
+    )
+  );
+
 export const computeSectionLint = (
   input: SectionLintInput
 ): SectionLintReport => {
   const beats = flattenBeats(input.lessons);
+  const sectionGoalIds = new Set(input.learningGoals.map((goal) => goal.id));
+  const chapters = flattenChapters(input.lessons).map((located) => ({
+    ...located,
+    chapter: {
+      ...located.chapter,
+      learningGoalIds: located.chapter.learningGoalIds.filter((id) =>
+        sectionGoalIds.has(id)
+      ),
+    },
+  }));
   const hasGoals = sectionHasLearningGoals(input.learningGoals);
+  const hasUnfilmedVideo = sectionHasUnfilmedVideo(
+    input.lessons.flatMap((lesson) => lesson.videos)
+  );
 
-  // 1. ORPHANED LEARNING GOALS — a Goal no Beat anywhere in the Section serves.
-  // Delegated to the same predicate the course view's Learning Goal Warning
-  // uses, so the CLI and the UI can never disagree about what "orphaned" means.
+  // 1. ORPHANED LEARNING GOALS — the Learning Goal Warning, the same
+  // predicate the course view uses, so the CLI and the UI never disagree.
+  const servers = [...chapters.map(({ chapter }) => chapter), ...beats];
   const orphanedLearningGoals = input.learningGoals
     .filter(
       (goal) =>
-        computeLearningGoalWarnings({ learningGoalId: goal.id, beats }).length >
-        0
+        computeLearningGoalWarnings({
+          learningGoalId: goal.id,
+          sectionHasUnfilmedVideo: hasUnfilmedVideo,
+          servers,
+        }).length > 0
     )
     .map((goal) => ({ id: goal.id, title: goal.title }));
+
+  const unlinkedChapters = chapters
+    .filter(
+      ({ chapter, filmed }) =>
+        computeChapterWarnings({
+          videoFilmed: filmed,
+          learningGoalIds: chapter.learningGoalIds,
+        }).length > 0
+    )
+    .map(({ finding }) => finding);
 
   // 2. UNLINKED BEATS — a non-`setup` Beat serving no Learning Goal. Same
   // delegation, so the `setup` exemption is stated in exactly one place
@@ -224,6 +295,7 @@ export const computeSectionLint = (
 
   const lists = {
     orphanedLearningGoals,
+    unlinkedChapters,
     unlinkedBeats,
     stubBeats,
     questlessLessons,
@@ -245,6 +317,7 @@ export const computeSectionLint = (
     counts: {
       noLearningGoals: noLearningGoals ? 1 : 0,
       orphanedLearningGoals: orphanedLearningGoals.length,
+      unlinkedChapters: unlinkedChapters.length,
       unlinkedBeats: unlinkedBeats.length,
       stubBeats: stubBeats.length,
       questlessLessons: questlessLessons.length,
