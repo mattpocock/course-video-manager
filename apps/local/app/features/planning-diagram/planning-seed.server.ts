@@ -33,6 +33,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     id: goal.id,
     sectionId: goal.sectionId,
     title: goal.title,
+    description: goal.description,
     priority: goal.priority,
   }));
   const live = new Set(goals.map((goal) => goal.id));

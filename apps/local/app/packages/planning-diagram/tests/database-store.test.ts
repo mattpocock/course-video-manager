@@ -167,6 +167,7 @@ describe("a Planning store whose goals live in the database", () => {
     page.store.renameGoal("a", "Read a type annotation");
     page.store.moveGoal("a", "s2");
     page.store.setGoalPriority("a", 1);
+    page.store.setGoalDescription("a", "What reading a type means");
     const added = page.store.addGoal({ sectionId: "s1", title: "New" });
     page.store.deleteGoal("b");
     page.store.restoreGoal({ ...b, title: "ignored" });
@@ -177,6 +178,11 @@ describe("a Planning store whose goals live in the database", () => {
       { type: "rename", goalId: "a", title: "Read a type annotation" },
       { type: "move", goalId: "a", sectionId: "s2" },
       { type: "set-priority", goalId: "a", priority: 1 },
+      {
+        type: "set-description",
+        goalId: "a",
+        description: "What reading a type means",
+      },
       { type: "create", goal: added.goal },
       { type: "delete", goalId: "b" },
       { type: "restore", goal: b },
@@ -188,6 +194,7 @@ describe("a Planning store whose goals live in the database", () => {
 
     page.store.renameGoal("missing", "x");
     page.store.moveGoal("a", "missing-section");
+    page.store.setGoalDescription("missing", "x");
     page.store.restoreGoal(a);
     await page.store.settled();
 

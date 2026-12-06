@@ -63,6 +63,7 @@ import {
 } from "./planning-goal-database";
 import { GOAL_DRAG_TYPE, PlanningTray } from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
+import { createDescriptionVisibility } from "./goal-descriptions";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 
 const PLANNING_SHAPE_UTILS = [LearningGoalShapeUtil];
@@ -110,6 +111,10 @@ export function PlanningDiagramPage({
   draftRef.current = draft;
   const runtimeRef = useRef<PlanningRuntime | null>(null);
   const folding = useMemo(() => createTrayFolding(courseId), [courseId]);
+  const descriptions = useMemo(
+    () => createDescriptionVisibility(courseId),
+    [courseId]
+  );
   const [store] = useState(() =>
     createDatabasePlanningStore({
       seed,
@@ -298,6 +303,7 @@ export function PlanningDiagramPage({
           onLoopRefused: toastLoopRefused,
           onDeleteRequested: (request) =>
             dispatch({ type: "delete-requested", request }),
+          descriptions,
         });
         runtimeRef.current = created;
         setRuntime(created);
@@ -339,7 +345,7 @@ export function PlanningDiagramPage({
         setRuntime(null);
       };
     },
-    [courseId, store, dispatch]
+    [courseId, store, dispatch, descriptions]
   );
 
   const paletteHandlers = useMemo<PaletteHandlers>(

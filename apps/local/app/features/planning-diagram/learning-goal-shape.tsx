@@ -10,7 +10,7 @@ import {
   type RecordProps,
   type TLShapeId,
 } from "tldraw";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { AlertTriangle, Check, RotateCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
@@ -24,6 +24,9 @@ import {
 } from "./learning-goal-shape-type";
 import { SECTION_COLOURS } from "./section-colours";
 import { PriorityBadge } from "./priority-badge";
+import { GoalDescriptionInput } from "./goal-description-input";
+
+const CARD_CHROME_HEIGHT = 22;
 
 const versions = createShapePropsMigrationIds(LEARNING_GOAL_SHAPE_TYPE, {
   AddPriority: 1,
@@ -100,6 +103,9 @@ function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
           : { kind: "ok" };
       return {
         title: goal?.title ?? shape.props.seenTitle,
+        description: runtime.descriptions.shown.get()
+          ? (goal?.description ?? "")
+          : "",
         priority: goal?.priority ?? shape.props.priority,
         sectionTitle: section?.title || "Section",
         colour: SECTION_COLOURS[runtime.colourOf(sectionId)],
@@ -119,6 +125,12 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
     () => editor.getEditingShapeId() === shape.id,
     [editor, shape.id]
   );
+  const isEditingDescription = useValue(
+    "planning-diagram: editing description",
+    () => isEditing && runtime?.editingDescription.get() === shape.id,
+    [runtime, isEditing, shape.id]
+  );
+  const content = useFitHeight(shape, view !== null && runtime !== null);
   if (!view || !runtime) return null;
   const deleted = view.status.kind === "deleted";
 
@@ -144,51 +156,111 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
     >
       <div
         className={cn(
-          "flex h-full w-full flex-col gap-2 overflow-hidden rounded-xl border bg-zinc-900/95 px-3 py-2.5 text-zinc-100 shadow-lg shadow-black/40",
+          "h-full w-full overflow-hidden rounded-xl border bg-zinc-900/95 px-3 py-2.5 text-zinc-100 shadow-lg shadow-black/40",
           deleted
             ? "border-red-500 bg-red-950/80 ring-2 ring-red-500/40"
             : "border-zinc-700"
         )}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style={{ backgroundColor: `${view.colour}26`, color: view.colour }}
-          >
+        <div ref={content} className="flex flex-col gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             <span
-              className="size-1.5 shrink-0 rounded-full"
-              style={{ backgroundColor: view.colour }}
+              className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
+              style={{
+                backgroundColor: `${view.colour}26`,
+                color: view.colour,
+              }}
+            >
+              <span
+                className="size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: view.colour }}
+              />
+              <span className="truncate">{view.sectionTitle}</span>
+            </span>
+            <PriorityBadge priority={view.priority} />
+            {view.status.kind === "renamed" && (
+              <RenamedBadge
+                seenTitle={view.status.seenTitle}
+                onAcknowledge={() => runtime.acknowledgeRename(shape.id)}
+              />
+            )}
+          </div>
+          {isEditing && !isEditingDescription ? (
+            <GoalTitleInput
+              title={view.title}
+              onSave={saveTitle}
+              onDone={() => editor.setEditingShape(null)}
             />
-            <span className="truncate">{view.sectionTitle}</span>
-          </span>
-          <PriorityBadge priority={view.priority} />
-          {view.status.kind === "renamed" && (
-            <RenamedBadge
-              seenTitle={view.status.seenTitle}
-              onAcknowledge={() => runtime.acknowledgeRename(shape.id)}
+          ) : (
+            <p
+              className={cn(
+                "text-[15px] leading-snug font-medium break-words",
+                deleted && "text-red-200 line-through decoration-red-400/60"
+              )}
+            >
+              {view.title}
+            </p>
+          )}
+          {isEditingDescription ? (
+            <GoalDescriptionInput
+              description={runtime.goal(shape.props.goalId)?.description ?? ""}
+              onSave={(value) =>
+                runtime.setDescription(shape.props.goalId, value)
+              }
+              onDone={() => {
+                runtime.stopEditingDescription();
+                if (editor.getEditingShapeId() === shape.id)
+                  editor.setEditingShape(null);
+              }}
             />
+          ) : (
+            view.description !== "" && (
+              <p className="-mt-1 text-[12.5px] leading-snug whitespace-pre-wrap break-words text-zinc-400">
+                {view.description}
+              </p>
+            )
+          )}
+          {deleted && (
+            <DeletedGoalActions shapeId={shape.id} runtime={runtime} />
           )}
         </div>
-        {isEditing ? (
-          <GoalTitleInput
-            title={view.title}
-            onSave={saveTitle}
-            onDone={() => editor.setEditingShape(null)}
-          />
-        ) : (
-          <p
-            className={cn(
-              "line-clamp-3 text-[15px] leading-snug font-medium",
-              deleted && "text-red-200 line-through decoration-red-400/60"
-            )}
-          >
-            {view.title}
-          </p>
-        )}
-        {deleted && <DeletedGoalActions shapeId={shape.id} runtime={runtime} />}
       </div>
     </HTMLContainer>
   );
+}
+
+function useFitHeight(shape: LearningGoalShape, rendered: boolean) {
+  const editor = useEditor();
+  const content = useRef<HTMLDivElement>(null);
+  const shapeRef = useRef(shape);
+  shapeRef.current = shape;
+  useLayoutEffect(() => {
+    const element = content.current;
+    if (!element) return;
+    const fit = () => {
+      const current = shapeRef.current;
+      const h = Math.max(
+        GOAL_BOX_HEIGHT,
+        Math.ceil(element.offsetHeight + CARD_CHROME_HEIGHT)
+      );
+      if (Math.abs(h - current.props.h) < 1) return;
+      if (!editor.getShape(current.id)) return;
+      editor.run(
+        () =>
+          editor.updateShape({
+            id: current.id,
+            type: LEARNING_GOAL_SHAPE_TYPE,
+            props: { h },
+          }),
+        { history: "ignore" }
+      );
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [editor, rendered]);
+  return content;
 }
 
 function GoalTitleInput({
@@ -252,7 +324,8 @@ function GoalTitleInput({
           onDone();
         }
       }}
-      className="min-h-0 flex-1 resize-none rounded-md bg-zinc-800 px-1.5 py-1 text-[15px] leading-snug text-zinc-50 outline-none ring-1 ring-zinc-500"
+      rows={2}
+      className="w-full resize-none rounded-md bg-zinc-800 px-1.5 py-1 text-[15px] leading-snug text-zinc-50 outline-none ring-1 ring-zinc-500"
     />
   );
 }

@@ -8,6 +8,7 @@ const Goal = Schema.Struct({
   id: Schema.String,
   sectionId: Schema.String,
   title: Schema.String,
+  description: Schema.optional(Schema.String),
   priority: Schema.Number,
 });
 
@@ -27,6 +28,11 @@ export const GoalWriteSchema: Schema.Schema<GoalWrite> = Schema.Union(
     type: Schema.Literal("set-priority"),
     goalId: Schema.String,
     priority: Schema.Number,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("set-description"),
+    goalId: Schema.String,
+    description: Schema.String,
   }),
   Schema.Struct({ type: Schema.Literal("delete"), goalId: Schema.String }),
   Schema.Struct({ type: Schema.Literal("restore"), goal: Goal })

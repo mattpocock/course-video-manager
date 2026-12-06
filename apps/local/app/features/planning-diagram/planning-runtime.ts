@@ -24,6 +24,10 @@ import {
   LEARNING_GOAL_SHAPE_TYPE,
   isLearningGoalShape,
 } from "./learning-goal-shape-type";
+import {
+  createDescriptionVisibility,
+  type DescriptionVisibility,
+} from "./goal-descriptions";
 import { columnLayout, layeredLayout } from "./planning-layout";
 import { writeTrayDeletion } from "./tray-deletions";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
@@ -54,6 +58,11 @@ export interface PlanningRuntime {
   readonly state: Signal<PlanningState>;
   readonly drift: Signal<DriftReport<TLShapeId>>;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
+  readonly descriptions: DescriptionVisibility;
+  readonly editingDescription: Signal<TLShapeId | null>;
+  editDescription(shapeId: TLShapeId): void;
+  stopEditingDescription(): void;
+  setDescription(goalId: string, description: string): void;
   colourOf(sectionId: string): SectionColourName;
   setSectionColour(sectionId: string, colour: SectionColourName): void;
   goal(goalId: string): PlanningGoal | undefined;
@@ -98,9 +107,15 @@ export function createPlanningRuntime(
     store: PlanningStore;
     onLoopRefused: (description: string) => void;
     onDeleteRequested: (request: PlanningDeleteRequest) => void;
+    descriptions?: DescriptionVisibility;
   }
 ): PlanningRuntime {
   const { store } = deps;
+  const descriptions = deps.descriptions ?? createDescriptionVisibility();
+  const editingDescription = atom<TLShapeId | null>(
+    "planning-diagram: editing description",
+    null
+  );
   const state = atom("planning-diagram: store", store.getState());
   const unsubscribe = store.subscribe(() => state.set(store.getState()));
   const facts = computed("planning-diagram: canvas facts", () =>
@@ -121,6 +136,24 @@ export function createPlanningRuntime(
   const boxOf = (goalId: string) =>
     goalBoxes(editor).find((box) => box.props.goalId === goalId);
 
+  const placedHeight = (goalId: string) => boxOf(goalId)?.props.h;
+
+  const onceBoxesFit = (run: () => void) =>
+    editor.timers.requestAnimationFrame(() =>
+      editor.timers.requestAnimationFrame(run)
+    );
+
+  const moveBoxesQuietly = (
+    positions: Map<string, { x: number; y: number }>
+  ) => {
+    const updates = goalBoxes(editor).flatMap((box) => {
+      const at = positions.get(box.props.goalId);
+      return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
+    });
+    if (updates.length === 0) return;
+    editor.run(() => editor.updateShapes(updates), { history: "ignore" });
+  };
+
   const layeredPositions = () => {
     const { goals, dependencies, sections } = state.get();
     const sectionOrder = sections.map((s) => s.id);
@@ -130,7 +163,7 @@ export function createPlanningRuntime(
     );
     return {
       ordered,
-      positions: layeredLayout(ordered, dependencies, SPACING),
+      positions: layeredLayout(ordered, dependencies, SPACING, placedHeight),
     };
   };
 
@@ -283,6 +316,22 @@ export function createPlanningRuntime(
     state,
     drift,
     sectionColours,
+    descriptions,
+    editingDescription,
+    editDescription(shapeId) {
+      editingDescription.set(shapeId);
+      editor.select(shapeId);
+      editor.setEditingShape(shapeId);
+    },
+    stopEditingDescription() {
+      editingDescription.set(null);
+    },
+    setDescription(goalId, description) {
+      const current = goal(goalId);
+      const next = description.trim();
+      if (!current || next === (current.description ?? "")) return;
+      store.setGoalDescription(goalId, next);
+    },
     colourOf: (sectionId) =>
       sectionColourName(
         sectionColours.get(),
@@ -390,11 +439,9 @@ export function createPlanningRuntime(
       const missing = drift.get().unplacedGoals;
       if (missing.length === 0) return;
       editor.markHistoryStoppingPoint("planning: place missing goals");
-      const positions = columnLayout(
-        missing.map((g) => g.id),
-        rightOfContent(),
-        SPACING
-      );
+      const missingIds = missing.map((g) => g.id);
+      const origin = rightOfContent();
+      const positions = columnLayout(missingIds, origin, SPACING);
       editor.run(() => {
         const ids = missing.map((target) =>
           createBox(target, positions.get(target.id) ?? viewportSpot())
@@ -402,7 +449,12 @@ export function createPlanningRuntime(
         drawArrowsOf(new Set(missing.map((target) => target.id)));
         editor.select(...ids);
       });
-      editor.zoomToSelection({ animation: { duration: 300 } });
+      onceBoxesFit(() => {
+        moveBoxesQuietly(
+          columnLayout(missingIds, origin, SPACING, placedHeight)
+        );
+        editor.zoomToSelection({ animation: { duration: 300 } });
+      });
     },
     deleteAllInvalidArrows() {
       const ids = drift.get().invalidArrows.map((a) => a.arrowId);

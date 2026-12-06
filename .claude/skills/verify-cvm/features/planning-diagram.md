@@ -20,8 +20,13 @@ colours) is saved per Course in `planning_diagram`.
   Each Section header shows its placed/total count; the tray's title has no
   count and there is no empty-state line.
 - **Goal boxes** — double-click to edit the title (Enter saves, Escape
-  cancels); right-click for priority and delete. These WRITE
-  `learning_goal`.
+  cancels); right-click for priority and delete. A box shows its goal's
+  description under the title and grows to fit it; `Edit Description…` in
+  the right-click menu (on a box or a tray goal) edits it in place
+  (⌘/Ctrl+Enter or clicking away saves, Escape cancels). These WRITE
+  `learning_goal`. The palette's `Hide descriptions` / `Show descriptions`
+  WRITES nothing: it is kept in localStorage under
+  `planning-diagram:<courseId>:descriptions-hidden`.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a

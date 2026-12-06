@@ -131,6 +131,7 @@ describe("goals", () => {
         id: "new-1",
         sectionId: "s2",
         title: "Narrow a type",
+        description: "",
         priority: 2,
       },
     });
@@ -138,6 +139,7 @@ describe("goals", () => {
       id: "new-1",
       sectionId: "s2",
       title: "Narrow a union",
+      description: "",
       priority: 2,
     });
   });
@@ -345,6 +347,36 @@ describe("a goal's priority", () => {
     store.deleteGoal("a");
 
     expect(store.setGoalPriority("a", 1)).toEqual({
+      ok: false,
+      reason: "missing-goal",
+      goalId: "a",
+    });
+  });
+});
+
+describe("a goal's description", () => {
+  it("is set and cleared, and a new goal starts with none", () => {
+    const store = makeStore();
+
+    expect(store.setGoalDescription("a", "Two lines\nof meaning")).toEqual({
+      ok: true,
+    });
+    expect(store.getState().goals.find((g) => g.id === "a")?.description).toBe(
+      "Two lines\nof meaning"
+    );
+    store.setGoalDescription("a", "");
+    expect(store.getState().goals.find((g) => g.id === "a")?.description).toBe(
+      ""
+    );
+    const added = store.addGoal({ sectionId: "s1", title: "New" });
+    expect(added.ok && added.goal.description).toBe("");
+  });
+
+  it("refuses a goal that has been deleted", () => {
+    const store = makeStore();
+    store.deleteGoal("a");
+
+    expect(store.setGoalDescription("a", "x")).toEqual({
       ok: false,
       reason: "missing-goal",
       goalId: "a",
