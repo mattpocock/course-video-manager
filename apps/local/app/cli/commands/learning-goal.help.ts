@@ -47,6 +47,7 @@ Verbs (flags come BEFORE the positional <id> — a flag after it exits 3):
   create --course <id> [flags]          Create a Learning Goal, in a Lesson or none
   update [flags] <id>                   Patch title/description/priority, or unlink one Beat
   move   [flags] <id>                   Reorder among the goals sharing its Lesson
+  set-lesson [flags] <id>               Put it in a Lesson (--lesson), or none (--none)
   delete <id>                      Archive (delete) a Learning Goal
   deps   <id>                      Its dependencies and dependents
   depend --on <id> <id>            Make <id> depend on the --on goal
@@ -63,6 +64,8 @@ Examples:
   cvm learning-goal update --description "..." lg_456
   cvm learning-goal update --unlink-beat beat_789 lg_456
   cvm learning-goal move --after lg_789 lg_456
+  cvm learning-goal set-lesson --lesson les_123 lg_456
+  cvm learning-goal set-lesson --none lg_456
   cvm learning-goal delete lg_456
   cvm learning-goal depend --on lg_123 lg_456   # lg_456 builds on lg_123`;
 
@@ -186,6 +189,33 @@ Examples:
   cvm learning-goal move --after lg_789 lg_456   # reorder in place
   cvm learning-goal move --before lg_789 lg_456
   cvm learning-goal move lg_456                  # to the end`;
+
+export const SET_LESSON_HELP = `Put a Learning Goal in a Lesson, or take it out of its Lesson. Pass exactly
+one of:
+  --lesson <id>  a live Lesson of the goal's own Draft. The goal's Section
+                 becomes that Lesson's Section.
+  --none         take it out of its Lesson, so it has no Lesson and no
+                 Section.
+
+Idempotent: setting the Lesson the goal already has (or --none on a goal with
+no Lesson) changes nothing and still succeeds. The goal keeps its place in
+the Course's goal order. Echoes the updated Learning Goal row (with its
+lessonId and derived sectionId) as one pretty JSON object.
+
+Exit codes:
+  exit 0  the goal is in the Lesson (or in none).
+  exit 2  not found: an unknown or deleted goal, or a --lesson that is
+          archived or belongs to another Course.
+  exit 3  invalid input: both --lesson and --none, or neither; or the goal
+          belongs to a Commit rather than the Draft (only the Draft is
+          edited).
+
+Flags must come BEFORE the <id> (a flag after it exits 3). Find lesson ids
+with 'cvm course graph <courseId>' or 'cvm section tree <id>'.
+
+Examples:
+  cvm learning-goal set-lesson --lesson les_123 lg_456
+  cvm learning-goal set-lesson --none lg_456`;
 
 export const DELETE_HELP = `Delete (archive) a single Learning Goal by id. archived == deleted: the
 Learning Goal is removed from its Course's list and can never be listed or

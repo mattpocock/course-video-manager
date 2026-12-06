@@ -55,6 +55,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
     );
     const ids = new Map<string, string>();
     const sectionIds: string[] = [];
+    const lessonIds: string[] = [];
     let order = 0;
     for (const [i, titles] of sectionGoals.entries()) {
       const section = await firstRow(
@@ -70,6 +71,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
           .values({ sectionId: section.id, title: `L${i}`, order: 1 })
           .returning()
       );
+      lessonIds.push(lesson.id);
       for (const [j, title] of titles.entries()) {
         order += 1;
         const goal = await firstRow(
@@ -92,7 +94,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
       if (id === undefined) throw new Error(`No goal ${title}`);
       return id;
     };
-    return { versionId: version.id, goal, sectionIds };
+    return { versionId: version.id, goal, sectionIds, lessonIds };
   });
 
 const restore = (id: string, title: string) =>
@@ -114,7 +116,7 @@ describe("a version's graph", () => {
     "lists live goals in Course order, each with its Lesson's Section, with their dependencies",
     () =>
       Effect.gen(function* () {
-        const { versionId, goal, sectionIds } = yield* makeDraft(
+        const { versionId, goal, sectionIds, lessonIds } = yield* makeDraft(
           ["B", "A"],
           ["C"]
         );
@@ -129,6 +131,7 @@ describe("a version's graph", () => {
             id: goal("B"),
             title: "B",
             priority: 0,
+            lessonId: lessonIds[0],
             sectionId: sectionIds[0],
             sectionTitle: "S0",
           },
@@ -136,6 +139,7 @@ describe("a version's graph", () => {
             id: goal("A"),
             title: "A",
             priority: 1,
+            lessonId: lessonIds[0],
             sectionId: sectionIds[0],
             sectionTitle: "S0",
           },
@@ -143,9 +147,14 @@ describe("a version's graph", () => {
             id: goal("C"),
             title: "C",
             priority: 0,
+            lessonId: lessonIds[1],
             sectionId: sectionIds[1],
             sectionTitle: "S1",
           },
+        ]);
+        expect(graph.lessons).toEqual([
+          { id: lessonIds[0], title: "L0", sectionId: sectionIds[0], order: 1 },
+          { id: lessonIds[1], title: "L1", sectionId: sectionIds[1], order: 1 },
         ]);
         expect(graph.dependencies).toEqual(
           expect.arrayContaining([
@@ -187,6 +196,7 @@ describe("a version's graph", () => {
           id: goal("A"),
           title: "A",
           priority: 0,
+          lessonId: null,
           sectionId: null,
           sectionTitle: null,
         },

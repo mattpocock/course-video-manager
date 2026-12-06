@@ -326,11 +326,20 @@ describe("course graph", () => {
     expect(stdout).toMatch(/^\{\n/);
     expect(one(stdout)).toEqual({
       courseId: id,
+      lessons: [
+        {
+          id: s.lessonId,
+          title: "Welcome",
+          sectionId: s.draftSectionId,
+          order: 1,
+        },
+      ],
       goals: [
         {
           id: a,
           title: "A",
           priority: 2,
+          lessonId: s.lessonId,
           sectionId: s.draftSectionId,
           sectionTitle: "01-intro",
         },
@@ -338,6 +347,7 @@ describe("course graph", () => {
           id: b,
           title: "B",
           priority: 2,
+          lessonId: s.lessonId,
           sectionId: s.draftSectionId,
           sectionTitle: "01-intro",
         },
