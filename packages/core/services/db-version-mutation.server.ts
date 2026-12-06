@@ -18,7 +18,7 @@ export type CommitDraftInput = {
 
 export type CopyDraftIntoCommit<A, E> = (
   transaction: Database,
-  copy: { draftId: string; commitId: string; parentCommitId: string | null }
+  copy: { sourceId: string; commitId: string; parentCommitId: string | null }
 ) => Effect.Effect<A, E>;
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -134,7 +134,7 @@ export const commitDraftThen = <A, E, B, E2>(
         });
       }
       const copied = yield* copyDraftIntoCommit(transaction, {
-        draftId: draft.id,
+        sourceId: draft.id,
         commitId: row.id,
         parentCommitId: parent?.id ?? null,
       });

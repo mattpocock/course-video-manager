@@ -51,6 +51,7 @@ const ERROR_CONSTRUCTORS: Record<
   PublishInProgressError: DomainErrors.PublishInProgressError,
   PendingVersionExistsError: DomainErrors.PendingVersionExistsError,
   NotHeadCommitError: DomainErrors.NotHeadCommitError,
+  RevertRefusedError: DomainErrors.RevertRefusedError,
   VersionNameTakenError: DomainErrors.VersionNameTakenError,
   VersionCopyIncompleteError: DomainErrors.VersionCopyIncompleteError,
   NotDraftError: DomainErrors.NotDraftError,
