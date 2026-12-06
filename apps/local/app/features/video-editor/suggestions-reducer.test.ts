@@ -66,18 +66,15 @@ describe("the Suggestions tab", () => {
     expect(getTeleprompterSuggestion(t.getState())).toBeNull();
   });
 
-  it("opening loads the Script, then streams a suggestion from the sources the video has", () => {
+  it("opening streams a suggestion at once from the sources the video has, never the Old Script", () => {
     const t = tester()
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "Intro line." })
       .send(chunk(1, "Now"))
       .send(chunk(1, "Now try it."))
       .send({ type: "suggestion-finished", requestId: 1 });
 
     expect(t.getEffects()).toEqual([
-      { type: "load-script", videoId: "v1" },
       stream(1, {
-        script: "Intro line.",
         animatic: 'Mockup 1: "Hello"',
         clips: ["So that's a type."],
       }),
@@ -93,7 +90,6 @@ describe("the Suggestions tab", () => {
   it("a stream that ends with nothing said is a failure", () => {
     const t = tester()
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send({ type: "suggestion-finished", requestId: 1 });
     expect(t.getState().status).toBe("failed");
     expect(getTeleprompterSuggestion(t.getState())).toBeNull();
@@ -102,7 +98,6 @@ describe("the Suggestions tab", () => {
   it("a new Clip's transcript supersedes the suggestion in flight", () => {
     const t = tester()
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send(chunk(1, "Old"))
       .send({
         type: "editor-context-changed",
@@ -128,10 +123,7 @@ describe("the Suggestions tab", () => {
   });
 
   it("a Clip deleted, moved or re-transcribed, or the Insertion Point moved, asks again at once", () => {
-    const t = tester()
-      .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
-      .resetExec();
+    const t = tester().send({ type: "suggestions-tab-opened" }).resetExec();
     vi.mocked(t.getExec()).mockReturnValue(runningStream);
     // No new transcript, but the Clips before the Insertion Point changed.
     t.send({ type: "editor-context-changed", context: context({ clips: [] }) })
@@ -155,26 +147,17 @@ describe("the Suggestions tab", () => {
     ]);
   });
 
-  it("reopening asks at once with the Script in hand, and again only if the reloaded Script changed", () => {
+  it("reopening asks again at once", () => {
     const t = tester()
-      .send({ type: "script-loaded", videoId: "v1", script: "Intro." })
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "Intro." })
       .send({ type: "suggestions-tab-closed" })
-      .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "New intro." });
+      .send({ type: "suggestions-tab-opened" });
 
     const asked = {
       animatic: 'Mockup 1: "Hello"',
       clips: ["So that's a type."],
     };
-    expect(t.getEffects()).toEqual([
-      { type: "load-script", videoId: "v1" },
-      stream(1, { script: "Intro.", ...asked }),
-      { type: "load-script", videoId: "v1" },
-      stream(2, { script: "Intro.", ...asked }),
-      stream(3, { script: "New intro.", ...asked }),
-    ]);
+    expect(t.getEffects()).toEqual([stream(1, asked), stream(2, asked)]);
   });
 
   it("sends every Clip, shows the last three on the glass, and closes bold still streaming in", () => {
@@ -185,7 +168,6 @@ describe("the Suggestions tab", () => {
         context: context({ clips }),
       })
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send(chunk(1, "Now the **important"));
 
     expect(t.getEffects().at(-1)).toEqual(
@@ -201,7 +183,6 @@ describe("the Suggestions tab", () => {
   it("an unticked source is left out, and the choice is stored", () => {
     const t = tester()
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "Intro line." })
       .resetExec()
       .send({ type: "source-toggled", source: "animatic" });
 
@@ -210,14 +191,13 @@ describe("the Suggestions tab", () => {
         type: "store-included-sources",
         included: { ...ALL_SOURCES_INCLUDED, animatic: false },
       },
-      stream(2, { script: "Intro line.", clips: ["So that's a type."] }),
+      stream(2, { clips: ["So that's a type."] }),
     ]);
   });
 
-  it("closing stops the stream and hands the teleprompter back to the Script", () => {
+  it("closing stops the stream and takes the Suggestion off the teleprompter", () => {
     const t = tester()
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send(chunk(1, "Half"))
       .send({ type: "suggestions-tab-closed" })
       .send({
@@ -226,15 +206,12 @@ describe("the Suggestions tab", () => {
       });
 
     expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
-    expect(t.getEffects()).toHaveLength(2);
+    expect(t.getEffects()).toHaveLength(1);
     expect(getTeleprompterSuggestion(t.getState())).toBeNull();
   });
 
   it("the on-screen Diagram's new text asks once editing pauses; unticked, it waits for nothing", () => {
-    const t = tester()
-      .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
-      .resetExec();
+    const t = tester().send({ type: "suggestions-tab-opened" }).resetExec();
     vi.mocked(t.getExec()).mockReturnValue(runningStream);
     t.send({ type: "diagram-text-changed", text: "Client" })
       .send({ type: "diagram-text-changed", text: "Client Server" })
@@ -272,7 +249,6 @@ describe("the Suggestions tab", () => {
         context: context({ diagramSnapshotId: "snap-1" }),
       })
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send({ type: "refresh-clicked" })
       .send({ type: "diagram-text-changed", text: "Client\nServer" })
       .send({ type: "edit-pause-elapsed", editId: 1 });
@@ -300,7 +276,6 @@ describe("the Suggestions tab", () => {
     const four = ["a", "b", "c", "d"];
     const t = tester([], ["Last time.", "See you next."])
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send({
         type: "editor-context-changed",
         context: context({ clips: four }),
@@ -337,7 +312,6 @@ describe("the Suggestions tab", () => {
       const t = tester(pickedFiles)
         .send({ type: "repo-files-listed", videoId: "v1", files: repoFiles })
         .send({ type: "suggestions-tab-opened" })
-        .send({ type: "script-loaded", videoId: "v1", script: "" })
         .resetExec();
       vi.mocked(t.getExec()).mockReturnValue(runningStream);
       return t;
@@ -377,11 +351,9 @@ describe("the Suggestions tab", () => {
     it("a Video's stored pick is sent from the first suggestion", () => {
       const t = tester(["README.md"])
         .send({ type: "repo-files-listed", videoId: "v1", files: repoFiles })
-        .send({ type: "suggestions-tab-opened" })
-        .send({ type: "script-loaded", videoId: "v1", script: "" });
+        .send({ type: "suggestions-tab-opened" });
 
       expect(t.getEffects()).toEqual([
-        { type: "load-script", videoId: "v1" },
         stream(1, {
           animatic: 'Mockup 1: "Hello"',
           clips: ["So that's a type."],
@@ -416,7 +388,7 @@ describe("the Suggestions tab", () => {
     });
   });
 
-  it("a Video that opens on the tab asks nothing and keeps the Script until Refresh; clicking the tab open still asks", () => {
+  it("a Video that opens on the tab asks nothing and puts no Suggestion on the teleprompter until Refresh; clicking the tab open still asks", () => {
     const t = new ReducerTester(
       suggestionsStateReducer,
       createInitialSuggestionsState({
@@ -429,7 +401,6 @@ describe("the Suggestions tab", () => {
     vi.mocked(t.getExec()).mockReturnValue(runningStream);
     t.send({ type: "editor-context-changed", context: context() })
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "Intro line." })
       .send({
         type: "editor-context-changed",
         context: context({ transcribedClipIds: ["c1", "c2"] }),
@@ -458,7 +429,6 @@ describe("the Suggestions tab", () => {
   it("brings one Suggestion, its text alone on the teleprompter; Refresh replaces it", () => {
     const t = tester()
       .send({ type: "suggestions-tab-opened" })
-      .send({ type: "script-loaded", videoId: "v1", script: "" })
       .send(chunk(1, "Follow the plan."))
       .send({ type: "suggestion-finished", requestId: 1 });
 
@@ -478,10 +448,7 @@ describe("the Suggestions tab", () => {
 
   describe("a Steer", () => {
     const opened = () => {
-      const t = tester()
-        .send({ type: "suggestions-tab-opened" })
-        .send({ type: "script-loaded", videoId: "v1", script: "" })
-        .resetExec();
+      const t = tester().send({ type: "suggestions-tab-opened" }).resetExec();
       vi.mocked(t.getExec()).mockReturnValue(runningStream);
       return t;
     };

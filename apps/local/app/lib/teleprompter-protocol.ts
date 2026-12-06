@@ -126,10 +126,9 @@ export const TeleprompterParentToChild = z.discriminatedUnion("type", [
      */
     videoLengthSeconds: z.number().nonnegative().nullable().optional(),
     /**
-     * The editor's Suggestions tab is open: the glass shows this line in place
-     * of the Script, as it streams (empty until the first words arrive).
-     * `null` when the tab is closed. Optional for the same stale-popup reason
-     * as `marks`.
+     * The editor's Suggestion, which the glass shows in its Suggestion view as
+     * it streams (empty until the first words arrive). `null` when there is
+     * none. Optional for the same stale-popup reason as `marks`.
      */
     suggestion: z.string().nullable().optional(),
     /**
@@ -148,13 +147,11 @@ export const TeleprompterParentToChild = z.discriminatedUnion("type", [
   /** Heartbeat answer, and nothing more. State travels by `editorState`. */
   z.object({ type: z.literal("pong") }),
   z.object({ type: z.literal("editorDisconnected") }),
-  /** Editor saved a script; refetch now, don't wait for the poll. */
+  /** Editor saved the Setup Instructions; refetch now, don't wait for the poll. */
   z.object({ type: z.literal("contentChanged"), videoId: z.string() }),
   /**
-   * The script as it stands in the editor *right now*, pushed on every
-   * keystroke. Carries the text itself rather than telling the popup to
-   * refetch: a refetch would race the save that produced it, and the round trip
-   * is the difference between "instant" and "a beat later".
+   * The old Script crawl's live push. Nothing sends it, and the glass ignores
+   * it; it stays parseable until the Script code is deleted (#2845).
    */
   z.object({
     type: z.literal("scriptChanged"),

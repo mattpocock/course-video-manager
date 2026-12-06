@@ -1,16 +1,15 @@
 /**
- * The Video Editor's **Suggestions** tab: what to say in the next Clip,
- * streamed from the model and mirrored onto the teleprompter.
+ * The Video Editor's **Suggestions**: what to say in the next Clip, streamed
+ * from the model and mirrored onto the teleprompter.
  *
  * The rules, all decided here:
  *
  *   - Every request brings one Suggestion, which the teleprompter shows
  *     alone. The author guides it with a Steer rather than by picking among
  *     alternatives (#2708).
- *   - Nothing runs unless the tab is open. The Script is loaded when the
- *     editor opens (the editor's loader leaves the Script text out), so
- *     opening the tab asks at once. It reloads the Script too, in case it was
- *     edited in the Script tab, and asks again if it changed.
+ *   - Nothing runs unless they are open: the Suggestions tab is showing, or
+ *     a teleprompter is showing its Suggestion view. Opening asks at once.
+ *     The Old Script is never a source: Suggestions follow the one plan.
  *   - Any change to what a suggestion is made from asks again AT ONCE, with
  *     no wait: a new Clip's transcript, a Clip deleted, moved or re-transcribed,
  *     the Insertion Point moved, the Animatic or Beats changed, a source
@@ -19,12 +18,13 @@
  *     pauses for a second.
  *   - A newer request stops the one in flight: only the newest Suggestions
  *     ever show.
- *   - Closing the tab stops the stream and forgets the suggestion, so the
- *     teleprompter goes back to the Script.
- *   - A Video that OPENS on the tab (the tab is remembered across Videos)
- *     asks nothing and leaves the teleprompter on the Script until Refresh
- *     (#2415), so moving to the next Video never starts a model call by
- *     itself. Clicking the tab open still asks at once.
+ *   - Closing stops the stream and forgets the suggestion, so the
+ *     teleprompter shows none.
+ *   - A Video that OPENS with them open (the tab is remembered across
+ *     Videos, and so is the teleprompter's view) asks nothing and puts no
+ *     Suggestion on the teleprompter until Refresh (#2415), so moving to the
+ *     next Video never starts a model call by itself. Opening them later
+ *     still asks at once.
  *
  * Which sources are ticked is one global choice, not one per Video. A ticked
  * source this Video doesn't have is simply not sent; the tick is kept.
@@ -71,10 +71,8 @@ import {
 } from "./steers";
 
 export namespace suggestionsReducer {
-  export type Source =
-    "script" | "animatic" | "beats" | "diagram" | "previousVideo";
+  export type Source = "animatic" | "beats" | "diagram" | "previousVideo";
   export const SOURCES: readonly Source[] = [
-    "script",
     "animatic",
     "beats",
     "diagram",
@@ -120,13 +118,11 @@ export namespace suggestionsReducer {
     videoId: string;
     open: boolean;
     /**
-     * The editor opened on this tab: nothing asks, and the teleprompter keeps
-     * the Script, until Refresh.
+     * The editor opened with Suggestions open: nothing asks, and the
+     * teleprompter shows no Suggestion, until Refresh.
      */
     awaitingRefresh: boolean;
     included: Included;
-    /** `null` until the first load comes back. */
-    script: string | null;
     /** The Active Diagram's Diagram Text; empty when there is none. */
     diagramText: string;
     /** Transcripts of the previous Video's Clips, oldest first; `[]` for none. */
@@ -159,7 +155,6 @@ export namespace suggestionsReducer {
   export type Action =
     | { type: "suggestions-tab-opened" }
     | { type: "suggestions-tab-closed" }
-    | { type: "script-loaded"; videoId: string; script: string }
     | { type: "editor-context-changed"; context: EditorContext }
     | { type: "source-toggled"; source: Source }
     | { type: "refresh-clicked" }
@@ -179,7 +174,6 @@ export namespace suggestionsReducer {
     | { type: "suggestion-failed"; requestId: number };
 
   export type Effect =
-    | { type: "load-script"; videoId: string }
     | {
         type: "stream-suggestion";
         requestId: number;
@@ -197,7 +191,6 @@ type Effect = suggestionsReducer.Effect;
 type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
 export const ALL_SOURCES_INCLUDED: suggestionsReducer.Included = {
-  script: true,
   animatic: true,
   beats: true,
   diagram: true,
@@ -215,14 +208,13 @@ export const createInitialSuggestionsState = (input: {
   included: suggestionsReducer.Included;
   pickedFiles: string[];
   previousVideoClips?: string[];
-  /** The editor opened on the Suggestions tab, remembered from another Video. */
+  /** The editor opened with Suggestions open, remembered from another Video. */
   openedOnTab?: boolean;
 }): State => ({
   videoId: input.videoId,
   open: input.openedOnTab ?? false,
   awaitingRefresh: input.openedOnTab ?? false,
   included: input.included,
-  script: null,
   diagramText: "",
   previousVideoClips: input.previousVideoClips ?? [],
   repoFiles: [],
@@ -253,7 +245,6 @@ export const createInitialSuggestionsState = (input: {
 export const getSourceTexts = (
   state: State
 ): Record<suggestionsReducer.Source, string> => ({
-  script: state.script ?? "",
   animatic: state.context.animatic,
   beats: state.context.beats,
   diagram: state.diagramText,
@@ -336,10 +327,10 @@ export type TeleprompterSuggestion = {
 };
 
 /**
- * What the teleprompter shows instead of the Script: the Suggestion's text
- * alone while the tab is open (empty while its first words are on their way),
- * `null` when it is closed. A failed suggestion hands the glass back to the Script too,
- * rather than leaving it waiting on words that are not coming.
+ * What the teleprompter's Suggestion view shows: the Suggestion's text alone
+ * while Suggestions are open (empty while its first words are on their way),
+ * `null` when they are closed. A failed suggestion is `null` too, rather than
+ * leaving the glass waiting on words that are not coming.
  */
 export const getTeleprompterSuggestion = (
   state: State
@@ -375,14 +366,13 @@ const ask = (state: State, exec: Exec): State => {
   };
 };
 
-/** Asking only makes sense with the tab open and the Script in hand. */
-const canAsk = (state: State) =>
-  state.open && !state.awaitingRefresh && state.script !== null;
+/** Asking only makes sense while Suggestions are open. */
+const canAsk = (state: State) => state.open && !state.awaitingRefresh;
 
 /**
  * Whether `next` can ask and would send something other than `prev` did: a
  * Clip added, deleted, moved or re-transcribed, the Insertion Point moved past
- * a Clip, a new Script, Animatic or Beats. A change to an unticked source
+ * a Clip, a new Animatic or Beats. A change to an unticked source
  * sends the same request, so it does not ask again.
  */
 const asksDifferently = (prev: State, next: State) =>
@@ -422,9 +412,6 @@ export const suggestionsStateReducer: EffectReducer<State, Action, Effect> = (
   switch (action.type) {
     case "suggestions-tab-opened": {
       if (state.open) return state;
-      // Reload the Script in case it was edited while the tab was closed, but
-      // ask now with the one in hand rather than wait for it.
-      exec({ type: "load-script", videoId: state.videoId });
       const next = { ...state, open: true, status: "waiting" as const };
       return canAsk(next) ? ask(next, exec) : next;
     }
@@ -441,13 +428,6 @@ export const suggestionsStateReducer: EffectReducer<State, Action, Effect> = (
         requestId: null,
         stream: null,
       };
-
-    case "script-loaded": {
-      if (action.videoId !== state.videoId) return state;
-      if (action.script === state.script) return state;
-      const next = { ...state, script: action.script };
-      return asksDifferently(state, next) ? ask(next, exec) : next;
-    }
 
     case "editor-context-changed": {
       // A new Clip whose transcript is empty changes no text, but it is still

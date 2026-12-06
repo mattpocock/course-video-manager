@@ -49,7 +49,6 @@ const readIncludedSources = (): suggestionsReducer.Included => {
     if (!raw) return ALL_SOURCES_INCLUDED;
     const parsed = JSON.parse(raw) as Partial<suggestionsReducer.Included>;
     return {
-      script: parsed.script !== false,
       animatic: parsed.animatic !== false,
       beats: parsed.beats !== false,
       diagram: parsed.diagram !== false,
@@ -76,7 +75,10 @@ export const writePickedFiles = (videoId: string, paths: string[]) =>
  */
 export function useSuggestions(input: {
   videoId: string;
-  /** Whether the Suggestions tab is the one showing. */
+  /**
+   * Whether Suggestions are open: the Suggestions tab is the one showing, or
+   * a teleprompter is showing its Suggestion view.
+   */
   open: boolean;
   animatic: AnimaticLine[];
   beats: BeatListBeat[];
@@ -94,43 +96,16 @@ export function useSuggestions(input: {
     suggestionsReducer.Effect
   >(
     suggestionsStateReducer,
-    (exec) => {
-      // Fetch the Script now, so opening the tab can ask without waiting.
-      exec({ type: "load-script", videoId: input.videoId });
-      return createInitialSuggestionsState({
+    () =>
+      createInitialSuggestionsState({
         videoId: input.videoId,
         included: readIncludedSources(),
         pickedFiles: readPickedFiles(input.videoId),
         previousVideoClips: input.previousVideoClips,
-        // Opened on the tab: wait for Refresh rather than ask (#2415).
+        // Opened open: wait for Refresh rather than ask (#2415).
         openedOnTab: input.open,
-      });
-    },
+      }),
     {
-      // The teleprompter's content route: the Script and nothing heavier.
-      "load-script": (_state, effect, dispatch) => {
-        fetch(`/api/teleprompter/${effect.videoId}/content`)
-          .then(async (res) => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const json = (await res.json()) as { script: string };
-            return json.script;
-          })
-          .then(
-            (script) =>
-              dispatch({
-                type: "script-loaded",
-                videoId: effect.videoId,
-                script,
-              }),
-            // No Script is still worth a suggestion from the other sources.
-            () =>
-              dispatch({
-                type: "script-loaded",
-                videoId: effect.videoId,
-                script: "",
-              })
-          );
-      },
       "stream-suggestion": (_state, effect, dispatch) => {
         const controller = new AbortController();
         const { requestId } = effect;
@@ -180,7 +155,7 @@ export function useSuggestions(input: {
     }
   );
 
-  // Bridge: the tab opening and closing.
+  // Bridge: Suggestions opening and closing.
   useEffect(() => {
     dispatch({
       type: input.open ? "suggestions-tab-opened" : "suggestions-tab-closed",
@@ -278,7 +253,7 @@ export function useSuggestions(input: {
 
   return {
     state,
-    /** What the teleprompter shows in place of the Script, or `null`. */
+    /** What the teleprompter's Suggestion view shows, or `null`. */
     teleprompterSuggestion: getTeleprompterSuggestion(state),
     onToggleSource: (source: suggestionsReducer.Source) =>
       dispatch({ type: "source-toggled", source }),

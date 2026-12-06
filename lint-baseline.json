@@ -140,7 +140,7 @@
   },
   "apps/local/app/cli/cli-beat-writes.test.ts": {
     "local(no-comments)": 7,
-    "local(no-unsafe-as)": 12,
+    "local(no-unsafe-as)": 4,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/cli/cli-chapter-writes.test.ts": {
@@ -400,7 +400,7 @@
   },
   "apps/local/app/cli/cli-learning-goal-writes.test.ts": {
     "local(no-comments)": 6,
-    "local(no-unsafe-as)": 9
+    "local(no-unsafe-as)": 7
   },
   "apps/local/app/cli/cli-lesson-move-update.test.ts": {
     "local(no-comments)": 43,
@@ -456,7 +456,7 @@
   },
   "apps/local/app/cli/cli-pitch-beat-writes.test.ts": {
     "local(no-comments)": 9,
-    "local(no-unsafe-as)": 5,
+    "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/cli/cli-read-test-harness.ts": {
@@ -556,7 +556,7 @@
     "eslint(no-restricted-properties)": 12,
     "local(no-comments)": 14,
     "local(no-unsafe-as)": 3,
-    "typescript(no-non-null-assertion)": 13,
+    "typescript(no-non-null-assertion)": 12,
     "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/cli/commands/animatic-position.ts": {
@@ -767,7 +767,7 @@
     "local(no-comments)": 1
   },
   "apps/local/app/cli/commands/learning-goal.ts": {
-    "local(no-comments)": 15,
+    "local(no-comments)": 10,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
   },
@@ -2657,13 +2657,6 @@
     "local(no-comments)": 2,
     "typescript(no-non-null-assertion)": 2
   },
-  "apps/local/app/features/teleprompter/heading-sections.test.ts": {
-    "local(no-comments)": 4
-  },
-  "apps/local/app/features/teleprompter/heading-sections.ts": {
-    "local(no-comments)": 4,
-    "typescript(no-non-null-assertion)": 1
-  },
   "apps/local/app/features/teleprompter/latest-transcript.tsx": {
     "local(no-comments)": 1
   },
@@ -2699,21 +2692,6 @@
     "local(no-comments)": 26,
     "typescript(no-non-null-assertion)": 2
   },
-  "apps/local/app/features/teleprompter/sticky-heading.tsx": {
-    "local(no-comments)": 10,
-    "local(no-unsafe-as)": 2
-  },
-  "apps/local/app/features/teleprompter/sticky-headings.browser.test.tsx": {
-    "local(no-comments)": 7,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 4
-  },
-  "apps/local/app/features/teleprompter/sticky-heights-reducer.test.ts": {
-    "local(no-comments)": 3
-  },
-  "apps/local/app/features/teleprompter/sticky-heights-reducer.ts": {
-    "local(no-comments)": 5
-  },
   "apps/local/app/features/teleprompter/suggestion-glass.test.tsx": {
     "local(no-comments)": 3,
     "typescript(no-non-null-assertion)": 3
@@ -2721,17 +2699,11 @@
   "apps/local/app/features/teleprompter/suggestion-glass.tsx": {
     "local(no-comments)": 4
   },
-  "apps/local/app/features/teleprompter/teleprompter-crawl.test.tsx": {
-    "local(no-comments)": 7
-  },
-  "apps/local/app/features/teleprompter/teleprompter-crawl.tsx": {
-    "local(no-comments)": 20
-  },
   "apps/local/app/features/teleprompter/teleprompter-session.test.ts": {
     "local(no-comments)": 2
   },
   "apps/local/app/features/teleprompter/teleprompter-session.ts": {
-    "local(no-comments)": 39
+    "local(no-comments)": 38
   },
   "apps/local/app/features/teleprompter/teleprompter-settings.ts": {
     "local(no-comments)": 35
@@ -3353,9 +3325,9 @@
     "local(no-unsafe-as)": 2
   },
   "apps/local/app/features/video-editor/hooks/use-suggestions.ts": {
-    "eslint(no-restricted-globals)": 2,
-    "local(no-comments)": 21,
-    "local(no-unsafe-as)": 5
+    "eslint(no-restricted-globals)": 1,
+    "local(no-comments)": 18,
+    "local(no-unsafe-as)": 4
   },
   "apps/local/app/features/video-editor/hooks/use-teleprompter-connected.ts": {
     "local(no-comments)": 1
@@ -3493,7 +3465,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/video-editor/suggestions-reducer.ts": {
-    "local(no-comments)": 47
+    "local(no-comments)": 44
   },
   "apps/local/app/features/video-editor/take-end-frame-reducer.test.ts": {
     "local(no-comments)": 2
@@ -3613,7 +3585,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/features/video-editor/video-editor.tsx": {
-    "local(no-comments)": 31,
+    "local(no-comments)": 30,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/video-editor/video-state-reducer-animatic.ts": {
@@ -4821,8 +4793,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/routes/api.teleprompter.$videoId.content.ts": {
-    "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 1
   },
   "apps/local/app/routes/api.thumbnails.$thumbnailId.delete.ts": {
     "local(no-comments)": 1,
@@ -7950,12 +7921,12 @@
   },
   "packages/core/db/migrations.test.ts": {
     "local(clip-inserts)": 3,
-    "local(no-comments)": 21,
+    "local(no-comments)": 19,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
     "typescript(no-non-null-assertion)": 5,
     "typescript(no-unsafe-argument)": 1,
-    "typescript(no-unsafe-assignment)": 4,
+    "typescript(no-unsafe-assignment)": 3,
     "typescript(no-unsafe-member-access)": 3
   },
   "packages/core/db/planetscale-backup.test.ts": {
@@ -8449,11 +8420,11 @@
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 20,
+    "typescript(no-non-null-assertion)": 17,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-course-operations.server.ts": {
-    "local(no-comments)": 30
+    "local(no-comments)": 25
   },
   "packages/core/services/db-deliverable-operations.server.ts": {
     "eslint(no-restricted-globals)": 4,
@@ -8644,16 +8615,15 @@
     "typescript(no-unsafe-return)": 1
   },
   "packages/core/services/db-learning-goal-operations.server.ts": {
-    "local(no-comments)": 10,
-    "local(no-unsafe-as)": 1,
+    "local(no-comments)": 9,
     "typescript(no-non-null-assertion)": 1,
     "typescript(no-unsafe-assignment)": 1
   },
   "packages/core/services/db-learning-goal-operations.test.ts": {
-    "local(no-comments)": 10,
+    "local(no-comments)": 8,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 8,
+    "typescript(no-non-null-assertion)": 4,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-lesson-section-operations.server.ts": {
@@ -8842,7 +8812,7 @@
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 36,
+    "typescript(no-non-null-assertion)": 33,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-copy.incomplete.test.ts": {

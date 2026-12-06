@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { TeleprompterViewChoice } from "./teleprompter-view-choice";
 import { cn } from "@/lib/utils";
 import { LivePreviewFrame } from "./live-preview-frame";
 import { getHasLivePreview } from "../live-preview";
@@ -234,8 +235,11 @@ export const VideoPlayerPanel = () => {
               groups={menu.groups}
               allClipsHaveSilenceDetected={allClipsHaveSilenceDetected}
             />
-            {/* Each launcher shows only while its popup is closed. */}
-            {!isTeleprompterOpen && (
+            {/* Each launcher shows only while its popup is closed; an open
+                teleprompter shows its view switch instead. */}
+            {isTeleprompterOpen ? (
+              <TeleprompterViewChoice />
+            ) : (
               <Button variant="secondary" onClick={menu.launch.teleprompter}>
                 <MonitorSpeaker className="w-4 h-4 mr-1" />
                 Teleprompter

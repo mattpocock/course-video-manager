@@ -26,5 +26,5 @@ export const resolveSidePanelTab = ({
 
   if (persistedTab !== null && exists(persistedTab)) return persistedTab;
 
-  return "setup-instructions";
+  return "suggestions";
 };

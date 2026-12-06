@@ -2,10 +2,10 @@
  * Everything the teleprompter window knows, as one state machine.
  *
  * This window is driven entirely from outside itself — the editor's heartbeat,
- * the content poll, live script pushes, Stream Deck presses. Held as separate
+ * the content poll, the view setting, Stream Deck presses. Held as separate
  * `useState`s those arrive as a pile of effects that each set one field, and
- * the interesting behaviour (a poll landing after a live edit, moving to a
- * video that hasn't loaded yet) ends up spread across their dependency arrays
+ * the interesting behaviour (a poll landing mid-take, moving to a video that
+ * hasn't loaded yet) ends up spread across their dependency arrays
  * where it can't be seen or tested.
  *
  * So every input is an action and the transitions live here, pure. `at`
@@ -17,25 +17,22 @@ import type {
   ClipMarks,
   ClipMarkIds,
 } from "@/lib/teleprompter-protocol";
+import type { AnimaticLine } from "@/features/animatic/animatic-lines";
+import type { TeleprompterView } from "./teleprompter-view";
 
 /** How long after a pong the editor is presumed still there. */
 export const EDITOR_ALIVE_MS = 5000;
-/**
- * How long a live script push outranks a poll result. A push carries text the
- * editor may not have finished saving, so a poll landing just after it is
- * *older* than what's already on the glass, however recently it was fetched.
- */
-export const LIVE_SCRIPT_WINS_MS = 5000;
 
 export namespace teleprompterSession {
   export interface Content {
     title: string;
-    script: string;
+    setupInstructions: string;
+    animatic: readonly AnimaticLine[];
   }
 
   /**
-   * The Suggestions tab's line, which takes the glass from the Script, with
-   * the Clips just before it shown above it, in the same type.
+   * The editor's Suggestion, with the Clips just before it shown above it, in
+   * the same type.
    */
   export interface Suggestion {
     /** A new id is a new suggestion, which the glass centres. */
@@ -79,12 +76,12 @@ export namespace teleprompterSession {
      */
     videoLengthSeconds: number | null;
     /**
-     * The editor's Suggestions tab's line, as last pushed, shown in place of
-     * the Script. `null` when that tab is closed, or there is nobody to ask.
+     * The editor's Suggestion, as last pushed, shown in the Suggestion view.
+     * `null` when there is none, or nobody to ask.
      */
     suggestion: Suggestion | null;
     content: Content;
-    lastScriptPushAt: number;
+    view: TeleprompterView;
   }
 
   export type Action =
@@ -120,11 +117,12 @@ export namespace teleprompterSession {
     /** The heartbeat timer, checking whether the editor has gone quiet. */
     | { type: "liveness-checked"; at: number }
     | { type: "content-fetched"; videoId: string; content: Content; at: number }
-    | { type: "script-pushed"; videoId: string; script: string; at: number };
+    | { type: "view-chosen"; view: TeleprompterView };
 
   export const EMPTY_CONTENT: Content = {
     title: "",
-    script: "",
+    setupInstructions: "",
+    animatic: [],
   };
 
   /** No session under way, or nobody to ask. */
@@ -142,7 +140,7 @@ export namespace teleprompterSession {
     videoLengthSeconds: null,
     suggestion: null,
     content: EMPTY_CONTENT,
-    lastScriptPushAt: 0,
+    view: "suggestion",
   };
 
   export const reducer = (state: State, action: Action): State => {
@@ -181,12 +179,16 @@ export namespace teleprompterSession {
           // A different video means the content on screen belongs to the last
           // one. Drop it rather than showing it under the new title.
           content: videoChanged ? EMPTY_CONTENT : state.content,
-          lastScriptPushAt: videoChanged ? 0 : state.lastScriptPushAt,
         };
       }
 
       case "editor-disconnected":
-        return initialState;
+        return { ...initialState, view: state.view };
+
+      case "view-chosen":
+        return state.view === action.view
+          ? state
+          : { ...state, view: action.view };
 
       case "liveness-checked":
         if (
@@ -209,37 +211,78 @@ export namespace teleprompterSession {
           playingClipId: null,
           latestTranscript: null,
           videoLengthSeconds: null,
-          // A suggestion nobody can withdraw would hide the Script for good.
+          // A suggestion nobody can withdraw would stay on the glass for good.
           suggestion: null,
         };
 
       case "content-fetched": {
         if (action.videoId !== state.videoId) return state;
-        const script =
-          action.at - state.lastScriptPushAt < LIVE_SCRIPT_WINS_MS
-            ? state.content.script
-            : action.content.script;
-        const next = { ...action.content, script };
         // Identity is preserved when nothing moved, so an unchanged poll can't
-        // re-render the script and jog the reading position mid-take.
-        return isSameContent(state.content, next)
+        // re-render the glass and jog the reading position mid-take.
+        return isSameContent(state.content, action.content)
           ? state
-          : { ...state, content: next };
+          : { ...state, content: action.content };
       }
-
-      case "script-pushed":
-        if (action.videoId !== state.videoId) return state;
-        return {
-          ...state,
-          lastScriptPushAt: action.at,
-          content:
-            state.content.script === action.script
-              ? state.content
-              : { ...state.content, script: action.script },
-        };
     }
   };
 
   const isSameContent = (a: Content, b: Content): boolean =>
-    a.title === b.title && a.script === b.script;
+    a.title === b.title &&
+    a.setupInstructions === b.setupInstructions &&
+    JSON.stringify(a.animatic) === JSON.stringify(b.animatic);
+
+  export type GlassBody =
+    | { kind: "suggestion"; suggestion: Suggestion }
+    | { kind: "animatic"; lines: readonly AnimaticLine[] }
+    | { kind: "empty"; message: string };
+
+  export interface Glass {
+    setupInstructions: string | null;
+    body: GlassBody;
+  }
+
+  export const glass = (state: State): Glass => {
+    if (!state.videoId) {
+      return {
+        setupInstructions: null,
+        body: {
+          kind: "empty",
+          message: state.editorConnected
+            ? "No video open in the editor."
+            : "Waiting for a Video Editor window.",
+        },
+      };
+    }
+    const setupInstructions =
+      state.content.setupInstructions.trim() === ""
+        ? null
+        : state.content.setupInstructions;
+    const noSetup = setupInstructions === null;
+
+    if (state.view === "suggestion") {
+      return {
+        setupInstructions,
+        body: state.suggestion
+          ? { kind: "suggestion", suggestion: state.suggestion }
+          : {
+              kind: "empty",
+              message: noSetup
+                ? "No Setup Instructions, and no Suggestion yet."
+                : "No Suggestion yet.",
+            },
+      };
+    }
+    return {
+      setupInstructions,
+      body:
+        state.content.animatic.length > 0
+          ? { kind: "animatic", lines: state.content.animatic }
+          : {
+              kind: "empty",
+              message: noSetup
+                ? "This Video has no Setup Instructions and no Animatic."
+                : "This Video has no Animatic.",
+            },
+    };
+  };
 }
