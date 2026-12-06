@@ -383,6 +383,42 @@ describe("Section edits in a Planning store whose goals live in the database", (
     expect(page.db.writes).toEqual([]);
   });
 
+  it("moves a goal into a Lesson at once and saves it", async () => {
+    const page = openPage({
+      seed: {
+        ...seed,
+        lessons: [
+          ...seed.lessons,
+          { id: "lesson-s2", sectionId: "s2", title: "Generic types" },
+        ],
+      },
+    });
+
+    page.store.setGoalLesson("a", "lesson-s2");
+    page.store.setGoalLesson("b", null);
+
+    expect(page.store.getState().goals.slice(0, 2)).toMatchObject([
+      { id: "a", lessonId: "lesson-s2", sectionId: "s2" },
+      { id: "b", lessonId: null, sectionId: null },
+    ]);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "set-lesson", goalId: "a", lessonId: "lesson-s2" },
+      { type: "set-lesson", goalId: "b", lessonId: null },
+    ]);
+  });
+
+  it("sends nothing when the goal's Lesson doesn't change, or the Lesson is gone", async () => {
+    const page = openPage();
+
+    page.store.setGoalLesson("a", "lesson-s1");
+    page.store.setGoalLesson("a", "gone");
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+    expect(page.store.getState().goals[0]?.lessonId).toBe("lesson-s1");
+  });
+
   it("says when the database refuses a Section edit, and reads it again", async () => {
     const page = openPage();
     page.db.answerSectionsWith(() =>

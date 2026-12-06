@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeImpliedLessonDependencies,
   computePlanningFlags,
+  lessonOnDrop,
   type PlanningFlagsInput,
   type PlanningGeometry,
 } from "@/packages/planning-diagram/flags";
@@ -294,5 +295,41 @@ describe("computePlanningFlags: determinism", () => {
     expect(flags.length).toBeGreaterThan(5);
     expect(computePlanningFlags(shuffled, shuffledGeometry)).toEqual(flags);
     expect(computePlanningFlags(input, geometry)).toEqual(flags);
+  });
+});
+
+describe("lessonOnDrop", () => {
+  const lessons = [
+    { lessonId: "l1", box: { x: 0, y: 0, w: 100, h: 100 } },
+    { lessonId: "l2", box: { x: 80, y: 0, w: 100, h: 100 } },
+    { lessonId: "l3", box: { x: 0, y: 200, w: 100, h: 100 } },
+  ];
+
+  it("is the Lesson whose box holds the goal's centre", () => {
+    expect(lessonOnDrop({ x: 10, y: 250 }, lessons, null)).toBe("l3");
+    expect(lessonOnDrop({ x: 10, y: 50 }, lessons, "l3")).toBe("l1");
+  });
+
+  it("is no Lesson when the centre is outside every box", () => {
+    expect(lessonOnDrop({ x: 500, y: 500 }, lessons, "l1")).toBeNull();
+  });
+
+  it("counts a centre on a box's right or bottom edge as outside it", () => {
+    expect(lessonOnDrop({ x: 100, y: 300 }, lessons, null)).toBeNull();
+  });
+
+  it("keeps the goal's Lesson when the centre is inside two boxes", () => {
+    expect(lessonOnDrop({ x: 90, y: 50 }, lessons, "l3")).toBe("l3");
+    expect(lessonOnDrop({ x: 90, y: 50 }, lessons, null)).toBeNull();
+  });
+
+  it("keeps a Lesson whose box isn't on the diagram, outside every box", () => {
+    expect(lessonOnDrop({ x: 500, y: 500 }, lessons, "unplaced")).toBe(
+      "unplaced"
+    );
+  });
+
+  it("still moves a goal out of an unplaced Lesson into a box", () => {
+    expect(lessonOnDrop({ x: 10, y: 250 }, lessons, "unplaced")).toBe("l3");
   });
 });

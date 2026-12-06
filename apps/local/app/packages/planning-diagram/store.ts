@@ -78,6 +78,11 @@ export interface PlanningStore {
   moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
   renameSection(sectionId: string, title: string): PlanningWriteResult;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
+  /**
+   * Puts a goal in a Lesson, so in that Lesson's Section, or in none with
+   * `null`. Setting the Lesson it already has changes nothing.
+   */
+  setGoalLesson(goalId: string, lessonId: string | null): PlanningWriteResult;
 }
 
 /** Where a new Section goes: next to another, or at the end. */
@@ -315,6 +320,25 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    setGoalLesson(goalId, lessonId) {
+      const goal = state.goals.find((g) => g.id === goalId);
+      if (!goal) return { ok: false, reason: "missing-goal", goalId };
+      const lesson =
+        lessonId === null ? null : state.lessons.find((l) => l.id === lessonId);
+      if (lesson === undefined && lessonId !== null) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      if (goal.lessonId === lessonId) return { ok: true };
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId
+            ? { ...g, lessonId, sectionId: lesson?.sectionId ?? null }
+            : g
         ),
       });
       return { ok: true };
