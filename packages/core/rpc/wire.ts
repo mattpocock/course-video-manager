@@ -74,8 +74,8 @@ const ERROR_CONSTRUCTORS: Record<
   LearningGoalDependencyCrossVersionError:
     DomainErrors.LearningGoalDependencyCrossVersionError,
   LearningGoalArchivedError: DomainErrors.LearningGoalArchivedError,
-  ChapterLearningGoalCrossSectionError:
-    DomainErrors.ChapterLearningGoalCrossSectionError,
+  ChapterLearningGoalCrossCourseError:
+    DomainErrors.ChapterLearningGoalCrossCourseError,
   AnimaticChapterRefusedError: DomainErrors.AnimaticChapterRefusedError,
 };
 

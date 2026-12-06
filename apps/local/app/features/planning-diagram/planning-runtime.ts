@@ -389,6 +389,12 @@ export function createPlanningRuntime(
       store.renameLesson(lessonId, title);
       lessonBoxUpkeep.followLessons();
     },
+    moveLesson(lessonId, direction) {
+      store.moveLesson(lessonId, direction);
+    },
+    moveLessonToSection(lessonId, sectionId) {
+      store.moveLessonToSection(lessonId, sectionId);
+    },
     addLesson(sectionId, title) {
       store.addLesson({ sectionId, title });
     },

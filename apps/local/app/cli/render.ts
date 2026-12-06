@@ -82,7 +82,7 @@ const EXIT_CODES: Record<string, number> = {
   LearningGoalSelfDependencyError: 3,
   LearningGoalDependencyCrossVersionError: 3,
   LearningGoalArchivedError: 3,
-  ChapterLearningGoalCrossSectionError: 3,
+  ChapterLearningGoalCrossCourseError: 3,
   AnimaticChapterRefusedError: 3,
   LearningGoalDependencyLoopError: 9,
   // Defensive: domain error tags that could leak through a command.

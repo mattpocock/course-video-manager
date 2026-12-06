@@ -6,7 +6,7 @@ import {
   learningGoals,
 } from "../db/schema.js";
 import {
-  ChapterLearningGoalCrossSectionError,
+  ChapterLearningGoalCrossCourseError,
   LearningGoalArchivedError,
   NotFoundError,
   UnknownDBServiceError,
@@ -57,7 +57,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       Effect.map((byChapter) => byChapter[chapterId] ?? [])
     );
 
-  const chapterSectionId = (chapterId: string) =>
+  const chapterCourseVersionId = (chapterId: string) =>
     Effect.gen(function* () {
       const chapter = yield* makeDbCall(() =>
         db.query.chapters.findFirst({
@@ -66,7 +66,12 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
           with: {
             video: {
               columns: { id: true },
-              with: { lesson: { columns: { sectionId: true } } },
+              with: {
+                lesson: {
+                  columns: { id: true },
+                  with: { section: { columns: { repoVersionId: true } } },
+                },
+              },
             },
           },
         })
@@ -77,20 +82,19 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
           params: { id: chapterId },
         });
       }
-      return chapter.video?.lesson?.sectionId ?? null;
+      return chapter.video?.lesson?.section.repoVersionId ?? null;
     });
 
   const requireServableGoal = (
     chapterId: string,
-    sectionId: string | null,
+    versionId: string | null,
     learningGoalId: string
   ) =>
     Effect.gen(function* () {
       const goal = yield* makeDbCall(() =>
         db.query.learningGoals.findFirst({
           where: eq(learningGoals.id, learningGoalId),
-          columns: { id: true, archived: true },
-          with: { lesson: { columns: { sectionId: true } } },
+          columns: { id: true, archived: true, repoVersionId: true },
         })
       );
       if (!goal) {
@@ -102,9 +106,8 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       if (goal.archived) {
         return yield* new LearningGoalArchivedError({ learningGoalId });
       }
-      const goalSectionId = goal.lesson?.sectionId ?? null;
-      if (sectionId === null || goalSectionId !== sectionId) {
-        return yield* new ChapterLearningGoalCrossSectionError({
+      if (versionId === null || goal.repoVersionId !== versionId) {
+        return yield* new ChapterLearningGoalCrossCourseError({
           chapterId,
           learningGoalId,
         });
@@ -114,10 +117,10 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
   const linkChapterLearningGoals = Effect.fn("linkChapterLearningGoals")(
     function* (chapterId: string, learningGoalIds: readonly string[]) {
       yield* requireDraftForChapter(db, chapterId);
-      const sectionId = yield* chapterSectionId(chapterId);
+      const versionId = yield* chapterCourseVersionId(chapterId);
       const unique = [...new Set(learningGoalIds)];
       for (const id of unique) {
-        yield* requireServableGoal(chapterId, sectionId, id);
+        yield* requireServableGoal(chapterId, versionId, id);
       }
       if (unique.length > 0) {
         yield* makeDbCall(() =>
@@ -136,7 +139,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
   const unlinkChapterLearningGoals = Effect.fn("unlinkChapterLearningGoals")(
     function* (chapterId: string, learningGoalIds: readonly string[]) {
       yield* requireDraftForChapter(db, chapterId);
-      yield* chapterSectionId(chapterId);
+      yield* chapterCourseVersionId(chapterId);
       if (learningGoalIds.length > 0) {
         yield* makeDbCall(() =>
           db

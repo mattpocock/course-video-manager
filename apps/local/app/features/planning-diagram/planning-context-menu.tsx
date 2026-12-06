@@ -129,6 +129,9 @@ function LessonBoxMenu({
           />
         </TldrawUiMenuGroup>
       )}
+      {!target.deleted && (
+        <LessonMoveMenu runtime={runtime} lessonId={target.lessonId} />
+      )}
       <TldrawUiMenuGroup id="planning-lesson-danger">
         <TldrawUiMenuItem
           id="planning-remove-lesson-from-diagram"
@@ -144,6 +147,66 @@ function LessonBoxMenu({
         )}
       </TldrawUiMenuGroup>
     </>
+  );
+}
+
+function LessonMoveMenu({
+  runtime,
+  lessonId,
+}: {
+  runtime: PlanningRuntime;
+  lessonId: string;
+}) {
+  const place = useValue(
+    "planning-diagram: context menu lesson place",
+    () => {
+      const { lessons, sections } = runtime.state.get();
+      const lesson = lessons.find((l) => l.id === lessonId);
+      if (!lesson) return null;
+      const siblings = lessons.filter((l) => l.sectionId === lesson.sectionId);
+      return {
+        first: siblings[0]?.id === lessonId,
+        last: siblings.at(-1)?.id === lessonId,
+        otherSections: sections.filter((s) => s.id !== lesson.sectionId),
+      };
+    },
+    [runtime, lessonId]
+  );
+  if (!place) return null;
+  return (
+    <TldrawUiMenuGroup id="planning-lesson-move">
+      <TldrawUiMenuItem
+        id="planning-move-lesson-up"
+        label="Move Up"
+        disabled={place.first}
+        onSelect={() => runtime.moveLesson(lessonId, "up")}
+      />
+      <TldrawUiMenuItem
+        id="planning-move-lesson-down"
+        label="Move Down"
+        disabled={place.last}
+        onSelect={() => runtime.moveLesson(lessonId, "down")}
+      />
+      {place.otherSections.length > 0 && (
+        <TldrawUiMenuSubmenu
+          id="planning-lesson-move-to-section"
+          label="Move to Section"
+        >
+          <TldrawUiMenuGroup id="planning-lesson-sections">
+            {place.otherSections.map((section) => (
+              <TldrawUiMenuItem
+                key={section.id}
+                id={`planning-move-lesson-to-${section.id}`}
+                label={section.title}
+                onSelect={() =>
+                  runtime.moveLessonToSection(lessonId, section.id)
+                }
+              />
+            ))}
+          </TldrawUiMenuGroup>
+        </TldrawUiMenuSubmenu>
+      )}
+    </TldrawUiMenuGroup>
   );
 }
 

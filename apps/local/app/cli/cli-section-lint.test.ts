@@ -438,6 +438,48 @@ describe("section lint", () => {
     expect(out.orphanedLearningGoals).toEqual([]);
   });
 
+  it("a Chapter serving a goal in no Lesson is linked, and the goal is flagged", async () => {
+    const [loose] = await testDb
+      .insert(schema.learningGoals)
+      .values({ repoVersionId: s.draftId, title: "Unplaced", order: 2 })
+      .returning();
+    if (!loose) throw new Error("no goal inserted");
+    const second = await addSecondLesson("Second");
+    const chapter = await addChapter(second.videoId, "The loop");
+    await linkChapter(chapter.id, loose.id);
+
+    const out = await report();
+
+    expect(out.unlinkedChapters).toEqual([]);
+    expect(out.flaggedChapterGoals).toEqual([
+      {
+        id: chapter.id,
+        title: "The loop",
+        videoId: second.videoId,
+        videoTitle: "Second.mp4",
+        lessonId: second.lessonId,
+        lessonTitle: "Second",
+        learningGoalId: loose.id,
+        kind: "noLesson",
+      },
+    ]);
+    expect(out.failedChecks).toContain("flaggedChapterGoals");
+    expect(out.counts.flaggedChapterGoals).toBe(1);
+  });
+
+  it("flags a goal served from another Lesson than its own", async () => {
+    const goal = await addLearningGoal("Understand feedback loops");
+    const second = await addSecondLesson("Second");
+    const chapter = await addChapter(second.videoId, "Elsewhere");
+    await linkChapter(chapter.id, goal.id);
+
+    const out = await report();
+
+    expect(
+      out.flaggedChapterGoals.map((f) => [f.id, f.learningGoalId, f.kind])
+    ).toEqual([[chapter.id, goal.id, "otherLesson"]]);
+  });
+
   // -------------------------------------------------------------------------
   // The report as a whole
   // -------------------------------------------------------------------------
@@ -471,6 +513,7 @@ describe("section lint", () => {
       noLearningGoals: 0,
       orphanedLearningGoals: 0,
       unlinkedChapters: 0,
+      flaggedChapterGoals: 0,
       unlinkedBeats: 0,
       stubBeats: 0,
       questlessLessons: 0,

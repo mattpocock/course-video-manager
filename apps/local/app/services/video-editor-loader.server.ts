@@ -2,7 +2,11 @@ import type { DB } from "@/db/schema";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
-import { planChapters } from "@/services/chapter-learning-goal-warnings";
+import {
+  orderChapterGoalOptions,
+  planChapters,
+  toChapterGoalOption,
+} from "@/services/chapter-learning-goal-warnings";
 import { loadAnimaticLines } from "@/services/animatic-lines.server";
 import { lastPassedCalibrationNow } from "@/services/av-calibration.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
@@ -149,8 +153,11 @@ export const loadVideoEditor = (videoId: string) =>
     const chapterPlan = planLesson
       ? yield* Effect.gen(function* () {
           const learningGoalOps = yield* LearningGoalOperationsService;
-          const goals = yield* learningGoalOps.listLearningGoalsBySectionId(
-            planLesson.sectionId
+          const goals = orderChapterGoalOptions(
+            yield* learningGoalOps.listLearningGoalsByVersionId(
+              planLesson.section.repoVersionId
+            ),
+            planLesson.id
           );
           const chapterRows = chapterItems.map((item) => item.data);
           const goalIdsByChapter = yield* clipOps.listChapterLearningGoalIds(
@@ -168,10 +175,8 @@ export const loadVideoEditor = (videoId: string) =>
             new Set(goals.map((goal) => goal.id))
           );
           return {
-            learningGoals: goals.map((goal) => ({
-              id: goal.id,
-              title: goal.title,
-            })),
+            videoLessonId: planLesson.id,
+            learningGoals: goals.map(toChapterGoalOption),
             chapters: Object.fromEntries(
               planned.map((chapter) => [chapter.id, chapter])
             ),

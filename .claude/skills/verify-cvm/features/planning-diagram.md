@@ -70,6 +70,12 @@ colours) is saved per Course in `planning_diagram`.
   which archives the Draft's `lesson` (the course editor's `delete-lesson`)
   and frees its goals (`learning_goal.lesson_id` cleared): their boxes stay
   where they are, grey and labelled "No Lesson".
+  The box's menu has `Move Up` and `Move Down` (swap with its neighbour in
+  its Section; left out at either end, as tldraw does with a disabled item)
+  and a `Move to Section` submenu of the other Sections by full title (to
+  the end of that Section). Both WRITE the Draft's `lesson` (order, and
+  `section_id` for a move); the box and its goals take the new Section's
+  colour, and the order flags update at once.
 - **Priority on a selection** — right-click any mix of goal and Lesson
   boxes: `Priority` (P1, P2, P3) sets it on every one of them, checked when
   they all share one. A goal's WRITES `learning_goal.priority`, a Lesson's

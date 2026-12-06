@@ -19,7 +19,7 @@ A single learning unit within a Section.
 _Avoid_: Exercise, Tutorial, Step
 
 **Learning Goal**:
-One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal of its Section.
+One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal. A Chapter may serve any goal of its Course.
 _Avoid_: Objective, Outcome
 
 ### Course versions
@@ -257,6 +257,10 @@ _Avoid_: Missing Opening Chapter, No intro chapter
 **Chapter Warning**:
 A planning reminder: a **Chapter** of an unfilmed Video (one with no active Clips) that serves no **Learning Goal**. It never blocks a Publish.
 _Avoid_: Lint warning, Publish blocker
+
+**Chapter Goal Flag**:
+A planning reminder: a **Chapter** serves a **Learning Goal** that is in no Lesson, or in another Lesson than its Video's. The link is kept; it is flagged in amber, never refused, and never blocks a Publish.
+_Avoid_: Cross-Section error, Invalid link
 
 **Learning Goal Warning**:
 A planning reminder: a **Learning Goal** that no Chapter (nor, until the **Beat** goes, Beat) in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
