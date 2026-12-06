@@ -19,12 +19,15 @@ import {
  * folded Chapter without touching it.
  */
 
-const mockup = (position: number, order: string): AnimaticClipMockup => ({
+const mockup = (
+  position: number,
+  chapterId: string | null
+): AnimaticClipMockup => ({
   id: `cm_${position}`,
   line: `Line ${position}.`,
   position,
   durationSeconds: 3,
-  order,
+  chapterId,
   imageUrl: `/api/clip-mockups/cm_${position}/image`,
   audioUrl: `/api/clip-mockups/cm_${position}/audio`,
   imageMissing: false,
@@ -41,11 +44,11 @@ const mockup = (position: number, order: string): AnimaticClipMockup => ({
  */
 const sections = buildAnimaticChapterLayout({
   segments: buildAnimaticTimeline([
-    mockup(1, "a0"),
-    mockup(2, "b0"),
-    mockup(3, "b1"),
-    mockup(4, "c0"),
-    mockup(5, "c1"),
+    mockup(1, null),
+    mockup(2, "ch_a"),
+    mockup(3, "ch_a"),
+    mockup(4, "ch_b"),
+    mockup(5, "ch_b"),
   ]).segments,
   chapters: [
     { id: "ch_a", name: "Setup", order: "a5" },

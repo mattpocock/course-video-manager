@@ -60,7 +60,7 @@ async function createCommentedVideo() {
     })
     .returning();
   const [chapter] = await testDb
-    .insert(schema.clipMockupChapters)
+    .insert(schema.chapters)
     .values({ videoId: video!.id, name: "Setup", order: "a0" })
     .returning();
   const [kept, cut] = await testDb
@@ -68,6 +68,7 @@ async function createCommentedVideo() {
     .values(
       ["Kept", "Cut"].map((line, i) => ({
         videoId: video!.id,
+        chapterId: chapter!.id,
         line,
         imagePath: `${line}.png`,
         audioPath: `${line}.wav`,
@@ -79,7 +80,7 @@ async function createCommentedVideo() {
     .returning();
   await testDb.insert(schema.clipMockupComments).values([
     { videoId: video!.id, clipMockupId: kept!.id, body: "on kept" },
-    { videoId: video!.id, clipMockupChapterId: chapter!.id, body: "on setup" },
+    { videoId: video!.id, chapterId: chapter!.id, body: "on setup" },
     { videoId: video!.id, clipMockupId: cut!.id, body: "on cut" },
   ]);
   return { course: course!, version: version!, video: video! };
@@ -89,15 +90,15 @@ async function createCommentedVideo() {
 async function commentsByParent(videoId: string) {
   const comments = await testDb.query.clipMockupComments.findMany({
     where: (c, { eq }) => eq(c.videoId, videoId),
-    with: { clipMockup: true, clipMockupChapter: true },
+    with: { clipMockup: true, chapter: true },
   });
   return comments
     .map((c) => {
-      const parent = c.clipMockup ?? c.clipMockupChapter;
+      const parent = c.clipMockup ?? c.chapter;
       if (parent?.videoId !== videoId) return `${c.body} -> WRONG VIDEO`;
       return c.clipMockup
         ? `${c.body} -> mockup:${c.clipMockup.line}`
-        : `${c.body} -> chapter:${c.clipMockupChapter!.name}`;
+        : `${c.body} -> chapter:${c.chapter?.name}`;
     })
     .sort();
 }

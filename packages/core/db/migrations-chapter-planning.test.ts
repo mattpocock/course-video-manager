@@ -1,9 +1,8 @@
 import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { describe, expect, it } from "vitest";
 import {
-  MIGRATIONS_FOLDER,
   MIGRATION_TIMEOUT_MS,
+  migrateThrough,
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
@@ -32,7 +31,7 @@ describe("the Chapter-based planning expand", () => {
       `);
       await db.execute(sql`SET session_replication_role = DEFAULT`);
 
-      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+      await migrateThrough(db, "0061_chapter_planning_expand");
 
       const rows = async (query: string) =>
         (await db.execute(sql.raw(query))).rows;

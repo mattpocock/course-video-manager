@@ -13,7 +13,7 @@ const mockup = (
   line: "Here is the steering map.",
   position: 1,
   durationSeconds: 3.2,
-  order: "a0",
+  chapterId: null,
   imageUrl: "/clip-mockups/cm_1/frame",
   audioUrl: "/clip-mockups/cm_1/audio",
   imageMissing: false,

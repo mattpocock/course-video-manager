@@ -12,18 +12,17 @@ import {
   beats,
   beatLearningGoals,
   chapterLearningGoals,
-  clipMockups,
   clipMockupChapters,
+  clipMockups,
   clipMockupComments,
   thumbnails,
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { nextRev } from "./stale-write-guard.server.js";
-import { generateNKeysBetween } from "fractional-indexing";
+import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
-import { sortByOrder } from "../lib/sort-by-order.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   copyClipMockupCommentValues,
@@ -175,16 +174,6 @@ export const copyVideoImpl = (
             with: clipChildrenWith,
           });
 
-          // Load non-archived chapters
-          const sourceChapters = await tx.query.chapters.findMany({
-            where: and(
-              eq(chapters.videoId, sourceVideoId),
-              eq(chapters.archived, false)
-            ),
-            orderBy: asc(chapters.order),
-            with: { chapterLearningGoals: true },
-          });
-
           // Web Links, Transcript Words and Overlays are timed from the
           // Clip's own start, which a copy keeps, so they travel verbatim.
           const clipOrders = generateNKeysBetween(
@@ -202,38 +191,57 @@ export const copyVideoImpl = (
             // Duplicate Video: the source keeps its Clips (Clip Origin).
             { origin: "copy" }
           );
+        }
 
-          if (sourceChapters.length > 0) {
-            const chapterOrders = generateNKeysBetween(
-              null,
-              null,
-              sourceChapters.length
-            );
-            await tx.insert(chapters).values(
-              sourceChapters.map((chapter, i) => {
-                const id = crypto.randomUUID();
-                chapterIds.set(chapter.id, id);
-                return {
-                  id,
-                  videoId: newVideo.id,
-                  name: chapter.name,
-                  order: chapterOrders[i]!,
-                  archived: false,
-                };
-              })
-            );
-            await insertInChunks(
-              tx,
-              chapterLearningGoals,
-              copyChapterLearningGoalValues(
-                sourceChapters.flatMap(
-                  (chapter) => chapter.chapterLearningGoals
-                ),
-                chapterIds,
-                (goalId) => goalId
-              )
-            );
-          }
+        const sourceClipMockups = await tx.query.clipMockups.findMany({
+          where: and(
+            eq(clipMockups.videoId, sourceVideoId),
+            eq(clipMockups.archived, false)
+          ),
+          orderBy: asc(clipMockups.order),
+        });
+        const holdingClipMockups = new Set(
+          sourceClipMockups.map((clipMockup) => clipMockup.chapterId)
+        );
+        const sourceChapters = (
+          await tx.query.chapters.findMany({
+            where: and(
+              eq(chapters.videoId, sourceVideoId),
+              eq(chapters.archived, false)
+            ),
+            orderBy: asc(chapters.order),
+            with: { chapterLearningGoals: true },
+          })
+        ).filter((chapter) => copyClips || holdingClipMockups.has(chapter.id));
+
+        if (sourceChapters.length > 0) {
+          const chapterOrders = generateNKeysBetween(
+            null,
+            null,
+            sourceChapters.length
+          );
+          await tx.insert(chapters).values(
+            sourceChapters.map((chapter, i) => {
+              const id = crypto.randomUUID();
+              chapterIds.set(chapter.id, id);
+              return {
+                id,
+                videoId: newVideo.id,
+                name: chapter.name,
+                order: chapterOrders[i]!,
+                archived: false,
+              };
+            })
+          );
+          await insertInChunks(
+            tx,
+            chapterLearningGoals,
+            copyChapterLearningGoalValues(
+              sourceChapters.flatMap((chapter) => chapter.chapterLearningGoals),
+              chapterIds,
+              (goalId) => goalId
+            )
+          );
         }
 
         if (copyBeats) {
@@ -277,23 +285,28 @@ export const copyVideoImpl = (
           }
         }
 
-        // Clip Mockups and their Clip Mockup Chapters always come along.
-        // Unlike clips, beats and the script they have no opt-out: a Video
-        // duplicate is a new take on the same plan, and #1646 asks for them
-        // unconditionally.
-        //
-        // NOTE: orders are REGENERATED here, the way this function regenerates
-        // clip, chapter and beat orders. The two tables share ONE order space —
-        // the Animatic — so the keys are generated across the MERGED list and
-        // handed back to each row IN PLACE. A key run per table would pile
-        // every Chapter at one end of the copy.
-        const sourceClipMockups = await tx.query.clipMockups.findMany({
-          where: and(
-            eq(clipMockups.videoId, sourceVideoId),
-            eq(clipMockups.archived, false)
-          ),
-          orderBy: asc(clipMockups.order),
-        });
+        // Clip Mockups always come along: a Video duplicate is a new take on
+        // the same plan (#1646).
+        const clipMockupIds = new Map<string, string>();
+        if (sourceClipMockups.length > 0) {
+          let previousKey: string | null = null;
+          await tx.insert(clipMockups).values(
+            sourceClipMockups.map((clipMockup) => {
+              const id = crypto.randomUUID();
+              previousKey = generateKeyBetween(previousKey, null);
+              clipMockupIds.set(clipMockup.id, id);
+              return {
+                id,
+                videoId: newVideo.id,
+                chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+                line: clipMockup.line,
+                imagePath: clipMockup.imagePath,
+                ...copiedVoice(clipMockup),
+                order: previousKey,
+              };
+            })
+          );
+        }
 
         const sourceClipMockupChapters =
           await tx.query.clipMockupChapters.findMany({
@@ -303,65 +316,20 @@ export const copyVideoImpl = (
             ),
             orderBy: asc(clipMockupChapters.order),
           });
-
-        const animatic = sortByOrder([
-          ...sourceClipMockups.map((clipMockup) => ({
-            kind: "clipMockup" as const,
-            order: clipMockup.order,
-            clipMockup,
-          })),
-          ...sourceClipMockupChapters.map((chapter) => ({
-            kind: "clipMockupChapter" as const,
-            order: chapter.order,
-            chapter,
-          })),
-        ]);
-
-        const clipMockupIds = new Map<string, string>();
-        const clipMockupChapterIds = new Map<string, string>();
-        if (animatic.length > 0) {
-          const animaticOrders = generateNKeysBetween(
-            null,
-            null,
-            animatic.length
+        const clipMockupChapterIds = newIdsFor(sourceClipMockupChapters);
+        if (sourceClipMockupChapters.length > 0) {
+          let previousKey: string | null = null;
+          await tx.insert(clipMockupChapters).values(
+            sourceClipMockupChapters.map((chapter) => {
+              previousKey = generateKeyBetween(previousKey, null);
+              return {
+                id: clipMockupChapterIds.get(chapter.id),
+                videoId: newVideo.id,
+                name: chapter.name,
+                order: previousKey,
+              };
+            })
           );
-          const clipMockupValues: (typeof clipMockups.$inferInsert)[] = [];
-          const chapterValues: (typeof clipMockupChapters.$inferInsert)[] = [];
-          animatic.forEach((item, i) => {
-            const order = animaticOrders[i]!;
-            if (item.kind === "clipMockup") {
-              const id = crypto.randomUUID();
-              clipMockupIds.set(item.clipMockup.id, id);
-              clipMockupValues.push({
-                id,
-                videoId: newVideo.id,
-                chapterId: copiedChapterId(
-                  item.clipMockup.chapterId,
-                  chapterIds
-                ),
-                line: item.clipMockup.line,
-                imagePath: item.clipMockup.imagePath,
-                ...copiedVoice(item.clipMockup),
-                order,
-              });
-            } else {
-              const id = crypto.randomUUID();
-              clipMockupChapterIds.set(item.chapter.id, id);
-              chapterValues.push({
-                id,
-                videoId: newVideo.id,
-                name: item.chapter.name,
-                order,
-              });
-            }
-          });
-
-          if (clipMockupValues.length > 0) {
-            await tx.insert(clipMockups).values(clipMockupValues);
-          }
-          if (chapterValues.length > 0) {
-            await tx.insert(clipMockupChapters).values(chapterValues);
-          }
         }
 
         const sourceComments = await tx.query.clipMockupComments.findMany({

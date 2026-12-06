@@ -1,6 +1,8 @@
 import { Effect } from "effect";
-import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
-import { ClipMockupChapterOperationsService } from "@/services/db-clip-mockup-chapter-operations.server";
+import {
+  ClipMockupOperationsService,
+  type ClipMockupPlacement,
+} from "@/services/db-clip-mockup-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import type { ShortScene } from "@/services/short-clip-mockup-frame";
 import { notFound, parseError, type ParseError } from "@/cli/helpers";
@@ -101,12 +103,21 @@ export const updateFrameSpec = (params: {
 /** `move`: a Short's Camera moment stays first. */
 export const requireMoveKeepsShortOrder = (
   row: { readonly id: string; readonly videoId: string },
-  beforeId: string | null
+  placement: ClipMockupPlacement
 ) =>
   Effect.gen(function* () {
     if (!(yield* isShortVideo(row.videoId))) return;
-    const chapters = yield* ClipMockupChapterOperationsService;
-    const items = yield* chapters.listAnimaticOrder(row.videoId);
+    const svc = yield* ClipMockupOperationsService;
+    const items = yield* svc.listAnimaticOrder(row.videoId);
+    const chapterAt = items.findIndex(
+      (item) =>
+        placement.type === "end-of-chapter" && item.id === placement.chapterId
+    );
+    const beforeId =
+      placement.type === "before"
+        ? placement.clipMockupId
+        : (items.find((item, i) => i > chapterAt && item.type === "chapter")
+            ?.id ?? null);
     yield* refuse(shortMoveProblem(items, row.id, beforeId));
   });
 

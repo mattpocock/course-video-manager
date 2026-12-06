@@ -168,7 +168,7 @@ The seconds from a **Synced Footage Set**'s clock (its **Composed Footage**) to 
 _Avoid_: Sync Offset (alone), Offset, Mic Offset
 
 **Chapter**:
-A named divider in a Video's timeline that groups the Clips below it. Maps one to one to YouTube chapters.
+A named divider in a Video that groups the Clips filmed under it and the Clip Mockups planned for it. Maps one to one to YouTube chapters.
 _Avoid_: Clip group, Divider, Marker, Section, Clip Mockup Chapter
 
 **Video Post**:
@@ -221,19 +221,15 @@ A free-text planning note on a **Beat**: what the author is actually going to do
 _Avoid_: Notes, Summary, Body, Caption
 
 **Clip Mockup**:
-One still image and one spoken line planned for a moment of a **Video**, decided before filming.
+One still image and one spoken line planned for a moment of a **Chapter**, decided before filming.
 _Avoid_: Clip, Beat, Storyboard, Frame, Mockup (unqualified), Slide, Shot
 
 **Animatic**:
-A **Video**'s **Clip Mockups** played in order as a timed preview, or read as lines. It is a way of viewing them, not a record of its own.
+A **Video**'s **Clip Mockups** played **Chapter** by Chapter as a timed preview, or read as lines. It is a way of viewing them, not a record of its own.
 _Avoid_: Preview, Mock video, Rough cut, Storyboard
 
-**Clip Mockup Chapter**:
-A named divider in an **Animatic** that groups the **Clip Mockups** below it.
-_Avoid_: Chapter (unqualified), Animatic Chapter, Section, Group, Divider
-
 **Clip Mockup Comment**:
-A note the author pins to a **Clip Mockup** or a **Clip Mockup Chapter**.
+A note the author pins to a **Clip Mockup** or a **Chapter**.
 _Avoid_: Note, Annotation, Feedback, Review comment
 
 **Setup Instructions**:

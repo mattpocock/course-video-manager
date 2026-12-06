@@ -76,6 +76,7 @@ const ERROR_CONSTRUCTORS: Record<
   LearningGoalArchivedError: DomainErrors.LearningGoalArchivedError,
   ChapterLearningGoalCrossCourseError:
     DomainErrors.ChapterLearningGoalCrossCourseError,
+  AnimaticChapterRefusedError: DomainErrors.AnimaticChapterRefusedError,
 };
 
 /**

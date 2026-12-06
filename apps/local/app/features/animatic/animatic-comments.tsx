@@ -53,7 +53,7 @@ import {
 export interface AnimaticComment {
   readonly id: string;
   readonly clipMockupId: string | null;
-  readonly clipMockupChapterId: string | null;
+  readonly chapterId: string | null;
   readonly body: string;
 }
 

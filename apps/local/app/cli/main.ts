@@ -7,6 +7,7 @@ import { rootCommand } from "./index";
 import { cliRuntime, type CliServices } from "./layer";
 import { CliOutput } from "./output";
 import { renderToExitCode } from "./render";
+import { retiredNounRefusal } from "./retired-nouns";
 
 /**
  * A Console implementation that routes @effect/cli's built-in writes through the
@@ -99,16 +100,17 @@ export const buildProgram = (
   // `node <script> ...`). `argv` here is the USER args (everything after
   // `cvm`), so prepend two placeholder tokens to keep them intact.
   renderToExitCode(
-    Effect.flatMap(CliOutput, (out) =>
-      cliRun(["node", CLI_NAME, ...argv]).pipe(
-        Effect.provide(CliConfig.layer({ showBuiltIns: false })),
-        Effect.provide(NodeContext.layer),
-        // Route @effect/cli's built-in Console writes through the CliOutput seam
-        // so validation prose never leaks onto the real stderr (contract: STDERR
-        // is a single JSON object emitted by renderToExitCode).
-        Effect.withConsole(makeCliConsole(out))
+    retiredNounRefusal(argv) ??
+      Effect.flatMap(CliOutput, (out) =>
+        cliRun(["node", CLI_NAME, ...argv]).pipe(
+          Effect.provide(CliConfig.layer({ showBuiltIns: false })),
+          Effect.provide(NodeContext.layer),
+          // Route @effect/cli's built-in Console writes through the CliOutput seam
+          // so validation prose never leaks onto the real stderr (contract: STDERR
+          // is a single JSON object emitted by renderToExitCode).
+          Effect.withConsole(makeCliConsole(out))
+        )
       )
-    )
   );
 
 /**

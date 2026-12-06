@@ -411,3 +411,10 @@ export class ChapterLearningGoalCrossCourseError extends Data.TaggedError(
     return `Learning Goal ${this.learningGoalId} is not in the Course of Chapter ${this.chapterId}`;
   }
 }
+
+export class AnimaticChapterRefusedError extends Data.TaggedError(
+  "AnimaticChapterRefusedError"
+)<{
+  chapterId: string;
+  message: string;
+}> {}

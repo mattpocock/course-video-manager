@@ -8,10 +8,10 @@ import type { AnimaticSelection } from "./animatic-selection";
 import type { AnimaticSegment } from "./animatic-timeline";
 
 /**
- * A copied `?clip-mockup=`, `?clip-mockup-chapter=` or `?clip-mockup-comment=`
- * link focuses its item. A Clip Mockup is selected, with its Chapter unfolded so
- * the row is on screen; a Chapter is unfolded; a comment focuses the Clip
- * Mockup or Chapter it was left on, since its thread lives in a popover there.
+ * A copied `?clip-mockup=` or `?clip-mockup-comment=` link focuses its item. A
+ * Clip Mockup is selected, with its Chapter unfolded so the row is on screen; a
+ * comment focuses the Clip Mockup or Chapter it was left on, since its thread
+ * lives in a popover there.
  */
 export function useAnimaticDeepLink(props: {
   segments: ReadonlyArray<AnimaticSegment>;
@@ -24,17 +24,12 @@ export function useAnimaticDeepLink(props: {
     props.setCollapsed((prev) => ({ ...prev, [chapterId]: false }));
 
   useDeepLinkFocus({
-    types: ["clip-mockup", "clip-mockup-chapter", "clip-mockup-comment"],
+    types: ["clip-mockup", "clip-mockup-comment"],
     candidates: [
       ...props.segments.map((s) => ({
         type: "clip-mockup" as const,
         id: s.mockup.id,
         key: s.mockup.id,
-      })),
-      ...props.sections.map((s) => ({
-        type: "clip-mockup-chapter" as const,
-        id: s.chapter.id,
-        key: s.chapter.id,
       })),
       ...[...commentsByParent].flatMap(([parentId, comments]) =>
         comments.map((c) => ({

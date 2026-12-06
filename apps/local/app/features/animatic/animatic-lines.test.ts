@@ -1,27 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { buildAnimaticLines } from "./animatic-lines";
 
-const mockup = (id: string, order: string) => ({
+const mockup = (id: string, chapterId: string | null) => ({
   id,
   line: `Line ${id}.`,
-  order,
+  chapterId,
 });
 
-const chapter = (id: string, name: string, order: string) => ({
-  id,
-  name,
-  order,
-});
+const chapter = (id: string, name: string) => ({ id, name });
 
 describe("buildAnimaticLines", () => {
-  it("merges both nouns into one list by their shared order", () => {
+  it("lists each Chapter, then the Clip Mockups inside it", () => {
     const lines = buildAnimaticLines({
-      clipMockups: [mockup("b", "a2"), mockup("a", "a0"), mockup("c", "a4")],
-      chapters: [chapter("ch2", "Second", "a3"), chapter("ch1", "First", "a1")],
+      clipMockups: [mockup("a", "ch1"), mockup("b", "ch1"), mockup("c", "ch2")],
+      chapters: [chapter("ch1", "First"), chapter("ch2", "Second")],
       comments: [],
     });
 
     expect(lines).toEqual([
+      { type: "chapter", id: "ch1", name: "First", comments: [] },
       {
         type: "clip-mockup",
         id: "a",
@@ -29,7 +26,6 @@ describe("buildAnimaticLines", () => {
         comments: [],
         position: 1,
       },
-      { type: "chapter", id: "ch1", name: "First", comments: [] },
       {
         type: "clip-mockup",
         id: "b",
@@ -48,35 +44,37 @@ describe("buildAnimaticLines", () => {
     ]);
   });
 
-  it("numbers Clip Mockups only, so a Chapter never shifts a position", () => {
+  it("numbers Clip Mockups across the Video, so an empty Chapter never shifts a position", () => {
     const lines = buildAnimaticLines({
-      clipMockups: [mockup("a", "a1"), mockup("b", "a3")],
-      chapters: [chapter("ch", "Only", "a0"), chapter("empty", "Empty", "a2")],
+      clipMockups: [mockup("a", "ch"), mockup("b", "last")],
+      chapters: [
+        chapter("ch", "Only"),
+        chapter("empty", "Empty"),
+        chapter("last", "Last"),
+      ],
       comments: [],
     });
 
     expect(
-      lines.flatMap((l) => (l.type === "clip-mockup" ? [l.position] : []))
-    ).toEqual([1, 2]);
+      lines.map((l) => (l.type === "chapter" ? l.name : l.position))
+    ).toEqual(["Only", 1, "Empty", "Last", 2]);
   });
 
-  it("sorts byte-wise, not by locale", () => {
-    // Uppercase sorts before lowercase in "C" collation; a locale sort
-    // would put "a" first.
+  it("puts a Clip Mockup with no Chapter first", () => {
     const lines = buildAnimaticLines({
-      clipMockups: [mockup("lower", "a"), mockup("upper", "Z")],
-      chapters: [],
+      clipMockups: [mockup("orphan", null), mockup("a", "ch")],
+      chapters: [chapter("ch", "Setup")],
       comments: [],
     });
 
-    expect(lines.map((l) => l.id)).toEqual(["upper", "lower"]);
+    expect(lines.map((l) => l.id)).toEqual(["orphan", "ch", "a"]);
   });
 
   it("is empty for Chapters with no Clip Mockup, so the tab hides", () => {
     expect(
       buildAnimaticLines({
         clipMockups: [],
-        chapters: [chapter("ch", "Empty", "a0")],
+        chapters: [chapter("ch", "Empty")],
         comments: [],
       })
     ).toEqual([]);
@@ -84,12 +82,12 @@ describe("buildAnimaticLines", () => {
 
   it("hangs each comment under its own Clip Mockup or Chapter, in order", () => {
     const lines = buildAnimaticLines({
-      clipMockups: [mockup("a", "a1"), mockup("b", "a2")],
-      chapters: [chapter("ch", "Setup", "a0")],
+      clipMockups: [mockup("a", "ch"), mockup("b", "ch")],
+      chapters: [chapter("ch", "Setup")],
       comments: [
-        { clipMockupId: "b", clipMockupChapterId: null, body: "first on b" },
-        { clipMockupId: null, clipMockupChapterId: "ch", body: "on setup" },
-        { clipMockupId: "b", clipMockupChapterId: null, body: "second on b" },
+        { clipMockupId: "b", chapterId: null, body: "first on b" },
+        { clipMockupId: null, chapterId: "ch", body: "on setup" },
+        { clipMockupId: "b", chapterId: null, body: "second on b" },
       ],
     });
 
