@@ -16,7 +16,8 @@ export type GoalWrite =
   | { type: "set-priority"; goalId: string; priority: number }
   | { type: "set-description"; goalId: string; description: string }
   | { type: "delete"; goalId: string }
-  | { type: "restore"; goal: PlanningGoal };
+  | { type: "restore"; goal: PlanningGoal }
+  | { type: "set-lesson"; goalId: string; lessonId: string | null };
 
 /**
  * Made, or refused with the message to show (the goal changed elsewhere). A
@@ -355,6 +356,19 @@ export function createDatabasePlanningStore(
           type: "rename-lesson",
           lessonId: savedLessonId(lessonId),
           title,
+        }));
+      }
+      return result;
+    },
+    setGoalLesson(goalId, given) {
+      const lessonId = given === null ? null : savedLessonId(given);
+      const before = goal(goalId)?.lessonId;
+      const result = memory.setGoalLesson(goalId, lessonId);
+      if (result.ok && before !== lessonId) {
+        sendGoal(() => ({
+          type: "set-lesson",
+          goalId,
+          lessonId: lessonId === null ? null : savedLessonId(lessonId),
         }));
       }
       return result;

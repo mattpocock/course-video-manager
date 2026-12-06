@@ -40,7 +40,7 @@ export function relabelSavedLessons(
 export function placeLessonWithGoals(
   editor: Editor,
   lesson: PlanningLesson,
-  goals: readonly PlanningGoal[],
+  unplacedGoals: readonly PlanningGoal[],
   at: Point | undefined,
   canvas: {
     createGoalBox: (goal: PlanningGoal, at: Point) => void;
@@ -50,6 +50,8 @@ export function placeLessonWithGoals(
     onceBoxesFit: (run: () => void) => void;
   }
 ) {
+  if (lessonBoxes(editor).some((b) => b.props.lessonId === lesson.id)) return;
+  const goals = unplacedGoals.filter((g) => g.lessonId === lesson.id);
   const goalIds = goals.map((g) => g.id);
   const centre = editor.getViewportPageBounds().center;
   const origin = at ?? {

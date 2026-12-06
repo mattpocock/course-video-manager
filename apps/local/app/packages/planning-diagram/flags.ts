@@ -216,6 +216,26 @@ function mismatchFlags(input: PlanningFlagsInput): PlanningFlag[] {
   });
 }
 
+/**
+ * The Lesson a goal belongs to once its box is dropped with its centre at
+ * `center`, given the Lesson boxes on the diagram and the goal's Lesson now:
+ * the Lesson whose box holds the centre, or no Lesson when no box does. A
+ * centre inside two boxes is ambiguous, so the goal keeps its Lesson. So does
+ * a goal dropped outside every box whose own Lesson has no box on the
+ * diagram: there was no box to drag it out of.
+ */
+export function lessonOnDrop(
+  center: Point,
+  lessons: PlanningGeometry["lessons"],
+  current: string | null
+): string | null {
+  const containing = lessons.filter((l) => inside(center, l.box));
+  const [only, second] = containing;
+  if (second !== undefined) return current;
+  if (only !== undefined) return only.lessonId;
+  return lessons.some((l) => l.lessonId === current) ? null : current;
+}
+
 function geometryFlags(
   geometry: PlanningGeometry,
   lessonOf: ReadonlyMap<string, string | null>,

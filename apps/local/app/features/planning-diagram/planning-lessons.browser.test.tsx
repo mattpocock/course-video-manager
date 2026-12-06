@@ -142,7 +142,8 @@ describe("Lesson boxes stay behind goals and arrows", () => {
   });
 
   it("keeps a goal on top when a box is moved under it", async () => {
-    await openLessons();
+    const store = await openLessons();
+    store.setGoalLesson("b", null);
     runCommand("add-missing-lessons");
     const lesson = lessonBoxOf("lesson-of-section-1");
     const from = editor.getShapePageBounds(lesson);

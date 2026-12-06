@@ -31,7 +31,12 @@ export const GoalWriteSchema: Schema.Schema<GoalWrite> = Schema.Union(
     description: Schema.String,
   }),
   Schema.Struct({ type: Schema.Literal("delete"), goalId: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("restore"), goal: Goal })
+  Schema.Struct({ type: Schema.Literal("restore"), goal: Goal }),
+  Schema.Struct({
+    type: Schema.Literal("set-lesson"),
+    goalId: Schema.String,
+    lessonId: Schema.NullOr(Schema.String),
+  })
 );
 
 export const DependencyWriteSchema: Schema.Schema<DependencyWrite> =

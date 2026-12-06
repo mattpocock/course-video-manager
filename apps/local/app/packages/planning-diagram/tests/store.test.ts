@@ -469,6 +469,64 @@ describe("Lessons", () => {
   });
 });
 
+describe("a goal's Lesson", () => {
+  it("puts a goal in a Lesson, taking that Lesson's Section", () => {
+    const store = makeStore();
+
+    expect(store.setGoalLesson("a", "lesson-s2")).toEqual({ ok: true });
+
+    expect(store.getState().goals.find((g) => g.id === "a")).toMatchObject({
+      lessonId: "lesson-s2",
+      sectionId: "s2",
+    });
+  });
+
+  it("takes a goal out of every Lesson, leaving it in no Section", () => {
+    const store = makeStore();
+
+    expect(store.setGoalLesson("a", null)).toEqual({ ok: true });
+
+    expect(store.getState().goals.find((g) => g.id === "a")).toMatchObject({
+      lessonId: null,
+      sectionId: null,
+    });
+  });
+
+  it("tells no one when the goal is already in that Lesson", () => {
+    const store = makeStore();
+    let heard = 0;
+    store.subscribe(() => heard++);
+
+    expect(store.setGoalLesson("a", "lesson-s1")).toEqual({ ok: true });
+
+    expect(heard).toBe(0);
+  });
+
+  it("refuses a Lesson that's gone", () => {
+    const store = makeStore();
+
+    expect(store.setGoalLesson("a", "gone")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+    expect(store.getState().goals.find((g) => g.id === "a")?.lessonId).toBe(
+      "lesson-s1"
+    );
+  });
+
+  it("refuses a goal that has been deleted", () => {
+    const store = makeStore();
+    store.deleteGoal("a");
+
+    expect(store.setGoalLesson("a", "lesson-s2")).toEqual({
+      ok: false,
+      reason: "missing-goal",
+      goalId: "a",
+    });
+  });
+});
+
 describe("Sections", () => {
   it("renames a Section", () => {
     const store = makeStore();

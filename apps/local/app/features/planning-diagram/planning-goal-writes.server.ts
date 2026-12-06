@@ -14,6 +14,11 @@ const CHANGED_ELSEWHERE: GoalWriteAnswer = {
   refused: staleWriteMessage("Learning Goal"),
 };
 
+const LESSON_CHANGED_ELSEWHERE: GoalWriteAnswer = {
+  ok: false,
+  refused: staleWriteMessage("Lesson"),
+};
+
 export const placeInCourse = Effect.fn("placeInCourse")(
   function* (courseId: string, of: { goalId: string }) {
     const goals = yield* LearningGoalOperationsService;
@@ -93,6 +98,20 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
         if (!(yield* isLive(write.goalId))) return MADE;
         yield* goals.deleteLearningGoal(write.goalId);
         return MADE;
+      case "set-lesson":
+        if (!(yield* isLive(write.goalId))) return CHANGED_ELSEWHERE;
+        return yield* goals
+          .setLearningGoalLesson(write.goalId, write.lessonId)
+          .pipe(
+            Effect.as(MADE),
+            Effect.catchTag("NotFoundError", (error) =>
+              Effect.succeed(
+                error.type === "lesson"
+                  ? LESSON_CHANGED_ELSEWHERE
+                  : CHANGED_ELSEWHERE
+              )
+            )
+          );
       case "restore": {
         if (draft === undefined) return CHANGED_ELSEWHERE;
         const restored = yield* goals.restoreLearningGoal({
