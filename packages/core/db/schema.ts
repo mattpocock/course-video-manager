@@ -229,7 +229,7 @@ export const lessons = createTable(
  * A Learning Goal — what a learner is expected to come away knowing,
  * authored BEFORE lessons, videos or Beats are scaffolded. It belongs to a
  * Course Version (its Draft, or a Commit's copy) and to at most one Lesson
- * (ADR 0062); its Section is derived from that Lesson.
+ * (ADR 0063); its Section is derived from that Lesson.
  *
  * Expand phase: `sectionId` is still written and read, and `repoVersionId`
  * is nullable only because code from before 0060 inserts goals without it.
