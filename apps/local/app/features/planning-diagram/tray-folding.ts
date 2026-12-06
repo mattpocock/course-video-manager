@@ -8,6 +8,8 @@ export type TrayFolding = {
   unfoldAll: () => void;
 };
 
+export const NO_LESSON_GROUP = "no-lesson";
+
 const foldKey = (courseId: string) =>
   `planning-diagram:${courseId}:tray-folded`;
 

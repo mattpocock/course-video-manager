@@ -11,9 +11,27 @@ import {
 } from "@/packages/planning-diagram/database-store";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 
-const a = { id: "a", sectionId: "s1", title: "Read a type", priority: 2 };
-const b = { id: "b", sectionId: "s1", title: "Write a type", priority: 2 };
-const c = { id: "c", sectionId: "s1", title: "Infer a type", priority: 2 };
+const a = {
+  id: "a",
+  lessonId: "lesson-s1",
+  sectionId: "s1",
+  title: "Read a type",
+  priority: 2,
+};
+const b = {
+  id: "b",
+  lessonId: "lesson-s1",
+  sectionId: "s1",
+  title: "Write a type",
+  priority: 2,
+};
+const c = {
+  id: "c",
+  lessonId: "lesson-s1",
+  sectionId: "s1",
+  title: "Infer a type",
+  priority: 2,
+};
 
 const seed: PlanningSeed = {
   sections: [
@@ -122,6 +140,7 @@ describe("a Planning store whose goals live in the database", () => {
     const page = openPage();
     const created = {
       id: "d",
+      lessonId: "lesson-s2",
       sectionId: "s2",
       title: "By the CLI",
       priority: 2,
@@ -165,18 +184,16 @@ describe("a Planning store whose goals live in the database", () => {
     const page = openPage();
 
     page.store.renameGoal("a", "Read a type annotation");
-    page.store.moveGoal("a", "s2");
     page.store.setGoalPriority("a", 1);
     page.store.setGoalDescription("a", "What reading a type means");
-    const added = page.store.addGoal({ sectionId: "s1", title: "New" });
+    const added = page.store.addGoal({ title: "New" });
     page.store.deleteGoal("b");
     page.store.restoreGoal({ ...b, title: "ignored" });
     await page.store.settled();
 
-    if (!added.ok) throw new Error("addGoal was refused");
+    expect(added.goal).toMatchObject({ lessonId: null, sectionId: null });
     expect(page.db.writes).toEqual([
       { type: "rename", goalId: "a", title: "Read a type annotation" },
-      { type: "move", goalId: "a", sectionId: "s2" },
       { type: "set-priority", goalId: "a", priority: 1 },
       {
         type: "set-description",
@@ -193,7 +210,6 @@ describe("a Planning store whose goals live in the database", () => {
     const page = openPage();
 
     page.store.renameGoal("missing", "x");
-    page.store.moveGoal("a", "missing-section");
     page.store.setGoalDescription("missing", "x");
     page.store.restoreGoal(a);
     await page.store.settled();
@@ -309,26 +325,21 @@ describe("Section edits in a Planning store whose goals live in the database", (
     if (!added.ok) throw new Error("not added");
     const local = added.section.id;
 
-    const goal = page.store.addGoal({ sectionId: local, title: "Fresh" });
     page.store.addSection({
       title: "After it",
       adjacentSectionId: local,
       position: "after",
     });
     page.store.moveSection(local, "up");
-    page.store.moveGoal("a", local);
 
     await page.store.settled();
-    if (!goal.ok) throw new Error("no goal");
     const saved = `saved-${local}`;
     expect(page.db.writes.slice(1)).toEqual([
-      { type: "create", goal: { ...goal.goal, sectionId: saved } },
       expect.objectContaining({ adjacentSectionId: saved }),
       {
         type: "reorder-sections",
         sectionIds: ["s1", saved, "s2", expect.stringMatching(/^saved-/)],
       },
-      { type: "move", goalId: "a", sectionId: saved },
     ]);
   });
 

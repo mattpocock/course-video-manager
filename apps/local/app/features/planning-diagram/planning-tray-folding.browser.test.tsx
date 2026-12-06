@@ -7,9 +7,13 @@ import {
   editor,
   mountPlanningCanvas,
   nextFrame,
+  nextId,
   openDiagram,
+  openDiagramOn,
   runtime,
+  seed,
 } from "./planning-canvas-harness";
+import { createInMemoryPlanningStore } from "@/packages/planning-diagram/store";
 import { planningPaletteCommands } from "./planning-palette";
 import { PlanningTray } from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
@@ -37,14 +41,31 @@ describe("folding Sections in the tray", () => {
     );
   };
   const openTrayWithUnplacedGoals = async () => {
-    const store = await openDiagram();
-    runtime?.moveToSection([boxOf("c").id], "section-2");
+    const store = await openWithCInSecondSection();
     runtime?.unplace([boxOf("a").id, boxOf("b").id, boxOf("c").id]);
     await nextFrame();
     showTray();
     return store;
   };
   const inTray = () => page.getByRole("complementary");
+  const openWithCInSecondSection = () =>
+    openDiagramOn(
+      createInMemoryPlanningStore(
+        {
+          ...seed,
+          goals: seed.goals.map((goal) =>
+            goal.id === "c"
+              ? {
+                  ...goal,
+                  lessonId: "lesson-of-section-2",
+                  sectionId: "section-2",
+                }
+              : goal
+          ),
+        },
+        { newId: nextId }
+      )
+    );
   const goalRow = (title: string) =>
     inTray().getByRole("button", { name: title });
 
@@ -139,8 +160,8 @@ describe("folding Sections in the tray", () => {
     expect(readStored(`planning-diagram:${COURSE}:canvas`)).toBeNull();
   });
 
-  it("keeps a folded Section folded when a goal is cut into it or moved there", async () => {
-    await openDiagram();
+  it("keeps a folded Section folded when a goal is cut into it", async () => {
+    await openWithCInSecondSection();
     showTray();
     await inTray()
       .getByRole("button", {
@@ -149,7 +170,6 @@ describe("folding Sections in the tray", () => {
       })
       .click();
 
-    runtime?.moveToSection([boxOf("c").id], "section-2");
     editor.deleteShapes([boxOf("c").id]);
     await nextFrame();
     await nextFrame();
@@ -174,7 +194,7 @@ describe("folding Sections in the tray", () => {
     if (!current) throw new Error("no runtime");
     const folding = createTrayFolding(COURSE);
     const run = (label: string) => {
-      const command = planningPaletteCommands(editor, current, folding).find(
+      const command = planningPaletteCommands(current, folding).find(
         (c) => c.label === label
       );
       if (!command) throw new Error(`no "${label}" command`);
@@ -182,7 +202,11 @@ describe("folding Sections in the tray", () => {
     };
 
     run("Fold all Sections");
-    expect([...folding.folded.get()]).toEqual(["section-1", "section-2"]);
+    expect([...folding.folded.get()]).toEqual([
+      "no-lesson",
+      "section-1",
+      "section-2",
+    ]);
     run("Unfold all Sections");
     expect([...folding.folded.get()]).toEqual([]);
   });

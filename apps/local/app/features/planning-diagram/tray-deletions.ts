@@ -8,17 +8,22 @@ export interface TrayDeletion {
   goals: PlanningGoal[];
 }
 
-const isGoal = (value: unknown): value is PlanningGoal =>
-  typeof value === "object" &&
-  value !== null &&
-  "id" in value &&
-  typeof value.id === "string" &&
-  "sectionId" in value &&
-  typeof value.sectionId === "string" &&
-  "title" in value &&
-  typeof value.title === "string" &&
-  "priority" in value &&
-  typeof value.priority === "number";
+const idOrNull = (value: unknown) =>
+  typeof value === "string" && value !== "" ? value : null;
+
+const asGoal = (value: unknown): PlanningGoal | null => {
+  if (typeof value !== "object" || value === null) return null;
+  if (!("id" in value) || typeof value.id !== "string") return null;
+  if (!("title" in value) || typeof value.title !== "string") return null;
+  if (!("priority" in value) || typeof value.priority !== "number") return null;
+  return {
+    id: value.id,
+    lessonId: "lessonId" in value ? idOrNull(value.lessonId) : null,
+    sectionId: "sectionId" in value ? idOrNull(value.sectionId) : null,
+    title: value.title,
+    priority: value.priority,
+  };
+};
 
 export function readTrayDeletion(document: TLDocument): TrayDeletion {
   const stored = document.meta[META_KEY];
@@ -29,7 +34,10 @@ export function readTrayDeletion(document: TLDocument): TrayDeletion {
     "step" in stored && typeof stored.step === "number" ? stored.step : 0;
   const goals =
     "goals" in stored && Array.isArray(stored.goals)
-      ? stored.goals.flatMap((goal: unknown) => (isGoal(goal) ? [goal] : []))
+      ? stored.goals.flatMap((goal: unknown) => {
+          const read = asGoal(goal);
+          return read ? [read] : [];
+        })
       : [];
   return { step, goals };
 }
@@ -47,8 +55,9 @@ export function writeTrayDeletion(
         ...document.meta,
         [META_KEY]: {
           step: step + 1,
-          goals: goals.map(({ id, sectionId, title, priority }) => ({
+          goals: goals.map(({ id, lessonId, sectionId, title, priority }) => ({
             id,
+            lessonId,
             sectionId,
             title,
             priority,

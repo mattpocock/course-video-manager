@@ -2,6 +2,7 @@ import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import {
   learningGoalDependencies,
   learningGoals,
+  lessons,
   sections,
 } from "../db/schema.js";
 import {
@@ -12,7 +13,7 @@ import {
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import { requireDraftForLearningGoal } from "./draft-guard.server.js";
@@ -28,11 +29,11 @@ export interface DependencyGoal {
   id: string;
   title: string;
   priority: number;
-  sectionId: string;
+  sectionId: string | null;
 }
 
 export interface GraphGoal extends DependencyGoal {
-  sectionTitle: string;
+  sectionTitle: string | null;
 }
 
 export interface GoalDependencyEdge {
@@ -51,8 +52,7 @@ export interface GoalDependencies {
   dependents: DependencyGoal[];
 }
 
-const isLive = (goal: { archived: boolean; archivedAt: Date | null }) =>
-  !goal.archived && goal.archivedAt === null;
+const isLive = (goal: { archived: boolean }) => !goal.archived;
 
 const pathAlong = (
   edges: ReadonlyArray<{ dependentId: string; prerequisiteId: string }>,
@@ -93,16 +93,14 @@ const createLearningGoalDependencyOperations = (db: Database) => {
         .select({
           id: learningGoals.id,
           archived: learningGoals.archived,
-          archivedAt: sections.archivedAt,
-          versionId: sections.repoVersionId,
+          versionId: learningGoals.repoVersionId,
         })
         .from(learningGoals)
-        .innerJoin(sections, eq(sections.id, learningGoals.sectionId))
         .where(eq(learningGoals.id, id))
     ).pipe(
       Effect.flatMap(([row]) =>
-        row
-          ? Effect.succeed(row)
+        row?.versionId
+          ? Effect.succeed({ ...row, versionId: row.versionId })
           : new NotFoundError({ type: "learningGoal", params: { id } })
       )
     );
@@ -124,19 +122,13 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           id: learningGoals.id,
           title: learningGoals.title,
           priority: learningGoals.priority,
-          sectionId: sections.id,
+          sectionId: lessons.sectionId,
         })
         .from(learningGoalDependencies)
         .innerJoin(learningGoals, eq(learningGoals.id, far))
-        .innerJoin(sections, eq(sections.id, learningGoals.sectionId))
-        .where(
-          and(
-            eq(near, id),
-            eq(learningGoals.archived, false),
-            isNull(sections.archivedAt)
-          )
-        )
-        .orderBy(asc(sections.order), asc(learningGoals.order))
+        .leftJoin(lessons, eq(lessons.id, learningGoals.lessonId))
+        .where(and(eq(near, id), eq(learningGoals.archived, false)))
+        .orderBy(asc(learningGoals.order), asc(learningGoals.id))
     );
   };
 
@@ -156,9 +148,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
 
   const liveDependenciesIn = (versionId: string) => {
     const dependent = alias(learningGoals, "dependent");
-    const dependentSection = alias(sections, "dependent_section");
     const prerequisite = alias(learningGoals, "prerequisite");
-    const prerequisiteSection = alias(sections, "prerequisite_section");
     return makeDbCall(() =>
       db
         .select({
@@ -171,24 +161,15 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           eq(dependent.id, learningGoalDependencies.dependentId)
         )
         .innerJoin(
-          dependentSection,
-          eq(dependentSection.id, dependent.sectionId)
-        )
-        .innerJoin(
           prerequisite,
           eq(prerequisite.id, learningGoalDependencies.prerequisiteId)
         )
-        .innerJoin(
-          prerequisiteSection,
-          eq(prerequisiteSection.id, prerequisite.sectionId)
-        )
         .where(
           and(
-            eq(dependentSection.repoVersionId, versionId),
+            eq(dependent.repoVersionId, versionId),
             eq(dependent.archived, false),
-            isNull(dependentSection.archivedAt),
-            eq(prerequisite.archived, false),
-            isNull(prerequisiteSection.archivedAt)
+            eq(prerequisite.repoVersionId, versionId),
+            eq(prerequisite.archived, false)
           )
         )
     );
@@ -277,19 +258,15 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           sectionTitle: sections.title,
         })
         .from(learningGoals)
-        .innerJoin(sections, eq(sections.id, learningGoals.sectionId))
+        .leftJoin(lessons, eq(lessons.id, learningGoals.lessonId))
+        .leftJoin(sections, eq(sections.id, lessons.sectionId))
         .where(
           and(
-            eq(sections.repoVersionId, versionId),
-            eq(learningGoals.archived, false),
-            isNull(sections.archivedAt)
+            eq(learningGoals.repoVersionId, versionId),
+            eq(learningGoals.archived, false)
           )
         )
-        .orderBy(
-          asc(sections.order),
-          asc(learningGoals.order),
-          asc(learningGoals.id)
-        )
+        .orderBy(asc(learningGoals.order), asc(learningGoals.id))
     );
     const dependencies = yield* liveDependenciesIn(versionId);
     const graph: VersionGraph = { goals, dependencies };

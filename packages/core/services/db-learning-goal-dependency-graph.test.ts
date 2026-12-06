@@ -1,7 +1,6 @@
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { eq, sql } from "drizzle-orm";
 import { LearningGoalDependencyOperationsService } from "./db-learning-goal-dependency-operations.server.js";
 import { LearningGoalOperationsService } from "./db-learning-goal-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -9,6 +8,7 @@ import {
   courses,
   courseVersions,
   learningGoals,
+  lessons,
   sections,
 } from "../db/schema.js";
 import {
@@ -55,6 +55,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
     );
     const ids = new Map<string, string>();
     const sectionIds: string[] = [];
+    let order = 0;
     for (const [i, titles] of sectionGoals.entries()) {
       const section = await firstRow(
         testDb
@@ -63,11 +64,24 @@ const makeDraft = (...sectionGoals: string[][]) =>
           .returning()
       );
       sectionIds.push(section.id);
+      const lesson = await firstRow(
+        testDb
+          .insert(lessons)
+          .values({ sectionId: section.id, title: `L${i}`, order: 1 })
+          .returning()
+      );
       for (const [j, title] of titles.entries()) {
+        order += 1;
         const goal = await firstRow(
           testDb
             .insert(learningGoals)
-            .values({ sectionId: section.id, title, order: j, priority: j })
+            .values({
+              repoVersionId: version.id,
+              lessonId: lesson.id,
+              title,
+              order,
+              priority: j,
+            })
             .returning()
         );
         ids.set(title, goal.id);
@@ -83,7 +97,13 @@ const makeDraft = (...sectionGoals: string[][]) =>
 
 const restore = (id: string, title: string) =>
   Effect.flatMap(LearningGoalOperationsService, (svc) =>
-    svc.restoreLearningGoal({ id, sectionId: "unused", title, priority: 1 })
+    svc.restoreLearningGoal({
+      id,
+      repoVersionId: "unused",
+      lessonId: null,
+      title,
+      priority: 1,
+    })
   );
 
 const titlesOf = (entries: readonly { title: string }[]) =>
@@ -91,7 +111,7 @@ const titlesOf = (entries: readonly { title: string }[]) =>
 
 describe("a version's graph", () => {
   it.effect(
-    "lists live goals in Section then goal order, with their dependencies",
+    "lists live goals in Course order, each with its Lesson's Section, with their dependencies",
     () =>
       Effect.gen(function* () {
         const { versionId, goal, sectionIds } = yield* makeDraft(
@@ -137,31 +157,41 @@ describe("a version's graph", () => {
       }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect(
-    "leaves out archived goals, archived Sections and their edges",
-    () =>
-      Effect.gen(function* () {
-        const { versionId, goal, sectionIds } = yield* makeDraft(
-          ["A", "B"],
-          ["C"]
-        );
-        const deps = yield* LearningGoalDependencyOperationsService;
-        const goalOps = yield* LearningGoalOperationsService;
-        yield* deps.addDependency(goal("B"), goal("A"));
-        yield* deps.addDependency(goal("C"), goal("A"));
-        yield* goalOps.deleteLearningGoal(goal("B"));
-        yield* Effect.promise(() =>
-          testDb
-            .update(sections)
-            .set({ archivedAt: sql`CURRENT_TIMESTAMP` })
-            .where(eq(sections.id, sectionIds.at(-1) ?? ""))
-        );
+  it.effect("leaves out archived goals and their edges", () =>
+    Effect.gen(function* () {
+      const { versionId, goal } = yield* makeDraft(["A", "B"], ["C"]);
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const goalOps = yield* LearningGoalOperationsService;
+      yield* deps.addDependency(goal("B"), goal("A"));
+      yield* deps.addDependency(goal("C"), goal("B"));
+      yield* goalOps.deleteLearningGoal(goal("B"));
 
-        const graph = yield* deps.getVersionGraph(versionId);
+      const graph = yield* deps.getVersionGraph(versionId);
 
-        expect(titlesOf(graph.goals)).toEqual(["A"]);
-        expect(graph.dependencies).toEqual([]);
-      }).pipe(Effect.provide(testLayer))
+      expect(titlesOf(graph.goals)).toEqual(["A", "C"]);
+      expect(graph.dependencies).toEqual([]);
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("gives a goal with no Lesson no Section", () =>
+    Effect.gen(function* () {
+      const { versionId, goal } = yield* makeDraft(["A"]);
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const goalOps = yield* LearningGoalOperationsService;
+      yield* goalOps.setLearningGoalLesson(goal("A"), null);
+
+      const graph = yield* deps.getVersionGraph(versionId);
+
+      expect(graph.goals).toEqual([
+        {
+          id: goal("A"),
+          title: "A",
+          priority: 0,
+          sectionId: null,
+          sectionTitle: null,
+        },
+      ]);
+    }).pipe(Effect.provide(testLayer))
   );
 });
 

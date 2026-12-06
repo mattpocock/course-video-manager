@@ -241,7 +241,6 @@ describe("Show and Hide descriptions", () => {
     const current = runtime;
     if (!current) throw new Error("no runtime");
     const found = planningPaletteCommands(
-      editor,
       current,
       createTrayFolding(COURSE)
     ).find((c) => c.label === label);

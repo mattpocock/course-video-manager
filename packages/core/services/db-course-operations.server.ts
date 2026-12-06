@@ -264,18 +264,24 @@ const createCourseOperations = (db: Database) => {
                 sections: {
                   where: isNull(sections.archivedAt),
                   with: {
-                    // The pre-Beat planning artifact — what a learner should
-                    // come away knowing, authored before this section's
-                    // lessons/videos/beats are scaffolded. Read-mostly here:
-                    // the UI shows these in a collapsible; `cvm learning-goal`
-                    // is the editing surface (see db-learning-goal-operations).
-                    learningGoals: {
-                      where: eq(learningGoals.archived, false),
-                      orderBy: asc(learningGoals.order),
-                    },
                     lessons: {
                       where: eq(lessons.archived, false),
                       with: {
+                        learningGoals: {
+                          columns: {
+                            id: true,
+                            lessonId: true,
+                            title: true,
+                            description: true,
+                            priority: true,
+                            order: true,
+                          },
+                          where: eq(learningGoals.archived, false),
+                          orderBy: [
+                            asc(learningGoals.order),
+                            asc(learningGoals.id),
+                          ],
+                        },
                         videos: {
                           orderBy: asc(videos.title),
                           where: eq(videos.archived, false),
@@ -390,6 +396,9 @@ const createCourseOperations = (db: Database) => {
           sections: attachDerivedPaths(
             version.sections.map((section) => ({
               ...section,
+              learningGoals: section.lessons.flatMap(
+                (lesson) => lesson.learningGoals
+              ),
               lessons: section.lessons.map((lesson) => ({
                 ...lesson,
                 videos: lesson.videos.map((video) => ({

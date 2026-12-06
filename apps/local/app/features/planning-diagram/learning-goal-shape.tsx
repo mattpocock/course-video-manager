@@ -22,7 +22,7 @@ import {
   LEARNING_GOAL_SHAPE_TYPE,
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
-import { SECTION_COLOURS } from "./section-colours";
+import { NO_LESSON_COLOUR, SECTION_COLOURS } from "./section-colours";
 import { PriorityBadge } from "./priority-badge";
 import { GoalDescriptionInput } from "./goal-description-input";
 
@@ -86,30 +86,43 @@ export class LearningGoalShapeUtil extends BaseBoxShapeUtil<LearningGoalShape> {
 type BoxStatus =
   { kind: "ok" } | { kind: "deleted" } | { kind: "renamed"; seenTitle: string };
 
+function boxStatus(
+  goal: { title: string } | undefined,
+  seenTitle: string
+): BoxStatus {
+  if (!goal) return { kind: "deleted" };
+  if (goal.title !== seenTitle) return { kind: "renamed", seenTitle };
+  return { kind: "ok" };
+}
+
+function sectionBadge(runtime: PlanningRuntime, sectionId: string | null) {
+  if (sectionId === null) {
+    return { sectionTitle: "No Lesson", colour: NO_LESSON_COLOUR };
+  }
+  const section = runtime.state.get().sections.find((s) => s.id === sectionId);
+  const colourName = runtime.colourOf(sectionId);
+  return {
+    sectionTitle: section?.title || "Section",
+    colour:
+      colourName === null ? NO_LESSON_COLOUR : SECTION_COLOURS[colourName],
+  };
+}
+
 function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
   return useValue(
     "planning-diagram: box",
     () => {
       if (!runtime) return null;
       const goal = runtime.goal(shape.props.goalId);
-      const sectionId = goal?.sectionId ?? shape.props.sectionId;
-      const section = runtime.state
-        .get()
-        .sections.find((s) => s.id === sectionId);
-      const status: BoxStatus = !goal
-        ? { kind: "deleted" }
-        : goal.title !== shape.props.seenTitle
-          ? { kind: "renamed", seenTitle: shape.props.seenTitle }
-          : { kind: "ok" };
+      const sectionId = goal ? goal.sectionId : shape.props.sectionId || null;
       return {
         title: goal?.title ?? shape.props.seenTitle,
         description: runtime.descriptions.shown.get()
           ? (goal?.description ?? "")
           : "",
         priority: goal?.priority ?? shape.props.priority,
-        sectionTitle: section?.title || "Section",
-        colour: SECTION_COLOURS[runtime.colourOf(sectionId)],
-        status,
+        ...sectionBadge(runtime, sectionId),
+        status: boxStatus(goal, shape.props.seenTitle),
       };
     },
     [runtime, shape.props.goalId, shape.props.sectionId, shape.props.seenTitle]
@@ -175,7 +188,7 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
                 className="size-1.5 shrink-0 rounded-full"
                 style={{ backgroundColor: view.colour }}
               />
-              <span className="truncate">{view.sectionTitle}</span>
+              <span className="break-words">{view.sectionTitle}</span>
             </span>
             <PriorityBadge priority={view.priority} />
             {view.status.kind === "renamed" && (

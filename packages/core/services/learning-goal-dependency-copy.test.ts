@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -37,7 +37,6 @@ const ALL_DRAFT_DEPENDENCIES = [
   "Archived goal -> A1",
   "B1 -> A2",
   "B1 -> Archived goal",
-  "C1 in an archived Section -> A1",
 ];
 
 const LIVE_DEPENDENCIES = ["A2 -> A1", "B1 -> A2"];
@@ -58,42 +57,52 @@ async function seedDraft() {
       .values({ repoId: course.id, name: "v1" })
       .returning()
   );
-  const section = (title: string, order: number) =>
-    insertOne(
-      testDb
-        .insert(schema.sections)
-        .values({ repoVersionId: draft.id, title, order })
-        .returning()
-    );
-  const a = await section("A", 1);
-  const b = await section("B", 2);
-  const c = await section("C", 3);
-  await testDb
-    .update(schema.sections)
-    .set({ archivedAt: sql`CURRENT_TIMESTAMP` })
-    .where(eq(schema.sections.id, c.id));
+  const lesson = await insertOne(
+    testDb
+      .insert(schema.lessons)
+      .values({
+        sectionId: (
+          await insertOne(
+            testDb
+              .insert(schema.sections)
+              .values({ repoVersionId: draft.id, title: "A", order: 1 })
+              .returning()
+          )
+        ).id,
+        title: "Lesson",
+        order: 1,
+      })
+      .returning()
+  );
   let order = 0;
-  const goal = async (sectionId: string, title: string, archived = false) => {
+  const goal = async (
+    title: string,
+    { archived = false, inLesson = false } = {}
+  ) => {
     order += 1;
     const row = await insertOne(
       testDb
         .insert(schema.learningGoals)
-        .values({ sectionId, title, order, archived })
+        .values({
+          repoVersionId: draft.id,
+          lessonId: inLesson ? lesson.id : null,
+          title,
+          order,
+          archived,
+        })
         .returning()
     );
     return row.id;
   };
-  const a1 = await goal(a.id, "A1");
-  const a2 = await goal(a.id, "A2");
-  const archived = await goal(a.id, "Archived goal", true);
-  const b1 = await goal(b.id, "B1");
-  const c1 = await goal(c.id, "C1 in an archived Section");
+  const a1 = await goal("A1", { inLesson: true });
+  const a2 = await goal("A2");
+  const archived = await goal("Archived goal", { archived: true });
+  const b1 = await goal("B1", { inLesson: true });
   await testDb.insert(schema.learningGoalDependencies).values([
     { dependentId: a2, prerequisiteId: a1 },
     { dependentId: b1, prerequisiteId: a2 },
     { dependentId: archived, prerequisiteId: a1 },
     { dependentId: b1, prerequisiteId: archived },
-    { dependentId: c1, prerequisiteId: a1 },
   ]);
   return { course, draft };
 }
@@ -102,11 +111,7 @@ async function dependenciesIn(versionId: string) {
   const goals = await testDb
     .select({ id: schema.learningGoals.id, title: schema.learningGoals.title })
     .from(schema.learningGoals)
-    .innerJoin(
-      schema.sections,
-      eq(schema.sections.id, schema.learningGoals.sectionId)
-    )
-    .where(eq(schema.sections.repoVersionId, versionId));
+    .where(eq(schema.learningGoals.repoVersionId, versionId));
   const titles = new Map(goals.map((g) => [g.id, g.title]));
   const rows = await testDb.select().from(schema.learningGoalDependencies);
   return rows

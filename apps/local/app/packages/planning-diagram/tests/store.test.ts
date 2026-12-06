@@ -10,9 +10,27 @@ const seed: PlanningSeed = {
     { id: "s2", title: "Advanced" },
   ],
   goals: [
-    { id: "a", sectionId: "s1", title: "Read a type", priority: 2 },
-    { id: "b", sectionId: "s1", title: "Write a type", priority: 2 },
-    { id: "c", sectionId: "s2", title: "Infer a type", priority: 2 },
+    {
+      id: "a",
+      lessonId: "lesson-s1",
+      sectionId: "s1",
+      title: "Read a type",
+      priority: 2,
+    },
+    {
+      id: "b",
+      lessonId: "lesson-s1",
+      sectionId: "s1",
+      title: "Write a type",
+      priority: 2,
+    },
+    {
+      id: "c",
+      lessonId: "lesson-s2",
+      sectionId: "s2",
+      title: "Infer a type",
+      priority: 2,
+    },
   ],
   dependencies: [],
 };
@@ -119,17 +137,18 @@ describe("dependencies", () => {
 });
 
 describe("goals", () => {
-  it("adds a goal to a Section and renames it", () => {
+  it("adds a goal with no Lesson, so no Section, and renames it", () => {
     const store = makeStore();
 
-    const added = store.addGoal({ sectionId: "s2", title: "Narrow a type" });
+    const added = store.addGoal({ title: "Narrow a type" });
     store.renameGoal("new-1", "Narrow a union");
 
     expect(added).toEqual({
       ok: true,
       goal: {
         id: "new-1",
-        sectionId: "s2",
+        lessonId: null,
+        sectionId: null,
         title: "Narrow a type",
         description: "",
         priority: 2,
@@ -137,21 +156,28 @@ describe("goals", () => {
     });
     expect(store.getState().goals.at(-1)).toEqual({
       id: "new-1",
-      sectionId: "s2",
+      lessonId: null,
+      sectionId: null,
       title: "Narrow a union",
       description: "",
       priority: 2,
     });
   });
 
-  it("refuses a goal in a Section it doesn't have", () => {
+  it("restores a Lesson-less goal it never had from the fallback", () => {
     const store = makeStore();
 
-    expect(store.addGoal({ sectionId: "nope", title: "x" })).toEqual({
-      ok: false,
-      reason: "missing-section",
-      sectionId: "nope",
-    });
+    expect(
+      store.restoreGoal({
+        id: "z",
+        lessonId: null,
+        sectionId: null,
+        title: "Free",
+        priority: 2,
+      })
+    ).toEqual({ ok: true, refusedLoops: [] });
+
+    expect(store.getState().goals.at(-1)?.lessonId).toBeNull();
   });
 
   it("deleting a goal deletes its dependencies, and restoring brings the goal back as it was", () => {
@@ -166,6 +192,7 @@ describe("goals", () => {
     const afterDelete = store.getState();
     store.restoreGoal({
       id: "b",
+      lessonId: "lesson-s2",
       sectionId: "s2",
       title: "stale copy",
       priority: 2,
@@ -175,6 +202,7 @@ describe("goals", () => {
     expect(afterDelete.dependencies).toEqual([]);
     expect(store.getState().goals).toContainEqual({
       id: "b",
+      lessonId: "lesson-s1",
       sectionId: "s1",
       title: "Write a type",
       priority: 2,
@@ -192,6 +220,7 @@ describe("goals", () => {
 
     const result = store.restoreGoal({
       id: "b",
+      lessonId: "lesson-s1",
       sectionId: "s1",
       title: "x",
       priority: 2,
@@ -214,7 +243,13 @@ describe("goals", () => {
     store.deleteGoal("b");
     store.deleteGoal("c");
 
-    store.restoreGoal({ id: "b", sectionId: "s1", title: "x", priority: 2 });
+    store.restoreGoal({
+      id: "b",
+      lessonId: "lesson-s1",
+      sectionId: "s1",
+      title: "x",
+      priority: 2,
+    });
 
     expect(store.getState().dependencies).toEqual([
       { prerequisiteId: "a", dependentId: "b" },
@@ -233,6 +268,7 @@ describe("goals", () => {
 
     const result = store.restoreGoal({
       id: "b",
+      lessonId: "lesson-s1",
       sectionId: "s1",
       title: "x",
       priority: 2,
@@ -250,11 +286,23 @@ describe("goals", () => {
       dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
     });
     store.deleteGoal("b");
-    store.restoreGoal({ id: "b", sectionId: "s1", title: "x", priority: 2 });
+    store.restoreGoal({
+      id: "b",
+      lessonId: "lesson-s1",
+      sectionId: "s1",
+      title: "x",
+      priority: 2,
+    });
     store.removeDependency({ prerequisiteId: "a", dependentId: "b" });
     store.deleteGoal("b");
 
-    store.restoreGoal({ id: "b", sectionId: "s1", title: "x", priority: 2 });
+    store.restoreGoal({
+      id: "b",
+      lessonId: "lesson-s1",
+      sectionId: "s1",
+      title: "x",
+      priority: 2,
+    });
 
     expect(store.getState().dependencies).toEqual([]);
   });
@@ -264,6 +312,7 @@ describe("goals", () => {
 
     store.restoreGoal({
       id: "z",
+      lessonId: "lesson-s1",
       sectionId: "s1",
       title: "From the canvas",
       priority: 2,
@@ -271,6 +320,7 @@ describe("goals", () => {
 
     expect(store.getState().goals).toContainEqual({
       id: "z",
+      lessonId: "lesson-s1",
       sectionId: "s1",
       title: "From the canvas",
       priority: 2,
@@ -289,54 +339,12 @@ describe("goals", () => {
   });
 });
 
-describe("moving a goal to another Section", () => {
-  it("moves it and keeps its dependencies", () => {
-    const store = makeStore({
-      dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
-    });
-
-    expect(store.moveGoal("b", "s2")).toEqual({ ok: true });
-
-    expect(store.getState().goals).toContainEqual({
-      id: "b",
-      sectionId: "s2",
-      title: "Write a type",
-      priority: 2,
-    });
-    expect(store.getState().dependencies).toEqual([
-      { prerequisiteId: "a", dependentId: "b" },
-    ]);
-  });
-
-  it("refuses a Section it doesn't have", () => {
-    const store = makeStore();
-
-    expect(store.moveGoal("a", "gone")).toEqual({
-      ok: false,
-      reason: "missing-section",
-      sectionId: "gone",
-    });
-    expect(store.getState().goals[0]?.sectionId).toBe("s1");
-  });
-
-  it("refuses a goal that has been deleted", () => {
-    const store = makeStore();
-    store.deleteGoal("a");
-
-    expect(store.moveGoal("a", "s2")).toEqual({
-      ok: false,
-      reason: "missing-goal",
-      goalId: "a",
-    });
-  });
-});
-
 describe("a goal's priority", () => {
   it("is set, and a new goal starts at 2", () => {
     const store = makeStore();
 
     expect(store.setGoalPriority("a", 1)).toEqual({ ok: true });
-    const added = store.addGoal({ sectionId: "s1", title: "New" });
+    const added = store.addGoal({ title: "New" });
 
     expect(store.getState().goals.find((g) => g.id === "a")?.priority).toBe(1);
     expect(added.ok && added.goal.priority).toBe(2);
@@ -368,7 +376,7 @@ describe("a goal's description", () => {
     expect(store.getState().goals.find((g) => g.id === "a")?.description).toBe(
       ""
     );
-    const added = store.addGoal({ sectionId: "s1", title: "New" });
+    const added = store.addGoal({ title: "New" });
     expect(added.ok && added.goal.description).toBe("");
   });
 
