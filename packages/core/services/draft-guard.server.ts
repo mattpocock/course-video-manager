@@ -151,14 +151,20 @@ export const requireDraftForLesson = Effect.fn("requireDraftForLesson")(
 export const requireDraftForLearningGoal = Effect.fn(
   "requireDraftForLearningGoal"
 )(function* (db: Database, learningGoalId: string) {
-  const learningGoal = yield* makeDbCall(() =>
-    db.query.learningGoals.findFirst({
-      where: eq(learningGoals.id, learningGoalId),
-      columns: { repoVersionId: true },
-    })
+  const [learningGoal] = yield* makeDbCall(() =>
+    db
+      .select({
+        owner: learningGoals.repoVersionId,
+        legacyOwner: sections.repoVersionId,
+      })
+      .from(learningGoals)
+      .leftJoin(sections, eq(sections.id, learningGoals.sectionId))
+      .where(eq(learningGoals.id, learningGoalId))
+      .limit(1)
   );
-  if (!learningGoal?.repoVersionId) return;
-  yield* lockAndAssertDraft(db, learningGoal.repoVersionId);
+  const versionId = learningGoal?.owner ?? learningGoal?.legacyOwner;
+  if (!versionId) return;
+  yield* lockAndAssertDraft(db, versionId);
 });
 
 /** Guard a batch write scoped to Lessons: every distinct owning version. */

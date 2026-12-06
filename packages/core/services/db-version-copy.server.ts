@@ -39,6 +39,7 @@ import {
   copyClipChildren,
   copyLearningGoalDependencyValues,
   copyLearningGoalValues,
+  fillMissingLearningGoalOwners,
   learningGoalsToCopy,
   insertInChunks,
 } from "./copy-child-rows.js";
@@ -103,6 +104,9 @@ export const createVersionCopyOps = (db: Database) => {
   ) =>
     Effect.gen(function* () {
       const previous = yield* sameLineageIn(transaction, input.parentCommitId);
+      yield* makeDbCall(() =>
+        fillMissingLearningGoalOwners(transaction, input.draftId)
+      );
       const sourceGoals = yield* makeDbCall(() =>
         learningGoalsToCopy(transaction, input.draftId)
       );

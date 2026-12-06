@@ -355,9 +355,6 @@ const learningGoalService = (client: RpcClient) =>
     listLearningGoalsByVersionId: rpcMethod((json) =>
       client.rpc["learning-goal"].listLearningGoalsByVersionId.$post({ json })
     ),
-    listLearningGoalsByLessonId: rpcMethod((json) =>
-      client.rpc["learning-goal"].listLearningGoalsByLessonId.$post({ json })
-    ),
     listLearningGoalsBySectionId: rpcMethod((json) =>
       client.rpc["learning-goal"].listLearningGoalsBySectionId.$post({ json })
     ),

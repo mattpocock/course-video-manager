@@ -207,7 +207,9 @@ describe("createLearningGoal", () => {
           third.id
         );
 
-        const listed = yield* svc.listLearningGoalsByLessonId("lesson-1");
+        const listed = (yield* svc.listLearningGoalsByVersionId(draft)).filter(
+          (g) => g.lessonId === "lesson-1"
+        );
         expect(listed.map((g) => g.id)).toEqual([
           first.id,
           second.id,

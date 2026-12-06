@@ -7,6 +7,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { DrizzleService } from "./drizzle-service.server.js";
 import * as schema from "../db/schema.js";
 import type { DraftOrCommitState } from "../db/schema.js";
 import {
@@ -330,6 +331,30 @@ describe("requireDraftForLearningGoal", () => {
 
       expect(result._tag).toBe("Right");
     })
+  );
+
+  it.effect(
+    "rejects a goal made before migration 0060, with no owner, through its Section",
+    () =>
+      Effect.gen(function* () {
+        const course = yield* makeCourse();
+        const publishedVersion = yield* makeVersion(course.id, "published");
+        const section = yield* makeSection(publishedVersion.id);
+        const legacyGoal = yield* Effect.promise(async () => {
+          const [goal] = await testDb
+            .insert(schema.learningGoals)
+            .values({ sectionId: section.id, order: 1 })
+            .returning({ id: schema.learningGoals.id });
+          return goal;
+        });
+
+        const result = yield* requireDraftForLearningGoal(
+          DrizzleService.make(testDb),
+          legacyGoal?.id ?? ""
+        ).pipe(Effect.either);
+
+        expect(result._tag).toBe("Left");
+      })
   );
 
   it.effect("rejects when the owning version is not a Draft", () =>

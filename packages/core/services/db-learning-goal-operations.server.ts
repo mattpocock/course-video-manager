@@ -100,8 +100,10 @@ const computeOrder = (
     return "not-found";
   }
   const anchor = siblings[idx]!;
-  const prev = siblings[idx - 1];
-  return prev ? (prev.order + anchor.order) / 2 : anchor.order - 1;
+  const earlier = everyGoal.filter((g) => g.order < anchor.order);
+  if (earlier.length === 0) return anchor.order - 1;
+  const prev = Math.max(...earlier.map((g) => g.order));
+  return (prev + anchor.order) / 2;
 };
 
 const goalColumns = {
@@ -149,9 +151,6 @@ const createLearningGoalOperations = (db: Database) => {
 
   const listLearningGoalsByVersionId = (versionId: string) =>
     listWhere(eq(learningGoals.repoVersionId, versionId));
-
-  const listLearningGoalsByLessonId = (lessonId: string) =>
-    listWhere(eq(learningGoals.lessonId, lessonId));
 
   const listLearningGoalsBySectionId = (sectionId: string) =>
     Effect.gen(function* () {
@@ -494,7 +493,6 @@ const createLearningGoalOperations = (db: Database) => {
 
   return {
     listLearningGoalsByVersionId,
-    listLearningGoalsByLessonId,
     listLearningGoalsBySectionId,
     getLearningGoalById: requireLearningGoal,
     createLearningGoal,

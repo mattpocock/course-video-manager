@@ -10,8 +10,9 @@ import {
   learningGoalDependencies,
   learningGoals,
   overlays,
+  sections,
 } from "../db/schema.js";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
@@ -127,11 +128,35 @@ export const learningGoalsToCopy = (
     .from(learningGoals)
     .where(
       and(
-        eq(learningGoals.repoVersionId, versionId),
+        or(
+          eq(learningGoals.repoVersionId, versionId),
+          and(
+            isNull(learningGoals.repoVersionId),
+            inArray(
+              learningGoals.sectionId,
+              db
+                .select({ id: sections.id })
+                .from(sections)
+                .where(eq(sections.repoVersionId, versionId))
+            )
+          )
+        ),
         eq(learningGoals.archived, false)
       )
     )
     .orderBy(asc(learningGoals.order), asc(learningGoals.id));
+
+export const fillMissingLearningGoalOwners = (
+  db: Pick<Database, "execute">,
+  versionId: string
+) =>
+  db.execute(sql`
+    UPDATE ${learningGoals} SET ${sql.identifier(learningGoals.repoVersionId.name)} = ${sections.repoVersionId}
+    FROM ${sections}
+    WHERE ${learningGoals.sectionId} = ${sections.id}
+      AND ${learningGoals.repoVersionId} IS NULL
+      AND ${sections.repoVersionId} = ${versionId}
+  `);
 
 /**
  * Beat -> Learning Goal links, re-pointed at the copied Beat and at whatever

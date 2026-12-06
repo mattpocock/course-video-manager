@@ -194,3 +194,22 @@ describe("deleting a Lesson", () => {
     }).pipe(Effect.provide(testLayer))
   );
 });
+
+describe("moving a goal in its Lesson", () => {
+  it.effect(
+    "before the first goal of its Lesson, lands between it and the goal before it in the Course",
+    () =>
+      Effect.gen(function* () {
+        const draft = yield* Effect.promise(() => makeDraft());
+        const svc = yield* LearningGoalOperationsService;
+        const elsewhere = yield* svc.createLearningGoal(draft, "lesson-2");
+        const first = yield* svc.createLearningGoal(draft, "lesson-1");
+        const moving = yield* svc.createLearningGoal(draft, "lesson-1");
+
+        const moved = yield* svc.moveLearningGoal(moving.id, first.id);
+
+        expect(moved.order).toBeGreaterThan(elsewhere.order);
+        expect(moved.order).toBeLessThan(first.order);
+      }).pipe(Effect.provide(testLayer))
+  );
+});

@@ -61,7 +61,7 @@ async function seedPlannedVideo() {
   const goal = only(
     await testDb
       .insert(schema.learningGoals)
-      .values({ sectionId: section.id, title: "Goal", order: 1 })
+      .values({ repoVersionId: version.id, title: "Goal", order: 1 })
       .returning()
   );
   const lesson = only(

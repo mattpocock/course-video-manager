@@ -35,14 +35,6 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
       )
     )
     .post(
-      "/listLearningGoalsByLessonId",
-      forward(
-        runtime,
-        LearningGoalOperationsService,
-        "listLearningGoalsByLessonId"
-      )
-    )
-    .post(
       "/listLearningGoalsBySectionId",
       forward(
         runtime,
