@@ -5,6 +5,11 @@ export const TELEPROMPTER_VIEWS = ["suggestion", "animatic"] as const;
 
 export type TeleprompterView = (typeof TELEPROMPTER_VIEWS)[number];
 
+export const TELEPROMPTER_VIEW_LABELS: Record<TeleprompterView, string> = {
+  suggestion: "Suggestion",
+  animatic: "Animatic",
+};
+
 export const TELEPROMPTER_VIEW_STORAGE_KEY = "teleprompter:view";
 
 export const DEFAULT_TELEPROMPTER_VIEW: TeleprompterView = "suggestion";

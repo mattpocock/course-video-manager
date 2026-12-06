@@ -3326,7 +3326,7 @@
   },
   "apps/local/app/features/video-editor/hooks/use-suggestions.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 18,
+    "local(no-comments)": 16,
     "local(no-unsafe-as)": 4
   },
   "apps/local/app/features/video-editor/hooks/use-teleprompter-connected.ts": {

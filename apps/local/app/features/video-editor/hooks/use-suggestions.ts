@@ -12,6 +12,7 @@ import { formatAnimaticContext } from "@/features/article-writer/format-animatic
 import { formatBeatsContext } from "@/features/article-writer/format-beats-context";
 import { isImageFilePath } from "@/lib/image-file-path";
 import { subscribeActiveDiagramText } from "@/lib/diagram-window";
+import type { TeleprompterView } from "@/features/teleprompter/teleprompter-view";
 import { readSuggestionLines } from "@/prompts/generate-suggest-next-clip";
 import type { FsData } from "../components/deferred-fs-panels";
 import type {
@@ -22,6 +23,7 @@ import {
   ALL_SOURCES_INCLUDED,
   createInitialSuggestionsState,
   getTeleprompterSuggestion,
+  suggestionsOpenedBy,
   suggestionsReducer,
   suggestionsStateReducer,
 } from "../suggestions-reducer";
@@ -75,11 +77,9 @@ export const writePickedFiles = (videoId: string, paths: string[]) =>
  */
 export function useSuggestions(input: {
   videoId: string;
-  /**
-   * Whether Suggestions are open: the Suggestions tab is the one showing, or
-   * a teleprompter is showing its Suggestion view.
-   */
-  open: boolean;
+  tabShowing: boolean;
+  teleprompterConnected: boolean;
+  teleprompterView: TeleprompterView;
   animatic: AnimaticLine[];
   beats: BeatListBeat[];
   /** The timeline's items, archived ones left out. */
@@ -90,6 +90,7 @@ export function useSuggestions(input: {
   /** Transcripts of the previous Video's Clips, oldest first. */
   previousVideoClips: string[];
 }) {
+  const openedBy = suggestionsOpenedBy(input);
   const [state, dispatch] = useEffectReducer<
     suggestionsReducer.State,
     suggestionsReducer.Action,
@@ -102,8 +103,8 @@ export function useSuggestions(input: {
         included: readIncludedSources(),
         pickedFiles: readPickedFiles(input.videoId),
         previousVideoClips: input.previousVideoClips,
-        // Opened open: wait for Refresh rather than ask (#2415).
-        openedOnTab: input.open,
+        openedOnTab: openedBy !== null,
+        teleprompterShowsSuggestion: input.teleprompterView === "suggestion",
       }),
     {
       "stream-suggestion": (_state, effect, dispatch) => {
@@ -157,10 +158,12 @@ export function useSuggestions(input: {
 
   // Bridge: Suggestions opening and closing.
   useEffect(() => {
-    dispatch({
-      type: input.open ? "suggestions-tab-opened" : "suggestions-tab-closed",
-    });
-  }, [input.open, dispatch]);
+    dispatch(
+      openedBy === null
+        ? { type: "suggestions-closed" }
+        : { type: "suggestions-opened", by: openedBy }
+    );
+  }, [openedBy, dispatch]);
 
   // Bridge: the Diagram Playground reporting the on-screen Diagram's text.
   useEffect(

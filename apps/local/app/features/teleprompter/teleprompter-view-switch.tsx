@@ -1,15 +1,11 @@
 import { cn } from "@/lib/utils";
 import {
   TELEPROMPTER_VIEWS,
+  TELEPROMPTER_VIEW_LABELS,
   chooseTeleprompterView,
   type TeleprompterView,
 } from "./teleprompter-view";
 import { TYPE } from "./teleprompter-settings";
-
-export const TELEPROMPTER_VIEW_LABELS: Record<TeleprompterView, string> = {
-  suggestion: "Suggestion",
-  animatic: "Animatic",
-};
 
 export function TeleprompterViewSwitch(props: { view: TeleprompterView }) {
   return (

@@ -10,6 +10,7 @@ import { useSuggestions } from "./hooks/use-suggestions";
 import { useVideoEditor } from "./hooks/use-video-editor";
 import {
   resolveSidePanelTab,
+  DEFAULT_SIDE_PANEL_TAB,
   SIDE_PANEL_TAB_STORAGE_KEY,
   SIDE_PANEL_TABS,
 } from "./side-panel-tab";
@@ -327,7 +328,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const [persistedTab, setPersistedTab] = useLocalStorageOneOf(
     SIDE_PANEL_TAB_STORAGE_KEY,
     SIDE_PANEL_TABS,
-    "suggestions"
+    DEFAULT_SIDE_PANEL_TAB
   );
 
   const activeReference =
@@ -350,9 +351,9 @@ export const VideoEditor = (props: VideoEditorProps) => {
   // Above the error-overlay early return, because these are hooks.
   const suggestions = useSuggestions({
     videoId: props.videoId,
-    open:
-      activeTab === "suggestions" ||
-      (isTeleprompterConnected && teleprompterView === "suggestion"),
+    tabShowing: activeTab === "suggestions",
+    teleprompterConnected: isTeleprompterConnected,
+    teleprompterView,
     animatic: props.animatic,
     beats: props.beats,
     items: timelineItems,

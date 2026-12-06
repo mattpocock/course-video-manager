@@ -61,6 +61,7 @@ import {
   capPreviousVideoText,
   type SuggestNextClipInput,
 } from "@/prompts/generate-suggest-next-clip";
+import type { TeleprompterView } from "@/features/teleprompter/teleprompter-view";
 import { closeOpenBold } from "@/lib/close-open-bold";
 import {
   clearSteer as clearSteerAt,
@@ -122,6 +123,7 @@ export namespace suggestionsReducer {
      * teleprompter shows no Suggestion, until Refresh.
      */
     awaitingRefresh: boolean;
+    awaitingTeleprompter: boolean;
     included: Included;
     /** The Active Diagram's Diagram Text; empty when there is none. */
     diagramText: string;
@@ -153,8 +155,8 @@ export namespace suggestionsReducer {
   }
 
   export type Action =
-    | { type: "suggestions-tab-opened" }
-    | { type: "suggestions-tab-closed" }
+    | { type: "suggestions-opened"; by: "tab" | "teleprompter" }
+    | { type: "suggestions-closed" }
     | { type: "editor-context-changed"; context: EditorContext }
     | { type: "source-toggled"; source: Source }
     | { type: "refresh-clicked" }
@@ -203,6 +205,17 @@ export const ALL_SOURCES_INCLUDED: suggestionsReducer.Included = {
  */
 export const PREVIOUS_VIDEO_CLIP_LIMIT = 5;
 
+export const suggestionsOpenedBy = (input: {
+  tabShowing: boolean;
+  teleprompterConnected: boolean;
+  teleprompterView: TeleprompterView;
+}): "tab" | "teleprompter" | null => {
+  if (input.tabShowing) return "tab";
+  if (input.teleprompterConnected && input.teleprompterView === "suggestion")
+    return "teleprompter";
+  return null;
+};
+
 export const createInitialSuggestionsState = (input: {
   videoId: string;
   included: suggestionsReducer.Included;
@@ -210,10 +223,14 @@ export const createInitialSuggestionsState = (input: {
   previousVideoClips?: string[];
   /** The editor opened with Suggestions open, remembered from another Video. */
   openedOnTab?: boolean;
+  teleprompterShowsSuggestion?: boolean;
 }): State => ({
   videoId: input.videoId,
   open: input.openedOnTab ?? false,
   awaitingRefresh: input.openedOnTab ?? false,
+  awaitingTeleprompter:
+    !(input.openedOnTab ?? false) &&
+    (input.teleprompterShowsSuggestion ?? false),
   included: input.included,
   diagramText: "",
   previousVideoClips: input.previousVideoClips ?? [],
@@ -410,13 +427,21 @@ export const suggestionsStateReducer: EffectReducer<State, Action, Effect> = (
   exec
 ) => {
   switch (action.type) {
-    case "suggestions-tab-opened": {
+    case "suggestions-opened": {
       if (state.open) return state;
-      const next = { ...state, open: true, status: "waiting" as const };
+      const next = {
+        ...state,
+        open: true,
+        status: "waiting" as const,
+        awaitingRefresh:
+          state.awaitingRefresh ||
+          (state.awaitingTeleprompter && action.by === "teleprompter"),
+        awaitingTeleprompter: false,
+      };
       return canAsk(next) ? ask(next, exec) : next;
     }
 
-    case "suggestions-tab-closed":
+    case "suggestions-closed":
       if (!state.open) return state;
       stopStream(state, exec);
       return {

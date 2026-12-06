@@ -2,10 +2,10 @@ import { MonitorSpeaker } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   TELEPROMPTER_VIEWS,
+  TELEPROMPTER_VIEW_LABELS,
   chooseTeleprompterView,
   useTeleprompterView,
 } from "@/features/teleprompter/teleprompter-view";
-import { TELEPROMPTER_VIEW_LABELS } from "@/features/teleprompter/teleprompter-view-switch";
 
 export function TeleprompterViewChoice() {
   const view = useTeleprompterView();
