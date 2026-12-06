@@ -311,6 +311,11 @@ describe("Learning Goal Dependencies", () => {
   );
 });
 
+const sectionIdOrThrow = (sectionId: string | null) => {
+  if (sectionId === null) throw new Error("The goal has no Section");
+  return sectionId;
+};
+
 const archiveSectionOf = async (goalId: string) => {
   const goal = await firstRow(
     testDb
@@ -321,7 +326,7 @@ const archiveSectionOf = async (goalId: string) => {
   await testDb
     .update(sections)
     .set({ archivedAt: sql`CURRENT_TIMESTAMP` })
-    .where(eq(sections.id, goal.sectionId ?? ""));
+    .where(eq(sections.id, sectionIdOrThrow(goal.sectionId)));
 };
 
 const makeCommit = async (versionId: string) => {

@@ -12,12 +12,14 @@ Migration 0060 is additive (ADR 0026), so the deployed code and Matt's local app
 - a nullable Lesson (`lesson_id`), null for every existing goal, set to null if the Lesson row is ever hard-deleted;
 - one goal order across each course version: goals are renumbered in (Section order, goal order), so they read as they did Section by Section. The per-Section order uniqueness goes.
 
-The old Section column becomes nullable but stays, and it is still read. The owner key stays nullable at the database level, because code from before 0060 inserts goals without it. Every path that creates a goal now writes it: create, restore, Commit and Duplicate Course. Commit and Duplicate also carry each goal's Lesson over to that Lesson's copy. Until every writer sets the owner key, a Commit first fills in the owner key on any of the Draft's goals that lack it, so its completeness check, which counts goals by owner, sees every goal it copies.
+The old Section column becomes nullable but stays, and it is still read. The owner key stays nullable at the database level, because code from before 0060 inserts goals without it. Every path that creates a goal now writes it: create, restore, Commit and Duplicate Course. The Planning Diagram's legacy import creates goals only through create and restore. Commit and Duplicate also carry each goal's Lesson over to that Lesson's copy. Until every writer sets the owner key, a Commit first fills in the owner key on any of the Draft's goals that lack it, so its completeness check, which counts goals by owner, sees every goal it copies.
 
 A later contract migration drops the Section column and makes the owner key NOT NULL, once no deployed or local code reads the column.
 
 ## Consequences
 
+These follow in the next steps of the same spec, once code reads a goal's Section from its Lesson:
+
 - A goal's Lesson must be a live Lesson in the same Draft. Archiving a Lesson clears it on the Lesson's goals in the same transaction, so a goal is never lost by reorganising Lessons.
-- Goal order is ordered across the Draft. A move reorders a goal among the goals that share its Lesson, or share having none.
+- Goal order is ordered across the Draft. Until then, create and restore still append at the end of the goal's Section, so a new goal can share an order with another Section's goal. Nothing reads order across Sections yet. Once something does, a move reorders a goal among the goals that share its Lesson, or share having none.
 - [ADR 0059](0059-commits-replace-course-versions.md)'s database rename turns the course version owner key into the commit key. It must rename this owner key too, beside the Sections' one.
