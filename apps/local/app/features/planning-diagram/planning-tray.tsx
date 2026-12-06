@@ -185,7 +185,6 @@ export function PlanningTray({
                         {
                           ...STANDARD_ACTIONS.add,
                           label: "Add Section Before",
-                          opensDialog: true,
                           onSelect: () =>
                             setNewSection({
                               adjacentSectionId: section.id,
@@ -195,7 +194,6 @@ export function PlanningTray({
                         {
                           ...STANDARD_ACTIONS.add,
                           label: "Add Section After",
-                          opensDialog: true,
                           onSelect: () =>
                             setNewSection({
                               adjacentSectionId: section.id,
@@ -254,7 +252,6 @@ export function PlanningTray({
                               {
                                 ...STANDARD_ACTIONS.edit,
                                 label: "Edit Description",
-                                opensDialog: true,
                                 onSelect: () => {
                                   describingFromMenu.current = true;
                                   setDescribingGoalId(goal.id);
@@ -264,8 +261,7 @@ export function PlanningTray({
                             danger: [
                               {
                                 ...STANDARD_ACTIONS.delete,
-                                label: "Delete Learning Goal",
-                                opensDialog: true,
+                                label: "Delete",
                                 onSelect: () =>
                                   runtime.requestUnplacedDeletion([goal.id]),
                               },

@@ -168,10 +168,10 @@ describe("arrows on a box grown by its description", () => {
   });
 });
 
-describe("Edit Description… on a box", () => {
+describe("Edit Description on a box", () => {
   const editDescription = async (title: string) => {
     await userEvent.click(page.getByText(title), { button: "right" });
-    await page.getByText("Edit Description…").click();
+    await page.getByText("Edit Description").click();
     const input = page.getByRole("textbox", {
       name: "Learning goal description",
     });
@@ -279,7 +279,7 @@ describe("Show and Hide descriptions", () => {
   });
 });
 
-describe("Edit Description… on an unplaced goal", () => {
+describe("Edit Description on an unplaced goal", () => {
   let tray: { unmount: () => void } | null = null;
   afterEach(() => {
     tray?.unmount();
@@ -308,7 +308,7 @@ describe("Edit Description… on an unplaced goal", () => {
       inTray.getByRole("button", { name: "Write a synthetic generic" }),
       { button: "right" }
     );
-    await page.getByText("Edit Description…").click();
+    await page.getByText("Edit Description").click();
     const input = inTray.getByRole("textbox", {
       name: "Learning goal description",
     });
