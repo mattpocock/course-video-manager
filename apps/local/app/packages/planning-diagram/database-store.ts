@@ -60,6 +60,12 @@ export type SectionWrite =
   | { type: "reorder-sections"; sectionIds: string[] }
   | { type: "rename-section"; sectionId: string; title: string }
   | { type: "rename-lesson"; lessonId: string; title: string }
+  | { type: "reorder-lessons"; sectionId: string; lessonIds: string[] }
+  | {
+      type: "move-lesson-to-section";
+      lessonId: string;
+      targetSectionId: string;
+    }
   | { type: "delete-lesson"; lessonId: string }
   | { type: "set-lesson-priority"; lessonId: string; priority: LessonPriority }
   | {
@@ -135,7 +141,8 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * are answered, so it can't undo an edit it predates.
  *
  * Section edits (add, move up or down, rename) and Lesson edits (add, rename,
- * delete, priority, Lesson Dependencies)
+ * move up or down, move to another Section, delete, priority, Lesson
+ * Dependencies)
  * go in the same line. A new Section or Lesson shows at once under this
  * page's id; once the database answers with its own id, every later write
  * names that one, and the database is read again. A new Lesson takes its
@@ -365,6 +372,39 @@ export function createDatabasePlanningStore(
           type: "rename-lesson",
           lessonId: savedLessonId(lessonId),
           title,
+        }));
+      }
+      return result;
+    },
+    moveLesson(lessonId, direction) {
+      const id = savedLessonId(lessonId);
+      const before = memory.getState().lessons;
+      const result = memory.moveLesson(id, direction);
+      const after = memory.getState().lessons;
+      const moved = after.find((l) => l.id === id);
+      if (result.ok && after !== before && moved) {
+        const sectionId = moved.sectionId;
+        sendSection(() => ({
+          type: "reorder-lessons",
+          sectionId: saved(sectionId),
+          lessonIds: after
+            .filter((l) => l.sectionId === sectionId)
+            .map((l) => savedLessonId(l.id)),
+        }));
+      }
+      return result;
+    },
+    moveLessonToSection(lessonId, sectionId) {
+      const before = memory.getState().lessons;
+      const result = memory.moveLessonToSection(
+        savedLessonId(lessonId),
+        sectionId
+      );
+      if (result.ok && memory.getState().lessons !== before) {
+        sendSection(() => ({
+          type: "move-lesson-to-section",
+          lessonId: savedLessonId(lessonId),
+          targetSectionId: saved(sectionId),
         }));
       }
       return result;
