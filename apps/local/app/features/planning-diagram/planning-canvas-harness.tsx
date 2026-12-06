@@ -14,6 +14,7 @@ import { goalBoxes } from "./canvas-facts";
 import { DriftOverlay } from "./drift-overlay";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonDeleteDialog } from "./lesson-delete-dialog";
 import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import {
@@ -94,6 +95,7 @@ function Host({ onMount }: { onMount: (editor: Editor) => void }) {
         components={COMPONENTS}
         extraShapeUtils={UTILS}
       />
+      <LessonDeleteDialog />
       <LessonDependencySyncDialog />
     </PlanningRuntimeProvider>
   );
@@ -160,6 +162,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     store,
     onLoopRefused: (loop) => loops.push(loop),
     onDeleteRequested: (request) => deleteRequests.push(request),
+    onRefused: () => {},
     descriptions: options.descriptions,
     videos: lessonVideos,
   });

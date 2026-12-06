@@ -497,6 +497,34 @@ describe("Lessons", () => {
   });
 });
 
+describe("deleting a Lesson", () => {
+  it("deletes the Lesson and frees its goals, leaving them in no Lesson and no Section", () => {
+    const store = makeStore();
+
+    expect(store.deleteLesson("lesson-s1")).toEqual({ ok: true });
+
+    expect(store.getState().lessons.map((l) => l.id)).toEqual(["lesson-s2"]);
+    expect(
+      store.getState().goals.map((g) => [g.id, g.lessonId, g.sectionId])
+    ).toEqual([
+      ["a", null, null],
+      ["b", null, null],
+      ["c", "lesson-s2", "s2"],
+    ]);
+  });
+
+  it("refuses to delete a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.deleteLesson("gone")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+    expect(store.getState().lessons).toHaveLength(2);
+  });
+});
+
 describe("a goal's Lesson", () => {
   it("puts a goal in a Lesson, taking that Lesson's Section", () => {
     const store = makeStore();

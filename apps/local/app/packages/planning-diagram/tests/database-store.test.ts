@@ -409,6 +409,46 @@ describe("Section edits in a Planning store whose goals live in the database", (
     });
   });
 
+  it("deletes a Lesson at once, freeing its goals, and saves the delete", async () => {
+    const page = openPage();
+
+    expect(page.store.deleteLesson("lesson-s1")).toEqual({ ok: true });
+
+    expect(page.store.getState().lessons).toEqual([]);
+    expect(page.store.getState().goals.map((g) => g.lessonId)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "delete-lesson", lessonId: "lesson-s1" },
+    ]);
+  });
+
+  it("deletes a new Lesson under its saved id", async () => {
+    const page = openPage();
+    const added = page.store.addLesson({ sectionId: "s1", title: "Later" });
+    if (!added.ok) throw new Error("not added");
+
+    page.store.deleteLesson(added.lesson.id);
+
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "delete-lesson",
+      lessonId: `saved-${added.lesson.id}`,
+    });
+  });
+
+  it("sends nothing deleting a Lesson it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.deleteLesson("gone");
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
+
   it("sends nothing setting the Lesson Dependencies of a Lesson it doesn't have", async () => {
     const page = openPage();
 

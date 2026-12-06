@@ -81,6 +81,8 @@ function courseEditorEvent(
         title: write.title,
         expectedRev: rev(write),
       };
+    case "delete-lesson":
+      return { type: "delete-lesson", lessonId: write.lessonId };
     case "set-lesson-dependencies":
       return {
         type: "update-lesson-dependencies",
@@ -161,6 +163,7 @@ export function planningGoalDatabase(
           ok: false,
           refused: staleWriteMessage(
             write.type === "rename-lesson" ||
+              write.type === "delete-lesson" ||
               write.type === "set-lesson-dependencies"
               ? "Lesson"
               : "Section"

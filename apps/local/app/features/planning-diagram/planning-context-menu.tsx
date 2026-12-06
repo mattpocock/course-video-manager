@@ -113,15 +113,9 @@ function LessonBoxMenu({
 }) {
   const editor = useEditor();
   return (
-    <TldrawUiMenuGroup id="planning-lesson-edit">
-      {target.deleted ? (
-        <TldrawUiMenuItem
-          id="planning-remove-lesson-from-diagram"
-          label="Remove from Diagram"
-          onSelect={() => runtime.removeFromDiagram([target.shapeId])}
-        />
-      ) : (
-        <>
+    <>
+      {!target.deleted && (
+        <TldrawUiMenuGroup id="planning-lesson-edit">
           <TldrawUiMenuItem
             id="planning-rename-lesson"
             label="Rename"
@@ -132,9 +126,23 @@ function LessonBoxMenu({
             label="Add Video"
             onSelect={() => runtime.videos.requestAdd(target.lessonId)}
           />
-        </>
+        </TldrawUiMenuGroup>
       )}
-    </TldrawUiMenuGroup>
+      <TldrawUiMenuGroup id="planning-lesson-danger">
+        <TldrawUiMenuItem
+          id="planning-remove-lesson-from-diagram"
+          label="Remove from Diagram"
+          onSelect={() => runtime.removeFromDiagram([target.shapeId])}
+        />
+        {!target.deleted && (
+          <TldrawUiMenuItem
+            id="planning-delete-lesson"
+            label="Delete"
+            onSelect={() => runtime.lessonDeletion.ask(target.shapeId)}
+          />
+        )}
+      </TldrawUiMenuGroup>
+    </>
   );
 }
 

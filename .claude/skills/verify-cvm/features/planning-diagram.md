@@ -60,7 +60,15 @@ colours) is saved per Course in `planning_diagram`.
   Lesson through `/api/lessons/:lessonId/add-video`. A title the Lesson
   already has is refused with a toast and the dialog stays open. A box grows
   (right and down only) so its title, its Videos and every goal of its
-  Lesson whose centre is inside it fit whole.
+  Lesson whose centre is inside it fit whole. `Remove from Diagram` in its
+  right-click menu takes only the Lesson box off: its goal boxes stay where
+  they are, in their Lesson, and the Lesson is listed in the tray again
+  (Ctrl+Z puts the box back). It WRITES only the layout. `Delete` is refused
+  with a toast while the Lesson has Videos; otherwise it asks, with
+  `Remove from Diagram` as the primary button and a red `Delete Lesson`,
+  which archives the Draft's `lesson` (the course editor's `delete-lesson`)
+  and frees its goals (`learning_goal.lesson_id` cleared): their boxes stay
+  where they are, grey and labelled "No Lesson".
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
@@ -188,12 +196,15 @@ What proves it works:
 graph` shows it, after a reload too;
 - a Video added from a Lesson box is a `video` row with that `lesson_id`,
   listed in the box at once and after a reload;
+- a Lesson deleted from its box is `archived` in `lesson`, its goals'
+  `lesson_id` is null, and their boxes are where they were after a reload;
 - after `learning-goal set-lesson` moves a placed goal to another placed
   Lesson, a refocus shows "Outside its Lesson", the palette fix moves the box
   in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
-  edits), `lesson` (Lesson adds and renames) and `video` (Add Video).
+  edits), `lesson` (Lesson adds, renames and deletes) and `video` (Add
+  Video).
 
 ## Gotchas
 
