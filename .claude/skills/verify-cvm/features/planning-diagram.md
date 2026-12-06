@@ -40,6 +40,16 @@ colours) is saved per Course in `planning_diagram`.
   An archived Lesson's box turns red ("Lesson deleted"); the palette's
   `Remove deleted Lessons from diagram (N)` takes it off. A box takes a
   Lesson renamed elsewhere without asking.
+- **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
+  Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
+  prerequisite in a later Section's Lesson shows a fuchsia "Section order"
+  pill and glow. A goal or prerequisite with no Lesson raises neither. A
+  Lesson box whose stored Lesson Dependencies differ from the ones its goals
+  imply shows "Lesson Dependencies differ" (a Lesson holding no goal never
+  does). The palette's `Sync Lesson Dependencies (N)`, listed only while one
+  differs, opens a preview of what each Lesson loses and gains; Cancel writes
+  nothing, `Sync` WRITES the Draft's `lesson.dependencies`, and its toast's
+  `Undo` (or the palette's `Undo Sync Lesson Dependencies`) writes them back.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a

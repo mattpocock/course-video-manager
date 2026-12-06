@@ -76,6 +76,10 @@ export function DriftOverlay() {
           const outline = arrowOutline(editor, a.arrowId);
           return outline ? [{ ...outline, reason: a.reason }] : [];
         }),
+        flagged: runtime.flags.get().arrows.flatMap((a) => {
+          const outline = arrowOutline(editor, a.arrowId);
+          return outline ? [{ ...outline, kind: a.kind }] : [];
+        }),
         zoom: editor.getZoomLevel(),
       };
     },
@@ -116,6 +120,19 @@ export function DriftOverlay() {
             strokeWidth={2}
             strokeDasharray="8 6"
             markerEnd="url(#planning-ghost-head)"
+          />
+        ))}
+        {view.flagged.map(({ arrowId, d, kind }) => (
+          <path
+            key={`flag:${arrowId}`}
+            data-planning-flag={kind}
+            d={d}
+            fill="none"
+            stroke={kind === "lesson-order" ? "#fbbf24" : "#c026d3"}
+            strokeOpacity={0.55}
+            strokeWidth={9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         ))}
         {view.invalid.map(({ arrowId, d }) => (

@@ -108,6 +108,27 @@ describe("syncLessonDependencies", () => {
       }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect("leaves a Lesson that holds no goal alone", () =>
+    Effect.gen(function* () {
+      yield* Effect.promise(() =>
+        testDb.insert(schema.lessons).values({
+          id: "l4",
+          sectionId: "s2",
+          title: "Four",
+          order: 2,
+          dependencies: ["l1"],
+        })
+      );
+
+      const result = yield* syncLessonDependencies("draft-1");
+
+      expect(result).toEqual({ updatedLessonIds: ["l1", "l2", "l3"] });
+      const lessons = yield* LessonSectionOperationsService;
+      const l4 = yield* lessons.getLessonById("l4");
+      expect(l4.dependencies).toEqual(["l1"]);
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("leaves an archived Lesson alone", () =>
     Effect.gen(function* () {
       yield* LessonSectionOperationsService.pipe(

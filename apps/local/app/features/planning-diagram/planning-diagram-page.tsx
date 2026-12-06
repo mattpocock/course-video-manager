@@ -27,6 +27,7 @@ import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
@@ -425,6 +426,7 @@ export function PlanningDiagramPage({
           onConfirm={() => dispatch({ type: "delete-confirmed" })}
           onCancel={() => dispatch({ type: "delete-cancelled" })}
         />
+        <LessonDependencySyncDialog />
         <PlanningLegacyImportDialog
           diff={importDiff}
           saving={importing}

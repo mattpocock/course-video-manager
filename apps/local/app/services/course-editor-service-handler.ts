@@ -151,14 +151,14 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
 
       case "update-lesson-dependencies": {
         yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        yield* lessonSectionOps.updateLesson(
+        const { rev } = yield* lessonSectionOps.updateLesson(
           event.lessonId,
           {
             dependencies: event.dependencies,
           },
           event.expectedRev
         );
-        return { success: true };
+        return { success: true, rev };
       }
 
       case "delete-lesson": {

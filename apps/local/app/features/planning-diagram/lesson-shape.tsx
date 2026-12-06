@@ -75,6 +75,9 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
           lesson?.sectionId ?? (shape.props.sectionId || null)
         ),
         deleted: !lesson,
+        mismatched: runtime.flags
+          .get()
+          .mismatchedLessons.has(shape.props.lessonId),
       };
     },
     [
@@ -136,6 +139,11 @@ function LessonBox({ shape }: { shape: LessonShape }) {
             >
               {view.title}
             </p>
+          )}
+          {view.mismatched && !view.deleted && (
+            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-medium text-zinc-950">
+              Lesson Dependencies differ
+            </span>
           )}
           {view.deleted && (
             <div className="flex items-center gap-1.5 text-[11px]">

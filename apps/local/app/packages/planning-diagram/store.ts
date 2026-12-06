@@ -78,6 +78,11 @@ export interface PlanningStore {
   moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
   renameSection(sectionId: string, title: string): PlanningWriteResult;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
+  /** Replaces the Lesson's stored Lesson Dependencies. */
+  setLessonDependencies(
+    lessonId: string,
+    dependencies: readonly string[]
+  ): PlanningWriteResult;
 }
 
 /** Where a new Section goes: next to another, or at the end. */
@@ -315,6 +320,18 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    setLessonDependencies(lessonId, dependencies) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, dependencies: [...dependencies] } : l
         ),
       });
       return { ok: true };

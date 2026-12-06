@@ -11,6 +11,10 @@ import {
   computeDrift,
   type DriftReport,
 } from "@/packages/planning-diagram/drift";
+import {
+  computePlanningFlags,
+  planningFlagsInputOf,
+} from "@/packages/planning-diagram/flags";
 import type {
   LearningGoalDependency,
   NewSection,
@@ -20,6 +24,11 @@ import type {
   PlanningStore,
 } from "@/packages/planning-diagram/store";
 import { goalBoxes, lessonBoxes, readCanvasFacts } from "./canvas-facts";
+import { canvasFlags, type CanvasFlags } from "./canvas-flags";
+import {
+  createLessonDependencySync,
+  type LessonDependencySync,
+} from "./lesson-dependency-sync";
 import {
   GOAL_BOX_HEIGHT,
   GOAL_BOX_WIDTH,
@@ -70,6 +79,8 @@ export interface PlanningRuntime {
   readonly store: PlanningStore;
   readonly state: Signal<PlanningState>;
   readonly drift: Signal<DriftReport<TLShapeId>>;
+  readonly flags: Signal<CanvasFlags<TLShapeId>>;
+  readonly lessonDependencySync: LessonDependencySync;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
   readonly descriptions: DescriptionVisibility;
   readonly editingDescription: Signal<TLShapeId | null>;
@@ -139,6 +150,13 @@ export function createPlanningRuntime(
     settled = computeDrift(facts.get(), state.get());
     return settled;
   });
+  const flags = computed("planning-diagram: flags", () =>
+    canvasFlags(
+      computePlanningFlags(planningFlagsInputOf(state.get())),
+      facts.get().arrows
+    )
+  );
+  const lessonDependencySync = createLessonDependencySync(store, state);
   const sectionColours = computed("planning-diagram: section colours", () =>
     readSectionColours(editor)
   );
@@ -379,6 +397,8 @@ export function createPlanningRuntime(
     store,
     state,
     drift,
+    flags,
+    lessonDependencySync,
     sectionColours,
     descriptions,
     editingDescription,

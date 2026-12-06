@@ -374,6 +374,33 @@ describe("Section edits in a Planning store whose goals live in the database", (
     ]);
   });
 
+  it("sets a Lesson's Lesson Dependencies at once and saves them", async () => {
+    const page = openPage();
+
+    page.store.setLessonDependencies("lesson-s1", ["elsewhere"]);
+
+    expect(page.store.getState().lessons[0]?.dependencies).toEqual([
+      "elsewhere",
+    ]);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      {
+        type: "set-lesson-dependencies",
+        lessonId: "lesson-s1",
+        dependencies: ["elsewhere"],
+      },
+    ]);
+  });
+
+  it("sends nothing setting the Lesson Dependencies of a Lesson it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.setLessonDependencies("gone", []);
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
+
   it("sends nothing renaming a Lesson it doesn't have", async () => {
     const page = openPage();
 

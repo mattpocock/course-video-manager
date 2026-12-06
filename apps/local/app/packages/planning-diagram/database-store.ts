@@ -55,7 +55,12 @@ export type SectionWrite =
     }
   | { type: "reorder-sections"; sectionIds: string[] }
   | { type: "rename-section"; sectionId: string; title: string }
-  | { type: "rename-lesson"; lessonId: string; title: string };
+  | { type: "rename-lesson"; lessonId: string; title: string }
+  | {
+      type: "set-lesson-dependencies";
+      lessonId: string;
+      dependencies: readonly string[];
+    };
 
 /** Made (with a new Section's saved id), or refused with the message to show. */
 export type SectionWriteAnswer =
@@ -119,8 +124,8 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * while edits are on their way is held off, and asked for again once they
  * are answered, so it can't undo an edit it predates.
  *
- * Section edits (add, move up or down, rename) and Lesson renames go in the
- * same line. A new Section shows at once under this page's id; once the
+ * Section edits (add, move up or down, rename), Lesson renames and Lesson
+ * Dependency writes go in the same line. A new Section shows at once under this page's id; once the
  * database answers with its own id, every later write names that one, and the
  * database is read again.
  */
@@ -308,6 +313,17 @@ export function createDatabasePlanningStore(
       const result = memory.renameLesson(lessonId, title);
       if (result.ok) {
         sendSection(() => ({ type: "rename-lesson", lessonId, title }));
+      }
+      return result;
+    },
+    setLessonDependencies(lessonId, dependencies) {
+      const result = memory.setLessonDependencies(lessonId, dependencies);
+      if (result.ok) {
+        sendSection(() => ({
+          type: "set-lesson-dependencies",
+          lessonId,
+          dependencies,
+        }));
       }
       return result;
     },
