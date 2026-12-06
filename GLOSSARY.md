@@ -19,7 +19,7 @@ A single learning unit within a Section.
 _Avoid_: Exercise, Tutorial, Step
 
 **Learning Goal**:
-One thing a learner should come away knowing from a **Section**, written before its Lessons are planned. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal of its Section.
+One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal of its Section.
 _Avoid_: Objective, Outcome
 
 ### Course versions
@@ -589,7 +589,7 @@ A link from a **Learning Goal** to another that must be learned first. It may cr
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, coloured by **Section**, whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
+A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 
 **Unplaced Goal**:

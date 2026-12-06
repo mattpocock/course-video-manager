@@ -41,18 +41,17 @@ const present = <T>(row: T | undefined): T => {
   return row;
 };
 
-const addGoal = async (sectionId: string, title: string, order = 1) => {
-  const section = await testDb.query.sections.findFirst({
-    where: (t, { eq }) => eq(t.id, sectionId),
-  });
+const draftVersionId = async () =>
+  present(
+    await testDb.query.sections.findFirst({
+      where: (t, { eq }) => eq(t.id, s.draftSectionId),
+    })
+  ).repoVersionId;
+
+const addGoal = async (lessonId: string | null, title: string, order = 1) => {
   const [goal] = await testDb
     .insert(schema.learningGoals)
-    .values({
-      repoVersionId: present(section).repoVersionId,
-      sectionId,
-      title,
-      order,
-    })
+    .values({ repoVersionId: await draftVersionId(), lessonId, title, order })
     .returning();
   return present(goal);
 };
@@ -62,24 +61,25 @@ const addChapter = async (videoId: string, title: string) =>
     (await run(["chapter", "add", "--video", videoId, "--title", title])).stdout
   );
 
-const otherSection = async () => {
-  const first = await testDb.query.sections.findFirst({
-    where: (t, { eq }) => eq(t.id, s.draftSectionId),
-  });
+const otherSectionLesson = async () => {
   const [section] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: present(first).repoVersionId,
+      repoVersionId: await draftVersionId(),
       title: "02-next",
       order: 2,
     })
     .returning();
-  return present(section);
+  const [lesson] = await testDb
+    .insert(schema.lessons)
+    .values({ sectionId: present(section).id, title: "next", order: 1 })
+    .returning();
+  return present(lesson);
 };
 
 describe("chapter link-goal", () => {
   it("links a Learning Goal of the Chapter's Section, shown by get and list", async () => {
-    const goal = await addGoal(s.draftSectionId, "Explain the loop");
+    const goal = await addGoal(s.lessonId, "Explain the loop");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     expect(chapter.learningGoalIds).toEqual([]);
 
@@ -106,8 +106,8 @@ describe("chapter link-goal", () => {
   });
 
   it("takes several Learning Goals at once, and linking one twice is not an error", async () => {
-    const a = await addGoal(s.draftSectionId, "A", 1);
-    const b = await addGoal(s.draftSectionId, "B", 2);
+    const a = await addGoal(s.lessonId, "A", 1);
+    const b = await addGoal(s.lessonId, "B", 2);
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     await run(["chapter", "link-goal", "--learning-goal", a.id, chapter.id]);
     const r = await run([
@@ -126,8 +126,8 @@ describe("chapter link-goal", () => {
   });
 
   it("refuses a Learning Goal of another Section (exit 3) and links nothing", async () => {
-    const section = await otherSection();
-    const foreign = await addGoal(section.id, "Elsewhere");
+    const lesson = await otherSectionLesson();
+    const foreign = await addGoal(lesson.id, "Elsewhere");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     const r = await run([
       "chapter",
@@ -144,8 +144,21 @@ describe("chapter link-goal", () => {
     expect(links).toEqual([]);
   });
 
+  it("refuses a Learning Goal in no Lesson, so in no Section (exit 3)", async () => {
+    const loose = await addGoal(null, "Unplaced");
+    const chapter = await addChapter(s.lessonVideoId, "Intro");
+    const r = await run([
+      "chapter",
+      "link-goal",
+      "--learning-goal",
+      loose.id,
+      chapter.id,
+    ]);
+    expect(r.exitCode).toBe(3);
+  });
+
   it("refuses any Learning Goal for a Chapter of a Video in no Section", async () => {
-    const goal = await addGoal(s.draftSectionId, "A");
+    const goal = await addGoal(s.lessonId, "A");
     const chapter = await addChapter(s.standaloneActiveId, "Intro");
     const r = await run([
       "chapter",
@@ -158,7 +171,7 @@ describe("chapter link-goal", () => {
   });
 
   it("refuses an archived Learning Goal (exit 3)", async () => {
-    const goal = await addGoal(s.draftSectionId, "A");
+    const goal = await addGoal(s.lessonId, "A");
     await run(["learning-goal", "delete", goal.id]);
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     const r = await run([
@@ -172,7 +185,7 @@ describe("chapter link-goal", () => {
   });
 
   it("an unknown Learning Goal or Chapter is a not-found (exit 2)", async () => {
-    const goal = await addGoal(s.draftSectionId, "A");
+    const goal = await addGoal(s.lessonId, "A");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     expect(
       (
@@ -206,8 +219,8 @@ describe("chapter link-goal", () => {
 
 describe("chapter unlink-goal", () => {
   it("removes one link and keeps the others; unlinking twice is not an error", async () => {
-    const a = await addGoal(s.draftSectionId, "A", 1);
-    const b = await addGoal(s.draftSectionId, "B", 2);
+    const a = await addGoal(s.lessonId, "A", 1);
+    const b = await addGoal(s.lessonId, "B", 2);
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     await run([
       "chapter",
@@ -241,7 +254,7 @@ describe("chapter unlink-goal", () => {
   });
 
   it("an archived Learning Goal no longer shows among a Chapter's goals", async () => {
-    const goal = await addGoal(s.draftSectionId, "A");
+    const goal = await addGoal(s.lessonId, "A");
     const chapter = await addChapter(s.lessonVideoId, "Intro");
     await run(["chapter", "link-goal", "--learning-goal", goal.id, chapter.id]);
     await run(["learning-goal", "delete", goal.id]);

@@ -72,12 +72,11 @@ async function seedDraft() {
   await testDb.insert(schema.learningGoals).values([
     {
       repoVersionId: draft.id,
-      sectionId: a.id,
       lessonId: lessonB.id,
       title: "In a Lesson",
       order: 1,
     },
-    { repoVersionId: draft.id, sectionId: b.id, title: "No Lesson", order: 2 },
+    { repoVersionId: draft.id, title: "No Lesson", order: 2 },
     { sectionId: a.id, title: "Before 0060", order: 3 },
   ]);
   return { course, draft };

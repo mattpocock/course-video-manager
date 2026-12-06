@@ -1,22 +1,14 @@
-import type { Editor } from "tldraw";
 import type { HostPaletteCommand } from "@/features/diagrams/palette/use-palette";
-import { isLearningGoalShape } from "./learning-goal-shape-type";
 import type { PlanningRuntime } from "./planning-runtime";
-import type { TrayFolding } from "./tray-folding";
+import { NO_LESSON_GROUP, type TrayFolding } from "./tray-folding";
 
 const count = (n: number) => ` (${n})`;
 
 export function planningPaletteCommands(
-  editor: Editor,
   runtime: PlanningRuntime,
   folding: TrayFolding
 ): HostPaletteCommand[] {
   const drift = runtime.drift.get();
-  const selected = editor.getOnlySelectedShape() ?? undefined;
-  const sectionId = isLearningGoalShape(selected)
-    ? (runtime.goal(selected.props.goalId)?.sectionId ??
-      selected.props.sectionId)
-    : runtime.state.get().sections[0]?.id;
   const commands: (HostPaletteCommand | false)[] = [
     drift.ghostDependencies.length > 0 && {
       id: "add-missing-arrows",
@@ -81,7 +73,11 @@ export function planningPaletteCommands(
       label: "Fold all Sections",
       hint: "Hide every Section's goals in the Unplaced goals tray",
       icon: "chevrons-down-up",
-      run: () => folding.foldAll(runtime.state.get().sections.map((s) => s.id)),
+      run: () =>
+        folding.foldAll([
+          NO_LESSON_GROUP,
+          ...runtime.state.get().sections.map((s) => s.id),
+        ]),
     },
     {
       id: "unfold-all-sections",
@@ -90,12 +86,12 @@ export function planningPaletteCommands(
       icon: "chevrons-up-down",
       run: () => folding.unfoldAll(),
     },
-    sectionId !== undefined && {
+    {
       id: "new-goal",
       label: "New learning goal",
-      hint: "A new goal in the selected goal's Section, in the middle of the view",
+      hint: "A new goal with no Lesson, in the middle of the view",
       icon: "plus",
-      run: () => runtime.createGoal(sectionId),
+      run: () => runtime.createGoal(),
     },
   ];
   return commands.filter((command) => command !== false);

@@ -73,15 +73,9 @@ async function seedEveryTable() {
   const [goal, prerequisite] = await testDb
     .insert(schema.learningGoals)
     .values([
+      { repoVersionId: section?.repoVersionId, title: "Goal", order: 1 },
       {
         repoVersionId: section?.repoVersionId,
-        sectionId,
-        title: "Goal",
-        order: 1,
-      },
-      {
-        repoVersionId: section?.repoVersionId,
-        sectionId,
         title: "Prerequisite",
         order: 2,
       },

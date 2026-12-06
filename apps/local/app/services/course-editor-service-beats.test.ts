@@ -52,10 +52,13 @@ async function getBeat(id: string) {
 }
 
 let nextLearningGoalOrder = 1;
-async function createLearningGoal(sectionId: string) {
+async function createLearningGoal(section: { repoVersionId: string }) {
   const [goal] = await db()
     .insert(schema.learningGoals)
-    .values({ sectionId, order: nextLearningGoalOrder++ })
+    .values({
+      repoVersionId: section.repoVersionId,
+      order: nextLearningGoalOrder++,
+    })
     .returning();
   return goal!;
 }
@@ -81,7 +84,7 @@ describe("CourseEditorService — beats", () => {
   describe("set-beat-learning-goals", () => {
     it("routes the event to setBeatLearningGoals and persists it", async () => {
       const { beat, section } = await createBeat();
-      const goal = await createLearningGoal(section.id);
+      const goal = await createLearningGoal(section);
 
       const result = await svc().setBeatLearningGoals(beat.id, [goal.id], 0);
       expect(result).toEqual({ success: true });
@@ -94,8 +97,8 @@ describe("CourseEditorService — beats", () => {
 
     it("replaces the full set rather than appending", async () => {
       const { beat, section } = await createBeat();
-      const goalA = await createLearningGoal(section.id);
-      const goalB = await createLearningGoal(section.id);
+      const goalA = await createLearningGoal(section);
+      const goalB = await createLearningGoal(section);
       await svc().setBeatLearningGoals(beat.id, [goalA.id], 0);
 
       await svc().setBeatLearningGoals(beat.id, [goalB.id], 1);

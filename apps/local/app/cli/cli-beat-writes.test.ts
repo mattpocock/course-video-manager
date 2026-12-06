@@ -59,14 +59,14 @@ describe("beat writes (add / update / move / delete)", () => {
     return v!.id;
   };
   const addLearningGoal = async (
-    sectionId: string,
+    courseId: string,
     title: string
   ): Promise<string> => {
     const { stdout } = await run([
       "learning-goal",
       "create",
-      "--section",
-      sectionId,
+      "--course",
+      courseId,
       "--title",
       title,
     ]);
@@ -204,7 +204,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("add --learning-goal links the Goal at creation time, in ONE call", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const seg = await add(s.lessonVideoId, "--learning-goal", goalA);
     expect(seg.learningGoalIds).toEqual([goalA]);
 
@@ -214,8 +214,8 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("add --learning-goal (repeated) links every Goal given", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
-    const goalB = await addLearningGoal(s.draftSectionId, "Goal B");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
+    const goalB = await addLearningGoal(s.courseId, "Goal B");
     const seg = await add(
       s.lessonVideoId,
       "--title",
@@ -249,7 +249,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("add --learning-goal with an archived Goal => NotFoundError, exit 2 (same as update)", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     await run(["learning-goal", "delete", goalA]);
 
     const { stderr, exitCode } = await run([
@@ -265,8 +265,8 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("update --learning-goal attaches Learning Goals, replacing the full set", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
-    const goalB = await addLearningGoal(s.draftSectionId, "Goal B");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
+    const goalB = await addLearningGoal(s.courseId, "Goal B");
     const created = await add(s.lessonVideoId);
 
     const first = obj(
@@ -283,7 +283,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("update --clear-learning-goals detaches every Learning Goal", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const created = await add(s.lessonVideoId);
     await run(["beat", "update", "--learning-goal", goalA, created.id]);
 
@@ -295,7 +295,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("update --learning-goal with both --clear-learning-goals => invalid input, exit 3", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const created = await add(s.lessonVideoId);
 
     const { stdout, stderr, exitCode } = await run([
@@ -339,7 +339,7 @@ describe("beat writes (add / update / move / delete)", () => {
   });
 
   it("delete removes the beat's id from its Learning Goals' beatIds (no dangling reference)", async () => {
-    const goalA = await addLearningGoal(s.draftSectionId, "Goal A");
+    const goalA = await addLearningGoal(s.courseId, "Goal A");
     const created = await add(s.lessonVideoId);
     await run(["beat", "update", "--learning-goal", goalA, created.id]);
 

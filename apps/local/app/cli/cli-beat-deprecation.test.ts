@@ -56,8 +56,8 @@ const createGoal = async (): Promise<string> =>
       await run([
         "learning-goal",
         "create",
-        "--section",
-        s.draftSectionId,
+        "--course",
+        s.courseId,
         "--title",
         "Goal",
       ])

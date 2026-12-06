@@ -36,6 +36,7 @@ import {
   copyClipChildren,
   copyLearningGoalDependencyValues,
   copyLearningGoalValues,
+  learningGoalsToCopy,
   insertInChunks,
   type ClipWithChildren,
 } from "./copy-child-rows.js";
@@ -134,10 +135,6 @@ export const makeDuplicateCourse = (db: Database) =>
         ),
         orderBy: asc(sections.order),
         with: {
-          learningGoals: {
-            orderBy: asc(learningGoals.order),
-            where: eq(learningGoals.archived, false),
-          },
           lessons: {
             orderBy: asc(lessons.order),
             where: eq(lessons.archived, false),
@@ -192,14 +189,14 @@ export const makeDuplicateCourse = (db: Database) =>
     // rather than one round trip per row — and the whole copy is one
     // transaction: a failure part-way leaves no half-copied Course holding
     // the name, so the author can simply try again.
-    const goalIds = newIdsFor(
-      sourceSections.flatMap((section) => section.learningGoals)
+    const sourceGoals = yield* makeDbCall(() =>
+      learningGoalsToCopy(db, draft.id)
     );
+    const goalIds = newIdsFor(sourceGoals);
     const lessonIds = newIdsFor(
       sourceSections.flatMap((section) => section.lessons)
     );
     const sectionValues: (typeof sections.$inferInsert)[] = [];
-    const goalValues: (typeof learningGoals.$inferInsert)[] = [];
     const lessonValues: (typeof lessons.$inferInsert)[] = [];
     const videoValues: (typeof videos.$inferInsert)[] = [];
     const clipValues: (typeof clips.$inferInsert)[] = [];
@@ -232,14 +229,6 @@ export const makeDuplicateCourse = (db: Database) =>
         order: sourceSection.order,
         description: sourceSection.description,
       });
-      goalValues.push(
-        ...copyLearningGoalValues(
-          sourceSection.learningGoals,
-          { sectionId: newSectionId, repoVersionId: newVersionId },
-          goalIds,
-          lessonIds
-        )
-      );
 
       for (const sourceLesson of sourceSection.lessons) {
         const newLessonId =
@@ -448,7 +437,16 @@ export const makeDuplicateCourse = (db: Database) =>
           // Parents before children, so every foreign key already resolves.
           await insertInChunks(tx, sections, sectionValues);
           await insertInChunks(tx, lessons, lessonValues);
-          await insertInChunks(tx, learningGoals, goalValues);
+          await insertInChunks(
+            tx,
+            learningGoals,
+            copyLearningGoalValues(
+              sourceGoals,
+              { repoVersionId: newVersionId },
+              goalIds,
+              lessonIds
+            )
+          );
           await insertInChunks(tx, videos, videoValues);
           await insertInChunks(tx, clips, clipValues);
           await copyClipChildren(tx, sourceClips, clipIds);

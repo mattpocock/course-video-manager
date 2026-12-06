@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
-import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { staleWriteMessage } from "@/services/stale-write-message";
 import type {
   GoalWrite,
@@ -15,34 +15,35 @@ const CHANGED_ELSEWHERE: GoalWriteAnswer = {
 };
 
 export const placeInCourse = Effect.fn("placeInCourse")(
-  function* (courseId: string, of: { goalId: string } | { sectionId: string }) {
+  function* (courseId: string, of: { goalId: string }) {
     const goals = yield* LearningGoalOperationsService;
-    const sections = yield* LessonSectionOperationsService;
-    const sectionId =
-      "sectionId" in of
-        ? of.sectionId
-        : yield* goals
-            .getLearningGoalById(of.goalId)
-            .pipe(Effect.map((goal) => goal.sectionId));
-    if (sectionId === null) return "missing" as const;
-    const section = yield* sections.getSectionWithHierarchyById(sectionId);
-    return section.repoVersion.repoId === courseId ? "here" : "elsewhere";
+    const versions = yield* CommitOperationsService;
+    const goal = yield* goals.getLearningGoalById(of.goalId);
+    if (goal.repoVersionId === null) return "missing" as const;
+    const version = yield* versions.getCourseVersionById(goal.repoVersionId);
+    return version.repoId === courseId ? "here" : "elsewhere";
   },
   Effect.catchTag("NotFoundError", () => Effect.succeed("missing" as const))
 );
+
+const draftOf = (courseId: string) =>
+  Effect.flatMap(CommitOperationsService, (versions) =>
+    versions.getDraft(courseId)
+  );
 
 export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
   courseId: string,
   write: GoalWrite
 ) {
   const goals = yield* LearningGoalOperationsService;
-  const place = yield* placeInCourse(
-    courseId,
-    write.type === "create" || write.type === "restore"
-      ? { sectionId: write.goal.sectionId }
-      : { goalId: write.goalId }
-  );
+  const place = yield* placeInCourse(courseId, {
+    goalId:
+      write.type === "create" || write.type === "restore"
+        ? write.goal.id
+        : write.goalId,
+  });
   if (place === "elsewhere") return CHANGED_ELSEWHERE;
+  const draft = yield* draftOf(courseId);
   const isLive = (goalId: string) =>
     goals.getLearningGoalById(goalId).pipe(
       Effect.map((goal) => !goal.archived),
@@ -58,8 +59,10 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
     switch (write.type) {
       case "create": {
         if (yield* exists(write.goal.id)) return MADE;
+        if (draft === undefined) return CHANGED_ELSEWHERE;
         yield* goals.createLearningGoal(
-          write.goal.sectionId,
+          draft.id,
+          null,
           {
             title: write.goal.title,
             description: write.goal.description,
@@ -86,16 +89,16 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
           description: write.description,
         });
         return MADE;
-      case "move":
-        if (!(yield* isLive(write.goalId))) return CHANGED_ELSEWHERE;
-        yield* goals.moveLearningGoalToSection(write.goalId, write.sectionId);
-        return MADE;
       case "delete":
         if (!(yield* isLive(write.goalId))) return MADE;
         yield* goals.deleteLearningGoal(write.goalId);
         return MADE;
       case "restore": {
-        const restored = yield* goals.restoreLearningGoal(write.goal);
+        if (draft === undefined) return CHANGED_ELSEWHERE;
+        const restored = yield* goals.restoreLearningGoal({
+          ...write.goal,
+          repoVersionId: draft.id,
+        });
         const answer: GoalWriteAnswer = {
           ok: true,
           refusedLoops: restored.refusedLoops,

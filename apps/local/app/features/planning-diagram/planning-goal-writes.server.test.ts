@@ -7,6 +7,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@/db/schema";
@@ -24,6 +25,7 @@ const CHANGED_ELSEWHERE =
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
+  | CommitOperationsService
   | CourseOperationsService
   | LearningGoalOperationsService
   | LearningGoalDependencyOperationsService
@@ -35,6 +37,7 @@ let testLayer: Layer.Layer<
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
     LearningGoalDependencyOperationsService.Default,
@@ -61,10 +64,21 @@ beforeEach(async () => {
     { id: "s1", repoVersionId: "version-1", title: "Basics", order: 1 },
     { id: "s2", repoVersionId: "version-1", title: "Generics", order: 2 },
   ]);
-  await testDb.insert(schema.learningGoals).values([
-    { id: "a", sectionId: "s1", title: "Read a type", priority: 2, order: 1 },
-    { id: "b", sectionId: "s1", title: "Write a type", priority: 2, order: 2 },
+  await testDb.insert(schema.lessons).values([
+    { id: "l1", sectionId: "s1", title: "Reading", order: 1 },
+    { id: "l2", sectionId: "s2", title: "Generics", order: 1 },
   ]);
+  const goal = (id: string, title: string, order: number) => ({
+    id,
+    repoVersionId: "version-1",
+    lessonId: "l1",
+    title,
+    priority: 2,
+    order,
+  });
+  await testDb
+    .insert(schema.learningGoals)
+    .values([goal("a", "Read a type", 1), goal("b", "Write a type", 2)]);
 });
 
 const row = (id: string) =>
@@ -75,7 +89,7 @@ const row = (id: string) =>
   );
 
 describe("writePlanningGoal", () => {
-  it.effect("renames, re-prioritises and moves a goal", () =>
+  it.effect("renames and re-prioritises a goal, keeping its Lesson", () =>
     Effect.gen(function* () {
       expect(
         yield* writePlanningGoal("course-1", {
@@ -89,16 +103,11 @@ describe("writePlanningGoal", () => {
         goalId: "a",
         priority: 1,
       });
-      yield* writePlanningGoal("course-1", {
-        type: "move",
-        goalId: "a",
-        sectionId: "s2",
-      });
 
       expect(yield* row("a")).toMatchObject({
         title: "Read",
         priority: 1,
-        sectionId: "s2",
+        lessonId: "l1",
       });
     }).pipe(Effect.provide(testLayer))
   );
@@ -126,24 +135,33 @@ describe("writePlanningGoal", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("creates a goal under the diagram's id, once", () =>
-    Effect.gen(function* () {
-      const goal = { id: "new-1", sectionId: "s2", title: "New", priority: 3 };
+  it.effect(
+    "creates a Lesson-less goal in the Draft under the diagram's id, once",
+    () =>
+      Effect.gen(function* () {
+        const goal = {
+          id: "new-1",
+          lessonId: null,
+          sectionId: null,
+          title: "New",
+          priority: 3,
+        };
 
-      yield* writePlanningGoal("course-1", { type: "create", goal });
-      expect(
-        yield* writePlanningGoal("course-1", { type: "create", goal })
-      ).toEqual({
-        ok: true,
-      });
+        yield* writePlanningGoal("course-1", { type: "create", goal });
+        expect(
+          yield* writePlanningGoal("course-1", { type: "create", goal })
+        ).toEqual({
+          ok: true,
+        });
 
-      expect(yield* row("new-1")).toMatchObject({
-        sectionId: "s2",
-        title: "New",
-        priority: 3,
-        archived: false,
-      });
-    }).pipe(Effect.provide(testLayer))
+        expect(yield* row("new-1")).toMatchObject({
+          repoVersionId: "version-1",
+          lessonId: null,
+          title: "New",
+          priority: 3,
+          archived: false,
+        });
+      }).pipe(Effect.provide(testLayer))
   );
 
   it.effect("deletes a goal and brings it back", () =>
@@ -153,9 +171,43 @@ describe("writePlanningGoal", () => {
 
       yield* writePlanningGoal("course-1", {
         type: "restore",
-        goal: { id: "a", sectionId: "s1", title: "Read a type", priority: 2 },
+        goal: {
+          id: "a",
+          lessonId: "l1",
+          sectionId: "s1",
+          title: "Read a type",
+          priority: 2,
+        },
       });
-      expect((yield* row("a"))?.archived).toBe(false);
+      expect(yield* row("a")).toMatchObject({
+        archived: false,
+        lessonId: "l1",
+      });
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("restores a goal whose Lesson was deleted with no Lesson", () =>
+    Effect.gen(function* () {
+      yield* writePlanningGoal("course-1", { type: "delete", goalId: "a" });
+      yield* Effect.flatMap(LessonSectionOperationsService, (lessons) =>
+        lessons.deleteLesson("l1")
+      );
+
+      yield* writePlanningGoal("course-1", {
+        type: "restore",
+        goal: {
+          id: "a",
+          lessonId: "l1",
+          sectionId: "s1",
+          title: "Read a type",
+          priority: 2,
+        },
+      });
+
+      expect(yield* row("a")).toMatchObject({
+        archived: false,
+        lessonId: null,
+      });
     }).pipe(Effect.provide(testLayer))
   );
 
@@ -172,7 +224,6 @@ describe("writePlanningGoal", () => {
         { type: "rename", goalId: "a", title: "x" },
         { type: "set-priority", goalId: "a", priority: 1 },
         { type: "set-description", goalId: "a", description: "x" },
-        { type: "move", goalId: "a", sectionId: "s2" },
         { type: "rename", goalId: "never-existed", title: "x" },
       ] as const) {
         expect(yield* writePlanningGoal("course-1", write)).toEqual({
@@ -182,16 +233,34 @@ describe("writePlanningGoal", () => {
       }
       expect(yield* row("a")).toMatchObject({
         title: "Read a type",
-        sectionId: "s1",
+        lessonId: "l1",
       });
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("refuses a Section that no longer exists", () =>
+  it.effect("refuses to create a goal in a Course with no Draft", () =>
     Effect.gen(function* () {
-      const answer = yield* writePlanningGoal("course-1", {
+      const answer = yield* writePlanningGoal("no-such-course", {
         type: "create",
-        goal: { id: "new-1", sectionId: "gone", title: "New", priority: 2 },
+        goal: {
+          id: "new-1",
+          lessonId: null,
+          sectionId: null,
+          title: "New",
+          priority: 2,
+        },
+      });
+
+      expect(answer).toEqual({ ok: false, refused: CHANGED_ELSEWHERE });
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("refuses an edit to another Course's goal", () =>
+    Effect.gen(function* () {
+      const answer = yield* writePlanningGoal("other-course", {
+        type: "rename",
+        goalId: "a",
+        title: "Hijacked",
       });
 
       expect(answer).toEqual({ ok: false, refused: CHANGED_ELSEWHERE });
@@ -228,13 +297,22 @@ describe("loadPlanningSeed", () => {
       expect(first.seed.goals.map((g) => g.id)).toEqual(["a", "b"]);
 
       yield* Effect.promise(() =>
-        testDb.insert(schema.learningGoals).values({
-          id: "c",
-          sectionId: "s2",
-          title: "Made by the CLI",
-          description: "Described by the CLI",
-          order: 1,
-        })
+        testDb.insert(schema.learningGoals).values([
+          {
+            id: "c",
+            repoVersionId: "version-1",
+            lessonId: "l2",
+            title: "Made by the CLI",
+            description: "Described by the CLI",
+            order: 3,
+          },
+          {
+            id: "d",
+            repoVersionId: "version-1",
+            title: "No Lesson yet",
+            order: 4,
+          },
+        ])
       );
       yield* Effect.promise(() =>
         testDb
@@ -247,6 +325,7 @@ describe("loadPlanningSeed", () => {
       expect(second.seed.goals).toEqual([
         {
           id: "b",
+          lessonId: "l1",
           sectionId: "s1",
           title: "Write a type",
           description: "",
@@ -254,9 +333,18 @@ describe("loadPlanningSeed", () => {
         },
         {
           id: "c",
+          lessonId: "l2",
           sectionId: "s2",
           title: "Made by the CLI",
           description: "Described by the CLI",
+          priority: 2,
+        },
+        {
+          id: "d",
+          lessonId: null,
+          sectionId: null,
+          title: "No Lesson yet",
+          description: "",
           priority: 2,
         },
       ]);

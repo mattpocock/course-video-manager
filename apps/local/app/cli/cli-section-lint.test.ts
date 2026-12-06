@@ -56,7 +56,12 @@ const activeBeat = async () => {
 const addLearningGoal = async (title: string, order = 1) => {
   const [goal] = await testDb
     .insert(schema.learningGoals)
-    .values({ sectionId: s.draftSectionId, title, order })
+    .values({
+      repoVersionId: s.draftId,
+      lessonId: s.lessonId,
+      title,
+      order,
+    })
     .returning();
   return goal!;
 };

@@ -400,7 +400,7 @@
   },
   "apps/local/app/cli/cli-learning-goal-writes.test.ts": {
     "local(no-comments)": 6,
-    "local(no-unsafe-as)": 9
+    "local(no-unsafe-as)": 7
   },
   "apps/local/app/cli/cli-lesson-move-update.test.ts": {
     "local(no-comments)": 43,
@@ -556,7 +556,7 @@
     "eslint(no-restricted-properties)": 12,
     "local(no-comments)": 14,
     "local(no-unsafe-as)": 3,
-    "typescript(no-non-null-assertion)": 13,
+    "typescript(no-non-null-assertion)": 12,
     "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/cli/commands/animatic-position.ts": {
@@ -767,7 +767,7 @@
     "local(no-comments)": 1
   },
   "apps/local/app/cli/commands/learning-goal.ts": {
-    "local(no-comments)": 15,
+    "local(no-comments)": 10,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
   },
@@ -8475,11 +8475,11 @@
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 20,
+    "typescript(no-non-null-assertion)": 17,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-course-operations.server.ts": {
-    "local(no-comments)": 29
+    "local(no-comments)": 24
   },
   "packages/core/services/db-deliverable-operations.server.ts": {
     "eslint(no-restricted-globals)": 4,
@@ -8670,16 +8670,15 @@
     "typescript(no-unsafe-return)": 1
   },
   "packages/core/services/db-learning-goal-operations.server.ts": {
-    "local(no-comments)": 10,
-    "local(no-unsafe-as)": 1,
+    "local(no-comments)": 9,
     "typescript(no-non-null-assertion)": 1,
     "typescript(no-unsafe-assignment)": 1
   },
   "packages/core/services/db-learning-goal-operations.test.ts": {
-    "local(no-comments)": 10,
+    "local(no-comments)": 8,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 8,
+    "typescript(no-non-null-assertion)": 4,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-lesson-section-operations.server.ts": {
@@ -8868,7 +8867,7 @@
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 36,
+    "typescript(no-non-null-assertion)": 33,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-version-copy.incomplete.test.ts": {

@@ -12,7 +12,7 @@ import {
   overlays,
   sections,
 } from "../db/schema.js";
-import { inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
@@ -27,7 +27,16 @@ import type { Database } from "./drizzle-service.server.js";
  * guard in copy-paths-table-guard.test.ts.
  */
 
-type LearningGoalRow = typeof learningGoals.$inferSelect;
+type LearningGoalRow = Pick<
+  typeof learningGoals.$inferSelect,
+  | "id"
+  | "lessonId"
+  | "title"
+  | "description"
+  | "priority"
+  | "order"
+  | "archived"
+>;
 type BeatLearningGoalRow = typeof beatLearningGoals.$inferSelect;
 type ChapterLearningGoalRow = typeof chapterLearningGoals.$inferSelect;
 
@@ -74,15 +83,15 @@ export const insertInChunks = async <T extends PgTable>(
 };
 
 /**
- * A Section's live Learning Goals, onto the copy of that Section and owned by
- * the copy's Course Version. Ids come from `goalIds` so the Beat links can be
- * re-pointed afterwards; each goal's Lesson goes through `lessonIds` to its
- * copy, or to none when that Lesson was not copied. Insert them after the
- * Lessons, which they point at.
+ * A Draft's live Learning Goals, owned by the copy's Course Version. Ids come
+ * from `goalIds` so the Beat links can be re-pointed afterwards; each goal's
+ * Lesson goes through `lessonIds` to its copy, or to none when that Lesson
+ * was not copied. A goal's Section is its Lesson's, so nothing else places
+ * it. Insert them after the Lessons, which they point at.
  */
 export const copyLearningGoalValues = (
   goals: ReadonlyArray<LearningGoalRow>,
-  copy: { readonly sectionId: string; readonly repoVersionId: string },
+  copy: { readonly repoVersionId: string },
   goalIds: ReadonlyMap<string, string>,
   lessonIds: ReadonlyMap<string, string>
 ): (typeof learningGoals.$inferInsert)[] =>
@@ -93,7 +102,6 @@ export const copyLearningGoalValues = (
       {
         id,
         repoVersionId: copy.repoVersionId,
-        sectionId: copy.sectionId,
         lessonId: (goal.lessonId && lessonIds.get(goal.lessonId)) ?? null,
         title: goal.title,
         description: goal.description,
@@ -102,6 +110,41 @@ export const copyLearningGoalValues = (
       },
     ];
   });
+
+export const learningGoalsToCopy = (
+  db: Pick<Database, "select">,
+  versionId: string
+) =>
+  db
+    .select({
+      id: learningGoals.id,
+      lessonId: learningGoals.lessonId,
+      title: learningGoals.title,
+      description: learningGoals.description,
+      priority: learningGoals.priority,
+      order: learningGoals.order,
+      archived: learningGoals.archived,
+    })
+    .from(learningGoals)
+    .where(
+      and(
+        or(
+          eq(learningGoals.repoVersionId, versionId),
+          and(
+            isNull(learningGoals.repoVersionId),
+            inArray(
+              learningGoals.sectionId,
+              db
+                .select({ id: sections.id })
+                .from(sections)
+                .where(eq(sections.repoVersionId, versionId))
+            )
+          )
+        ),
+        eq(learningGoals.archived, false)
+      )
+    )
+    .orderBy(asc(learningGoals.order), asc(learningGoals.id));
 
 export const fillMissingLearningGoalOwners = (
   db: Pick<Database, "execute">,

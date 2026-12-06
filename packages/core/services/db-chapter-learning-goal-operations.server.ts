@@ -89,7 +89,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       const goal = yield* makeDbCall(() =>
         db.query.learningGoals.findFirst({
           where: eq(learningGoals.id, learningGoalId),
-          columns: { id: true, archived: true, sectionId: true },
+          columns: { id: true, archived: true },
           with: { lesson: { columns: { sectionId: true } } },
         })
       );
@@ -102,7 +102,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       if (goal.archived) {
         return yield* new LearningGoalArchivedError({ learningGoalId });
       }
-      const goalSectionId = goal.lesson?.sectionId ?? goal.sectionId;
+      const goalSectionId = goal.lesson?.sectionId ?? null;
       if (sectionId === null || goalSectionId !== sectionId) {
         return yield* new ChapterLearningGoalCrossSectionError({
           chapterId,

@@ -393,7 +393,7 @@ describe("a Learning Goal Dependency loop arrives as itself", () => {
         await inserted(
           testDb
             .insert(schema.learningGoals)
-            .values({ sectionId: section.id, title, order })
+            .values({ repoVersionId: section.repoVersionId, title, order })
             .returning()
         )
       ).id;
