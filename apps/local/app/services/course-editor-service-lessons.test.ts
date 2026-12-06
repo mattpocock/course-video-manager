@@ -111,7 +111,7 @@ describe("CourseEditorService — lessons", () => {
       const l = await svc().addLesson(s.sectionId, "Old Title");
 
       const result = await svc().updateLessonTitle(l.lessonId, "New Title", 0);
-      expect(result).toMatchObject({ success: true });
+      expect(result).toMatchObject({ success: true, rev: 1 });
 
       const lesson = await getLessonById(l.lessonId);
       expect(lesson!.title).toBe("New Title");

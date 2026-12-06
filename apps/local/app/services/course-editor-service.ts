@@ -244,7 +244,7 @@ export interface CourseEditorService {
     lessonId: string,
     title: string,
     expectedRev: number
-  ): Promise<{ success: true }>;
+  ): Promise<{ success: true; rev: number }>;
 
   updateLessonDescription(
     lessonId: string,
@@ -427,7 +427,7 @@ export function createCourseEditorService(
         lessonId,
         title,
         expectedRev,
-      }) as Promise<{ success: true }>;
+      }) as Promise<{ success: true; rev: number }>;
     },
 
     async updateLessonDescription(lessonId, description, expectedRev) {

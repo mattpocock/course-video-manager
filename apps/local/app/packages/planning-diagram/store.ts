@@ -17,6 +17,7 @@ export type {
   PlanningRestoreResult,
   PlanningSnapshot,
   PlanningGoal,
+  PlanningLesson,
   PlanningSection,
   PlanningSeed,
   PlanningState,
@@ -25,8 +26,8 @@ export type {
 } from "./lib/types";
 
 /**
- * Where a Planning Diagram reads and writes a Course's Learning Goals, their
- * Sections and the Learning Goal Dependencies between them. Every edit the
+ * Where a Planning Diagram reads and writes a Course's Learning Goals, its
+ * Sections and Lessons, and the Learning Goal Dependencies between goals. Every edit the
  * canvas makes goes through it, so its rules hold for all of them: above
  * all, it never stores a dependency that would close a loop.
  *
@@ -76,6 +77,7 @@ export interface PlanningStore {
   /** Swaps the Section with its neighbour. At either end, a no-op. */
   moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
   renameSection(sectionId: string, title: string): PlanningWriteResult;
+  renameLesson(lessonId: string, title: string): PlanningWriteResult;
 }
 
 /** Where a new Section goes: next to another, or at the end. */
@@ -117,6 +119,7 @@ export function createInMemoryPlanningStore(
   const goalIds = new Set(seed.goals.map((goal) => goal.id));
   let state: PlanningState = {
     sections: seed.sections,
+    lessons: seed.lessons,
     goals: seed.goals,
     dependencies: [],
   };
@@ -300,6 +303,18 @@ export function createInMemoryPlanningStore(
         ...state,
         sections: state.sections.map((s) =>
           s.id === sectionId ? { ...s, title } : s
+        ),
+      });
+      return { ok: true };
+    },
+    renameLesson(lessonId, title) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, title } : l
         ),
       });
       return { ok: true };

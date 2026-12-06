@@ -14,6 +14,7 @@ import { goalBoxes } from "./canvas-facts";
 import { DriftOverlay } from "./drift-overlay";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonShapeUtil } from "./lesson-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
@@ -23,7 +24,7 @@ import {
 } from "./planning-runtime";
 
 const status = { reportError: () => {}, reportSuccess: () => {} };
-const UTILS = [LearningGoalShapeUtil];
+const UTILS = [LessonShapeUtil, LearningGoalShapeUtil];
 const COMPONENTS: TLComponents = {
   ContextMenu: PlanningContextMenu,
   OnTheCanvas: DriftOverlay,
@@ -33,6 +34,13 @@ export const seed: PlanningSeed = {
   sections: [
     { id: "section-1", title: "Synthetic Section" },
     { id: "section-2", title: "Second Synthetic Section" },
+  ],
+  lessons: [
+    {
+      id: "lesson-of-section-1",
+      sectionId: "section-1",
+      title: "Synthetic Lesson",
+    },
   ],
   goals: [
     {

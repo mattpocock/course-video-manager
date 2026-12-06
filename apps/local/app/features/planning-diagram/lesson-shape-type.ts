@@ -1,0 +1,26 @@
+import type { TLBaseShape, TLShape } from "tldraw";
+
+export const LESSON_SHAPE_TYPE = "cvm-lesson";
+
+export const LESSON_BOX_WIDTH = 560;
+export const LESSON_BOX_HEIGHT = 320;
+
+export interface LessonShapeProps {
+  lessonId: string;
+  seenTitle: string;
+  sectionId: string;
+  w: number;
+  h: number;
+}
+
+declare module "@tldraw/tlschema" {
+  interface TLGlobalShapePropsMap {
+    "cvm-lesson": LessonShapeProps;
+  }
+}
+
+export type LessonShape = TLBaseShape<"cvm-lesson", LessonShapeProps>;
+
+export const isLessonShape = (
+  shape: TLShape | undefined
+): shape is LessonShape => shape?.type === LESSON_SHAPE_TYPE;
