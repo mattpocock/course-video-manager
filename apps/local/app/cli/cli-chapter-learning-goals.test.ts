@@ -77,6 +77,51 @@ const otherSectionLesson = async () => {
   return present(lesson);
 };
 
+const committedChapterAndGoal = async () => {
+  const [course] = await testDb
+    .insert(schema.courses)
+    .values({ name: "Shipped", slug: "shipped" })
+    .returning();
+  const [version] = await testDb
+    .insert(schema.courseVersions)
+    .values({
+      repoId: present(course).id,
+      name: "v1",
+      commitState: "committed",
+    })
+    .returning();
+  const [section] = await testDb
+    .insert(schema.sections)
+    .values({ repoVersionId: present(version).id, title: "01-intro", order: 1 })
+    .returning();
+  const [lesson] = await testDb
+    .insert(schema.lessons)
+    .values({ sectionId: present(section).id, title: "intro", order: 1 })
+    .returning();
+  const [video] = await testDb
+    .insert(schema.videos)
+    .values({
+      lessonId: present(lesson).id,
+      title: "intro.mp4",
+      originalFootagePath: "f.mp4",
+    })
+    .returning();
+  const [chapter] = await testDb
+    .insert(schema.chapters)
+    .values({ videoId: present(video).id, name: "Intro", order: "a0" })
+    .returning();
+  const [goal] = await testDb
+    .insert(schema.learningGoals)
+    .values({
+      repoVersionId: present(version).id,
+      lessonId: present(lesson).id,
+      title: "Shipped goal",
+      order: 1,
+    })
+    .returning();
+  return { chapterId: present(chapter).id, goalId: present(goal).id };
+};
+
 describe("chapter link-goal", () => {
   it("links a Learning Goal of the Chapter's Section, shown by get and list", async () => {
     const goal = await addGoal(s.lessonId, "Explain the loop");
@@ -209,6 +254,23 @@ describe("chapter link-goal", () => {
         ])
       ).exitCode
     ).toBe(2);
+  });
+
+  it("refuses a Chapter of a Commit, linking or unlinking", async () => {
+    const { chapterId, goalId } = await committedChapterAndGoal();
+    for (const verb of ["link-goal", "unlink-goal"]) {
+      const r = await run([
+        "chapter",
+        verb,
+        "--learning-goal",
+        goalId,
+        chapterId,
+      ]);
+      expect(stderrError<{ _tag: string }>(r.stderr)._tag).toBe(
+        "VersionNotDraftError"
+      );
+    }
+    expect(await testDb.query.chapterLearningGoals.findMany()).toEqual([]);
   });
 
   it("needs at least one --learning-goal (exit 3)", async () => {

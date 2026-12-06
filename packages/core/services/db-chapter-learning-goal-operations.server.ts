@@ -159,11 +159,11 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
     function* (chapterId: string, learningGoalIds: readonly string[]) {
       const current = yield* learningGoalIdsOf(chapterId);
       const wanted = new Set(learningGoalIds);
-      yield* unlinkChapterLearningGoals(
+      yield* linkChapterLearningGoals(chapterId, [...wanted]);
+      return yield* unlinkChapterLearningGoals(
         chapterId,
         current.filter((id) => !wanted.has(id))
       );
-      return yield* linkChapterLearningGoals(chapterId, [...wanted]);
     }
   );
 

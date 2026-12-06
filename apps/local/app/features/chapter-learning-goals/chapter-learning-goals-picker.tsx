@@ -18,7 +18,7 @@ export interface ChapterLearningGoalOption {
   title: string;
 }
 
-export const pendingLearningGoalIds = (json: unknown): string[] | undefined =>
+const pendingLearningGoalIds = (json: unknown): string[] | undefined =>
   typeof json === "object" &&
   json !== null &&
   "learningGoalIds" in json &&
@@ -26,7 +26,7 @@ export const pendingLearningGoalIds = (json: unknown): string[] | undefined =>
     ? json.learningGoalIds.filter((id): id is string => typeof id === "string")
     : undefined;
 
-export const toggleLearningGoal = (
+const toggleLearningGoal = (
   selectedIds: readonly string[],
   id: string
 ): string[] =>

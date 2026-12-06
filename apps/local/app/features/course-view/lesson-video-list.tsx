@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
-import type { ComponentProps } from "react";
-import { Link } from "react-router";
+import type { ComponentProps, ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { EntityMenuContent } from "@/features/action-menu/action-menu";
+import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { VideoContextMenu } from "./video-context-menu";
 import { useCourseViewVisibility } from "./course-view-visibility";
 import { VideoWarningIndicator } from "./video-warning-indicator";
@@ -100,7 +103,11 @@ function VideoChapterList({
           key={chapter.id}
           className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
         >
-          <span className="text-foreground/80 break-words">{chapter.name}</span>
+          <ChapterContextMenu chapterId={chapter.id} videoId={video.id}>
+            <span className="text-foreground/80 break-words">
+              {chapter.name}
+            </span>
+          </ChapterContextMenu>
           <ChapterLearningGoalsPicker
             chapterId={chapter.id}
             learningGoalIds={chapter.learningGoalIds}
@@ -111,5 +118,34 @@ function VideoChapterList({
         </li>
       ))}
     </ul>
+  );
+}
+
+function ChapterContextMenu({
+  chapterId,
+  videoId,
+  children,
+}: {
+  chapterId: string;
+  videoId: string;
+  children: ReactNode;
+}) {
+  const navigate = useNavigate();
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <EntityMenuContent
+        menu="context"
+        entity={{ type: "chapter", id: chapterId, videoId }}
+        groups={{
+          open: [
+            {
+              ...STANDARD_ACTIONS.open,
+              onSelect: () => void navigate(`/videos/${videoId}/edit`),
+            },
+          ],
+        }}
+      />
+    </ContextMenu>
   );
 }

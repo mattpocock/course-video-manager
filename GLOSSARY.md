@@ -259,7 +259,7 @@ A planning reminder: a **Chapter** of an unfilmed Video (one with no active Clip
 _Avoid_: Lint warning, Publish blocker
 
 **Learning Goal Warning**:
-A planning reminder: a **Learning Goal** that no Chapter in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
+A planning reminder: a **Learning Goal** that no Chapter (nor, until the **Beat** goes, Beat) in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
 _Avoid_: Lint warning, Publish blocker
 
 **Beat Warning**:

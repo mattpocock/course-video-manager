@@ -208,7 +208,16 @@ export const computeSectionLint = (
   input: SectionLintInput
 ): SectionLintReport => {
   const beats = flattenBeats(input.lessons);
-  const chapters = flattenChapters(input.lessons);
+  const sectionGoalIds = new Set(input.learningGoals.map((goal) => goal.id));
+  const chapters = flattenChapters(input.lessons).map((located) => ({
+    ...located,
+    chapter: {
+      ...located.chapter,
+      learningGoalIds: located.chapter.learningGoalIds.filter((id) =>
+        sectionGoalIds.has(id)
+      ),
+    },
+  }));
   const hasGoals = sectionHasLearningGoals(input.learningGoals);
   const hasUnfilmedVideo = sectionHasUnfilmedVideo(
     input.lessons.flatMap((lesson) => lesson.videos)
