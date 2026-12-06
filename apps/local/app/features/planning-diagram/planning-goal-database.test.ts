@@ -16,7 +16,7 @@ const sent = () => {
   return { url, body };
 };
 
-const draft = { id: "draft-1", maxSectionOrder: 4 };
+const draft = { id: "draft-1", maxSectionOrder: 4, sectionRevs: { s1: 3 } };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,6 +62,48 @@ describe("saving a Planning Diagram's Section edits", () => {
       type: "reorder-sections",
       sectionIds: ["s2", "s1"],
     });
+  });
+
+  it("renames a Draft Section through the course editor, at the rev it was read", async () => {
+    answer({ success: true, title: "Renamed", rev: 4 }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "rename-section",
+      sectionId: "s1",
+      title: "Renamed",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent()).toEqual({
+      url: "/api/course-editor",
+      body: {
+        type: "update-section-name",
+        sectionId: "s1",
+        title: "Renamed",
+        expectedRev: 3,
+      },
+    });
+  });
+
+  it("renames the same Section again at the rev its last rename answered", async () => {
+    answer({ success: true, title: "Once", rev: 4 }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+    await database.writeSection({
+      type: "rename-section",
+      sectionId: "s1",
+      title: "Once",
+    });
+    answer({ success: true, title: "Twice", rev: 5 }, 200);
+
+    await database.writeSection({
+      type: "rename-section",
+      sectionId: "s1",
+      title: "Twice",
+    });
+
+    const [, init] = vi.mocked(httpRequest).mock.calls[1] ?? [];
+    expect(JSON.parse(String(init?.body))).toMatchObject({ expectedRev: 4 });
   });
 
   it("passes on the course editor's refusal", async () => {

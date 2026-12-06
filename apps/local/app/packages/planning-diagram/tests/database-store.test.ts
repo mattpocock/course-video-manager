@@ -325,6 +325,20 @@ describe("Section edits in a Planning store whose goals live in the database", (
     ]);
   });
 
+  it("renames a Section at once and saves the new title", async () => {
+    const page = openPage();
+
+    page.store.renameSection("s2", "Expert");
+
+    expect(
+      page.store.getState().sections.find((s) => s.id === "s2")?.title
+    ).toBe("Expert");
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "rename-section", sectionId: "s2", title: "Expert" },
+    ]);
+  });
+
   it("says when the database refuses a Section edit, and reads it again", async () => {
     const page = openPage();
     page.db.answerSectionsWith(() =>

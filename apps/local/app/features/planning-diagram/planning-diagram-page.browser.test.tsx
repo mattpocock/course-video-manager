@@ -69,7 +69,7 @@ function openPage() {
               courseId="course-1"
               courseName="Synthetic course"
               seed={seed}
-              draft={{ id: "version-1", maxSectionOrder: 1 }}
+              draft={{ id: "version-1", maxSectionOrder: 1, sectionRevs: {} }}
               diagram={{ document: null, rev: 0 }}
               revalidate={() => {}}
             />

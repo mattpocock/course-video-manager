@@ -368,6 +368,27 @@ describe("subscribers", () => {
 });
 
 describe("Sections", () => {
+  it("renames a Section", () => {
+    const store = makeStore();
+
+    expect(store.renameSection("s2", "Expert")).toEqual({ ok: true });
+
+    expect(store.getState().sections.map((s) => s.title)).toEqual([
+      "Basics",
+      "Expert",
+    ]);
+  });
+
+  it("refuses to rename a Section it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.renameSection("gone", "Expert")).toEqual({
+      ok: false,
+      reason: "missing-section",
+      sectionId: "gone",
+    });
+  });
+
   it("adds a Section after another, ahead of the rest", () => {
     const store = makeStore();
 

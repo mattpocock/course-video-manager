@@ -52,7 +52,8 @@ export type SectionWrite =
       adjacentSectionId?: string;
       position?: "before" | "after";
     }
-  | { type: "reorder-sections"; sectionIds: string[] };
+  | { type: "reorder-sections"; sectionIds: string[] }
+  | { type: "rename-section"; sectionId: string; title: string };
 
 /** Made (with a new Section's saved id), or refused with the message to show. */
 export type SectionWriteAnswer =
@@ -116,7 +117,7 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * while edits are on their way is held off, and asked for again once they
  * are answered, so it can't undo an edit it predates.
  *
- * Section edits (add, move up or down) go in the same line. A new Section
+ * Section edits (add, move up or down, rename) go in the same line. A new Section
  * shows at once under this page's id; once the database answers with its
  * own id, every later write names that one, and the database is read again.
  */
@@ -291,6 +292,17 @@ export function createDatabasePlanningStore(
         sendSection(() => ({
           type: "reorder-sections",
           sectionIds: after.map((s) => saved(s.id)),
+        }));
+      }
+      return result;
+    },
+    renameSection(sectionId, title) {
+      const result = memory.renameSection(sectionId, title);
+      if (result.ok) {
+        sendSection(() => ({
+          type: "rename-section",
+          sectionId: saved(sectionId),
+          title,
         }));
       }
       return result;

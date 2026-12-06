@@ -74,6 +74,7 @@ export interface PlanningRuntime {
   createGoal(sectionId: string): void;
   addSection(section: NewSection): void;
   moveSection(sectionId: string, direction: "up" | "down"): void;
+  renameSection(sectionId: string, title: string): void;
   layOutEverything(): void;
   tidyLayout(): void;
   deletionRequest(
@@ -423,6 +424,9 @@ export function createPlanningRuntime(
     },
     moveSection(sectionId, direction) {
       store.moveSection(sectionId, direction);
+    },
+    renameSection(sectionId, title) {
+      store.renameSection(sectionId, title);
     },
     layOutEverything() {
       const { ordered, positions } = layeredPositions();

@@ -75,6 +75,7 @@ export interface PlanningStore {
     | Exclude<PlanningWriteResult, { ok: true }>;
   /** Swaps the Section with its neighbour. At either end, a no-op. */
   moveSection(sectionId: string, direction: "up" | "down"): PlanningWriteResult;
+  renameSection(sectionId: string, title: string): PlanningWriteResult;
 }
 
 /** Where a new Section goes: next to another, or at the end. */
@@ -295,6 +296,18 @@ export function createInMemoryPlanningStore(
       sections[to] = moving;
       sections[at] = other;
       commit({ ...state, sections });
+      return { ok: true };
+    },
+    renameSection(sectionId, title) {
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      commit({
+        ...state,
+        sections: state.sections.map((s) =>
+          s.id === sectionId ? { ...s, title } : s
+        ),
+      });
       return { ok: true };
     },
   };

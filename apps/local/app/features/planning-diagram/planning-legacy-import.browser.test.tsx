@@ -96,7 +96,7 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
               courseId={COURSE}
               courseName="Synthetic course"
               seed={seed}
-              draft={{ id: "version-1", maxSectionOrder: 2 }}
+              draft={{ id: "version-1", maxSectionOrder: 2, sectionRevs: {} }}
               diagram={diagram}
               revalidate={() => {}}
             />
