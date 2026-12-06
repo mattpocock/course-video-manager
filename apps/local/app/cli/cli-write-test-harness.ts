@@ -60,7 +60,7 @@ export const ndjson = (stdout: string): unknown[] =>
     .filter((line) => line.length > 0)
     .map((line) => JSON.parse(line));
 
-export const stderrError = <T = Record<string, unknown>>(stderr: string): T =>
+export const stderrError = <T extends object>(stderr: string): T =>
   JSON.parse(
     stderr
       .split("\n")

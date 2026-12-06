@@ -53,11 +53,10 @@ DOMAIN MODEL
   Course). The Course's Main Branch is its Draft with the newest Commit as
   head. Structure reads default to the Draft.
   The Draft and each Commit contain Sections (directory-backed groupings), each containing
-  Learning Goals (the pre-Beat planning artifact — what a learner should come
-  away knowing, authored before its Lessons/Videos/Beats are scaffolded) and
+  Learning Goals (the first planning artifact — what a learner should come
+  away knowing, authored before its Lessons/Videos are scaffolded) and
   Lessons. A Lesson contains Videos; a Video is an ordered sequence of Clips
-  (recorded timeline) and is planned as an ordered sequence of Beats
-  (intended structure, by job/kind) and, one rung finer, of Clip Mockups (one
+  (recorded timeline) and is planned as an ordered sequence of Clip Mockups (one
   still image and one spoken line each — played in order they are the Video's
   Animatic, watched before filming; never published). An Overlay is a visual layer composited on
   top of the footage, anchored to a Clip at an offset in seconds and carrying a
@@ -171,7 +170,7 @@ WRITES
   and each echoes the affected row as one pretty JSON object. Flags come BEFORE
   any positional <id> (a flag after it exits 3). The write surface:
     learning-goal
-            create/update/move/      author a Section's pre-Beat planning
+            create/update/move/      author a Section's first planning
             delete                   artifact — what a learner should come
                                      away knowing (title/description/
                                      priority); not editable in the UI

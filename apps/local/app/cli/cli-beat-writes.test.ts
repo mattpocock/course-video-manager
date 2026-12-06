@@ -149,7 +149,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((stderrError(stderr) as { _tag: string })._tag).toBe("ParseError");
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("update patches only the fields passed, preserving the rest", async () => {
@@ -188,7 +188,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((stderrError(stderr) as { _tag: string })._tag).toBe("ParseError");
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("update with a bogus --kind => invalid input, exit 3", async () => {
@@ -240,7 +240,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
-    const err = stderrError(stderr) as { _tag: string; entity: string };
+    const err = stderrError<{ _tag: string; entity: string }>(stderr);
     expect(err._tag).toBe("NotFoundError");
     expect(err.entity).toBe("learningGoal");
     // The whole verb failed: no orphan, unlinked Beat left for the caller
@@ -261,9 +261,7 @@ describe("beat writes (add / update / move / delete)", () => {
       goalA,
     ]);
     expect(exitCode).toBe(2);
-    expect((stderrError(stderr) as { entity: string }).entity).toBe(
-      "learningGoal"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("learningGoal");
   });
 
   it("update --learning-goal attaches Learning Goals, replacing the full set", async () => {
@@ -310,7 +308,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((stderrError(stderr) as { _tag: string })._tag).toBe("ParseError");
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("update --learning-goal with an unknown id => NotFoundError, exit 2", async () => {
@@ -325,7 +323,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
-    const err = stderrError(stderr) as { _tag: string; entity: string };
+    const err = stderrError<{ _tag: string; entity: string }>(stderr);
     expect(err._tag).toBe("NotFoundError");
     expect(err.entity).toBe("learningGoal");
   });
@@ -426,7 +424,7 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
-    expect((stderrError(stderr) as { _tag: string })._tag).toBe("ParseError");
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("ParseError");
   });
 
   it("move --before an id not in the target video => NotFoundError, exit 2", async () => {
@@ -442,6 +440,6 @@ describe("beat writes (add / update / move / delete)", () => {
     ]);
     expect(exitCode).toBe(2);
     expect(stdout).toBe("");
-    expect((stderrError(stderr) as { entity: string }).entity).toBe("beat");
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("beat");
   });
 });

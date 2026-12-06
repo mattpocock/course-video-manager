@@ -14,7 +14,6 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
-import { HELP } from "./commands/beat.help";
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
@@ -49,7 +48,7 @@ interface BeatRow {
   readonly learningGoalIds: string[];
 }
 const beatOf = (stdout: string) => one<BeatRow>(stdout);
-const rowsOf = <T>(stdout: string): T[] => ndjson(stdout) as T[];
+const rowsOf = <T extends object>(stdout: string): T[] => ndjson(stdout) as T[];
 
 const createGoal = async (): Promise<string> =>
   one<{ id: string }>(
@@ -197,9 +196,11 @@ describe("Beat reads stay silent", () => {
 });
 
 describe("cvm beat --help", () => {
-  it("says Beats are deprecated and names what replaces them", () => {
-    expect(HELP).toMatch(/deprecated/i);
-    expect(HELP).toContain("Planning Diagram");
-    expect(HELP).toContain("Animatic");
+  it("says Beats are deprecated and names what replaces them", async () => {
+    const { stdout, exitCode } = await run(["beat", "--help"]);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain("DEPRECATED (ADR 0062)");
+    expect(stdout).toContain("Planning Diagram");
+    expect(stdout).toContain("Animatic");
   });
 });

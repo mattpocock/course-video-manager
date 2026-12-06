@@ -216,7 +216,7 @@ A single planning unit of a **Video**, classified by the job it does for the vie
 _Avoid_: Chapter, Segment, Section, Block, Unit
 
 **Beat Description**:
-_Deprecated_ (ADR 0062), with the **Beat**: a Video's moments are planned as **Clip Mockups** in its **Animatic**.
+_Deprecated_ (ADR 0062), with the **Beat**: plan a Course on the **Planning Diagram** and a Video's moments as **Clip Mockups** in its **Animatic**.
 A free-text planning note on a **Beat**: what the author is actually going to do or say there.
 _Avoid_: Notes, Summary, Body, Caption
 
@@ -255,7 +255,7 @@ The Video Warning raised when a **Video** with Clips has no **Chapter** before i
 _Avoid_: Missing Opening Chapter, No intro chapter
 
 **Beat Warning** / **Learning Goal Warning**:
-_Deprecated_ (ADR 0062), with the **Beat**: a Learning Goal's place in a Course is planned on the **Planning Diagram**.
+_Deprecated_ (ADR 0062), with the **Beat**: a Learning Goal's place in a Course is planned on the **Planning Diagram**, and a Video's moments in its **Animatic**.
 Planning reminders: a **Beat** that serves no **Learning Goal**, or a Learning Goal that no Beat serves. They never block a Publish.
 _Avoid_: Lint warning, Publish blocker
 

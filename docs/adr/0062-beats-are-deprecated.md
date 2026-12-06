@@ -18,7 +18,7 @@ What stays:
 - AI prompts that read existing Beats, the Article Writer's Beat context among them, so old Videos still write well.
 - `cvm beat` writes (`add`, `update`, `move`, `delete`) and `cvm learning-goal update --unlink-beat`. Each prints one deprecation warning on stderr, then behaves as before, with the same stdout and exit code, so existing scripts keep working while agents learn to stop using them.
 
-What goes:
+What goes (in #2892's sibling tickets of #2891, not all at once):
 
 - The Beat UI: the Video editor's Beats tab, the course view's Lesson Beat tree and its visibility toggle, the Beat items in the Video menus, and the **Beat Warning** / **Learning Goal Warning** in the course view.
 - AI prompts that propose or write Beats.

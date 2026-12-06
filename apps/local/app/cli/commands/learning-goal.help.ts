@@ -4,12 +4,12 @@
  * token budget. These are domain-teaching prose strings consumed only by
  * Command.withDescription.
  */
-export const HELP = `Learning Goal — the pre-Beat planning artifact for a Section.
+export const HELP = `Learning Goal — the first planning artifact for a Section.
 
 A Learning Goal states one thing a learner should come away knowing, authored
-BEFORE lessons/videos/Beats exist for the Section. It is the first step of the
-authoring flow: Learning Goals -> scaffold Lessons/Videos/Beats -> Script ->
-recording -> article. Learning Goals belong to a Section (not a Lesson/Video)
+BEFORE lessons/videos exist for the Section. It is the first step of the
+authoring flow: Learning Goals (on the Planning Diagram) -> scaffold
+Lessons/Videos -> Animatic -> Script -> recording -> article. Learning Goals belong to a Section (not a Lesson/Video)
 and carry a title, a free-text description, and a triage priority (same
 convention as Lesson/Pitch: integer, lower sorts first, default 2).
 
@@ -18,11 +18,9 @@ default collapsible, and they are NOT editable there (see 'cvm --help' —
 'learning-goal' is one of the write-capable nouns). The cvm CLI is the primary
 editing surface: create/update/move/delete, in addition to list/get.
 
-Every Beat is expected to serve at least one Learning Goal of its Section: a
-Section that has any Learning Goals surfaces a warning in the UI for a
-Learning Goal no Beat yet serves (empty 'beatIds' below), and for a Beat that
-serves none. Attach a Beat to a Learning Goal from the Beat side — see
-'cvm beat --help', 'update --learning-goal'. The one exception is
+Beats are deprecated (ADR 0062; see 'cvm beat --help'). A goal's 'beatIds'
+below still reads the links older Beats made to it. Links are made from the
+Beat side ('cvm beat update --learning-goal'); the one exception is
 'update --unlink-beat', a targeted single-link removal for cleaning up a
 stale id left by a Beat that has already been deleted.
 
