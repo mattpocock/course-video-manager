@@ -31,6 +31,7 @@ import {
   DELETE_HELP,
 } from "./beat.help";
 import { expectedRevOf, expectedRevOption } from "../expected-rev";
+import { warnBeatDeprecated } from "./beat-deprecation";
 
 // ---------------------------------------------------------------------------
 // Options / Args
@@ -339,6 +340,7 @@ const addCmd = Command.make(
   },
   ({ video, pitch, kind, title, description, before, after, learningGoal }) =>
     Effect.gen(function* () {
+      yield* warnBeatDeprecated;
       const videoId = yield* resolveTargetVideoId({
         video: Option.fromNullable(yield* optionalDraftId(video)),
         pitch,
@@ -393,6 +395,7 @@ const updateCmd = Command.make(
     expectedRev,
   }) =>
     Effect.gen(function* () {
+      yield* warnBeatDeprecated;
       const t = Option.getOrUndefined(title);
       const d = Option.getOrUndefined(description);
       const k = Option.getOrUndefined(kind);
@@ -446,6 +449,7 @@ const moveCmd = Command.make(
   },
   ({ id, video: videoRef, before, after }) =>
     Effect.gen(function* () {
+      yield* warnBeatDeprecated;
       const video = yield* videoRef;
       const svc = yield* BeatOperationsService;
       yield* requireActiveBeat(id);
@@ -468,6 +472,7 @@ const moveCmd = Command.make(
 
 const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   Effect.gen(function* () {
+    yield* warnBeatDeprecated;
     const svc = yield* BeatOperationsService;
     yield* requireActiveBeat(id);
     yield* svc.deleteBeat(id);

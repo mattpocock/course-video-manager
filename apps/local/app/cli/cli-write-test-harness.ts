@@ -60,6 +60,14 @@ export const ndjson = (stdout: string): unknown[] =>
     .filter((line) => line.length > 0)
     .map((line) => JSON.parse(line));
 
+export const stderrError = <T extends object>(stderr: string): T =>
+  JSON.parse(
+    stderr
+      .split("\n")
+      .filter((line) => line.length > 0)
+      .at(-1) ?? ""
+  ) as T;
+
 /** Parse a write verb's single pretty-printed JSON object. */
 export const one = <T = Record<string, unknown>>(stdout: string): T =>
   JSON.parse(stdout) as T;
