@@ -53,6 +53,12 @@ colours) is saved per Course in `planning_diagram`.
   Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
   step; resizing it moves nothing); goals it ends up covering keep their own
   Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
+  The box's menu has `Move Up` and `Move Down` (swap with its neighbour in
+  its Section; left out at either end, as tldraw does with a disabled item)
+  and a `Move to Section` submenu of the other Sections by full title (to
+  the end of that Section). Both WRITE the Draft's `lesson` (order, and
+  `section_id` for a move); the box and its goals take the new Section's
+  colour, and the order flags update at once.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"

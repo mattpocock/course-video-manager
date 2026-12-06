@@ -85,6 +85,59 @@ describe("saving a Planning Diagram's Section edits", () => {
     });
   });
 
+  it("reorders a Draft Section's Lessons through the course editor", async () => {
+    answer({ success: true }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "reorder-lessons",
+      sectionId: "s1",
+      lessonIds: ["l2", "l1"],
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent().body).toEqual({
+      type: "reorder-lessons",
+      sectionId: "s1",
+      lessonIds: ["l2", "l1"],
+    });
+  });
+
+  it("moves a Draft Lesson to the end of another Section through the course editor", async () => {
+    answer({ success: true }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "move-lesson-to-section",
+      lessonId: "l1",
+      targetSectionId: "s2",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent().body).toEqual({
+      type: "move-lesson-to-section",
+      lessonId: "l1",
+      targetSectionId: "s2",
+      beforeLessonId: null,
+    });
+  });
+
+  it("calls a moved Lesson that's gone a change made elsewhere", async () => {
+    answer({ error: "Not found" }, 404);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "move-lesson-to-section",
+      lessonId: "gone",
+      targetSectionId: "s2",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      refused: "This Lesson changed elsewhere. Reload to see the latest.",
+    });
+  });
+
   it("renames a Draft Section through the course editor, at the rev it was read", async () => {
     answer({ success: true, title: "Renamed", rev: 4 }, 200);
     const database = planningGoalDatabase("course-1", () => draft);

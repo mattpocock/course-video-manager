@@ -67,6 +67,19 @@ function courseEditorEvent(
       };
     case "reorder-sections":
       return { type: "reorder-sections", sectionIds: write.sectionIds };
+    case "reorder-lessons":
+      return {
+        type: "reorder-lessons",
+        sectionId: write.sectionId,
+        lessonIds: write.lessonIds,
+      };
+    case "move-lesson-to-section":
+      return {
+        type: "move-lesson-to-section",
+        lessonId: write.lessonId,
+        targetSectionId: write.targetSectionId,
+        beforeLessonId: null,
+      };
     case "rename-section":
       return {
         type: "update-section-name",
@@ -161,7 +174,9 @@ export function planningGoalDatabase(
           ok: false,
           refused: staleWriteMessage(
             write.type === "rename-lesson" ||
-              write.type === "set-lesson-dependencies"
+              write.type === "set-lesson-dependencies" ||
+              write.type === "reorder-lessons" ||
+              write.type === "move-lesson-to-section"
               ? "Lesson"
               : "Section"
           ),

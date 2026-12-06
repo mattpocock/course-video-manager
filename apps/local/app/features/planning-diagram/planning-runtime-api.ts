@@ -38,6 +38,8 @@ export interface PlanningRuntime {
   goal(goalId: string): PlanningGoal | undefined;
   lesson(lessonId: string): PlanningLesson | undefined;
   renameLesson(lessonId: string, title: string): void;
+  moveLesson(lessonId: string, direction: "up" | "down"): void;
+  moveLessonToSection(lessonId: string, sectionId: string): void;
   addLesson(sectionId: string, title: string): void;
   placeLesson(lessonId: string, at?: { x: number; y: number }): void;
   placeMissingLessons(): void;
