@@ -256,7 +256,7 @@ describe("Chapter-based planning in a copy", () => {
     expect(copy.goalIds).toEqual(source.goalIds);
   });
 
-  it("a Video duplicated without its Clips keeps every Clip Mockup, with no Chapter", async () => {
+  it("a Video duplicated without its Clips copies only the Chapters holding its Clip Mockups", async () => {
     const { video } = await seedPlannedVideo();
 
     const copyId = await Effect.runPromise(
@@ -271,12 +271,12 @@ describe("Chapter-based planning in a copy", () => {
     );
 
     expect(await planOf(copyId)).toMatchObject({
-      chapters: [],
+      chapters: [{ name: "Intro", goals: ["Goal"] }],
       clipMockups: [
         { line: "In an archived Chapter", chapter: null },
-        { line: "In the Intro", chapter: null },
+        { line: "In the Intro", chapter: "Intro" },
       ],
-      comments: [],
+      comments: [{ body: "Film first", chapter: "Intro" }],
     });
   });
 });

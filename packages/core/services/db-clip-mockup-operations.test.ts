@@ -124,18 +124,15 @@ describe("createClipMockups", () => {
 
         const created = yield* ops.createClipMockups("video-1", [
           moment("Before", "a.png"),
-          { type: "clipMockupChapter", name: "The fix" },
+          { type: "chapter", name: "The fix" },
           moment("After", "b.png"),
         ]);
 
         expect(created.map((r) => r.type)).toEqual([
           "clipMockup",
-          "clipMockupChapter",
+          "chapter",
           "clipMockup",
         ]);
-        const orders = created.map((r) => r.order);
-        expect([...orders].sort()).toEqual(orders);
-        expect(new Set(orders).size).toBe(3);
       }).pipe(Effect.provide(testLayer))
   );
 });

@@ -83,12 +83,11 @@ export interface AnimaticClipMockup {
   /** 1-based position in the Animatic — the number the author says out loud. */
   readonly position: number;
   /**
-   * Its key in the order space it shares with the Clip Mockup Chapters. The
-   * clock ignores it; the sidebar reads it to tell which divider a row sits
-   * under, because that membership is implicit in this one key and nowhere
-   * else (see `animatic-chapters.ts`).
+   * The Chapter it sits in, or `null` for one an older app wrote without a
+   * Chapter. The clock ignores it; the sidebar groups by it (see
+   * `animatic-chapters.ts`).
    */
-  readonly order: string;
+  readonly chapterId: string | null;
   /** Measured seconds of speech, or `null` while the voice is not `ready`. */
   readonly durationSeconds: number | null;
   /** Where its voice stands. Not `ready` means the timeline holds a guess. */

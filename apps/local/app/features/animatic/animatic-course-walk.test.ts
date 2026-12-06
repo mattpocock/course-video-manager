@@ -17,7 +17,7 @@ const mockup = (position: number): AnimaticClipMockup => ({
   line: `Line ${position}.`,
   position,
   durationSeconds: 3,
-  order: `a${position}`,
+  chapterId: null,
   imageUrl: `/api/clip-mockups/cm_${position}/image`,
   audioUrl: `/api/clip-mockups/cm_${position}/audio`,
   imageMissing: false,

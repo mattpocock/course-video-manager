@@ -55,7 +55,7 @@ const makeAnimatic = (commitState: DraftOrCommitState = "draft") =>
       })
       .returning();
     const [chapter] = await testDb
-      .insert(schema.clipMockupChapters)
+      .insert(schema.chapters)
       .values({ videoId: video!.id, name: "Setup", order: "a0" })
       .returning();
     const [clipMockup] = await testDb
@@ -86,26 +86,26 @@ describe("createClipMockupComment", () => {
       expect(created).toMatchObject({
         videoId: video.id,
         clipMockupId: clipMockup.id,
-        clipMockupChapterId: null,
+        chapterId: null,
         body: "Say this slower.",
       });
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("pins a comment to a Clip Mockup Chapter", () =>
+  it.effect("pins a comment to a Chapter", () =>
     Effect.gen(function* () {
       const { video, chapter } = yield* makeAnimatic();
       const ops = yield* ClipMockupCommentOperationsService;
 
       const created = yield* ops.createClipMockupComment(
-        { type: "clip-mockup-chapter", id: chapter.id },
+        { type: "chapter", id: chapter.id },
         "Film this part last."
       );
 
       expect(created).toMatchObject({
         videoId: video.id,
         clipMockupId: null,
-        clipMockupChapterId: chapter.id,
+        chapterId: chapter.id,
       });
     }).pipe(Effect.provide(testLayer))
   );
@@ -161,7 +161,7 @@ describe("the one-parent CHECK", () => {
       const { video, clipMockup, chapter } = yield* makeAnimatic();
       const insert = (values: {
         clipMockupId: string | null;
-        clipMockupChapterId: string | null;
+        chapterId: string | null;
       }) =>
         Effect.tryPromise(() =>
           testDb
@@ -171,11 +171,11 @@ describe("the one-parent CHECK", () => {
 
       const both = yield* insert({
         clipMockupId: clipMockup.id,
-        clipMockupChapterId: chapter.id,
+        chapterId: chapter.id,
       });
       const neither = yield* insert({
         clipMockupId: null,
-        clipMockupChapterId: null,
+        chapterId: null,
       });
 
       expect(Either.isLeft(both)).toBe(true);
@@ -195,7 +195,7 @@ describe("listClipMockupCommentsByVideoId", () => {
         "first"
       );
       yield* ops.createClipMockupComment(
-        { type: "clip-mockup-chapter", id: chapter.id },
+        { type: "chapter", id: chapter.id },
         "second"
       );
       yield* ops.createClipMockupComment(
@@ -212,9 +212,9 @@ describe("listClipMockupCommentsByVideoId", () => {
 
       yield* Effect.promise(() =>
         testDb
-          .update(schema.clipMockupChapters)
+          .update(schema.chapters)
           .set({ archived: true })
-          .where(eq(schema.clipMockupChapters.id, chapter.id))
+          .where(eq(schema.chapters.id, chapter.id))
       );
 
       const visible = yield* ops.listClipMockupCommentsByVideoId(video.id);

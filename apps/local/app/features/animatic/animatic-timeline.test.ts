@@ -28,7 +28,7 @@ const mockup = (
   line: `Line ${position}.`,
   position,
   durationSeconds,
-  order: `a${position}`,
+  chapterId: null,
   imageUrl: `/api/clip-mockups/cm_${position}/image`,
   audioUrl: `/api/clip-mockups/cm_${position}/audio`,
   imageMissing: false,

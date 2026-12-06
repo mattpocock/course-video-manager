@@ -399,3 +399,10 @@ export class ChapterLearningGoalCrossSectionError extends Data.TaggedError(
     return `Learning Goal ${this.learningGoalId} is not in the Section of Chapter ${this.chapterId}`;
   }
 }
+
+export class AnimaticChapterRefusedError extends Data.TaggedError(
+  "AnimaticChapterRefusedError"
+)<{
+  chapterId: string;
+  message: string;
+}> {}

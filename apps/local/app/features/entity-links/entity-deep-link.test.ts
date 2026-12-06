@@ -34,10 +34,6 @@ const cases: [EntityRef, string][] = [
     "/videos/v1/animatic?clip-mockup=m1",
   ],
   [
-    { type: "clip-mockup-chapter", id: "mc1", videoId: "v1" },
-    "/videos/v1/animatic?clip-mockup-chapter=mc1",
-  ],
-  [
     { type: "clip-mockup-comment", id: "cm1", videoId: "v1" },
     "/videos/v1/animatic?clip-mockup-comment=cm1",
   ],
@@ -71,10 +67,6 @@ const placedCases: [EntityRef, string][] = [
   [
     { type: "clip-mockup", id: "m1", videoId: "v1", inLesson },
     `/videos/v1/animatic?${PLACE}&clip-mockup=m1`,
-  ],
-  [
-    { type: "clip-mockup-chapter", id: "mc1", videoId: "v1", inLesson },
-    `/videos/v1/animatic?${PLACE}&clip-mockup-chapter=mc1`,
   ],
   [
     { type: "clip-mockup-comment", id: "cm1", videoId: "v1", inLesson },
@@ -280,7 +272,6 @@ describe("deepLinkTarget", () => {
     "chapter",
     "beat",
     "clip-mockup",
-    "clip-mockup-chapter",
     "clip-mockup-comment",
     "thumbnail",
     "deliverable",

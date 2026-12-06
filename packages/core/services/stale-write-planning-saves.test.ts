@@ -212,7 +212,10 @@ describe("Clip Mockup moves and archive", () => {
         throw new Error("expected two rows");
       }
 
-      yield* svc.moveClipMockup(second.id, first.id);
+      yield* svc.moveClipMockup(second.id, {
+        type: "before",
+        clipMockupId: first.id,
+      });
       expect(yield* clipMockupRow(second.id)).toMatchObject({ rev: 0 });
 
       yield* svc.archiveClipMockups([first.id]);

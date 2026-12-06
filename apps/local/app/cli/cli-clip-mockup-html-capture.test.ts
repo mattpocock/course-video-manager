@@ -483,10 +483,7 @@ describe("cvm clip-mockup --html", () => {
       ).stdout
     ) as Array<Mockup & { type: string }>;
 
-    expect(rows.map((r) => r.type)).toEqual([
-      "clipMockupChapter",
-      "clipMockup",
-    ]);
+    expect(rows.map((r) => r.type)).toEqual(["chapter", "clipMockup"]);
     expect("imageFile" in rows[0]!).toBe(false);
     expectFiles(rows[1]!);
   });

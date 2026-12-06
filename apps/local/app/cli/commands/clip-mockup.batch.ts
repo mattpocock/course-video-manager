@@ -64,7 +64,7 @@ const LANDSCAPE_FRAME: CaptureViewport = {
 };
 
 /**
- * One `add` entry: a moment, or a Clip Mockup Chapter dividing moments.
+ * One `add` entry: a moment, or a new real Chapter the moments after it land in.
  *
  * `scene` is a Short's only, and is checked against the Video once it is
  * read (`clip-mockup.short.ts`). `frame` is missing only on a Camera moment,
@@ -77,7 +77,7 @@ export type AddEntry =
       readonly scene: ShortScene | undefined;
       readonly frame: FrameSource | undefined;
     }
-  | { readonly type: "clipMockupChapter"; readonly name: string };
+  | { readonly type: "chapter"; readonly name: string };
 
 /** How an `update` entry names its Clip Mockup. */
 export type UpdateTarget =
@@ -253,13 +253,13 @@ export const readAddEntries = (source: string) =>
             ENTITY
           );
         }
-        parsed.push({ type: "clipMockupChapter", name: chapter });
+        parsed.push({ type: "chapter", name: chapter });
         continue;
       }
 
       if (say === undefined) {
         return yield* parseError(
-          `entry ${n} needs "say" (a Clip Mockup must have a line), or "chapter" for a divider`,
+          `entry ${n} needs "say" (a Clip Mockup must have a line), or "chapter" to open a Chapter`,
           ENTITY
         );
       }

@@ -435,6 +435,13 @@
       "when": 1796570062157,
       "tag": "0061_chapter_planning_expand",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796572530061,
+      "tag": "0062_clip_mockups_into_chapters",
+      "breakpoints": true
     }
   ]
 }

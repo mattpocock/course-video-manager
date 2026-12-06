@@ -1,28 +1,23 @@
-import { compareOrderStrings } from "@/lib/sort-by-order";
 import { ANIMATIC_FPS, type AnimaticSegment } from "./animatic-timeline";
 
 /**
- * How the Animatic's sidebar is grouped into Clip Mockup Chapters.
+ * How the Animatic's sidebar is grouped into the Video's Chapters.
  *
- * A Clip Mockup Chapter is a DIVIDER, never a segment. It holds no frame and
- * no speech of its own, so nothing here touches the clock in
- * `animatic-timeline.ts`: the frame count, the total run time and the `14 / 61`
- * position badge are the same numbers with Chapters as without them. This
- * module only decides which rows sit under which title, and what the title says
- * about them.
+ * A Chapter is a heading, never a segment. It holds no frame and no speech of
+ * its own, so nothing here touches the clock in `animatic-timeline.ts`: the
+ * frame count, the total run time and the `14 / 61` position badge are the
+ * same numbers with Chapters as without them. This module only decides which
+ * rows sit under which title, and what the title says about them.
  *
- * MEMBERSHIP IS IMPLICIT. The two nouns share one fractional order space, so a
- * Clip Mockup belongs to the last Chapter ABOVE it in that merged order. There
- * is no parent column to read, which is why the grouping is arithmetic over the
- * `order` keys and lives here — pure, beside the clock, tested with rows in and
- * groups out.
+ * Each Clip Mockup names its Chapter (ADR 0065), so membership is read off
+ * `chapterId`, and the rows of a Chapter keep the order they arrive in.
  */
 
-/** One Clip Mockup Chapter as the sidebar needs it: its title and its place. */
+/** One Chapter as the sidebar needs it: its title and its place. */
 export interface AnimaticChapter {
   readonly id: string;
   readonly name: string;
-  /** Its key in the order space it shares with the Clip Mockups. */
+  /** Its timeline key, among the Video's Clips and Chapters. */
   readonly order: string;
 }
 
@@ -56,59 +51,38 @@ export interface AnimaticChapterSection {
 
 export interface AnimaticChapterLayout {
   /**
-   * The Clip Mockups above the first divider. They are PLAIN ROWS: a Video
-   * whose author has not divided the top of it gets no invented heading, and a
-   * Video with no Chapters at all is this list and nothing else — exactly the
-   * sidebar it had before Chapters existed.
+   * The Clip Mockups with no Chapter, which an older app may have written.
+   * They are PLAIN ROWS above every Chapter, with no invented heading.
    */
   readonly leadingRows: readonly AnimaticChapterRow[];
   readonly sections: readonly AnimaticChapterSection[];
 }
 
 /**
- * Group the timeline's segments under the Video's Chapters.
- *
- * Both inputs are read in the shared order space with `compareOrderStrings`,
- * never `localeCompare`: the column is `COLLATE "C"` and a locale sort would
- * disagree with the database about which row is above which divider.
- *
- * `segments` arrive in Animatic order, as `buildAnimaticTimeline` returns them.
+ * Group the timeline's segments under the Video's Chapters, in the order the
+ * Chapters are given (timeline order, as the shared Animatic read returns
+ * them). `segments` arrive in Animatic order, as `buildAnimaticTimeline`
+ * returns them.
  */
 export function buildAnimaticChapterLayout(params: {
   readonly segments: readonly AnimaticSegment[];
   readonly chapters: readonly AnimaticChapter[];
 }): AnimaticChapterLayout {
-  const chapters = [...params.chapters].sort((a, b) =>
-    compareOrderStrings(a.order, b.order)
+  const rowsOf = new Map<string, AnimaticChapterRow[]>(
+    params.chapters.map((chapter) => [chapter.id, []])
   );
-
   const leadingRows: AnimaticChapterRow[] = [];
-  const grouped = chapters.map((chapter) => ({
-    chapter,
-    rows: [] as AnimaticChapterRow[],
-  }));
-
-  // One walk down both ordered lists. `passed` is the last divider the walk is
-  // below, so a row above every divider — or a Video with no divider at all —
-  // falls out as leading rather than needing a case of its own.
-  let passed = -1;
   for (const [index, segment] of params.segments.entries()) {
-    while (
-      passed + 1 < grouped.length &&
-      compareOrderStrings(
-        grouped[passed + 1]!.chapter.order,
-        segment.mockup.order
-      ) < 0
-    ) {
-      passed++;
-    }
-    const owner = grouped[passed];
-    (owner ? owner.rows : leadingRows).push({ segment, index });
+    const chapterId = segment.mockup.chapterId;
+    const owner = chapterId === null ? undefined : rowsOf.get(chapterId);
+    (owner ?? leadingRows).push({ segment, index });
   }
 
   return {
     leadingRows,
-    sections: grouped.map((group) => rollUp(group.chapter, group.rows)),
+    sections: params.chapters.map((chapter) =>
+      rollUp(chapter, rowsOf.get(chapter.id) ?? [])
+    ),
   };
 }
 

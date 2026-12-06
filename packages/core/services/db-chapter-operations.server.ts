@@ -1,6 +1,7 @@
 import type { Database } from "./drizzle-service.server.js";
 import { clips, chapters } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
+import { absorbChapterClipMockups } from "./db-animatic-absorb.server.js";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
@@ -337,6 +338,8 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         params: { chapterId },
       });
     }
+
+    yield* absorbChapterClipMockups(db, chapterExists);
 
     yield* makeDbCall(() =>
       db

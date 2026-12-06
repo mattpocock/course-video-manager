@@ -1,9 +1,5 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
-import {
-  clipMockupChapters,
-  clipMockupComments,
-  clipMockups,
-} from "../db/schema.js";
+import { chapters, clipMockupComments, clipMockups } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
@@ -12,13 +8,13 @@ import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
 /**
  * Row-level operations for Clip Mockup Comments — the notes the author pins to
- * one Clip Mockup or one Clip Mockup Chapter for the filming day.
+ * one Clip Mockup or one Chapter for the filming day.
  *
- * THE PARENT DECIDES THE VIDEO. A caller names the Clip Mockup or the divider
+ * THE PARENT DECIDES THE VIDEO. A caller names the Clip Mockup or the Chapter
  * a comment hangs off, never the Video: `videoId` is read off the parent, so
  * the two can never disagree.
  *
- * AN ARCHIVED PARENT HIDES ITS COMMENTS. Clip Mockups and their dividers are
+ * AN ARCHIVED PARENT HIDES ITS COMMENTS. Clip Mockups and Chapters are
  * archived, not deleted, so their comments stay in the table; every read here
  * drops a comment whose parent is archived, and a write cannot land on one.
  *
@@ -30,10 +26,10 @@ import { transactionalizeWrites } from "./with-db-transaction.server.js";
  * Delete is a real DELETE, not an Archive: a comment is a passing note.
  */
 
-/** What a comment hangs off: exactly one Clip Mockup or one divider. */
+/** What a comment hangs off: exactly one Clip Mockup or one Chapter. */
 export type ClipMockupCommentTarget =
   | { readonly type: "clip-mockup"; readonly id: string }
-  | { readonly type: "clip-mockup-chapter"; readonly id: string };
+  | { readonly type: "chapter"; readonly id: string };
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -42,16 +38,9 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
   });
 };
 
-/** A comment is visible only while its parent is not archived. */
 const parentIsActive = or(
-  and(
-    isNull(clipMockupComments.clipMockupChapterId),
-    eq(clipMockups.archived, false)
-  ),
-  and(
-    isNull(clipMockupComments.clipMockupId),
-    eq(clipMockupChapters.archived, false)
-  )
+  and(isNull(clipMockupComments.chapterId), eq(clipMockups.archived, false)),
+  and(isNull(clipMockupComments.clipMockupId), eq(chapters.archived, false))
 );
 
 const createClipMockupCommentOperations = (db: Database) => {
@@ -61,7 +50,7 @@ const createClipMockupCommentOperations = (db: Database) => {
         id: clipMockupComments.id,
         videoId: clipMockupComments.videoId,
         clipMockupId: clipMockupComments.clipMockupId,
-        clipMockupChapterId: clipMockupComments.clipMockupChapterId,
+        chapterId: clipMockupComments.chapterId,
         body: clipMockupComments.body,
         createdAt: clipMockupComments.createdAt,
         updatedAt: clipMockupComments.updatedAt,
@@ -71,10 +60,7 @@ const createClipMockupCommentOperations = (db: Database) => {
         clipMockups,
         eq(clipMockups.id, clipMockupComments.clipMockupId)
       )
-      .leftJoin(
-        clipMockupChapters,
-        eq(clipMockupChapters.id, clipMockupComments.clipMockupChapterId)
-      );
+      .leftJoin(chapters, eq(chapters.id, clipMockupComments.chapterId));
 
   /**
    * Every visible comment of a Video, oldest first — backs
@@ -113,25 +99,24 @@ const createClipMockupCommentOperations = (db: Database) => {
               ),
               columns: { videoId: true },
             })
-          : db.query.clipMockupChapters.findFirst({
+          : db.query.chapters.findFirst({
               where: and(
-                eq(clipMockupChapters.id, target.id),
-                eq(clipMockupChapters.archived, false)
+                eq(chapters.id, target.id),
+                eq(chapters.archived, false)
               ),
               columns: { videoId: true },
             })
       );
       if (!parent) {
         return yield* new NotFoundError({
-          type:
-            target.type === "clip-mockup" ? "clipMockup" : "clipMockupChapter",
+          type: target.type === "clip-mockup" ? "clipMockup" : "chapter",
           params: { id: target.id },
         });
       }
       return parent.videoId;
     });
 
-  /** Pin a new comment to a Clip Mockup or a Clip Mockup Chapter. */
+  /** Pin a new comment to a Clip Mockup or a Chapter. */
   const createClipMockupComment = Effect.fn("createClipMockupComment")(
     function* (target: ClipMockupCommentTarget, body: string) {
       const videoId = yield* requireTargetVideoId(target);
@@ -142,8 +127,7 @@ const createClipMockupCommentOperations = (db: Database) => {
           .values({
             videoId,
             clipMockupId: target.type === "clip-mockup" ? target.id : null,
-            clipMockupChapterId:
-              target.type === "clip-mockup-chapter" ? target.id : null,
+            chapterId: target.type === "chapter" ? target.id : null,
             body,
           })
           .returning()

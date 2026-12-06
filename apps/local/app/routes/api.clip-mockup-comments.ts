@@ -22,7 +22,7 @@ export const ClipMockupCommentEventSchema = Schema.Union(
         id: nonEmptyString,
       }),
       Schema.Struct({
-        type: Schema.Literal("clip-mockup-chapter"),
+        type: Schema.Literal("chapter"),
         id: nonEmptyString,
       })
     ),

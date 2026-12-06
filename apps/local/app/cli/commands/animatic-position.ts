@@ -1,71 +1,84 @@
 import { Effect, Option } from "effect";
-import { ClipMockupChapterOperationsService } from "@/services/db-clip-mockup-chapter-operations.server";
-import { notFound, rejectBothFlags } from "@/cli/helpers";
+import {
+  ClipMockupOperationsService,
+  type ClipMockupPlacement,
+} from "@/services/db-clip-mockup-operations.server";
+import { notFound, parseError } from "@/cli/helpers";
 
 /**
- * Resolve `--before` / `--after` into the single "anchor id" the Animatic's
- * positioning services write against, over the MERGED Clip Mockup + Clip Mockup
- * Chapter order space.
- *
- * THE ANIMATIC IS ITS OWN ORDER SPACE. `./timeline-position`'s
- * `resolveBeforeItemId` does the same job for the FILMED timeline (Clips and
- * Chapters) and reads `ClipOperationsService.listTimelineOrder`. That is the
- * wrong list here: a Clip Mockup and a Clip Mockup Chapter share a key space of
- * their own, which no Clip is in. The two resolvers are parallel on purpose,
- * because a single one would have to be told which space it is in on every
- * call — and getting that wrong is a silent mis-placement, not an error.
- *
- * An anchor may be EITHER kind of row: `clip-mockup-chapter add --after
- * <clipMockupId>` opens a divider right after a given moment, and
- * `clip-mockup move --before <chapterId>` slides a moment above a divider. The
- * lookup matches any Animatic row by id and never filters by type.
- *
- * `--after X` resolves to whatever row currently follows X (possibly a
- * divider). Neither flag returns `null` — "append to the end" for `add`; `move`
- * needs exactly one and rejects the neither case at its own call site, because
- * a move with no anchor would silently send the row to the end.
- * `excludeId` is the row being MOVED, skipped so it never anchors to itself;
- * `add` omits it, since the new row is not in the Animatic yet.
- *
- * `entity` only steers which noun the errors raised here are reported against;
- * the resolution is identical for both, which is why it lives here once.
+ * Resolve `clip-mockup move`'s `--before`, `--after` or `--chapter` into where
+ * the Clip Mockup goes (ADR 0065). `--before X` lands it right before X, in
+ * X's Chapter; `--after X` right after X, in X's Chapter; `--chapter C` at the
+ * end of Chapter C; none of them, at the end of the Video's last Chapter.
+ * `excludeId` is the row being moved, never its own anchor.
  */
-export const resolveBeforeAnimaticItemId = (params: {
-  readonly entity: "clipMockup" | "clipMockupChapter";
+export const resolveClipMockupPlacement = (params: {
   readonly videoId: string;
   readonly before: Option.Option<string>;
   readonly after: Option.Option<string>;
-  readonly excludeId?: string;
+  readonly chapter: Option.Option<string>;
+  readonly excludeId: string;
 }) =>
   Effect.gen(function* () {
-    const before = Option.getOrUndefined(params.before);
-    const after = Option.getOrUndefined(params.after);
-
-    yield* rejectBothFlags({
-      a: before,
-      b: after,
-      flags: ["--before", "--after"],
-      entity: params.entity,
-    });
-    if (before === undefined && after === undefined) {
-      return null;
+    const given = [
+      ["--before", params.before],
+      ["--after", params.after],
+      ["--chapter", params.chapter],
+    ] as const;
+    const set = given.filter(([, v]) => Option.isSome(v)).map(([f]) => f);
+    if (set.length > 1) {
+      return yield* parseError(
+        `move takes one of --before, --after or --chapter, not ${set.join(" and ")}`,
+        "clipMockup"
+      );
     }
-
-    const svc = yield* ClipMockupChapterOperationsService;
-    const items = (yield* svc.listAnimaticOrder(params.videoId)).filter(
-      (item) => item.id !== params.excludeId
-    );
-
-    if (before !== undefined) {
-      if (!items.some((item) => item.id === before)) {
-        return yield* notFound(params.entity, before);
+    const svc = yield* ClipMockupOperationsService;
+    const items = yield* svc.listAnimaticOrder(params.videoId);
+    if (set.length === 0) {
+      const last = items.findLast((item) => item.type === "chapter");
+      if (last === undefined) {
+        return yield* parseError(
+          "this Video has no Chapter to move into: open one with 'cvm chapter add'",
+          "clipMockup"
+        );
       }
-      return before;
+      const placement: ClipMockupPlacement = {
+        type: "end-of-chapter",
+        chapterId: last.id,
+      };
+      return placement;
     }
 
-    const idx = items.findIndex((item) => item.id === after);
-    if (idx === -1) {
-      return yield* notFound(params.entity, after!);
+    if (Option.isSome(params.chapter)) {
+      const placement: ClipMockupPlacement = {
+        type: "end-of-chapter",
+        chapterId: params.chapter.value,
+      };
+      return placement;
     }
-    return items[idx + 1]?.id ?? null;
+
+    const mockups = items.flatMap((item) =>
+      item.type === "clipMockup" && item.id !== params.excludeId ? [item] : []
+    );
+    const anchor = Option.getOrElse(
+      Option.orElse(params.before, () => params.after),
+      () => ""
+    );
+    const at = mockups.findIndex((item) => item.id === anchor);
+    const target = mockups[at];
+    if (target === undefined) return yield* notFound("clipMockup", anchor);
+    const next = Option.isSome(params.before) ? target : mockups[at + 1];
+    if (next !== undefined && next.chapterId === target.chapterId) {
+      const placement: ClipMockupPlacement = {
+        type: "before",
+        clipMockupId: next.id,
+      };
+      return placement;
+    }
+    if (target.chapterId === null) return yield* notFound("clipMockup", anchor);
+    const placement: ClipMockupPlacement = {
+      type: "end-of-chapter",
+      chapterId: target.chapterId,
+    };
+    return placement;
   });
