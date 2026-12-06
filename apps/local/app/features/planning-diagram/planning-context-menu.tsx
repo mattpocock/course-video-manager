@@ -23,10 +23,14 @@ import {
   type TLUiContextMenuProps,
   useShowCollaborationUi,
 } from "tldraw";
+import { Check, Link2, type LucideIcon } from "lucide-react";
+import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
+import { copyEntityLinkActions } from "@/features/entity-links/copy-entity-link-actions";
+import type { EntityRef } from "@/features/entity-links/entity-deep-link";
 import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { isLessonShape } from "./lesson-shape-type";
-import { usePlanningRuntime } from "./planning-context";
+import { usePlanningCourseId, usePlanningRuntime } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
 import {
   SECTION_COLOUR_NAMES,
@@ -35,8 +39,37 @@ import {
 
 const titleCase = (word: string) => `${word[0]?.toUpperCase()}${word.slice(1)}`;
 
+const menuIcon = (Icon: LucideIcon) => (
+  <div className="flex items-center justify-center">
+    <Icon className="size-[15px]" />
+  </div>
+);
+
+function CopyLinkGroup({
+  id,
+  entity,
+}: {
+  id: string;
+  entity: EntityRef | null;
+}) {
+  const [copyLink] = copyEntityLinkActions(entity);
+  if (!copyLink) return null;
+  return (
+    <TldrawUiMenuGroup id={id}>
+      <TldrawUiMenuItem
+        id={`${id}-link`}
+        label={copyLink.label}
+        iconLeft={menuIcon(Link2)}
+        disabled={copyLink.disabled}
+        onSelect={copyLink.onSelect}
+      />
+    </TldrawUiMenuGroup>
+  );
+}
+
 interface GoalBoxTarget {
   shapeId: TLShapeId;
+  goalId: string;
   sectionId: string | null;
   deleted: boolean;
   renamed: boolean;
@@ -69,6 +102,7 @@ function useGoalBoxTarget(
       const goal = runtime.goal(shape.props.goalId);
       return {
         shapeId: shape.id,
+        goalId: shape.props.goalId,
         sectionId: goal ? goal.sectionId : shape.props.sectionId || null,
         deleted: !goal,
         renamed: goal !== undefined && goal.title !== shape.props.seenTitle,
@@ -113,6 +147,8 @@ function LessonBoxMenu({
   target: LessonBoxTarget;
 }) {
   const editor = useEditor();
+  const courseId = usePlanningCourseId();
+  const sectionId = runtime.lesson(target.lessonId)?.sectionId;
   return (
     <>
       {!target.deleted && (
@@ -120,11 +156,17 @@ function LessonBoxMenu({
           <TldrawUiMenuItem
             id="planning-rename-lesson"
             label="Rename"
+            iconLeft={menuIcon(STANDARD_ACTIONS.rename.icon)}
             onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
           />
+        </TldrawUiMenuGroup>
+      )}
+      {!target.deleted && (
+        <TldrawUiMenuGroup id="planning-lesson-create">
           <TldrawUiMenuItem
             id="planning-add-video"
             label="Add Video"
+            iconLeft={menuIcon(STANDARD_ACTIONS.add.icon)}
             onSelect={() => runtime.videos.requestAdd(target.lessonId)}
           />
         </TldrawUiMenuGroup>
@@ -132,16 +174,33 @@ function LessonBoxMenu({
       {!target.deleted && (
         <LessonMoveMenu runtime={runtime} lessonId={target.lessonId} />
       )}
+      {!target.deleted && (
+        <CopyLinkGroup
+          id="planning-lesson-copy"
+          entity={
+            courseId && sectionId
+              ? {
+                  type: "lesson",
+                  id: runtime.store.savedLessonId(target.lessonId),
+                  courseId,
+                  sectionId,
+                }
+              : null
+          }
+        />
+      )}
       <TldrawUiMenuGroup id="planning-lesson-danger">
         <TldrawUiMenuItem
           id="planning-remove-lesson-from-diagram"
           label="Remove from Diagram"
+          iconLeft={menuIcon(STANDARD_ACTIONS.removeFrom.icon)}
           onSelect={() => runtime.removeFromDiagram([target.shapeId])}
         />
         {!target.deleted && (
           <TldrawUiMenuItem
             id="planning-delete-lesson"
             label="Delete"
+            iconLeft={menuIcon(STANDARD_ACTIONS.delete.icon)}
             onSelect={() => runtime.lessonDeletion.ask(target.shapeId)}
           />
         )}
@@ -178,12 +237,14 @@ function LessonMoveMenu({
       <TldrawUiMenuItem
         id="planning-move-lesson-up"
         label="Move Up"
+        iconLeft={menuIcon(STANDARD_ACTIONS.moveUp.icon)}
         disabled={place.first}
         onSelect={() => runtime.moveLesson(lessonId, "up")}
       />
       <TldrawUiMenuItem
         id="planning-move-lesson-down"
         label="Move Down"
+        iconLeft={menuIcon(STANDARD_ACTIONS.moveDown.icon)}
         disabled={place.last}
         onSelect={() => runtime.moveLesson(lessonId, "down")}
       />
@@ -378,6 +439,7 @@ function GoalBoxMenu({
     () => runtime.colourOf(target.sectionId),
     [runtime, target.sectionId]
   );
+  const courseId = usePlanningCourseId();
   return (
     <>
       <TldrawUiMenuGroup id="planning-goal-edit">
@@ -385,6 +447,7 @@ function GoalBoxMenu({
           <TldrawUiMenuItem
             id="planning-rename-goal"
             label="Rename"
+            iconLeft={menuIcon(STANDARD_ACTIONS.rename.icon)}
             onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
           />
         )}
@@ -392,6 +455,7 @@ function GoalBoxMenu({
           <TldrawUiMenuItem
             id="planning-edit-goal-description"
             label="Edit Description"
+            iconLeft={menuIcon(STANDARD_ACTIONS.edit.icon)}
             onSelect={() => runtime.editDescription(target.shapeId)}
           />
         )}
@@ -399,6 +463,7 @@ function GoalBoxMenu({
           <TldrawUiMenuItem
             id="planning-accept-rename"
             label="Accept Rename"
+            iconLeft={menuIcon(Check)}
             onSelect={() => runtime.acknowledgeRename(target.shapeId)}
           />
         )}
@@ -406,6 +471,7 @@ function GoalBoxMenu({
           <TldrawUiMenuItem
             id="planning-restore-goal"
             label="Restore to Database"
+            iconLeft={menuIcon(STANDARD_ACTIONS.unarchive.icon)}
             onSelect={() => runtime.restoreBox(target.shapeId)}
           />
         )}
@@ -417,17 +483,29 @@ function GoalBoxMenu({
           />
         )}
       </TldrawUiMenuGroup>
+      {!target.deleted && (
+        <CopyLinkGroup
+          id="planning-goal-copy"
+          entity={
+            courseId
+              ? { type: "learning-goal", id: target.goalId, courseId }
+              : null
+          }
+        />
+      )}
       <TldrawUiMenuGroup id="planning-goal-danger">
         {target.deleted ? (
           <TldrawUiMenuItem
             id="planning-remove-from-diagram"
             label="Remove from Diagram"
+            iconLeft={menuIcon(STANDARD_ACTIONS.removeFrom.icon)}
             onSelect={() => runtime.removeFromDiagram([target.shapeId])}
           />
         ) : (
           <TldrawUiMenuItem
             id="planning-delete-goal"
             label="Delete"
+            iconLeft={menuIcon(STANDARD_ACTIONS.delete.icon)}
             onSelect={() => runtime.requestDeletion([target.shapeId])}
           />
         )}

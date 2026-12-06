@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { GripVertical } from "lucide-react";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { ActionMenuContent } from "@/features/action-menu/action-menu";
+import { EntityMenuContent } from "@/features/action-menu/action-menu";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import type { PlanningGoal } from "@/packages/planning-diagram/store";
+import { usePlanningCourseId } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
 import { PriorityBadge } from "./priority-badge";
 import { GoalDescriptionInput } from "./goal-description-input";
@@ -19,6 +20,7 @@ export function TrayGoals({
 }) {
   const [describingGoalId, setDescribingGoalId] = useState<string | null>(null);
   const describingFromMenu = useRef(false);
+  const courseId = usePlanningCourseId();
   return goals.map((goal) => (
     <div key={goal.id} className="space-y-1">
       <ContextMenu>
@@ -41,8 +43,11 @@ export function TrayGoals({
             <PriorityBadge priority={goal.priority} />
           </button>
         </ContextMenuTrigger>
-        <ActionMenuContent
+        <EntityMenuContent
           menu="context"
+          entity={
+            courseId ? { type: "learning-goal", id: goal.id, courseId } : null
+          }
           onCloseAutoFocus={(e) => {
             if (!describingFromMenu.current) return;
             describingFromMenu.current = false;

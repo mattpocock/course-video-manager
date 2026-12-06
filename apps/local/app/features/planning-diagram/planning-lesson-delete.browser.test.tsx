@@ -211,7 +211,9 @@ it("Delete asks first, then deletes the Lesson and frees its goals, which keep t
   await expect.element(dialog()).not.toBeInTheDocument();
   await expect
     .poll(() => courseEditorEvents)
-    .toEqual([{ type: "delete-lesson", lessonId: LESSON }]);
+    .toEqual([
+      { type: "delete-lesson", lessonId: LESSON, refuseIfHasVideos: true },
+    ]);
   await expect
     .element(canvas().getByText("Synthetic Lesson", { exact: true }))
     .not.toBeInTheDocument();
@@ -267,4 +269,91 @@ it("refuses to Delete a Lesson that has Videos, with a toast that says why", asy
     .element(canvas().getByText("Synthetic Lesson", { exact: true }))
     .toBeInTheDocument();
   expect(courseEditorEvents).toEqual([]);
+});
+
+const planningMenuItems = () =>
+  [
+    ...document.querySelectorAll<HTMLElement>(
+      '[data-testid^="context-menu.planning-"]'
+    ),
+  ].map((item) => ({
+    id: item.dataset.testid?.replace("context-menu.", ""),
+    hasIcon: item.querySelector("svg") !== null,
+  }));
+
+const copiedText = () => {
+  const writeText = vi
+    .spyOn(navigator.clipboard, "writeText")
+    .mockResolvedValue(undefined);
+  return () => writeText.mock.calls.at(-1)?.[0];
+};
+
+it("the Lesson box menu goes edit, create, move, copy, then danger, every item with an icon", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+
+  await openLessonMenu();
+  await expect.element(menuItem("planning-lesson-copy-link")).toBeVisible();
+
+  expect(planningMenuItems()).toEqual(
+    [
+      "planning-rename-lesson",
+      "planning-add-video",
+      "planning-lesson-copy-link",
+      "planning-remove-lesson-from-diagram",
+      "planning-delete-lesson",
+    ].map((id) => ({ id, hasIcon: true }))
+  );
+});
+
+it("Copy Link on a Lesson box copies the Lesson's link", async () => {
+  const copied = copiedText();
+  openPage();
+  await dropLessonOnCanvas();
+
+  await openLessonMenu();
+  await menuItem("planning-lesson-copy-link").click();
+
+  await expect
+    .poll(copied)
+    .toMatch(
+      new RegExp(
+        `^https?://[^/]+/courses/${COURSE}/sections/section-1#${LESSON}$`
+      )
+    );
+});
+
+it("Copy Link on a goal box copies the link that opens it on the Planning Diagram", async () => {
+  const copied = copiedText();
+  openPage();
+  await dropLessonOnCanvas();
+
+  await userEvent.click(canvas().getByText("Read a synthetic annotation"));
+  await userEvent.click(canvas().getByText("Read a synthetic annotation"), {
+    button: "right",
+  });
+  await menuItem("planning-goal-copy-link").click();
+
+  await expect
+    .poll(copied)
+    .toMatch(
+      new RegExp(
+        `^https?://[^/]+/courses/${COURSE}/planning\\?learning-goal=a$`
+      )
+    );
+});
+
+it("a Lesson in the tray answers a right-click with Add Video and Copy Link", async () => {
+  openPage();
+  await userEvent.click(
+    tray().getByRole("heading", { name: "Synthetic Lesson" }),
+    { button: "right" }
+  );
+
+  await expect
+    .element(page.getByRole("menuitem", { name: "Add Video" }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Copy Link" }))
+    .toBeVisible();
 });

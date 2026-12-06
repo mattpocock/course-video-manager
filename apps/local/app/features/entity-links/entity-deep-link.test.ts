@@ -22,6 +22,10 @@ const cases: [EntityRef, string][] = [
     { type: "lesson", id: "l1", courseId: "c1", sectionId: "s1" },
     "/courses/c1/sections/s1#l1",
   ],
+  [
+    { type: "learning-goal", id: "g1", courseId: "c1" },
+    "/courses/c1/planning?learning-goal=g1",
+  ],
   [{ type: "video", id: "v1" }, "/videos/v1/edit"],
   [{ type: "clip", id: "k1", videoId: "v1" }, "/videos/v1/edit?clip=k1"],
   [
