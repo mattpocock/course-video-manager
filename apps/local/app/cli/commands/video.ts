@@ -126,6 +126,11 @@ const formatOption = Options.choice("format", [...VIDEO_FORMATS]).pipe(
   Options.optional
 );
 
+const withOldScript = <V extends { script: string | null }>(video: V) => {
+  const { script, ...rest } = video;
+  return script ? { ...rest, oldScript: script } : rest;
+};
+
 const listCmd = Command.make(
   "list",
   { archived, format: formatOption },
@@ -137,7 +142,7 @@ const listCmd = Command.make(
       const videos = archived
         ? yield* svc.getArchivedStandaloneVideos(opts)
         : yield* svc.getAllStandaloneVideos(opts);
-      yield* emitNdjson(videos.map(withName));
+      yield* emitNdjson(videos.map((video) => withName(withOldScript(video))));
     })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
 
@@ -154,7 +159,7 @@ const fetchVideoWithoutClips = (id: string) =>
     Effect.map((video) => {
       if (video === undefined) return undefined;
       const { clips, ...rest } = video;
-      return { ...rest, clipCount: clips.length };
+      return { ...withOldScript(rest), clipCount: clips.length };
     })
   );
 
@@ -227,22 +232,16 @@ const transcriptCmd = Command.make(
     })
 ).pipe(Command.withDescription(detail(TRANSCRIPT_HELP)));
 
-const scriptId = draftIdArg("video");
+const SCRIPT_RETIRED =
+  "the Script is retired: a Video's Old Script is read-only, shown as " +
+  "'oldScript' by 'cvm video get <id>'. Write what to do before filming " +
+  "as Setup Instructions with 'cvm video update --setup-instructions' or " +
+  "'--setup-instructions-file'.";
 
-const scriptCmd = Command.make("script", { id: scriptId }, ({ id: ref }) =>
-  Effect.gen(function* () {
-    const id = yield* ref;
-    const svc = yield* VideoOperationsService;
-    const video = yield* svc
-      .getVideoRowById(id)
-      .pipe(Effect.catchTag("NotFoundError", () => notFound("video", id)));
-    yield* emitObject({
-      id: video.id,
-      title: video.title,
-      lessonId: video.lessonId,
-      script: video.script,
-    });
-  })
+const scriptCmd = Command.make(
+  "script",
+  { id: Args.text({ name: "id" }) },
+  () => parseError(SCRIPT_RETIRED, "video")
 ).pipe(Command.withDescription(detail(SCRIPT_HELP)));
 
 // ---------------------------------------------------------------------------
@@ -430,18 +429,28 @@ const updateDescriptionOption = Options.text("description").pipe(
   ),
   Options.optional
 );
-const updateScriptOption = Options.text("script").pipe(
+const updateSetupInstructionsOption = Options.text("setup-instructions").pipe(
   Options.withDescription(
-    "The Video's teleprompter script, inline (mutually exclusive with " +
-      "--script-file)."
+    "The Video's Setup Instructions (a Markdown checklist), inline " +
+      "(mutually exclusive with --setup-instructions-file)."
   ),
   Options.optional
 );
-const updateScriptFileOption = Options.text("script-file").pipe(
+const updateSetupInstructionsFileOption = Options.text(
+  "setup-instructions-file"
+).pipe(
   Options.withDescription(
-    "Read the Video's script from a file; '-' reads STDIN (mutually " +
-      "exclusive with --script)."
+    "Read the Video's Setup Instructions from a file; '-' reads STDIN " +
+      "(mutually exclusive with --setup-instructions)."
   ),
+  Options.optional
+);
+const updateScriptOption = Options.text("script").pipe(
+  Options.withDescription("Retired: use --setup-instructions."),
+  Options.optional
+);
+const updateScriptFileOption = Options.text("script-file").pipe(
+  Options.withDescription("Retired: use --setup-instructions-file."),
   Options.optional
 );
 const updateFormatOption = Options.choice("format", [...VIDEO_FORMATS]).pipe(
@@ -475,6 +484,8 @@ const updateCmd = Command.make(
     body: updateBodyOption,
     bodyFile: updateBodyFileOption,
     description: updateDescriptionOption,
+    setupInstructions: updateSetupInstructionsOption,
+    setupInstructionsFile: updateSetupInstructionsFileOption,
     script: updateScriptOption,
     scriptFile: updateScriptFileOption,
     format: updateFormatOption,
@@ -486,20 +497,25 @@ const updateCmd = Command.make(
     body,
     bodyFile,
     description,
+    setupInstructions,
+    setupInstructionsFile,
     script,
     scriptFile,
     format,
     expectedRev,
   }) =>
     Effect.gen(function* () {
+      if (Option.isSome(script) || Option.isSome(scriptFile)) {
+        return yield* parseError(SCRIPT_RETIRED, "video");
+      }
       const id = yield* ref;
       const expected = yield* expectedRevOf(expectedRev, "video");
       const newName = Option.getOrUndefined(name);
       const inlineBody = Option.getOrUndefined(body);
       const bodyFilePath = Option.getOrUndefined(bodyFile);
       const newDescription = Option.getOrUndefined(description);
-      const inlineScript = Option.getOrUndefined(script);
-      const scriptFilePath = Option.getOrUndefined(scriptFile);
+      const inlineSetup = Option.getOrUndefined(setupInstructions);
+      const setupFilePath = Option.getOrUndefined(setupInstructionsFile);
       const newFormat = Option.getOrUndefined(format);
 
       yield* rejectBothFlags({
@@ -509,9 +525,9 @@ const updateCmd = Command.make(
         entity: "video",
       });
       yield* rejectBothFlags({
-        a: inlineScript,
-        b: scriptFilePath,
-        flags: ["--script", "--script-file"],
+        a: inlineSetup,
+        b: setupFilePath,
+        flags: ["--setup-instructions", "--setup-instructions-file"],
         entity: "video",
       });
 
@@ -520,12 +536,12 @@ const updateCmd = Command.make(
         inlineBody === undefined &&
         bodyFilePath === undefined &&
         newDescription === undefined &&
-        inlineScript === undefined &&
-        scriptFilePath === undefined &&
+        inlineSetup === undefined &&
+        setupFilePath === undefined &&
         newFormat === undefined
       ) {
         return yield* parseError(
-          "update needs at least one of --name / --body / --body-file / --description / --script / --script-file / --format",
+          "update needs at least one of --name / --body / --body-file / --description / --setup-instructions / --setup-instructions-file / --format",
           "video"
         );
       }
@@ -539,10 +555,10 @@ const updateCmd = Command.make(
           ? yield* readFileSource(bodyFilePath, "--body-file")
           : inlineBody;
 
-      const newScript =
-        scriptFilePath !== undefined
-          ? yield* readFileSource(scriptFilePath, "--script-file")
-          : inlineScript;
+      const newSetupInstructions =
+        setupFilePath !== undefined
+          ? yield* readFileSource(setupFilePath, "--setup-instructions-file")
+          : inlineSetup;
 
       const svc = yield* VideoOperationsService;
       yield* svc
@@ -556,7 +572,7 @@ const updateCmd = Command.make(
             title: newName,
             body: newBody,
             description: newDescription,
-            script: newScript,
+            setupInstructions: newSetupInstructions,
             format: newFormat,
           },
           expectedRev: expected,
@@ -566,7 +582,7 @@ const updateCmd = Command.make(
             parseError(e.message, "video")
           )
         );
-      yield* emitObject(updated);
+      yield* emitObject(withOldScript(updated));
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));
 

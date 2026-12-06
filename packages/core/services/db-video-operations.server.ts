@@ -286,23 +286,23 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
   });
 
   /**
-   * The full script text for a set of videos, keyed by video id. Powers the
-   * section page's Scripts tab, which re-attaches scripts to the one section it
-   * narrows to (the course-view loader slims them away — see `toSlimVideo`).
-   * Videos with no row / no id in the set are simply absent from the map.
+   * The Setup Instructions of a set of videos, keyed by video id. Powers the
+   * Section Workbench's Setup Instructions tab, which re-attaches them to the
+   * one section it narrows to (the course-view loader slims them away; see
+   * `toSlimVideo`). Videos with no row / no id in the set are absent.
    */
-  const getVideoScriptsByIds = Effect.fn("getVideoScriptsByIds")(function* (
-    ids: string[]
-  ) {
+  const getVideoSetupInstructionsByIds = Effect.fn(
+    "getVideoSetupInstructionsByIds"
+  )(function* (ids: string[]) {
     if (ids.length === 0) return {} as Record<string, string | null>;
     const rows = yield* makeDbCall(() =>
       db.query.videos.findMany({
         where: inArray(videos.id, ids),
-        columns: { id: true, script: true },
+        columns: { id: true, setupInstructions: true },
       })
     );
     return Object.fromEntries(
-      rows.map((row) => [row.id, row.script])
+      rows.map((row) => [row.id, row.setupInstructions])
     ) as Record<string, string | null>;
   });
 
@@ -654,7 +654,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     getVideoWithClipsById,
     getVideoWithLessonById,
     getNextVideoNeedingBody,
-    getVideoScriptsByIds,
+    getVideoSetupInstructionsByIds,
     getVideoTitlesByIds,
     createVideo,
     createStandaloneVideo,

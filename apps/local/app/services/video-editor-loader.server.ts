@@ -144,9 +144,9 @@ export const loadVideoEditor = (videoId: string) =>
     const sortedItems = sortByOrder([...clipItems, ...chapterItems]);
 
     const lesson = video.lesson;
-    // The script itself is loaded on demand by the Script tab — the editor
-    // only needs to know one exists (to enable the Copy Video modal's "Copy
-    // script"), and script text can be long.
+    // The Old Script is loaded on demand by the Setup Instructions tab: the
+    // editor only needs to know one exists (to enable the Copy Video modal's
+    // "Copy old script"), and its text can be long.
     const { clips: _clips, chapters: _chapters, script, ...slimVideo } = video;
     const hasScript = script != null && script !== "";
 
