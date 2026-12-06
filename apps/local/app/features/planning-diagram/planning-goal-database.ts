@@ -94,6 +94,15 @@ function courseEditorEvent(
         title: write.title,
         expectedRev: rev(write),
       };
+    case "delete-lesson":
+      return { type: "delete-lesson", lessonId: write.lessonId };
+    case "set-lesson-priority":
+      return {
+        type: "update-lesson-priority",
+        lessonId: write.lessonId,
+        priority: write.priority,
+        expectedRev: rev(write),
+      };
     case "set-lesson-dependencies":
       return {
         type: "update-lesson-dependencies",
@@ -106,18 +115,37 @@ function courseEditorEvent(
 
 type RevCheckedWrite = Extract<
   SectionWrite,
-  { type: "rename-section" | "rename-lesson" | "set-lesson-dependencies" }
+  {
+    type:
+      | "rename-section"
+      | "rename-lesson"
+      | "set-lesson-priority"
+      | "set-lesson-dependencies";
+  }
 >;
 
 const isRevChecked = (write: SectionWrite): write is RevCheckedWrite =>
   write.type === "rename-section" ||
   write.type === "rename-lesson" ||
+  write.type === "set-lesson-priority" ||
   write.type === "set-lesson-dependencies";
 
 const rowKey = (write: RevCheckedWrite) =>
   write.type === "rename-section"
     ? `section:${write.sectionId}`
     : `lesson:${write.lessonId}`;
+
+const LESSON_WRITES: ReadonlySet<SectionWrite["type"]> = new Set([
+  "rename-lesson",
+  "set-lesson-priority",
+  "delete-lesson",
+  "set-lesson-dependencies",
+  "reorder-lessons",
+  "move-lesson-to-section",
+]);
+
+const refusedRowNoun = (write: SectionWrite) =>
+  LESSON_WRITES.has(write.type) ? "Lesson" : "Section";
 
 export function planningGoalDatabase(
   courseId: string,
@@ -172,14 +200,7 @@ export function planningGoalDatabase(
       if (response.status === 404) {
         return {
           ok: false,
-          refused: staleWriteMessage(
-            write.type === "rename-lesson" ||
-              write.type === "set-lesson-dependencies" ||
-              write.type === "reorder-lessons" ||
-              write.type === "move-lesson-to-section"
-              ? "Lesson"
-              : "Section"
-          ),
+          refused: staleWriteMessage(refusedRowNoun(write)),
         };
       }
       const body: unknown = await response.json().catch(() => null);

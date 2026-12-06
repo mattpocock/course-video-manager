@@ -2,7 +2,6 @@ import {
   atom,
   computed,
   createShapeId,
-  react,
   type Editor,
   type TLShapeId,
 } from "tldraw";
@@ -10,17 +9,19 @@ import {
   computeDrift,
   type DriftReport,
 } from "@/packages/planning-diagram/drift";
-import type {
-  LearningGoalDependency,
-  PlanningGoal,
-  PlanningStore,
+import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
+import {
+  isLessonPriority,
+  type LearningGoalDependency,
+  type PlanningGoal,
+  type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import type {
   PlanningDeleteRequest,
   PlanningDeleteVia,
   PlanningRuntime,
 } from "./planning-runtime-api";
-import { goalBoxes, lessonBoxes, readCanvasFacts } from "./canvas-facts";
+import { goalBoxes, readAmbiguityFlags, readCanvasFacts } from "./canvas-facts";
 import { canvasFlags } from "./canvas-flags";
 import { createLessonDependencySync } from "./lesson-dependency-sync";
 import {
@@ -37,10 +38,15 @@ import {
   LESSON_BOX_HEIGHT,
   LESSON_BOX_WIDTH,
   LESSON_SHAPE_TYPE,
+  isLessonShape,
 } from "./lesson-shape-type";
+import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
+import { createLessonDeletion } from "./lesson-deletion";
 import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
+import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
+import { moveGoalsIntoLessons } from "./move-goals-into-lessons";
 import {
   columnLayout,
   layeredLayout,
@@ -74,7 +80,9 @@ export function createPlanningRuntime(
     store: PlanningStore;
     onLoopRefused: (description: string) => void;
     onDeleteRequested: (request: PlanningDeleteRequest) => void;
+    onLessonDeleteRefused: (message: string) => void;
     descriptions?: DescriptionVisibility;
+    videos: LessonVideos;
   }
 ): PlanningRuntime {
   const { store } = deps;
@@ -96,6 +104,12 @@ export function createPlanningRuntime(
     if (settled && isMidGesture(editor)) return settled;
     settled = computeDrift(facts.get(), state.get());
     return settled;
+  });
+  let settledFlags: AmbiguityFlag[] | null = null;
+  const ambiguityFlags = computed("planning-diagram: ambiguity flags", () => {
+    if (settledFlags && isMidGesture(editor)) return settledFlags;
+    settledFlags = readAmbiguityFlags(editor, state.get());
+    return settledFlags;
   });
   const flags = computed("planning-diagram: flags", () =>
     canvasFlags(state.get(), facts.get().arrows)
@@ -288,33 +302,18 @@ export function createPlanningRuntime(
     return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
   };
 
-  const followLessonTitlesAndSections = () => {
-    const updates = lessonBoxes(editor).flatMap((box) => {
-      const live = lesson(box.props.lessonId);
-      if (!live) return [];
-      if (
-        live.title === box.props.seenTitle &&
-        live.sectionId === box.props.sectionId
-      ) {
-        return [];
-      }
-      return [
-        {
-          id: box.id,
-          type: box.type,
-          props: { seenTitle: live.title, sectionId: live.sectionId },
-        },
-      ];
-    });
-    if (updates.length === 0) return;
-    editor.run(() => editor.updateShapes(updates), { history: "ignore" });
-  };
-
   const stopLayering = keepLessonBoxesBehind(editor);
-  const stopFollowing = react("planning-diagram: follow Lessons", () => {
-    state.get();
-    facts.get();
-    editor.timers.requestAnimationFrame(followLessonTitlesAndSections);
+  const lessonBoxUpkeep = attachLessonBoxUpkeep(editor, state);
+
+  const removeFromDiagram = (shapeIds: readonly TLShapeId[]) => {
+    editor.markHistoryStoppingPoint("planning: remove from diagram");
+    editor.deleteShapes([...shapeIds]);
+  };
+  const lessonDeletion = createLessonDeletion(editor, {
+    store,
+    videos: deps.videos,
+    removeFromDiagram,
+    onRefused: deps.onLessonDeleteRefused,
   });
 
   const sync = attachPlanningSync(editor, {
@@ -348,10 +347,14 @@ export function createPlanningRuntime(
     store,
     state,
     drift,
+    ambiguityFlags,
     flags,
     lessonDependencySync,
     sectionColours,
     descriptions,
+    videos: deps.videos,
+    lessonBoxUpkeep,
+    lessonDeletion,
     editingDescription,
     editDescription(shapeId) {
       editingDescription.set(shapeId);
@@ -384,7 +387,7 @@ export function createPlanningRuntime(
       const current = lesson(lessonId);
       if (!current || title === "" || title === current.title) return;
       store.renameLesson(lessonId, title);
-      followLessonTitlesAndSections();
+      lessonBoxUpkeep.followLessons();
     },
     moveLesson(lessonId, direction) {
       store.moveLesson(lessonId, direction);
@@ -443,6 +446,11 @@ export function createPlanningRuntime(
       });
       editor.zoomToSelection({ animation: { duration: 300 } });
     },
+    moveGoalsIntoLessons() {
+      membership.withoutDropping(() =>
+        moveGoalsIntoLessons(editor, ambiguityFlags.get())
+      );
+    },
     describeLoop,
     acknowledgeRename,
     acknowledgeAllRenames() {
@@ -450,10 +458,7 @@ export function createPlanningRuntime(
         acknowledgeRename(renamed.shapeId);
       }
     },
-    removeFromDiagram(shapeIds) {
-      editor.markHistoryStoppingPoint("planning: remove from diagram");
-      editor.deleteShapes([...shapeIds]);
-    },
+    removeFromDiagram,
     restoreBox(shapeId) {
       const shape = editor.getShape(shapeId);
       if (!isLearningGoalShape(shape)) return;
@@ -501,6 +506,13 @@ export function createPlanningRuntime(
       });
     },
     setPriority(shapeIds, priority) {
+      if (isLessonPriority(priority)) {
+        for (const shapeId of shapeIds) {
+          const shape = editor.getShape(shapeId);
+          if (isLessonShape(shape) && lesson(shape.props.lessonId))
+            store.setLessonPriority(shape.props.lessonId, priority);
+        }
+      }
       const boxes = liveBoxes(shapeIds);
       if (boxes.length === 0) return;
       editor.markHistoryStoppingPoint("planning: set priority");
@@ -634,7 +646,7 @@ export function createPlanningRuntime(
     },
     dispose() {
       membership.dispose();
-      stopFollowing();
+      lessonBoxUpkeep.dispose();
       stopLayering();
       sync.dispose();
       unsubscribe();

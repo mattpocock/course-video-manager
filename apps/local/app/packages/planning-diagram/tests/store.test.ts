@@ -495,6 +495,55 @@ describe("Lessons", () => {
       lessonId: "gone",
     });
   });
+
+  it("sets a Lesson's priority", () => {
+    const store = makeStore();
+
+    expect(store.setLessonPriority("lesson-s2", 1)).toEqual({ ok: true });
+
+    expect(store.getState().lessons).toEqual([
+      { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
+      { id: "lesson-s2", sectionId: "s2", title: "Inference", priority: 1 },
+    ]);
+  });
+
+  it("refuses to set the priority of a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.setLessonPriority("gone", 1)).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+  });
+});
+
+describe("deleting a Lesson", () => {
+  it("deletes the Lesson and frees its goals, leaving them in no Lesson and no Section", () => {
+    const store = makeStore();
+
+    expect(store.deleteLesson("lesson-s1")).toEqual({ ok: true });
+
+    expect(store.getState().lessons.map((l) => l.id)).toEqual(["lesson-s2"]);
+    expect(
+      store.getState().goals.map((g) => [g.id, g.lessonId, g.sectionId])
+    ).toEqual([
+      ["a", null, null],
+      ["b", null, null],
+      ["c", "lesson-s2", "s2"],
+    ]);
+  });
+
+  it("refuses to delete a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.deleteLesson("gone")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+    expect(store.getState().lessons).toHaveLength(2);
+  });
 });
 
 describe("a Lesson's place", () => {

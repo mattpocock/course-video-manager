@@ -9,6 +9,9 @@ export function planningPaletteCommands(
   folding: TrayFolding
 ): HostPaletteCommand[] {
   const drift = runtime.drift.get();
+  const strays = runtime.ambiguityFlags
+    .get()
+    .filter((flag) => flag.kind === "goal-outside-own-lesson").length;
   const sync = runtime.lessonDependencySync.plan.get();
   const commands: (HostPaletteCommand | false)[] = [
     drift.ghostDependencies.length > 0 && {
@@ -56,6 +59,13 @@ export function planningPaletteCommands(
         runtime.removeFromDiagram(
           drift.deletedLessonBoxes.map((b) => b.shapeId)
         ),
+    },
+    strays > 0 && {
+      id: "move-goals-into-lessons",
+      label: `Move goals into their Lessons${count(strays)}`,
+      hint: "Move each goal box outside its Lesson's box inside it",
+      icon: "log-in",
+      run: () => runtime.moveGoalsIntoLessons(),
     },
     sync.length > 0 && {
       id: "sync-lesson-dependencies",

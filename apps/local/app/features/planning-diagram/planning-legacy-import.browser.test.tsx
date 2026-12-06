@@ -121,6 +121,7 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
               courseId={COURSE}
               courseName="Synthetic course"
               seed={seed}
+              videos={{}}
               draft={{
                 id: "version-1",
                 maxSectionOrder: 2,

@@ -23,6 +23,7 @@ import {
   type TLUiContextMenuProps,
   useShowCollaborationUi,
 } from "tldraw";
+import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { isLessonShape } from "./lesson-shape-type";
 import { usePlanningRuntime } from "./planning-context";
@@ -114,24 +115,37 @@ function LessonBoxMenu({
   const editor = useEditor();
   return (
     <>
-      <TldrawUiMenuGroup id="planning-lesson-edit">
-        {target.deleted ? (
-          <TldrawUiMenuItem
-            id="planning-remove-lesson-from-diagram"
-            label="Remove from Diagram"
-            onSelect={() => runtime.removeFromDiagram([target.shapeId])}
-          />
-        ) : (
+      {!target.deleted && (
+        <TldrawUiMenuGroup id="planning-lesson-edit">
           <TldrawUiMenuItem
             id="planning-rename-lesson"
             label="Rename"
             onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
           />
-        )}
-      </TldrawUiMenuGroup>
+          <TldrawUiMenuItem
+            id="planning-add-video"
+            label="Add Video"
+            onSelect={() => runtime.videos.requestAdd(target.lessonId)}
+          />
+        </TldrawUiMenuGroup>
+      )}
       {!target.deleted && (
         <LessonMoveMenu runtime={runtime} lessonId={target.lessonId} />
       )}
+      <TldrawUiMenuGroup id="planning-lesson-danger">
+        <TldrawUiMenuItem
+          id="planning-remove-lesson-from-diagram"
+          label="Remove from Diagram"
+          onSelect={() => runtime.removeFromDiagram([target.shapeId])}
+        />
+        {!target.deleted && (
+          <TldrawUiMenuItem
+            id="planning-delete-lesson"
+            label="Delete"
+            onSelect={() => runtime.lessonDeletion.ask(target.shapeId)}
+          />
+        )}
+      </TldrawUiMenuGroup>
     </>
   );
 }
@@ -196,28 +210,46 @@ function LessonMoveMenu({
   );
 }
 
-interface SelectedGoals {
+interface SelectedPriorities {
   shapeIds: TLShapeId[];
   priorities: number[];
+  hasLessons: boolean;
 }
 
-function useSelectedGoals(
+function useSelectedPriorities(
   runtime: PlanningRuntime | null
-): SelectedGoals | null {
+): SelectedPriorities | null {
   const editor = useEditor();
   return useValue(
-    "planning-diagram: context menu goals",
+    "planning-diagram: context menu priorities",
     () => {
       if (!runtime) return null;
       const selected = editor.getSelectedShapes().flatMap((shape) => {
-        if (!isLearningGoalShape(shape)) return [];
-        const goal = runtime.goal(shape.props.goalId);
-        return goal ? [{ shapeId: shape.id, goal }] : [];
+        if (isLearningGoalShape(shape)) {
+          const goal = runtime.goal(shape.props.goalId);
+          return goal
+            ? [{ shapeId: shape.id, priority: goal.priority, lesson: false }]
+            : [];
+        }
+        if (isLessonShape(shape)) {
+          const lesson = runtime.lesson(shape.props.lessonId);
+          return lesson
+            ? [
+                {
+                  shapeId: shape.id,
+                  priority: lesson.priority ?? DEFAULT_PRIORITY,
+                  lesson: true,
+                },
+              ]
+            : [];
+        }
+        return [];
       });
       if (selected.length === 0) return null;
       return {
         shapeIds: selected.map((s) => s.shapeId),
-        priorities: [...new Set(selected.map((s) => s.goal.priority))],
+        priorities: [...new Set(selected.map((s) => s.priority))],
+        hasLessons: selected.some((s) => s.lesson),
       };
     },
     [editor, runtime]
@@ -226,12 +258,12 @@ function useSelectedGoals(
 
 const PRIORITY_CHOICES = [1, 2, 3];
 
-function SelectedGoalsMenu({
+function SelectedPriorityMenu({
   runtime,
-  goals,
+  selection,
 }: {
   runtime: PlanningRuntime;
-  goals: SelectedGoals;
+  selection: SelectedPriorities;
 }) {
   const editor = useEditor();
   const choose = (run: () => void) => () => {
@@ -239,12 +271,15 @@ function SelectedGoalsMenu({
     editor.menus.clearOpenMenus();
   };
   const priorities = [
-    ...new Set([...PRIORITY_CHOICES, ...goals.priorities]),
+    ...new Set([
+      ...PRIORITY_CHOICES,
+      ...(selection.hasLessons ? [] : selection.priorities),
+    ]),
   ].sort((a, b) => a - b);
   const only = <T,>(values: readonly T[]) =>
     values.length === 1 ? values[0] : undefined;
   return (
-    <TldrawUiMenuGroup id="planning-goals-fields">
+    <TldrawUiMenuGroup id="planning-priority-fields">
       <TldrawUiMenuSubmenu id="planning-priority" label="Priority">
         <TldrawUiMenuGroup id="planning-priority-list">
           {priorities.map((priority) => (
@@ -252,9 +287,9 @@ function SelectedGoalsMenu({
               key={priority}
               id={`planning-priority-${priority}`}
               label={`P${priority}`}
-              checked={only(goals.priorities) === priority}
+              checked={only(selection.priorities) === priority}
               onSelect={choose(() =>
-                runtime.setPriority(goals.shapeIds, priority)
+                runtime.setPriority(selection.shapeIds, priority)
               )}
             />
           ))}
@@ -405,11 +440,11 @@ export function PlanningContextMenu(props: TLUiContextMenuProps) {
   const runtime = usePlanningRuntime();
   const target = useGoalBoxTarget(runtime);
   const lessonTarget = useLessonBoxTarget(runtime);
-  const selectedGoals = useSelectedGoals(runtime);
+  const selection = useSelectedPriorities(runtime);
   return (
     <DefaultContextMenu {...props}>
-      {runtime && selectedGoals && (
-        <SelectedGoalsMenu runtime={runtime} goals={selectedGoals} />
+      {runtime && selection && (
+        <SelectedPriorityMenu runtime={runtime} selection={selection} />
       )}
       {runtime && lessonTarget && (
         <LessonBoxMenu runtime={runtime} target={lessonTarget} />

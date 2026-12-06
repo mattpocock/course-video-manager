@@ -38,7 +38,8 @@ colours) is saved per Course in `planning_diagram`.
   WRITES nothing: it is kept in localStorage under
   `planning-diagram:<courseId>:descriptions-hidden`.
 - **Lesson boxes** — a Draft Lesson (ghost or real) drawn as a box in its
-  Section's colour, always behind goal boxes and arrows. The palette's
+  Section's colour, always behind goal boxes and arrows, with its Lesson's
+  priority as a filled pill in the app's P1/P2/P3 colours. The palette's
   `Add missing Lessons (N)` places every Lesson with no box near its
   Section's goals. Double-click a box, or `Rename` in its right-click menu,
   to edit the Lesson's title (Enter or clicking away saves, Escape cancels):
@@ -52,13 +53,33 @@ colours) is saved per Course in `planning_diagram`.
   centre inside two boxes keeps the old Lesson, and so does a goal whose
   Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
   step; resizing it moves nothing); goals it ends up covering keep their own
-  Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
+  Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps. A box
+  lists its Lesson's live Videos by full title, in title order, at its
+  bottom, under its goals, with an `Add Video` pill (also `Add Video` in its
+  right-click menu): a dialog names the Video (prefilled like the course
+  view's, e.g. `Problem`, `Solution`) and it WRITES a `video` row in that
+  Lesson through `/api/lessons/:lessonId/add-video`. A title the Lesson
+  already has is refused with a toast and the dialog stays open. A box grows
+  (right and down only) so its title, its Videos and every goal of its
+  Lesson whose centre is inside it fit whole. `Remove from Diagram` in its
+  right-click menu takes only the Lesson box off: its goal boxes stay where
+  they are, in their Lesson, and the Lesson is listed in the tray again
+  (Ctrl+Z puts the box back). It WRITES only the layout. `Delete` is refused
+  with a toast while the Lesson has Videos; otherwise it asks, with
+  `Remove from Diagram` as the primary button and a red `Delete Lesson`,
+  which archives the Draft's `lesson` (the course editor's `delete-lesson`)
+  and frees its goals (`learning_goal.lesson_id` cleared): their boxes stay
+  where they are, grey and labelled "No Lesson".
   The box's menu has `Move Up` and `Move Down` (swap with its neighbour in
   its Section; left out at either end, as tldraw does with a disabled item)
   and a `Move to Section` submenu of the other Sections by full title (to
   the end of that Section). Both WRITE the Draft's `lesson` (order, and
   `section_id` for a move); the box and its goals take the new Section's
   colour, and the order flags update at once.
+- **Priority on a selection** — right-click any mix of goal and Lesson
+  boxes: `Priority` (P1, P2, P3) sets it on every one of them, checked when
+  they all share one. A goal's WRITES `learning_goal.priority`, a Lesson's
+  the Draft's `lesson.priority`. Undo puts back the goals' priorities only.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
@@ -69,6 +90,15 @@ colours) is saved per Course in `planning_diagram`.
   differs, opens a preview of what each Lesson loses and gains; Cancel writes
   nothing, `Sync` WRITES the Draft's `lesson.dependencies`, and its toast's
   `Undo` (or the palette's `Undo Sync Lesson Dependencies`) writes them back.
+- **Ambiguity Flags** — red pills on a goal box: "In two Lessons" (its
+  centre is inside two Lesson boxes), "Over another Lesson" (inside a box
+  that isn't its Lesson's) and "Outside its Lesson" (its Lesson's box is
+  placed, and it isn't in it, as after `cvm learning-goal set-lesson`).
+  Overlapping Lesson boxes get red outlines. All of them clear as boxes move.
+  The palette's `Move goals into their Lessons (N)` moves each "Outside" box
+  into its Lesson's box (growing the box downward if it's full, never into another Lesson's box); it writes only the
+  layout, never `learning_goal`. `cvm course validate` prints the same flags
+  from the saved layout.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a
@@ -175,9 +205,19 @@ What proves it works:
   goals inside after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
+- Priority on two Lesson boxes and two goal boxes leaves all four rows at
+  that priority, and their pills show it after a reload;
+- a Video added from a Lesson box is a `video` row with that `lesson_id`,
+  listed in the box at once and after a reload;
+- a Lesson deleted from its box is `archived` in `lesson`, its goals'
+  `lesson_id` is null, and their boxes are where they were after a reload;
+- after `learning-goal set-lesson` moves a placed goal to another placed
+  Lesson, a refocus shows "Outside its Lesson", the palette fix moves the box
+  in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
-  edits) and `lesson` (Lesson adds and renames).
+  edits), `lesson` (Lesson adds, renames, priorities and deletes) and `video` (Add
+  Video).
 
 ## Gotchas
 
