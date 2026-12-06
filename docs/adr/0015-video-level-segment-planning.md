@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by 0064-clip-mockups-live-inside-real-chapters
 naming-superseded-by: 0017-adopt-beat-as-planning-unit-name
 ---
 
 # Segments are a video-level planning structure, separate from Chapters
+
+> **Superseded** by [ADR 0064](./0064-clip-mockups-live-inside-real-chapters.md): a Video is now planned in its real Chapters, so a Beat and a Chapter no longer stay apart.
 
 > **Naming note:** The entity this ADR introduced as "Segment" has been renamed to **Beat** — see [ADR 0017](0017-adopt-beat-as-planning-unit-name.md). The **structural decisions** below (video-level ownership, separation from Chapters, soft-delete divergence) remain in force; only the name has changed.
 
