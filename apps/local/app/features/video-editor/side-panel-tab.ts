@@ -7,6 +7,8 @@ export const SIDE_PANEL_TABS = [
 
 export type SidePanelTab = (typeof SIDE_PANEL_TABS)[number];
 
+export const DEFAULT_SIDE_PANEL_TAB: SidePanelTab = "suggestions";
+
 export const SIDE_PANEL_TAB_STORAGE_KEY = "video-editor:side-panel-tab";
 
 export const resolveSidePanelTab = ({
@@ -26,5 +28,5 @@ export const resolveSidePanelTab = ({
 
   if (persistedTab !== null && exists(persistedTab)) return persistedTab;
 
-  return "setup-instructions";
+  return DEFAULT_SIDE_PANEL_TAB;
 };

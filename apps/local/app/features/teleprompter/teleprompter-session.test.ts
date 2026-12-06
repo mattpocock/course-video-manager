@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  teleprompterSession,
-  EDITOR_ALIVE_MS,
-  LIVE_SCRIPT_WINS_MS,
-} from "./teleprompter-session";
+import { teleprompterSession, EDITOR_ALIVE_MS } from "./teleprompter-session";
 
 const { reducer, initialState, EMPTY_CONTENT } = teleprompterSession;
 
@@ -37,8 +33,10 @@ describe("editor-state", () => {
   it("drops content when the editor moves to another video", () => {
     const next = reducer(
       connected({
-        content: content({ title: "One", script: "hello" }),
-        lastScriptPushAt: 900,
+        content: content({
+          title: "One",
+          setupInstructions: "- [ ] Open the repo",
+        }),
       }),
       {
         type: "editor-state",
@@ -48,13 +46,14 @@ describe("editor-state", () => {
       }
     );
     expect(next.content).toEqual(EMPTY_CONTENT);
-    expect(next.lastScriptPushAt).toBe(0);
   });
 });
 
 describe("suggestion", () => {
-  it("takes the glass from the Script while pushed, and hands it back when withdrawn", () => {
-    const state = connected({ content: content({ script: "the script" }) });
+  it("is held while pushed, and dropped when withdrawn, leaving the content alone", () => {
+    const state = connected({
+      content: content({ setupInstructions: "- [ ] Open the repo" }),
+    });
     const push = (suggestion: string | null) => ({
       type: "editor-state" as const,
       videoId: "v1",
@@ -74,14 +73,14 @@ describe("suggestion", () => {
 
     const withdrawn = reducer(showing, push(null));
     expect(withdrawn.suggestion).toBeNull();
-    expect(withdrawn.content.script).toBe("the script");
+    expect(withdrawn.content.setupInstructions).toBe("- [ ] Open the repo");
   });
 });
 
 describe("editor-alive", () => {
   it("keeps the editor connected without touching what's on the glass", () => {
     const state = connected({
-      content: content({ script: "hello" }),
+      content: content({ setupInstructions: "hello" }),
       capture: "speaking-detected",
     });
     const next = reducer(state, { type: "editor-alive", at: 3000 });
@@ -104,7 +103,7 @@ describe("editor-alive", () => {
 describe("liveness-checked", () => {
   it("disconnects once the editor goes quiet, keeping the text on the glass", () => {
     const state = connected({
-      content: content({ script: "hello" }),
+      content: content({ setupInstructions: "hello" }),
       capture: "speaking-detected",
     });
     const next = reducer(state, {
@@ -113,7 +112,7 @@ describe("liveness-checked", () => {
     });
     expect(next.editorConnected).toBe(false);
     expect(next.capture).toBe("not-recording");
-    expect(next.content.script).toBe("hello");
+    expect(next.content.setupInstructions).toBe("hello");
   });
 
   it("is a no-op while pongs are arriving", () => {
@@ -221,83 +220,72 @@ describe("video length", () => {
   });
 });
 
-describe("script-pushed", () => {
-  it("puts the editor's live text straight on the glass", () => {
-    const next = reducer(connected(), {
-      type: "script-pushed",
-      videoId: "v1",
-      script: "live text",
-      at: 2000,
-    });
-    expect(next.content.script).toBe("live text");
-    expect(next.lastScriptPushAt).toBe(2000);
-  });
-
-  it("ignores a push for a different video", () => {
-    const state = connected();
-    expect(
-      reducer(state, {
-        type: "script-pushed",
-        videoId: "other",
-        script: "nope",
-        at: 2000,
-      })
-    ).toBe(state);
-  });
-});
+const LINES: teleprompterSession.Content["animatic"] = [
+  { type: "chapter", id: "ch1", name: "Intro", comments: ["Keep it short"] },
+  {
+    type: "clip-mockup",
+    id: "m1",
+    line: "So what is a type?",
+    comments: [],
+    position: 1,
+  },
+];
 
 describe("content-fetched", () => {
-  it("takes the server's script when no live edit is in flight", () => {
+  it("takes the server's Setup Instructions, Animatic lines and title", () => {
     const next = reducer(connected(), {
       type: "content-fetched",
       videoId: "v1",
-      content: content({ title: "One", script: "from server" }),
+      content: content({
+        title: "One",
+        setupInstructions: "- [ ] Open the repo",
+        animatic: LINES,
+      }),
       at: 10_000,
     });
-    expect(next.content.script).toBe("from server");
-    expect(next.content.title).toBe("One");
+    expect(next.content).toEqual({
+      title: "One",
+      setupInstructions: "- [ ] Open the repo",
+      animatic: LINES,
+    });
   });
 
-  it("does not let a stale poll clobber a live edit", () => {
+  it("preserves identity when nothing changed, so a poll mid-take can't jog the reading position", () => {
     const state = connected({
-      content: content({ script: "just typed" }),
-      lastScriptPushAt: 10_000,
+      content: content({ setupInstructions: "same", animatic: LINES }),
     });
-    const next = reducer(state, {
-      type: "content-fetched",
-      videoId: "v1",
-      content: content({ title: "One", script: "old text" }),
-      at: 10_000 + LIVE_SCRIPT_WINS_MS - 1,
-    });
-    expect(next.content.script).toBe("just typed");
-    // Everything else in the poll still lands.
-    expect(next.content.title).toBe("One");
-  });
-
-  it("resumes taking the server's script once the live window lapses", () => {
-    const state = connected({
-      content: content({ script: "just typed" }),
-      lastScriptPushAt: 10_000,
-    });
-    const next = reducer(state, {
-      type: "content-fetched",
-      videoId: "v1",
-      content: content({ script: "caught up" }),
-      at: 10_000 + LIVE_SCRIPT_WINS_MS,
-    });
-    expect(next.content.script).toBe("caught up");
-  });
-
-  it("preserves identity when nothing changed, so the script can't jog", () => {
-    const state = connected({ content: content({ script: "same" }) });
     expect(
       reducer(state, {
         type: "content-fetched",
         videoId: "v1",
-        content: content({ script: "same" }),
+        // A fresh copy, as every poll's JSON is.
+        content: content({
+          setupInstructions: "same",
+          animatic: structuredClone(LINES),
+        }),
         at: 10_000,
       })
     ).toBe(state);
+  });
+
+  it("lands an edit mid-take without touching the view or the Suggestion", () => {
+    const state = connected({
+      view: "animatic",
+      suggestion: { id: 3, text: "Say this", previousClips: [] },
+      content: content({ setupInstructions: "- [ ] One", animatic: LINES }),
+    });
+    const next = reducer(state, {
+      type: "content-fetched",
+      videoId: "v1",
+      content: content({
+        setupInstructions: "- [ ] One\n- [ ] Two",
+        animatic: LINES,
+      }),
+      at: 10_000,
+    });
+    expect(next.content.setupInstructions).toBe("- [ ] One\n- [ ] Two");
+    expect(next.view).toBe("animatic");
+    expect(next.suggestion).toBe(state.suggestion);
   });
 
   it("ignores a poll that resolved for the previous video", () => {
@@ -306,9 +294,132 @@ describe("content-fetched", () => {
       reducer(state, {
         type: "content-fetched",
         videoId: "stale",
-        content: content({ script: "wrong video" }),
+        content: content({ setupInstructions: "wrong video" }),
         at: 10_000,
       })
     ).toBe(state);
+  });
+});
+
+describe("view", () => {
+  it("starts a fresh teleprompter on the Suggestion view", () => {
+    expect(initialState.view).toBe("suggestion");
+  });
+
+  it("switches to the Animatic view when it is chosen", () => {
+    const next = reducer(connected(), {
+      type: "view-chosen",
+      view: "animatic",
+    });
+    expect(next.view).toBe("animatic");
+  });
+
+  it("keeps the chosen view when the editor moves on, goes quiet or closes", () => {
+    const animatic = reducer(connected(), {
+      type: "view-chosen",
+      view: "animatic",
+    });
+    const moved = reducer(animatic, {
+      type: "editor-state",
+      videoId: "v2",
+      capture: "not-recording",
+      at: 2000,
+    });
+    const quiet = reducer(moved, {
+      type: "liveness-checked",
+      at: 2000 + EDITOR_ALIVE_MS + 1,
+    });
+    const closed = reducer(quiet, { type: "editor-disconnected" });
+    expect([moved.view, quiet.view, closed.view]).toEqual([
+      "animatic",
+      "animatic",
+      "animatic",
+    ]);
+  });
+
+  it("is a no-op when the view already showing is chosen again", () => {
+    const state = connected();
+    expect(reducer(state, { type: "view-chosen", view: "suggestion" })).toBe(
+      state
+    );
+  });
+});
+
+describe("glass", () => {
+  const { glass } = teleprompterSession;
+  const suggestion = { id: 1, text: "Say this next", previousClips: [] };
+
+  it("pins the Setup Instructions above the Suggestion view", () => {
+    const view = glass(
+      connected({
+        suggestion,
+        content: content({ setupInstructions: "- [ ] Open the repo" }),
+      })
+    );
+    expect(view).toEqual({
+      setupInstructions: "- [ ] Open the repo",
+      body: { kind: "suggestion", suggestion },
+    });
+  });
+
+  it("pins the Setup Instructions above the Animatic view", () => {
+    const view = glass(
+      connected({
+        view: "animatic",
+        suggestion,
+        content: content({
+          setupInstructions: "- [ ] Open the repo",
+          animatic: LINES,
+        }),
+      })
+    );
+    expect(view).toEqual({
+      setupInstructions: "- [ ] Open the repo",
+      body: { kind: "animatic", lines: LINES },
+    });
+  });
+
+  it("pins nothing when the Setup Instructions are empty or blank", () => {
+    const view = glass(
+      connected({ suggestion, content: content({ setupInstructions: "  \n" }) })
+    );
+    expect(view.setupInstructions).toBeNull();
+  });
+
+  it("says the Suggestion is missing, and the Setup Instructions too when they are", () => {
+    expect(glass(connected()).body).toEqual({
+      kind: "empty",
+      message: "No Setup Instructions, and no Suggestion yet.",
+    });
+    expect(
+      glass(connected({ content: content({ setupInstructions: "- [ ] x" }) }))
+        .body
+    ).toEqual({ kind: "empty", message: "No Suggestion yet." });
+  });
+
+  it("says the Animatic is missing, and the Setup Instructions too when they are", () => {
+    expect(glass(connected({ view: "animatic" })).body).toEqual({
+      kind: "empty",
+      message: "This Video has no Setup Instructions and no Animatic.",
+    });
+    expect(
+      glass(
+        connected({
+          view: "animatic",
+          content: content({ setupInstructions: "- [ ] x" }),
+        })
+      ).body
+    ).toEqual({ kind: "empty", message: "This Video has no Animatic." });
+  });
+
+  it("waits for an editor, and for a video, before anything else", () => {
+    expect(glass(initialState)).toEqual({
+      setupInstructions: null,
+      body: { kind: "empty", message: "Waiting for a Video Editor window." },
+    });
+    expect(glass(connected({ videoId: null })).body).toEqual({
+      kind: "empty",
+      message: "No video open in the editor.",
+    });
   });
 });

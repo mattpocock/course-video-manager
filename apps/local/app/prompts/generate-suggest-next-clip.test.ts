@@ -52,7 +52,7 @@ describe("generateSuggestNextClipPrompt", () => {
 
   it("asks for an opening line when nothing has been recorded", () => {
     const prompt = generateSuggestNextClipPrompt({
-      script: "Welcome.",
+      animatic: 'Mockup 1: "Welcome."',
       clips: [],
     });
     expect(prompt).toContain("opening line");
@@ -61,7 +61,7 @@ describe("generateSuggestNextClipPrompt", () => {
   it("puts the Steer with the Clips, outside the cached plan, as outranking the plan, and asks for one line", () => {
     const { plan, now } = generateSuggestNextClipPromptParts({
       steer: "STEER_MARKER",
-      script: "SCRIPT_MARKER",
+      animatic: "ANIMATIC_MARKER",
       clips: ["CLIP_MARKER"],
     });
     expect(plan).not.toContain("STEER_MARKER");
@@ -75,16 +75,16 @@ describe("generateSuggestNextClipPrompt", () => {
     );
   });
 
-  it("puts the picked repo files in the cached plan, above the Script", () => {
+  it("puts the picked repo files in the cached plan, above the Animatic", () => {
     const { plan, now } = generateSuggestNextClipPromptParts({
-      script: "SCRIPT_MARKER",
+      animatic: "ANIMATIC_MARKER",
       files: [{ path: "src/index.ts", content: "FILE_MARKER" }],
       clips: ["CLIP_MARKER"],
     });
     expect(plan).toContain('<file path="src/index.ts">\nFILE_MARKER\n</file>');
     expect(now).not.toContain("FILE_MARKER");
     expect(plan.indexOf("FILE_MARKER")).toBeLessThan(
-      plan.indexOf("SCRIPT_MARKER")
+      plan.indexOf("ANIMATIC_MARKER")
     );
   });
 
@@ -133,7 +133,7 @@ describe("generateSuggestNextClipPrompt", () => {
 
   it("puts the previous Video's Clips last in the cached plan, keeping their end past the limit", () => {
     const { plan, now } = generateSuggestNextClipPromptParts({
-      script: "SCRIPT_MARKER",
+      animatic: "ANIMATIC_MARKER",
       previousVideo: `EARLY_MARKER${"x".repeat(MAX_PREVIOUS_VIDEO_CHARS)}LATE_MARKER`,
       clips: ["CLIP_MARKER"],
     });
@@ -141,7 +141,7 @@ describe("generateSuggestNextClipPrompt", () => {
     expect(plan).not.toContain("EARLY_MARKER");
     expect(plan).toContain("[… cut: earlier clips over the limit]");
     expect(plan).toMatch(/LATE_MARKER\n<\/previous-video-clips>$/);
-    expect(plan.indexOf("SCRIPT_MARKER")).toBeLessThan(
+    expect(plan.indexOf("ANIMATIC_MARKER")).toBeLessThan(
       plan.indexOf("<previous-video-clips>")
     );
   });

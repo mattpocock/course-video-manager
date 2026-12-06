@@ -237,11 +237,11 @@ A note the author pins to a **Clip Mockup** or a **Clip Mockup Chapter**.
 _Avoid_: Note, Annotation, Feedback, Review comment
 
 **Setup Instructions**:
-The hand-written checklist of things for the author, or whoever is filming, to do before filming a **Video**. Internal: never published.
+The hand-written checklist of things for the author, or whoever is filming, to do before filming a **Video**, pinned at the top of the teleprompter. Internal: never published.
 _Avoid_: Script, Prep notes, Checklist (unqualified)
 
 **Old Script**:
-A **Video**'s Script from before **Setup Instructions**, kept as read-only text under them. It can't be edited.
+A **Video**'s Script from before **Setup Instructions**, kept as read-only text under them. It can't be edited, and feeds nothing: not the teleprompter, not a **Suggestion**.
 _Avoid_: Script (for anything that can still be written), Setup Instructions
 
 **Section Workbench**:
