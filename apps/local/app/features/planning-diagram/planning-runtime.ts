@@ -2,6 +2,7 @@ import {
   atom,
   computed,
   createShapeId,
+  react,
   type Editor,
   type Signal,
   type TLShapeId,
@@ -14,10 +15,11 @@ import type {
   LearningGoalDependency,
   NewSection,
   PlanningGoal,
+  PlanningLesson,
   PlanningState,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { goalBoxes, readCanvasFacts } from "./canvas-facts";
+import { goalBoxes, lessonBoxes, readCanvasFacts } from "./canvas-facts";
 import {
   GOAL_BOX_HEIGHT,
   GOAL_BOX_WIDTH,
@@ -28,7 +30,18 @@ import {
   createDescriptionVisibility,
   type DescriptionVisibility,
 } from "./goal-descriptions";
-import { columnLayout, layeredLayout } from "./planning-layout";
+import {
+  LESSON_BOX_HEIGHT,
+  LESSON_BOX_WIDTH,
+  LESSON_SHAPE_TYPE,
+} from "./lesson-shape-type";
+import { keepLessonBoxesBehind } from "./lesson-layer";
+import {
+  columnLayout,
+  layeredLayout,
+  lessonSpots,
+  type Rect,
+} from "./planning-layout";
 import { writeTrayDeletion } from "./tray-deletions";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
 import {
@@ -66,6 +79,9 @@ export interface PlanningRuntime {
   colourOf(sectionId: string | null): SectionColourName | null;
   setSectionColour(sectionId: string, colour: SectionColourName): void;
   goal(goalId: string): PlanningGoal | undefined;
+  lesson(lessonId: string): PlanningLesson | undefined;
+  renameLesson(lessonId: string, title: string): void;
+  placeMissingLessons(): void;
   describeLoop(loop: readonly string[]): string;
   acknowledgeRename(shapeId: TLShapeId): void;
   acknowledgeAllRenames(): void;
@@ -129,6 +145,8 @@ export function createPlanningRuntime(
 
   const goal = (goalId: string) =>
     state.get().goals.find((g) => g.id === goalId);
+  const lesson = (lessonId: string) =>
+    state.get().lessons.find((l) => l.id === lessonId);
   const boxOf = (goalId: string) =>
     goalBoxes(editor).find((box) => box.props.goalId === goalId);
 
@@ -287,6 +305,54 @@ export function createPlanningRuntime(
     );
   };
 
+  const asRect = (shapeId: TLShapeId): Rect[] => {
+    const bounds = editor.getShapePageBounds(shapeId);
+    return bounds
+      ? [{ x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h }]
+      : [];
+  };
+
+  const sectionGoalsBounds = (sectionId: string): Rect | null => {
+    const rects = goalBoxes(editor)
+      .filter((box) => goal(box.props.goalId)?.sectionId === sectionId)
+      .flatMap((box) => asRect(box.id));
+    if (rects.length === 0) return null;
+    const minX = Math.min(...rects.map((r) => r.x));
+    const minY = Math.min(...rects.map((r) => r.y));
+    const maxX = Math.max(...rects.map((r) => r.x + r.w));
+    const maxY = Math.max(...rects.map((r) => r.y + r.h));
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  };
+
+  const followLessonTitlesAndSections = () => {
+    const updates = lessonBoxes(editor).flatMap((box) => {
+      const live = lesson(box.props.lessonId);
+      if (!live) return [];
+      if (
+        live.title === box.props.seenTitle &&
+        live.sectionId === box.props.sectionId
+      ) {
+        return [];
+      }
+      return [
+        {
+          id: box.id,
+          type: box.type,
+          props: { seenTitle: live.title, sectionId: live.sectionId },
+        },
+      ];
+    });
+    if (updates.length === 0) return;
+    editor.run(() => editor.updateShapes(updates), { history: "ignore" });
+  };
+
+  const stopLayering = keepLessonBoxesBehind(editor);
+  const stopFollowing = react("planning-diagram: follow Lessons", () => {
+    state.get();
+    facts.get();
+    editor.timers.requestAnimationFrame(followLessonTitlesAndSections);
+  });
+
   const sync = attachPlanningSync(editor, {
     store,
     onCycleRefused: (loop) => deps.onLoopRefused(describeLoop(loop)),
@@ -341,6 +407,51 @@ export function createPlanningRuntime(
     setSectionColour: (sectionId, colour) =>
       writeSectionColour(editor, sectionId, colour),
     goal,
+    lesson,
+    renameLesson(lessonId, value) {
+      const title = value.trim();
+      const current = lesson(lessonId);
+      if (!current || title === "" || title === current.title) return;
+      store.renameLesson(lessonId, title);
+      followLessonTitlesAndSections();
+    },
+    placeMissingLessons() {
+      const missing = drift.get().unplacedLessons;
+      if (missing.length === 0) return;
+      editor.markHistoryStoppingPoint("planning: place missing lessons");
+      const spots = lessonSpots(missing, {
+        size: { w: LESSON_BOX_WIDTH, h: LESSON_BOX_HEIGHT },
+        gap: SPACING.columnGap / 2,
+        freeSpace: rightOfContent(),
+        sectionGoals: sectionGoalsBounds,
+        occupied: editor
+          .getCurrentPageShapes()
+          .filter((shape) => shape.type !== "arrow")
+          .flatMap((shape) => asRect(shape.id)),
+      });
+      editor.run(() => {
+        const ids = missing.map((target) => {
+          const id = createShapeId();
+          const at = spots.get(target.id) ?? viewportSpot();
+          editor.createShape({
+            id,
+            type: LESSON_SHAPE_TYPE,
+            x: at.x,
+            y: at.y,
+            props: {
+              lessonId: target.id,
+              seenTitle: target.title,
+              sectionId: target.sectionId,
+              w: LESSON_BOX_WIDTH,
+              h: LESSON_BOX_HEIGHT,
+            },
+          });
+          return id;
+        });
+        editor.select(...ids);
+      });
+      editor.zoomToSelection({ animation: { duration: 300 } });
+    },
     describeLoop,
     acknowledgeRename,
     acknowledgeAllRenames() {
@@ -520,6 +631,8 @@ export function createPlanningRuntime(
     },
     replay: (run) => sync.replay(run),
     dispose() {
+      stopFollowing();
+      stopLayering();
       sync.dispose();
       unsubscribe();
     },

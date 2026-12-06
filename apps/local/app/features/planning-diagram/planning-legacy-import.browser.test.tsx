@@ -25,6 +25,7 @@ const C = "5e0f9a8b-2222-4ccc-9ddd-00000000000c";
 const E = "5e0f9a8b-2222-4ccc-9ddd-00000000000e";
 
 const seed: PlanningSeed = {
+  lessons: [],
   sections: [
     { id: S1, title: "Synthetic Section One" },
     { id: S2, title: "Synthetic Section Two" },
@@ -120,7 +121,12 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
               courseId={COURSE}
               courseName="Synthetic course"
               seed={seed}
-              draft={{ id: "version-1", maxSectionOrder: 2, sectionRevs: {} }}
+              draft={{
+                id: "version-1",
+                maxSectionOrder: 2,
+                sectionRevs: {},
+                lessonRevs: {},
+              }}
               diagram={diagram}
               revalidate={() => {}}
             />

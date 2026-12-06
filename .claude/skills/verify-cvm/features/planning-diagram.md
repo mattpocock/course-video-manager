@@ -31,6 +31,15 @@ colours) is saved per Course in `planning_diagram`.
   `learning_goal`. The palette's `Hide descriptions` / `Show descriptions`
   WRITES nothing: it is kept in localStorage under
   `planning-diagram:<courseId>:descriptions-hidden`.
+- **Lesson boxes** — a Draft Lesson (ghost or real) drawn as a box in its
+  Section's colour, always behind goal boxes and arrows. The palette's
+  `Add missing Lessons (N)` places every Lesson with no box near its
+  Section's goals. Double-click a box, or `Rename` in its right-click menu,
+  to edit the Lesson's title (Enter or clicking away saves, Escape cancels):
+  WRITES the Draft's `lesson`. A box's position and size are in the layout.
+  An archived Lesson's box turns red ("Lesson deleted"); the palette's
+  `Remove deleted Lessons from diagram (N)` takes it off. A box takes a
+  Lesson renamed elsewhere without asking.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a
@@ -146,5 +155,8 @@ What proves it works:
 - `find role button --name` needs the full accessible name; tray buttons end
   in their priority (`"Read a synthetic type P2"`). Clicking by `@ref` is
   easier.
+- `$AB dblclick <selector>` doesn't reach tldraw. To double-click a box,
+  move the mouse onto it and send `mouse down`, `mouse up`, `mouse down`,
+  `mouse up` back to back, with no sleeps.
 - The canvas has no `data-testid` and no `window.editor`: read results from
   the tray, screenshots and `$V sql`, not from the editor.

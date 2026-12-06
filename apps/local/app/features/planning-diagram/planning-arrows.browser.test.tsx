@@ -40,6 +40,7 @@ function fakePlanningRoutes() {
     rows: () => rows,
     read: (): PlanningSeed => ({
       sections: seed.sections,
+      lessons: seed.lessons,
       goals: seed.goals.filter((g) => !archived.has(g.id)),
       dependencies: rows.filter(live),
     }),

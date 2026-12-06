@@ -9,6 +9,10 @@ const seed: PlanningSeed = {
     { id: "s1", title: "Basics" },
     { id: "s2", title: "Advanced" },
   ],
+  lessons: [
+    { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
+    { id: "lesson-s2", sectionId: "s2", title: "Inference" },
+  ],
   goals: [
     {
       id: "a",
@@ -404,6 +408,31 @@ describe("subscribers", () => {
     store.renameGoal("a", "y");
 
     expect(heard).toBe(2);
+  });
+});
+
+describe("Lessons", () => {
+  it("renames a Lesson", () => {
+    const store = makeStore();
+
+    expect(store.renameLesson("lesson-s2", "Inferring types")).toEqual({
+      ok: true,
+    });
+
+    expect(store.getState().lessons).toEqual([
+      { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
+      { id: "lesson-s2", sectionId: "s2", title: "Inferring types" },
+    ]);
+  });
+
+  it("refuses to rename a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.renameLesson("gone", "Inferring types")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
   });
 });
 

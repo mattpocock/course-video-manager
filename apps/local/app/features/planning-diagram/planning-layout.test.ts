@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnLayout, layeredLayout } from "./planning-layout";
+import { columnLayout, layeredLayout, lessonSpots } from "./planning-layout";
 
 const goal = (id: string, sectionId = "s1") => ({
   id,
@@ -68,5 +68,56 @@ describe("columnLayout", () => {
         ["b", { x: 5, y: 107 }],
       ])
     );
+  });
+});
+
+describe("lessonSpots", () => {
+  const options = {
+    size: { w: 400, h: 200 },
+    gap: 40,
+    freeSpace: { x: 2000, y: 0 },
+  };
+  const lesson = (id: string, sectionId: string) => ({ id, sectionId });
+
+  it("puts a Lesson just under its Section's placed goals", () => {
+    const spots = lessonSpots([lesson("l1", "s1")], {
+      ...options,
+      sectionGoals: (sectionId) =>
+        sectionId === "s1" ? { x: 100, y: 50, w: 600, h: 300 } : null,
+      occupied: [{ x: 100, y: 50, w: 600, h: 300 }],
+    });
+
+    expect(spots.get("l1")).toEqual({ x: 100, y: 390 });
+  });
+
+  it("lines up a Section's Lessons side by side, never overlapping", () => {
+    const spots = lessonSpots([lesson("l1", "s1"), lesson("l2", "s1")], {
+      ...options,
+      sectionGoals: () => ({ x: 0, y: 0, w: 300, h: 100 }),
+      occupied: [],
+    });
+
+    expect(spots.get("l1")).toEqual({ x: 0, y: 140 });
+    expect(spots.get("l2")).toEqual({ x: 440, y: 140 });
+  });
+
+  it("puts a Lesson whose Section has no placed goals in free space", () => {
+    const spots = lessonSpots([lesson("l1", "s2")], {
+      ...options,
+      sectionGoals: () => null,
+      occupied: [],
+    });
+
+    expect(spots.get("l1")).toEqual({ x: 2000, y: 0 });
+  });
+
+  it("steps past anything already on the canvas", () => {
+    const spots = lessonSpots([lesson("l1", "s2")], {
+      ...options,
+      sectionGoals: () => null,
+      occupied: [{ x: 2100, y: 100, w: 260, h: 112 }],
+    });
+
+    expect(spots.get("l1")).toEqual({ x: 2400, y: 0 });
   });
 });

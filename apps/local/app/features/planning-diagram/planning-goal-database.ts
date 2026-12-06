@@ -15,6 +15,7 @@ export interface PlanningDraft {
   id: string;
   maxSectionOrder: number;
   sectionRevs: Readonly<Record<string, number>>;
+  lessonRevs: Readonly<Record<string, number>>;
 }
 
 const Answer = Schema.Union(
@@ -36,12 +37,12 @@ const DependencyAnswer = Schema.Union(
 
 const Refusal = Schema.Struct({ refused: Schema.String });
 const CreatedSection = Schema.Struct({ sectionId: Schema.String });
-const RenamedSection = Schema.Struct({ rev: Schema.Number });
+const Renamed = Schema.Struct({ rev: Schema.Number });
 
 function courseEditorEvent(
   write: SectionWrite,
   draft: PlanningDraft,
-  sectionRev: (sectionId: string) => number
+  rev: (write: RenameWrite) => number
 ): CourseEditorEvent {
   switch (write.type) {
     case "add-section":
@@ -64,10 +65,27 @@ function courseEditorEvent(
         type: "update-section-name",
         sectionId: write.sectionId,
         title: write.title,
-        expectedRev: sectionRev(write.sectionId),
+        expectedRev: rev(write),
+      };
+    case "rename-lesson":
+      return {
+        type: "update-lesson-title",
+        lessonId: write.lessonId,
+        title: write.title,
+        expectedRev: rev(write),
       };
   }
 }
+
+type RenameWrite = Extract<
+  SectionWrite,
+  { type: "rename-section" | "rename-lesson" }
+>;
+
+const renamedKey = (write: RenameWrite) =>
+  write.type === "rename-section"
+    ? `section:${write.sectionId}`
+    : `lesson:${write.lessonId}`;
 
 export function planningGoalDatabase(
   courseId: string,
@@ -76,11 +94,14 @@ export function planningGoalDatabase(
   const course = `/api/courses/${encodeURIComponent(courseId)}`;
   const url = `${course}/planning-goals`;
   const answeredRevs = new Map<string, number>();
-  const sectionRev = (sectionId: string) =>
-    Math.max(
-      draft()?.sectionRevs[sectionId] ?? 0,
-      answeredRevs.get(sectionId) ?? 0
-    );
+  const readRev = (write: RenameWrite) => {
+    const current = draft();
+    return write.type === "rename-section"
+      ? current?.sectionRevs[write.sectionId]
+      : current?.lessonRevs[write.lessonId];
+  };
+  const rev = (write: RenameWrite) =>
+    Math.max(readRev(write) ?? 0, answeredRevs.get(renamedKey(write)) ?? 0);
   return {
     async writeDependency(write): Promise<DependencyWriteAnswer> {
       const response = await httpRequest(`${course}/planning-dependencies`, {
@@ -114,10 +135,15 @@ export function planningGoalDatabase(
       const response = await httpRequest("/api/course-editor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(courseEditorEvent(write, current, sectionRev)),
+        body: JSON.stringify(courseEditorEvent(write, current, rev)),
       });
       if (response.status === 404) {
-        return { ok: false, refused: staleWriteMessage("Section") };
+        return {
+          ok: false,
+          refused: staleWriteMessage(
+            write.type === "rename-lesson" ? "Lesson" : "Section"
+          ),
+        };
       }
       const body: unknown = await response.json().catch(() => null);
       if (response.status === 409) {
@@ -129,9 +155,12 @@ export function planningGoalDatabase(
       if (!response.ok) {
         throw new Error(`Saving the Section failed (${response.status})`);
       }
-      const renamed = Schema.decodeUnknownOption(RenamedSection)(body);
-      if (write.type === "rename-section" && Option.isSome(renamed)) {
-        answeredRevs.set(write.sectionId, renamed.value.rev);
+      const renamed = Schema.decodeUnknownOption(Renamed)(body);
+      if (
+        (write.type === "rename-section" || write.type === "rename-lesson") &&
+        Option.isSome(renamed)
+      ) {
+        answeredRevs.set(renamedKey(write), renamed.value.rev);
       }
       const created = Schema.decodeUnknownOption(CreatedSection)(body);
       return Option.isSome(created)

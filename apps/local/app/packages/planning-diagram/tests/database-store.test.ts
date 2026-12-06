@@ -38,6 +38,7 @@ const seed: PlanningSeed = {
     { id: "s1", title: "Basics" },
     { id: "s2", title: "Generics" },
   ],
+  lessons: [{ id: "lesson-s1", sectionId: "s1", title: "Reading types" }],
   goals: [a, b, c],
   dependencies: [],
 };
@@ -355,6 +356,31 @@ describe("Section edits in a Planning store whose goals live in the database", (
     expect(page.db.writes).toEqual([
       { type: "rename-section", sectionId: "s2", title: "Expert" },
     ]);
+  });
+
+  it("renames a Lesson at once and saves the new title", async () => {
+    const page = openPage();
+
+    page.store.renameLesson("lesson-s1", "Reading generics");
+
+    expect(page.store.getState().lessons[0]?.title).toBe("Reading generics");
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      {
+        type: "rename-lesson",
+        lessonId: "lesson-s1",
+        title: "Reading generics",
+      },
+    ]);
+  });
+
+  it("sends nothing renaming a Lesson it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.renameLesson("gone", "Reading generics");
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
   });
 
   it("says when the database refuses a Section edit, and reads it again", async () => {

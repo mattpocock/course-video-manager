@@ -24,6 +24,13 @@ export function planningPaletteCommands(
       icon: "layout-list",
       run: () => runtime.placeMissingGoals(),
     },
+    drift.unplacedLessons.length > 0 && {
+      id: "add-missing-lessons",
+      label: `Add missing Lessons${count(drift.unplacedLessons.length)}`,
+      hint: "Place every Lesson with no box near its Section's goals",
+      icon: "square-dashed",
+      run: () => runtime.placeMissingLessons(),
+    },
     drift.invalidArrows.length > 0 && {
       id: "delete-invalid-arrows",
       label: `Delete all invalid arrows${count(drift.invalidArrows.length)}`,
@@ -38,6 +45,16 @@ export function planningPaletteCommands(
       icon: "eraser",
       run: () =>
         runtime.removeFromDiagram(drift.deletedGoalBoxes.map((b) => b.shapeId)),
+    },
+    drift.deletedLessonBoxes.length > 0 && {
+      id: "remove-deleted-lessons",
+      label: `Remove deleted Lessons from diagram${count(drift.deletedLessonBoxes.length)}`,
+      hint: "Take the boxes of archived Lessons off the canvas",
+      icon: "eraser",
+      run: () =>
+        runtime.removeFromDiagram(
+          drift.deletedLessonBoxes.map((b) => b.shapeId)
+        ),
     },
     drift.renamedBoxes.length > 0 && {
       id: "accept-renames",
