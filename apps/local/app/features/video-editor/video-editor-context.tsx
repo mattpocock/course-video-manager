@@ -111,8 +111,6 @@ export type VideoEditorContextType = {
   referenceCandidates: ReferenceCandidate[];
   referenceVideoId: string | null;
   setReferenceVideoId: (id: string | null) => void;
-  hasBeats: boolean;
-  onShowBeatPanel: () => void;
   /** Activate the Script tab in the editor side panel. */
   onShowScriptPanel: () => void;
   insertionPoint: FrontendInsertionPoint;

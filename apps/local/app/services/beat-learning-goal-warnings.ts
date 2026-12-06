@@ -1,16 +1,13 @@
 /**
- * Beat <-> Learning Goal dependency warnings.
+ * Beat <-> Learning Goal dependency warnings, the predicates `cvm section
+ * lint` reports.
  *
  * Every Beat is expected to serve at least one Learning Goal of its Section
  * (see GLOSSARY.md's Beat / Learning Goal entries) — but ONLY once the Section
  * has any Learning Goals at all. A Section with none yet (or a standalone /
  * pitch-bound Video with no Section) is exempt: there is nothing to serve, so
- * neither warning fires. Mirrors the shape of video-warnings.ts /
- * lesson-warnings.ts — pure, derived, never stored — but deliberately kept
- * OUT of `collectCourseViewLints` / Publish Readiness: this is a planning-
- * stage nag on in-app-only fields (a Beat is never published), not a
- * publish blocker. See course-view-loader.server.ts for where these are
- * computed and attached.
+ * neither warning fires. Pure and derived, never stored. Beats are deprecated
+ * (#2891), so the app no longer shows these: only `section lint` reads them.
  */
 
 import type { BeatKind } from "@/features/beats/beat-kinds";
@@ -20,17 +17,6 @@ export type LearningGoalWarning = { kind: LearningGoalWarningKind };
 
 export type BeatWarningKind = "noLearningGoal";
 export type BeatWarning = { kind: BeatWarningKind };
-
-export const LEARNING_GOAL_WARNING_LABELS: Record<
-  LearningGoalWarningKind,
-  string
-> = {
-  noBeats: "No Beat serves this Learning Goal yet",
-};
-
-export const BEAT_WARNING_LABELS: Record<BeatWarningKind, string> = {
-  noLearningGoal: "Serves no Learning Goal",
-};
 
 /** Whether a Section has any (non-archived) Learning Goals to serve. */
 export const sectionHasLearningGoals = (
