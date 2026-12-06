@@ -124,7 +124,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           id: learningGoals.id,
           title: learningGoals.title,
           priority: learningGoals.priority,
-          sectionId: learningGoals.sectionId,
+          sectionId: sections.id,
         })
         .from(learningGoalDependencies)
         .innerJoin(learningGoals, eq(learningGoals.id, far))
@@ -273,7 +273,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           id: learningGoals.id,
           title: learningGoals.title,
           priority: learningGoals.priority,
-          sectionId: learningGoals.sectionId,
+          sectionId: sections.id,
           sectionTitle: sections.title,
         })
         .from(learningGoals)

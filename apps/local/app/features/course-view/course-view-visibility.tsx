@@ -4,8 +4,8 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 /**
  * What can be individually shown or hidden on the course view. Deliberately
  * does NOT include "sections" — the Section is the one altitude that's
- * always on screen; every entity below it (Learning Goal, Lesson, Video,
- * Beat) plus the free-text description fields at each altitude are the
+ * always on screen; every entity below it (Learning Goal, Lesson, Video)
+ * plus the free-text description fields at each altitude are the
  * togglable surface. See GLOSSARY.md's "Course structure" and "Video
  * planning" entries for what each of these names.
  */
@@ -20,11 +20,7 @@ export type VisibilityKey =
   | "todoMarkers"
   | "dependencies"
   | "videos"
-  | "videoWarnings"
-  | "beats"
-  | "beatDescriptions"
-  | "beatLearningGoals"
-  | "addBeatButton";
+  | "videoWarnings";
 
 export type VisibilityNode = {
   key: VisibilityKey;
@@ -39,8 +35,9 @@ export type VisibilityNode = {
  * The one place the checkbox tree's shape is declared — read by both the
  * settings modal (to render the list, parent before children) and
  * {@link resolveEffectiveVisibility} (to cascade). Mirrors the actual
- * nesting on screen: a Beat lives under a Video, a Video under a Lesson, a
- * Learning Goal Description under a Learning Goal.
+ * nesting on screen: a Video lives under a Lesson, a Learning Goal
+ * Description under a Learning Goal. There are no Beat toggles: Beats are
+ * deprecated (#2891) and the course view no longer shows them.
  */
 export const VISIBILITY_TREE: VisibilityNode[] = [
   { key: "sectionDescriptions", label: "Section descriptions", parent: null },
@@ -62,23 +59,12 @@ export const VISIBILITY_TREE: VisibilityNode[] = [
   { key: "dependencies", label: "Dependencies", parent: "lessons" },
   { key: "videos", label: "Videos", parent: "lessons" },
   { key: "videoWarnings", label: "Video warnings", parent: "videos" },
-  { key: "beats", label: "Beats", parent: "videos" },
-  { key: "beatDescriptions", label: "Beat descriptions", parent: "beats" },
-  {
-    key: "beatLearningGoals",
-    label: "Beat learning goals",
-    parent: "beats",
-  },
-  { key: "addBeatButton", label: "Add beat button", parent: "beats" },
 ];
 
 /**
- * Defaults reproduce today's course view exactly, so shipping this feature
- * changes nothing until someone opens the settings modal. The one exception
- * is `beatDescriptions: false` — Beat Description is already deliberately
- * hidden on the course view (see GLOSSARY.md's "Beat Description" entry;
- * previously enforced by `BeatDescriptionsContext` defaulting to `false`
- * with no provider on this route). Everything else is on today.
+ * Everything shows until someone opens the settings modal. A stored
+ * preference for a key this list no longer has (the old Beat toggles) is
+ * ignored when read.
  */
 export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   sectionDescriptions: true,
@@ -92,10 +78,6 @@ export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   dependencies: true,
   videos: true,
   videoWarnings: true,
-  beats: true,
-  beatDescriptions: false,
-  beatLearningGoals: true,
-  addBeatButton: true,
 };
 
 const VISIBILITY_STORAGE_KEY = "course-view-visibility";
@@ -155,8 +137,8 @@ type VisibilityContextValue = {
 
 /**
  * Everything visible, `setPref` a no-op — what any consumer sees with no
- * {@link CourseViewVisibilityProvider} above it. Mirrors the pattern in
- * `beat-descriptions-context.tsx`: a surface that never mounts the provider
+ * {@link CourseViewVisibilityProvider} above it: a surface that never mounts
+ * the provider
  * (the Section Workbench, which already curates its own always-show view)
  * keeps behaving exactly as it does today.
  */
@@ -168,10 +150,10 @@ const CourseViewVisibilityContext = createContext<VisibilityContextValue>({
 
 /**
  * Owns the localStorage-backed visibility preferences for one browser (not
- * per-course — the whole point is a phase-of-work setting like "just beats
+ * per-course — the whole point is a phase-of-work setting like "just lessons
  * and learning goals", which travels with the person, not the course) and
  * makes them available to the whole course-view subtree via context, so
- * deeply-nested renderers (a Beat row, a Learning Goal line) can read it
+ * deeply-nested renderers (a Video row, a Learning Goal line) can read it
  * without threading a prop through every intermediate component.
  */
 export function CourseViewVisibilityProvider({

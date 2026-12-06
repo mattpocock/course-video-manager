@@ -73,8 +73,18 @@ async function seedEveryTable() {
   const [goal, prerequisite] = await testDb
     .insert(schema.learningGoals)
     .values([
-      { sectionId, title: "Goal", order: 1 },
-      { sectionId, title: "Prerequisite", order: 2 },
+      {
+        repoVersionId: section?.repoVersionId,
+        sectionId,
+        title: "Goal",
+        order: 1,
+      },
+      {
+        repoVersionId: section?.repoVersionId,
+        sectionId,
+        title: "Prerequisite",
+        order: 2,
+      },
     ])
     .returning();
   if (!goal || !prerequisite) throw new Error("No goals");

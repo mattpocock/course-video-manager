@@ -5,9 +5,7 @@ import {
   type ActionMenuGroups,
 } from "@/features/action-menu/action-menu-model";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
-import type { BeatKind } from "@/features/beats/beat-kinds";
 import type { SilenceLength } from "@/silence-detection-constants";
-import { beatKindLeaves } from "@/features/beats/beat-menu-items";
 import {
   BookOpenIcon,
   Clapperboard,
@@ -70,7 +68,6 @@ export interface VideoMenuActions {
     disabled?: boolean;
   };
   // create
-  addBeat?: (kind: BeatKind) => void;
   /** Opens the paste dialog that adds the clipboard to the Video as a note. */
   addNote?: VideoAction;
   duplicate?: VideoAction;
@@ -185,11 +182,6 @@ export function videoMenuGroups(
       a.silenceLength && silenceLengthPicker(a.silenceLength),
     ],
     create: [
-      a.addBeat && {
-        ...STANDARD_ACTIONS.add,
-        label: "Add Beat",
-        items: beatKindLeaves(a.addBeat, { opensDialog: true }),
-      },
       leaf(
         { label: "Add Note", icon: ClipboardIcon, opensDialog: true },
         a.addNote

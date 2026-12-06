@@ -284,9 +284,11 @@ const moveCmd = Command.make(
     Effect.gen(function* () {
       const svc = yield* LearningGoalOperationsService;
       const current = yield* requireActiveLearningGoal(id);
-      const siblings = (yield* svc.listLearningGoalsBySectionId(
-        current.sectionId
-      )).filter((s) => s.id !== id);
+      const siblings = (
+        current.sectionId === null
+          ? []
+          : yield* svc.listLearningGoalsBySectionId(current.sectionId)
+      ).filter((s) => s.id !== id);
       const beforeLearningGoalId = yield* resolveBeforeId({
         siblings,
         before,

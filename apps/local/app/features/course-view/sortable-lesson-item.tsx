@@ -16,7 +16,7 @@ import {
 } from "./lesson-title-editor";
 import { LessonContextMenuContent } from "./lesson-context-menu";
 import { LessonDescriptionField } from "./lesson-description-field";
-import { LessonBeatTree } from "./lesson-beat-tree";
+import { LessonVideoList } from "./lesson-video-list";
 import { useCourseViewVisibility } from "./course-view-visibility";
 import { courseViewReducer } from "@/features/course-view/course-view-reducer";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
@@ -445,10 +445,9 @@ export function SortableLessonItem({
           </div>
         )}
         {compact && visibility.videos && (
-          <LessonBeatTree
+          <LessonVideoList
             lesson={lesson}
             isReadOnly={isReadOnly}
-            submitEvent={submitEvent}
             section={section}
             data={data}
             dispatch={dispatch}
