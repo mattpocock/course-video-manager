@@ -27,7 +27,6 @@ import {
   FileVideo,
   HardDrive,
   KeyRound,
-  Lightbulb,
   Menu,
   Mic,
   MonitorSmartphone,
@@ -125,7 +124,6 @@ export function AppSidebar({ variant }: AppSidebarProps) {
         );
     }
   };
-  const createPitchFetcher = useFetcher();
   const createShortFetcher = useFetcher();
   const createStreamVideoFetcher = useFetcher();
 
@@ -149,7 +147,6 @@ export function AppSidebar({ variant }: AppSidebarProps) {
     };
   }, [dispatch]);
 
-  const onPitchesPath = location.pathname.startsWith("/pitches");
   const onShortsPath = location.pathname.startsWith("/shorts");
   const onVideosPath = location.pathname === "/videos";
   const onDeliverablesPath =
@@ -235,24 +232,6 @@ export function AppSidebar({ variant }: AppSidebarProps) {
           </Link>
         </div>
       )}
-
-      <EntityCard
-        icon={<Lightbulb className="w-4 h-4 text-muted-foreground" />}
-        label="Pitches"
-        shown={shown("pitches")}
-        href="/pitches"
-        active={onPitchesPath}
-        onAdd={() => {
-          toastOnReject(
-            createPitchFetcher.submit(
-              {},
-              { method: "post", action: "/api/pitches/create" }
-            ),
-            "Failed to create a pitch"
-          );
-        }}
-        addDisabled={createPitchFetcher.state !== "idle"}
-      />
 
       <EntityCard
         icon={<PenTool className="w-4 h-4 text-muted-foreground" />}

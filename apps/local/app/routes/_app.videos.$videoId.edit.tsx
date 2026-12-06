@@ -46,8 +46,7 @@ export const ComponentInner = (props: Route.ComponentProps) => {
       backButtonUrl: getBackButtonUrl(
         parentData.repoId,
         parentData.lessonId,
-        parentData.format,
-        parentData.pitchId
+        parentData.format
       ),
       breadcrumb,
       nextVideoId: parentData.nextVideoId,

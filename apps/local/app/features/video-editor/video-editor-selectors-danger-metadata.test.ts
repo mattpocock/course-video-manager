@@ -251,36 +251,22 @@ describe("getLastTranscribedClipId", () => {
 
 describe("getBackButtonUrl", () => {
   it("returns lesson-specific URL when repoId and lessonId exist", () => {
-    expect(getBackButtonUrl("repo-1", "lesson-1", "landscape", null)).toBe(
+    expect(getBackButtonUrl("repo-1", "lesson-1", "landscape")).toBe(
       "/courses/repo-1#lesson-1"
     );
   });
 
   it("returns /videos when repoId is missing", () => {
-    expect(getBackButtonUrl(null, "lesson-1", "landscape", null)).toBe(
-      "/videos"
-    );
+    expect(getBackButtonUrl(null, "lesson-1", "landscape")).toBe("/videos");
   });
 
   it("returns /shorts when format is short and video is standalone", () => {
-    expect(getBackButtonUrl(null, null, "short", null)).toBe("/shorts");
+    expect(getBackButtonUrl(null, null, "short")).toBe("/shorts");
   });
 
   it("returns lesson URL when format is short but video has a lesson", () => {
-    expect(getBackButtonUrl("repo-1", "lesson-1", "short", null)).toBe(
+    expect(getBackButtonUrl("repo-1", "lesson-1", "short")).toBe(
       "/courses/repo-1#lesson-1"
-    );
-  });
-
-  it("returns pitch URL when pitchId exists", () => {
-    expect(getBackButtonUrl(null, null, "landscape", "pitch-1")).toBe(
-      "/pitches/pitch-1"
-    );
-  });
-
-  it("returns pitch URL even when repoId and lessonId exist", () => {
-    expect(getBackButtonUrl("repo-1", "lesson-1", "landscape", "pitch-1")).toBe(
-      "/pitches/pitch-1"
     );
   });
 });

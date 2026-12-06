@@ -454,14 +454,17 @@ _Avoid_: Effect Clip, Bumper, Wipe
 ### Pitches
 
 **Pitch**:
+_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable, and their pages open by URL, but nothing in the app links to them.
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
 **Pitch State**:
+_Deprecated_ (ADR 0064), with the **Pitch**.
 Whether a **Pitch** is Idle, Scheduled or Shipped, worked out from its linked **Deliverables**.
 _Avoid_: Pitch Status, Desk State, Pipeline state
 
 **Effort**:
+_Deprecated_ (ADR 0064), with the **Pitch**.
 An estimate on a **Pitch** of how much work the video will be: low, medium or high.
 _Avoid_: Estimate, Cost, Size, Complexity
 
