@@ -177,7 +177,7 @@ WRITES
                                      priority); not editable in the UI
             depend/undepend          add/remove a Learning Goal Dependency
                                      (the Planning Diagram's arrows)
-    beat    add/update/move/delete   author a Video's Beat plan
+    beat    add/update/move/delete   a Video's Beat plan (deprecated: writes warn)
                                      (add --pitch <id> targets a pitch's video)
     short   create                   cut a Standalone Short from ranges of a
                                      Video, a Recording Session or a Footage

@@ -140,6 +140,8 @@ in this Learning Goal's 'beatIds' with no way to remove it from the Beat side
 ('beat update --learning-goal' requires an active Beat). Safe to call even if
 the Beat id no longer resolves to anything, and idempotent if the Beat was
 never linked (or the link was already removed) — neither is an error.
+Beats are deprecated (ADR 0062), so --unlink-beat prints one deprecation
+warning on stderr first; stdout and the exit code are unchanged.
 
 Echoes the updated Learning Goal row. An unknown or already-deleted Learning
 Goal id is a not-found (exit 2); an unknown --unlink-beat id is a silent no-op,
