@@ -31,7 +31,7 @@ export type TeleprompterEditorState = {
   latestTranscript?: string | null;
   /** The Video's length so far in seconds, for beside the mic on the glass. */
   videoLengthSeconds?: number | null;
-  /** The Suggestions tab's line, shown in place of the Script; `null` when closed. */
+  /** The Suggestion, for the glass's Suggestion view; `null` when there is none. */
   suggestion?: string | null;
   /** Which suggestion that is; a new id means a new one started. */
   suggestionId?: number | null;

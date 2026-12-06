@@ -1,6 +1,7 @@
 /**
- * The teleprompter window: the current video's Script on an Elgato Prompter,
- * following whatever the Video Editor has open.
+ * The teleprompter window, on an Elgato Prompter, following whatever the Video
+ * Editor has open: the Video's Setup Instructions pinned at the top, and below
+ * them the Suggestion (the default view) or the Animatic's lines.
  *
  * A top-level flat route (no `_app.` prefix) so it renders bare with no
  * sidebar, exactly like `diagram-playground.*`.
@@ -13,13 +14,16 @@
  * All of the state lives in `teleprompterSession`, so what's left here is
  * plumbing: subscribe, poll, dispatch.
  */
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import { teleprompterChannel } from "@/lib/teleprompter-protocol";
-import { parseScriptBlocks } from "@/features/teleprompter/script-blocks";
-import { SuggestionGlass } from "@/features/teleprompter/suggestion-glass";
 import { CaptureIndicator } from "@/features/teleprompter/capture-indicator";
-import { TeleprompterCrawl } from "@/features/teleprompter/teleprompter-crawl";
+import { TeleprompterGlass } from "@/features/teleprompter/teleprompter-glass";
+import { TeleprompterViewSwitch } from "@/features/teleprompter/teleprompter-view-switch";
 import { teleprompterSession } from "@/features/teleprompter/teleprompter-session";
+import {
+  readTeleprompterView,
+  subscribeTeleprompterView,
+} from "@/features/teleprompter/teleprompter-view";
 import { SessionMarks } from "@/features/teleprompter/session-marks";
 import { LatestTranscript } from "@/features/teleprompter/latest-transcript";
 import { VideoLength } from "@/features/teleprompter/video-length";
@@ -40,6 +44,13 @@ export default function Teleprompter() {
     teleprompterSession.initialState
   );
   const { videoId } = state;
+
+  useEffect(() => {
+    const sync = () =>
+      dispatch({ type: "view-chosen", view: readTeleprompterView() });
+    sync();
+    return subscribeTeleprompterView(sync);
+  }, []);
 
   // --- Editor sync: the only way this window learns anything --------------
   // The editor *pushes*; the heartbeat below is liveness only. `hello` goes out
@@ -78,13 +89,6 @@ export default function Teleprompter() {
         dispatch({ type: "editor-disconnected" });
       } else if (msg.type === "contentChanged") {
         refetch.current();
-      } else if (msg.type === "scriptChanged") {
-        dispatch({
-          type: "script-pushed",
-          videoId: msg.videoId,
-          script: msg.script,
-          at: nowMs(),
-        });
       }
     });
 
@@ -143,14 +147,7 @@ export default function Teleprompter() {
     };
   }, [videoId]);
 
-  const script = state.content.script;
-  const blocks = useMemo(() => parseScriptBlocks(script), [script]);
-
-  const emptyMessage = !state.editorConnected
-    ? "Waiting for a Video Editor window."
-    : !videoId
-      ? "No video open in the editor."
-      : "This video has no Script yet.";
+  const glass = teleprompterSession.glass(state);
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-black">
@@ -184,19 +181,13 @@ export default function Teleprompter() {
       )}
 
       {/* Not over a suggestion: its glass already shows the last Clips. */}
-      {state.editorConnected && state.suggestion === null && (
+      {state.editorConnected && glass.body.kind !== "suggestion" && (
         <LatestTranscript text={state.latestTranscript} />
       )}
 
-      {state.suggestion !== null ? (
-        <SuggestionGlass suggestion={state.suggestion} />
-      ) : blocks.length === 0 ? (
-        <div className="flex h-full items-center justify-center px-12 text-center">
-          <p className="max-w-md text-white/35">{emptyMessage}</p>
-        </div>
-      ) : (
-        <TeleprompterCrawl blocks={blocks} />
-      )}
+      <TeleprompterViewSwitch view={state.view} />
+
+      <TeleprompterGlass glass={glass} />
     </div>
   );
 }

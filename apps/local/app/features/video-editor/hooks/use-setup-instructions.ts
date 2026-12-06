@@ -6,6 +6,7 @@ import { postRowSave } from "@/lib/post-row-save";
 import { toastSaveFailed } from "@/lib/stale-write-toast";
 import { useFirstRev } from "@/lib/use-first-rev";
 import { toastError } from "@/components/ui/toast";
+import { teleprompterChannel } from "@/lib/teleprompter-protocol";
 
 const setupInstructionsRoute = (videoId: string) =>
   `/api/videos/${videoId}/setup-instructions`;
@@ -53,7 +54,9 @@ export function useSetupInstructions(videoId: string) {
         videoId,
         baseRev: firstRev(),
         setupInstructions: newValue,
-      });
+      }).then(() =>
+        teleprompterChannel.sendToChild({ type: "contentChanged", videoId })
+      );
     },
     [videoId, firstRev]
   );

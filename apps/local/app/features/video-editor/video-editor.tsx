@@ -10,6 +10,7 @@ import { useSuggestions } from "./hooks/use-suggestions";
 import { useVideoEditor } from "./hooks/use-video-editor";
 import {
   resolveSidePanelTab,
+  DEFAULT_SIDE_PANEL_TAB,
   SIDE_PANEL_TAB_STORAGE_KEY,
   SIDE_PANEL_TABS,
 } from "./side-panel-tab";
@@ -20,6 +21,7 @@ import { useChapterModal } from "./hooks/use-chapter-modal";
 import { getHasLivePreview } from "./live-preview";
 import { useKeyboardShortcuts } from "./hooks/use-keyboard-shortcuts";
 import { useTeleprompterEditorMode } from "./hooks/use-teleprompter-editor-mode";
+import { useTeleprompterView } from "@/features/teleprompter/teleprompter-view";
 import { toCaptureStatus } from "./recorder-capture";
 import { useTeleprompterConnected } from "./hooks/use-teleprompter-connected";
 import { useWebSocket } from "./hooks/use-websocket";
@@ -326,7 +328,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const [persistedTab, setPersistedTab] = useLocalStorageOneOf(
     SIDE_PANEL_TAB_STORAGE_KEY,
     SIDE_PANEL_TABS,
-    "setup-instructions"
+    DEFAULT_SIDE_PANEL_TAB
   );
 
   const activeReference =
@@ -343,11 +345,15 @@ export const VideoEditor = (props: VideoEditorProps) => {
     hasAnimatic,
   });
 
+  const isTeleprompterConnected = useTeleprompterConnected();
+  const teleprompterView = useTeleprompterView();
+
   // Above the error-overlay early return, because these are hooks.
-  // Suggestions run only while their tab is the one showing.
   const suggestions = useSuggestions({
     videoId: props.videoId,
-    open: activeTab === "suggestions",
+    tabShowing: activeTab === "suggestions",
+    teleprompterConnected: isTeleprompterConnected,
+    teleprompterView,
     animatic: props.animatic,
     beats: props.beats,
     items: timelineItems,
@@ -373,8 +379,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
         clipId: clipId as FrontendId,
       }),
   });
-
-  const isTeleprompterConnected = useTeleprompterConnected();
 
   // Adding a reference auto-switches the persisted tab to Reference so the
   // newly-added reader surfaces; removing (next === null) leaves the tab alone.
