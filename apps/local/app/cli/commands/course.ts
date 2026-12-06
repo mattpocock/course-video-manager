@@ -286,8 +286,9 @@ VERBS
   get <id...>          Course + section/lesson structure summary (variadic).
   tree <id>            Structure skeleton (--depth N|all, --commit <id>).
   transcripts <id>     The Draft's video transcripts, keyed by video id.
-  graph <id>           The Draft's Learning Goals and Learning Goal
-                       Dependencies, as one JSON object.
+  graph <id>           The Draft's Lessons, Learning Goals (each with its
+                       Lesson) and Learning Goal Dependencies, as one JSON
+                       object.
   validate <id>        The Draft's Planning Flags, as NDJSON: goals taught
                        before their prerequisites' Lessons or Sections, and
                        Lessons whose Lesson Dependencies differ from their
