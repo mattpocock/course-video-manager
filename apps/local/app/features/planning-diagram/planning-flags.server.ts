@@ -42,13 +42,6 @@ export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
   }
 );
 
-export const loadPlanningFlags = Effect.fn("loadPlanningFlags")(function* (
-  draftId: string
-) {
-  const { input } = yield* loadPlanningFlagsInput(draftId);
-  return computePlanningFlags(input);
-});
-
 export const loadCoursePlanningFlags = Effect.fn("loadCoursePlanningFlags")(
   function* (courseId: string, draftId: string) {
     const diagrams = yield* PlanningDiagramOperationsService;

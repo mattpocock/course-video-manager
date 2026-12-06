@@ -38,36 +38,47 @@ export function spotsInsideLessons(
       .map((l) => l.rect);
     let h = box.h;
 
-    const freeSpot = (size: { w: number; h: number }) => {
-      const left =
-        size.w + 2 * PAD > box.w ? box.x + box.w / 2 - size.w / 2 : box.x + PAD;
-      for (let y = box.y + TITLE_SPACE; y + size.h <= box.y + h - PAD;) {
-        for (let x = left; x === left || x + size.w <= box.x + box.w - PAD;) {
-          const spot = { x, y, ...size };
-          const centre = { x: x + size.w / 2, y: y + size.h / 2 };
-          if (
-            !occupied.some((r) => collides(r, spot)) &&
-            !others.some((r) => inside(centre, r))
-          ) {
-            return spot;
-          }
-          x += size.w + GAP;
-        }
-        y += size.h + GAP;
-      }
-      return null;
+    const gridSpots = (size: { w: number; h: number }) => {
+      const narrow = size.w + 2 * PAD > box.w;
+      const left = narrow ? box.x + box.w / 2 - size.w / 2 : box.x + PAD;
+      const columns = narrow
+        ? 1
+        : Math.floor((box.w - 2 * PAD + GAP) / (size.w + GAP));
+      const rows = Math.floor((h - TITLE_SPACE - PAD + GAP) / (size.h + GAP));
+      return Array.from({ length: Math.max(rows, 0) * columns }, (_, i) => ({
+        x: left + (i % columns) * (size.w + GAP),
+        y: box.y + TITLE_SPACE + Math.floor(i / columns) * (size.h + GAP),
+        ...size,
+      })).filter(
+        (spot) =>
+          !others.some((r) =>
+            inside({ x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 }, r)
+          )
+      );
     };
+    const clearOfGoals = (size: { w: number; h: number }) =>
+      gridSpots(size).find((spot) => !occupied.some((r) => collides(r, spot)));
+    const growthMeetsAnotherLesson = (grownH: number) =>
+      others.some(
+        (r) => collides({ ...box, h: grownH }, r) && !collides({ ...box, h }, r)
+      );
 
     for (const goalId of goalIds) {
       const rect = canvas.goals.find((g) => g.goalId === goalId)?.rect;
       if (!rect) continue;
       const size = { w: rect.w, h: rect.h };
-      let spot = freeSpot(size);
+      let spot = clearOfGoals(size);
       for (let grown = 0; !spot && grown < MAX_GROWTH; grown++) {
-        h = Math.max(h + size.h + GAP, TITLE_SPACE + size.h + PAD);
-        spot = freeSpot(size);
+        const grownH = Math.max(h + size.h + GAP, TITLE_SPACE + size.h + PAD);
+        if (growthMeetsAnotherLesson(grownH)) break;
+        h = grownH;
+        spot = clearOfGoals(size);
       }
-      if (!spot) continue;
+      spot ??= gridSpots(size)[0] ?? {
+        x: box.x + box.w / 2 - size.w / 2,
+        y: box.y + h / 2 - size.h / 2,
+        ...size,
+      };
       occupied.push(spot);
       goals.set(goalId, { x: spot.x, y: spot.y });
     }

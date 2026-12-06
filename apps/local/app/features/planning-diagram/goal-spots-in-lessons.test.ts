@@ -71,4 +71,21 @@ describe("spotsInsideLessons", () => {
     expect(inside(centre(at), own.rect)).toBe(true);
     expect(inside(centre(at), other.rect)).toBe(false);
   });
+
+  it("doesn't grow a full box into another Lesson's box: the goal overlaps a goal instead", () => {
+    const lesson = { lessonId: "l1", rect: { x: 0, y: 0, w: 260, h: 200 } };
+    const below = { lessonId: "l2", rect: { x: 0, y: 220, w: 260, h: 200 } };
+    const result = spotsInsideLessons(
+      {
+        goals: [goal("home", 24, 72), goal("stray", 2000, 0)],
+        lessons: [lesson, below],
+      },
+      new Map([["l1", ["stray"]]])
+    );
+
+    const at = result.goals.get("stray");
+    if (!at) throw new Error("not placed");
+    expect(result.lessonHeights.size).toBe(0);
+    expect(inside(centre(at), lesson.rect)).toBe(true);
+  });
 });

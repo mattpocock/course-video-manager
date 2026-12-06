@@ -183,6 +183,8 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
       }}
     >
       <div
+        role="group"
+        aria-label={view.title}
         className={cn(
           "h-full w-full overflow-hidden rounded-xl border bg-zinc-900/95 px-3 py-2.5 text-zinc-100 shadow-lg shadow-black/40",
           deleted
@@ -206,21 +208,14 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
               <span className="break-words">{view.sectionTitle}</span>
             </span>
             <PriorityBadge priority={view.priority} />
-            {view.flags.length > 0 && (
+            {view.flags.map((label) => (
               <span
-                data-testid={`goal-flags-${shape.props.goalId}`}
-                className="contents"
+                key={label}
+                className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-medium text-white"
               >
-                {view.flags.map((label) => (
-                  <span
-                    key={label}
-                    className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-medium text-white"
-                  >
-                    {label}
-                  </span>
-                ))}
+                {label}
               </span>
-            )}
+            ))}
             {view.status.kind === "renamed" && (
               <RenamedBadge
                 seenTitle={view.status.seenTitle}

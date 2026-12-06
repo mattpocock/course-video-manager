@@ -67,17 +67,21 @@ export type PlanningFlag =
 
 export type PlanningFlagKind = PlanningFlag["kind"];
 
+export const AMBIGUITY_KINDS = [
+  "goal-in-two-lessons",
+  "overlapping-lessons",
+  "goal-in-other-lesson",
+  "goal-outside-own-lesson",
+] as const satisfies readonly PlanningFlagKind[];
+
 /** An Ambiguity Flag: a Planning Flag raised by where the boxes sit. */
 export type AmbiguityFlag = Extract<
   PlanningFlag,
-  {
-    kind:
-      | "goal-in-two-lessons"
-      | "overlapping-lessons"
-      | "goal-in-other-lesson"
-      | "goal-outside-own-lesson";
-  }
+  { kind: (typeof AMBIGUITY_KINDS)[number] }
 >;
+
+const isAmbiguityFlag = (flag: PlanningFlag): flag is AmbiguityFlag =>
+  AMBIGUITY_KINDS.some((kind) => kind === flag.kind);
 
 const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -187,13 +191,7 @@ export function computeAmbiguityFlags(
     goals: state.goals,
     dependencies: [],
   };
-  return computePlanningFlags(input, geometry).filter(
-    (flag): flag is AmbiguityFlag =>
-      flag.kind === "goal-in-two-lessons" ||
-      flag.kind === "overlapping-lessons" ||
-      flag.kind === "goal-in-other-lesson" ||
-      flag.kind === "goal-outside-own-lesson"
-  );
+  return computePlanningFlags(input, geometry).filter(isAmbiguityFlag);
 }
 
 function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {

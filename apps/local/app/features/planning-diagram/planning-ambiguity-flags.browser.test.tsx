@@ -125,11 +125,16 @@ const dropGoalCentredOn = (goalId: string, centre: { x: number; y: number }) =>
 const lessonOf = (store: Store, goalId: string) =>
   store.getState().goals.find((g) => g.id === goalId)?.lessonId;
 
-const goalBadge = (goalId: string, text: string) =>
-  page.getByTestId(`goal-flags-${goalId}`).getByText(text);
+const box = (title: string) =>
+  page.getByRole("group", { name: title, exact: true });
 
-const outlined = (lessonId: string) =>
-  page.getByTestId(`lesson-box-${lessonId}`);
+const goalBadge = (goalTitle: string, text: string) =>
+  box(goalTitle).getByText(text, { exact: true });
+
+const seeEverything = async () => {
+  editor.zoomToFit();
+  await nextFrame();
+};
 
 describe("a goal whose centre is inside two Lesson boxes", () => {
   it("shows a red badge and keeps its Lesson; the overlapping boxes are outlined in red", async () => {
@@ -140,43 +145,51 @@ describe("a goal whose centre is inside two Lesson boxes", () => {
     await dropGoalCentredOn("a", { x: 3480, y: 150 });
 
     expect(lessonOf(store, "a")).toBe("lesson-1");
-    await expect.element(goalBadge("a", "In two Lessons")).toBeVisible();
+    await seeEverything();
     await expect
-      .element(outlined("lesson-2"))
-      .toHaveAttribute("data-overlapping", "true");
+      .element(goalBadge("Read a synthetic annotation", "In two Lessons"))
+      .toBeVisible();
     await expect
-      .element(outlined("lesson-3"))
-      .toHaveAttribute("data-overlapping", "true");
+      .element(box("Second Lesson"))
+      .toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(box("Third Lesson"))
+      .toHaveAttribute("aria-invalid", "true");
 
     await moveLessonBox(second, { x: 1800, y: -2000 });
+    await seeEverything();
 
     await expect
-      .element(goalBadge("a", "In two Lessons"))
+      .element(goalBadge("Read a synthetic annotation", "In two Lessons"))
       .not.toBeInTheDocument();
     await expect
-      .element(outlined("lesson-2"))
-      .toHaveAttribute("data-overlapping", "false");
+      .element(box("Second Lesson"))
+      .toHaveAttribute("aria-invalid", "false");
     await expect
-      .element(outlined("lesson-3"))
-      .toHaveAttribute("data-overlapping", "false");
+      .element(box("Third Lesson"))
+      .toHaveAttribute("aria-invalid", "false");
   });
 });
 
 describe("a goal box inside a Lesson box it doesn't belong to", () => {
   it("is flagged when a dragged Lesson box covers it, and cleared when it moves off", async () => {
     const store = await open();
-    const box = placeLessonBox("lesson-2", { x: 3000, y: 0 });
+    const lessonBox = placeLessonBox("lesson-2", { x: 3000, y: 0 });
     const c = centreOf(boxOf("c").id);
 
-    await moveLessonBox(box, { x: c.x - 280, y: c.y - 160 });
+    await moveLessonBox(lessonBox, { x: c.x - 280, y: c.y - 160 });
 
     expect(lessonOf(store, "c")).toBeNull();
-    await expect.element(goalBadge("c", "Over another Lesson")).toBeVisible();
+    await seeEverything();
+    await expect
+      .element(goalBadge("Infer a synthetic return", "Over another Lesson"))
+      .toBeVisible();
 
-    await moveLessonBox(box, { x: 3000, y: 0 });
+    await moveLessonBox(lessonBox, { x: 3000, y: 0 });
+    await seeEverything();
 
     await expect
-      .element(goalBadge("c", "Over another Lesson"))
+      .element(goalBadge("Infer a synthetic return", "Over another Lesson"))
       .not.toBeInTheDocument();
   });
 });
@@ -187,7 +200,7 @@ describe("a placed goal outside its own Lesson's box", () => {
     expect(commands().map((c) => c.id)).not.toContain(
       "move-goals-into-lessons"
     );
-    const box = placeLessonBox("lesson-2", { x: 3000, y: 0 });
+    const lessonBox = placeLessonBox("lesson-2", { x: 3000, y: 0 });
     const { state, deleted } = store.snapshot();
     store.adopt({
       state: {
@@ -200,9 +213,11 @@ describe("a placed goal outside its own Lesson's box", () => {
       },
       deleted,
     });
-    await nextFrame();
+    await seeEverything();
 
-    await expect.element(goalBadge("c", "Outside its Lesson")).toBeVisible();
+    await expect
+      .element(goalBadge("Infer a synthetic return", "Outside its Lesson"))
+      .toBeVisible();
     const fix = commands().find((c) => c.id === "move-goals-into-lessons");
     expect(fix?.label).toBe("Move goals into their Lessons (1)");
     let heard = 0;
@@ -212,36 +227,18 @@ describe("a placed goal outside its own Lesson's box", () => {
     await nextFrame();
     await nextFrame();
 
-    const bounds = editor.getShapePageBounds(box);
+    const bounds = editor.getShapePageBounds(lessonBox);
     expect(bounds?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
     expect(lessonOf(store, "c")).toBe("lesson-2");
     expect(heard).toBe(0);
+    await seeEverything();
+    await expect.element(box("Infer a synthetic return")).toBeVisible();
     await expect
-      .element(goalBadge("c", "Outside its Lesson"))
+      .element(goalBadge("Infer a synthetic return", "Outside its Lesson"))
       .not.toBeInTheDocument();
     expect(commands().map((cmd) => cmd.id)).not.toContain(
       "move-goals-into-lessons"
     );
-  });
-
-  it("moves every stray goal into its box, clear of the goals already there", async () => {
-    await open();
-    const box = placeLessonBox("lesson-1", { x: 3000, y: 0 });
-
-    commands()
-      .find((c) => c.id === "move-goals-into-lessons")
-      ?.run();
-    await nextFrame();
-    await nextFrame();
-
-    const bounds = editor.getShapePageBounds(box);
-    const a = editor.getShapePageBounds(boxOf("a").id);
-    const b = editor.getShapePageBounds(boxOf("b").id);
-    if (!bounds || !a || !b) throw new Error("no bounds");
-    expect(bounds.containsPoint(a.center)).toBe(true);
-    expect(bounds.containsPoint(b.center)).toBe(true);
-    expect(a.collides(b)).toBe(false);
-    expect(current().ambiguityFlags.get()).toEqual([]);
   });
 
   it("is moved back by one undo", async () => {

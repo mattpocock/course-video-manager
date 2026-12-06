@@ -114,8 +114,9 @@ function LessonBox({ shape }: { shape: LessonShape }) {
       }}
     >
       <div
-        data-testid={`lesson-box-${shape.props.lessonId}`}
-        data-overlapping={view.overlapping}
+        role="group"
+        aria-label={view.title}
+        aria-invalid={view.overlapping}
         className={cn(
           "h-full w-full rounded-2xl border-2 px-4 py-3",
           view.deleted && "border-dashed",
