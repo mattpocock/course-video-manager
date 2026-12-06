@@ -2,6 +2,7 @@ import {
   createInMemoryPlanningStore,
   type LearningGoalDependency,
   type PlanningGoal,
+  type PlanningLesson,
   type PlanningSection,
   type PlanningSeed,
   type PlanningState,
@@ -54,13 +55,23 @@ export type SectionWrite =
       adjacentSectionId?: string;
       position?: "before" | "after";
     }
+  | { type: "add-lesson"; lesson: PlanningLesson }
   | { type: "reorder-sections"; sectionIds: string[] }
   | { type: "rename-section"; sectionId: string; title: string }
-  | { type: "rename-lesson"; lessonId: string; title: string };
+  | { type: "rename-lesson"; lessonId: string; title: string }
+  | {
+      type: "set-lesson-dependencies";
+      lessonId: string;
+      dependencies: readonly string[];
+    };
 
-/** Made (with a new Section's saved id), or refused with the message to show. */
+/**
+ * Made (with a new Section's or Lesson's saved id), or refused with the
+ * message to show.
+ */
 export type SectionWriteAnswer =
-  { ok: true; sectionId?: string } | { ok: false; refused: string };
+  | { ok: true; sectionId?: string; lessonId?: string }
+  | { ok: false; refused: string };
 
 /**
  * Where goal, Section and dependency edits are saved: routes' actions in the
@@ -120,10 +131,12 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * while edits are on their way is held off, and asked for again once they
  * are answered, so it can't undo an edit it predates.
  *
- * Section edits (add, move up or down, rename) and Lesson renames go in the
- * same line. A new Section shows at once under this page's id; once the
- * database answers with its own id, every later write names that one, and the
- * database is read again.
+ * Section edits (add, move up or down, rename) and Lesson edits (add, rename, Lesson
+ * Dependencies)
+ * go in the same line. A new Section or Lesson shows at once under this
+ * page's id; once the database answers with its own id, every later write
+ * names that one, and the database is read again. A new Lesson takes its
+ * saved id here at once, so a box drawn for it keeps naming it.
  */
 export function createDatabasePlanningStore(
   options: DatabasePlanningStoreOptions
@@ -151,6 +164,25 @@ export function createDatabasePlanningStore(
   const savedSectionIds = new Map<string, string>();
   const saved = (sectionId: string) =>
     savedSectionIds.get(sectionId) ?? sectionId;
+  const savedLessonIds = new Map<string, string>();
+  const savedLessonId = (lessonId: string) =>
+    savedLessonIds.get(lessonId) ?? lessonId;
+  const takeSavedLessonId = (local: string, savedId: string) => {
+    savedLessonIds.set(local, savedId);
+    const { state, deleted } = memory.snapshot();
+    memory.adopt({
+      state: {
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === local ? { ...l, id: savedId } : l
+        ),
+        goals: state.goals.map((g) =>
+          g.lessonId === local ? { ...g, lessonId: savedId } : g
+        ),
+      },
+      deleted,
+    });
+  };
   const send = (
     write: () => Promise<
       | { ok: true }
@@ -305,18 +337,59 @@ export function createDatabasePlanningStore(
       }
       return result;
     },
+    addLesson(input) {
+      const result = memory.addLesson(input);
+      if (!result.ok) return result;
+      const { lesson } = result;
+      send(async () => {
+        const answer = await options.database.writeSection({
+          type: "add-lesson",
+          lesson: { ...lesson, sectionId: saved(lesson.sectionId) },
+        });
+        if (answer.ok && answer.lessonId !== undefined) {
+          takeSavedLessonId(lesson.id, answer.lessonId);
+        }
+        if (answer.ok) readWhileSending = true;
+        return answer;
+      });
+      return result;
+    },
+    savedLessonId,
     renameLesson(lessonId, title) {
-      const result = memory.renameLesson(lessonId, title);
+      const result = memory.renameLesson(savedLessonId(lessonId), title);
       if (result.ok) {
-        sendSection(() => ({ type: "rename-lesson", lessonId, title }));
+        sendSection(() => ({
+          type: "rename-lesson",
+          lessonId: savedLessonId(lessonId),
+          title,
+        }));
       }
       return result;
     },
-    setGoalLesson(goalId, lessonId) {
+    setLessonDependencies(lessonId, dependencies) {
+      const result = memory.setLessonDependencies(
+        savedLessonId(lessonId),
+        dependencies.map(savedLessonId)
+      );
+      if (result.ok) {
+        sendSection(() => ({
+          type: "set-lesson-dependencies",
+          lessonId: savedLessonId(lessonId),
+          dependencies: dependencies.map(savedLessonId),
+        }));
+      }
+      return result;
+    },
+    setGoalLesson(goalId, given) {
+      const lessonId = given === null ? null : savedLessonId(given);
       const before = goal(goalId)?.lessonId;
       const result = memory.setGoalLesson(goalId, lessonId);
       if (result.ok && before !== lessonId) {
-        sendGoal(() => ({ type: "set-lesson", goalId, lessonId }));
+        sendGoal(() => ({
+          type: "set-lesson",
+          goalId,
+          lessonId: lessonId === null ? null : savedLessonId(lessonId),
+        }));
       }
       return result;
     },

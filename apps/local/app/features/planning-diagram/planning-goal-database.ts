@@ -37,12 +37,13 @@ const DependencyAnswer = Schema.Union(
 
 const Refusal = Schema.Struct({ refused: Schema.String });
 const CreatedSection = Schema.Struct({ sectionId: Schema.String });
+const CreatedLesson = Schema.Struct({ lessonId: Schema.String });
 const Renamed = Schema.Struct({ rev: Schema.Number });
 
 function courseEditorEvent(
   write: SectionWrite,
   draft: PlanningDraft,
-  rev: (write: RenameWrite) => number
+  rev: (write: RevCheckedWrite) => number
 ): CourseEditorEvent {
   switch (write.type) {
     case "add-section":
@@ -57,6 +58,12 @@ function courseEditorEvent(
               adjacentSectionId: write.adjacentSectionId,
               position: write.position ?? "after",
             }),
+      };
+    case "add-lesson":
+      return {
+        type: "add-lesson",
+        sectionId: write.lesson.sectionId,
+        title: write.lesson.title,
       };
     case "reorder-sections":
       return { type: "reorder-sections", sectionIds: write.sectionIds };
@@ -74,15 +81,27 @@ function courseEditorEvent(
         title: write.title,
         expectedRev: rev(write),
       };
+    case "set-lesson-dependencies":
+      return {
+        type: "update-lesson-dependencies",
+        lessonId: write.lessonId,
+        dependencies: [...write.dependencies],
+        expectedRev: rev(write),
+      };
   }
 }
 
-type RenameWrite = Extract<
+type RevCheckedWrite = Extract<
   SectionWrite,
-  { type: "rename-section" | "rename-lesson" }
+  { type: "rename-section" | "rename-lesson" | "set-lesson-dependencies" }
 >;
 
-const renamedKey = (write: RenameWrite) =>
+const isRevChecked = (write: SectionWrite): write is RevCheckedWrite =>
+  write.type === "rename-section" ||
+  write.type === "rename-lesson" ||
+  write.type === "set-lesson-dependencies";
+
+const rowKey = (write: RevCheckedWrite) =>
   write.type === "rename-section"
     ? `section:${write.sectionId}`
     : `lesson:${write.lessonId}`;
@@ -94,14 +113,14 @@ export function planningGoalDatabase(
   const course = `/api/courses/${encodeURIComponent(courseId)}`;
   const url = `${course}/planning-goals`;
   const answeredRevs = new Map<string, number>();
-  const readRev = (write: RenameWrite) => {
+  const readRev = (write: RevCheckedWrite) => {
     const current = draft();
     return write.type === "rename-section"
       ? current?.sectionRevs[write.sectionId]
       : current?.lessonRevs[write.lessonId];
   };
-  const rev = (write: RenameWrite) =>
-    Math.max(readRev(write) ?? 0, answeredRevs.get(renamedKey(write)) ?? 0);
+  const rev = (write: RevCheckedWrite) =>
+    Math.max(readRev(write) ?? 0, answeredRevs.get(rowKey(write)) ?? 0);
   return {
     async writeDependency(write): Promise<DependencyWriteAnswer> {
       const response = await httpRequest(`${course}/planning-dependencies`, {
@@ -141,7 +160,10 @@ export function planningGoalDatabase(
         return {
           ok: false,
           refused: staleWriteMessage(
-            write.type === "rename-lesson" ? "Lesson" : "Section"
+            write.type === "rename-lesson" ||
+              write.type === "set-lesson-dependencies"
+              ? "Lesson"
+              : "Section"
           ),
         };
       }
@@ -156,11 +178,14 @@ export function planningGoalDatabase(
         throw new Error(`Saving the Section failed (${response.status})`);
       }
       const renamed = Schema.decodeUnknownOption(Renamed)(body);
-      if (
-        (write.type === "rename-section" || write.type === "rename-lesson") &&
-        Option.isSome(renamed)
-      ) {
-        answeredRevs.set(renamedKey(write), renamed.value.rev);
+      if (isRevChecked(write) && Option.isSome(renamed)) {
+        answeredRevs.set(rowKey(write), renamed.value.rev);
+      }
+      if (write.type === "add-lesson") {
+        const lesson = Schema.decodeUnknownOption(CreatedLesson)(body);
+        return Option.isSome(lesson)
+          ? { ok: true, lessonId: lesson.value.lessonId }
+          : { ok: true };
       }
       const created = Schema.decodeUnknownOption(CreatedSection)(body);
       return Option.isSome(created)

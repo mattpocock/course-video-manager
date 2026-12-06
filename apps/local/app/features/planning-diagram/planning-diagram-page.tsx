@@ -27,6 +27,7 @@ import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
@@ -62,10 +63,17 @@ import {
   planningGoalDatabase,
   type PlanningDraft,
 } from "./planning-goal-database";
-import { GOAL_DRAG_TYPE, PlanningTray } from "./planning-tray";
+import {
+  GOAL_DRAG_TYPE,
+  LESSON_DRAG_TYPE,
+  PlanningTray,
+} from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
 import { createDescriptionVisibility } from "./goal-descriptions";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
+import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
+
+const DROPPED_LESSON_GRAB_OFFSET_Y = 24;
 
 const PLANNING_SHAPE_UTILS = [LessonShapeUtil, LearningGoalShapeUtil];
 
@@ -390,19 +398,31 @@ export function PlanningDiagramPage({
             <div
               className="relative min-w-0 flex-1"
               onDragOverCapture={(e) => {
-                if (e.dataTransfer.types.includes(GOAL_DRAG_TYPE))
+                const { types } = e.dataTransfer;
+                if (
+                  types.includes(GOAL_DRAG_TYPE) ||
+                  types.includes(LESSON_DRAG_TYPE)
+                )
                   e.preventDefault();
               }}
               onDropCapture={(e) => {
                 const goalId = e.dataTransfer.getData(GOAL_DRAG_TYPE);
+                const lessonId = e.dataTransfer.getData(LESSON_DRAG_TYPE);
                 const editor = editorRef.current;
-                if (!goalId || !editor || !runtime) return;
+                if ((!goalId && !lessonId) || !editor || !runtime) return;
                 e.preventDefault();
                 e.stopPropagation();
                 const point = editor.screenToPage({
                   x: e.clientX,
                   y: e.clientY,
                 });
+                if (lessonId) {
+                  runtime.placeLesson(lessonId, {
+                    x: point.x - LESSON_BOX_WIDTH / 2,
+                    y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
+                  });
+                  return;
+                }
                 runtime.placeGoal(goalId, {
                   x: point.x - GOAL_BOX_WIDTH / 2,
                   y: point.y - GOAL_BOX_HEIGHT / 2,
@@ -425,6 +445,7 @@ export function PlanningDiagramPage({
           onConfirm={() => dispatch({ type: "delete-confirmed" })}
           onCancel={() => dispatch({ type: "delete-cancelled" })}
         />
+        <LessonDependencySyncDialog />
         <PlanningLegacyImportDialog
           diff={importDiff}
           saving={importing}

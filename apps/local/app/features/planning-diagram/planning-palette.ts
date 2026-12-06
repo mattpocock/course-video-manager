@@ -12,6 +12,7 @@ export function planningPaletteCommands(
   const strays = runtime.ambiguityFlags
     .get()
     .filter((flag) => flag.kind === "goal-outside-own-lesson").length;
+  const sync = runtime.lessonDependencySync.plan.get();
   const commands: (HostPaletteCommand | false)[] = [
     drift.ghostDependencies.length > 0 && {
       id: "add-missing-arrows",
@@ -65,6 +66,20 @@ export function planningPaletteCommands(
       hint: "Move each goal box outside its Lesson's box inside it",
       icon: "log-in",
       run: () => runtime.moveGoalsIntoLessons(),
+    },
+    sync.length > 0 && {
+      id: "sync-lesson-dependencies",
+      label: `Sync Lesson Dependencies${count(sync.length)}`,
+      hint: "Give each Lesson the Lesson Dependencies its goals imply, after showing what changes",
+      icon: "refresh-cw",
+      run: () => runtime.lessonDependencySync.open(),
+    },
+    runtime.lessonDependencySync.canUndo.get() && {
+      id: "undo-sync-lesson-dependencies",
+      label: "Undo Sync Lesson Dependencies",
+      hint: "Put back each Lesson's Lesson Dependencies from before the sync",
+      icon: "undo-2",
+      run: () => runtime.lessonDependencySync.undo(),
     },
     drift.renamedBoxes.length > 0 && {
       id: "accept-renames",

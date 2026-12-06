@@ -425,10 +425,71 @@ describe("Lessons", () => {
     ]);
   });
 
+  it("adds a Lesson at the end of its Section, with no goals", () => {
+    const store = makeStore();
+
+    const result = store.addLesson({ sectionId: "s1", title: "Writing types" });
+
+    expect(result).toEqual({
+      ok: true,
+      lesson: { id: "new-1", sectionId: "s1", title: "Writing types" },
+    });
+    expect(
+      store
+        .getState()
+        .lessons.filter((l) => l.sectionId === "s1")
+        .map((l) => l.title)
+    ).toEqual(["Reading types", "Writing types"]);
+    expect(store.getState().goals.map((g) => g.lessonId)).toEqual([
+      "lesson-s1",
+      "lesson-s1",
+      "lesson-s2",
+    ]);
+  });
+
+  it("refuses to add a Lesson to a Section it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.addLesson({ sectionId: "gone", title: "Lost" })).toEqual({
+      ok: false,
+      reason: "missing-section",
+      sectionId: "gone",
+    });
+    expect(store.getState().lessons).toHaveLength(2);
+  });
+
   it("refuses to rename a Lesson it doesn't have", () => {
     const store = makeStore();
 
     expect(store.renameLesson("gone", "Inferring types")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+  });
+
+  it("sets a Lesson's Lesson Dependencies", () => {
+    const store = makeStore();
+
+    expect(store.setLessonDependencies("lesson-s2", ["lesson-s1"])).toEqual({
+      ok: true,
+    });
+
+    expect(store.getState().lessons).toEqual([
+      { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
+      {
+        id: "lesson-s2",
+        sectionId: "s2",
+        title: "Inference",
+        dependencies: ["lesson-s1"],
+      },
+    ]);
+  });
+
+  it("refuses to set the Lesson Dependencies of a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.setLessonDependencies("gone", [])).toEqual({
       ok: false,
       reason: "missing-lesson",
       lessonId: "gone",
