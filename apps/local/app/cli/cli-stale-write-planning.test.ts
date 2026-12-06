@@ -25,6 +25,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  stderrError,
 } from "./cli-write-test-harness";
 import {
   addArgv,
@@ -247,7 +248,7 @@ describe.each(NOUNS)(
 
       expect(stale.exitCode).toBe(8);
       expect(stale.stdout).toBe("");
-      expect(JSON.parse(stale.stderr)).toMatchObject({
+      expect(stderrError(stale.stderr)).toMatchObject({
         _tag: "StaleWriteError",
         noun,
         id,

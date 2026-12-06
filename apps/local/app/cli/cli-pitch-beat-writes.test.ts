@@ -12,6 +12,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  stderrError,
 } from "./cli-write-test-harness";
 
 // ===========================================================================
@@ -190,9 +191,7 @@ describe("pitch create / update", () => {
       "pit_missing",
     ]);
     expect(exitCode).toBe(2);
-    expect((JSON.parse(stderr.trim()) as { entity: string }).entity).toBe(
-      "pitch"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("pitch");
   });
 
   it("update an archived pitch => NotFoundError(pitch), exit 2", async () => {
@@ -204,9 +203,7 @@ describe("pitch create / update", () => {
       s.pitchArchivedId,
     ]);
     expect(exitCode).toBe(2);
-    expect((JSON.parse(stderr.trim()) as { entity: string }).entity).toBe(
-      "pitch"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("pitch");
   });
 });
 
@@ -306,9 +303,7 @@ describe("beat add --pitch (resolve-or-create the pitch's video)", () => {
       "pit_missing",
     ]);
     expect(exitCode).toBe(2);
-    expect((JSON.parse(stderr.trim()) as { entity: string }).entity).toBe(
-      "pitch"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("pitch");
   });
 
   it("archived pitch => NotFoundError(pitch), exit 2", async () => {
@@ -319,8 +314,6 @@ describe("beat add --pitch (resolve-or-create the pitch's video)", () => {
       s.pitchArchivedId,
     ]);
     expect(exitCode).toBe(2);
-    expect((JSON.parse(stderr.trim()) as { entity: string }).entity).toBe(
-      "pitch"
-    );
+    expect(stderrError<{ entity: string }>(stderr).entity).toBe("pitch");
   });
 });

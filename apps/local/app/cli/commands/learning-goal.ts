@@ -28,6 +28,7 @@ import {
   DEPEND_HELP,
   UNDEPEND_HELP,
 } from "./learning-goal.help";
+import { warnBeatDeprecated } from "./beat-deprecation";
 
 // ---------------------------------------------------------------------------
 // Options / Args
@@ -252,6 +253,7 @@ const updateCmd = Command.make(
         priority: Option.getOrUndefined(priority),
       };
       const unlinkBeatId = Option.getOrUndefined(unlinkBeat);
+      if (unlinkBeatId !== undefined) yield* warnBeatDeprecated;
       const touchesContent = Object.values(fields).some((v) => v !== undefined);
 
       if (!touchesContent && unlinkBeatId === undefined) {
