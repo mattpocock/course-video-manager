@@ -127,6 +127,7 @@ const ChapterGoals = (props: { chapterId: string }) => {
         chapterId={props.chapterId}
         learningGoalIds={chapter.learningGoalIds}
         options={plan.learningGoals}
+        videoLessonId={plan.videoLessonId}
         warnings={chapter.warnings}
         isReadOnly={false}
       />
