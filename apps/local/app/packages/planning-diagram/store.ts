@@ -86,6 +86,16 @@ export interface PlanningStore {
     | Exclude<PlanningWriteResult, { ok: true }>;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
   /**
+   * Swaps the Lesson with its neighbour in its Section. At either end, a
+   * no-op.
+   */
+  moveLesson(lessonId: string, direction: "up" | "down"): PlanningWriteResult;
+  /**
+   * Moves the Lesson to the end of another Section, and its goals with it.
+   * Its own Section, a no-op.
+   */
+  moveLessonToSection(lessonId: string, sectionId: string): PlanningWriteResult;
+  /**
    * Deletes the Lesson and frees its goals: each stays, in no Lesson and so
    * in no Section.
    */
@@ -367,6 +377,42 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    moveLesson(lessonId, direction) {
+      const moving = state.lessons.find((l) => l.id === lessonId);
+      if (!moving) return { ok: false, reason: "missing-lesson", lessonId };
+      const siblings = state.lessons.filter(
+        (l) => l.sectionId === moving.sectionId
+      );
+      const at = siblings.indexOf(moving);
+      const other = siblings[direction === "up" ? at - 1 : at + 1];
+      if (!other) return { ok: true };
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l === moving ? other : l === other ? moving : l
+        ),
+      });
+      return { ok: true };
+    },
+    moveLessonToSection(lessonId, sectionId) {
+      const moving = state.lessons.find((l) => l.id === lessonId);
+      if (!moving) return { ok: false, reason: "missing-lesson", lessonId };
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      if (moving.sectionId === sectionId) return { ok: true };
+      commit({
+        ...state,
+        lessons: [
+          ...state.lessons.filter((l) => l !== moving),
+          { ...moving, sectionId },
+        ],
+        goals: state.goals.map((g) =>
+          g.lessonId === lessonId ? { ...g, sectionId } : g
         ),
       });
       return { ok: true };

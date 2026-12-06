@@ -546,6 +546,93 @@ describe("deleting a Lesson", () => {
   });
 });
 
+describe("a Lesson's place", () => {
+  const lessons = [
+    { id: "l1", sectionId: "s1", title: "One" },
+    { id: "m1", sectionId: "s2", title: "Elsewhere" },
+    { id: "l2", sectionId: "s1", title: "Two" },
+    { id: "l3", sectionId: "s1", title: "Three" },
+  ];
+  const goals = [
+    { id: "a", lessonId: "l2", sectionId: "s1", title: "Read", priority: 2 },
+    { id: "b", lessonId: "l1", sectionId: "s1", title: "Write", priority: 2 },
+  ];
+  const order = (store: ReturnType<typeof makeStore>, sectionId: string) =>
+    store
+      .getState()
+      .lessons.filter((l) => l.sectionId === sectionId)
+      .map((l) => l.id);
+
+  it("moves a Lesson up and down past its neighbour in its Section", () => {
+    const store = makeStore({ lessons, goals });
+
+    expect(store.moveLesson("l3", "up")).toEqual({ ok: true });
+    expect(order(store, "s1")).toEqual(["l1", "l3", "l2"]);
+
+    expect(store.moveLesson("l1", "down")).toEqual({ ok: true });
+    expect(order(store, "s1")).toEqual(["l3", "l1", "l2"]);
+    expect(order(store, "s2")).toEqual(["m1"]);
+    expect(store.getState().goals).toEqual(goals);
+  });
+
+  it("leaves the order alone moving the first Lesson up or the last down", () => {
+    const store = makeStore({ lessons, goals });
+    let changes = 0;
+    store.subscribe(() => changes++);
+
+    expect(store.moveLesson("l1", "up")).toEqual({ ok: true });
+    expect(store.moveLesson("l3", "down")).toEqual({ ok: true });
+
+    expect(order(store, "s1")).toEqual(["l1", "l2", "l3"]);
+    expect(changes).toBe(0);
+  });
+
+  it("moves a Lesson to the end of another Section, and its goals with it", () => {
+    const store = makeStore({ lessons, goals });
+
+    expect(store.moveLessonToSection("l2", "s2")).toEqual({ ok: true });
+
+    expect(order(store, "s1")).toEqual(["l1", "l3"]);
+    expect(order(store, "s2")).toEqual(["m1", "l2"]);
+    expect(store.getState().goals).toEqual([
+      { ...goals[0], sectionId: "s2" },
+      goals[1],
+    ]);
+  });
+
+  it("leaves a Lesson alone moving it to its own Section", () => {
+    const store = makeStore({ lessons, goals });
+    let changes = 0;
+    store.subscribe(() => changes++);
+
+    expect(store.moveLessonToSection("l1", "s1")).toEqual({ ok: true });
+
+    expect(order(store, "s1")).toEqual(["l1", "l2", "l3"]);
+    expect(changes).toBe(0);
+  });
+
+  it("refuses to move a Lesson it doesn't have, or to a Section it doesn't have", () => {
+    const store = makeStore({ lessons, goals });
+
+    expect(store.moveLesson("gone", "up")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+    expect(store.moveLessonToSection("gone", "s2")).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+    expect(store.moveLessonToSection("l1", "gone")).toEqual({
+      ok: false,
+      reason: "missing-section",
+      sectionId: "gone",
+    });
+    expect(store.getState().lessons).toEqual(lessons);
+  });
+});
+
 describe("a goal's Lesson", () => {
   it("puts a goal in a Lesson, taking that Lesson's Section", () => {
     const store = makeStore();

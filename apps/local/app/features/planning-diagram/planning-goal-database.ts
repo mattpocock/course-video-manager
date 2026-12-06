@@ -67,6 +67,19 @@ function courseEditorEvent(
       };
     case "reorder-sections":
       return { type: "reorder-sections", sectionIds: write.sectionIds };
+    case "reorder-lessons":
+      return {
+        type: "reorder-lessons",
+        sectionId: write.sectionId,
+        lessonIds: write.lessonIds,
+      };
+    case "move-lesson-to-section":
+      return {
+        type: "move-lesson-to-section",
+        lessonId: write.lessonId,
+        targetSectionId: write.targetSectionId,
+        beforeLessonId: null,
+      };
     case "rename-section":
       return {
         type: "update-section-name",
@@ -122,6 +135,18 @@ const rowKey = (write: RevCheckedWrite) =>
     ? `section:${write.sectionId}`
     : `lesson:${write.lessonId}`;
 
+const LESSON_WRITES: ReadonlySet<SectionWrite["type"]> = new Set([
+  "rename-lesson",
+  "set-lesson-priority",
+  "delete-lesson",
+  "set-lesson-dependencies",
+  "reorder-lessons",
+  "move-lesson-to-section",
+]);
+
+const refusedRowNoun = (write: SectionWrite) =>
+  LESSON_WRITES.has(write.type) ? "Lesson" : "Section";
+
 export function planningGoalDatabase(
   courseId: string,
   draft: () => PlanningDraft | null
@@ -175,14 +200,7 @@ export function planningGoalDatabase(
       if (response.status === 404) {
         return {
           ok: false,
-          refused: staleWriteMessage(
-            write.type === "rename-lesson" ||
-              write.type === "set-lesson-priority" ||
-              write.type === "delete-lesson" ||
-              write.type === "set-lesson-dependencies"
-              ? "Lesson"
-              : "Section"
-          ),
+          refused: staleWriteMessage(refusedRowNoun(write)),
         };
       }
       const body: unknown = await response.json().catch(() => null);
