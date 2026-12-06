@@ -17,6 +17,7 @@ import {
   computeLearningGoalWarnings,
   planChapters,
   sectionHasUnfilmedVideo,
+  toChapterGoalOption,
 } from "@/services/chapter-learning-goal-warnings";
 import { runtimeLive } from "@/services/layer.server";
 import {
@@ -79,11 +80,7 @@ export function courseViewEffect(input: {
     const courseLearningGoals = courseVersionId
       ? (yield* learningGoalOps.listLearningGoalsByVersionId(
           courseVersionId
-        )).map((goal) => ({
-          id: goal.id,
-          title: goal.title,
-          lessonId: goal.lessonId,
-        }))
+        )).map(toChapterGoalOption)
       : [];
     const courseGoalIds = new Set(courseLearningGoals.map((g) => g.id));
 

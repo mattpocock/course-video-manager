@@ -5,6 +5,7 @@ import { LearningGoalOperationsService } from "@/services/db-learning-goal-opera
 import {
   orderChapterGoalOptions,
   planChapters,
+  toChapterGoalOption,
 } from "@/services/chapter-learning-goal-warnings";
 import { loadAnimaticLines } from "@/services/animatic-lines.server";
 import { lastPassedCalibrationNow } from "@/services/av-calibration.server";
@@ -175,11 +176,7 @@ export const loadVideoEditor = (videoId: string) =>
           );
           return {
             videoLessonId: planLesson.id,
-            learningGoals: goals.map((goal) => ({
-              id: goal.id,
-              title: goal.title,
-              lessonId: goal.lessonId,
-            })),
+            learningGoals: goals.map(toChapterGoalOption),
             chapters: Object.fromEntries(
               planned.map((chapter) => [chapter.id, chapter])
             ),

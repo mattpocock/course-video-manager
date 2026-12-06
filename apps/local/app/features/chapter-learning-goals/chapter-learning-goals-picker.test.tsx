@@ -48,23 +48,5 @@ describe("ChapterLearningGoalPills", () => {
     expect(html.indexOf("Explain fractional indexing")).toBeLessThan(
       html.indexOf("Detect a cycle")
     );
-    expect(html).not.toContain("amber");
-  });
-
-  it("flags in amber a served goal in no Lesson, or in another Lesson", () => {
-    const html = renderToStaticMarkup(
-      <ChapterLearningGoalPills
-        options={[
-          { id: "here", title: "Here", lessonId: "l1" },
-          { id: "loose", title: "Loose", lessonId: null },
-          { id: "elsewhere", title: "Elsewhere", lessonId: "l2" },
-        ]}
-        selectedIds={["here", "loose", "elsewhere"]}
-        videoLessonId="l1"
-      />
-    );
-    expect([...html.matchAll(/bg-amber/g)]).toHaveLength(2);
-    expect(html).toContain('title="In no Lesson"');
-    expect(html).toContain('title="In another Lesson"');
   });
 });

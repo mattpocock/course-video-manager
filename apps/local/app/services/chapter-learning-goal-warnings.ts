@@ -33,8 +33,8 @@ export const computeChapterGoalFlags = (input: {
 }): ChapterGoalFlag[] => {
   const lessonOf = new Map(input.goals.map((g) => [g.id, g.lessonId]));
   return input.learningGoalIds.flatMap((learningGoalId): ChapterGoalFlag[] => {
-    if (!lessonOf.has(learningGoalId)) return [];
-    const lessonId = lessonOf.get(learningGoalId) ?? null;
+    const lessonId = lessonOf.get(learningGoalId);
+    if (lessonId === undefined) return [];
     if (lessonId === null) return [{ learningGoalId, kind: "noLesson" }];
     return lessonId === input.videoLessonId
       ? []
@@ -49,6 +49,12 @@ export const orderChapterGoalOptions = <T extends { lessonId: string | null }>(
   ...goals.filter((g) => g.lessonId !== null && g.lessonId === videoLessonId),
   ...goals.filter((g) => g.lessonId === null || g.lessonId !== videoLessonId),
 ];
+
+export const toChapterGoalOption = (goal: {
+  id: string;
+  title: string;
+  lessonId: string | null;
+}) => ({ id: goal.id, title: goal.title, lessonId: goal.lessonId });
 
 export const computeChapterWarnings = (input: {
   videoFilmed: boolean;
