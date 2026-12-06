@@ -609,7 +609,7 @@ A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for:
 _Avoid_: Derived dependency, Goal-based dependency
 
 **Lesson Dependency Mismatch**:
-A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones.
+A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. A Lesson that holds no goal raises none. The Planning Diagram's Sync Lesson Dependencies gives each flagged Lesson its implied ones, after a preview and a confirm, and can be undone.
 _Avoid_: Dependency drift
 
 **Ambiguity Flag**:

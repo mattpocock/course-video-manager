@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   computeImpliedLessonDependencies,
   computePlanningFlags,
+  planLessonDependencySync,
+  planningFlagsInputOf,
   lessonOnDrop,
   type PlanningFlagsInput,
   type PlanningGeometry,
@@ -135,6 +137,53 @@ describe("computePlanningFlags: Lesson Dependency mismatch", () => {
     });
 
     expect(computePlanningFlags(input)).toEqual([]);
+  });
+
+  it("leaves a Lesson that holds no goal alone, whatever it stores", () => {
+    const input: PlanningFlagsInput = {
+      ...withDeps([]),
+      lessons: [
+        ...withDeps([]).lessons,
+        { id: "empty", sectionId: "s2", order: 2, dependencies: ["l1"] },
+      ],
+    };
+
+    expect(computePlanningFlags(input)).toEqual([]);
+  });
+});
+
+describe("planLessonDependencySync", () => {
+  it("gives each mismatched Lesson its implied Lesson Dependencies, naming what's added and removed", () => {
+    const input = withDeps([dep("c", "a"), dep("c", "b")], {
+      l3: ["l2", "gone"],
+      l2: ["l1"],
+    });
+
+    expect(planLessonDependencySync(input)).toEqual([
+      { lessonId: "l2", dependencies: [], added: [], removed: ["l1"] },
+      {
+        lessonId: "l3",
+        dependencies: ["l1", "l2"],
+        added: ["l1"],
+        removed: ["gone"],
+      },
+    ]);
+  });
+
+  it("is empty when every Lesson's stored Lesson Dependencies match", () => {
+    const input = withDeps([dep("c", "a")], { l3: ["l1"] });
+
+    expect(planLessonDependencySync(input)).toEqual([]);
+  });
+
+  it("never clears the Lesson Dependencies of a Lesson that holds no goal", () => {
+    const input: PlanningFlagsInput = {
+      ...withDeps([]),
+      goals: [{ id: "free", lessonId: null }],
+      lessons: withDeps([], { l2: ["l1"], l3: ["l2"] }).lessons,
+    };
+
+    expect(planLessonDependencySync(input)).toEqual([]);
   });
 });
 
@@ -295,6 +344,43 @@ describe("computePlanningFlags: determinism", () => {
     expect(flags.length).toBeGreaterThan(5);
     expect(computePlanningFlags(shuffled, shuffledGeometry)).toEqual(flags);
     expect(computePlanningFlags(input, geometry)).toEqual(flags);
+  });
+});
+
+describe("planningFlagsInputOf", () => {
+  it("reads a Lesson's order from its place in its Section, and its stored Lesson Dependencies", () => {
+    const input = planningFlagsInputOf({
+      sections: [
+        { id: "s1", title: "One" },
+        { id: "s2", title: "Two" },
+      ],
+      lessons: [
+        { id: "l1", sectionId: "s1", title: "First" },
+        { id: "l3", sectionId: "s2", title: "Third", dependencies: ["l1"] },
+        { id: "l2", sectionId: "s1", title: "Second" },
+      ],
+      goals: [
+        {
+          id: "a",
+          lessonId: "l1",
+          sectionId: "s1",
+          title: "A",
+          priority: 2,
+        },
+      ],
+      dependencies: [{ prerequisiteId: "a", dependentId: "a" }],
+    });
+
+    expect(input).toEqual({
+      sections: [{ id: "s1" }, { id: "s2" }],
+      lessons: [
+        { id: "l1", sectionId: "s1", order: 0, dependencies: [] },
+        { id: "l3", sectionId: "s2", order: 0, dependencies: ["l1"] },
+        { id: "l2", sectionId: "s1", order: 1, dependencies: [] },
+      ],
+      goals: [{ id: "a", lessonId: "l1" }],
+      dependencies: [{ prerequisiteId: "a", dependentId: "a" }],
+    });
   });
 });
 

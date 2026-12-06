@@ -14,6 +14,7 @@ import { goalBoxes } from "./canvas-facts";
 import { DriftOverlay } from "./drift-overlay";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
@@ -85,6 +86,7 @@ function Host({ onMount }: { onMount: (editor: Editor) => void }) {
         components={COMPONENTS}
         extraShapeUtils={UTILS}
       />
+      <LessonDependencySyncDialog />
     </PlanningRuntimeProvider>
   );
 }

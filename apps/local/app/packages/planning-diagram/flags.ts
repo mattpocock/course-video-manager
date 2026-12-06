@@ -1,4 +1,4 @@
-import type { LearningGoalDependency } from "./lib/types";
+import type { LearningGoalDependency, PlanningState } from "./lib/types";
 
 /**
  * What the Planning Flags are computed from: a Draft's planning state.
@@ -15,6 +15,30 @@ export interface PlanningFlagsInput {
   }[];
   goals: readonly { id: string; lessonId: string | null }[];
   dependencies: readonly LearningGoalDependency[];
+}
+
+/**
+ * The Planning Flags' input from a Planning Diagram's state, whose Sections
+ * and Lessons are in Course order: a Lesson's order is its place among its
+ * Section's Lessons, and a Lesson with no `dependencies` stores none.
+ */
+export function planningFlagsInputOf(state: PlanningState): PlanningFlagsInput {
+  const placed = new Map<string, number>();
+  return {
+    sections: state.sections.map((s) => ({ id: s.id })),
+    lessons: state.lessons.map((l) => {
+      const order = placed.get(l.sectionId) ?? 0;
+      placed.set(l.sectionId, order + 1);
+      return {
+        id: l.id,
+        sectionId: l.sectionId,
+        order,
+        dependencies: l.dependencies ?? [],
+      };
+    }),
+    goals: state.goals.map((g) => ({ id: g.id, lessonId: g.lessonId })),
+    dependencies: state.dependencies,
+  };
 }
 
 export interface Point {
@@ -195,11 +219,45 @@ function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {
   );
 }
 
+/** One Lesson's change in a Lesson Dependency sync. */
+export interface LessonDependencyChange {
+  lessonId: string;
+  /** Its Implied Lesson Dependencies: what the sync stores. */
+  dependencies: string[];
+  added: string[];
+  removed: string[];
+}
+
+/**
+ * What syncing a Draft's Lesson Dependencies would change: each Lesson with
+ * a Lesson Dependency Mismatch, in Course order, gets its implied ones. A
+ * Lesson that holds no goal never has a mismatch, so it is left alone.
+ */
+export function planLessonDependencySync(
+  input: PlanningFlagsInput
+): LessonDependencyChange[] {
+  const implied = computeImpliedLessonDependencies(input);
+  return mismatchFlags(input).flatMap((flag) =>
+    flag.kind === "lesson-dependency-mismatch"
+      ? [
+          {
+            lessonId: flag.lessonId,
+            dependencies: implied.get(flag.lessonId) ?? [],
+            added: flag.missing,
+            removed: flag.extra,
+          },
+        ]
+      : []
+  );
+}
+
 function mismatchFlags(input: PlanningFlagsInput): PlanningFlag[] {
   const { lessons, lessonRank } = lessonsInCourseOrder(input);
   const byLesson = courseOrder(lessonRank);
   const implied = computeImpliedLessonDependencies(input);
+  const holding = new Set(input.goals.map((g) => g.lessonId));
   return lessons.flatMap((lesson): PlanningFlag[] => {
+    if (!holding.has(lesson.id)) return [];
     const want = new Set(implied.get(lesson.id));
     const have = new Set(lesson.dependencies);
     const missing = [...want].filter((id) => !have.has(id)).toSorted(byLesson);

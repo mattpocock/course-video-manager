@@ -118,6 +118,25 @@ describe("CourseEditorService — lessons", () => {
     });
   });
 
+  describe("update-lesson-dependencies", () => {
+    it("stores the Lesson Dependencies and answers with the new rev", async () => {
+      const { version } = await createCourseWithVersion();
+      const s = await svc().createSection(version.id, "Section A", 0);
+      const first = await svc().addLesson(s.sectionId, "First");
+      const second = await svc().addLesson(s.sectionId, "Second");
+
+      const result = await svc().updateLessonDependencies(
+        second.lessonId,
+        [first.lessonId],
+        0
+      );
+      expect(result).toMatchObject({ success: true, rev: 1 });
+
+      const lesson = await getLessonById(second.lessonId);
+      expect(lesson?.dependencies).toEqual([first.lessonId]);
+    });
+  });
+
   describe("delete-lesson", () => {
     it("soft-deletes a lesson (sets archived, not removed from DB)", async () => {
       const { version } = await createCourseWithVersion();

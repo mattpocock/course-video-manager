@@ -29,6 +29,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     id: lesson.id,
     sectionId: lesson.sectionId,
     title: lesson.title,
+    dependencies: lesson.dependencies ?? [],
   }));
   const draftGoals = draftVersion
     ? yield* goalOps.listLearningGoalsByVersionId(draftVersion.id)

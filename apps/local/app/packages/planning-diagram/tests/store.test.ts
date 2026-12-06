@@ -467,6 +467,34 @@ describe("Lessons", () => {
       lessonId: "gone",
     });
   });
+
+  it("sets a Lesson's Lesson Dependencies", () => {
+    const store = makeStore();
+
+    expect(store.setLessonDependencies("lesson-s2", ["lesson-s1"])).toEqual({
+      ok: true,
+    });
+
+    expect(store.getState().lessons).toEqual([
+      { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
+      {
+        id: "lesson-s2",
+        sectionId: "s2",
+        title: "Inference",
+        dependencies: ["lesson-s1"],
+      },
+    ]);
+  });
+
+  it("refuses to set the Lesson Dependencies of a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.setLessonDependencies("gone", [])).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+  });
 });
 
 describe("a goal's Lesson", () => {

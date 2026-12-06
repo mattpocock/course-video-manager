@@ -169,6 +169,60 @@ describe("saving a Planning Diagram's Section edits", () => {
     expect(JSON.parse(String(init?.body))).toMatchObject({ expectedRev: 8 });
   });
 
+  it("sets a Draft Lesson's Lesson Dependencies through the course editor, at the rev it was read", async () => {
+    answer({ success: true, rev: 8 }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "set-lesson-dependencies",
+      lessonId: "l1",
+      dependencies: ["l0"],
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent()).toEqual({
+      url: "/api/course-editor",
+      body: {
+        type: "update-lesson-dependencies",
+        lessonId: "l1",
+        dependencies: ["l0"],
+        expectedRev: 7,
+      },
+    });
+  });
+
+  it("writes a Lesson again at the rev its last write answered, rename or Lesson Dependencies", async () => {
+    answer({ success: true, rev: 8 }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+    await database.writeSection({
+      type: "set-lesson-dependencies",
+      lessonId: "l1",
+      dependencies: ["l0"],
+    });
+    answer({ success: true, rev: 9 }, 200);
+    await database.writeSection({
+      type: "rename-lesson",
+      lessonId: "l1",
+      title: "Renamed",
+    });
+    answer({ success: true, rev: 10 }, 200);
+
+    await database.writeSection({
+      type: "set-lesson-dependencies",
+      lessonId: "l1",
+      dependencies: [],
+    });
+
+    const bodies: unknown[] = vi
+      .mocked(httpRequest)
+      .mock.calls.map(([, init]): unknown => JSON.parse(String(init?.body)));
+    expect(bodies).toMatchObject([
+      { expectedRev: 7 },
+      { expectedRev: 8 },
+      { expectedRev: 9 },
+    ]);
+  });
+
   it("calls a Lesson that's gone a change made elsewhere", async () => {
     answer({ error: "Not found" }, 404);
     const database = planningGoalDatabase("course-1", () => draft);
