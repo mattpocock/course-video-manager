@@ -321,7 +321,7 @@ const archiveSectionOf = async (goalId: string) => {
   await testDb
     .update(sections)
     .set({ archivedAt: sql`CURRENT_TIMESTAMP` })
-    .where(eq(sections.id, goal.sectionId));
+    .where(eq(sections.id, goal.sectionId ?? ""));
 };
 
 const makeCommit = async (versionId: string) => {

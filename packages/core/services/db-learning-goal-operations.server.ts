@@ -116,7 +116,11 @@ const createLearningGoalOperations = (db: Database) => {
           },
         },
       })
-    ).pipe(Effect.map((rows) => rows.map(withBeatIds)));
+    ).pipe(
+      Effect.map((rows) =>
+        rows.map((row) => withBeatIds({ ...row, sectionId }))
+      )
+    );
 
   const requireLearningGoal = (id: string) =>
     Effect.gen(function* () {
@@ -140,6 +144,16 @@ const createLearningGoalOperations = (db: Database) => {
       return withBeatIds(row);
     });
 
+  const sectionIdOf = (goal: { id: string; sectionId: string | null }) =>
+    goal.sectionId === null
+      ? Effect.fail(
+          new NotFoundError({
+            type: "section",
+            params: { learningGoalId: goal.id },
+          })
+        )
+      : Effect.succeed(goal.sectionId);
+
   /**
    * Create a Learning Goal in the Section's plan — the pre-Beat statement of
    * what a learner should come away knowing (Learning Goals -> scaffold
@@ -160,7 +174,7 @@ const createLearningGoalOperations = (db: Database) => {
     const section = yield* makeDbCall(() =>
       db.query.sections.findFirst({
         where: eq(sections.id, sectionId),
-        columns: { id: true },
+        columns: { id: true, repoVersionId: true },
       })
     );
     if (!section) {
@@ -184,6 +198,7 @@ const createLearningGoalOperations = (db: Database) => {
         .insert(learningGoals)
         .values({
           ...(options.id !== undefined && { id: options.id }),
+          repoVersionId: section.repoVersionId,
           sectionId,
           order,
           ...pruneLearningGoalFields(fields),
@@ -232,7 +247,9 @@ const createLearningGoalOperations = (db: Database) => {
     yield* requireDraftForLearningGoal(db, id);
     const current = yield* requireLearningGoal(id);
 
-    const siblings = yield* listLearningGoalsBySectionId(current.sectionId);
+    const siblings = yield* listLearningGoalsBySectionId(
+      yield* sectionIdOf(current)
+    );
     const remaining = siblings.filter((g) => g.id !== id);
     const order = computeOrder(remaining, beforeLearningGoalId);
     if (order === "not-found") {
@@ -254,7 +271,7 @@ const createLearningGoalOperations = (db: Database) => {
       const current = yield* requireLearningGoal(id);
       if (current.sectionId === sectionId) return current;
       const [from, to] = yield* Effect.forEach(
-        [current.sectionId, sectionId],
+        [yield* sectionIdOf(current), sectionId],
         (sid) =>
           makeDbCall(() =>
             db.query.sections.findFirst({
@@ -302,7 +319,9 @@ const createLearningGoalOperations = (db: Database) => {
     }
     yield* requireDraftForLearningGoal(db, goal.id);
     if (row.archived) {
-      const siblings = yield* listLearningGoalsBySectionId(row.sectionId);
+      const siblings = yield* listLearningGoalsBySectionId(
+        row.sectionId ?? goal.sectionId
+      );
       const order = (siblings.at(-1)?.order ?? 0) + 1;
       yield* makeDbCall(() =>
         db

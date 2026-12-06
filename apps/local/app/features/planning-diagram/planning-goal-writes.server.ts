@@ -24,6 +24,7 @@ export const placeInCourse = Effect.fn("placeInCourse")(
         : yield* goals
             .getLearningGoalById(of.goalId)
             .pipe(Effect.map((goal) => goal.sectionId));
+    if (sectionId === null) return "missing" as const;
     const section = yield* sections.getSectionWithHierarchyById(sectionId);
     return section.repoVersion.repoId === courseId ? "here" : "elsewhere";
   },
