@@ -584,6 +584,30 @@ _Avoid_: Dependency block, Cluster, Chain, Lesson group
 A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started. An archived Learning Goal's dependencies are kept, but don't count until it is restored. A Commit carries the dependencies between the goals it carries.
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 
+**Planning Flag**:
+Something wrong with a Course's plan, read from its **Learning Goals**, Lessons and **Learning Goal Dependencies**, or from the boxes on its **Planning Diagram**. It is warned about, never prevented.
+_Avoid_: Planning error, Lint, Validation error
+
+**Lesson-Order Flag**:
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a later Lesson of the same **Section**. A goal or prerequisite with no Lesson raises none.
+_Avoid_: Order Violation (that's between Lessons)
+
+**Section-Order Flag**:
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**. A goal or prerequisite with no Lesson raises none.
+_Avoid_: Cross-Section violation
+
+**Implied Lesson Dependency**:
+A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for: Lesson A implies one on Lesson B when a goal in A has a prerequisite in B, and A isn't B.
+_Avoid_: Derived dependency, Goal-based dependency
+
+**Lesson Dependency Mismatch**:
+A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones.
+_Avoid_: Dependency drift
+
+**Ambiguity Flag**:
+A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box.
+_Avoid_: Geometry error, Overlap warning
+
 **Planning Diagram**:
 A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Editing it edits the goals and dependencies themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
