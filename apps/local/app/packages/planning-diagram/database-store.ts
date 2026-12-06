@@ -373,10 +373,11 @@ export function createDatabasePlanningStore(
       return result;
     },
     moveLesson(lessonId, direction) {
+      const id = savedLessonId(lessonId);
       const before = memory.getState().lessons;
-      const result = memory.moveLesson(savedLessonId(lessonId), direction);
+      const result = memory.moveLesson(id, direction);
       const after = memory.getState().lessons;
-      const moved = after.find((l) => l.id === savedLessonId(lessonId));
+      const moved = after.find((l) => l.id === id);
       if (result.ok && after !== before && moved) {
         const sectionId = moved.sectionId;
         sendSection(() => ({

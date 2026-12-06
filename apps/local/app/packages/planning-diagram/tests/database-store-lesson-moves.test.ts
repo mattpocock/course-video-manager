@@ -108,4 +108,20 @@ describe("moving Lessons in a Planning store whose goals live in the database", 
     await page.store.settled();
     expect(page.db.writes).toEqual([]);
   });
+
+  it("moves a new Lesson into a new Section under both saved ids", async () => {
+    const page = openPage();
+    const lesson = page.store.addLesson({ sectionId: "s1", title: "Later" });
+    const section = page.store.addSection({ title: "Fresh" });
+    if (!lesson.ok || !section.ok) throw new Error("not added");
+
+    page.store.moveLessonToSection(lesson.lesson.id, section.section.id);
+
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "move-lesson-to-section",
+      lessonId: `saved-${lesson.lesson.id}`,
+      targetSectionId: `saved-${section.section.id}`,
+    });
+  });
 });

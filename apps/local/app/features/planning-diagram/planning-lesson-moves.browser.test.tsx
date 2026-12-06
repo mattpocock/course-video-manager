@@ -102,12 +102,12 @@ const rgbOf = (colour: SectionColourName | null) => {
   return `rgb(${r}, ${g}, ${b})`;
 };
 
-const sectionPillOf = (goalTitle: string) => {
+const sectionPillOf = (goalTitle: string, sectionTitle: string) => {
   const box = page.getByText(goalTitle).element().closest(".tl-shape");
-  const pill = box?.querySelector("span.rounded-full");
-  if (!(pill instanceof HTMLElement))
-    throw new Error(`no pill on ${goalTitle}`);
-  return { text: pill.textContent, colour: getComputedStyle(pill).color };
+  const pill = [...(box?.querySelectorAll("span") ?? [])].find(
+    (s) => s.textContent === sectionTitle
+  );
+  return pill ? getComputedStyle(pill).color : null;
 };
 
 const lessonTitleColour = (lessonTitle: string) =>
@@ -192,6 +192,11 @@ describe("Move to Section in a Lesson's menu", () => {
     await expect
       .element(item("planning-move-lesson-to-s1"))
       .not.toBeInTheDocument();
+    const label = item("planning-move-lesson-to-s3")
+      .element()
+      .querySelector(".tlui-button__label");
+    if (!label) throw new Error("no label");
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
   });
 
   it("moves the Lesson to the end of the chosen Section, its goals with it, in the new Section's colour", async () => {
@@ -216,10 +221,9 @@ describe("Move to Section in a Lesson's menu", () => {
       .poll(() => lessonTitleColour("First synthetic Lesson"))
       .toBe(newColour);
     await expect
-      .poll(() => sectionPillOf("Read a synthetic annotation"))
-      .toEqual({
-        text: "Second Synthetic Section",
-        colour: newColour,
-      });
+      .poll(() =>
+        sectionPillOf("Read a synthetic annotation", "Second Synthetic Section")
+      )
+      .toBe(newColour);
   });
 });
