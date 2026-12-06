@@ -140,6 +140,124 @@ describe("drizzle migrations", () => {
   });
 
   it(
+    "0060 gives each Learning Goal its Section's Course Version, no Lesson, and one order across the Version",
+    async () => {
+      const { close, db } = await migrateUpTo(
+        "0060_learning_goal_course_lesson"
+      );
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_course" (id, name) VALUES ('ca', 'A'), ('cb', 'B');
+        INSERT INTO "course-video-manager_course_version" (id, course_id, name)
+        VALUES ('va', 'ca', 'v1'), ('vb', 'cb', 'v1');
+        INSERT INTO "course-video-manager_section" (id, course_version_id, lineage_id, "order")
+        VALUES ('a-late', 'va', 'a-late', 2), ('a-early', 'va', 'a-early', 1), ('b-late', 'vb', 'b-late', 20), ('b-early', 'vb', 'b-early', 10);
+        INSERT INTO "course-video-manager_learning_goal" (id, section_id, title, "order", archived)
+        VALUES
+          ('a-late-1', 'a-late', '', 1, false),
+          ('a-late-2', 'a-late', '', 2, false),
+          ('a-early-2', 'a-early', '', 5, false),
+          ('a-early-1', 'a-early', '', 0.5, false),
+          ('b-late-1', 'b-late', '', 1, false),
+          ('b-late-gone', 'b-late', '', 1.5, true),
+          ('b-early-1', 'b-early', '', 3, false)
+      `);
+
+      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+
+      const rows = (
+        await db.execute<{
+          id: string;
+          course_version_id: string;
+          lesson_id: string | null;
+          section_id: string;
+          order: number;
+        }>(sql`
+          SELECT id, course_version_id, lesson_id, section_id, "order"
+          FROM "course-video-manager_learning_goal"
+          ORDER BY course_version_id, "order"
+        `)
+      ).rows;
+      expect(rows).toEqual([
+        {
+          id: "a-early-1",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-early",
+          order: 1,
+        },
+        {
+          id: "a-early-2",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-early",
+          order: 2,
+        },
+        {
+          id: "a-late-1",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-late",
+          order: 3,
+        },
+        {
+          id: "a-late-2",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-late",
+          order: 4,
+        },
+        {
+          id: "b-early-1",
+          course_version_id: "vb",
+          lesson_id: null,
+          section_id: "b-early",
+          order: 1,
+        },
+        {
+          id: "b-late-1",
+          course_version_id: "vb",
+          lesson_id: null,
+          section_id: "b-late",
+          order: 2,
+        },
+        {
+          id: "b-late-gone",
+          course_version_id: "vb",
+          lesson_id: null,
+          section_id: "b-late",
+          order: 3,
+        },
+      ]);
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_learning_goal" (id, section_id, title, "order")
+        VALUES ('old-code', 'a-late', '', 3)
+      `);
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_learning_goal" (id, course_version_id, title, "order")
+        VALUES ('no-section', 'va', '', 9)
+      `);
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_lesson" (id, section_id, lineage_id, "order") VALUES ('l', 'a-late', 'l', 1);
+        UPDATE "course-video-manager_learning_goal" SET lesson_id = 'l' WHERE id = 'a-late-1';
+        DELETE FROM "course-video-manager_lesson" WHERE id = 'l';
+      `);
+      expect(
+        (
+          await db.execute<{ lesson_id: string | null }>(
+            sql`SELECT lesson_id FROM "course-video-manager_learning_goal" WHERE id = 'a-late-1'`
+          )
+        ).rows
+      ).toEqual([{ lesson_id: null }]);
+
+      await close();
+    },
+    MIGRATION_TIMEOUT_MS
+  );
+
+  it(
     "0059 adds the Learning Goal Dependency and Planning Diagram tables, empty, and changes no existing row",
     async () => {
       const { close, db } = await migrateUpTo(
@@ -155,7 +273,7 @@ describe("drizzle migrations", () => {
       await db.execute(sql`SET session_replication_role = DEFAULT`);
       const goalsBefore = (
         await db.execute(
-          sql`SELECT * FROM "course-video-manager_learning_goal" ORDER BY id`
+          sql`SELECT id, section_id, title, "order", archived FROM "course-video-manager_learning_goal" ORDER BY id`
         )
       ).rows;
 
@@ -164,7 +282,7 @@ describe("drizzle migrations", () => {
       expect(
         (
           await db.execute(
-            sql`SELECT * FROM "course-video-manager_learning_goal" ORDER BY id`
+            sql`SELECT id, section_id, title, "order", archived FROM "course-video-manager_learning_goal" ORDER BY id`
           )
         ).rows
       ).toEqual(goalsBefore);

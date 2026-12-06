@@ -178,10 +178,18 @@ describe("restoreLearningGoal", () => {
       });
 
       const fetched = yield* svc.getLearningGoalById("never-saved");
+      const [section] = yield* Effect.promise(() =>
+        testDb
+          .select({ repoVersionId: sections.repoVersionId })
+          .from(sections)
+          .where(eq(sections.id, "section-1"))
+      );
       expect(fetched).toMatchObject({
         title: "Never saved",
         priority: 1,
         archived: false,
+        repoVersionId: section?.repoVersionId,
+        lessonId: null,
       });
     }).pipe(Effect.provide(testLayer))
   );

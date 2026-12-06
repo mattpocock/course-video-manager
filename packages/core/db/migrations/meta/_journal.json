@@ -421,6 +421,13 @@
       "when": 1796504717692,
       "tag": "0059_learning_goal_dependency_planning_diagram",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796568334056,
+      "tag": "0060_learning_goal_course_lesson",
+      "breakpoints": true
     }
   ]
 }

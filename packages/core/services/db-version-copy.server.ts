@@ -35,6 +35,7 @@ import {
   copyClipChildren,
   copyLearningGoalDependencyValues,
   copyLearningGoalValues,
+  fillMissingLearningGoalOwners,
   insertInChunks,
 } from "./copy-child-rows.js";
 import { sourcesOfCopiedThumbnail } from "../lib/thumbnail-diagram-sources.js";
@@ -98,6 +99,9 @@ export const createVersionCopyOps = (db: Database) => {
   ) =>
     Effect.gen(function* () {
       const previous = yield* sameLineageIn(transaction, input.parentCommitId);
+      yield* makeDbCall(() =>
+        fillMissingLearningGoalOwners(transaction, input.draftId)
+      );
       const sourceSections = yield* makeDbCall(() =>
         transaction.query.sections.findMany({
           where: and(
@@ -163,6 +167,10 @@ export const createVersionCopyOps = (db: Database) => {
       const goalIds = newIdsFor(
         sourceSections.flatMap((section) => section.learningGoals)
       );
+      const lessonIds = newIdsFor(
+        sourceSections.flatMap((section) => section.lessons)
+      );
+      const goalValues: (typeof learningGoals.$inferInsert)[] = [];
       const beatLinkValues: (typeof beatLearningGoals.$inferInsert)[] = [];
 
       for (const sourceSection of sourceSections) {
@@ -183,22 +191,21 @@ export const createVersionCopyOps = (db: Database) => {
 
         if (!newSection) continue;
 
-        const goalValues = copyLearningGoalValues(
-          sourceSection.learningGoals,
-          newSection.id,
-          goalIds
+        goalValues.push(
+          ...copyLearningGoalValues(
+            sourceSection.learningGoals,
+            { sectionId: newSection.id, repoVersionId: input.commitId },
+            goalIds,
+            lessonIds
+          )
         );
-        if (goalValues.length > 0) {
-          yield* makeDbCall(() =>
-            transaction.insert(learningGoals).values(goalValues)
-          );
-        }
 
         for (const sourceLesson of sourceSection.lessons) {
           const [newLesson] = yield* makeDbCall(() =>
             transaction
               .insert(lessons)
               .values({
+                id: lessonIds.get(sourceLesson.id),
                 sectionId: newSection.id,
                 previousVersionLessonId:
                   previous.lessons.get(sourceLesson.lineageId) ?? null,
@@ -387,6 +394,9 @@ export const createVersionCopyOps = (db: Database) => {
         }
       }
 
+      yield* makeDbCall(() =>
+        insertInChunks(transaction, learningGoals, goalValues)
+      );
       yield* makeDbCall(() =>
         insertInChunks(transaction, beatLearningGoals, beatLinkValues)
       );
