@@ -28,14 +28,12 @@ export type ActionGroup = (typeof ACTION_GROUPS)[number];
 
 /** One action. The icon is required: every item in an action menu has one. */
 export interface ActionLeaf {
-  /** Verb-first, Title Case, no trailing ellipsis — `opensDialog` adds it. */
+  /** Verb-first, Title Case, never an ellipsis — not even when it opens a dialog. */
   label: string;
   icon: LucideIcon;
   onSelect: () => void;
   /** Applies to this entity but cannot run right now. Not for actions that never apply — leave those out. */
   disabled?: boolean;
-  /** The action asks for more input (a dialog, a form) before it does anything. Renders a trailing "…". */
-  opensDialog?: boolean;
   /** The key that runs this action outside the menu, shown right-aligned. */
   shortcut?: string;
   /** A muted second line under the label. */
@@ -105,7 +103,7 @@ export type ActionMenuGroups = Partial<
 export interface LaidOutLeaf {
   kind: "leaf";
   key: string;
-  /** The label as shown, ellipsis included. */
+  /** The label as shown. */
   label: string;
   icon: LucideIcon;
   onSelect: () => void;
@@ -138,8 +136,6 @@ export interface LaidOutGroup {
   items: (LaidOutLeaf | LaidOutSubmenu | LaidOutPicker)[];
 }
 
-const ELLIPSIS = "…";
-
 function isPresent<T>(item: MaybeItem<T>): item is T {
   return item !== false && item !== null && item !== undefined;
 }
@@ -152,7 +148,7 @@ function layoutLeaf(
   return {
     kind: "leaf",
     key,
-    label: leaf.opensDialog ? `${leaf.label}${ELLIPSIS}` : leaf.label,
+    label: leaf.label,
     icon: leaf.icon,
     onSelect: leaf.onSelect,
     disabled: leaf.disabled ?? false,
@@ -165,8 +161,8 @@ function layoutLeaf(
 
 /**
  * Turns the caller's groups into what the menu renders: groups in canonical
- * order, empty ones dropped, `danger` items marked destructive, ellipses
- * added. `appendToCopy` closes the copy group (an entity menu's Copy Link). A separator goes between each pair of returned groups.
+ * order, empty ones dropped, `danger` items marked destructive.
+ * `appendToCopy` closes the copy group (an entity menu's Copy Link). A separator goes between each pair of returned groups.
  */
 export function layoutActionMenu(
   groups: ActionMenuGroups,
@@ -242,14 +238,14 @@ const MINOR_WORDS = new Set([
 
 /**
  * What is wrong with a menu label, by the "Action menus" rules: Title Case,
- * no hand-written ellipsis, no stray whitespace. Empty when it is fine. Words
+ * no ellipsis, no stray whitespace. Empty when it is fine. Words
  * that are not plain words (`readme.md`, `{folder}/x`, `P1`) are left alone.
  */
 export function labelProblems(label: string): string[] {
   const problems: string[] = [];
   if (label !== label.trim()) problems.push("has leading/trailing whitespace");
   if (/(\.\.\.|…)$/.test(label)) {
-    problems.push("ends in an ellipsis — set opensDialog instead");
+    problems.push("ends in an ellipsis — menu labels never carry one");
   }
   const words = label.trim().split(/\s+/);
   words.forEach((word, i) => {

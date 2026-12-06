@@ -434,7 +434,6 @@ const ClipMenuContent = (props: {
       isLastItem: props.isLastItem,
     },
     delete: {
-      confirms: false,
       shortcut: "Del",
       onSelect: () =>
         dispatch({ type: "delete-clip", clipId: clip.frontendId }),
@@ -473,7 +472,6 @@ const ClipMenuContent = (props: {
           !!onDatabase?.recordingSession && {
             label: "Mic Settings",
             icon: MicIcon,
-            opensDialog: true,
             onSelect: () =>
               modalDispatch({
                 type: "mic-settings-clicked",

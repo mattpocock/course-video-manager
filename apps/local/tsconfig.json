@@ -99,6 +99,9 @@
       "@/services/stale-write-message": [
         "../../packages/core/services/stale-write-message"
       ],
+      "@/services/lesson-has-videos-message": [
+        "../../packages/core/services/lesson-has-videos-message"
+      ],
       "@/services/path-uniqueness-test-helpers": [
         "../../packages/core/services/path-uniqueness-test-helpers"
       ],

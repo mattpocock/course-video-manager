@@ -42,7 +42,6 @@ export function SectionContextMenuItems({
           canEdit && {
             ...STANDARD_ACTIONS.add,
             label: "Add Lesson",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "set-add-lesson-section-id",
@@ -52,7 +51,6 @@ export function SectionContextMenuItems({
           canEdit && {
             ...STANDARD_ACTIONS.add,
             label: "Add Section Before",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "set-insert-section",
@@ -63,7 +61,6 @@ export function SectionContextMenuItems({
           canEdit && {
             ...STANDARD_ACTIONS.add,
             label: "Add Section After",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "set-insert-section",
@@ -94,7 +91,6 @@ export function SectionContextMenuItems({
           lessons.length > 0 && {
             ...STANDARD_ACTIONS.copy,
             label: "Copy Transcript",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "open-copy-section-transcript",
@@ -108,7 +104,6 @@ export function SectionContextMenuItems({
           canEdit && {
             ...STANDARD_ACTIONS.delete,
             // Archives the Section. With Lessons in it, a dialog confirms first.
-            opensDialog: lessons.length > 0,
             onSelect: () => {
               if (lessons.length === 0) {
                 submitEvent({ type: "archive-section", sectionId: section.id });

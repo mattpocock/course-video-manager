@@ -20,8 +20,8 @@ export interface ConfirmRequest {
 /**
  * The confirmation an irreversible action asks for before it runs
  * (CODING_STANDARDS.md, "Action menus", rule 6). Give the menu item
- * `opensDialog: true` and `onSelect: () => confirm({…})`, and render `dialog`
- * anywhere in the component.
+ * `onSelect: () => confirm({…})`, and render `dialog` anywhere in the
+ * component.
  */
 export function useConfirmDialog(): {
   confirm: (request: ConfirmRequest) => void;

@@ -14,7 +14,6 @@ export const clipEditTranscriptAction = (
 ): ActionLeaf => ({
   label: "Edit Transcript",
   icon: PencilIcon,
-  opensDialog: true,
   disabled:
     clip.type !== "on-database" ||
     isTranscriptionPending(clip.transcriptionStatus),

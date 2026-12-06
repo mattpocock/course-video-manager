@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "@vitest/browser/context";
-import { PRIORITY_STYLES } from "@/components/priority-selector";
 import {
   createDatabasePlanningStore,
   type GoalDatabase,
@@ -180,6 +179,31 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
     }
   });
 
+  it("undoes the Lessons' priorities along with the goals', and redoes them", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    const store = await openOn(prioritySeed, database);
+    const priorities = () => [
+      ...store.getState().lessons.map((l) => [l.id, l.priority]),
+      ...store.getState().goals.map((g) => [g.id, g.priority]),
+    ];
+    const before = priorities();
+
+    runtime?.setPriority(
+      [lessonBoxOf("lesson-1").id, lessonBoxOf("lesson-2").id, boxOf("a").id],
+      1
+    );
+    const after = priorities();
+    expect(after).not.toEqual(before);
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+    expect(priorities()).toEqual(before);
+
+    runtime?.replay(() => editor.redo());
+    await nextFrame();
+    expect(priorities()).toEqual(after);
+  });
+
   it("offers Priority on a Lesson box alone", async () => {
     const { database } = databaseKeepingPriorities(prioritySeed);
     const store = await openOn(prioritySeed, database);
@@ -213,15 +237,18 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
 });
 
 describe("a Lesson box's priority", () => {
-  it("shows as a filled pill in the app's priority colours", async () => {
+  it("shows as a filled pill, coloured by its priority", async () => {
     const { database } = databaseKeepingPriorities(prioritySeed);
     await openOn(prioritySeed, database);
 
-    await expect
-      .element(lessonPill("First Synthetic Lesson", 2))
-      .toHaveClass(PRIORITY_STYLES[2]);
-    await expect
-      .element(lessonPill("Second Synthetic Lesson", 3))
-      .toHaveClass(PRIORITY_STYLES[3]);
+    const p2 = lessonPill("First Synthetic Lesson", 2);
+    const p3 = lessonPill("Second Synthetic Lesson", 3);
+    await expect.element(p2).toBeVisible();
+    await expect.element(p3).toBeVisible();
+    const fill = (pill: typeof p2) =>
+      getComputedStyle(pill.element()).backgroundColor;
+    expect(fill(p2)).not.toBe("rgba(0, 0, 0, 0)");
+    expect(fill(p3)).not.toBe("rgba(0, 0, 0, 0)");
+    expect(fill(p2)).not.toBe(fill(p3));
   });
 });

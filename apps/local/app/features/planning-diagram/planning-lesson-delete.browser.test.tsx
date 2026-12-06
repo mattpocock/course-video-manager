@@ -205,7 +205,7 @@ it("Delete asks first, then deletes the Lesson and frees its goals, which keep t
     .toHaveFocus();
   expect(courseEditorEvents).toEqual([]);
   await userEvent.click(
-    dialog().getByRole("button", { name: "Delete Lesson" })
+    dialog().getByRole("button", { name: "Delete", exact: true })
   );
 
   await expect.element(dialog()).not.toBeInTheDocument();

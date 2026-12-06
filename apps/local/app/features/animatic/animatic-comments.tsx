@@ -130,7 +130,6 @@ export function AnimaticCommentContextMenu(props: {
             count === 0 && {
               label: "Add Comment",
               icon: MessageSquarePlus,
-              opensDialog: true,
               onSelect: props.onComment,
             },
           ],

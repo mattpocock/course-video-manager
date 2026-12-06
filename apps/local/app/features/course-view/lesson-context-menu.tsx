@@ -98,7 +98,6 @@ export function LessonContextMenuContent({
           canEdit && {
             ...STANDARD_ACTIONS.add,
             label: "Add Video",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "set-add-video-to-lesson-id",
@@ -108,7 +107,6 @@ export function LessonContextMenuContent({
           canEdit && {
             ...STANDARD_ACTIONS.add,
             label: "Add Lesson Before",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "set-insert-lesson",
@@ -120,7 +118,6 @@ export function LessonContextMenuContent({
           canEdit && {
             ...STANDARD_ACTIONS.add,
             label: "Add Lesson After",
-            opensDialog: true,
             onSelect: () =>
               dispatch({
                 type: "set-insert-lesson",

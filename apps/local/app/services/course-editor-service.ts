@@ -98,6 +98,7 @@ export type CourseEditorEvent =
   | {
       type: "delete-lesson";
       lessonId: string;
+      refuseIfHasVideos?: boolean;
     }
   | {
       type: "reorder-lessons";
@@ -270,7 +271,10 @@ export interface CourseEditorService {
     expectedRev: number
   ): Promise<{ success: true; rev: number }>;
 
-  deleteLesson(lessonId: string): Promise<{ success: true }>;
+  deleteLesson(
+    lessonId: string,
+    options?: { refuseIfHasVideos?: boolean }
+  ): Promise<{ success: true }>;
 
   reorderLessons(
     sectionId: string,
@@ -466,10 +470,11 @@ export function createCourseEditorService(
       }) as Promise<{ success: true; rev: number }>;
     },
 
-    async deleteLesson(lessonId) {
+    async deleteLesson(lessonId, options = {}) {
       return send({
         type: "delete-lesson",
         lessonId,
+        ...options,
       }) as Promise<{ success: true }>;
     },
 

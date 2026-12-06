@@ -53,7 +53,6 @@ export function usePitchMenu({
     danger: [
       {
         ...STANDARD_ACTIONS.delete,
-        opensDialog: true,
         disabled: isDeleting,
         onSelect: () => confirmDelete.request(pitch),
       },

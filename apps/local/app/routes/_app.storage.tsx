@@ -351,7 +351,6 @@ function BucketRow({
                 move: moves.map(({ kind, target, refusal }) => ({
                   label: `Move ${STORAGE_MOVE_KIND_LABELS[kind]} to ${labelOf(target.root)}`,
                   icon: STANDARD_ACTIONS.moveTo.icon,
-                  opensDialog: true,
                   disabled: refusal !== null,
                   ...(refusal === null ? {} : { description: refusal }),
                   onSelect: () =>
@@ -361,18 +360,15 @@ function BucketRow({
                   canPurge && {
                     label: "Delete Exported Videos",
                     icon: Trash2,
-                    opensDialog: true,
                     onSelect: () => onChoose({ type: "purge" }),
                   },
                   canDelete && {
                     ...STANDARD_ACTIONS.delete,
-                    opensDialog: true,
                     onSelect: () => onChoose({ type: "delete-bucket" }),
                   },
                   canDeleteUnused && {
                     label: "Delete All Unused Footage",
                     icon: Trash2,
-                    opensDialog: true,
                     onSelect: () => onChoose({ type: "delete-unused" }),
                   },
                 ],

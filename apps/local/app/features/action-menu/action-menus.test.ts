@@ -9,7 +9,7 @@ import { labelProblems, layoutActionMenu } from "./action-menu-model";
  * The guard behind CODING_STANDARDS.md's "Action menus". Every action menu in
  * `app/` renders through `EntityMenuContent` (or `ActionMenuContent`, for a
  * menu not about an entity), which owns the order, the separators, the
- * destructive styling, the ellipsis and Copy Link. Hand-built menu
+ * destructive styling and Copy Link. Hand-built menu
  * code — a raw `ContextMenuItem`, `DropdownMenuSeparator`… — fails outright
  * anywhere but a value picker (`PICKERS`). If a menu needs something the
  * model lacks, extend `action-menu-model.ts` (with a test) rather than build
@@ -130,7 +130,7 @@ describe("action menus", () => {
     ).toEqual([]);
   });
 
-  it("writes menu labels in Title Case, with no hand-written ellipsis", () => {
+  it("writes menu labels in Title Case, with no ellipsis", () => {
     const problems = files
       .filter((f) => f.entityMenus + f.actionMenus > 0)
       .flatMap((f) =>

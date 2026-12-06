@@ -358,7 +358,6 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
                               {
                                 ...STANDARD_ACTIONS.add,
                                 label: "Add Video",
-                                opensDialog: true,
                                 onSelect: () => setAddVideoModalOpen(true),
                               },
                             ],

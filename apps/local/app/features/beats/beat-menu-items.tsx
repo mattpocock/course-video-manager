@@ -19,13 +19,12 @@ import {
  */
 export function beatKindLeaves(
   onSelect: (kind: BeatKind) => void,
-  options: { current?: BeatKind; opensDialog?: boolean } = {}
+  options: { current?: BeatKind } = {}
 ): ActionLeaf[] {
   return BEAT_KINDS.map((kind) => ({
     label: BEAT_KIND_LABELS[kind],
     icon: BEAT_KIND_ICONS[kind],
     description: BEAT_KIND_DESCRIPTIONS[kind],
-    opensDialog: options.opensDialog,
     checked:
       options.current === undefined ? undefined : kind === options.current,
     onSelect: () => onSelect(kind),
@@ -35,7 +34,7 @@ export function beatKindLeaves(
 /**
  * A Beat's actions: change its kind, add a neighbour before/after, delete.
  * Deleting archives the Beat with no way back in the app, so `onDelete`
- * should ask first (it carries the ellipsis).
+ * should ask first.
  */
 export function beatMenuGroups({
   kind,
@@ -62,16 +61,14 @@ export function beatMenuGroups({
       {
         ...STANDARD_ACTIONS.add,
         label: "Add Beat Before",
-        items: beatKindLeaves(onAddBefore, { opensDialog: true }),
+        items: beatKindLeaves(onAddBefore),
       },
       {
         ...STANDARD_ACTIONS.add,
         label: "Add Beat After",
-        items: beatKindLeaves(onAddAfter, { opensDialog: true }),
+        items: beatKindLeaves(onAddAfter),
       },
     ],
-    danger: [
-      { ...STANDARD_ACTIONS.delete, opensDialog: true, onSelect: onDelete },
-    ],
+    danger: [{ ...STANDARD_ACTIONS.delete, onSelect: onDelete }],
   };
 }

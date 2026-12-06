@@ -99,6 +99,7 @@ export const CourseEditorEventSchema = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("delete-lesson"),
     lessonId: nonEmptyString,
+    refuseIfHasVideos: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({
     type: Schema.Literal("reorder-lessons"),

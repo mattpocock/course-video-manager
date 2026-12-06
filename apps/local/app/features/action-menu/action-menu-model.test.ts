@@ -35,19 +35,6 @@ describe("layoutActionMenu", () => {
     ]);
   });
 
-  it("adds the ellipsis to items that open a dialog", () => {
-    const [group] = layoutActionMenu({
-      edit: [
-        { label: "Rename", icon: Pencil, onSelect: noop, opensDialog: true },
-        { label: "Mark as Done", icon: Pencil, onSelect: noop },
-      ],
-    });
-    expect(group?.items.map((i) => i.label)).toEqual([
-      "Rename…",
-      "Mark as Done",
-    ]);
-  });
-
   it("closes the copy group with the appended items, even when the caller declares none", () => {
     const appended = [{ label: "Copy Link", icon: Plus, onSelect: noop }];
     expect(
@@ -140,7 +127,7 @@ describe("labelProblems", () => {
     ]);
   });
 
-  it("rejects a hand-written ellipsis", () => {
+  it("rejects an ellipsis", () => {
     expect(labelProblems("Rename…")).toHaveLength(1);
     expect(labelProblems("Rename...")).toHaveLength(1);
   });
