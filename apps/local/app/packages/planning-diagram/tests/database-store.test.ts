@@ -409,6 +409,42 @@ describe("Section edits in a Planning store whose goals live in the database", (
     });
   });
 
+  it("sets a Lesson's priority at once and saves it", async () => {
+    const page = openPage();
+
+    page.store.setLessonPriority("lesson-s1", 1);
+
+    expect(page.store.getState().lessons[0]?.priority).toBe(1);
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "set-lesson-priority", lessonId: "lesson-s1", priority: 1 },
+    ]);
+  });
+
+  it("sets a new Lesson's priority under its saved id", async () => {
+    const page = openPage();
+    const added = page.store.addLesson({ sectionId: "s1", title: "Later" });
+    if (!added.ok) throw new Error("not added");
+
+    page.store.setLessonPriority(added.lesson.id, 3);
+
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "set-lesson-priority",
+      lessonId: `saved-${added.lesson.id}`,
+      priority: 3,
+    });
+  });
+
+  it("sends nothing setting the priority of a Lesson it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.setLessonPriority("gone", 1);
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
+
   it("sends nothing setting the Lesson Dependencies of a Lesson it doesn't have", async () => {
     const page = openPage();
 

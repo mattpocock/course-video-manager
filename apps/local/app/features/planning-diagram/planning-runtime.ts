@@ -11,10 +11,11 @@ import {
   type DriftReport,
 } from "@/packages/planning-diagram/drift";
 import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
-import type {
-  LearningGoalDependency,
-  PlanningGoal,
-  PlanningStore,
+import {
+  isLessonPriority,
+  type LearningGoalDependency,
+  type PlanningGoal,
+  type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import type {
   PlanningDeleteRequest,
@@ -43,6 +44,7 @@ import {
   LESSON_BOX_HEIGHT,
   LESSON_BOX_WIDTH,
   LESSON_SHAPE_TYPE,
+  isLessonShape,
 } from "./lesson-shape-type";
 import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
 import { keepLessonBoxesBehind } from "./lesson-layer";
@@ -514,6 +516,13 @@ export function createPlanningRuntime(
       });
     },
     setPriority(shapeIds, priority) {
+      if (isLessonPriority(priority)) {
+        for (const shapeId of shapeIds) {
+          const shape = editor.getShape(shapeId);
+          if (isLessonShape(shape) && lesson(shape.props.lessonId))
+            store.setLessonPriority(shape.props.lessonId, priority);
+        }
+      }
       const boxes = liveBoxes(shapeIds);
       if (boxes.length === 0) return;
       editor.markHistoryStoppingPoint("planning: set priority");

@@ -85,6 +85,10 @@ export interface PlanningStore {
     | { ok: true; lesson: PlanningLesson }
     | Exclude<PlanningWriteResult, { ok: true }>;
   renameLesson(lessonId: string, title: string): PlanningWriteResult;
+  setLessonPriority(
+    lessonId: string,
+    priority: LessonPriority
+  ): PlanningWriteResult;
   /** Replaces the Lesson's stored Lesson Dependencies. */
   setLessonDependencies(
     lessonId: string,
@@ -101,6 +105,12 @@ export interface PlanningStore {
    */
   setGoalLesson(goalId: string, lessonId: string | null): PlanningWriteResult;
 }
+
+/** The priorities a Lesson can have, as in the database. */
+export type LessonPriority = 1 | 2 | 3;
+
+export const isLessonPriority = (value: number): value is LessonPriority =>
+  value === 1 || value === 2 || value === 3;
 
 /** A Lesson to add at the end of its Section. */
 export interface NewLesson {
@@ -126,7 +136,7 @@ export interface InMemoryPlanningStore extends PlanningStore {
   adopt(snapshot: PlanningSnapshot): void;
 }
 
-/** A Learning Goal's priority when none is given, as in the database. */
+/** A Learning Goal's or Lesson's priority when none is given, as in the database. */
 export const DEFAULT_PRIORITY = 2;
 
 const sameDependency = (a: LearningGoalDependency, b: LearningGoalDependency) =>
@@ -352,6 +362,18 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, title } : l
+        ),
+      });
+      return { ok: true };
+    },
+    setLessonPriority(lessonId, priority) {
+      if (!state.lessons.some((l) => l.id === lessonId)) {
+        return { ok: false, reason: "missing-lesson", lessonId };
+      }
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.id === lessonId ? { ...l, priority } : l
         ),
       });
       return { ok: true };

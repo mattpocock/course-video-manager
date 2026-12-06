@@ -38,7 +38,8 @@ colours) is saved per Course in `planning_diagram`.
   WRITES nothing: it is kept in localStorage under
   `planning-diagram:<courseId>:descriptions-hidden`.
 - **Lesson boxes** — a Draft Lesson (ghost or real) drawn as a box in its
-  Section's colour, always behind goal boxes and arrows. The palette's
+  Section's colour, always behind goal boxes and arrows, with its Lesson's
+  priority as a filled pill in the app's P1/P2/P3 colours. The palette's
   `Add missing Lessons (N)` places every Lesson with no box near its
   Section's goals. Double-click a box, or `Rename` in its right-click menu,
   to edit the Lesson's title (Enter or clicking away saves, Escape cancels):
@@ -53,6 +54,10 @@ colours) is saved per Course in `planning_diagram`.
   Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
   step; resizing it moves nothing); goals it ends up covering keep their own
   Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
+- **Priority on a selection** — right-click any mix of goal and Lesson
+  boxes: `Priority` (P1, P2, P3) sets it on every one of them, checked when
+  they all share one. A goal's WRITES `learning_goal.priority`, a Lesson's
+  the Draft's `lesson.priority`. Undo puts back the goals' priorities only.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
@@ -178,12 +183,14 @@ What proves it works:
   goals inside after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
+- Priority on two Lesson boxes and two goal boxes leaves all four rows at
+  that priority, and their pills show it after a reload;
 - after `learning-goal set-lesson` moves a placed goal to another placed
   Lesson, a refocus shows "Outside its Lesson", the palette fix moves the box
   in, and its `lesson_id` doesn't change;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
-  edits) and `lesson` (Lesson adds and renames).
+  edits) and `lesson` (Lesson adds, renames and priorities).
 
 ## Gotchas
 

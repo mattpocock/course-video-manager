@@ -432,7 +432,7 @@ describe("loadPlanningSeed", () => {
   );
 
   it.effect(
-    "reads the Draft's live Lessons in Section then Lesson order, with their Lesson Dependencies and what a write needs",
+    "reads the Draft's live Lessons in Section then Lesson order, with their Lesson Dependencies, priority and what a write needs",
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(async () => {
@@ -444,6 +444,7 @@ describe("loadPlanningSeed", () => {
               order: 0.5,
               rev: 4,
               dependencies: ["l2"],
+              priority: 1,
             },
             {
               id: "gone",
@@ -463,9 +464,22 @@ describe("loadPlanningSeed", () => {
             sectionId: "s1",
             title: "Before reading",
             dependencies: ["l2"],
+            priority: 1,
           },
-          { id: "l1", sectionId: "s1", title: "Reading", dependencies: [] },
-          { id: "l2", sectionId: "s2", title: "Generics", dependencies: [] },
+          {
+            id: "l1",
+            sectionId: "s1",
+            title: "Reading",
+            dependencies: [],
+            priority: 2,
+          },
+          {
+            id: "l2",
+            sectionId: "s2",
+            title: "Generics",
+            dependencies: [],
+            priority: 2,
+          },
         ]);
         expect(loaded.draft?.lessonRevs).toEqual({ l0: 4, l1: 0, l2: 0 });
       }).pipe(Effect.provide(testLayer))

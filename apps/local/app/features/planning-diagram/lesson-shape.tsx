@@ -18,6 +18,8 @@ import {
   LESSON_SHAPE_TYPE,
   type LessonShape,
 } from "./lesson-shape-type";
+import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
+import { PriorityBadge } from "./priority-badge";
 import { colourHex } from "./section-colours";
 import { TitleInput } from "./title-input";
 
@@ -70,6 +72,7 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
       const lesson = runtime.lesson(shape.props.lessonId);
       return {
         title: lesson?.title ?? shape.props.seenTitle,
+        priority: lesson?.priority ?? DEFAULT_PRIORITY,
         colour: sectionColour(
           runtime,
           lesson?.sectionId ?? (shape.props.sectionId || null)
@@ -142,15 +145,7 @@ function LessonBox({ shape }: { shape: LessonShape }) {
               onDone={() => editor.setEditingShape(null)}
             />
           ) : (
-            <p
-              className={cn(
-                "text-lg leading-snug font-semibold break-words",
-                view.deleted && "line-through decoration-red-400/60"
-              )}
-              style={{ color: view.deleted ? "#fca5a5" : view.colour }}
-            >
-              {view.title}
-            </p>
+            <LessonTitle view={view} />
           )}
           {view.mismatched && !view.deleted && (
             <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-medium text-zinc-950">
@@ -176,6 +171,31 @@ function LessonBox({ shape }: { shape: LessonShape }) {
         </div>
       </div>
     </HTMLContainer>
+  );
+}
+
+function LessonTitle({
+  view,
+}: {
+  view: { title: string; colour: string; deleted: boolean; priority: number };
+}) {
+  return (
+    <div className="flex w-full items-start gap-2">
+      <p
+        className={cn(
+          "min-w-0 text-lg leading-snug font-semibold break-words",
+          view.deleted && "line-through decoration-red-400/60"
+        )}
+        style={{ color: view.deleted ? "#fca5a5" : view.colour }}
+      >
+        {view.title}
+      </p>
+      {!view.deleted && (
+        <span className="mt-1 ml-auto">
+          <PriorityBadge priority={view.priority} />
+        </span>
+      )}
+    </div>
   );
 }
 

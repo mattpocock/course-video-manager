@@ -495,6 +495,27 @@ describe("Lessons", () => {
       lessonId: "gone",
     });
   });
+
+  it("sets a Lesson's priority", () => {
+    const store = makeStore();
+
+    expect(store.setLessonPriority("lesson-s2", 1)).toEqual({ ok: true });
+
+    expect(store.getState().lessons).toEqual([
+      { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
+      { id: "lesson-s2", sectionId: "s2", title: "Inference", priority: 1 },
+    ]);
+  });
+
+  it("refuses to set the priority of a Lesson it doesn't have", () => {
+    const store = makeStore();
+
+    expect(store.setLessonPriority("gone", 1)).toEqual({
+      ok: false,
+      reason: "missing-lesson",
+      lessonId: "gone",
+    });
+  });
 });
 
 describe("a goal's Lesson", () => {

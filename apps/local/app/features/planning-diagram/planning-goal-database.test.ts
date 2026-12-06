@@ -191,6 +191,48 @@ describe("saving a Planning Diagram's Section edits", () => {
     });
   });
 
+  it("sets a Draft Lesson's priority through the course editor, at the rev it was read", async () => {
+    answer({ success: true, rev: 8 }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    const result = await database.writeSection({
+      type: "set-lesson-priority",
+      lessonId: "l1",
+      priority: 1,
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent()).toEqual({
+      url: "/api/course-editor",
+      body: {
+        type: "update-lesson-priority",
+        lessonId: "l1",
+        priority: 1,
+        expectedRev: 7,
+      },
+    });
+  });
+
+  it("sets a Lesson's priority again at the rev its last write answered", async () => {
+    answer({ success: true, rev: 8 }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+    await database.writeSection({
+      type: "set-lesson-priority",
+      lessonId: "l1",
+      priority: 1,
+    });
+    answer({ success: true, rev: 9 }, 200);
+
+    await database.writeSection({
+      type: "rename-lesson",
+      lessonId: "l1",
+      title: "Renamed",
+    });
+
+    const [, init] = vi.mocked(httpRequest).mock.calls[1] ?? [];
+    expect(JSON.parse(String(init?.body))).toMatchObject({ expectedRev: 8 });
+  });
+
   it("writes a Lesson again at the rev its last write answered, rename or Lesson Dependencies", async () => {
     answer({ success: true, rev: 8 }, 200);
     const database = planningGoalDatabase("course-1", () => draft);

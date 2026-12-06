@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import { page, userEvent } from "@vitest/browser/context";
+import { PRIORITY_STYLES } from "@/components/priority-selector";
+import {
+  createDatabasePlanningStore,
+  type GoalDatabase,
+} from "@/packages/planning-diagram/database-store";
+import type {
+  PlanningSeed,
+  PlanningState,
+} from "@/packages/planning-diagram/store";
+import { lessonBoxes } from "./canvas-facts";
+import { planningPaletteCommands } from "./planning-palette";
+import { createTrayFolding } from "./tray-folding";
+import {
+  boxOf,
+  editor,
+  mountPlanningCanvas,
+  nextFrame,
+  nextId,
+  openDiagramOn,
+  runtime,
+} from "./planning-canvas-harness";
+
+mountPlanningCanvas();
+
+const goal = (id: string, lessonId: string, title: string) => ({
+  id,
+  lessonId,
+  sectionId: "section-1",
+  title,
+  priority: 2,
+});
+
+const prioritySeed: PlanningSeed = {
+  sections: [{ id: "section-1", title: "Synthetic Section" }],
+  lessons: [
+    {
+      id: "lesson-1",
+      sectionId: "section-1",
+      title: "First Synthetic Lesson",
+      priority: 2,
+    },
+    {
+      id: "lesson-2",
+      sectionId: "section-1",
+      title: "Second Synthetic Lesson",
+      priority: 3,
+    },
+  ],
+  goals: [
+    goal("a", "lesson-1", "Read a synthetic annotation"),
+    goal("b", "lesson-1", "Write a synthetic generic"),
+    goal("c", "lesson-2", "Infer a synthetic return"),
+  ],
+  dependencies: [],
+};
+
+function databaseKeepingPriorities(seed: PlanningSeed) {
+  let state: PlanningState = structuredClone(seed);
+  const database: GoalDatabase = {
+    write: (write) => {
+      if (write.type === "set-priority") {
+        state = {
+          ...state,
+          goals: state.goals.map((g) =>
+            g.id === write.goalId ? { ...g, priority: write.priority } : g
+          ),
+        };
+      }
+      return Promise.resolve({ ok: true });
+    },
+    writeSection: (write) => {
+      if (write.type === "set-lesson-priority") {
+        state = {
+          ...state,
+          lessons: state.lessons.map((l) =>
+            l.id === write.lessonId ? { ...l, priority: write.priority } : l
+          ),
+        };
+      }
+      return Promise.resolve({ ok: true });
+    },
+    writeDependency: () => Promise.resolve({ ok: true }),
+  };
+  return { database, read: () => structuredClone(state) };
+}
+
+const openOn = async (seed: PlanningSeed, database: GoalDatabase) => {
+  const store = createDatabasePlanningStore({
+    seed,
+    newId: nextId,
+    database,
+    onRefused: () => {},
+    onLoopRefused: () => {},
+    onFailed: () => {},
+    revalidate: () => {},
+  });
+  await openDiagramOn(store);
+  const current = runtime;
+  if (!current) throw new Error("no runtime");
+  planningPaletteCommands(current, createTrayFolding("lesson-priority-course"))
+    .find((c) => c.id === "add-missing-lessons")
+    ?.run();
+  await nextFrame();
+  return store;
+};
+
+const lessonBoxOf = (lessonId: string) => {
+  const box = lessonBoxes(editor).find((b) => b.props.lessonId === lessonId);
+  if (!box) throw new Error(`no box for ${lessonId}`);
+  return box;
+};
+
+const lessonPill = (title: string, priority: number) =>
+  page.getByRole("group", { name: title }).getByText(`P${priority}`, {
+    exact: true,
+  });
+
+const openPriorityMenu = async () => {
+  await userEvent.click(page.getByText("Read a synthetic annotation"), {
+    button: "right",
+  });
+  await page.getByText("Priority", { exact: true }).hover();
+};
+
+const priorityItem = (priority: number) =>
+  page.getByRole("menuitemcheckbox").filter({ hasText: `P${priority}` });
+
+describe("Priority on a mixed selection of Lessons and goals", () => {
+  it("sets the priority on every selected Lesson and goal, kept after a reload", async () => {
+    const { database, read } = databaseKeepingPriorities(prioritySeed);
+    const store = await openOn(prioritySeed, database);
+    editor.select(
+      lessonBoxOf("lesson-1").id,
+      lessonBoxOf("lesson-2").id,
+      boxOf("a").id,
+      boxOf("c").id
+    );
+
+    await openPriorityMenu();
+    await priorityItem(1).click();
+    await store.settled();
+
+    const reloaded = await openOn(read(), database);
+    const state = reloaded.getState();
+    expect(state.lessons.map((l) => [l.id, l.priority])).toEqual([
+      ["lesson-1", 1],
+      ["lesson-2", 1],
+    ]);
+    expect(state.goals.map((g) => [g.id, g.priority])).toEqual([
+      ["a", 1],
+      ["b", 2],
+      ["c", 1],
+    ]);
+    await expect.element(lessonPill("First Synthetic Lesson", 1)).toBeVisible();
+    await expect
+      .element(lessonPill("Second Synthetic Lesson", 1))
+      .toBeVisible();
+  });
+
+  it("checks the shared priority when every selected item agrees, and none when they differ", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    await openOn(prioritySeed, database);
+
+    editor.select(lessonBoxOf("lesson-1").id, boxOf("a").id);
+    await openPriorityMenu();
+    await expect
+      .element(priorityItem(2))
+      .toHaveAttribute("aria-checked", "true");
+    await userEvent.keyboard("{Escape}");
+    editor.menus.clearOpenMenus();
+
+    editor.select(lessonBoxOf("lesson-2").id, boxOf("a").id);
+    await openPriorityMenu();
+    for (const priority of [1, 2, 3]) {
+      await expect
+        .element(priorityItem(priority))
+        .toHaveAttribute("aria-checked", "false");
+    }
+  });
+
+  it("offers Priority on a Lesson box alone", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    const store = await openOn(prioritySeed, database);
+    editor.select(lessonBoxOf("lesson-2").id);
+
+    await userEvent.click(page.getByText("Second Synthetic Lesson"), {
+      button: "right",
+    });
+    await page.getByText("Priority", { exact: true }).hover();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(priorityItem(1)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(
+      store.getState().lessons.find((l) => l.id === "lesson-2")?.priority
+    ).toBe(1);
+  });
+});
+
+describe("a Lesson box's priority", () => {
+  it("shows as a filled pill in the app's priority colours", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    await openOn(prioritySeed, database);
+
+    await expect
+      .element(lessonPill("First Synthetic Lesson", 2))
+      .toHaveClass(PRIORITY_STYLES[2]);
+    await expect
+      .element(lessonPill("Second Synthetic Lesson", 3))
+      .toHaveClass(PRIORITY_STYLES[3]);
+  });
+});
