@@ -14,6 +14,7 @@ export type GoalWrite =
   | { type: "rename"; goalId: string; title: string }
   | { type: "move"; goalId: string; sectionId: string }
   | { type: "set-priority"; goalId: string; priority: number }
+  | { type: "set-description"; goalId: string; description: string }
   | { type: "delete"; goalId: string }
   | { type: "restore"; goal: PlanningGoal };
 
@@ -218,6 +219,13 @@ export function createDatabasePlanningStore(
       const result = memory.setGoalPriority(goalId, priority);
       if (result.ok) {
         sendGoal(() => ({ type: "set-priority", goalId, priority }));
+      }
+      return result;
+    },
+    setGoalDescription(goalId, description) {
+      const result = memory.setGoalDescription(goalId, description);
+      if (result.ok) {
+        sendGoal(() => ({ type: "set-description", goalId, description }));
       }
       return result;
     },

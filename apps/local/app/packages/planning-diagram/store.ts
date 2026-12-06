@@ -38,7 +38,10 @@ export interface PlanningStore {
   getState(): PlanningState;
   /** Called after every change, from any writer. Returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
-  /** A new goal at the end of its Section, at priority 2 unless given one. */
+  /**
+   * A new goal at the end of its Section, with no description, at priority 2
+   * unless given one.
+   */
   addGoal(goal: {
     sectionId: string;
     title: string;
@@ -50,6 +53,8 @@ export interface PlanningStore {
   /** Moves the goal to another Section, keeping every dependency it has. */
   moveGoal(goalId: string, sectionId: string): PlanningWriteResult;
   setGoalPriority(goalId: string, priority: number): PlanningWriteResult;
+  /** An empty description clears it. */
+  setGoalDescription(goalId: string, description: string): PlanningWriteResult;
   /** Deletes the goal and every dependency that names it. */
   deleteGoal(goalId: string): PlanningWriteResult;
   /**
@@ -155,7 +160,13 @@ export function createInMemoryPlanningStore(
       if (!hasSection(sectionId)) {
         return { ok: false, reason: "missing-section", sectionId };
       }
-      const goal = { id: options.newId(), sectionId, title, priority };
+      const goal = {
+        id: options.newId(),
+        sectionId,
+        title,
+        description: "",
+        priority,
+      };
       commit({ ...state, goals: [...state.goals, goal] });
       return { ok: true, goal };
     },
@@ -189,6 +200,17 @@ export function createInMemoryPlanningStore(
         ...state,
         goals: state.goals.map((g) =>
           g.id === goalId ? { ...g, priority } : g
+        ),
+      });
+      return { ok: true };
+    },
+    setGoalDescription(goalId, description) {
+      if (!hasGoal(goalId))
+        return { ok: false, reason: "missing-goal", goalId };
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g.id === goalId ? { ...g, description } : g
         ),
       });
       return { ok: true };

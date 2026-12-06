@@ -103,6 +103,29 @@ describe("writePlanningGoal", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect("writes a goal's description, and clears it", () =>
+    Effect.gen(function* () {
+      expect(
+        yield* writePlanningGoal("course-1", {
+          type: "set-description",
+          goalId: "a",
+          description: "Spot a synthetic annotation\nand read it aloud",
+        })
+      ).toEqual({ ok: true });
+      expect(yield* row("a")).toMatchObject({
+        title: "Read a type",
+        description: "Spot a synthetic annotation\nand read it aloud",
+      });
+
+      yield* writePlanningGoal("course-1", {
+        type: "set-description",
+        goalId: "a",
+        description: "",
+      });
+      expect((yield* row("a"))?.description).toBe("");
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("creates a goal under the diagram's id, once", () =>
     Effect.gen(function* () {
       const goal = { id: "new-1", sectionId: "s2", title: "New", priority: 3 };
@@ -148,6 +171,7 @@ describe("writePlanningGoal", () => {
       for (const write of [
         { type: "rename", goalId: "a", title: "x" },
         { type: "set-priority", goalId: "a", priority: 1 },
+        { type: "set-description", goalId: "a", description: "x" },
         { type: "move", goalId: "a", sectionId: "s2" },
         { type: "rename", goalId: "never-existed", title: "x" },
       ] as const) {
@@ -208,6 +232,7 @@ describe("loadPlanningSeed", () => {
           id: "c",
           sectionId: "s2",
           title: "Made by the CLI",
+          description: "Described by the CLI",
           order: 1,
         })
       );
@@ -220,8 +245,20 @@ describe("loadPlanningSeed", () => {
 
       const second = yield* loadPlanningSeed("course-1");
       expect(second.seed.goals).toEqual([
-        { id: "b", sectionId: "s1", title: "Write a type", priority: 2 },
-        { id: "c", sectionId: "s2", title: "Made by the CLI", priority: 2 },
+        {
+          id: "b",
+          sectionId: "s1",
+          title: "Write a type",
+          description: "",
+          priority: 2,
+        },
+        {
+          id: "c",
+          sectionId: "s2",
+          title: "Made by the CLI",
+          description: "Described by the CLI",
+          priority: 2,
+        },
       ]);
     }).pipe(Effect.provide(testLayer))
   );

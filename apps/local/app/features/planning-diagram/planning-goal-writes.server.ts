@@ -59,7 +59,11 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
         if (yield* exists(write.goal.id)) return MADE;
         yield* goals.createLearningGoal(
           write.goal.sectionId,
-          { title: write.goal.title, priority: write.goal.priority },
+          {
+            title: write.goal.title,
+            description: write.goal.description,
+            priority: write.goal.priority,
+          },
           null,
           { id: write.goal.id }
         );
@@ -73,6 +77,12 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
         if (!(yield* isLive(write.goalId))) return CHANGED_ELSEWHERE;
         yield* goals.updateLearningGoal(write.goalId, {
           priority: write.priority,
+        });
+        return MADE;
+      case "set-description":
+        if (!(yield* isLive(write.goalId))) return CHANGED_ELSEWHERE;
+        yield* goals.updateLearningGoal(write.goalId, {
+          description: write.description,
         });
         return MADE;
       case "move":

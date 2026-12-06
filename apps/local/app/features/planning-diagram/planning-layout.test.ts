@@ -25,6 +25,20 @@ describe("layeredLayout", () => {
     expect(positions.get("b")).toEqual({ x: 300, y: 0 });
     expect(positions.get("c")).toEqual({ x: 600, y: 0 });
   });
+
+  it("stacks each goal below the actual height of the one above", () => {
+    const heights: Record<string, number> = { a: 120 };
+    const positions = layeredLayout(
+      [goal("a"), goal("b"), goal("c")],
+      [],
+      { columnGap: 100, rowGap: 10, boxWidth: 200, boxHeight: 50 },
+      (goalId) => heights[goalId]
+    );
+
+    expect(positions.get("a")).toEqual({ x: 0, y: 0 });
+    expect(positions.get("b")).toEqual({ x: 0, y: 130 });
+    expect(positions.get("c")).toEqual({ x: 0, y: 190 });
+  });
 });
 
 describe("columnLayout", () => {

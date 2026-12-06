@@ -24,6 +24,10 @@ import {
   LEARNING_GOAL_SHAPE_TYPE,
   isLearningGoalShape,
 } from "./learning-goal-shape-type";
+import {
+  createDescriptionVisibility,
+  type DescriptionVisibility,
+} from "./goal-descriptions";
 import { columnLayout, layeredLayout } from "./planning-layout";
 import { writeTrayDeletion } from "./tray-deletions";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
@@ -54,6 +58,11 @@ export interface PlanningRuntime {
   readonly state: Signal<PlanningState>;
   readonly drift: Signal<DriftReport<TLShapeId>>;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
+  readonly descriptions: DescriptionVisibility;
+  readonly editingDescription: Signal<TLShapeId | null>;
+  editDescription(shapeId: TLShapeId): void;
+  stopEditingDescription(): void;
+  setDescription(goalId: string, description: string): void;
   colourOf(sectionId: string): SectionColourName;
   setSectionColour(sectionId: string, colour: SectionColourName): void;
   goal(goalId: string): PlanningGoal | undefined;
@@ -98,9 +107,15 @@ export function createPlanningRuntime(
     store: PlanningStore;
     onLoopRefused: (description: string) => void;
     onDeleteRequested: (request: PlanningDeleteRequest) => void;
+    descriptions?: DescriptionVisibility;
   }
 ): PlanningRuntime {
   const { store } = deps;
+  const descriptions = deps.descriptions ?? createDescriptionVisibility();
+  const editingDescription = atom<TLShapeId | null>(
+    "planning-diagram: editing description",
+    null
+  );
   const state = atom("planning-diagram: store", store.getState());
   const unsubscribe = store.subscribe(() => state.set(store.getState()));
   const facts = computed("planning-diagram: canvas facts", () =>
@@ -130,7 +145,12 @@ export function createPlanningRuntime(
     );
     return {
       ordered,
-      positions: layeredLayout(ordered, dependencies, SPACING),
+      positions: layeredLayout(
+        ordered,
+        dependencies,
+        SPACING,
+        (goalId) => boxOf(goalId)?.props.h
+      ),
     };
   };
 
@@ -283,6 +303,22 @@ export function createPlanningRuntime(
     state,
     drift,
     sectionColours,
+    descriptions,
+    editingDescription,
+    editDescription(shapeId) {
+      editingDescription.set(shapeId);
+      editor.select(shapeId);
+      editor.setEditingShape(shapeId);
+    },
+    stopEditingDescription() {
+      editingDescription.set(null);
+    },
+    setDescription(goalId, description) {
+      const current = goal(goalId);
+      const next = description.trim();
+      if (!current || next === (current.description ?? "")) return;
+      store.setGoalDescription(goalId, next);
+    },
     colourOf: (sectionId) =>
       sectionColourName(
         sectionColours.get(),

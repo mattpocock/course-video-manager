@@ -61,6 +61,21 @@ export function planningPaletteCommands(
       icon: "network",
       run: () => runtime.tidyLayout(),
     },
+    runtime.descriptions.shown.get()
+      ? {
+          id: "hide-descriptions",
+          label: "Hide descriptions",
+          hint: "Show goal boxes with their titles alone",
+          icon: "eye-off",
+          run: () => runtime.descriptions.toggle(),
+        }
+      : {
+          id: "show-descriptions",
+          label: "Show descriptions",
+          hint: "Show each goal's description under its title",
+          icon: "eye",
+          run: () => runtime.descriptions.toggle(),
+        },
     {
       id: "fold-all-sections",
       label: "Fold all Sections",

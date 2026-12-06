@@ -167,6 +167,13 @@ export function PlanningContextMenu(props: TLUiContextMenuProps) {
                 }}
               />
             )}
+            {!target.deleted && (
+              <TldrawUiMenuItem
+                id="planning-edit-goal-description"
+                label="Edit Description…"
+                onSelect={() => runtime.editDescription(target.shapeId)}
+              />
+            )}
             {target.renamed && (
               <TldrawUiMenuItem
                 id="planning-accept-rename"

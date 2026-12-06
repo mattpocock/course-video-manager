@@ -11,6 +11,7 @@ import {
   type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import { goalBoxes } from "./canvas-facts";
+import type { DescriptionVisibility } from "./goal-descriptions";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
@@ -113,7 +114,8 @@ export async function openDiagram(): Promise<PlanningStore> {
 }
 
 export async function openDiagramOn<Store extends PlanningStore>(
-  store: Store
+  store: Store,
+  options: { descriptions?: DescriptionVisibility } = {}
 ): Promise<Store> {
   editor.menus.clearOpenMenus();
   runtime?.dispose();
@@ -126,6 +128,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     store,
     onLoopRefused: (loop) => loops.push(loop),
     onDeleteRequested: (request) => deleteRequests.push(request),
+    descriptions: options.descriptions,
   });
   runtime.layOutEverything();
   editor.clearHistory();

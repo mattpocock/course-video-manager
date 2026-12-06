@@ -16,7 +16,8 @@ export function layeredLayout(
     rowGap: number;
     boxWidth: number;
     boxHeight: number;
-  }
+  },
+  heightOf: (goalId: string) => number | undefined = () => undefined
 ): Map<string, Point> {
   const prerequisites = new Map<string, string[]>();
   for (const { prerequisiteId, dependentId } of dependencies) {
@@ -41,15 +42,16 @@ export function layeredLayout(
     depths.set(goalId, depth);
     return depth;
   };
-  const rows = new Map<number, number>();
+  const nextY = new Map<number, number>();
   const positions = new Map<string, Point>();
   for (const goal of goals) {
     const depth = depthOf(goal.id, new Set());
-    const row = rows.get(depth) ?? 0;
-    rows.set(depth, row + 1);
+    const y = nextY.get(depth) ?? 0;
+    const height = heightOf(goal.id) ?? spacing.boxHeight;
+    nextY.set(depth, y + height + spacing.rowGap);
     positions.set(goal.id, {
       x: depth * (spacing.boxWidth + spacing.columnGap),
-      y: row * (spacing.boxHeight + spacing.rowGap),
+      y,
     });
   }
   return positions;
