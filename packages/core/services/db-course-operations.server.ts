@@ -1,6 +1,10 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { clipLayersRelation } from "./clip-layers-relation.js";
 import {
+  chapterPlanRelation,
+  flattenChapterLearningGoalIds,
+} from "./chapter-plan-relation.js";
+import {
   clips,
   chapters,
   courses,
@@ -308,15 +312,7 @@ const createCourseOperations = (db: Database) => {
                                 layers: clipLayersRelation,
                               },
                             },
-                            chapters: {
-                              columns: {
-                                order: true,
-                                archived: true,
-                                // See the clips.text comment above.
-                                name: true,
-                              },
-                              where: eq(chapters.archived, false),
-                            },
+                            chapters: chapterPlanRelation,
                             beats: {
                               columns: {
                                 id: true,
@@ -399,6 +395,7 @@ const createCourseOperations = (db: Database) => {
                     recordingSession: withEvents(clip.recordingSession),
                   })),
                   beats: video.beats.map(flattenBeatLearningGoalIds),
+                  chapters: video.chapters.map(flattenChapterLearningGoalIds),
                 })),
               })),
             }))

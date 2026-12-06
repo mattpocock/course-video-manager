@@ -140,7 +140,7 @@
   },
   "apps/local/app/cli/cli-beat-writes.test.ts": {
     "local(no-comments)": 7,
-    "local(no-unsafe-as)": 12,
+    "local(no-unsafe-as)": 4,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/cli/cli-chapter-writes.test.ts": {
@@ -456,7 +456,7 @@
   },
   "apps/local/app/cli/cli-pitch-beat-writes.test.ts": {
     "local(no-comments)": 9,
-    "local(no-unsafe-as)": 5,
+    "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/cli/cli-read-test-harness.ts": {
@@ -5182,7 +5182,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/services/beat-learning-goal-warnings.ts": {
-    "local(no-comments)": 5
+    "local(no-comments)": 3
   },
   "apps/local/app/services/broadcast-chat-live.server.ts": {
     "local(no-comments)": 14,
@@ -6373,7 +6373,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/services/section-lint.ts": {
-    "local(no-comments)": 40
+    "local(no-comments)": 39
   },
   "apps/local/app/services/service-url-guard.test.ts": {
     "local(no-comments)": 1
@@ -7976,12 +7976,12 @@
   },
   "packages/core/db/migrations.test.ts": {
     "local(clip-inserts)": 3,
-    "local(no-comments)": 21,
+    "local(no-comments)": 19,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
     "typescript(no-non-null-assertion)": 5,
     "typescript(no-unsafe-argument)": 1,
-    "typescript(no-unsafe-assignment)": 4,
+    "typescript(no-unsafe-assignment)": 3,
     "typescript(no-unsafe-member-access)": 3
   },
   "packages/core/db/planetscale-backup.test.ts": {
@@ -8479,7 +8479,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-course-operations.server.ts": {
-    "local(no-comments)": 30
+    "local(no-comments)": 29
   },
   "packages/core/services/db-deliverable-operations.server.ts": {
     "eslint(no-restricted-globals)": 4,
@@ -8964,7 +8964,7 @@
   },
   "packages/core/services/db-video-operations.copy.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 34,
+    "local(no-comments)": 32,
     "typescript(no-non-null-assertion)": 5
   },
   "packages/core/services/db-video-operations.copy.test.ts": {

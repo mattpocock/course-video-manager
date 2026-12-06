@@ -19,7 +19,7 @@ A single learning unit within a Section.
 _Avoid_: Exercise, Tutorial, Step
 
 **Learning Goal**:
-One thing a learner should come away knowing from a **Section**, written before its Lessons are planned.
+One thing a learner should come away knowing from a **Section**, written before its Lessons are planned. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal of its Section.
 _Avoid_: Objective, Outcome
 
 ### Course versions
@@ -254,9 +254,17 @@ _Avoid_: Lint warning, Lint error, Danger, Authoring issue
 The Video Warning raised when a **Video** with Clips has no **Chapter** before its first Clip.
 _Avoid_: Missing Opening Chapter, No intro chapter
 
-**Beat Warning** / **Learning Goal Warning**:
+**Chapter Warning**:
+A planning reminder: a **Chapter** of an unfilmed Video (one with no active Clips) that serves no **Learning Goal**. It never blocks a Publish.
+_Avoid_: Lint warning, Publish blocker
+
+**Learning Goal Warning**:
+A planning reminder: a **Learning Goal** that no Chapter in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
+_Avoid_: Lint warning, Publish blocker
+
+**Beat Warning**:
 _Deprecated_ (ADR 0062), with the **Beat**: a Learning Goal's place in a Course is planned on the **Planning Diagram**, and a Video's moments in its **Animatic**.
-Planning reminders: a **Beat** that serves no **Learning Goal**, or a Learning Goal that no Beat serves. They never block a Publish.
+A planning reminder: a **Beat** that serves no **Learning Goal**. It never blocks a Publish.
 _Avoid_: Lint warning, Publish blocker
 
 ### Video export and hashing

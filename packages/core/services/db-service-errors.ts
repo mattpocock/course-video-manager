@@ -388,3 +388,14 @@ export class LearningGoalArchivedError extends Data.TaggedError(
     return `Learning Goal ${this.learningGoalId} is archived`;
   }
 }
+
+export class ChapterLearningGoalCrossSectionError extends Data.TaggedError(
+  "ChapterLearningGoalCrossSectionError"
+)<{
+  chapterId: string;
+  learningGoalId: string;
+}> {
+  override get message() {
+    return `Learning Goal ${this.learningGoalId} is not in the Section of Chapter ${this.chapterId}`;
+  }
+}

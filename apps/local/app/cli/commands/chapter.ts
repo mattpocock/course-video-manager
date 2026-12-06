@@ -21,6 +21,8 @@ import {
   UPDATE_HELP,
   MOVE_HELP,
   DELETE_HELP,
+  LINK_GOAL_HELP,
+  UNLINK_GOAL_HELP,
 } from "./chapter.help";
 
 // ---------------------------------------------------------------------------
@@ -47,6 +49,13 @@ const afterOpt = entityIdOption("after", ["clip", "chapter"]).pipe(
     "Place immediately after this clip/chapter id (mutually exclusive with --before)."
   ),
   Options.optional
+);
+
+const learningGoalsOpt = Options.text("learning-goal").pipe(
+  Options.repeated,
+  Options.withDescription(
+    "A Learning Goal id. Repeat the flag for several (at least one)."
+  )
 );
 
 const idArg = entityIdArg("chapter");
@@ -150,7 +159,7 @@ const addCmd = Command.make(
         title,
         beforeItemId
       );
-      yield* emitObject(chapter);
+      yield* emitObject({ ...chapter, learningGoalIds: [] });
     })
 ).pipe(Command.withDescription(detail(ADD_HELP)));
 
@@ -162,7 +171,8 @@ const updateCmd = Command.make(
       const expected = yield* expectedRevOf(expectedRev, "chapter");
       yield* requireActiveChapter(id);
       const clipOps = yield* ClipOperationsService;
-      const row = yield* clipOps.updateChapter(id, { name: title }, expected);
+      yield* clipOps.updateChapter(id, { name: title }, expected);
+      const [row] = yield* clipOps.getChaptersByIds([id]);
       yield* emitObject(row);
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));
@@ -187,7 +197,7 @@ const moveCmd = Command.make(
         excludeId: id,
       });
       const clipOps = yield* ClipOperationsService;
-      const moved = yield* clipOps
+      yield* clipOps
         .moveChapterToPosition(id, beforeItemId)
         .pipe(
           Effect.catchTag("NotFoundError", (e) =>
@@ -197,6 +207,7 @@ const moveCmd = Command.make(
             )
           )
         );
+      const [moved] = yield* clipOps.getChaptersByIds([id]);
       yield* emitObject(moved);
     })
 ).pipe(Command.withDescription(detail(MOVE_HELP)));
@@ -211,6 +222,28 @@ const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   })
 ).pipe(Command.withDescription(detail(DELETE_HELP)));
 
+const goalLinkCmd = (name: "link-goal" | "unlink-goal", description: string) =>
+  Command.make(
+    name,
+    { id: idArg, learningGoals: learningGoalsOpt },
+    ({ id, learningGoals }) =>
+      Effect.gen(function* () {
+        if (learningGoals.length === 0) {
+          return yield* parseError(
+            `${name} needs at least one --learning-goal`,
+            "chapter"
+          );
+        }
+        yield* requireActiveChapter(id);
+        const clipOps = yield* ClipOperationsService;
+        yield* name === "link-goal"
+          ? clipOps.linkChapterLearningGoals(id, learningGoals)
+          : clipOps.unlinkChapterLearningGoals(id, learningGoals);
+        const [row] = yield* clipOps.getChaptersByIds([id]);
+        yield* emitObject(row);
+      })
+  ).pipe(Command.withDescription(detail(description)));
+
 export const chapterCommand = Command.make("chapter").pipe(
   Command.withDescription(detail(HELP)),
   Command.withSubcommands([
@@ -220,5 +253,7 @@ export const chapterCommand = Command.make("chapter").pipe(
     updateCmd,
     moveCmd,
     deleteCmd,
+    goalLinkCmd("link-goal", LINK_GOAL_HELP),
+    goalLinkCmd("unlink-goal", UNLINK_GOAL_HELP),
   ])
 );
