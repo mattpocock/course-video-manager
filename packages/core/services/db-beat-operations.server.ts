@@ -16,6 +16,10 @@ import { generateNKeysBetween } from "fractional-indexing";
 import { Effect } from "effect";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import {
+  requireDraftForBeat,
+  requireDraftForVideo,
+} from "./draft-guard.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -154,6 +158,7 @@ export const createBeatOperations = (db: Database) => {
     title: string = "",
     description: string = ""
   ) {
+    yield* requireDraftForVideo(db, videoId);
     const existing = yield* listBeatsByVideoId(videoId);
 
     let prevOrder: string | null;
@@ -227,6 +232,7 @@ export const createBeatOperations = (db: Database) => {
     },
     expectedRev: ExpectedRev
   ) {
+    yield* requireDraftForBeat(db, id);
     const rev = yield* bumpRev(db, "beat", id, expectedRev);
     if (rev === null) {
       return yield* new NotFoundError({ type: "beat", params: { id } });
@@ -296,6 +302,7 @@ export const createBeatOperations = (db: Database) => {
    * `beatIds` directly, as defense in depth if a row like this is ever missed.
    */
   const deleteBeat = Effect.fn("deleteBeat")(function* (id: string) {
+    yield* requireDraftForBeat(db, id);
     yield* makeDbCall(() =>
       db.update(beats).set({ archived: true }).where(eq(beats.id, id))
     );
@@ -317,6 +324,8 @@ export const createBeatOperations = (db: Database) => {
     beforeBeatId: string | null
   ) {
     yield* requireBeat(beatId);
+    yield* requireDraftForBeat(db, beatId);
+    yield* requireDraftForVideo(db, targetVideoId);
 
     // The target's beats as they'd look without the moved one.
     const targetBeats = yield* listBeatsByVideoId(targetVideoId);
@@ -372,6 +381,9 @@ export class BeatOperationsService extends Effect.Service<BeatOperationsService>
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
       return transactionalizeWrites(db, createBeatOperations, [
+        "createBeat",
+        "deleteBeat",
+        "moveBeat",
         "updateBeat",
         "renameBeat",
         "setBeatDescription",

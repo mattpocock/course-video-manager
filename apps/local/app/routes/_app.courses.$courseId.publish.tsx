@@ -48,6 +48,8 @@ import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 import { commitFromPublishPage } from "@/services/publish-page-commit.server";
 import { previewRelease } from "@/services/publish-preview.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
+import { RevertPanel } from "@/features/publish/revert-panel";
+import { revertFromPublishPage } from "@/services/publish-page-revert.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -101,6 +103,16 @@ export const loader = makeLoader({
                 },
               };
             });
+
+      const parentCommit = commits[1] ?? null;
+      const revertTarget =
+        headCommit === null || parentCommit === null
+          ? null
+          : {
+              headId: headCommit.id,
+              headName: headCommit.name,
+              parentName: parentCommit.name,
+            };
 
       // The previous release's name (commits are sorted newest first).
       const previousVersion =
@@ -180,6 +192,7 @@ export const loader = makeLoader({
         course,
         inProgressPublish,
         draft: draftMeta,
+        draftHasChanges: draft.hasChanges,
         head:
           head === null
             ? null
@@ -193,6 +206,7 @@ export const loader = makeLoader({
                       }
                     : null,
               },
+        revertTarget,
         previousVersionName: previousVersion?.name ?? null,
         withTodo: {
           courseViewLintCount: withTodo.courseViewLintCount,
@@ -228,10 +242,12 @@ export const action = makeAction({
   },
   effect: ({ payload, params }) =>
     Effect.gen(function* () {
-      const { intent, name, description } = payload as {
+      const { intent, name, description, commitId, confirmed } = payload as {
         intent?: unknown;
         name?: unknown;
         description?: unknown;
+        commitId?: unknown;
+        confirmed?: unknown;
       };
       const courseId = params.courseId ?? "";
       if (intent === "commit") {
@@ -239,6 +255,13 @@ export const action = makeAction({
           courseId,
           name: typeof name === "string" ? name : "",
           description: typeof description === "string" ? description : "",
+        });
+      }
+      if (intent === "revert") {
+        return yield* revertFromPublishPage({
+          courseId,
+          commitId: typeof commitId === "string" ? commitId : "",
+          confirmed: confirmed === "yes",
         });
       }
       if (intent === "reconcile") {
@@ -254,7 +277,9 @@ export default function Component(props: Route.ComponentProps) {
     inProgressPublish,
     previousVersionName,
     draft,
+    draftHasChanges,
     head,
+    revertTarget,
     withTodo,
     withoutTodo,
   } = props.loaderData;
@@ -512,6 +537,13 @@ export default function Component(props: Route.ComponentProps) {
           autofillRunning={hasActiveAutofill}
           publishRunning={publishRunning}
           onPublish={handlePublishHead}
+        />
+
+        <RevertPanel
+          target={revertTarget}
+          draftHasChanges={draftHasChanges}
+          publishInProgress={inProgressPublish !== null}
+          publishRunning={publishRunning}
         />
 
         <CommitPanel

@@ -152,6 +152,43 @@ export class NotHeadCommitError extends Data.TaggedError("NotHeadCommitError")<{
   }
 }
 
+export type RevertRefusedReason =
+  | "not-head"
+  | "first-commit"
+  | "no-commit"
+  | "uncommitted-changes"
+  | "publish-in-progress";
+
+interface RevertRefusedFields {
+  courseId: string;
+  commitId: string | null;
+  headCommitId: string | null;
+  reason: RevertRefusedReason;
+}
+
+const revertRefusedMessage = (e: RevertRefusedFields) => {
+  switch (e.reason) {
+    case "not-head":
+      return `Revert refused: ${e.commitId} is not the Main Branch's head Commit (${e.headCommitId ?? "none"}). Only the head Commit can be reverted for now; reverting an older Commit comes later.`;
+    case "first-commit":
+      return `Revert refused: ${e.headCommitId} is the Course's first Commit, so it has no parent to go back to.`;
+    case "no-commit":
+      return "Revert refused: the Course has no Commit yet.";
+    case "uncommitted-changes":
+      return "Revert refused: the Draft has uncommitted changes, and a Revert rewrites the Draft. Commit them first (they can be reverted afterwards), then Revert.";
+    case "publish-in-progress":
+      return `Revert refused: a Publish is in progress. Wait for it to finish, or reconcile a cut-off one with 'cvm course publish reconcile ${e.courseId}' or on the publish page.`;
+  }
+};
+
+export class RevertRefusedError extends Data.TaggedError(
+  "RevertRefusedError"
+)<RevertRefusedFields> {
+  override get message() {
+    return revertRefusedMessage(this);
+  }
+}
+
 /**
  * The Commit's copy left a table short: the Commit has fewer (or more) live
  * rows of `table` than the Draft it was copied from. Raised inside the Commit

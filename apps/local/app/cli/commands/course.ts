@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { courseSearchCmd } from "./search";
 import { publishCmd } from "./course-publish";
 import { commitCmd } from "./course-commit";
+import { revertCmd } from "./course-revert";
 import { readinessCmd } from "./course-readiness";
 import { graphCmd } from "./course-graph";
 import { validateCmd } from "./course-validate";
@@ -325,6 +326,7 @@ export const courseCommand = Command.make("course").pipe(
     validateCmd,
     readinessCmd,
     commitCmd,
+    revertCmd,
     publishCmd,
     courseSearchCmd,
   ])
