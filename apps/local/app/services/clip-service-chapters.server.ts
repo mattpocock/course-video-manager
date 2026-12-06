@@ -1,5 +1,6 @@
 import { chapters } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { absorbChapterClipMockups } from "@cvm/core/services/db-animatic-absorb.server";
 import { bumpRev } from "@cvm/core/services/stale-write-guard.server";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
@@ -198,6 +199,10 @@ export const archiveChapters = (
 ) =>
   Effect.gen(function* () {
     for (const chapterId of event.chapterIds) {
+      const chapter = yield* dbCall(() =>
+        db.query.chapters.findFirst({ where: eq(chapters.id, chapterId) })
+      );
+      if (chapter) yield* absorbChapterClipMockups(db, chapter);
       yield* dbCall(() =>
         db
           .update(chapters)

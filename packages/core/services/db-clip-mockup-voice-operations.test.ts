@@ -47,9 +47,11 @@ const createPending = (line: string) =>
       })
     );
     const ops = yield* ClipMockupOperationsService;
-    const [row] = yield* ops.createClipMockups("video-1", [
-      { type: "clipMockup", line, imagePath: "a.png" },
-    ]);
+    const [row] = yield* ops.createClipMockups(
+      "video-1",
+      [{ type: "clipMockup", line, imagePath: "a.png" }],
+      null
+    );
     if (row?.type !== "clipMockup") throw new Error("expected a Clip Mockup");
     return row;
   });

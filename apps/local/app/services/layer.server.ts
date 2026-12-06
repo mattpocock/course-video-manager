@@ -31,7 +31,6 @@ import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
-import { ClipMockupChapterOperationsService } from "@/services/db-clip-mockup-chapter-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
 import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
@@ -78,7 +77,6 @@ const coreLayerOn = (
     SearchOperationsService.Default,
     BeatOperationsService.Default,
     ClipMockupOperationsService.Default,
-    ClipMockupChapterOperationsService.Default,
     ClipMockupCommentOperationsService.Default,
     OverlayOperationsService.Default,
     DeliverableOperationsService.Default,

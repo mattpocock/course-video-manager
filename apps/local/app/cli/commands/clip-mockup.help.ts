@@ -6,15 +6,18 @@
  */
 import { SHORT_ADD_HELP } from "./clip-mockup.short.help";
 export const HELP = `Clip Mockup — one still image and one spoken line: a single moment of a Video,
-decided before it is filmed. Played in order, a Video's Clip Mockups are its
-ANIMATIC. Every Clip Mockup has an image AND a line.
+decided before it is filmed, inside one of the Video's real Chapters. Played
+Chapter by Chapter, a Video's Clip Mockups are its ANIMATIC. Every Clip Mockup
+has an image AND a line. Chapters are 'cvm chapter'; Clips and Clip Mockups
+keep their own orders and meet at the Chapter.
 
 Verbs (flags come BEFORE any positional <id> — a flag after it exits 3):
-  add     --video <id> --clip-mockups-json <file>  Add a run of moments at the end
+  add     --video <id> --clip-mockups-json <file>  Add a run of moments into a Chapter
+          [--chapter <id>]
   list    --video <id> [--with-chapters]           The Video's Animatic, in order
   get     <id…>                                    Read one or more back
   update  --clip-mockups-json <file>               Swap frames and/or lines
-  move    <id> | --video <id> --at <n>             Reorder within the Video
+  move    <id> | --video <id> --at <n>             Reorder within or between Chapters
   delete  <id…> | --video <id> --at <n>           Archive (delete) one or many
   capture <page.html>… [--sheet <sheet.png>] [--short]  Render pages to PNGs only — no row
 
@@ -120,9 +123,9 @@ Both at once is invalid input (exit 3), as is --at without --video, --video
 beside a bare <id>, and a position outside the list — that last one says how
 many Clip Mockups the Video actually has.`;
 
-export const ADD_HELP = `WRITES. Add a run of Clip Mockups — and, if you like, the Clip Mockup Chapters
-that divide them — to the END of a Video's Animatic, in the order the file
-gives them. Requires --video and --clip-mockups-json.
+export const ADD_HELP = `WRITES. Add a run of Clip Mockups — and, if you like, new Chapters for them —
+to a Video's Animatic, in the order the file gives them. Requires --video and
+--clip-mockups-json. Needs the Video to be in the Draft (exit 3 otherwise).
 
 Flags:
   --video <id>               the Video to add to. Unknown or archived is a
@@ -130,12 +133,18 @@ Flags:
                              every moment — see A SHORT below.
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
+  --chapter <id>             the Chapter of this Video the run starts in; its
+                             Clip Mockups land at the END of that Chapter.
+                             Default: the Video's last Chapter, or a new
+                             "Intro" Chapter at its start when it has none. A
+                             Chapter of another Video is refused (exit 3).
 
 Each entry is ONE of:
   { "say": "<line>", "html": "<page.html>" }   a moment, from a page you wrote
   { "say": "<line>", "image": "<frame.png>" }  a moment, from a ready-made PNG
-  { "chapter": "<title>" }                     a Clip Mockup Chapter: a divider
-                                               above the moments after it
+  { "chapter": "<title>" }                     a NEW real Chapter, opened right
+                                               after the current one; the
+                                               moments after it land in it
 
   "say"     the spoken line. One line per Clip Mockup: it maps to the Clip it
             will become. Must not be empty. It is SPOKEN in the background,
@@ -149,8 +158,8 @@ Each entry is ONE of:
             under a fresh name, so clearing your scratch folder can never empty
             the Animatic. The row stores the path RELATIVE to that directory.
             The same image in several entries is copied once, and shared.
-  "chapter" the divider's title — a coarse part of the plan, never a Beat.
-            Takes no line and no picture.
+  "chapter" the new Chapter's name — a part of the Video, the same Chapter
+            its filmed Clips will fall under. Takes no line and no picture.
   "scene"   a SHORT's moments only: "camera" or "code". Refused on a
             Landscape Video.
 
@@ -166,7 +175,7 @@ queued as ONE 'clip-mockup-voice' Job for this machine's Sidecar.
 Prints every row it wrote as NDJSON, in file order, each with a 'type' —
 'clipMockup' (with its id, line, imagePath, audioPath, imageFile, audioFile,
 durationSeconds, durationEstimated, voiceStatus, voiceError and order) or
-'clipMockupChapter' (with its id and name). A new row's voiceStatus is
+'chapter' (the new Chapter's row: id, name, order). A new row's voiceStatus is
 "pending": audioPath and audioFile are null, and durationSeconds is a guess
 from the line's word count (durationEstimated: true) — sum it for a Video's
 run time all the same. Once the voice is "ready", 'list' and 'get' show the
@@ -212,7 +221,9 @@ export const LIST_HELP = `READS. List a Video's full, ordered Animatic as NDJSON
 object per line; an empty Animatic prints nothing and exits 0). Requires
 --video <videoId>.
 
-Rows sort by 'order' ascending — playback order. Each Clip Mockup row says
+Rows come in Animatic order — playback order: the Video's Chapters in timeline
+order, each Chapter's Clip Mockups in their own order. Each row's chapterId
+names its Chapter. Each Clip Mockup row says
 where its voice is (voiceStatus "pending" / "ready" / "failed", voiceError),
 and durationEstimated is true while its durationSeconds is a word-count guess. Archived (deleted) Clip
 Mockups are always excluded; there is no flag to include them.
@@ -225,11 +236,10 @@ to bottom rather than by id.
 An unknown or archived --video is a not-found (exit 2).
 
 Flags:
-  --with-chapters  also print the Video's Clip Mockup Chapters — the dividers
-                   that group the Animatic — interleaved in the same order, and
-                   add two fields to EVERY row:
+  --with-chapters  also print the Video's Chapters, each just above the Clip
+                   Mockups inside it, and add two fields to EVERY row:
 
-                   'type'      'clipMockup' or 'clipMockupChapter'. The
+                   'type'      'clipMockup' or 'chapter'. The
                                discriminator: a reader never has to guess which
                                kind of row it holds, because the two shapes
                                differ (a Chapter has a 'name', no 'line', no
@@ -240,7 +250,7 @@ Flags:
                    READ 'position' — NEVER COUNT THE LINES. Chapter rows sit in
                    this stream, so a line count runs ahead of the real position
                    and gives the wrong '--at' number for every Clip Mockup
-                   below the first divider. That wrong number is what you would
+                   below the first Chapter. That wrong number is what you would
                    pass to 'update', 'move' or 'delete', and what you would say
                    back to the author. The field makes the mistake impossible.
 
@@ -313,6 +323,11 @@ different Videos. Requires --clip-mockups-json.
 Flags:
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
+  --chapter <id>             the Chapter of this Video the run starts in; its
+                             Clip Mockups land at the END of that Chapter.
+                             Default: the Video's last Chapter, or a new
+                             "Intro" Chapter at its start when it has none. A
+                             Chapter of another Video is refused (exit 3).
   --expected-rev <n>         the 'rev' you last read, for a file of ONE
                              entry. Saved since? Stale Write: exit 8,
                              StaleWriteError, nothing written. Omitted: the
@@ -371,32 +386,3 @@ Example — notes.json:
   ]
 
   cvm clip-mockup update --clip-mockups-json notes.json`;
-
-export const MOVE_HELP = `WRITES. Reorder a Clip Mockup WITHIN its Video's Animatic. Ordering only: no
-file on disk is read, written or moved, and the line, the frame and the
-duration are all untouched.
-
-Position it with the same anchors 'beat move' uses:
-  --before <id>    place it immediately before that Clip Mockup.
-  --after <id>     place it immediately after that Clip Mockup.
-  neither          move it to the END of the Animatic.
---before and --after together is invalid input (exit 3). An anchor id that is
-not an active Clip Mockup of this Video is a not-found (exit 2). Anchors are
-ids, not positions — read them off 'list' alongside the position you are
-moving.
-
-On a SHORT, the Camera moment stays first: moving it, or moving a Code moment
-above it, is invalid input (exit 3). Code moments reorder among themselves
-freely, and a Chapter may sit above the Camera moment.
-
-Moving does not renumber anything the author has to track: 'list' and the
-player re-read the new order, so the positions simply are what they now show.
-
-${ADDRESSING_HELP}
-
-Echoes the moved row as one pretty JSON object.
-
-Examples:
-  cvm clip-mockup move --before cm_123 cm_456
-  cvm clip-mockup move --after cm_123 --video vid_123 --at 14
-  cvm clip-mockup move --video vid_123 --at 1`;

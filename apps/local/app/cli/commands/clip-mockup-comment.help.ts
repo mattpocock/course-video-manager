@@ -3,12 +3,12 @@
  * clip-mockup-comment.ts to keep that command module under the repo's per-file
  * token budget.
  */
-export const HELP = `clip-mockup-comment — a note the author pins to one Clip Mockup or one Clip Mockup Chapter.
+export const HELP = `clip-mockup-comment — a note the author pins to one Clip Mockup or one Chapter.
 
 A Clip Mockup Comment is a body of text and nothing else. It hangs off EXACTLY
-ONE parent: a Clip Mockup (one moment of the Animatic) or a Clip Mockup Chapter
-(one of its dividers). A parent can have many comments. The Animatic shows
-them under the line or divider they hang off. Read them before you review or rewrite a Video's Clip Mockups: they are
+ONE parent: a Clip Mockup (one moment of the Animatic) or a Chapter (a part of
+the Video, holding its Clips and Clip Mockups). A parent can have many
+comments. The Animatic shows them under the line or Chapter they hang off. Read them before you review or rewrite a Video's Clip Mockups: they are
 the author's own notes on the plan.
 
 There is NO AUTHOR on a comment. The CVM has no users, so every comment is
@@ -18,7 +18,7 @@ The Video is read off the parent — you never pass --video to a write. When the
 parent is archived its comments are hidden and cannot be written. Deleting a
 comment is a real delete: there is no archive and no restore.
 
-NOT LOCAL-ONLY, like 'clip-mockup-chapter': every verb here works from any box
+NOT LOCAL-ONLY, like 'chapter': every verb here works from any box
 with a token. Every write needs the Video to be in the Draft
 (VersionNotDraftError, exit 3, otherwise), like 'clip' and 'chapter'.
 
@@ -26,31 +26,31 @@ Verbs:
   clip-mockup-comment list --video <id>        the Video's comments, oldest first (NDJSON)
   clip-mockup-comment get <id...>              one or more comments by id
   clip-mockup-comment add --body <text>        pin a new comment
-      (--clip-mockup <id> | --clip-mockup-chapter <id>)
+      (--clip-mockup <id> | --chapter <id>)
   clip-mockup-comment update --body <text> <id> replace a comment's body
   clip-mockup-comment delete <id>              delete it for good
 
 All writes are immediate — no confirmation, no dry-run (agent-facing tool).`;
 
-export const LIST_HELP = `List every visible comment on a Video's Clip Mockups and Clip Mockup Chapters, oldest first.
+export const LIST_HELP = `List every visible comment on a Video's Clip Mockups and Chapters, oldest first.
 
 Requires --video <id>. Output is NDJSON — one comment per line; a Video with no
 comments prints nothing and exits 0. An unknown or archived video id is a
 not-found (exit 2).
 
-Each line carries: id, videoId, clipMockupId, clipMockupChapterId (exactly one
-of the two is set), body, createdAt, updatedAt. Join clipMockupId to
-'cvm clip-mockup list --video <id>' and clipMockupChapterId to
-'cvm clip-mockup-chapter list --video <id>' to see what each comment is about.
+Each line carries: id, videoId, clipMockupId, chapterId (exactly one of the two
+is set), body, createdAt, updatedAt. Join clipMockupId to
+'cvm clip-mockup list --video <id>' and chapterId to
+'cvm chapter list --video <id>' to see what each comment is about.
 
 Examples:
   cvm clip-mockup-comment list --video vid_123
-  cvm clip-mockup-comment list --video vid_123 | jq -r '(.clipMockupId // .clipMockupChapterId) + " " + .body'`;
+  cvm clip-mockup-comment list --video vid_123 | jq -r '(.clipMockupId // .chapterId) + " " + .body'`;
 
-export const ADD_HELP = `Pin a new comment to a Clip Mockup or a Clip Mockup Chapter.
+export const ADD_HELP = `Pin a new comment to a Clip Mockup or a Chapter.
 
 Requires --body <text> and EXACTLY ONE of --clip-mockup <id> /
---clip-mockup-chapter <id>. Neither or both is invalid input (exit 3). An
+--chapter <id>. Neither or both is invalid input (exit 3). An
 unknown or archived parent is a not-found (exit 2). A Video in a Commit refuses
 the write (exit 3).
 
@@ -58,7 +58,7 @@ Echoes the created row.
 
 Examples:
   cvm clip-mockup-comment add --clip-mockup cm_abc --body "Say this slower."
-  cvm clip-mockup-comment add --clip-mockup-chapter cmc_def --body "Film this part last."`;
+  cvm clip-mockup-comment add --chapter ch_def --body "Film this part last."`;
 
 export const GET_HELP = `Fetch one or more comments by id. Variadic: 'clip-mockup-comment get <id> [<id> ...]'.
 

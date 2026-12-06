@@ -18,6 +18,14 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, ClipMockupOperationsService, "listClipMockupsByVideoId")
     )
     .post(
+      "/readAnimatic",
+      forward(runtime, ClipMockupOperationsService, "readAnimatic")
+    )
+    .post(
+      "/listAnimaticOrder",
+      forward(runtime, ClipMockupOperationsService, "listAnimaticOrder")
+    )
+    .post(
       "/getClipMockupById",
       forward(runtime, ClipMockupOperationsService, "getClipMockupById")
     )

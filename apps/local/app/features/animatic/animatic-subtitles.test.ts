@@ -24,7 +24,7 @@ const segmentFor = (line: string, durationSeconds: number) =>
       line,
       position: 1,
       durationSeconds,
-      order: "a1",
+      chapterId: null,
       imageUrl: "/api/clip-mockups/cm_1/image",
       audioUrl: "/api/clip-mockups/cm_1/audio",
       imageMissing: false,

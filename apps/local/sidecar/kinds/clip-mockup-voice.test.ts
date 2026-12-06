@@ -115,7 +115,8 @@ const addPending = (...lines: string[]) =>
           type: "clipMockup" as const,
           line,
           imagePath: `${i}.png`,
-        }))
+        })),
+        null
       )
     ).pipe(
       Effect.map((rows) => rows.map((r) => r.id)),

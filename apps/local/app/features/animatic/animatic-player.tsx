@@ -457,7 +457,7 @@ export const AnimaticPlayer = (props: {
                 />
                 <AnimaticCommentThread
                   target={{
-                    type: "clip-mockup-chapter",
+                    type: "chapter",
                     id: section.chapter.id,
                   }}
                   className="absolute right-2 top-1/2 z-20 -translate-y-1/2 bg-background"

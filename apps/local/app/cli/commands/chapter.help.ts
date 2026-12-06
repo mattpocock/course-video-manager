@@ -3,10 +3,13 @@
  * keep that command module under the repo's per-file token budget. These are
  * domain-teaching prose strings consumed only by Command.withDescription.
  */
-export const HELP = `chapter — a named divider grouping clips on a Video's timeline.
+export const HELP = `chapter — a named divider grouping a Video's Clips and the Clip Mockups planned for it.
 
-A Chapter is a titled marker within a Video that visually groups the Clips that
-follow it (it maps 1:1 to a YouTube chapter). Clips and Chapters share ONE
+A Chapter is a titled marker within a Video that groups the Clips filmed under
+it and the Clip Mockups planned for it (it maps 1:1 to a YouTube chapter). A
+Clip Mockup sits inside exactly one Chapter ('cvm clip-mockup add --chapter'),
+in an order of its own: Clips and Clip Mockups never share keys, and meet at
+the Chapter. Clips and Chapters share ONE
 fractional 'order' space — interleaving them in timeline order is exactly what
 forms the Video's Transcript, where each Chapter renders as a '## <title>'
 header. Chapters are children of a Video, addressed by id only; there is no
@@ -124,6 +127,11 @@ flag, no 'chapter get' access, no restore) — same one-way convention as
 'beat delete' (UNLIKE 'clip delete', which supports --archived viewing and
 'clip restore'). Immediate, no confirmation (agent-facing tool); needs the
 Video to be in the Draft. Echoes the archived row.
+
+Its active Clip Mockups are never archived with it: they move into the Chapter
+above, after that Chapter's own, or into the Chapter below when it is the
+first. Archiving a Video's only Chapter while it holds Clip Mockups is refused
+(exit 3).
 
 Example:
   cvm chapter delete chap_abc`;

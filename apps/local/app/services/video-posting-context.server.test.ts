@@ -14,7 +14,6 @@ import { LessonSectionOperationsService } from "@/services/db-lesson-section-ope
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
-import { ClipMockupChapterOperationsService } from "@/services/db-clip-mockup-chapter-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@/db/schema";
@@ -40,7 +39,6 @@ type TestServices =
   | LinkAuthOperationsService
   | BeatOperationsService
   | ClipMockupOperationsService
-  | ClipMockupChapterOperationsService
   | ClipMockupCommentOperationsService
   | DrizzleService
   | FileSystem.FileSystem;
@@ -77,7 +75,6 @@ beforeAll(async () => {
     LinkAuthOperationsService.Default,
     BeatOperationsService.Default,
     ClipMockupOperationsService.Default,
-    ClipMockupChapterOperationsService.Default,
     ClipMockupCommentOperationsService.Default,
     drizzleLayer,
     NodeContext.layer
@@ -387,7 +384,7 @@ describe("loadWriterContext", () => {
 
           yield* Effect.promise(async () => {
             const [chapter] = await testDb
-              .insert(schema.clipMockupChapters)
+              .insert(schema.chapters)
               .values({ videoId: video.id, name: "Setup", order: "a0" })
               .returning();
             const [, second] = await testDb
@@ -395,6 +392,7 @@ describe("loadWriterContext", () => {
               .values(
                 ["Hi.", "Here's the problem."].map((line, i) => ({
                   videoId: video.id,
+                  chapterId: chapter?.id,
                   line,
                   imagePath: `${i}.png`,
                   audioPath: `${i}.wav`,
@@ -411,7 +409,7 @@ describe("loadWriterContext", () => {
               },
               {
                 videoId: video.id,
-                clipMockupChapterId: chapter!.id,
+                chapterId: chapter?.id,
                 body: "Name the repo.",
               },
             ]);

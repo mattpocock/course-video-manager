@@ -25,9 +25,9 @@ import {
 
 /**
  * `cvm clip-mockup-comment` — the author's notes pinned to one Clip Mockup or
- * one Clip Mockup Chapter, shown under it in the Animatic.
+ * one Chapter, shown under it in the Animatic.
  *
- * NOT LOCAL-ONLY, like `clip-mockup-chapter`: a comment is a row and touches no
+ * NOT LOCAL-ONLY, like `chapter`: a comment is a row and touches no
  * disk. Every write goes through the Draft guard in the service.
  */
 
@@ -45,17 +45,14 @@ const bodyOpt = Options.text("body").pipe(
 
 const clipMockupOpt = entityIdOption("clip-mockup", "clip-mockup").pipe(
   Options.withDescription(
-    "Pin the comment to this Clip Mockup id (mutually exclusive with --clip-mockup-chapter)."
+    "Pin the comment to this Clip Mockup id (mutually exclusive with --chapter)."
   ),
   Options.optional
 );
 
-const clipMockupChapterOpt = entityIdOption(
-  "clip-mockup-chapter",
-  "clip-mockup-chapter"
-).pipe(
+const chapterOpt = entityIdOption("chapter", "chapter").pipe(
   Options.withDescription(
-    "Pin the comment to this Clip Mockup Chapter id (mutually exclusive with --clip-mockup)."
+    "Pin the comment to this Chapter id (mutually exclusive with --clip-mockup)."
   ),
   Options.optional
 );
@@ -83,22 +80,22 @@ const requireActiveVideo = (id: string) =>
 /** Exactly one of the two parent flags, as the service's target. */
 const resolveTarget = (
   clipMockup: Option.Option<string>,
-  clipMockupChapter: Option.Option<string>
+  chapter: Option.Option<string>
 ) => {
-  if (Option.isSome(clipMockup) && Option.isNone(clipMockupChapter)) {
+  if (Option.isSome(clipMockup) && Option.isNone(chapter)) {
     return Effect.succeed<ClipMockupCommentTarget>({
       type: "clip-mockup",
       id: clipMockup.value,
     });
   }
-  if (Option.isSome(clipMockupChapter) && Option.isNone(clipMockup)) {
+  if (Option.isSome(chapter) && Option.isNone(clipMockup)) {
     return Effect.succeed<ClipMockupCommentTarget>({
-      type: "clip-mockup-chapter",
-      id: clipMockupChapter.value,
+      type: "chapter",
+      id: chapter.value,
     });
   }
   return parseError(
-    "add needs exactly one of --clip-mockup / --clip-mockup-chapter",
+    "add needs exactly one of --clip-mockup / --chapter",
     "clipMockupComment"
   );
 };
@@ -137,12 +134,12 @@ const addCmd = Command.make(
   "add",
   {
     clipMockup: clipMockupOpt,
-    clipMockupChapter: clipMockupChapterOpt,
+    chapter: chapterOpt,
     body: bodyOpt,
   },
-  ({ clipMockup, clipMockupChapter, body }) =>
+  ({ clipMockup, chapter, body }) =>
     Effect.gen(function* () {
-      const target = yield* resolveTarget(clipMockup, clipMockupChapter);
+      const target = yield* resolveTarget(clipMockup, chapter);
       const svc = yield* ClipMockupCommentOperationsService;
       yield* emitObject(yield* svc.createClipMockupComment(target, body));
     })

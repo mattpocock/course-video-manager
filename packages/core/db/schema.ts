@@ -1711,6 +1711,10 @@ export const clipMockupCommentsRelations = relations(
       fields: [clipMockupComments.clipMockupChapterId],
       references: [clipMockupChapters.id],
     }),
+    chapter: one(chapters, {
+      fields: [clipMockupComments.chapterId],
+      references: [chapters.id],
+    }),
   })
 );
 

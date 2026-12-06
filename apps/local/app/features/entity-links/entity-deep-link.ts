@@ -34,7 +34,6 @@ export type EntityRef =
   | OnVideo<"chapter">
   | OnVideo<"beat">
   | OnVideo<"clip-mockup">
-  | OnVideo<"clip-mockup-chapter">
   | OnVideo<"clip-mockup-comment">
   | OnVideo<"thumbnail">
   | { type: "pitch"; id: string }
@@ -53,7 +52,6 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
   chapter: "Chapter",
   beat: "Beat",
   "clip-mockup": "Clip Mockup",
-  "clip-mockup-chapter": "Clip Mockup Chapter",
   "clip-mockup-comment": "Clip Mockup Comment",
   thumbnail: "Thumbnail",
   pitch: "Pitch",
@@ -74,7 +72,6 @@ const CHILD_PARAM = {
   chapter: "chapter",
   beat: "beat",
   "clip-mockup": "clip-mockup",
-  "clip-mockup-chapter": "clip-mockup-chapter",
   "clip-mockup-comment": "clip-mockup-comment",
   thumbnail: "thumbnail",
   deliverable: "deliverable",
@@ -134,7 +131,6 @@ export function entityPath(entity: EntityRef): string {
     case "beat":
       return `/videos/${enc(entity.videoId)}/edit${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "clip-mockup":
-    case "clip-mockup-chapter":
     case "clip-mockup-comment":
       return `/videos/${enc(entity.videoId)}/animatic${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "thumbnail":
@@ -302,7 +298,6 @@ function parseUrl(raw: string, input: string): EntityRef {
       "chapter",
       "beat",
       "clip-mockup",
-      "clip-mockup-chapter",
       "clip-mockup-comment",
       "thumbnail",
     ]);
