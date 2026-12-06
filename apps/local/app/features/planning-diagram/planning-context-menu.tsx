@@ -18,11 +18,13 @@ import {
   TldrawUiMenuSubmenu,
   useEditor,
   useValue,
+  type Editor,
   type TLShapeId,
   type TLUiContextMenuProps,
   useShowCollaborationUi,
 } from "tldraw";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
+import { isLessonShape } from "./lesson-shape-type";
 import { usePlanningRuntime } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
 import {
@@ -37,6 +39,19 @@ interface GoalBoxTarget {
   sectionId: string | null;
   deleted: boolean;
   renamed: boolean;
+}
+
+function editOnceMenuCloses(editor: Editor, shapeId: TLShapeId) {
+  const menuIsOpen = () =>
+    editor.getContainer().querySelector('[data-testid="context-menu"]');
+  const tryEdit = () => {
+    if (menuIsOpen()) {
+      editor.timers.requestAnimationFrame(tryEdit);
+      return;
+    }
+    editor.timers.setTimeout(() => editor.setEditingShape(shapeId), 0);
+  };
+  tryEdit();
 }
 
 function useGoalBoxTarget(
@@ -59,6 +74,58 @@ function useGoalBoxTarget(
       };
     },
     [editor, runtime]
+  );
+}
+
+interface LessonBoxTarget {
+  shapeId: TLShapeId;
+  deleted: boolean;
+}
+
+function useLessonBoxTarget(
+  runtime: PlanningRuntime | null
+): LessonBoxTarget | null {
+  const editor = useEditor();
+  return useValue(
+    "planning-diagram: context menu lesson",
+    () => {
+      const [onlyId, ...rest] = editor.getSelectedShapeIds();
+      if (!runtime || !onlyId || rest.length > 0) return null;
+      const shape = editor.getShape(onlyId);
+      if (!isLessonShape(shape)) return null;
+      return {
+        shapeId: shape.id,
+        deleted: runtime.lesson(shape.props.lessonId) === undefined,
+      };
+    },
+    [editor, runtime]
+  );
+}
+
+function LessonBoxMenu({
+  runtime,
+  target,
+}: {
+  runtime: PlanningRuntime;
+  target: LessonBoxTarget;
+}) {
+  const editor = useEditor();
+  return (
+    <TldrawUiMenuGroup id="planning-lesson-edit">
+      {target.deleted ? (
+        <TldrawUiMenuItem
+          id="planning-remove-lesson-from-diagram"
+          label="Remove from Diagram"
+          onSelect={() => runtime.removeFromDiagram([target.shapeId])}
+        />
+      ) : (
+        <TldrawUiMenuItem
+          id="planning-rename-lesson"
+          label="Rename"
+          onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
+        />
+      )}
+    </TldrawUiMenuGroup>
   );
 }
 
@@ -196,81 +263,93 @@ function SectionColourMenu({
   );
 }
 
-export function PlanningContextMenu(props: TLUiContextMenuProps) {
+function GoalBoxMenu({
+  runtime,
+  target,
+}: {
+  runtime: PlanningRuntime;
+  target: GoalBoxTarget;
+}) {
   const editor = useEditor();
-  const runtime = usePlanningRuntime();
-  const target = useGoalBoxTarget(runtime);
-  const selectedGoals = useSelectedGoals(runtime);
   const colour = useValue(
     "planning-diagram: context menu colour",
-    () => (runtime && target ? runtime.colourOf(target.sectionId) : null),
-    [runtime, target?.sectionId]
+    () => runtime.colourOf(target.sectionId),
+    [runtime, target.sectionId]
   );
+  return (
+    <>
+      <TldrawUiMenuGroup id="planning-goal-edit">
+        {!target.deleted && (
+          <TldrawUiMenuItem
+            id="planning-rename-goal"
+            label="Rename"
+            onSelect={() => editOnceMenuCloses(editor, target.shapeId)}
+          />
+        )}
+        {!target.deleted && (
+          <TldrawUiMenuItem
+            id="planning-edit-goal-description"
+            label="Edit Description"
+            onSelect={() => runtime.editDescription(target.shapeId)}
+          />
+        )}
+        {target.renamed && (
+          <TldrawUiMenuItem
+            id="planning-accept-rename"
+            label="Accept Rename"
+            onSelect={() => runtime.acknowledgeRename(target.shapeId)}
+          />
+        )}
+        {target.deleted && (
+          <TldrawUiMenuItem
+            id="planning-restore-goal"
+            label="Restore to Database"
+            onSelect={() => runtime.restoreBox(target.shapeId)}
+          />
+        )}
+        {target.sectionId !== null && (
+          <SectionColourMenu
+            runtime={runtime}
+            sectionId={target.sectionId}
+            colour={colour}
+          />
+        )}
+      </TldrawUiMenuGroup>
+      <TldrawUiMenuGroup id="planning-goal-danger">
+        {target.deleted ? (
+          <TldrawUiMenuItem
+            id="planning-remove-from-diagram"
+            label="Remove from Diagram"
+            onSelect={() => runtime.removeFromDiagram([target.shapeId])}
+          />
+        ) : (
+          <TldrawUiMenuItem
+            id="planning-delete-goal"
+            label="Delete"
+            onSelect={() => runtime.requestDeletion([target.shapeId])}
+          />
+        )}
+      </TldrawUiMenuGroup>
+    </>
+  );
+}
+
+export function PlanningContextMenu(props: TLUiContextMenuProps) {
+  const runtime = usePlanningRuntime();
+  const target = useGoalBoxTarget(runtime);
+  const lessonTarget = useLessonBoxTarget(runtime);
+  const selectedGoals = useSelectedGoals(runtime);
   return (
     <DefaultContextMenu {...props}>
       {runtime && selectedGoals && (
         <SelectedGoalsMenu runtime={runtime} goals={selectedGoals} />
       )}
-      {runtime && target && (
-        <>
-          <TldrawUiMenuGroup id="planning-goal-edit">
-            {!target.deleted && (
-              <TldrawUiMenuItem
-                id="planning-rename-goal"
-                label="Rename"
-                onSelect={() => {
-                  editor.setEditingShape(target.shapeId);
-                }}
-              />
-            )}
-            {!target.deleted && (
-              <TldrawUiMenuItem
-                id="planning-edit-goal-description"
-                label="Edit Description"
-                onSelect={() => runtime.editDescription(target.shapeId)}
-              />
-            )}
-            {target.renamed && (
-              <TldrawUiMenuItem
-                id="planning-accept-rename"
-                label="Accept Rename"
-                onSelect={() => runtime.acknowledgeRename(target.shapeId)}
-              />
-            )}
-            {target.deleted && (
-              <TldrawUiMenuItem
-                id="planning-restore-goal"
-                label="Restore to Database"
-                onSelect={() => runtime.restoreBox(target.shapeId)}
-              />
-            )}
-            {target.sectionId !== null && (
-              <SectionColourMenu
-                runtime={runtime}
-                sectionId={target.sectionId}
-                colour={colour}
-              />
-            )}
-          </TldrawUiMenuGroup>
-          <TldrawUiMenuGroup id="planning-goal-danger">
-            {target.deleted ? (
-              <TldrawUiMenuItem
-                id="planning-remove-from-diagram"
-                label="Remove from Diagram"
-                onSelect={() => runtime.removeFromDiagram([target.shapeId])}
-              />
-            ) : (
-              <TldrawUiMenuItem
-                id="planning-delete-goal"
-                label="Delete"
-                onSelect={() => runtime.requestDeletion([target.shapeId])}
-              />
-            )}
-          </TldrawUiMenuGroup>
-        </>
+      {runtime && lessonTarget && (
+        <LessonBoxMenu runtime={runtime} target={lessonTarget} />
       )}
+      {runtime && target && <GoalBoxMenu runtime={runtime} target={target} />}
       <TldrawMenuContentWithoutDuplicateDelete
-        hideDelete={Boolean(runtime && target)}
+        hideDelete={Boolean(runtime && (target || lessonTarget))}
       />
     </DefaultContextMenu>
   );

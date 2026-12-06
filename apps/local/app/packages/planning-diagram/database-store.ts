@@ -42,8 +42,9 @@ export type DependencyWriteAnswer =
   | { ok: false; loop: readonly string[] };
 
 /**
- * One Section edit, as the database is asked to make it. A new Section is
- * named by this page's id for it until the database answers with its own.
+ * One Section or Lesson edit, as the database is asked to make it. A new
+ * Section is named by this page's id for it until the database answers with
+ * its own.
  */
 export type SectionWrite =
   | {
@@ -53,7 +54,8 @@ export type SectionWrite =
       position?: "before" | "after";
     }
   | { type: "reorder-sections"; sectionIds: string[] }
-  | { type: "rename-section"; sectionId: string; title: string };
+  | { type: "rename-section"; sectionId: string; title: string }
+  | { type: "rename-lesson"; lessonId: string; title: string };
 
 /** Made (with a new Section's saved id), or refused with the message to show. */
 export type SectionWriteAnswer =
@@ -117,9 +119,10 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * while edits are on their way is held off, and asked for again once they
  * are answered, so it can't undo an edit it predates.
  *
- * Section edits (add, move up or down, rename) go in the same line. A new Section
- * shows at once under this page's id; once the database answers with its
- * own id, every later write names that one, and the database is read again.
+ * Section edits (add, move up or down, rename) and Lesson renames go in the
+ * same line. A new Section shows at once under this page's id; once the
+ * database answers with its own id, every later write names that one, and the
+ * database is read again.
  */
 export function createDatabasePlanningStore(
   options: DatabasePlanningStoreOptions
@@ -298,6 +301,13 @@ export function createDatabasePlanningStore(
           sectionId: saved(sectionId),
           title,
         }));
+      }
+      return result;
+    },
+    renameLesson(lessonId, title) {
+      const result = memory.renameLesson(lessonId, title);
+      if (result.ok) {
+        sendSection(() => ({ type: "rename-lesson", lessonId, title }));
       }
       return result;
     },

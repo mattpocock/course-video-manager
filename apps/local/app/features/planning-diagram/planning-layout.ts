@@ -71,3 +71,42 @@ export function columnLayout(
   }
   return positions;
 }
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+export function lessonSpots(
+  lessons: readonly { id: string; sectionId: string }[],
+  options: {
+    size: { w: number; h: number };
+    gap: number;
+    freeSpace: Point;
+    sectionGoals: (sectionId: string) => Rect | null;
+    occupied: readonly Rect[];
+  }
+): Map<string, Point> {
+  const { size, gap } = options;
+  const taken = [...options.occupied];
+  const spots = new Map<string, Point>();
+  for (const lesson of lessons) {
+    const goals = options.sectionGoals(lesson.sectionId);
+    const spot: Rect = goals
+      ? { x: goals.x, y: goals.y + goals.h + gap, ...size }
+      : { ...options.freeSpace, ...size };
+    for (;;) {
+      const blocker = taken.find((rect) => overlaps(rect, spot));
+      if (!blocker) break;
+      spot.x = blocker.x + blocker.w + gap;
+    }
+    taken.push(spot);
+    spots.set(lesson.id, { x: spot.x, y: spot.y });
+  }
+  return spots;
+}

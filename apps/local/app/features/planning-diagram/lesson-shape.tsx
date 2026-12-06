@@ -1,0 +1,191 @@
+import {
+  BaseBoxShapeUtil,
+  HTMLContainer,
+  T,
+  stopEventPropagation,
+  useEditor,
+  useValue,
+  type RecordProps,
+} from "tldraw";
+import { useLayoutEffect, useRef } from "react";
+import { Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { usePlanningRuntime } from "./planning-context";
+import type { PlanningRuntime } from "./planning-runtime";
+import {
+  LESSON_BOX_HEIGHT,
+  LESSON_BOX_WIDTH,
+  LESSON_SHAPE_TYPE,
+  type LessonShape,
+} from "./lesson-shape-type";
+import { colourHex } from "./section-colours";
+import { TitleInput } from "./title-input";
+
+const TITLE_CHROME_HEIGHT = 40;
+
+export class LessonShapeUtil extends BaseBoxShapeUtil<LessonShape> {
+  static override type = LESSON_SHAPE_TYPE;
+
+  static override props: RecordProps<LessonShape> = {
+    lessonId: T.string,
+    seenTitle: T.string,
+    sectionId: T.string,
+    w: T.nonZeroNumber,
+    h: T.nonZeroNumber,
+  };
+
+  override getDefaultProps(): LessonShape["props"] {
+    return {
+      lessonId: "",
+      seenTitle: "",
+      sectionId: "",
+      w: LESSON_BOX_WIDTH,
+      h: LESSON_BOX_HEIGHT,
+    };
+  }
+
+  override canEdit = () => true;
+  override canResize = () => true;
+
+  override component(shape: LessonShape) {
+    return <LessonBox shape={shape} />;
+  }
+
+  override getIndicatorPath(shape: LessonShape): Path2D {
+    const path = new Path2D();
+    path.roundRect(0, 0, shape.props.w, shape.props.h, 16);
+    return path;
+  }
+}
+
+function sectionColour(runtime: PlanningRuntime, sectionId: string | null) {
+  return colourHex(sectionId === null ? null : runtime.colourOf(sectionId));
+}
+
+function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
+  return useValue(
+    "planning-diagram: lesson box",
+    () => {
+      if (!runtime) return null;
+      const lesson = runtime.lesson(shape.props.lessonId);
+      return {
+        title: lesson?.title ?? shape.props.seenTitle,
+        colour: sectionColour(
+          runtime,
+          lesson?.sectionId ?? (shape.props.sectionId || null)
+        ),
+        deleted: !lesson,
+      };
+    },
+    [
+      runtime,
+      shape.props.lessonId,
+      shape.props.seenTitle,
+      shape.props.sectionId,
+    ]
+  );
+}
+
+function LessonBox({ shape }: { shape: LessonShape }) {
+  const editor = useEditor();
+  const runtime = usePlanningRuntime();
+  const view = useLessonView(runtime, shape);
+  const isEditing = useValue(
+    "planning-diagram: editing lesson",
+    () => editor.getEditingShapeId() === shape.id,
+    [editor, shape.id]
+  );
+  const heading = useFitTitle(shape, view !== null);
+  if (!view || !runtime) return null;
+
+  return (
+    <HTMLContainer
+      style={{
+        width: shape.props.w,
+        height: shape.props.h,
+        pointerEvents: "all",
+      }}
+    >
+      <div
+        className={cn(
+          "h-full w-full rounded-2xl border-2 px-4 py-3",
+          view.deleted && "border-dashed"
+        )}
+        style={{
+          borderColor: view.deleted ? "#ef4444" : `${view.colour}b3`,
+          backgroundColor: view.deleted ? "#7f1d1d33" : `${view.colour}14`,
+        }}
+      >
+        <div ref={heading} className="flex flex-col items-start gap-2">
+          {isEditing && !view.deleted ? (
+            <TitleInput
+              label="Lesson title"
+              title={view.title}
+              onSave={(value) =>
+                runtime.renameLesson(shape.props.lessonId, value)
+              }
+              onDone={() => editor.setEditingShape(null)}
+            />
+          ) : (
+            <p
+              className={cn(
+                "text-lg leading-snug font-semibold break-words",
+                view.deleted && "line-through decoration-red-400/60"
+              )}
+              style={{ color: view.deleted ? "#fca5a5" : view.colour }}
+            >
+              {view.title}
+            </p>
+          )}
+          {view.deleted && (
+            <div className="flex items-center gap-1.5 text-[11px]">
+              <span className="rounded-full bg-red-600 px-2 py-0.5 font-medium text-white">
+                Lesson deleted
+              </span>
+              <button
+                type="button"
+                onPointerDown={stopEventPropagation}
+                onClick={() => runtime.removeFromDiagram([shape.id])}
+                className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2 py-0.5 font-medium text-zinc-200 hover:bg-zinc-700"
+              >
+                <Trash2 className="size-3" />
+                Remove
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </HTMLContainer>
+  );
+}
+
+function useFitTitle(shape: LessonShape, rendered: boolean) {
+  const editor = useEditor();
+  const heading = useRef<HTMLDivElement>(null);
+  const shapeRef = useRef(shape);
+  shapeRef.current = shape;
+  useLayoutEffect(() => {
+    const element = heading.current;
+    if (!element) return;
+    const fit = () => {
+      const current = shapeRef.current;
+      const needed = Math.ceil(element.offsetHeight + TITLE_CHROME_HEIGHT);
+      if (needed <= current.props.h) return;
+      if (!editor.getShape(current.id)) return;
+      editor.run(
+        () =>
+          editor.updateShape({
+            id: current.id,
+            type: LESSON_SHAPE_TYPE,
+            props: { h: needed },
+          }),
+        { history: "ignore" }
+      );
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [editor, rendered]);
+  return heading;
+}

@@ -1,6 +1,7 @@
 import type {
   LearningGoalDependency,
   PlanningGoal,
+  PlanningLesson,
   PlanningState,
 } from "./lib/types";
 
@@ -8,6 +9,8 @@ import type {
 export interface CanvasFacts<ShapeId extends string = string> {
   /** Every learning-goal box, with the title it last showed as accepted. */
   boxes: readonly { shapeId: ShapeId; goalId: string; seenTitle: string }[];
+  /** Every Lesson box. */
+  lessonBoxes: readonly { shapeId: ShapeId; lessonId: string }[];
   /** Only the arrows with both ends bound to learning-goal boxes. */
   arrows: readonly {
     arrowId: ShapeId;
@@ -39,6 +42,10 @@ export interface DriftReport<ShapeId extends string = string> {
     title: string;
     seenTitle: string;
   }[];
+  /** Live Lessons with no box, in the store's order. */
+  unplacedLessons: PlanningLesson[];
+  /** Lesson boxes whose Lesson the store no longer has (archived). */
+  deletedLessonBoxes: { shapeId: ShapeId; lessonId: string }[];
 }
 
 const dependencyKey = (d: LearningGoalDependency) =>
@@ -53,6 +60,8 @@ export function computeDrift<ShapeId extends string>(
   store: PlanningState
 ): DriftReport<ShapeId> {
   const goals = new Map(store.goals.map((goal) => [goal.id, goal]));
+  const lessons = new Map(store.lessons.map((lesson) => [lesson.id, lesson]));
+  const placedLessons = new Set(canvas.lessonBoxes.map((b) => b.lessonId));
   const placed = new Set(canvas.boxes.map((b) => b.goalId));
   const stored = new Set(store.dependencies.map(dependencyKey));
   const drawn = new Set(
@@ -92,5 +101,11 @@ export function computeDrift<ShapeId extends string>(
       if (!goal || goal.title === seenTitle) return [];
       return [{ shapeId, goalId, title: goal.title, seenTitle }];
     }),
+    unplacedLessons: store.lessons.filter(
+      (lesson) => !placedLessons.has(lesson.id)
+    ),
+    deletedLessonBoxes: canvas.lessonBoxes
+      .filter((b) => !lessons.has(b.lessonId))
+      .map(({ shapeId, lessonId }) => ({ shapeId, lessonId })),
   };
 }

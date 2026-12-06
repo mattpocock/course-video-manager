@@ -5,9 +5,14 @@ import {
   isLearningGoalShape,
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
+import { isLessonShape, type LessonShape } from "./lesson-shape-type";
 
 export function goalBoxes(editor: Editor): LearningGoalShape[] {
   return editor.getCurrentPageShapes().filter(isLearningGoalShape);
+}
+
+export function lessonBoxes(editor: Editor): LessonShape[] {
+  return editor.getCurrentPageShapes().filter(isLessonShape);
 }
 
 export function arrowDependency(
@@ -51,6 +56,10 @@ export function readCanvasFacts(editor: Editor): CanvasFacts<TLShapeId> {
       shapeId: box.id,
       goalId: box.props.goalId,
       seenTitle: box.props.seenTitle,
+    })),
+    lessonBoxes: shapes.filter(isLessonShape).map((box) => ({
+      shapeId: box.id,
+      lessonId: box.props.lessonId,
     })),
     arrows: shapes.flatMap((shape) => {
       if (shape.type !== "arrow") return [];

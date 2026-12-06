@@ -17,6 +17,9 @@ export type SectionColourName = keyof typeof SECTION_COLOURS;
 
 export const NO_LESSON_COLOUR = "#71717a";
 
+export const colourHex = (name: SectionColourName | null) =>
+  name === null ? NO_LESSON_COLOUR : SECTION_COLOURS[name];
+
 export const SECTION_COLOUR_NAMES = Object.keys(SECTION_COLOURS).filter(
   (name): name is SectionColourName => name in SECTION_COLOURS
 );

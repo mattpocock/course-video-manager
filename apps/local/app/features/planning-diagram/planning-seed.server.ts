@@ -24,6 +24,12 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     id: section.id,
     title: section.title,
   }));
+  const draftLessons = draftSections.flatMap((section) => section.lessons);
+  const lessons = draftLessons.map((lesson) => ({
+    id: lesson.id,
+    sectionId: lesson.sectionId,
+    title: lesson.title,
+  }));
   const draftGoals = draftVersion
     ? yield* goalOps.listLearningGoalsByVersionId(draftVersion.id)
     : [];
@@ -41,6 +47,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     : { dependencies: [] };
   const seed: PlanningSeed = {
     sections,
+    lessons,
     goals,
     dependencies: graph.dependencies
       .filter((d) => live.has(d.prerequisiteId) && live.has(d.dependentId))
@@ -61,6 +68,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
         sectionRevs: Object.fromEntries(
           draftSections.map((s) => [s.id, s.rev])
         ),
+        lessonRevs: Object.fromEntries(draftLessons.map((l) => [l.id, l.rev])),
       }
     : null;
   const saved = yield* diagramOps.getPlanningDiagram(courseId);

@@ -27,6 +27,7 @@ import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { LessonShapeUtil } from "./lesson-shape";
 import { PlanningRuntimeProvider } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
 import { PlanningDeleteDialog } from "./planning-delete-dialog";
@@ -66,7 +67,7 @@ import { createTrayFolding } from "./tray-folding";
 import { createDescriptionVisibility } from "./goal-descriptions";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 
-const PLANNING_SHAPE_UTILS = [LearningGoalShapeUtil];
+const PLANNING_SHAPE_UTILS = [LessonShapeUtil, LearningGoalShapeUtil];
 
 const COMPONENTS: TLComponents = {
   ContextMenu: PlanningContextMenu,

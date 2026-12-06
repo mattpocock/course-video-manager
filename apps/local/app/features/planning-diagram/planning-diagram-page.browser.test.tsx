@@ -12,6 +12,13 @@ import { PlanningDiagramPage } from "./planning-diagram-page";
 
 const seed: PlanningSeed = {
   sections: [{ id: "section-1", title: "Synthetic Section" }],
+  lessons: [
+    {
+      id: "lesson-of-section-1",
+      sectionId: "section-1",
+      title: "Synthetic Lesson",
+    },
+  ],
   goals: [
     {
       id: "a",
@@ -71,7 +78,12 @@ function openPage() {
               courseId="course-1"
               courseName="Synthetic course"
               seed={seed}
-              draft={{ id: "version-1", maxSectionOrder: 1, sectionRevs: {} }}
+              draft={{
+                id: "version-1",
+                maxSectionOrder: 1,
+                sectionRevs: {},
+                lessonRevs: {},
+              }}
               diagram={{ document: null, rev: 0 }}
               revalidate={() => {}}
             />

@@ -386,7 +386,42 @@ describe("loadPlanningSeed", () => {
           id: "version-1",
           maxSectionOrder: 2,
           sectionRevs: { s0: 3, s1: 0, s2: 0 },
+          lessonRevs: { l1: 0, l2: 0 },
         });
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "reads the Draft's live Lessons in Section then Lesson order, with what a rename needs",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(async () => {
+          await testDb.insert(schema.lessons).values([
+            {
+              id: "l0",
+              sectionId: "s1",
+              title: "Before reading",
+              order: 0.5,
+              rev: 4,
+            },
+            {
+              id: "gone",
+              sectionId: "s1",
+              title: "Archived",
+              order: 3,
+              archived: true,
+            },
+          ]);
+        });
+
+        const loaded = yield* loadPlanningSeed("course-1");
+
+        expect(loaded.seed.lessons).toEqual([
+          { id: "l0", sectionId: "s1", title: "Before reading" },
+          { id: "l1", sectionId: "s1", title: "Reading" },
+          { id: "l2", sectionId: "s2", title: "Generics" },
+        ]);
+        expect(loaded.draft?.lessonRevs).toEqual({ l0: 4, l1: 0, l2: 0 });
       }).pipe(Effect.provide(testLayer))
   );
 });
