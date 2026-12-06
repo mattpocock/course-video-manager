@@ -118,6 +118,20 @@ describe("CourseEditorService — lessons", () => {
     });
   });
 
+  describe("update-lesson-priority", () => {
+    it("stores the priority and answers with the new rev", async () => {
+      const { version } = await createCourseWithVersion();
+      const s = await svc().createSection(version.id, "Section A", 0);
+      const l = await svc().addLesson(s.sectionId, "A Lesson");
+
+      const result = await svc().updateLessonPriority(l.lessonId, 1, 0);
+      expect(result).toMatchObject({ success: true, rev: 1 });
+
+      const lesson = await getLessonById(l.lessonId);
+      expect(lesson?.priority).toBe(1);
+    });
+  });
+
   describe("update-lesson-dependencies", () => {
     it("stores the Lesson Dependencies and answers with the new rev", async () => {
       const { version } = await createCourseWithVersion();

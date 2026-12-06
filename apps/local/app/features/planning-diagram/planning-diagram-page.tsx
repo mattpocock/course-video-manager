@@ -358,7 +358,7 @@ export function PlanningDiagramPage({
           onLoopRefused: toastLoopRefused,
           onDeleteRequested: (request) =>
             dispatch({ type: "delete-requested", request }),
-          onRefused: (message) => toast.error(message),
+          onLessonDeleteRefused: (message) => toast.error(message),
           descriptions,
           videos: lessonVideos,
         });

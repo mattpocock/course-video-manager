@@ -18,6 +18,8 @@ import {
   LESSON_SHAPE_TYPE,
   type LessonShape,
 } from "./lesson-shape-type";
+import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
+import { PriorityBadge } from "./priority-badge";
 import type { PlanningVideo } from "./lesson-videos";
 import { colourHex } from "./section-colours";
 import { TitleInput } from "./title-input";
@@ -73,6 +75,7 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
       return {
         videos: runtime.videos.of(shape.props.lessonId),
         title: lesson?.title ?? shape.props.seenTitle,
+        priority: lesson?.priority ?? DEFAULT_PRIORITY,
         colour: sectionColour(
           runtime,
           lesson?.sectionId ?? (shape.props.sectionId || null)
@@ -145,15 +148,7 @@ function LessonBox({ shape }: { shape: LessonShape }) {
               onDone={() => editor.setEditingShape(null)}
             />
           ) : (
-            <p
-              className={cn(
-                "text-lg leading-snug font-semibold break-words",
-                view.deleted && "line-through decoration-red-400/60"
-              )}
-              style={{ color: view.deleted ? "#fca5a5" : view.colour }}
-            >
-              {view.title}
-            </p>
+            <LessonTitle view={view} />
           )}
           <LessonPills
             deleted={view.deleted}
@@ -171,6 +166,31 @@ function LessonBox({ shape }: { shape: LessonShape }) {
         )}
       </div>
     </HTMLContainer>
+  );
+}
+
+function LessonTitle({
+  view,
+}: {
+  view: { title: string; colour: string; deleted: boolean; priority: number };
+}) {
+  return (
+    <div className="flex w-full items-start gap-2">
+      <p
+        className={cn(
+          "min-w-0 text-lg leading-snug font-semibold break-words",
+          view.deleted && "line-through decoration-red-400/60"
+        )}
+        style={{ color: view.deleted ? "#fca5a5" : view.colour }}
+      >
+        {view.title}
+      </p>
+      {!view.deleted && (
+        <span className="mt-1 ml-auto">
+          <PriorityBadge priority={view.priority} />
+        </span>
+      )}
+    </div>
   );
 }
 

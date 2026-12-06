@@ -1,6 +1,7 @@
 import {
   createInMemoryPlanningStore,
   type LearningGoalDependency,
+  type LessonPriority,
   type PlanningGoal,
   type PlanningLesson,
   type PlanningSection,
@@ -60,6 +61,7 @@ export type SectionWrite =
   | { type: "rename-section"; sectionId: string; title: string }
   | { type: "rename-lesson"; lessonId: string; title: string }
   | { type: "delete-lesson"; lessonId: string }
+  | { type: "set-lesson-priority"; lessonId: string; priority: LessonPriority }
   | {
       type: "set-lesson-dependencies";
       lessonId: string;
@@ -133,7 +135,7 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * are answered, so it can't undo an edit it predates.
  *
  * Section edits (add, move up or down, rename) and Lesson edits (add, rename,
- * delete, Lesson Dependencies)
+ * delete, priority, Lesson Dependencies)
  * go in the same line. A new Section or Lesson shows at once under this
  * page's id; once the database answers with its own id, every later write
  * names that one, and the database is read again. A new Lesson takes its
@@ -373,6 +375,20 @@ export function createDatabasePlanningStore(
         sendSection(() => ({
           type: "delete-lesson",
           lessonId: savedLessonId(lessonId),
+        }));
+      }
+      return result;
+    },
+    setLessonPriority(lessonId, priority) {
+      const result = memory.setLessonPriority(
+        savedLessonId(lessonId),
+        priority
+      );
+      if (result.ok) {
+        sendSection(() => ({
+          type: "set-lesson-priority",
+          lessonId: savedLessonId(lessonId),
+          priority,
         }));
       }
       return result;

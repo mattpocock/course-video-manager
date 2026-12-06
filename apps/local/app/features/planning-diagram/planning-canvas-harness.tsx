@@ -162,7 +162,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     store,
     onLoopRefused: (loop) => loops.push(loop),
     onDeleteRequested: (request) => deleteRequests.push(request),
-    onRefused: () => {},
+    onLessonDeleteRefused: () => {},
     descriptions: options.descriptions,
     videos: lessonVideos,
   });

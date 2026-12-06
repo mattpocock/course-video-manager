@@ -30,9 +30,7 @@ export function LessonDeleteDialog() {
             Delete {request?.title}?
           </DialogTitle>
           <DialogDescription>
-            Remove from Diagram takes its box off the canvas and keeps the
-            Lesson. Delete deletes the Lesson. Either way, its goals stay where
-            they are.
+            Its goals stay where they are, in no Lesson.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
