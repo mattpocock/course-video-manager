@@ -72,7 +72,7 @@ import { createDescriptionVisibility } from "./goal-descriptions";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
 
-const DROPPED_LESSON_POINTER_DEPTH = 24;
+const DROPPED_LESSON_GRAB_OFFSET_Y = 24;
 
 const PLANNING_SHAPE_UTILS = [LessonShapeUtil, LearningGoalShapeUtil];
 
@@ -418,7 +418,7 @@ export function PlanningDiagramPage({
                 if (lessonId) {
                   runtime.placeLesson(lessonId, {
                     x: point.x - LESSON_BOX_WIDTH / 2,
-                    y: point.y - DROPPED_LESSON_POINTER_DEPTH,
+                    y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
                   });
                   return;
                 }

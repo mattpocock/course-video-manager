@@ -158,7 +158,7 @@ export function createDatabasePlanningStore(
   const saved = (sectionId: string) =>
     savedSectionIds.get(sectionId) ?? sectionId;
   const savedLessonIds = new Map<string, string>();
-  const savedLesson = (lessonId: string) =>
+  const savedLessonId = (lessonId: string) =>
     savedLessonIds.get(lessonId) ?? lessonId;
   const takeSavedLessonId = (local: string, savedId: string) => {
     savedLessonIds.set(local, savedId);
@@ -347,13 +347,13 @@ export function createDatabasePlanningStore(
       });
       return result;
     },
-    savedLessonId: savedLesson,
+    savedLessonId,
     renameLesson(lessonId, title) {
-      const result = memory.renameLesson(savedLesson(lessonId), title);
+      const result = memory.renameLesson(savedLessonId(lessonId), title);
       if (result.ok) {
         sendSection(() => ({
           type: "rename-lesson",
-          lessonId: savedLesson(lessonId),
+          lessonId: savedLessonId(lessonId),
           title,
         }));
       }

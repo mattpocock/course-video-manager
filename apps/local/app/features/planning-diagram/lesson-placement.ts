@@ -11,9 +11,7 @@ import {
   LESSON_SHAPE_TYPE,
   isLessonShape,
 } from "./lesson-shape-type";
-import { lessonInterior } from "./planning-layout";
-
-type Point = { x: number; y: number };
+import { lessonInterior, type Point } from "./planning-layout";
 
 const LESSON_INTERIOR = {
   boxWidth: GOAL_BOX_WIDTH,

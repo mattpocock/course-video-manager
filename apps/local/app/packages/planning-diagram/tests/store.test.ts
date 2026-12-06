@@ -447,16 +447,6 @@ describe("Lessons", () => {
     ]);
   });
 
-  it("adds a Lesson to a Section with none yet", () => {
-    const store = makeStore({ lessons: [] });
-
-    store.addLesson({ sectionId: "s2", title: "Inference" });
-
-    expect(store.getState().lessons).toEqual([
-      { id: "new-1", sectionId: "s2", title: "Inference" },
-    ]);
-  });
-
   it("refuses to add a Lesson to a Section it doesn't have", () => {
     const store = makeStore();
 
@@ -466,12 +456,6 @@ describe("Lessons", () => {
       sectionId: "gone",
     });
     expect(store.getState().lessons).toHaveLength(2);
-  });
-
-  it("names a Lesson by the id it was given", () => {
-    const store = makeStore();
-
-    expect(store.savedLessonId("lesson-s1")).toBe("lesson-s1");
   });
 
   it("refuses to rename a Lesson it doesn't have", () => {

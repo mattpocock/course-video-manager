@@ -28,6 +28,7 @@ import type { PlanningRuntime } from "./planning-runtime";
 import { NO_LESSON_GROUP, type TrayFolding } from "./tray-folding";
 import { TrayGoals } from "./planning-tray-goals";
 import { TrayLesson } from "./planning-tray-lessons";
+import { trayLessons } from "./tray-lessons";
 import {
   NO_LESSON_COLOUR,
   SECTION_COLOURS,
@@ -56,7 +57,6 @@ export function PlanningTray({
       const { sections, lessons, goals } = runtime.state.get();
       const drift = runtime.drift.get();
       const unplaced = drift.unplacedGoals;
-      const unplacedLessons = new Set(drift.unplacedLessons.map((l) => l.id));
       return {
         unplacedCount: unplaced.length,
         noLesson: {
@@ -68,17 +68,7 @@ export function PlanningTray({
           colourName: runtime.colourOf(section.id) ?? "slate",
           total: goals.filter((g) => g.sectionId === section.id).length,
           unplaced: unplaced.filter((g) => g.sectionId === section.id),
-          lessons: lessons
-            .filter((lesson) => lesson.sectionId === section.id)
-            .flatMap((lesson) => {
-              const placed = !unplacedLessons.has(lesson.id);
-              const lessonGoals = unplaced.filter(
-                (g) => g.lessonId === lesson.id
-              );
-              return placed && lessonGoals.length === 0
-                ? []
-                : [{ lesson, placed, goals: lessonGoals }];
-            }),
+          lessons: trayLessons(section.id, lessons, drift),
         })),
       };
     },

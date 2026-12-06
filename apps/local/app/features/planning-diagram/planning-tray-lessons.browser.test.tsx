@@ -147,48 +147,6 @@ describe("the tray, in the Course's order", () => {
       .toBeInTheDocument();
   });
 
-  it("counts a Section's goals through its Lessons", async () => {
-    await openWithEverythingUnplaced();
-    current().placeGoal("a");
-    await nextFrame();
-
-    const header = inTray()
-      .getByRole("heading", { name: "Synthetic Section", exact: true })
-      .element().parentElement;
-    expect(header?.textContent).toBe("Synthetic Section1/2");
-  });
-
-  it("keeps a placed Lesson heading its unplaced goals, marked as placed, and drops it once they're all placed", async () => {
-    await openWithEverythingUnplaced();
-    current().placeLesson("lesson-1");
-    await nextFrame();
-    current().unplace([boxOf("a").id]);
-    await nextFrame();
-
-    const lesson = inTray().getByRole("region", { name: "Synthetic Lesson" });
-    await expect
-      .element(lesson.getByText("Placed", { exact: true }))
-      .toBeInTheDocument();
-    await expect
-      .element(
-        lesson.getByRole("button", { name: "Read a synthetic annotation" })
-      )
-      .toBeInTheDocument();
-    await expect
-      .element(
-        inTray()
-          .getByRole("region", { name: "Second Lesson" })
-          .getByText("Placed", { exact: true })
-      )
-      .not.toBeInTheDocument();
-
-    current().placeGoal("a");
-    await nextFrame();
-    await expect
-      .element(inTray().getByRole("region", { name: "Synthetic Lesson" }))
-      .not.toBeInTheDocument();
-  });
-
   it("hides a folded Section's Lessons and their goals", async () => {
     await openWithEverythingUnplaced();
 

@@ -3,7 +3,7 @@ import type {
   PlanningGoal,
 } from "@/packages/planning-diagram/store";
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
