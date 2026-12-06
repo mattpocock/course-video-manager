@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded in part by 0064-pitches-are-deprecated
 ---
 
 # Derive Pitch visibility from linked Deliverable status
+
+> **Superseded in part.** Pitches are deprecated: [ADR 0064](0064-pitches-are-deprecated.md). Pitch State is still derived as below, but the app no longer links to Pitches and new video ideas aren't collected as Pitches.
 
 ## Context
 

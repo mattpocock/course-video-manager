@@ -4,7 +4,6 @@ export type SidebarEntry =
   | "search"
   | "deliverables"
   | "courses"
-  | "pitches"
   | "diagrams"
   | "shorts"
   | "streaming"

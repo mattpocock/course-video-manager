@@ -10,7 +10,6 @@ import {
   FileText,
   FolderGit2,
   Layers,
-  Lightbulb,
   VideoIcon,
 } from "lucide-react";
 import { createContext, useContext, useEffect, useRef } from "react";
@@ -23,7 +22,6 @@ import {
 import { useGlobalSearchReducer } from "./use-global-search-reducer";
 
 const GROUP_ICONS: Record<GlobalSearchGroup, typeof VideoIcon> = {
-  pitches: Lightbulb,
   videos: VideoIcon,
   shorts: Clapperboard,
   courses: FolderGit2,
@@ -38,7 +36,7 @@ export const useOpenGlobalSearch = () => useContext(OpenGlobalSearchContext);
 
 /**
  * Global Search, mounted once in the app layout: the Ctrl/Cmd+K dialog that
- * finds any non-archived Course, Section, Lesson, Video or Pitch and opens it.
+ * finds any non-archived Course, Section, Lesson or Video and opens it.
  * `children` can open it through `useOpenGlobalSearch`.
  */
 export function GlobalSearchProvider({
@@ -85,7 +83,7 @@ export function GlobalSearchProvider({
           if (!open) dispatch({ type: "dismissed" });
         }}
         title="Global Search"
-        description="Find a Course, Section, Lesson, Video, Short or Pitch and open it."
+        description="Find a Course, Section, Lesson, Video or Short and open it."
         className="sm:max-w-2xl"
         commandProps={{
           // The server decides what matches, and the reducer which row is
@@ -109,7 +107,7 @@ export function GlobalSearchProvider({
         }}
       >
         <CommandInput
-          placeholder="Search Courses, Lessons, Videos, Shorts, Pitches…"
+          placeholder="Search Courses, Lessons, Videos, Shorts…"
           value={state.query}
           onValueChange={(query) => dispatch({ type: "query-typed", query })}
         />
