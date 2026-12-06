@@ -1,10 +1,10 @@
 ---
-status: superseded by 0064-clip-mockups-live-inside-real-chapters
+status: superseded by 0065-clip-mockups-live-inside-real-chapters
 ---
 
 # A Clip Mockup Chapter is a divider in the Clip Mockups' own order space, not a parent of them
 
-> **Superseded** by [ADR 0064](./0064-clip-mockups-live-inside-real-chapters.md): Clip Mockups now live inside the Video's real Chapters, and Clip Mockup Chapters go away.
+> **Superseded** by [ADR 0065](./0065-clip-mockups-live-inside-real-chapters.md): Clip Mockups now live inside the Video's real Chapters, and Clip Mockup Chapters go away.
 
 An **Animatic** is long: a Lesson mocked at one **Clip Mockup** per spoken paragraph runs to sixty rows, and the Animatic page shows every one of them as a flat list. There was no way to read the shape of the Lesson off that list, and no way to fold away a settled run of twenty rows. A filmed **Video** has had the answer for a long time — its timeline groups **Clips** under **Chapters**, which collapse one at a time or all at once — so the Animatic gets the same shape one rung lower on the fidelity ladder: a **Clip Mockup Chapter**, a named divider that groups the Clip Mockups below it.
 

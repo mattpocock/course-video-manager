@@ -10,8 +10,9 @@ import {
   learningGoalDependencies,
   learningGoals,
   overlays,
+  sections,
 } from "../db/schema.js";
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
@@ -73,13 +74,17 @@ export const insertInChunks = async <T extends PgTable>(
 };
 
 /**
- * A Section's live Learning Goals, onto the copy of that Section. Ids come
- * from `goalIds` so the Beat links can be re-pointed afterwards.
+ * A Section's live Learning Goals, onto the copy of that Section and owned by
+ * the copy's Course Version. Ids come from `goalIds` so the Beat links can be
+ * re-pointed afterwards; each goal's Lesson goes through `lessonIds` to its
+ * copy, or to none when that Lesson was not copied. Insert them after the
+ * Lessons, which they point at.
  */
 export const copyLearningGoalValues = (
   goals: ReadonlyArray<LearningGoalRow>,
-  newSectionId: string,
-  goalIds: ReadonlyMap<string, string>
+  copy: { readonly sectionId: string; readonly repoVersionId: string },
+  goalIds: ReadonlyMap<string, string>,
+  lessonIds: ReadonlyMap<string, string>
 ): (typeof learningGoals.$inferInsert)[] =>
   goals.flatMap((goal) => {
     const id = goalIds.get(goal.id);
@@ -87,7 +92,9 @@ export const copyLearningGoalValues = (
     return [
       {
         id,
-        sectionId: newSectionId,
+        repoVersionId: copy.repoVersionId,
+        sectionId: copy.sectionId,
+        lessonId: (goal.lessonId && lessonIds.get(goal.lessonId)) ?? null,
         title: goal.title,
         description: goal.description,
         priority: goal.priority,
@@ -95,6 +102,18 @@ export const copyLearningGoalValues = (
       },
     ];
   });
+
+export const fillMissingLearningGoalOwners = (
+  db: Pick<Database, "execute">,
+  versionId: string
+) =>
+  db.execute(sql`
+    UPDATE ${learningGoals} SET ${sql.identifier(learningGoals.repoVersionId.name)} = ${sections.repoVersionId}
+    FROM ${sections}
+    WHERE ${learningGoals.sectionId} = ${sections.id}
+      AND ${learningGoals.repoVersionId} IS NULL
+      AND ${sections.repoVersionId} = ${versionId}
+  `);
 
 /**
  * Beat -> Learning Goal links, re-pointed at the copied Beat and at whatever

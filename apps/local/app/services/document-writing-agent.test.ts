@@ -7,6 +7,7 @@ import {
   type DocumentWritingContext,
 } from "./document-writing-agent";
 import { CACHE_BREAKPOINT_1H } from "./prompt-cache";
+import { formatBeatsContext } from "@/features/article-writer/format-beats-context";
 
 const baseContext = (
   overrides: Partial<DocumentWritingContext> = {}
@@ -75,6 +76,24 @@ describe("buildDocumentWritingSystemMessage", () => {
 
     expect(message.content).toContain("UNIQUE_ANIMATIC_MARKER");
     expect(message.providerOptions).toEqual(CACHE_BREAKPOINT_1H);
+  });
+
+  it("still reads a Video's existing Beats as context, though Beats are deprecated", () => {
+    const message = buildDocumentWritingSystemMessage(
+      baseContext({
+        beats: formatBeatsContext([
+          {
+            kind: "definition",
+            title: "UNIQUE_BEAT_TITLE",
+            description: "UNIQUE_BEAT_DESCRIPTION",
+          },
+        ]),
+      })
+    );
+
+    expect(message.content).toContain("<beats>");
+    expect(message.content).toContain("UNIQUE_BEAT_TITLE");
+    expect(message.content).toContain("UNIQUE_BEAT_DESCRIPTION");
   });
 
   // The counterpart to the rule above: page fields churn (in the SEO writer

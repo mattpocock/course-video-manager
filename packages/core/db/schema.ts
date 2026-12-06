@@ -226,11 +226,15 @@ export const lessons = createTable(
 );
 
 /**
- * A Learning Goal — the pre-Beat planning artifact for a Section: what a
- * learner is expected to come away knowing, authored BEFORE lessons, videos
- * or Beats are scaffolded (Learning Goals -> scaffold Lessons/Videos/Beats ->
- * Script -> recording -> article). Read-mostly in the UI (a collapsible on
- * the Section card); the `cvm` CLI is the primary editing surface.
+ * A Learning Goal — what a learner is expected to come away knowing,
+ * authored BEFORE lessons, videos or Beats are scaffolded. It belongs to a
+ * Course Version (its Draft, or a Commit's copy) and to at most one Lesson
+ * (ADR 0063); its Section is derived from that Lesson.
+ *
+ * Expand phase: `sectionId` is still written and read, and `repoVersionId`
+ * is nullable only because code from before 0060 inserts goals without it.
+ * Every insert here writes it. A later contract migration drops `sectionId`
+ * and makes `repoVersionId` NOT NULL.
  */
 export const learningGoals = createTable(
   "learning_goal",
@@ -239,9 +243,18 @@ export const learningGoals = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    sectionId: varchar("section_id", { length: 255 })
-      .references(() => sections.id, { onDelete: "cascade" })
-      .notNull(),
+    repoVersionId: varchar("course_version_id", { length: 255 }).references(
+      () => courseVersions.id,
+      { onDelete: "cascade" }
+    ),
+    lessonId: varchar("lesson_id", { length: 255 }).references(
+      () => lessons.id,
+      { onDelete: "set null" }
+    ),
+    sectionId: varchar("section_id", { length: 255 }).references(
+      () => sections.id,
+      { onDelete: "cascade" }
+    ),
     title: text("title").notNull().default(""),
     description: text("description").notNull().default(""),
     priority: integer("priority").notNull().default(2),
@@ -255,10 +268,9 @@ export const learningGoals = createTable(
     archived: boolean("archived").notNull().default(false),
   },
   (table) => [
-    uniqueIndex("learning_goal_section_order_uniq")
-      .on(table.sectionId, table.order)
-      .where(sql`NOT ${table.archived}`),
     index("learning_goal_section_id_idx").on(table.sectionId),
+    index("learning_goal_course_version_id_idx").on(table.repoVersionId),
+    index("learning_goal_lesson_id_idx").on(table.lessonId),
   ]
 );
 
@@ -1736,6 +1748,7 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
     references: [sections.id],
   }),
   videos: many(videos),
+  learningGoals: many(learningGoals),
 }));
 
 export const learningGoalsRelations = relations(
@@ -1744,6 +1757,14 @@ export const learningGoalsRelations = relations(
     section: one(sections, {
       fields: [learningGoals.sectionId],
       references: [sections.id],
+    }),
+    repoVersion: one(courseVersions, {
+      fields: [learningGoals.repoVersionId],
+      references: [courseVersions.id],
+    }),
+    lesson: one(lessons, {
+      fields: [learningGoals.lessonId],
+      references: [lessons.id],
     }),
     beatLearningGoals: many(beatLearningGoals),
   })
@@ -1766,6 +1787,7 @@ export const courseVersionsRelations = relations(
       references: [courses.id],
     }),
     sections: many(sections),
+    learningGoals: many(learningGoals),
   })
 );
 

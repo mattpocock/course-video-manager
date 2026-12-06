@@ -1,12 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -14,38 +7,11 @@ import { pushSchema } from "drizzle-kit/api";
 import { describe, expect, it } from "vitest";
 import * as schema from "./schema.js";
 import { createBlankDb, type TestDb } from "../test-utils/test-db.js";
-
-const MIGRATIONS_FOLDER = join(import.meta.dirname, "migrations");
-
-/**
- * Each of these creates a fresh database and replays every migration, which is the
- * slowest thing in the suite by an order of magnitude. Vitest's 5s default left
- * no headroom on a loaded machine, so the budget is stated rather than relied on.
- */
-const MIGRATION_TIMEOUT_MS = 60_000;
-
-/**
- * A fresh database migrated to just before `tag`: replays a copy of the folder
- * whose journal stops short of it, so a test can seed rows the migration then
- * rewrites when the real folder is run.
- */
-async function migrateUpTo(tag: string): ReturnType<typeof createBlankDb> {
-  const before = mkdtempSync(join(tmpdir(), "cvm-migrations-"));
-  cpSync(MIGRATIONS_FOLDER, before, { recursive: true });
-  const journalPath = join(before, "meta/_journal.json");
-  const journal: { entries: { tag: string }[] } = JSON.parse(
-    readFileSync(journalPath, "utf-8")
-  );
-  const cut = journal.entries.findIndex((entry) => entry.tag === tag);
-  writeFileSync(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, cut) })
-  );
-  const testDb = await createBlankDb();
-  await migrate(testDb.db, { migrationsFolder: before });
-  rmSync(before, { recursive: true, force: true });
-  return testDb;
-}
+import {
+  MIGRATIONS_FOLDER,
+  MIGRATION_TIMEOUT_MS,
+  migrateUpTo,
+} from "../test-utils/migrate-up-to.js";
 
 describe("drizzle migrations", () => {
   it(
@@ -140,6 +106,124 @@ describe("drizzle migrations", () => {
   });
 
   it(
+    "0060 gives each Learning Goal its Section's Course Version, no Lesson, and one order across the Version",
+    async () => {
+      const { close, db } = await migrateUpTo(
+        "0060_learning_goal_course_lesson"
+      );
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_course" (id, name) VALUES ('ca', 'A'), ('cb', 'B');
+        INSERT INTO "course-video-manager_course_version" (id, course_id, name)
+        VALUES ('va', 'ca', 'v1'), ('vb', 'cb', 'v1');
+        INSERT INTO "course-video-manager_section" (id, course_version_id, lineage_id, "order")
+        VALUES ('a-late', 'va', 'a-late', 2), ('a-early', 'va', 'a-early', 1), ('b-late', 'vb', 'b-late', 20), ('b-early', 'vb', 'b-early', 10);
+        INSERT INTO "course-video-manager_learning_goal" (id, section_id, title, "order", archived)
+        VALUES
+          ('a-late-1', 'a-late', '', 1, false),
+          ('a-late-2', 'a-late', '', 2, false),
+          ('a-early-2', 'a-early', '', 5, false),
+          ('a-early-1', 'a-early', '', 0.5, false),
+          ('b-late-1', 'b-late', '', 1, false),
+          ('b-late-gone', 'b-late', '', 1.5, true),
+          ('b-early-1', 'b-early', '', 3, false)
+      `);
+
+      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+
+      const rows = (
+        await db.execute<{
+          id: string;
+          course_version_id: string;
+          lesson_id: string | null;
+          section_id: string;
+          order: number;
+        }>(sql`
+          SELECT id, course_version_id, lesson_id, section_id, "order"
+          FROM "course-video-manager_learning_goal"
+          ORDER BY course_version_id, "order"
+        `)
+      ).rows;
+      expect(rows).toEqual([
+        {
+          id: "a-early-1",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-early",
+          order: 1,
+        },
+        {
+          id: "a-early-2",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-early",
+          order: 2,
+        },
+        {
+          id: "a-late-1",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-late",
+          order: 3,
+        },
+        {
+          id: "a-late-2",
+          course_version_id: "va",
+          lesson_id: null,
+          section_id: "a-late",
+          order: 4,
+        },
+        {
+          id: "b-early-1",
+          course_version_id: "vb",
+          lesson_id: null,
+          section_id: "b-early",
+          order: 1,
+        },
+        {
+          id: "b-late-1",
+          course_version_id: "vb",
+          lesson_id: null,
+          section_id: "b-late",
+          order: 2,
+        },
+        {
+          id: "b-late-gone",
+          course_version_id: "vb",
+          lesson_id: null,
+          section_id: "b-late",
+          order: 3,
+        },
+      ]);
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_learning_goal" (id, section_id, title, "order")
+        VALUES ('old-code', 'a-late', '', 3)
+      `);
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_learning_goal" (id, course_version_id, title, "order")
+        VALUES ('no-section', 'va', '', 9)
+      `);
+
+      await db.execute(sql`
+        INSERT INTO "course-video-manager_lesson" (id, section_id, lineage_id, "order") VALUES ('l', 'a-late', 'l', 1);
+        UPDATE "course-video-manager_learning_goal" SET lesson_id = 'l' WHERE id = 'a-late-1';
+        DELETE FROM "course-video-manager_lesson" WHERE id = 'l';
+      `);
+      expect(
+        (
+          await db.execute<{ lesson_id: string | null }>(
+            sql`SELECT lesson_id FROM "course-video-manager_learning_goal" WHERE id = 'a-late-1'`
+          )
+        ).rows
+      ).toEqual([{ lesson_id: null }]);
+
+      await close();
+    },
+    MIGRATION_TIMEOUT_MS
+  );
+
+  it(
     "0059 adds the Learning Goal Dependency and Planning Diagram tables, empty, and changes no existing row",
     async () => {
       const { close, db } = await migrateUpTo(
@@ -155,7 +239,7 @@ describe("drizzle migrations", () => {
       await db.execute(sql`SET session_replication_role = DEFAULT`);
       const goalsBefore = (
         await db.execute(
-          sql`SELECT * FROM "course-video-manager_learning_goal" ORDER BY id`
+          sql`SELECT id, section_id, title, "order", archived FROM "course-video-manager_learning_goal" ORDER BY id`
         )
       ).rows;
 
@@ -164,7 +248,7 @@ describe("drizzle migrations", () => {
       expect(
         (
           await db.execute(
-            sql`SELECT * FROM "course-video-manager_learning_goal" ORDER BY id`
+            sql`SELECT id, section_id, title, "order", archived FROM "course-video-manager_learning_goal" ORDER BY id`
           )
         ).rows
       ).toEqual(goalsBefore);
@@ -216,118 +300,6 @@ describe("drizzle migrations", () => {
       expect(await count("course-video-manager_learning_goal_dependency")).toBe(
         0
       );
-
-      await close();
-    },
-    MIGRATION_TIMEOUT_MS
-  );
-
-  it(
-    "0060 expands the schema for Chapter-based planning, keeping every existing row",
-    async () => {
-      const { close, db } = await migrateUpTo("0060_chapter_planning_expand");
-
-      await db.execute(sql`SET session_replication_role = replica`);
-      await db.execute(sql`
-        INSERT INTO "course-video-manager_video" (id, lineage_id, title, original_footage_path, script)
-        VALUES ('v', 'l', 'Video', '', 'An old script');
-        INSERT INTO "course-video-manager_chapter" (id, video_id, name, "order")
-        VALUES ('ch', 'v', 'Intro', 'a0');
-        INSERT INTO "course-video-manager_clip_mockup" (id, video_id, line, image_path, "order")
-        VALUES ('m', 'v', 'Line', 'a.png', 'a0');
-        INSERT INTO "course-video-manager_clip_mockup_chapter" (id, video_id, name, "order")
-        VALUES ('mc', 'v', 'Part', 'a1');
-        INSERT INTO "course-video-manager_clip_mockup_comment" (id, video_id, clip_mockup_id, body)
-        VALUES ('on-mockup', 'v', 'm', 'A');
-        INSERT INTO "course-video-manager_clip_mockup_comment" (id, video_id, clip_mockup_chapter_id, body)
-        VALUES ('on-divider', 'v', 'mc', 'B');
-        INSERT INTO "course-video-manager_learning_goal" (id, section_id, title, "order")
-        VALUES ('g', 's', 'Goal', 1)
-      `);
-      await db.execute(sql`SET session_replication_role = DEFAULT`);
-
-      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
-
-      const rows = async (query: string) =>
-        (await db.execute(sql.raw(query))).rows;
-      expect(
-        await rows(
-          `SELECT setup_instructions, script FROM "course-video-manager_video"`
-        )
-      ).toEqual([{ setup_instructions: null, script: "An old script" }]);
-      expect(
-        await rows(`SELECT name, rev FROM "course-video-manager_chapter"`)
-      ).toEqual([{ name: "Intro", rev: 0 }]);
-      expect(
-        await rows(`SELECT chapter_id FROM "course-video-manager_clip_mockup"`)
-      ).toEqual([{ chapter_id: null }]);
-      expect(
-        await rows(
-          `SELECT id, clip_mockup_id, clip_mockup_chapter_id, chapter_id FROM "course-video-manager_clip_mockup_comment" ORDER BY id`
-        )
-      ).toEqual([
-        {
-          id: "on-divider",
-          clip_mockup_id: null,
-          clip_mockup_chapter_id: "mc",
-          chapter_id: null,
-        },
-        {
-          id: "on-mockup",
-          clip_mockup_id: "m",
-          clip_mockup_chapter_id: null,
-          chapter_id: null,
-        },
-      ]);
-
-      await db.execute(sql`
-        UPDATE "course-video-manager_clip_mockup" SET chapter_id = 'ch' WHERE id = 'm';
-        INSERT INTO "course-video-manager_clip_mockup_comment" (id, video_id, chapter_id, body)
-        VALUES ('on-chapter', 'v', 'ch', 'C');
-        INSERT INTO "course-video-manager_chapter_learning_goal" (chapter_id, learning_goal_id)
-        VALUES ('ch', 'g')
-      `);
-      await expect(
-        db.execute(
-          sql`UPDATE "course-video-manager_clip_mockup" SET chapter_id = 'missing' WHERE id = 'm'`
-        )
-      ).rejects.toThrow();
-      await expect(
-        db.execute(sql`
-          INSERT INTO "course-video-manager_chapter_learning_goal" (chapter_id, learning_goal_id)
-          VALUES ('ch', 'g')
-        `)
-      ).rejects.toThrow();
-
-      await expect(
-        db.execute(sql`
-          INSERT INTO "course-video-manager_clip_mockup_comment" (id, video_id, body)
-          VALUES ('orphan', 'v', 'D')
-        `)
-      ).rejects.toThrow();
-      await expect(
-        db.execute(sql`
-          INSERT INTO "course-video-manager_clip_mockup_comment" (id, video_id, clip_mockup_id, chapter_id, body)
-          VALUES ('two', 'v', 'm', 'ch', 'E')
-        `)
-      ).rejects.toThrow();
-
-      await db.execute(
-        sql`DELETE FROM "course-video-manager_chapter" WHERE id = 'ch'`
-      );
-      expect(
-        await rows(
-          `SELECT id, chapter_id FROM "course-video-manager_clip_mockup"`
-        )
-      ).toEqual([{ id: "m", chapter_id: null }]);
-      expect(
-        await rows(
-          `SELECT id FROM "course-video-manager_clip_mockup_comment" ORDER BY id`
-        )
-      ).toEqual([{ id: "on-divider" }, { id: "on-mockup" }]);
-      expect(
-        await rows(`SELECT * FROM "course-video-manager_chapter_learning_goal"`)
-      ).toEqual([]);
 
       await close();
     },

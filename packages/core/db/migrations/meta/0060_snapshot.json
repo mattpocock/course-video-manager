@@ -1,5 +1,5 @@
 {
-  "id": "9351952b-1634-4fc1-9481-6c0c4b37798f",
+  "id": "7eb15a4e-b028-4411-95ed-edec71d92f0d",
   "prevId": "0e2997b1-a9b6-4a69-acac-cda0482c0472",
   "version": "7",
   "dialect": "postgresql",
@@ -591,71 +591,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.course-video-manager_chapter_learning_goal": {
-      "name": "course-video-manager_chapter_learning_goal",
-      "schema": "",
-      "columns": {
-        "chapter_id": {
-          "name": "chapter_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "learning_goal_id": {
-          "name": "learning_goal_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "chapter_learning_goal_learning_goal_id_idx": {
-          "name": "chapter_learning_goal_learning_goal_id_idx",
-          "columns": [
-            {
-              "expression": "learning_goal_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "course-video-manager_chapter_learning_goal_chapter_id_course-video-manager_chapter_id_fk": {
-          "name": "course-video-manager_chapter_learning_goal_chapter_id_course-video-manager_chapter_id_fk",
-          "tableFrom": "course-video-manager_chapter_learning_goal",
-          "tableTo": "course-video-manager_chapter",
-          "columnsFrom": ["chapter_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "course-video-manager_chapter_learning_goal_learning_goal_id_course-video-manager_learning_goal_id_fk": {
-          "name": "course-video-manager_chapter_learning_goal_learning_goal_id_course-video-manager_learning_goal_id_fk",
-          "tableFrom": "course-video-manager_chapter_learning_goal",
-          "tableTo": "course-video-manager_learning_goal",
-          "columnsFrom": ["learning_goal_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "course-video-manager_chapter_learning_goal_chapter_id_learning_goal_id_pk": {
-          "name": "course-video-manager_chapter_learning_goal_chapter_id_learning_goal_id_pk",
-          "columns": ["chapter_id", "learning_goal_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.course-video-manager_chapter": {
       "name": "course-video-manager_chapter",
       "schema": "",
@@ -690,13 +625,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "rev": {
-          "name": "rev",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "created_at": {
           "name": "created_at",
@@ -1115,12 +1043,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "chapter_id": {
-          "name": "chapter_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "body": {
           "name": "body",
           "type": "text",
@@ -1187,21 +1109,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "clip_mockup_comment_chapter_id_idx": {
-          "name": "clip_mockup_comment_chapter_id_idx",
-          "columns": [
-            {
-              "expression": "chapter_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1231,15 +1138,6 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "course-video-manager_clip_mockup_comment_chapter_id_course-video-manager_chapter_id_fk": {
-          "name": "course-video-manager_clip_mockup_comment_chapter_id_course-video-manager_chapter_id_fk",
-          "tableFrom": "course-video-manager_clip_mockup_comment",
-          "tableTo": "course-video-manager_chapter",
-          "columnsFrom": ["chapter_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1248,7 +1146,7 @@
       "checkConstraints": {
         "clip_mockup_comment_one_parent": {
           "name": "clip_mockup_comment_one_parent",
-          "value": "num_nonnulls(\"course-video-manager_clip_mockup_comment\".\"clip_mockup_id\", \"course-video-manager_clip_mockup_comment\".\"clip_mockup_chapter_id\", \"course-video-manager_clip_mockup_comment\".\"chapter_id\") = 1"
+          "value": "(\"course-video-manager_clip_mockup_comment\".\"clip_mockup_id\" IS NULL) <> (\"course-video-manager_clip_mockup_comment\".\"clip_mockup_chapter_id\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -1268,12 +1166,6 @@
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
-        },
-        "chapter_id": {
-          "name": "chapter_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
         },
         "line": {
           "name": "line",
@@ -1356,21 +1248,6 @@
           "method": "btree",
           "with": {}
         },
-        "clip_mockup_chapter_id_idx": {
-          "name": "clip_mockup_chapter_id_idx",
-          "columns": [
-            {
-              "expression": "chapter_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "clip_mockup_pending_voice_video_id_order_idx": {
           "name": "clip_mockup_pending_voice_video_id_order_idx",
           "columns": [
@@ -1402,15 +1279,6 @@
           "columnsFrom": ["video_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "course-video-manager_clip_mockup_chapter_id_course-video-manager_chapter_id_fk": {
-          "name": "course-video-manager_clip_mockup_chapter_id_course-video-manager_chapter_id_fk",
-          "tableFrom": "course-video-manager_clip_mockup",
-          "tableTo": "course-video-manager_chapter",
-          "columnsFrom": ["chapter_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -2820,11 +2688,23 @@
           "primaryKey": true,
           "notNull": true
         },
+        "course_version_id": {
+          "name": "course_version_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lesson_id": {
+          "name": "lesson_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "section_id": {
           "name": "section_id",
           "type": "varchar(255)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "title": {
           "name": "title",
@@ -2869,28 +2749,6 @@
         }
       },
       "indexes": {
-        "learning_goal_section_order_uniq": {
-          "name": "learning_goal_section_order_uniq",
-          "columns": [
-            {
-              "expression": "section_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "NOT \"course-video-manager_learning_goal\".\"archived\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "learning_goal_section_id_idx": {
           "name": "learning_goal_section_id_idx",
           "columns": [
@@ -2905,9 +2763,57 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "learning_goal_course_version_id_idx": {
+          "name": "learning_goal_course_version_id_idx",
+          "columns": [
+            {
+              "expression": "course_version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learning_goal_lesson_id_idx": {
+          "name": "learning_goal_lesson_id_idx",
+          "columns": [
+            {
+              "expression": "lesson_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
+        "course-video-manager_learning_goal_course_version_id_course-video-manager_course_version_id_fk": {
+          "name": "course-video-manager_learning_goal_course_version_id_course-video-manager_course_version_id_fk",
+          "tableFrom": "course-video-manager_learning_goal",
+          "tableTo": "course-video-manager_course_version",
+          "columnsFrom": ["course_version_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "course-video-manager_learning_goal_lesson_id_course-video-manager_lesson_id_fk": {
+          "name": "course-video-manager_learning_goal_lesson_id_course-video-manager_lesson_id_fk",
+          "tableFrom": "course-video-manager_learning_goal",
+          "tableTo": "course-video-manager_lesson",
+          "columnsFrom": ["lesson_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "course-video-manager_learning_goal_section_id_course-video-manager_section_id_fk": {
           "name": "course-video-manager_learning_goal_section_id_course-video-manager_section_id_fk",
           "tableFrom": "course-video-manager_learning_goal",
@@ -4217,12 +4123,6 @@
         },
         "script": {
           "name": "script",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "setup_instructions": {
-          "name": "setup_instructions",
           "type": "text",
           "primaryKey": false,
           "notNull": false

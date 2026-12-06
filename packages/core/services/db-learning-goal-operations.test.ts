@@ -85,6 +85,20 @@ describe("createLearningGoal", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect(
+    "writes the Section's Course Version as the goal's owner, with no Lesson",
+    () =>
+      Effect.gen(function* () {
+        const version = yield* Effect.promise(() => makeSection("section-1"));
+        const svc = yield* LearningGoalOperationsService;
+
+        const goal = yield* svc.createLearningGoal("section-1");
+
+        expect(goal.repoVersionId).toBe(version.id);
+        expect(goal.lessonId).toBeNull();
+      }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("slots new goals at the end, in creation order", () =>
     Effect.gen(function* () {
       yield* Effect.promise(() => makeSection("section-1"));

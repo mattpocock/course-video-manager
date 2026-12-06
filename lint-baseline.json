@@ -1609,9 +1609,6 @@
   "apps/local/app/features/beats/beat-description-editor.tsx": {
     "local(no-comments)": 3
   },
-  "apps/local/app/features/beats/beat-descriptions-context.tsx": {
-    "local(no-comments)": 1
-  },
   "apps/local/app/features/beats/beat-dnd-context.tsx": {
     "local(no-comments)": 12
   },
@@ -1624,17 +1621,8 @@
   "apps/local/app/features/beats/beat-kinds.ts": {
     "local(no-comments)": 1
   },
-  "apps/local/app/features/beats/beat-learning-goals-picker.test.tsx": {
-    "local(no-comments)": 1
-  },
-  "apps/local/app/features/beats/beat-learning-goals-picker.tsx": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/beats/beat-list.test.tsx": {
-    "local(no-comments)": 5
-  },
   "apps/local/app/features/beats/beat-list.tsx": {
-    "local(no-comments)": 12,
+    "local(no-comments)": 6,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/beats/beat-menu-items.tsx": {
@@ -1672,22 +1660,19 @@
     "local(no-comments)": 11
   },
   "apps/local/app/features/course-view/course-view-loader.server.ts": {
-    "local(no-comments)": 19,
+    "local(no-comments)": 11,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/course-view/course-view-reducer.ts": {
     "local(no-comments)": 25
   },
   "apps/local/app/features/course-view/course-view-visibility.test.ts": {
-    "local(no-comments)": 8
+    "local(no-comments)": 6
   },
   "apps/local/app/features/course-view/course-view-visibility.tsx": {
     "local(no-comments)": 9,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/features/course-view/course-warning-count.test.ts": {
-    "local(no-comments)": 3
   },
   "apps/local/app/features/course-view/course-warning-count.ts": {
     "local(no-comments)": 2
@@ -1703,9 +1688,6 @@
   },
   "apps/local/app/features/course-view/export-status.tsx": {
     "local(no-comments)": 4
-  },
-  "apps/local/app/features/course-view/lesson-beat-tree.tsx": {
-    "local(no-comments)": 8
   },
   "apps/local/app/features/course-view/lesson-context-menu.tsx": {
     "local(no-comments)": 1
@@ -2925,12 +2907,6 @@
     "local(no-comments)": 16,
     "typescript(no-non-null-assertion)": 4
   },
-  "apps/local/app/features/video-editor/beat-tab.test.ts": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/video-editor/beat-tab.ts": {
-    "local(no-comments)": 7
-  },
   "apps/local/app/features/video-editor/calibration-gate-reducer.ts": {
     "local(no-comments)": 5
   },
@@ -3201,7 +3177,7 @@
     "local(no-comments)": 7
   },
   "apps/local/app/features/video-editor/components/editor-side-panel.tsx": {
-    "local(no-comments)": 8
+    "local(no-comments)": 6
   },
   "apps/local/app/features/video-editor/components/error-overlay.tsx": {
     "local(no-comments)": 1
@@ -3386,9 +3362,6 @@
     "local(no-comments)": 1
   },
   "apps/local/app/features/video-editor/hooks/use-session-panel-reducer.ts": {
-    "local(no-comments)": 1
-  },
-  "apps/local/app/features/video-editor/hooks/use-submit-beat-event.ts": {
     "local(no-comments)": 1
   },
   "apps/local/app/features/video-editor/hooks/use-suggestions-storage.test.ts": {
@@ -3625,12 +3598,6 @@
     "local(no-comments)": 24,
     "typescript(no-non-null-assertion)": 1
   },
-  "apps/local/app/features/video-editor/video-editor-selectors-capture.test.ts": {
-    "local(no-comments)": 6,
-    "local(no-unsafe-as)": 3,
-    "typescript(no-explicit-any)": 1,
-    "typescript(no-unsafe-assignment)": 1
-  },
   "apps/local/app/features/video-editor/video-editor-selectors-chapters.test.ts": {
     "local(no-comments)": 3,
     "local(no-unsafe-as)": 3,
@@ -3663,12 +3630,12 @@
     "typescript(no-unsafe-assignment)": 2
   },
   "apps/local/app/features/video-editor/video-editor-selectors.ts": {
-    "local(no-comments)": 26,
+    "local(no-comments)": 25,
     "local(no-unsafe-as)": 3,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/features/video-editor/video-editor.tsx": {
-    "local(no-comments)": 34,
+    "local(no-comments)": 31,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/video-editor/video-state-reducer-animatic.ts": {

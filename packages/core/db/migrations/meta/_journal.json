@@ -425,8 +425,15 @@
     {
       "idx": 60,
       "version": "7",
-      "when": 1796568774715,
-      "tag": "0060_chapter_planning_expand",
+      "when": 1796568334056,
+      "tag": "0060_learning_goal_course_lesson",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796570062157,
+      "tag": "0061_chapter_planning_expand",
       "breakpoints": true
     }
   ]

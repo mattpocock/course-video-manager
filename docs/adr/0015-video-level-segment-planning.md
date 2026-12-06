@@ -1,13 +1,13 @@
 ---
-status: superseded by 0064-clip-mockups-live-inside-real-chapters
+status: superseded by 0065-clip-mockups-live-inside-real-chapters
 naming-superseded-by: 0017-adopt-beat-as-planning-unit-name
 ---
 
 # Segments are a video-level planning structure, separate from Chapters
 
-> **Superseded** by [ADR 0064](./0064-clip-mockups-live-inside-real-chapters.md): a Video is now planned in its real Chapters, so a Beat and a Chapter no longer stay apart.
+> **Superseded** by [ADR 0065](./0065-clip-mockups-live-inside-real-chapters.md): a Video is now planned in its real Chapters, so a Beat and a Chapter no longer stay apart.
 
-> **Naming note:** The entity this ADR introduced as "Segment" has been renamed to **Beat** — see [ADR 0017](0017-adopt-beat-as-planning-unit-name.md). Only the name changed there; the structural decisions below stood until ADR 0064.
+> **Naming note:** The entity this ADR introduced as "Segment" has been renamed to **Beat** — see [ADR 0017](0017-adopt-beat-as-planning-unit-name.md). Only the name changed there; the structural decisions below stood until ADR 0065.
 
 We want to plan the content of lessons and pitches _inside_ the app, replacing the scratch-markdown files and the free-text pitch plan. The chosen model is the **Segment**: a film-time planning unit classified by its job, drawn from the Mise en Place glossary's five kinds — **Definition**, **Walkthrough**, **Playthrough**, **Quest**, **Reaction**. A Video's plan is an ordered sequence of Segments. See `Segment` in `GLOSSARY.md`.
 
