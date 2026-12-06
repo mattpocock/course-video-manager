@@ -493,13 +493,13 @@ export type ClipServiceTransport = (
 // Factory Function
 // ============================================================================
 
+const ChapterRevSchema = Schema.Struct({ rev: Schema.NullOr(Schema.Number) });
+
 /**
  * Creates a ClipService instance using the provided transport.
  * This is the internal factory - consumers use createHttpClipService() or
  * createDirectClipService() (in test-utils, for tests) instead.
  */
-const ChapterRevSchema = Schema.Struct({ rev: Schema.NullOr(Schema.Number) });
-
 export function createClipService(send: ClipServiceTransport): ClipService {
   return {
     async createVideo(title) {

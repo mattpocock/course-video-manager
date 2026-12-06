@@ -1,11 +1,14 @@
 ---
 status: accepted
-supersedes: 0030-clip-mockup-chapters-share-the-clip-mockup-order-space
+supersedes:
+  - 0030-clip-mockup-chapters-share-the-clip-mockup-order-space
+  - 0015-video-level-segment-planning
+  - 0017-adopt-beat-as-planning-unit-name
 ---
 
 # Clip Mockups live inside real Chapters
 
-Decided by Matt in the Planning redesign, spec #2837 (grilled 2026-12-03, edited 2026-12-04). It supersedes [ADR 0030](0030-clip-mockup-chapters-share-the-clip-mockup-order-space.md), and with it the parts of [ADR 0015](0015-video-level-segment-planning.md) and [ADR 0017](0017-adopt-beat-as-planning-unit-name.md) that keep a Beat and a Chapter apart.
+Decided by Matt in the Planning redesign, spec #2837 (grilled 2026-12-03, edited 2026-12-04). It supersedes [ADR 0030](0030-clip-mockup-chapters-share-the-clip-mockup-order-space.md), [ADR 0015](0015-video-level-segment-planning.md) and [ADR 0017](0017-adopt-beat-as-planning-unit-name.md): their "a Beat and a Chapter never reconcile" is reversed.
 
 A Video used to be planned up to four times: as **Beats**, as **Clip Mockup Chapters** over its **Clip Mockups**, as a **Script**, and, once filmed, as its real **Chapters**. Each was a copy of the others, and the copies drifted. A Beat title, a Clip Mockup Chapter title and a Chapter title could all name the same part of a Video and disagree.
 
