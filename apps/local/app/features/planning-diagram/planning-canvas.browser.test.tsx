@@ -3,6 +3,7 @@ import { render } from "vitest-browser-react/pure";
 import { page, userEvent } from "@vitest/browser/context";
 import type { PlanningStore } from "@/packages/planning-diagram/store";
 import { PlanningTray } from "./planning-tray";
+import { createTrayFolding } from "./tray-folding";
 import { PRIORITY_STYLES } from "@/components/priority-selector";
 import {
   arrowCount,
@@ -322,7 +323,10 @@ describe("the right-click menu on an unplaced goal", () => {
       <div
         style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000 }}
       >
-        <PlanningTray runtime={current} />
+        <PlanningTray
+          runtime={current}
+          folding={createTrayFolding("unfolded-course")}
+        />
       </div>
     );
   };
@@ -397,7 +401,10 @@ describe("the Section menu in the tray", () => {
       <div
         style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000 }}
       >
-        <PlanningTray runtime={current} />
+        <PlanningTray
+          runtime={current}
+          folding={createTrayFolding("unfolded-course")}
+        />
       </div>
     );
     return store;
