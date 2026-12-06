@@ -25,6 +25,7 @@ import {
   CREATE_HELP,
   UPDATE_HELP,
   MOVE_HELP,
+  SET_LESSON_HELP,
   DELETE_HELP,
   DEPS_HELP,
   DEPEND_HELP,
@@ -43,6 +44,19 @@ const courseOption = entityIdOption("course", "course").pipe(
 const lessonOption = draftIdOption("lesson", "lesson").pipe(
   Options.withDescription("A Lesson of that Course's Draft (optional)."),
   Options.optional
+);
+
+const setLessonOption = draftIdOption("lesson", "lesson").pipe(
+  Options.withDescription(
+    "Put the goal in this live Lesson of its Draft (mutually exclusive with --none)."
+  ),
+  Options.optional
+);
+
+const noneOption = Options.boolean("none").pipe(
+  Options.withDescription(
+    "Take the goal out of its Lesson (mutually exclusive with --lesson)."
+  )
 );
 
 const titleOption = Options.text("title").pipe(
@@ -351,6 +365,35 @@ const moveCmd = Command.make(
     })
 ).pipe(Command.withDescription(detail(MOVE_HELP)));
 
+const setLessonCmd = Command.make(
+  "set-lesson",
+  { id: idArg, lesson: setLessonOption, none: noneOption },
+  ({ id, lesson: lessonRef, none }) =>
+    Effect.gen(function* () {
+      if (Option.isSome(lessonRef) === none) {
+        return yield* parseError(
+          "set-lesson needs exactly one of --lesson <id> / --none",
+          "learningGoal"
+        );
+      }
+      const lesson = Option.isSome(lessonRef) ? yield* lessonRef.value : null;
+      const svc = yield* LearningGoalOperationsService;
+      yield* requireActiveLearningGoal(id);
+      const goal = yield* svc
+        .setLearningGoalLesson(id, lesson)
+        .pipe(
+          Effect.catchTag("NotFoundError", (e) =>
+            Effect.fail(
+              e.type === "lesson" && lesson !== null
+                ? notFound("lesson", lesson)
+                : notFound("learningGoal", id)
+            )
+          )
+        );
+      yield* emitObject(goal);
+    })
+).pipe(Command.withDescription(detail(SET_LESSON_HELP)));
+
 const deleteCmd = Command.make("delete", { id: idArg }, ({ id }) =>
   Effect.gen(function* () {
     const svc = yield* LearningGoalOperationsService;
@@ -409,6 +452,7 @@ export const learningGoalCommand = Command.make("learning-goal").pipe(
     createCmd,
     updateCmd,
     moveCmd,
+    setLessonCmd,
     deleteCmd,
     depsCmd,
     dependCmd,

@@ -31,8 +31,8 @@ import { searchCommand } from "./commands/search";
 export const ROOT_HELP = `cvm — agent-facing access to this Course Video Manager project's domain data.
 
 Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
-'learning-goal' (create/update/move/delete/depend/undepend), 'beat'
-(add/update/move/delete),
+'learning-goal' (create/update/move/set-lesson/delete/depend/undepend),
+'beat' (add/update/move/delete),
 'clip' (add/update/move/delete), 'clip-mockup'
 (add/update/move/delete), 'clip-mockup-chapter'
 (add/update/move/delete), 'chapter'

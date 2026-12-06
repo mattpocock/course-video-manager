@@ -13,7 +13,7 @@ import {
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { and, asc, eq, or } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import { requireDraftForLearningGoal } from "./draft-guard.server.js";
@@ -33,7 +33,15 @@ export interface DependencyGoal {
 }
 
 export interface GraphGoal extends DependencyGoal {
+  lessonId: string | null;
   sectionTitle: string | null;
+}
+
+export interface GraphLesson {
+  id: string;
+  title: string;
+  sectionId: string;
+  order: number;
 }
 
 export interface GoalDependencyEdge {
@@ -42,6 +50,7 @@ export interface GoalDependencyEdge {
 }
 
 export interface VersionGraph {
+  lessons: GraphLesson[];
   goals: GraphGoal[];
   dependencies: GoalDependencyEdge[];
 }
@@ -254,6 +263,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           id: learningGoals.id,
           title: learningGoals.title,
           priority: learningGoals.priority,
+          lessonId: learningGoals.lessonId,
           sectionId: sections.id,
           sectionTitle: sections.title,
         })
@@ -268,8 +278,36 @@ const createLearningGoalDependencyOperations = (db: Database) => {
         )
         .orderBy(asc(learningGoals.order), asc(learningGoals.id))
     );
+    const liveLessons = yield* makeDbCall(() =>
+      db
+        .select({
+          id: lessons.id,
+          title: lessons.title,
+          sectionId: lessons.sectionId,
+          order: lessons.order,
+        })
+        .from(lessons)
+        .innerJoin(sections, eq(sections.id, lessons.sectionId))
+        .where(
+          and(
+            eq(sections.repoVersionId, versionId),
+            isNull(sections.archivedAt),
+            eq(lessons.archived, false)
+          )
+        )
+        .orderBy(
+          asc(sections.order),
+          asc(sections.id),
+          asc(lessons.order),
+          asc(lessons.id)
+        )
+    );
     const dependencies = yield* liveDependenciesIn(versionId);
-    const graph: VersionGraph = { goals, dependencies };
+    const graph: VersionGraph = {
+      lessons: liveLessons,
+      goals,
+      dependencies,
+    };
     return graph;
   });
 
