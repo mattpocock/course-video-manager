@@ -114,6 +114,30 @@ describe("arrows between goal boxes, saved to the database", () => {
     ]);
   });
 
+  it("drawing an arrow the way a hand does, a few pixels at a time from inside the first box, saves the dependency", async () => {
+    const { store, server } = await openDiagramOnDatabase();
+    const from = centreOf(boxOf("b").id);
+    const to = centreOf(boxOf("c").id);
+    editor.setCurrentTool("arrow");
+    pointer("pointer_down", from);
+    await nextFrame();
+    for (let step = 1; step <= 10; step++) {
+      const t = step / 10;
+      pointer("pointer_move", {
+        x: from.x + (to.x - from.x) * t + (step === 1 ? 6 : 0),
+        y: from.y + (to.y - from.y) * t + (step === 1 ? 6 : 0),
+      });
+      await nextFrame();
+    }
+    pointer("pointer_up", to);
+    await nextFrame();
+    await nextFrame();
+    await store.settled();
+
+    expect(loops).toEqual([]);
+    expect(server.rows()).toEqual([ab, bc]);
+  });
+
   it("moving an arrow's end to another goal moves the dependency", async () => {
     const { store, server } = await openDiagramOnDatabase();
     const arrow = arrowBetween("a", "b");

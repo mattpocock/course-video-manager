@@ -86,6 +86,9 @@ export function attachPlanningSync(
     replayedArrows.clear();
   };
 
+  const flushArrowsOutsideToolHandOff = () =>
+    editor.timers.requestAnimationFrame(flushArrows);
+
   const drawnElsewhere = (
     arrowId: TLShapeId,
     dependency: LearningGoalDependency
@@ -284,7 +287,7 @@ export function attachPlanningSync(
     }),
     editor.sideEffects.registerOperationCompleteHandler(() => {
       unboundFromBox.clear();
-      flushArrows();
+      flushArrowsOutsideToolHandOff();
     }),
     react("planning-diagram: flush arrows after a gesture", () => {
       if (!isMidGesture(editor))
