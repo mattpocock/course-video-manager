@@ -343,9 +343,9 @@ describe("a Stale Write arrives as itself", () => {
 
     const error = await raised(
       Effect.flatMap(VideoOperationsService, (svc) =>
-        svc.updateVideoScript({
+        svc.updateVideoSetupInstructions({
           videoId: video.id,
-          script: "stale",
+          setupInstructions: "stale",
           expectedRev: 2,
         })
       )

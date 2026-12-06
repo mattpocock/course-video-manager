@@ -1765,23 +1765,10 @@
   "apps/local/app/features/course-view/section-learning-goals.tsx": {
     "local(no-comments)": 3
   },
-  "apps/local/app/features/course-view/section-script-field.test.tsx": {
-    "local(no-comments)": 5
-  },
-  "apps/local/app/features/course-view/section-script-field.tsx": {
+  "apps/local/app/features/course-view/section-setup-instructions-field.tsx": {
     "local(no-comments)": 7
   },
-  "apps/local/app/features/course-view/section-scripts-utils.test.ts": {
-    "local(no-comments)": 3,
-    "typescript(no-non-null-assertion)": 5
-  },
-  "apps/local/app/features/course-view/section-scripts-utils.ts": {
-    "local(no-comments)": 6
-  },
-  "apps/local/app/features/course-view/section-scripts-view.test.tsx": {
-    "local(no-comments)": 1
-  },
-  "apps/local/app/features/course-view/section-scripts-view.tsx": {
+  "apps/local/app/features/course-view/section-setup-instructions-view.test.tsx": {
     "local(no-comments)": 1
   },
   "apps/local/app/features/course-view/section-transcript-beats.test.ts": {
@@ -3224,9 +3211,6 @@
   "apps/local/app/features/video-editor/components/screen-playback.tsx": {
     "local(no-comments)": 4
   },
-  "apps/local/app/features/video-editor/components/script-panel.tsx": {
-    "local(no-comments)": 1
-  },
   "apps/local/app/features/video-editor/components/short-screen-status.tsx": {
     "local(no-comments)": 1
   },
@@ -3389,9 +3373,6 @@
     "local(no-comments)": 6,
     "local(no-unsafe-as)": 2
   },
-  "apps/local/app/features/video-editor/hooks/use-video-script.ts": {
-    "local(no-comments)": 6
-  },
   "apps/local/app/features/video-editor/hooks/use-websocket.ts": {
     "local(no-comments)": 5,
     "typescript(no-unsafe-argument)": 1
@@ -3469,9 +3450,6 @@
   },
   "apps/local/app/features/video-editor/save-clip-diagram-pin.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 1
-  },
-  "apps/local/app/features/video-editor/script-writer-modal.tsx": {
     "local(no-comments)": 1
   },
   "apps/local/app/features/video-editor/session-clip-marks.test.ts": {
@@ -3595,7 +3573,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/features/video-editor/video-editor-context.tsx": {
-    "local(no-comments)": 24,
+    "local(no-comments)": 23,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/video-editor/video-editor-selectors-chapters.test.ts": {
@@ -3931,7 +3909,7 @@
     "local(no-comments)": 21
   },
   "apps/local/app/lib/teleprompter-window.ts": {
-    "local(no-comments)": 12
+    "local(no-comments)": 11
   },
   "apps/local/app/lib/unified-line-diff.ts": {
     "local(no-comments)": 2,
@@ -4995,10 +4973,6 @@
   },
   "apps/local/app/routes/api.videos.$videoId.reveal.ts": {
     "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.videos.$videoId.script.ts": {
-    "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/api.videos.$videoId.stream.ts": {
     "eslint(no-unused-vars)": 1,
@@ -8964,7 +8938,7 @@
   },
   "packages/core/services/db-video-operations.copy.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 34,
+    "local(no-comments)": 32,
     "typescript(no-non-null-assertion)": 5
   },
   "packages/core/services/db-video-operations.copy.test.ts": {

@@ -95,8 +95,14 @@ const NOUNS: readonly Noun[] = [
   },
   {
     noun: "video",
-    update: (id, value) => ["video", "update", "--script", value, id],
-    field: (row) => row.script,
+    update: (id, value) => [
+      "video",
+      "update",
+      "--setup-instructions",
+      value,
+      id,
+    ],
+    field: (row) => row.setupInstructions,
   },
 ];
 
@@ -178,8 +184,8 @@ describe("cvm video update with several fields", () => {
       "body",
       "--description",
       "desc",
-      "--script",
-      "script",
+      "--setup-instructions",
+      "- [ ] Open the editor",
       ids.video,
     ]);
 
@@ -188,13 +194,13 @@ describe("cvm video update with several fields", () => {
       title: "Renamed",
       body: "body",
       description: "desc",
-      script: "script",
+      setupInstructions: "- [ ] Open the editor",
     });
   });
 
   it("refuses every field on a stale Rev", async () => {
     const ids = await seed();
-    await run(["video", "update", "--script", "theirs", ids.video]);
+    await run(["video", "update", "--setup-instructions", "theirs", ids.video]);
 
     const stale = await run([
       "video",
@@ -203,7 +209,7 @@ describe("cvm video update with several fields", () => {
       "0",
       "--name",
       "Mine",
-      "--script",
+      "--setup-instructions",
       "mine",
       ids.video,
     ]);
@@ -211,7 +217,7 @@ describe("cvm video update with several fields", () => {
     expect(stale.exitCode).toBe(8);
     expect(one((await run(["video", "get", ids.video])).stdout)).toMatchObject({
       title: "Video",
-      script: "theirs",
+      setupInstructions: "theirs",
       rev: 1,
     });
   });

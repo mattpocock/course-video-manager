@@ -6,7 +6,7 @@
  *
  * Kept free of React and `localStorage` so it can be unit-tested directly;
  * {@link useCollapsedIds} layers persistence on top, and both the course grid's
- * sections and the section page's Scripts tab build on that.
+ * sections and the Section Workbench's Setup Instructions tab build on that.
  */
 
 export type CollapsedIds = ReadonlySet<string>;

@@ -46,8 +46,8 @@ export const videoService = (client: RpcClient) =>
     updateVideoDescription: rpcMethod((json) =>
       client.rpc.video.updateVideoDescription.$post({ json })
     ),
-    updateVideoScript: rpcMethod((json) =>
-      client.rpc.video.updateVideoScript.$post({ json })
+    updateVideoSetupInstructions: rpcMethod((json) =>
+      client.rpc.video.updateVideoSetupInstructions.$post({ json })
     ),
     updateVideoFields: rpcMethod((json) =>
       client.rpc.video.updateVideoFields.$post({ json })
