@@ -72,13 +72,11 @@ async function seedDraft() {
   await testDb.insert(schema.learningGoals).values([
     {
       repoVersionId: draft.id,
-      sectionId: a.id,
       lessonId: lessonB.id,
       title: "In a Lesson",
       order: 1,
     },
-    { repoVersionId: draft.id, sectionId: b.id, title: "No Lesson", order: 2 },
-    { sectionId: a.id, title: "Before 0060", order: 3 },
+    { repoVersionId: draft.id, title: "No Lesson", order: 2 },
   ]);
   return { course, draft };
 }
@@ -107,7 +105,6 @@ async function goalsOwnedBy(versionId: string) {
 const EXPECTED = {
   "In a Lesson": { lesson: "Lesson B", lessonInSameVersion: true },
   "No Lesson": { lesson: null },
-  "Before 0060": { lesson: null },
 };
 
 describe("A Learning Goal's owner and Lesson on the copy paths", () => {

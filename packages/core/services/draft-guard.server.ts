@@ -154,12 +154,11 @@ export const requireDraftForLearningGoal = Effect.fn(
   const learningGoal = yield* makeDbCall(() =>
     db.query.learningGoals.findFirst({
       where: eq(learningGoals.id, learningGoalId),
-      columns: { id: true },
-      with: { section: { columns: { repoVersionId: true } } },
+      columns: { repoVersionId: true },
     })
   );
-  if (!learningGoal?.section) return;
-  yield* lockAndAssertDraft(db, learningGoal.section.repoVersionId);
+  if (!learningGoal?.repoVersionId) return;
+  yield* lockAndAssertDraft(db, learningGoal.repoVersionId);
 });
 
 /** Guard a batch write scoped to Lessons: every distinct owning version. */

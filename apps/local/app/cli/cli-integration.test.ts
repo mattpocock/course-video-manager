@@ -688,14 +688,14 @@ describe("compact list projections default on, --full opts out", () => {
     expect(full[0]).toHaveProperty("repoVersionId");
   });
 
-  it("learning-goal list defaults to { id, priority, title, beatIds } (order omitted)", async () => {
+  it("learning-goal list defaults to { id, priority, title, lessonId, sectionId, beatIds } (order omitted)", async () => {
     const created = JSON.parse(
       (
         await run([
           "learning-goal",
           "create",
-          "--section",
-          s.draftSectionId,
+          "--course",
+          s.courseAId,
           "--title",
           "Understand generics",
           "--description",
@@ -705,32 +705,26 @@ describe("compact list projections default on, --full opts out", () => {
     );
 
     const rows = ndjson(
-      (await run(["learning-goal", "list", "--section", s.draftSectionId]))
-        .stdout
+      (await run(["learning-goal", "list", "--course", s.courseAId])).stdout
     ) as Record<string, unknown>[];
     const row = rows.find((r) => r.id === created.id)!;
     expect(Object.keys(row).sort()).toEqual([
       "beatIds",
       "id",
+      "lessonId",
       "priority",
+      "sectionId",
       "title",
     ]);
 
     const full = ndjson(
-      (
-        await run([
-          "learning-goal",
-          "list",
-          "--full",
-          "--section",
-          s.draftSectionId,
-        ])
-      ).stdout
+      (await run(["learning-goal", "list", "--full", "--course", s.courseAId]))
+        .stdout
     ) as Record<string, unknown>[];
     const fullRow = full.find((r) => r.id === created.id)!;
     expect(fullRow).toHaveProperty("order");
     expect(fullRow).toHaveProperty("description");
-    expect(fullRow).toHaveProperty("sectionId");
+    expect(fullRow).toHaveProperty("repoVersionId");
   });
 
   it("beat list defaults to { id, kind, title, learningGoalIds } (order omitted)", async () => {

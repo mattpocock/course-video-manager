@@ -361,7 +361,7 @@ export function PlanningDiagramPage({
         const editor = editorRef.current;
         const current = runtimeRef.current;
         if (!editor || !current) return [];
-        const commands = planningPaletteCommands(editor, current, folding);
+        const commands = planningPaletteCommands(current, folding);
         return page.getSnapshot().legacy
           ? [
               ...commands,

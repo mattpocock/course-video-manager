@@ -172,18 +172,16 @@ export function attachPlanningSync(
         .getState()
         .goals.find((g) => g.id === shape.props.goalId);
       const added = store.addGoal({
-        sectionId: original?.sectionId ?? shape.props.sectionId,
         title: shape.props.seenTitle,
         priority: original?.priority ?? shape.props.priority,
       });
-      if (!added.ok) return shape;
       createdByCanvas.add(added.goal.id);
       return {
         ...shape,
         props: {
           ...shape.props,
           goalId: added.goal.id,
-          sectionId: added.goal.sectionId,
+          sectionId: "",
         },
       };
     }),
@@ -198,7 +196,8 @@ export function attachPlanningSync(
       if (replaying && deletedByCanvas.has(goalId) && !goalLive(goalId)) {
         store.restoreGoal({
           id: shape.props.goalId,
-          sectionId: shape.props.sectionId,
+          lessonId: null,
+          sectionId: shape.props.sectionId || null,
           title: shape.props.seenTitle,
           priority: shape.props.priority,
         });
@@ -252,11 +251,9 @@ export function attachPlanningSync(
         .getState()
         .goals.find((g) => g.id === next.props.goalId);
       if (!goal) return;
-      const { seenTitle, sectionId, priority } = next.props;
+      const { seenTitle, priority } = next.props;
       if (prev.props.seenTitle !== seenTitle && goal.title !== seenTitle)
         store.renameGoal(goal.id, seenTitle);
-      if (prev.props.sectionId !== sectionId && goal.sectionId !== sectionId)
-        store.moveGoal(goal.id, sectionId);
       if (prev.props.priority !== priority && goal.priority !== priority)
         store.setGoalPriority(goal.id, priority);
     }),

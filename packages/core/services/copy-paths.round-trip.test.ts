@@ -139,7 +139,7 @@ async function generateVideoTree(path: CopyPathName) {
     .returning();
   const [goal] = await testDb
     .insert(schema.learningGoals)
-    .values({ sectionId: section!.id, title: "Goal", order: 1 })
+    .values({ repoVersionId: version!.id, title: "Goal", order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)

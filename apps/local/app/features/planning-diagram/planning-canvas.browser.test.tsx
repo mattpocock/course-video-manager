@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react/pure";
 import { page, userEvent } from "@vitest/browser/context";
 import { toRichText } from "tldraw";
-import type { PlanningStore } from "@/packages/planning-diagram/store";
+import {
+  createInMemoryPlanningStore,
+  type PlanningGoal,
+  type PlanningStore,
+} from "@/packages/planning-diagram/store";
 import { PlanningTray } from "./planning-tray";
 import { createTrayFolding } from "./tray-folding";
 import { PRIORITY_STYLES } from "@/components/priority-selector";
@@ -16,7 +20,9 @@ import {
   loops,
   mountPlanningCanvas,
   nextFrame,
+  nextId,
   openDiagram,
+  openDiagramOn,
   pointer,
   runtime,
   seed,
@@ -263,30 +269,112 @@ describe("editing a box's text", () => {
   });
 });
 
-describe("Move to Section", () => {
-  it("moves every selected goal, keeps their arrows, and undoes in one step", async () => {
+describe("a goal with no Lesson", () => {
+  let tray: { unmount: () => void } | null = null;
+  afterEach(() => {
+    tray?.unmount();
+    tray = null;
+  });
+  const free: PlanningGoal = {
+    id: "free",
+    lessonId: null,
+    sectionId: null,
+    title: "Name a synthetic idea",
+    priority: 2,
+  };
+  const openWithFreeGoal = () =>
+    openDiagramOn(
+      createInMemoryPlanningStore(
+        { ...seed, goals: [...seed.goals, free] },
+        { newId: nextId }
+      )
+    );
+  const showTray = () => {
+    const current = runtime;
+    if (!current) throw new Error("no runtime");
+    tray = render(
+      <div
+        style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000 }}
+      >
+        <PlanningTray
+          runtime={current}
+          folding={createTrayFolding("no-lesson-course")}
+        />
+      </div>
+    );
+  };
+  const inTray = () => page.getByRole("complementary");
+
+  it("waits unplaced in the No Lesson group, at the top of the tray", async () => {
+    await openWithFreeGoal();
+    runtime?.unplace([boxOf("free").id, boxOf("a").id]);
+    await nextFrame();
+    showTray();
+
+    const headings = inTray().getByRole("heading", { level: 3 }).elements();
+    expect(headings.map((h) => h.textContent)).toEqual([
+      "No Lesson",
+      "Synthetic Section",
+      "Second Synthetic Section",
+    ]);
+    const noLesson = inTray().getByRole("region", { name: "No Lesson" });
+    await expect
+      .element(noLesson.getByRole("button", { name: free.title }))
+      .toBeInTheDocument();
+    await expect
+      .element(
+        noLesson.getByRole("button", { name: "Read a synthetic annotation" })
+      )
+      .not.toBeInTheDocument();
+  });
+
+  it("is what a new goal is, made from the No Lesson group", async () => {
     const store = await openDiagram();
-    editor.select(boxOf("a").id, boxOf("b").id);
+    showTray();
+
+    await inTray().getByRole("button", { name: "New learning goal" }).click();
+
+    expect(store.getState().goals.at(-1)).toMatchObject({
+      title: "New learning goal",
+      lessonId: null,
+      sectionId: null,
+    });
+  });
+
+  it("says No Lesson on its box, and its menu offers no Move to Section or Section Colour", async () => {
+    await openWithFreeGoal();
+    editor.select(boxOf("free").id);
+
+    await userEvent.click(page.getByText(free.title), { button: "right" });
+
+    await expect
+      .element(page.getByText("Edit Description", { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Move to Section"))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("Section Colour"))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("No Lesson", { exact: true }))
+      .toBeVisible();
+  });
+
+  it("a goal in a Lesson offers no Move to Section either", async () => {
+    await openDiagram();
+    editor.select(boxOf("a").id);
 
     await userEvent.click(page.getByText("Read a synthetic annotation"), {
       button: "right",
     });
-    await page.getByText("Move to Section").hover();
-    await page.getByText("Second Synthetic Section", { exact: true }).click();
 
-    expect(goalOf(store, "a")?.sectionId).toBe("section-2");
-    expect(goalOf(store, "b")?.sectionId).toBe("section-2");
-    expect(store.getState().dependencies).toEqual(seed.dependencies);
-    expect(arrowCount()).toBe(1);
     await expect
-      .element(page.getByText("Second Synthetic Section").first())
+      .element(page.getByText("Section Colour", { exact: true }))
       .toBeVisible();
-
-    runtime?.replay(() => editor.undo());
-    await nextFrame();
-
-    expect(goalOf(store, "a")?.sectionId).toBe("section-1");
-    expect(goalOf(store, "b")?.sectionId).toBe("section-1");
+    await expect
+      .element(page.getByText("Move to Section"))
+      .not.toBeInTheDocument();
   });
 });
 

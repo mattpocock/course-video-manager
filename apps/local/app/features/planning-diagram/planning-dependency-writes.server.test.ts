@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -26,6 +27,7 @@ const CHANGED_ELSEWHERE = {
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
+  | CommitOperationsService
   | CourseOperationsService
   | LearningGoalOperationsService
   | LearningGoalDependencyOperationsService
@@ -37,6 +39,7 @@ let testLayer: Layer.Layer<
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
     LearningGoalDependencyOperationsService.Default,
@@ -73,11 +76,11 @@ beforeEach(async () => {
     { id: "other", repoVersionId: "version-2", title: "Other", order: 1 },
   ]);
   await testDb.insert(schema.learningGoals).values([
-    { id: "a", sectionId: "s1", title: "Read a type", order: 1 },
-    { id: "b", sectionId: "s1", title: "Write a type", order: 2 },
-    { id: "c", sectionId: "s1", title: "Infer a type", order: 3 },
-    { id: "x", sectionId: "other", title: "Elsewhere", order: 1 },
-    { id: "y", sectionId: "other", title: "Elsewhere too", order: 2 },
+    { id: "a", repoVersionId: "version-1", title: "Read a type", order: 1 },
+    { id: "b", repoVersionId: "version-1", title: "Write a type", order: 2 },
+    { id: "c", repoVersionId: "version-1", title: "Infer a type", order: 3 },
+    { id: "x", repoVersionId: "version-2", title: "Elsewhere", order: 1 },
+    { id: "y", repoVersionId: "version-2", title: "Elsewhere too", order: 2 },
   ]);
 });
 
@@ -196,7 +199,13 @@ describe("writePlanningGoal and dependencies", () => {
         { type: "delete", goalId: "x" },
         {
           type: "create",
-          goal: { id: "n", sectionId: "other", title: "N", priority: 2 },
+          goal: {
+            id: "x",
+            lessonId: null,
+            sectionId: null,
+            title: "Hijacked",
+            priority: 2,
+          },
         },
       ] as const) {
         expect(yield* writePlanningGoal("course-1", write)).toEqual(
@@ -226,7 +235,8 @@ describe("writePlanningGoal and dependencies", () => {
           type: "restore",
           goal: {
             id: "b",
-            sectionId: "s1",
+            lessonId: null,
+            sectionId: null,
             title: "Write a type",
             priority: 2,
           },

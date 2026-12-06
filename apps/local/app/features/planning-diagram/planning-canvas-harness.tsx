@@ -37,18 +37,21 @@ export const seed: PlanningSeed = {
   goals: [
     {
       id: "a",
+      lessonId: "lesson-of-section-1",
       sectionId: "section-1",
       title: "Read a synthetic annotation",
       priority: 2,
     },
     {
       id: "b",
+      lessonId: "lesson-of-section-1",
       sectionId: "section-1",
       title: "Write a synthetic generic",
       priority: 2,
     },
     {
       id: "c",
+      lessonId: "lesson-of-section-1",
       sectionId: "section-1",
       title: "Infer a synthetic return",
       priority: 2,

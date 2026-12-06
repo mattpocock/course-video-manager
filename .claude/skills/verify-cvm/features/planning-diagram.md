@@ -8,8 +8,10 @@ colours) is saved per Course in `planning_diagram`.
 ## Sub-features
 
 - **Unplaced goals tray** — every goal with no box. Clicking one places it in
-  view. `Place all`, `New learning goal in this Section`, `Add Section` and
-  the Section colour button live here. Placing WRITES the layout. A Section
+  view. A "No Lesson" group comes first: the goals with no Lesson (and so no
+  Section), in a neutral grey, with the `New learning goal` button (a new
+  goal has no Lesson). Then each Section lists the goals of its Lessons.
+  `Place all`, `Add Section` and the Section colour button live here. Placing WRITES the layout. A Section
   header's right-click menu has `Rename Section`, `Add Section Before/After`
   and `Move Up/Down`; double-clicking its title renames it too (Enter saves,
   Escape cancels). These WRITE the Draft's `section`. Clicking a Section's
@@ -19,8 +21,10 @@ colours) is saved per Course in `planning_diagram`.
   in this browser's localStorage under `planning-diagram:<courseId>:tray-folded`.
   Each Section header shows its placed/total count; the tray's title has no
   count and there is no empty-state line.
-- **Goal boxes** — double-click to edit the title (Enter saves, Escape
-  cancels); right-click for priority and delete. A box shows its goal's
+- **Goal boxes** — coloured by their Lesson's Section, or grey and labelled
+  "No Lesson". Double-click to edit the title (Enter saves, Escape
+  cancels); right-click for priority and delete (there is no Move to
+  Section: a goal's Section is its Lesson's). A box shows its goal's
   description under the title and grows to fit it; `Edit Description` in
   the right-click menu (on a box or a tray goal) edits it in place
   (⌘/Ctrl+Enter or clicking away saves, Escape cancels). These WRITE
@@ -59,9 +63,9 @@ Seed a synthetic Course and goals first, so nothing real is on screen:
 ```bash
 # AB="$V ab <run>" from the skill's launch step — this run's own browser and server.
 C=$($V tiny-course <run> | tail -1)
-$V cvm <run> course get $C            # read the Section id
-$V cvm <run> learning-goal create --section <sectionId> --title "Read a synthetic type"
-$V cvm <run> learning-goal create --section <sectionId> --title "Write a synthetic generic"
+$V cvm <run> section tree <sectionId>  # read a Lesson id ('course get $C' gives the Section id)
+$V cvm <run> learning-goal create --course $C --lesson <lessonId> --title "Read a synthetic type"
+$V cvm <run> learning-goal create --course $C --title "Write a synthetic generic"   # no Lesson
 $V guard <run> baseline
 ```
 
@@ -109,7 +113,7 @@ localStorage.setItem(
   `planning-diagram:${courseId}:store`,
   JSON.stringify({
     sections: [],
-    goals: [/* {id, sectionId, title, priority} */],
+    goals: [/* {id, lessonId, sectionId, title, priority} */],
     dependencies: [/* {prerequisiteId, dependentId} */],
   })
 );

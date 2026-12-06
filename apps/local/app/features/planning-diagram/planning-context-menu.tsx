@@ -25,13 +25,16 @@ import {
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { usePlanningRuntime } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
-import { SECTION_COLOUR_NAMES } from "./section-colours";
+import {
+  SECTION_COLOUR_NAMES,
+  type SectionColourName,
+} from "./section-colours";
 
 const titleCase = (word: string) => `${word[0]?.toUpperCase()}${word.slice(1)}`;
 
 interface GoalBoxTarget {
   shapeId: TLShapeId;
-  sectionId: string;
+  sectionId: string | null;
   deleted: boolean;
   renamed: boolean;
 }
@@ -50,7 +53,7 @@ function useGoalBoxTarget(
       const goal = runtime.goal(shape.props.goalId);
       return {
         shapeId: shape.id,
-        sectionId: goal?.sectionId ?? shape.props.sectionId,
+        sectionId: goal ? goal.sectionId : shape.props.sectionId || null,
         deleted: !goal,
         renamed: goal !== undefined && goal.title !== shape.props.seenTitle,
       };
@@ -61,7 +64,6 @@ function useGoalBoxTarget(
 
 interface SelectedGoals {
   shapeIds: TLShapeId[];
-  sectionIds: string[];
   priorities: number[];
 }
 
@@ -81,7 +83,6 @@ function useSelectedGoals(
       if (selected.length === 0) return null;
       return {
         shapeIds: selected.map((s) => s.shapeId),
-        sectionIds: [...new Set(selected.map((s) => s.goal.sectionId))],
         priorities: [...new Set(selected.map((s) => s.goal.priority))],
       };
     },
@@ -103,11 +104,6 @@ function SelectedGoalsMenu({
     run();
     editor.menus.clearOpenMenus();
   };
-  const sections = useValue(
-    "planning-diagram: context menu sections",
-    () => runtime.state.get().sections,
-    [runtime]
-  );
   const priorities = [
     ...new Set([...PRIORITY_CHOICES, ...goals.priorities]),
   ].sort((a, b) => a - b);
@@ -115,24 +111,6 @@ function SelectedGoalsMenu({
     values.length === 1 ? values[0] : undefined;
   return (
     <TldrawUiMenuGroup id="planning-goals-fields">
-      <TldrawUiMenuSubmenu
-        id="planning-move-to-section"
-        label="Move to Section"
-      >
-        <TldrawUiMenuGroup id="planning-move-to-section-list">
-          {sections.map((section) => (
-            <TldrawUiMenuCheckboxItem
-              key={section.id}
-              id={`planning-move-to-section-${section.id}`}
-              label={section.title || "Untitled Section"}
-              checked={only(goals.sectionIds) === section.id}
-              onSelect={choose(() =>
-                runtime.moveToSection(goals.shapeIds, section.id)
-              )}
-            />
-          ))}
-        </TldrawUiMenuGroup>
-      </TldrawUiMenuSubmenu>
       <TldrawUiMenuSubmenu id="planning-priority" label="Priority">
         <TldrawUiMenuGroup id="planning-priority-list">
           {priorities.map((priority) => (
@@ -192,6 +170,32 @@ function TldrawMenuContentWithoutDuplicateDelete({
   );
 }
 
+function SectionColourMenu({
+  runtime,
+  sectionId,
+  colour,
+}: {
+  runtime: PlanningRuntime;
+  sectionId: string;
+  colour: SectionColourName | null;
+}) {
+  return (
+    <TldrawUiMenuSubmenu id="planning-section-colour" label="Section Colour">
+      <TldrawUiMenuGroup id="planning-section-colours">
+        {SECTION_COLOUR_NAMES.map((name) => (
+          <TldrawUiMenuCheckboxItem
+            key={name}
+            id={`planning-section-colour-${name}`}
+            label={titleCase(name)}
+            checked={colour === name}
+            onSelect={() => runtime.setSectionColour(sectionId, name)}
+          />
+        ))}
+      </TldrawUiMenuGroup>
+    </TldrawUiMenuSubmenu>
+  );
+}
+
 export function PlanningContextMenu(props: TLUiContextMenuProps) {
   const editor = useEditor();
   const runtime = usePlanningRuntime();
@@ -240,24 +244,13 @@ export function PlanningContextMenu(props: TLUiContextMenuProps) {
                 onSelect={() => runtime.restoreBox(target.shapeId)}
               />
             )}
-            <TldrawUiMenuSubmenu
-              id="planning-section-colour"
-              label="Section Colour"
-            >
-              <TldrawUiMenuGroup id="planning-section-colours">
-                {SECTION_COLOUR_NAMES.map((name) => (
-                  <TldrawUiMenuCheckboxItem
-                    key={name}
-                    id={`planning-section-colour-${name}`}
-                    label={titleCase(name)}
-                    checked={colour === name}
-                    onSelect={() =>
-                      runtime.setSectionColour(target.sectionId, name)
-                    }
-                  />
-                ))}
-              </TldrawUiMenuGroup>
-            </TldrawUiMenuSubmenu>
+            {target.sectionId !== null && (
+              <SectionColourMenu
+                runtime={runtime}
+                sectionId={target.sectionId}
+                colour={colour}
+              />
+            )}
           </TldrawUiMenuGroup>
           <TldrawUiMenuGroup id="planning-goal-danger">
             {target.deleted ? (

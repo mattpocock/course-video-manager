@@ -30,10 +30,34 @@ const seed: PlanningSeed = {
     { id: S2, title: "Synthetic Section Two" },
   ],
   goals: [
-    { id: A, sectionId: S1, title: "Read a synthetic annotation", priority: 1 },
-    { id: B, sectionId: S1, title: "Write a synthetic generic", priority: 2 },
-    { id: C, sectionId: S2, title: "Infer a synthetic return", priority: 3 },
-    { id: E, sectionId: S2, title: "Match a synthetic template", priority: 2 },
+    {
+      id: A,
+      lessonId: `${S1}-lesson`,
+      sectionId: S1,
+      title: "Read a synthetic annotation",
+      priority: 1,
+    },
+    {
+      id: B,
+      lessonId: `${S1}-lesson`,
+      sectionId: S1,
+      title: "Write a synthetic generic",
+      priority: 2,
+    },
+    {
+      id: C,
+      lessonId: `${S2}-lesson`,
+      sectionId: S2,
+      title: "Infer a synthetic return",
+      priority: 3,
+    },
+    {
+      id: E,
+      lessonId: `${S2}-lesson`,
+      sectionId: S2,
+      title: "Match a synthetic template",
+      priority: 2,
+    },
   ],
   dependencies: [
     { prerequisiteId: A, dependentId: B },

@@ -63,7 +63,7 @@ export interface PlanningRuntime {
   editDescription(shapeId: TLShapeId): void;
   stopEditingDescription(): void;
   setDescription(goalId: string, description: string): void;
-  colourOf(sectionId: string): SectionColourName;
+  colourOf(sectionId: string | null): SectionColourName | null;
   setSectionColour(sectionId: string, colour: SectionColourName): void;
   goal(goalId: string): PlanningGoal | undefined;
   describeLoop(loop: readonly string[]): string;
@@ -74,13 +74,12 @@ export interface PlanningRuntime {
   restoreArrow(arrowId: TLShapeId): void;
   addArrow(dependency: LearningGoalDependency): void;
   addAllMissingArrows(): void;
-  moveToSection(shapeIds: readonly TLShapeId[], sectionId: string): void;
   setPriority(shapeIds: readonly TLShapeId[], priority: number): void;
   unplace(shapeIds: readonly TLShapeId[]): void;
   placeGoal(goalId: string, at?: { x: number; y: number }): void;
   placeMissingGoals(): void;
   deleteAllInvalidArrows(): void;
-  createGoal(sectionId: string): void;
+  createGoal(): void;
   addSection(section: NewSection): void;
   moveSection(sectionId: string, direction: "up" | "down"): void;
   renameSection(sectionId: string, title: string): void;
@@ -97,9 +96,6 @@ export interface PlanningRuntime {
   replay(run: () => void): void;
   dispose(): void;
 }
-
-const truncate = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 export function createPlanningRuntime(
   editor: Editor,
@@ -157,9 +153,10 @@ export function createPlanningRuntime(
   const layeredPositions = () => {
     const { goals, dependencies, sections } = state.get();
     const sectionOrder = sections.map((s) => s.id);
+    const rank = (sectionId: string | null) =>
+      sectionId === null ? -1 : sectionOrder.indexOf(sectionId);
     const ordered = [...goals].sort(
-      (a, b) =>
-        sectionOrder.indexOf(a.sectionId) - sectionOrder.indexOf(b.sectionId)
+      (a, b) => rank(a.sectionId) - rank(b.sectionId)
     );
     return {
       ordered,
@@ -168,9 +165,7 @@ export function createPlanningRuntime(
   };
 
   const describeLoop = (loop: readonly string[]) =>
-    loop
-      .map((goalId) => truncate(goal(goalId)?.title ?? "(untitled)", 48))
-      .join(" → ");
+    loop.map((goalId) => goal(goalId)?.title ?? "(untitled)").join(" → ");
 
   const createBoundArrow = (dependency: LearningGoalDependency) => {
     const from = boxOf(dependency.prerequisiteId);
@@ -212,7 +207,7 @@ export function createPlanningRuntime(
       props: {
         goalId: target.id,
         seenTitle: target.title,
-        sectionId: target.sectionId,
+        sectionId: target.sectionId ?? "",
         priority: target.priority,
         w: GOAL_BOX_WIDTH,
         h: GOAL_BOX_HEIGHT,
@@ -244,7 +239,10 @@ export function createPlanningRuntime(
           boxes.map(({ shape, live }) => ({
             id: shape.id,
             type: LEARNING_GOAL_SHAPE_TYPE,
-            props: { sectionId: live.sectionId, priority: live.priority },
+            props: {
+              sectionId: live.sectionId ?? "",
+              priority: live.priority,
+            },
           }))
         ),
       { history: "ignore" }
@@ -283,7 +281,7 @@ export function createPlanningRuntime(
         editor.updateShape({
           id: shape.id,
           type: LEARNING_GOAL_SHAPE_TYPE,
-          props: { seenTitle: live.title, sectionId: live.sectionId },
+          props: { seenTitle: live.title, sectionId: live.sectionId ?? "" },
         }),
       { history: "ignore" }
     );
@@ -333,11 +331,13 @@ export function createPlanningRuntime(
       store.setGoalDescription(goalId, next);
     },
     colourOf: (sectionId) =>
-      sectionColourName(
-        sectionColours.get(),
-        state.get().sections.map((s) => s.id),
-        sectionId
-      ),
+      sectionId === null
+        ? null
+        : sectionColourName(
+            sectionColours.get(),
+            state.get().sections.map((s) => s.id),
+            sectionId
+          ),
     setSectionColour: (sectionId, colour) =>
       writeSectionColour(editor, sectionId, colour),
     goal,
@@ -357,7 +357,8 @@ export function createPlanningRuntime(
       if (!isLearningGoalShape(shape)) return;
       const restored = store.restoreGoal({
         id: shape.props.goalId,
-        sectionId: shape.props.sectionId,
+        lessonId: null,
+        sectionId: shape.props.sectionId || null,
         title: shape.props.seenTitle,
         priority: shape.props.priority,
       });
@@ -396,18 +397,6 @@ export function createPlanningRuntime(
         for (const dependency of drift.get().ghostDependencies)
           createBoundArrow(dependency);
       });
-    },
-    moveToSection(shapeIds, sectionId) {
-      const boxes = liveBoxes(shapeIds);
-      if (boxes.length === 0) return;
-      editor.markHistoryStoppingPoint("planning: move to section");
-      editor.updateShapes(
-        boxes.map((box) => ({
-          id: box.id,
-          type: LEARNING_GOAL_SHAPE_TYPE,
-          props: { sectionId },
-        }))
-      );
     },
     setPriority(shapeIds, priority) {
       const boxes = liveBoxes(shapeIds);
@@ -462,9 +451,8 @@ export function createPlanningRuntime(
       editor.markHistoryStoppingPoint("planning: delete invalid arrows");
       editor.deleteShapes(ids);
     },
-    createGoal(sectionId) {
-      const added = store.addGoal({ sectionId, title: "New learning goal" });
-      if (!added.ok) return;
+    createGoal() {
+      const added = store.addGoal({ title: "New learning goal" });
       sync.adoptNewGoal(added.goal.id);
       editor.markHistoryStoppingPoint("planning: new goal");
       const id = createBox(added.goal, viewportSpot());

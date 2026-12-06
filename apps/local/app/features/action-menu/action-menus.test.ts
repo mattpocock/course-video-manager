@@ -40,6 +40,8 @@ const PICKERS: Record<string, string> = {
  */
 const NOT_ENTITY_MENUS: Record<string, string> = {
   "features/planning-diagram/planning-tray.tsx":
+    "acts on a Section in the Planning Diagram's tray, which has no page link",
+  "features/planning-diagram/planning-tray-goals.tsx":
     "acts on a Learning Goal in the Planning Diagram's tray, which has no page link",
   "features/beats/beat-list.tsx":
     "the Add Beat button picks the new Beat's kind; the Beat rows use EntityMenuContent",

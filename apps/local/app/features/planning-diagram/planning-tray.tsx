@@ -5,7 +5,6 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
-  GripVertical,
   LayoutList,
   Plus,
 } from "lucide-react";
@@ -20,18 +19,21 @@ import { ActionMenuContent } from "@/features/action-menu/action-menu";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { cn } from "@/lib/utils";
 import { after } from "@/packages/clock";
-import type { NewSection } from "@/packages/planning-diagram/store";
+import type {
+  NewSection,
+  PlanningGoal,
+} from "@/packages/planning-diagram/store";
 import type { PlanningRuntime } from "./planning-runtime";
-import { PriorityBadge } from "./priority-badge";
-import { GoalDescriptionInput } from "./goal-description-input";
-import type { TrayFolding } from "./tray-folding";
+import { NO_LESSON_GROUP, type TrayFolding } from "./tray-folding";
+import { TrayGoals } from "./planning-tray-goals";
 import {
+  NO_LESSON_COLOUR,
   SECTION_COLOURS,
   SECTION_COLOUR_NAMES,
   type SectionColourName,
 } from "./section-colours";
 
-export const GOAL_DRAG_TYPE = "application/x-cvm-learning-goal";
+export { GOAL_DRAG_TYPE } from "./planning-tray-goals";
 
 export function PlanningTray({
   runtime,
@@ -52,9 +54,13 @@ export function PlanningTray({
       const unplaced = runtime.drift.get().unplacedGoals;
       return {
         unplacedCount: unplaced.length,
+        noLesson: {
+          total: goals.filter((g) => g.lessonId === null).length,
+          unplaced: unplaced.filter((g) => g.lessonId === null),
+        },
         sections: sections.map((section) => ({
           section,
-          colourName: runtime.colourOf(section.id),
+          colourName: runtime.colourOf(section.id) ?? "slate",
           total: goals.filter((g) => g.sectionId === section.id).length,
           unplaced: unplaced.filter((g) => g.sectionId === section.id),
         })),
@@ -69,8 +75,6 @@ export function PlanningTray({
   const [renamingSectionId, setRenamingSectionId] = useState<string | null>(
     null
   );
-  const [describingGoalId, setDescribingGoalId] = useState<string | null>(null);
-  const describingFromMenu = useRef(false);
   const lastSectionId = view.sections.at(-1)?.section.id;
 
   return (
@@ -92,6 +96,13 @@ export function PlanningTray({
         )}
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pt-3 pb-20 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
+        <NoLessonGroup
+          runtime={runtime}
+          folding={folding}
+          folded={folded.has(NO_LESSON_GROUP)}
+          total={view.noLesson.total}
+          unplaced={view.noLesson.unplaced}
+        />
         {view.sections.map(
           ({ section, colourName, total, unplaced }, index) => {
             const isFolded = folded.has(section.id);
@@ -137,7 +148,7 @@ export function PlanningTray({
                         />
                       ) : (
                         <h3
-                          className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100"
+                          className="min-w-0 flex-1 text-sm font-medium break-words text-zinc-100"
                           onDoubleClick={() => setRenamingSectionId(section.id)}
                         >
                           {sectionName}
@@ -146,14 +157,6 @@ export function PlanningTray({
                       <span className="text-[11px] text-zinc-500 tabular-nums">
                         {total - unplaced.length}/{total}
                       </span>
-                      <button
-                        type="button"
-                        title="New learning goal in this Section"
-                        onClick={() => runtime.createGoal(section.id)}
-                        className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                      >
-                        <Plus className="size-4" />
-                      </button>
                     </div>
                   </ContextMenuTrigger>
                   <ActionMenuContent
@@ -164,9 +167,10 @@ export function PlanningTray({
                           label: "Fold All",
                           icon: ChevronsDownUp,
                           onSelect: () =>
-                            folding.foldAll(
-                              view.sections.map(({ section }) => section.id)
-                            ),
+                            folding.foldAll([
+                              NO_LESSON_GROUP,
+                              ...view.sections.map(({ section }) => section.id),
+                            ]),
                         },
                         {
                           label: "Unfold All",
@@ -217,69 +221,7 @@ export function PlanningTray({
                     }}
                   />
                 </ContextMenu>
-                {!isFolded &&
-                  unplaced.map((goal) => (
-                    <div key={goal.id} className="space-y-1">
-                      <ContextMenu>
-                        <ContextMenuTrigger asChild>
-                          <button
-                            type="button"
-                            draggable
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData(GOAL_DRAG_TYPE, goal.id);
-                              e.dataTransfer.effectAllowed = "copy";
-                            }}
-                            onClick={() => runtime.placeGoal(goal.id)}
-                            title="Click to place in view, or drag onto the canvas"
-                            className="group flex w-full cursor-grab items-start gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left text-[13px] leading-snug text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 active:cursor-grabbing"
-                          >
-                            <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
-                            <span className="min-w-0 flex-1 break-words">
-                              {goal.title || "Untitled goal"}
-                            </span>
-                            <PriorityBadge priority={goal.priority} />
-                          </button>
-                        </ContextMenuTrigger>
-                        <ActionMenuContent
-                          menu="context"
-                          onCloseAutoFocus={(e) => {
-                            if (!describingFromMenu.current) return;
-                            describingFromMenu.current = false;
-                            e.preventDefault();
-                          }}
-                          groups={{
-                            edit: [
-                              {
-                                ...STANDARD_ACTIONS.edit,
-                                label: "Edit Description",
-                                onSelect: () => {
-                                  describingFromMenu.current = true;
-                                  setDescribingGoalId(goal.id);
-                                },
-                              },
-                            ],
-                            danger: [
-                              {
-                                ...STANDARD_ACTIONS.delete,
-                                label: "Delete",
-                                onSelect: () =>
-                                  runtime.requestUnplacedDeletion([goal.id]),
-                              },
-                            ],
-                          }}
-                        />
-                      </ContextMenu>
-                      {describingGoalId === goal.id && (
-                        <GoalDescriptionInput
-                          description={goal.description ?? ""}
-                          onSave={(value) =>
-                            runtime.setDescription(goal.id, value)
-                          }
-                          onDone={() => setDescribingGoalId(null)}
-                        />
-                      )}
-                    </div>
-                  ))}
+                {!isFolded && <TrayGoals runtime={runtime} goals={unplaced} />}
               </section>
             );
           }
@@ -310,6 +252,65 @@ export function PlanningTray({
         }}
       />
     </aside>
+  );
+}
+
+function NoLessonGroup({
+  runtime,
+  folding,
+  folded,
+  total,
+  unplaced,
+}: {
+  runtime: PlanningRuntime;
+  folding: TrayFolding;
+  folded: boolean;
+  total: number;
+  unplaced: readonly PlanningGoal[];
+}) {
+  return (
+    <section aria-label="No Lesson" className="space-y-1.5">
+      <div
+        className="flex cursor-pointer items-center gap-2 px-1"
+        onClick={(e) => {
+          if (isFromAControl(e.target)) return;
+          folding.toggle(NO_LESSON_GROUP);
+        }}
+      >
+        <button
+          type="button"
+          aria-label={`${folded ? "Unfold" : "Fold"} No Lesson`}
+          aria-expanded={!folded}
+          onClick={() => folding.toggle(NO_LESSON_GROUP)}
+          className="-mr-1 rounded text-zinc-500 hover:text-zinc-200"
+        >
+          {folded ? (
+            <ChevronRight className="size-3.5" />
+          ) : (
+            <ChevronDown className="size-3.5" />
+          )}
+        </button>
+        <span
+          className="size-3.5 shrink-0 rounded-full"
+          style={{ backgroundColor: NO_LESSON_COLOUR }}
+        />
+        <h3 className="min-w-0 flex-1 text-sm font-medium text-zinc-100">
+          No Lesson
+        </h3>
+        <span className="text-[11px] text-zinc-500 tabular-nums">
+          {total - unplaced.length}/{total}
+        </span>
+        <button
+          type="button"
+          title="New learning goal"
+          onClick={() => runtime.createGoal()}
+          className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <Plus className="size-4" />
+        </button>
+      </div>
+      {!folded && <TrayGoals runtime={runtime} goals={unplaced} />}
+    </section>
   );
 }
 

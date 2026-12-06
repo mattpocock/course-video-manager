@@ -6,7 +6,10 @@ import type { RemoteRuntime } from "../runtime.js";
 
 /**
  * The `learning-goal` verb group: `cvm learning-goal list | get | create |
- * update | move | delete`.
+ * update | move | delete`. A goal belongs to a Course's Draft and to at most
+ * one Lesson, so it is listed by Draft or by Lesson; a Section's goals (for
+ * `cvm section lint`) are its Lessons' goals. `setLearningGoalLesson` puts a
+ * goal in a Lesson or takes it out.
  *
  * `update` is one route because it is one service method — the CLI collects
  * whichever of --title / --description / --priority it was given into a
@@ -23,6 +26,22 @@ import type { RemoteRuntime } from "../runtime.js";
  */
 export const learningGoalRoutes = (runtime: RemoteRuntime) =>
   new Hono()
+    .post(
+      "/listLearningGoalsByVersionId",
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "listLearningGoalsByVersionId"
+      )
+    )
+    .post(
+      "/listLearningGoalsByLessonId",
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "listLearningGoalsByLessonId"
+      )
+    )
     .post(
       "/listLearningGoalsBySectionId",
       forward(
@@ -42,6 +61,10 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/updateLearningGoal",
       forward(runtime, LearningGoalOperationsService, "updateLearningGoal")
+    )
+    .post(
+      "/setLearningGoalLesson",
+      forward(runtime, LearningGoalOperationsService, "setLearningGoalLesson")
     )
     .post(
       "/moveLearningGoal",

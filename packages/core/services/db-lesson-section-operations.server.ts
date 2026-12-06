@@ -1,5 +1,5 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
-import { lessons, sections, videos } from "../db/schema.js";
+import { learningGoals, lessons, sections, videos } from "../db/schema.js";
 import {
   NotFoundError,
   UnknownDBServiceError,
@@ -285,6 +285,12 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     const lessonResult = yield* makeDbCall(() =>
       db.update(lessons).set({ archived: true }).where(eq(lessons.id, lessonId))
     );
+    yield* makeDbCall(() =>
+      db
+        .update(learningGoals)
+        .set({ lessonId: null })
+        .where(eq(learningGoals.lessonId, lessonId))
+    );
 
     return lessonResult;
   });
@@ -380,6 +386,20 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     sectionId: string
   ) {
     yield* requireDraftForSection(db, sectionId);
+    yield* makeDbCall(() =>
+      db
+        .update(learningGoals)
+        .set({ lessonId: null })
+        .where(
+          inArray(
+            learningGoals.lessonId,
+            db
+              .select({ id: lessons.id })
+              .from(lessons)
+              .where(eq(lessons.sectionId, sectionId))
+          )
+        )
+    );
     return yield* makeDbCall(() =>
       db
         .update(sections)

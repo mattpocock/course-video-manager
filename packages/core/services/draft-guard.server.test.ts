@@ -83,11 +83,11 @@ const makeLesson = (sectionId: string, order = 1) =>
     return lesson!;
   });
 
-const makeLearningGoal = (sectionId: string, order = 1) =>
+const makeLearningGoal = (repoVersionId: string, order = 1) =>
   Effect.promise(async () => {
     const [learningGoal] = await testDb
       .insert(schema.learningGoals)
-      .values({ sectionId, order })
+      .values({ repoVersionId, order })
       .returning();
     return learningGoal!;
   });
@@ -313,8 +313,7 @@ describe("requireDraftForLearningGoal", () => {
   it.effect("marks the learning goal's owning Draft", () =>
     Effect.gen(function* () {
       const { version } = yield* draftFixture();
-      const section = yield* makeSection(version.id);
-      const learningGoal = yield* makeLearningGoal(section.id);
+      const learningGoal = yield* makeLearningGoal(version.id);
 
       yield* requireDraftForLearningGoal(testDb as any, learningGoal.id);
 
@@ -337,8 +336,7 @@ describe("requireDraftForLearningGoal", () => {
     Effect.gen(function* () {
       const course = yield* makeCourse();
       const publishedVersion = yield* makeVersion(course.id, "published");
-      const publishedSection = yield* makeSection(publishedVersion.id);
-      const learningGoal = yield* makeLearningGoal(publishedSection.id);
+      const learningGoal = yield* makeLearningGoal(publishedVersion.id);
 
       const result = yield* requireDraftForLearningGoal(
         testDb as any,

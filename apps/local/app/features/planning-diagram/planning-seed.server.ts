@@ -24,13 +24,12 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     id: section.id,
     title: section.title,
   }));
-  const goalsBySection = yield* Effect.forEach(
-    sections,
-    (section) => goalOps.listLearningGoalsBySectionId(section.id),
-    { concurrency: 4 }
-  );
-  const goals = goalsBySection.flat().map((goal) => ({
+  const draftGoals = draftVersion
+    ? yield* goalOps.listLearningGoalsByVersionId(draftVersion.id)
+    : [];
+  const goals = draftGoals.map((goal) => ({
     id: goal.id,
+    lessonId: goal.lessonId,
     sectionId: goal.sectionId,
     title: goal.title,
     description: goal.description,
