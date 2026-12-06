@@ -60,7 +60,7 @@ const voiceReady = (id: string) =>
 /** Create one Clip Mockup and hand back its row. */
 const createOne = (videoId: string, line: string, imagePath: string) =>
   Effect.flatMap(ClipMockupOperationsService, (ops) =>
-    ops.createClipMockups(videoId, [moment(line, imagePath)])
+    ops.createClipMockups(videoId, [moment(line, imagePath)], null)
   ).pipe(
     Effect.map(([row]) => {
       if (row?.type !== "clipMockup") throw new Error("expected a Clip Mockup");
@@ -74,10 +74,14 @@ describe("createClipMockups", () => {
       yield* Effect.promise(() => makeVideo("video-1"));
       const ops = yield* ClipMockupOperationsService;
 
-      const created = yield* ops.createClipMockups("video-1", [
-        moment("Here's the problem.", "a.png"),
-        moment("And here's the fix.", "b.png"),
-      ]);
+      const created = yield* ops.createClipMockups(
+        "video-1",
+        [
+          moment("Here's the problem.", "a.png"),
+          moment("And here's the fix.", "b.png"),
+        ],
+        null
+      );
 
       const first = created[0]!;
       expect(first.type).toBe("clipMockup");
@@ -101,13 +105,16 @@ describe("createClipMockups", () => {
       yield* Effect.promise(() => makeVideo("video-1"));
       const ops = yield* ClipMockupOperationsService;
 
-      const one = yield* ops.createClipMockups("video-1", [
-        moment("One", "a.png"),
-        moment("Two", "b.png"),
-      ]);
-      const two = yield* ops.createClipMockups("video-1", [
-        moment("Three", "c.png"),
-      ]);
+      const one = yield* ops.createClipMockups(
+        "video-1",
+        [moment("One", "a.png"), moment("Two", "b.png")],
+        null
+      );
+      const two = yield* ops.createClipMockups(
+        "video-1",
+        [moment("Three", "c.png")],
+        null
+      );
 
       const rows = yield* ops.listClipMockupsByVideoId("video-1");
       expect(rows.map((r) => r.line)).toEqual(["One", "Two", "Three"]);
@@ -122,11 +129,15 @@ describe("createClipMockups", () => {
         yield* Effect.promise(() => makeVideo("video-1"));
         const ops = yield* ClipMockupOperationsService;
 
-        const created = yield* ops.createClipMockups("video-1", [
-          moment("Before", "a.png"),
-          { type: "chapter", name: "The fix" },
-          moment("After", "b.png"),
-        ]);
+        const created = yield* ops.createClipMockups(
+          "video-1",
+          [
+            moment("Before", "a.png"),
+            { type: "chapter", name: "The fix" },
+            moment("After", "b.png"),
+          ],
+          null
+        );
 
         expect(created.map((r) => r.type)).toEqual([
           "clipMockup",

@@ -280,7 +280,7 @@ const createClipMockupOperations = (db: Database) => {
   const createClipMockups = Effect.fn("createClipMockups")(function* (
     videoId: string,
     entries: ReadonlyArray<ClipMockupBatchEntry>,
-    startChapterId: string | null = null
+    startChapterId: string | null
   ) {
     yield* requireDraftForVideo(db, videoId);
     yield* lockAnimatic(db, videoId);
@@ -434,10 +434,7 @@ const createClipMockupOperations = (db: Database) => {
       return yield* new NotFoundError({
         type: "clipMockup",
         params: {
-          id:
-            placement.type === "before"
-              ? placement.clipMockupId
-              : row.chapterId,
+          id: placement.type === "before" ? placement.clipMockupId : id,
         },
       });
     }

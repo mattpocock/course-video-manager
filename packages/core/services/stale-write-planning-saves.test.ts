@@ -204,10 +204,14 @@ describe("Clip Mockup moves and archive", () => {
         })
       );
       const svc = yield* ClipMockupOperationsService;
-      const [first, second] = yield* svc.createClipMockups("video-1", [
-        { type: "clipMockup", line: "One", imagePath: "a.png" },
-        { type: "clipMockup", line: "Two", imagePath: "b.png" },
-      ]);
+      const [first, second] = yield* svc.createClipMockups(
+        "video-1",
+        [
+          { type: "clipMockup", line: "One", imagePath: "a.png" },
+          { type: "clipMockup", line: "Two", imagePath: "b.png" },
+        ],
+        null
+      );
       if (first === undefined || second === undefined) {
         throw new Error("expected two rows");
       }

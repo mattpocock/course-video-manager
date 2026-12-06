@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
+import { asc, eq } from "drizzle-orm";
+import * as schema from "@/db/schema";
 
 import {
   setupClipServiceTests,
   clipService,
+  testDb,
   getItems,
   afterClip,
   afterSection,
@@ -178,6 +181,49 @@ describe("ClipService", () => {
 
       const timeline = await clipService.getTimeline(video.id);
       expect(timeline).toHaveLength(0);
+    });
+
+    it("hands its Clip Mockups to the Chapter above", async () => {
+      const video = await clipService.createVideo("test-video.mp4");
+      const first = await clipService.createChapterAtInsertionPoint({
+        videoId: video.id,
+        name: "First",
+        insertionPoint: start,
+        items: [],
+      });
+      const second = await clipService.createChapterAtInsertionPoint({
+        videoId: video.id,
+        name: "Second",
+        insertionPoint: afterSection(first.id),
+        items: await getItems(clipService, video.id),
+      });
+      await testDb.insert(schema.clipMockups).values([
+        {
+          videoId: video.id,
+          chapterId: first.id,
+          line: "One",
+          imagePath: "1.png",
+          order: "a0",
+        },
+        {
+          videoId: video.id,
+          chapterId: second.id,
+          line: "Two",
+          imagePath: "2.png",
+          order: "a0",
+        },
+      ]);
+
+      await clipService.archiveChapters([second.id]);
+
+      const rows = await testDb.query.clipMockups.findMany({
+        where: eq(schema.clipMockups.videoId, video.id),
+        orderBy: asc(schema.clipMockups.order),
+      });
+      expect(rows.map((m) => [m.line, m.chapterId])).toEqual([
+        ["One", first.id],
+        ["Two", first.id],
+      ]);
     });
   });
 

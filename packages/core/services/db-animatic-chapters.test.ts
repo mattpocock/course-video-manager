@@ -1,7 +1,6 @@
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { eq } from "drizzle-orm";
 import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
 import { ClipOperationsService } from "./db-clip-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -117,7 +116,7 @@ describe("creating Clip Mockups into Chapters", () => {
         const first = yield* makeChapter(video.id, "First", "a0");
         yield* makeChapter(video.id, "Second", "a1");
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("Late")]);
+        yield* ops.createClipMockups(video.id, [moment("Late")], null);
         yield* ops.createClipMockups(video.id, [moment("One")], first.id);
         yield* ops.createClipMockups(video.id, [moment("Two")], first.id);
 
@@ -132,7 +131,7 @@ describe("creating Clip Mockups into Chapters", () => {
     Effect.gen(function* () {
       const video = yield* makeVideo();
       const ops = yield* ClipMockupOperationsService;
-      yield* ops.createClipMockups(video.id, [moment("One")]);
+      yield* ops.createClipMockups(video.id, [moment("One")], null);
 
       expect(yield* animaticOf(video.id)).toEqual({
         chapters: ["Intro"],
@@ -190,7 +189,7 @@ describe("creating Clip Mockups into Chapters", () => {
       const ops = yield* ClipMockupOperationsService;
 
       const error = yield* Effect.flip(
-        ops.createClipMockups(video.id, [moment("One")])
+        ops.createClipMockups(video.id, [moment("One")], null)
       );
 
       expect(error._tag).toBe("VersionNotDraftError");
@@ -247,10 +246,11 @@ describe("the Animatic order", () => {
       });
       const ops = yield* ClipMockupOperationsService;
       yield* ops.createClipMockups(video.id, [moment("One")], a.id);
-      yield* ops.createClipMockups(video.id, [
-        { type: "chapter", name: "B" },
-        moment("Two"),
-      ]);
+      yield* ops.createClipMockups(
+        video.id,
+        [{ type: "chapter", name: "B" }, moment("Two")],
+        null
+      );
 
       const timeline = yield* clips.listTimelineOrder(video.id);
       expect(timeline.map((i) => i.type)).toEqual([
@@ -317,7 +317,11 @@ describe("moving a Clip Mockup", () => {
       const other = yield* makeVideo();
       const foreign = yield* makeChapter(other.id, "Foreign", "a0");
       const ops = yield* ClipMockupOperationsService;
-      const [one] = yield* ops.createClipMockups(video.id, [moment("One")]);
+      const [one] = yield* ops.createClipMockups(
+        video.id,
+        [moment("One")],
+        null
+      );
       if (!one) throw new Error("expected a row");
 
       const error = yield* Effect.flip(
@@ -391,13 +395,10 @@ describe("archiving a Chapter", () => {
         );
 
         expect(error._tag).toBe("AnimaticChapterRefusedError");
-        const [row] = yield* Effect.promise(() =>
-          testDb
-            .select()
-            .from(schema.chapters)
-            .where(eq(schema.chapters.id, only.id))
-        );
-        expect(row?.archived).toBe(false);
+        expect(yield* animaticOf(video.id)).toEqual({
+          chapters: ["Only"],
+          lines: ["Only: One"],
+        });
       }).pipe(Effect.provide(testLayer))
   );
 });
