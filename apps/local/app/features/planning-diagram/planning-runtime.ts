@@ -136,6 +136,24 @@ export function createPlanningRuntime(
   const boxOf = (goalId: string) =>
     goalBoxes(editor).find((box) => box.props.goalId === goalId);
 
+  const placedHeight = (goalId: string) => boxOf(goalId)?.props.h;
+
+  const onceBoxesFit = (run: () => void) =>
+    editor.timers.requestAnimationFrame(() =>
+      editor.timers.requestAnimationFrame(run)
+    );
+
+  const moveBoxesQuietly = (
+    positions: Map<string, { x: number; y: number }>
+  ) => {
+    const updates = goalBoxes(editor).flatMap((box) => {
+      const at = positions.get(box.props.goalId);
+      return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
+    });
+    if (updates.length === 0) return;
+    editor.run(() => editor.updateShapes(updates), { history: "ignore" });
+  };
+
   const layeredPositions = () => {
     const { goals, dependencies, sections } = state.get();
     const sectionOrder = sections.map((s) => s.id);
@@ -145,12 +163,7 @@ export function createPlanningRuntime(
     );
     return {
       ordered,
-      positions: layeredLayout(
-        ordered,
-        dependencies,
-        SPACING,
-        (goalId) => boxOf(goalId)?.props.h
-      ),
+      positions: layeredLayout(ordered, dependencies, SPACING, placedHeight),
     };
   };
 
@@ -426,11 +439,9 @@ export function createPlanningRuntime(
       const missing = drift.get().unplacedGoals;
       if (missing.length === 0) return;
       editor.markHistoryStoppingPoint("planning: place missing goals");
-      const positions = columnLayout(
-        missing.map((g) => g.id),
-        rightOfContent(),
-        SPACING
-      );
+      const missingIds = missing.map((g) => g.id);
+      const origin = rightOfContent();
+      const positions = columnLayout(missingIds, origin, SPACING);
       editor.run(() => {
         const ids = missing.map((target) =>
           createBox(target, positions.get(target.id) ?? viewportSpot())
@@ -438,7 +449,12 @@ export function createPlanningRuntime(
         drawArrowsOf(new Set(missing.map((target) => target.id)));
         editor.select(...ids);
       });
-      editor.zoomToSelection({ animation: { duration: 300 } });
+      onceBoxesFit(() => {
+        moveBoxesQuietly(
+          columnLayout(missingIds, origin, SPACING, placedHeight)
+        );
+        editor.zoomToSelection({ animation: { duration: 300 } });
+      });
     },
     deleteAllInvalidArrows() {
       const ids = drift.get().invalidArrows.map((a) => a.arrowId);

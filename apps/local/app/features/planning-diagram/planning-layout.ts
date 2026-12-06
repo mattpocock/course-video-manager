@@ -60,12 +60,14 @@ export function layeredLayout(
 export function columnLayout(
   goalIds: readonly string[],
   origin: Point,
-  spacing: { rowGap: number; boxHeight: number }
+  spacing: { rowGap: number; boxHeight: number },
+  heightOf: (goalId: string) => number | undefined = () => undefined
 ): Map<string, Point> {
-  return new Map(
-    goalIds.map((goalId, row) => [
-      goalId,
-      { x: origin.x, y: origin.y + row * (spacing.boxHeight + spacing.rowGap) },
-    ])
-  );
+  const positions = new Map<string, Point>();
+  let y = origin.y;
+  for (const goalId of goalIds) {
+    positions.set(goalId, { x: origin.x, y });
+    y += (heightOf(goalId) ?? spacing.boxHeight) + spacing.rowGap;
+  }
+  return positions;
 }

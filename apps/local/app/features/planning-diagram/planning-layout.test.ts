@@ -52,4 +52,20 @@ describe("columnLayout", () => {
       ])
     );
   });
+
+  it("stacks each goal below the actual height of the one above", () => {
+    expect(
+      columnLayout(
+        ["a", "b"],
+        { x: 5, y: 7 },
+        { rowGap: 10, boxHeight: 50 },
+        (goalId) => (goalId === "a" ? 90 : undefined)
+      )
+    ).toEqual(
+      new Map([
+        ["a", { x: 5, y: 7 }],
+        ["b", { x: 5, y: 107 }],
+      ])
+    );
+  });
 });

@@ -92,6 +92,27 @@ describe("a goal's description on its box", () => {
   });
 });
 
+describe("placing boxes grown by their descriptions", () => {
+  const overlaps = (one: string, other: string) => {
+    const a = editor.getShapePageBounds(boxOf(one).id);
+    const b = editor.getShapePageBounds(boxOf(other).id);
+    if (!a || !b) throw new Error("no bounds");
+    return a.collides(b);
+  };
+
+  it("Place all stacks them by their grown heights", async () => {
+    await openDescribed();
+    runtime?.unplace([boxOf("a").id, boxOf("b").id, boxOf("c").id]);
+    await nextFrame();
+
+    runtime?.placeMissingGoals();
+    await grownBox("a");
+
+    await expect.poll(() => overlaps("a", "b")).toBe(false);
+    expect(overlaps("b", "c")).toBe(false);
+  });
+});
+
 describe("arrows on a box grown by its description", () => {
   it("keep their dependency and end at the grown box's edge", async () => {
     await openDescribed();
