@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronRight, EyeIcon, PencilIcon } from "lucide-react";
 import { AIResponse } from "components/ui/kibo-ui/ai/response";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export function SetupInstructionsPanel({ videoId }: { videoId: string }) {
         value={setupInstructions}
         onChange={persistSetupInstructions}
       />
-      {oldScript !== "" && <OldScript text={oldScript} />}
+      {oldScript !== null && <OldScript text={oldScript} />}
     </div>
   );
 }
@@ -41,12 +41,7 @@ function SetupInstructionsField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const [draft, setDraft] = useState(value);
   const [editing, setEditing] = useState(value === "");
-
-  useEffect(() => {
-    if (!editing) setDraft(value);
-  }, [value, editing]);
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-background">
@@ -71,11 +66,8 @@ function SetupInstructionsField({
       <div className="flex-1 min-h-0">
         {editing ? (
           <MarkdownMonacoEditor
-            value={draft}
-            onChange={(next) => {
-              setDraft(next);
-              onChange(next);
-            }}
+            value={value}
+            onChange={onChange}
             options={{ padding: { top: 12, bottom: 12 } }}
             fallback={
               <div className="p-4 text-sm text-muted-foreground">Loading</div>
@@ -84,8 +76,8 @@ function SetupInstructionsField({
         ) : (
           <div className="scrollbar scrollbar-track-transparent scrollbar-thumb-muted h-full overflow-y-auto p-4">
             <div className="max-w-[75ch]">
-              {draft ? (
-                <AIResponse imageBasePath="">{draft}</AIResponse>
+              {value ? (
+                <AIResponse imageBasePath="">{value}</AIResponse>
               ) : (
                 <p className="text-sm text-muted-foreground italic">
                   No Setup Instructions yet
@@ -114,7 +106,7 @@ function OldScript({ text }: { text: string }) {
         <ChevronRight
           className={cn("size-3.5 transition-transform", open && "rotate-90")}
         />
-        Old script (read-only)
+        Old Script (read-only)
       </CollapsibleTrigger>
       <CollapsibleContent className="min-h-0 overflow-y-auto px-4 pb-4 scrollbar scrollbar-track-transparent scrollbar-thumb-muted">
         <div className="max-w-[75ch] whitespace-pre-wrap text-sm text-muted-foreground">

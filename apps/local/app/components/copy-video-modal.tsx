@@ -189,7 +189,7 @@ export function CopyVideoModal(props: {
                 htmlFor="copy-script"
                 className={copyScriptDisabled ? "text-muted-foreground" : ""}
               >
-                Copy old script
+                Copy Old Script
               </Label>
             </div>
           </div>

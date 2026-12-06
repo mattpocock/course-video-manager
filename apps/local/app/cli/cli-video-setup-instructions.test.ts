@@ -12,6 +12,7 @@ import * as schema from "@/db/schema";
 import {
   buildWriteLayer,
   makeRun,
+  ndjson,
   one,
   seedWrite,
   type RunResult,
@@ -152,6 +153,20 @@ describe("video get and the Old Script", () => {
 
     expect(got.oldScript).toBe("INT. DESK - DAY");
     expect(got).not.toHaveProperty("script");
+  });
+
+  it("video list labels a Standalone Video's Old Script the same way", async () => {
+    await giveOldScript(s.standaloneActiveId, "INT. DESK - DAY");
+
+    const video = ndjson((await run(["video", "list"])).stdout).find(
+      (row) =>
+        typeof row === "object" &&
+        row !== null &&
+        "id" in row &&
+        row.id === s.standaloneActiveId
+    );
+    expect(video).toMatchObject({ oldScript: "INT. DESK - DAY" });
+    expect(video).not.toHaveProperty("script");
   });
 
   it("shows nothing extra for a Video without one", async () => {

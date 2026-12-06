@@ -126,6 +126,11 @@ const formatOption = Options.choice("format", [...VIDEO_FORMATS]).pipe(
   Options.optional
 );
 
+const withOldScript = <V extends { script: string | null }>(video: V) => {
+  const { script, ...rest } = video;
+  return script ? { ...rest, oldScript: script } : rest;
+};
+
 const listCmd = Command.make(
   "list",
   { archived, format: formatOption },
@@ -137,16 +142,11 @@ const listCmd = Command.make(
       const videos = archived
         ? yield* svc.getArchivedStandaloneVideos(opts)
         : yield* svc.getAllStandaloneVideos(opts);
-      yield* emitNdjson(videos.map(withName));
+      yield* emitNdjson(videos.map((video) => withName(withOldScript(video))));
     })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
 
 const refs = draftIdArg("video").pipe(Args.repeated);
-
-const withOldScript = <V extends { script: string | null }>(video: V) => {
-  const { script, ...rest } = video;
-  return script ? { ...rest, oldScript: script } : rest;
-};
 
 /**
  * `get` carries NO Clips. On a filmed Video they ran to ~350KB — every Clip

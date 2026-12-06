@@ -241,7 +241,7 @@ The hand-written checklist of things for the author, or whoever is filming, to d
 _Avoid_: Script, Prep notes, Checklist (unqualified)
 
 **Old Script**:
-A **Video**'s Script from before **Setup Instructions**, kept as read-only text under them. It can't be edited and feeds nothing.
+A **Video**'s Script from before **Setup Instructions**, kept as read-only text under them. It can't be edited.
 _Avoid_: Script (for anything that can still be written), Setup Instructions
 
 **Section Workbench**:

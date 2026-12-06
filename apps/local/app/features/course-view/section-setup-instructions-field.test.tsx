@@ -66,12 +66,6 @@ describe("SectionSetupInstructionsField folding", () => {
     expect(html).toContain("- [ ] Open the router repo");
   });
 
-  it("offers no writer: Setup Instructions are written by hand", () => {
-    expect(
-      render({ setupInstructions: "- [ ] Mic on", collapsed: false })
-    ).not.toContain("Open in writer");
-  });
-
   it("keeps the heading out of the button, which only takes phrasing content", () => {
     expect(
       render({ setupInstructions: "anything", collapsed: false })

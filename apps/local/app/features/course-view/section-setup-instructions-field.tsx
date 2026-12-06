@@ -9,9 +9,7 @@ import {
 } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toast } from "@/components/ui/toast";
-import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
-import { toastStaleWrite } from "@/lib/stale-write-toast";
+import { saveSetupInstructions } from "@/features/video-editor/hooks/use-setup-instructions";
 import { setupInstructionsPreview } from "./section-setup-instructions-utils";
 import { after } from "@/packages/clock";
 
@@ -67,14 +65,10 @@ export function SectionSetupInstructionsField({
 
   const persist = useCallback(
     (value: string) => {
-      postRowSave({
-        key: `video:${videoId}`,
+      void saveSetupInstructions({
+        videoId,
         baseRev: draftRev.current,
-        action: `/api/videos/${videoId}/setup-instructions`,
-        fields: { intent: "updateSetupInstructions", setupInstructions: value },
-      }).catch((error: unknown) => {
-        if (error instanceof StaleWriteRefused) toastStaleWrite(error.message);
-        else toast.error("Failed to save the Setup Instructions");
+        setupInstructions: value,
       });
     },
     [videoId]

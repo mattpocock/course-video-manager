@@ -5,7 +5,25 @@ import { useFetcher } from "react-router";
 import { postRowSave } from "@/lib/post-row-save";
 import { toastSaveFailed } from "@/lib/stale-write-toast";
 import { useFirstRev } from "@/lib/use-first-rev";
-import { toast } from "@/components/ui/toast";
+import { toastError } from "@/components/ui/toast";
+
+const setupInstructionsRoute = (videoId: string) =>
+  `/api/videos/${videoId}/setup-instructions`;
+
+export const saveSetupInstructions = (opts: {
+  videoId: string;
+  baseRev: number;
+  setupInstructions: string;
+}) =>
+  postRowSave({
+    key: `video:${opts.videoId}`,
+    baseRev: opts.baseRev,
+    action: setupInstructionsRoute(opts.videoId),
+    fields: {
+      intent: "updateSetupInstructions",
+      setupInstructions: opts.setupInstructions,
+    },
+  }).catch(toastSaveFailed("Failed to save the Setup Instructions"));
 
 type SetupInstructionsData = {
   setupInstructions: string | null;
@@ -21,25 +39,21 @@ export function useSetupInstructions(videoId: string) {
   useEffect(() => {
     if (dataFetcher.state === "idle" && !dataFetcher.data) {
       dataFetcher
-        .load(`/api/videos/${videoId}/setup-instructions`)
-        .catch(() => {
-          toast.error("Failed to load the Setup Instructions");
-        });
+        .load(setupInstructionsRoute(videoId))
+        .catch((error: unknown) =>
+          toastError(error, "Failed to load the Setup Instructions")
+        );
     }
   }, [videoId, dataFetcher]);
 
   const persistSetupInstructions = useCallback(
     (newValue: string) => {
       setSaved(newValue);
-      postRowSave({
-        key: `video:${videoId}`,
+      void saveSetupInstructions({
+        videoId,
         baseRev: firstRev(),
-        action: `/api/videos/${videoId}/setup-instructions`,
-        fields: {
-          intent: "updateSetupInstructions",
-          setupInstructions: newValue,
-        },
-      }).catch(toastSaveFailed("Failed to save the Setup Instructions"));
+        setupInstructions: newValue,
+      });
     },
     [videoId, firstRev]
   );
@@ -47,7 +61,7 @@ export function useSetupInstructions(videoId: string) {
   return {
     loaded: dataFetcher.data != null,
     setupInstructions: saved ?? dataFetcher.data?.setupInstructions ?? "",
-    oldScript: dataFetcher.data?.oldScript ?? "",
+    oldScript: dataFetcher.data?.oldScript || null,
     persistSetupInstructions,
   };
 }

@@ -81,6 +81,7 @@ Key fields:
   format     the Video Format: 'landscape' (long-form, default) or 'short'
   archived   soft-delete flag (always false here unless --archived)
   clips[]    the video's clips in timeline order (order, text, source times)
+  oldScript  the read-only OLD SCRIPT, present only when there is one
 
 Flags:
   --archived        include the ARCHIVE instead: only soft-deleted Standalone
