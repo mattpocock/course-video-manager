@@ -617,7 +617,7 @@ A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose
 _Avoid_: Geometry error, Overlap warning
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows. Dropping a goal box puts its goal in the Lesson whose box holds its centre, or in none outside every box, and dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
+A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 
 **Unplaced Goal**:

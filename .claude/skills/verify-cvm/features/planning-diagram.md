@@ -45,7 +45,8 @@ colours) is saved per Course in `planning_diagram`.
   `learning_goal.lesson_id`; a drop that changes nothing writes nothing. A
   centre inside two boxes keeps the old Lesson, and so does a goal whose
   Lesson has no box. Dragging a Lesson box moves its goals with it (one undo
-  step); goals it ends up covering keep their own Lesson. Nothing snaps.
+  step; resizing it moves nothing); goals it ends up covering keep their own
+  Lesson. Undo moves a box back but leaves its Lesson. Nothing snaps.
 - **Arrows** — an arrow from one goal box to another WRITES a
   `learning_goal_dependency` row (start = prerequisite, end = dependent).
   Deleting the arrow deletes the row. A loop or a self-arrow is refused with a

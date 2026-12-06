@@ -74,7 +74,8 @@ export function attachLessonMembership(
       const lessonId = lessonOnDrop(center, boxes, goal.lessonId);
       if (lessonId === goal.lessonId) return [];
       if (!store.setGoalLesson(goal.id, lessonId).ok) return [];
-      const sectionId = lessons.find((l) => l.id === lessonId)?.sectionId ?? "";
+      const updated = store.getState().goals.find((g) => g.id === goal.id);
+      const sectionId = updated?.sectionId ?? "";
       return [{ id: shape.id, type: shape.type, props: { sectionId } }];
     });
     if (updates.length === 0) return;
@@ -90,14 +91,16 @@ export function attachLessonMembership(
       dropped.add(shape.id);
     }),
     editor.sideEffects.registerAfterChangeHandler("shape", (prev, next) => {
-      if (quiet > 0 || !moved(prev, next)) return;
+      if (quiet > 0 || deps.replaying() || !moved(prev, next)) return;
       if (isLearningGoalShape(next)) {
         if (!carrying) dropped.add(next.id);
         return;
       }
-      if (!isLessonShape(next)) return;
+      if (!isLessonShape(prev) || !isLessonShape(next)) return;
       movedLessons.add(next.props.lessonId);
-      if (deps.replaying() || prev.parentId !== next.parentId) return;
+      const resized =
+        prev.props.w !== next.props.w || prev.props.h !== next.props.h;
+      if (resized || prev.parentId !== next.parentId) return;
       carry(next.props.lessonId, next.x - prev.x, next.y - prev.y);
     }),
     editor.sideEffects.registerOperationCompleteHandler(settleAfterTheGesture),

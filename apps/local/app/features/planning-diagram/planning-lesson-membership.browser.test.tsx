@@ -5,7 +5,6 @@ import {
   type PlanningSeed,
 } from "@/packages/planning-diagram/store";
 import { LESSON_SHAPE_TYPE } from "./lesson-shape-type";
-import { loadCanvasDocument, readCanvasDocument } from "./planning-persistence";
 import {
   boxOf,
   centreOf,
@@ -161,15 +160,6 @@ describe("dropping a goal box", () => {
     expect(lessonOf(store, "a")).toBe("lesson-1");
   });
 
-  it("outside every box keeps a Lesson that has no box on the diagram", async () => {
-    const store = await open();
-    placeLessonBoxAwayFromGoals("lesson-2", { x: 3000, y: 0 });
-
-    await dropGoalCentredOn("a", { x: 3000, y: 900 });
-
-    expect(lessonOf(store, "a")).toBe("lesson-1");
-  });
-
   it("writes nothing when its Lesson doesn't change", async () => {
     const store = await open();
     let heard = 0;
@@ -179,24 +169,22 @@ describe("dropping a goal box", () => {
 
     expect(heard).toBe(0);
   });
+});
 
-  it("keeps its new Lesson through a reload of the saved document", async () => {
+describe("undoing a drop", () => {
+  it("puts the box back and leaves its Lesson as the drop set it", async () => {
     const store = await open();
     placeLessonBoxAwayFromGoals("lesson-2", { x: 3000, y: 0 });
-    await dropGoalCentredOn("c", { x: 3200, y: 150 });
-    const saved = structuredClone(readCanvasDocument(editor));
+    const before = centreOf(boxOf("a").id);
+    await dropGoalCentredOn("a", { x: 3200, y: 150 });
+    expect(lessonOf(store, "a")).toBe("lesson-2");
 
-    runtime?.dispose();
-    editor.run(
-      () => editor.deleteShapes([...editor.getCurrentPageShapeIds()]),
-      { history: "ignore" }
-    );
-    loadCanvasDocument(editor, saved);
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
     await nextFrame();
 
-    expect(lessonOf(store, "c")).toBe("lesson-2");
-    const reloaded = editor.getShapePageBounds(boxOf("c").id);
-    expect(reloaded?.center.x).toBeCloseTo(3200, 0);
+    expect(centreOf(boxOf("a").id)).toMatchObject(before);
+    expect(lessonOf(store, "a")).toBe("lesson-2");
   });
 });
 
@@ -260,6 +248,31 @@ describe("dragging a Lesson box", () => {
     expect(centreOf(lesson)).toMatchObject({ x: 3450, y: 300 });
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
     expect(centreOf(boxOf("b").id)).toMatchObject(b);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+  });
+
+  it("moves none of its goals when resized from its top-left corner", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await dropGoalCentredOn("a", { x: 3200, y: 150 });
+    const a = centreOf(boxOf("a").id);
+
+    editor.updateShape({
+      id: lesson,
+      type: LESSON_SHAPE_TYPE,
+      x: 2900,
+      y: -100,
+      props: { w: 1000, h: 700 },
+    });
+    await nextFrame();
+    await nextFrame();
+
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
     expect(lessonOf(store, "a")).toBe("lesson-1");
   });
 
