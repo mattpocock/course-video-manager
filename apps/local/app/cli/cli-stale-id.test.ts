@@ -18,7 +18,7 @@ import { toDate } from "@/packages/clock";
 // A Commit copies the Draft with fresh ids, so a Section, Lesson or Video id
 // read off a Commit is not the Draft's. Every copy keeps its `lineageId`, and
 // the ids of a Commit Discarded before #2825 survive only
-// in the copy's `previousVersionSectionId` / `previousVersionLessonId`. Any
+// in the copy's `previousCommitSectionId` / `previousCommitLessonId`. Any
 // command taking one of these ids resolves it (resolveDraftId), and the
 // stable `lineageId` is accepted wherever the id is.
 // ===========================================================================

@@ -10,7 +10,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
-/** The version-scoped nouns that record a `previousVersion…Id` link. */
+/** The version-scoped nouns that record a `previousCommit…Id` link. */
 export type SuccessorEntity = "section" | "lesson";
 
 /** Where an id from a Commit lives on in a later Commit or the Draft. */
@@ -32,7 +32,7 @@ const MAX_LINKS = 100;
  * equivalent in the Draft, for an id that no longer resolves.
  *
  * Each copied row records its same-Lineage row in the version before it
- * (`previousVersionSectionId` / `previousVersionLessonId`). Before Commits,
+ * (`previousCommitSectionId` / `previousCommitLessonId`). Before Commits,
  * every Publish cloned a fresh Draft and a Discard deleted the old rows, so
  * an id read then can be gone while the content lives on in the Draft — the
  * previous-version link is the only thing left that remembers it.

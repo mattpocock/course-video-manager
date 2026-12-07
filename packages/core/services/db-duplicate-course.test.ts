@@ -79,7 +79,7 @@ async function createFullCourseStructure() {
     })
     .returning();
 
-  // Set previousVersionSectionId on the active section
+  // Set previousCommitSectionId on the active section
   await testDb
     .update(schema.sections)
     .set({ previousCommitSectionId: "some-old-section-id" })
