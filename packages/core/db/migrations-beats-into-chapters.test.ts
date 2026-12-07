@@ -60,7 +60,9 @@ describe("0063 turns Beats into Chapters, on every row set", () => {
         ('filmed', 'l-draft', 'c', 'Filmed', ''),
         ('planned-commit', 'l-commit', 'a', 'Planned', ''),
         ('standalone', NULL, 'd', 'Standalone', ''),
-        ('plain', 'l-draft', 'e', 'No Beats', '');
+        ('plain', 'l-draft', 'e', 'No Beats', ''),
+        ('intro-only', 'l-draft', 'f', 'Intro only', ''),
+        ('hand', 'l-draft', 'g', 'Hand planned', '');
 
       -- An unfilmed Video planned in Beats: three active Beats out of key
       -- order, an archived one, links, and descriptions (one blank). An
@@ -77,14 +79,43 @@ describe("0063 turns Beats into Chapters, on every row set", () => {
       INSERT INTO ${T("chapter")} (id, video_id, name, "order", archived) VALUES
         ('p-old', 'planned', 'Old', 'a0', true);
 
-      -- An unfilmed Video whose Clip Mockup Chapters 0062 already converted:
-      -- its Chapters win, and its Beats and their links are dropped.
+      -- An unfilmed Video whose Clip Mockup Chapters 0062 already converted
+      -- (an Intro above its first divider, then the divider's Chapter): its
+      -- Chapters win, and its Beats and their links are dropped.
+      INSERT INTO ${T("clip_mockup_chapter")} (id, video_id, name, "order", archived) VALUES
+        ('b-divider', 'both', 'Setup', 'a1', true);
       INSERT INTO ${T("chapter")} (id, video_id, name, "order") VALUES
-        ('b-intro', 'both', 'Intro', 'd0001');
+        ('b-intro', 'both', 'Intro', 'd0001'),
+        ('b-setup', 'both', 'Setup', 'd0002');
       INSERT INTO ${T("beat")} (id, video_id, title, description, "order") VALUES
         ('b-b1', 'both', 'Beat', 'Note', 'a0');
       INSERT INTO ${T("beat_learning_goal")} (beat_id, learning_goal_id) VALUES
         ('b-b1', 'g1');
+
+      -- An unfilmed Video with Clip Mockups under no divider, so 0062 gave
+      -- it only a plain Intro Chapter. Its Beats become its Chapters, and the
+      -- Intro's Clip Mockups, comments and links move to the first one.
+      INSERT INTO ${T("chapter")} (id, video_id, name, "order") VALUES
+        ('i-intro', 'intro-only', 'Intro', 'd0001');
+      INSERT INTO ${T("chapter_learning_goal")} (chapter_id, learning_goal_id) VALUES
+        ('i-intro', 'g2');
+      INSERT INTO ${T("clip_mockup")} (id, video_id, chapter_id, line, image_path, "order") VALUES
+        ('i-m1', 'intro-only', 'i-intro', 'Hello', 'a.png', 'a0'),
+        ('i-m2', 'intro-only', 'i-intro', 'World', 'b.png', 'a1');
+      INSERT INTO ${T("clip_mockup_comment")} (id, video_id, chapter_id, body) VALUES
+        ('i-note', 'intro-only', 'i-intro', 'Intro note');
+      INSERT INTO ${T("beat")} (id, video_id, title, description, "order") VALUES
+        ('i-b1', 'intro-only', 'Open', '', 'a0'),
+        ('i-b2', 'intro-only', 'Close', '', 'a1');
+      INSERT INTO ${T("beat_learning_goal")} (beat_id, learning_goal_id) VALUES
+        ('i-b1', 'g1');
+
+      -- An unfilmed Video with a Chapter added by hand and no Clip Mockups:
+      -- its Beats still convert, after the hand Chapter.
+      INSERT INTO ${T("chapter")} (id, video_id, name, "order") VALUES
+        ('h-own', 'hand', 'Own', 'a0');
+      INSERT INTO ${T("beat")} (id, video_id, title, description, "order") VALUES
+        ('h-b1', 'hand', 'Planned', '', 'a0');
 
       -- A filmed Video: its real Chapters stay, its Beats and links go.
       INSERT INTO ${T("clip")} (id, video_id, video_filename, source_start_time, source_end_time, "order", text) VALUES
@@ -156,12 +187,48 @@ describe("0063 turns Beats into Chapters, on every row set", () => {
     ]);
   });
 
-  it("drops the Beats of an unfilmed Video that already has Chapters", async () => {
+  it("drops the Beats of an unfilmed Video that had Clip Mockup Chapters", async () => {
     expect(await chapters("both")).toEqual([
       { id: "b-intro", name: "Intro", order: "d0001", archived: false },
+      { id: "b-setup", name: "Setup", order: "d0002", archived: false },
     ]);
     expect(await chapterGoals("both")).toEqual([]);
     expect(await comments("both")).toEqual([]);
+  });
+
+  it("replaces 0062's plain Intro Chapter with the Beat Chapters", async () => {
+    const all = await chapters("intro-only");
+    expect(all.filter((c) => c.archived).map((c) => c.id)).toEqual(["i-intro"]);
+    expect(all.filter((c) => !c.archived).map((c) => c.name)).toEqual([
+      "Open",
+      "Close",
+    ]);
+    const open = all.find((c) => c.name === "Open")?.id;
+    expect(open).toBeDefined();
+    expect(
+      await rows(
+        `SELECT id, chapter_id FROM ${T("clip_mockup")} WHERE video_id = 'intro-only' ORDER BY id`
+      )
+    ).toEqual([
+      { id: "i-m1", chapter_id: open },
+      { id: "i-m2", chapter_id: open },
+    ]);
+    expect(
+      (await comments("intro-only")).map((c) => [c.chapter, c.body])
+    ).toEqual([["Open", "Intro note"]]);
+    expect(
+      (await chapterGoals("intro-only")).filter((l) => l.chapter === "Open")
+    ).toEqual([
+      { chapter: "Open", goal: "g1" },
+      { chapter: "Open", goal: "g2" },
+    ]);
+  });
+
+  it("converts the Beats of an unfilmed Video with hand-made Chapters, after them", async () => {
+    expect((await chapters("hand")).map((c) => [c.name, c.archived])).toEqual([
+      ["Own", false],
+      ["Planned", false],
+    ]);
   });
 
   it("keeps a filmed Video's real Chapters and drops its Beats and links", async () => {
@@ -224,7 +291,7 @@ describe("0063 turns Beats into Chapters, on every row set", () => {
   it("leaves no temporary table behind", async () => {
     expect(
       await rows(
-        `SELECT count(*)::int AS n FROM pg_tables WHERE tablename LIKE 'btc_%'`
+        `SELECT count(*)::int AS n FROM pg_tables WHERE tablename LIKE 'beat_to_chapter%'`
       )
     ).toEqual([{ n: 0 }]);
   });
