@@ -28,8 +28,8 @@ OUTPUT FIELDS
   path          the section's directory name / display name (e.g. "01-intro").
   order         fractional sort key within its Draft or Commit (ascending).
   description   free-text section description (default "").
-  repoVersionId the Draft or Commit this section belongs to (the column
-                keeps its name until the final migration).
+  commitId      the Draft or Commit this section belongs to (the Draft is
+                stored beside the Commits until the final migration).
   archivedAt    deletion timestamp; always null in CLI output (archived hidden),
                 EXCEPT in the one-time echo from 'archive' itself.
   lessons       (get only) the section's ACTIVE Lessons.
@@ -93,15 +93,14 @@ stable id to store: 'id' differs in the Draft and every Commit. 'order' is omitt
 projection: the NDJSON stream is already sorted by it, so the field would
 only repeat each line's own position. 'name' is the uniform display label
 every noun's 'list' carries (for a section it mirrors 'path'). Pass --full for
-the complete row (order, description, repoVersionId, etc).
+the complete row (order, description, commitId, etc).
 Lessons are NOT included either way — list goes one level deep; use 'section
 get <id>' or 'lesson list --section <id>' to drill in.
 
 You MUST scope the read:
   --course <id>    the course's DRAFT, resolved automatically.
   --commit <id>    pin a Commit (find ids with 'cvm commit list'; the Draft's
-                   own id is accepted too). --course-version <id> is the old
-                   spelling and still works.
+                   own id is accepted too).
 Pass exactly one. Archived (deleted) sections are never included.
 
 EXAMPLES
@@ -146,8 +145,7 @@ of --course <id> / --draft <id>.
 
 Flags:
   --course <id>          create in the course's DRAFT, resolved automatically.
-  --draft <id>           name the Draft by its id instead (--course-version
-                         <id> is the old spelling and still works).
+  --draft <id>           name the Draft by its id instead.
   --title <text>         (required) the section title (also its display path).
   --before <sectionId>   place immediately before that section.
   --after  <sectionId>   place immediately after that section.

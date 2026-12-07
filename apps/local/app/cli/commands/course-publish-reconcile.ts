@@ -59,38 +59,21 @@ OUTPUT
   { commitId, name, publishStatus }: the Commit and its Publish Status now,
   "landed" or "failed".
 
-'cvm course publish discard' is an alias of this verb, kept until the
-contract step.
-
 EXAMPLES
   cvm course publish reconcile course_123`;
 
-const DISCARD_HELP = `Alias of 'cvm course publish reconcile', kept until the contract step.
-
-Discard is gone: a Publish cut off mid-run is reconciled against the
-course.json receipt instead, landed or failed, and no Commit is deleted. See
-'cvm course publish reconcile --help'.
-
-EXAMPLES
-  cvm course publish reconcile course_123`;
-
-const makeReconcileCmd = (verb: "reconcile" | "discard", help: string) =>
-  Command.make(
-    verb,
-    { courseId: entityIdArg("course", "courseId") },
-    ({ courseId }) =>
-      requireLocalMachine(`cvm course publish ${verb}`, NEEDS_THE_RECEIPT).pipe(
-        Effect.zipRight(Effect.sync(() => loadRepoEnv())),
-        Effect.zipRight(
-          reconcilePublish({ courseId }).pipe(
-            Effect.flatMap(emitObject),
-            Effect.provide(reconcileLayer),
-            Effect.withConfigProvider(ConfigProvider.fromEnv())
-          )
+export const reconcileCmd = Command.make(
+  "reconcile",
+  { courseId: entityIdArg("course", "courseId") },
+  ({ courseId }) =>
+    requireLocalMachine("cvm course publish reconcile", NEEDS_THE_RECEIPT).pipe(
+      Effect.zipRight(Effect.sync(() => loadRepoEnv())),
+      Effect.zipRight(
+        reconcilePublish({ courseId }).pipe(
+          Effect.flatMap(emitObject),
+          Effect.provide(reconcileLayer),
+          Effect.withConfigProvider(ConfigProvider.fromEnv())
         )
       )
-  ).pipe(Command.withDescription(detail(help)));
-
-export const reconcileCmd = makeReconcileCmd("reconcile", RECONCILE_HELP);
-
-export const discardAliasCmd = makeReconcileCmd("discard", DISCARD_HELP);
+    )
+).pipe(Command.withDescription(detail(RECONCILE_HELP)));

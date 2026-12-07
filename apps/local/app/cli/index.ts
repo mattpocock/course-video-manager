@@ -1,6 +1,5 @@
 import { Command } from "@effect/cli";
 import { courseCommand } from "./commands/course";
-import { versionCommand } from "./commands/version";
 import { commitCommand } from "./commands/commit";
 import { sectionCommand } from "./commands/section";
 import { lessonCommand } from "./commands/lesson";
@@ -71,7 +70,6 @@ ADDRESSING (output is for agents)
 DRAFT OR COMMIT
   Structure reads (course tree, course readiness, section list) default to the
   Draft. Pass --commit <id> to pin a Commit ('cvm commit list' finds ids).
-  --course-version <id> is the old spelling and still works.
 
 PUBLISH READINESS
   'cvm course readiness <courseId>' answers "what stands between this course and
@@ -289,7 +287,7 @@ WRITES
   (Dropbox) and reads publish-only config from the repo .env.
 
 NOUNS
-  course version commit section learning-goal lesson video short clip clip-mockup
+  course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
   pitch deliverable diagram
 
@@ -313,7 +311,6 @@ export const rootCommand = Command.make("cvm").pipe(
   Command.withDescription(ROOT_HELP),
   Command.withSubcommands([
     courseCommand,
-    versionCommand,
     commitCommand,
     sectionCommand,
     lessonCommand,

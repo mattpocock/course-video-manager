@@ -73,7 +73,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
     .returning();
 
   const [publishedCommit] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: courseA!.id,
       name: "v1.0.0",
@@ -83,7 +83,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
     })
     .returning();
   const [draft] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: courseA!.id,
       name: "",
@@ -93,12 +93,12 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
 
   const [oldSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: publishedCommit!.id, title: "00-old", order: 1 })
+    .values({ commitId: publishedCommit!.id, title: "00-old", order: 1 })
     .returning();
 
   const [draftSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "01-intro", order: 1 })
+    .values({ commitId: draft!.id, title: "01-intro", order: 1 })
     .returning();
 
   const [lesson] = await db
@@ -179,7 +179,7 @@ export const seedRead = async (db: TestDb): Promise<ReadSeed> => {
   const [archivedSection] = await db
     .insert(schema.sections)
     .values({
-      repoVersionId: draft!.id,
+      commitId: draft!.id,
       title: "99-deleted",
       order: 99,
       archivedAt: toDate("2024-02-01T00:00:00Z"),

@@ -376,7 +376,7 @@ export const acquireTextWritingContext = Effect.fn("acquireVideoContext")(
     // them to invent a free one; without them a clash only surfaces at publish.
     const existingQuizIds = lesson
       ? yield* loadOtherVideosQuizIds({
-          versionId: lesson.section.repoVersionId,
+          versionId: lesson.section.commitId,
           videoId: props.videoId,
         })
       : [];

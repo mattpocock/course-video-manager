@@ -57,7 +57,7 @@ beforeEach(async () => {
     { id: "course-1", name: "Synthetic course" },
     { id: "course-2", name: "Other synthetic course" },
   ]);
-  await testDb.insert(schema.courseVersions).values([
+  await testDb.insert(schema.commits).values([
     {
       id: "version-1",
       repoId: "course-1",
@@ -72,15 +72,15 @@ beforeEach(async () => {
     },
   ]);
   await testDb.insert(schema.sections).values([
-    { id: "s1", repoVersionId: "version-1", title: "Basics", order: 1 },
-    { id: "other", repoVersionId: "version-2", title: "Other", order: 1 },
+    { id: "s1", commitId: "version-1", title: "Basics", order: 1 },
+    { id: "other", commitId: "version-2", title: "Other", order: 1 },
   ]);
   await testDb.insert(schema.learningGoals).values([
-    { id: "a", repoVersionId: "version-1", title: "Read a type", order: 1 },
-    { id: "b", repoVersionId: "version-1", title: "Write a type", order: 2 },
-    { id: "c", repoVersionId: "version-1", title: "Infer a type", order: 3 },
-    { id: "x", repoVersionId: "version-2", title: "Elsewhere", order: 1 },
-    { id: "y", repoVersionId: "version-2", title: "Elsewhere too", order: 2 },
+    { id: "a", commitId: "version-1", title: "Read a type", order: 1 },
+    { id: "b", commitId: "version-1", title: "Write a type", order: 2 },
+    { id: "c", commitId: "version-1", title: "Infer a type", order: 3 },
+    { id: "x", commitId: "version-2", title: "Elsewhere", order: 1 },
+    { id: "y", commitId: "version-2", title: "Elsewhere too", order: 2 },
   ]);
 });
 
@@ -163,9 +163,9 @@ describe("writePlanningDependency", () => {
       Effect.gen(function* () {
         yield* Effect.promise(() =>
           testDb
-            .update(schema.courseVersions)
+            .update(schema.commits)
             .set({ commitState: "published" })
-            .where(eq(schema.courseVersions.id, "version-1"))
+            .where(eq(schema.commits.id, "version-1"))
         );
 
         const answer = yield* add(ab);

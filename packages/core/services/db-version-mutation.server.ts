@@ -1,4 +1,4 @@
-import { courses, courseVersions } from "../db/schema.js";
+import { courses, commits } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   CommitNameTakenError,
@@ -73,12 +73,12 @@ export const commitDraftThen = <A, E, B, E2>(
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const [draft] = yield* makeDbCall(() =>
         transaction
-          .select({ id: courseVersions.id })
-          .from(courseVersions)
+          .select({ id: commits.id })
+          .from(commits)
           .where(
             and(
-              eq(courseVersions.repoId, input.courseId),
-              eq(courseVersions.commitState, "draft")
+              eq(commits.repoId, input.courseId),
+              eq(commits.commitState, "draft")
             )
           )
           .for("update")
@@ -91,11 +91,11 @@ export const commitDraftThen = <A, E, B, E2>(
         });
       }
       const sameName = yield* makeDbCall(() =>
-        transaction.query.courseVersions.findFirst({
+        transaction.query.commits.findFirst({
           where: and(
-            eq(courseVersions.repoId, input.courseId),
-            eq(courseVersions.name, input.name),
-            ne(courseVersions.commitState, "draft")
+            eq(commits.repoId, input.courseId),
+            eq(commits.name, input.name),
+            ne(commits.commitState, "draft")
           ),
           columns: { id: true },
         })
@@ -108,18 +108,18 @@ export const commitDraftThen = <A, E, B, E2>(
         });
       }
       const parent = yield* makeDbCall(() =>
-        transaction.query.courseVersions.findFirst({
+        transaction.query.commits.findFirst({
           where: and(
-            eq(courseVersions.repoId, input.courseId),
-            ne(courseVersions.commitState, "draft")
+            eq(commits.repoId, input.courseId),
+            ne(commits.commitState, "draft")
           ),
-          orderBy: desc(courseVersions.createdAt),
+          orderBy: desc(commits.createdAt),
           columns: { id: true },
         })
       );
       const [row] = yield* makeDbCall(() =>
         transaction
-          .insert(courseVersions)
+          .insert(commits)
           .values({
             repoId: input.courseId,
             name: input.name,
@@ -140,9 +140,9 @@ export const commitDraftThen = <A, E, B, E2>(
       });
       yield* makeDbCall(() =>
         transaction
-          .update(courseVersions)
+          .update(commits)
           .set({ hasChanges: false })
-          .where(eq(courseVersions.id, draft.id))
+          .where(eq(commits.id, draft.id))
       );
       const afterCommit = yield* after(transaction, row);
       return { ...copied, commit: row, after: afterCommit };

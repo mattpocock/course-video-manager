@@ -44,7 +44,7 @@ async function createFullCourseStructure() {
     .returning();
 
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
 
@@ -52,7 +52,7 @@ async function createFullCourseStructure() {
   const [activeSection] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: version!.id,
+      commitId: version!.id,
       title: "01-intro",
       order: 1,
       description: "Introduction section",
@@ -60,7 +60,7 @@ async function createFullCourseStructure() {
     .returning();
 
   await testDb.insert(schema.sections).values({
-    repoVersionId: version!.id,
+    commitId: version!.id,
     title: "02-archived",
     order: 2,
     archivedAt: new Date(),
@@ -242,7 +242,7 @@ describe("duplicateCourse", () => {
       })
     );
 
-    const versions = await testDb.query.courseVersions.findMany({
+    const versions = await testDb.query.commits.findMany({
       where: (v, { eq }) => eq(v.repoId, result.course.id),
     });
 
@@ -264,7 +264,7 @@ describe("duplicateCourse", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
       orderBy: (s, { asc }) => asc(s.order),
     });
 
@@ -290,7 +290,7 @@ describe("duplicateCourse", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
       with: { lessons: true },
     });
 
@@ -316,7 +316,7 @@ describe("duplicateCourse", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
       with: {
         lessons: {
           with: {
@@ -346,15 +346,15 @@ describe("duplicateCourse", () => {
       .returning();
 
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "v1" })
       .returning();
 
     // Create sections in reverse order values to verify ordering
     await testDb.insert(schema.sections).values([
-      { repoVersionId: version!.id, title: "01-first", order: 1 },
-      { repoVersionId: version!.id, title: "02-second", order: 2 },
-      { repoVersionId: version!.id, title: "03-third", order: 3 },
+      { commitId: version!.id, title: "01-first", order: 1 },
+      { commitId: version!.id, title: "02-second", order: 2 },
+      { commitId: version!.id, title: "03-third", order: 3 },
     ]);
 
     const result = await run(
@@ -368,7 +368,7 @@ describe("duplicateCourse", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
       orderBy: (s, { asc }) => asc(s.order),
     });
 
@@ -421,23 +421,23 @@ describe("duplicateCourse", () => {
       .returning();
 
     const [oldVersion] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "v1", commitState: "published" })
       .returning();
 
     await testDb.insert(schema.sections).values({
-      repoVersionId: oldVersion!.id,
+      commitId: oldVersion!.id,
       title: "01-old-section",
       order: 1,
     });
 
     const [newVersion] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "v2" })
       .returning();
 
     await testDb.insert(schema.sections).values({
-      repoVersionId: newVersion!.id,
+      commitId: newVersion!.id,
       title: "01-new-section",
       order: 1,
     });
@@ -453,7 +453,7 @@ describe("duplicateCourse", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
     });
 
     expect(newSections).toHaveLength(1);
@@ -474,7 +474,7 @@ describe("duplicateCourse", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
       with: {
         lessons: {
           with: {

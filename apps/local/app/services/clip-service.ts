@@ -646,7 +646,7 @@ export function createHttpClipService(): ClipService {
 
     if (!response.ok) {
       const text = await response.text();
-      // A 409 body is the server error's message (e.g. VersionNotDraftError's
+      // A 409 body is the server error's message (e.g. NotDraftError's
       // terminal "reload into the new Draft" message, #1403) — surface it
       // verbatim so the error overlay reads as guidance, not a status dump.
       if (response.status === 409) {

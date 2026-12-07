@@ -183,18 +183,6 @@
     "local(no-unsafe-as)": 3,
     "typescript(no-non-null-assertion)": 1
   },
-  "apps/local/app/cli/cli-clip-mockup-chapter.order-space.test.ts": {
-    "eslint(no-restricted-properties)": 3,
-    "local(no-comments)": 46,
-    "local(no-unsafe-as)": 9,
-    "typescript(no-non-null-assertion)": 6
-  },
-  "apps/local/app/cli/cli-clip-mockup-chapter.test.ts": {
-    "eslint(no-restricted-properties)": 3,
-    "local(no-comments)": 46,
-    "local(no-unsafe-as)": 3,
-    "typescript(no-non-null-assertion)": 9
-  },
   "apps/local/app/cli/cli-clip-mockup-comment.test.ts": {
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 2,
@@ -421,7 +409,7 @@
     "local(no-comments)": 22,
     "typescript(no-non-null-assertion)": 1,
     "typescript(no-unsafe-assignment)": 4,
-    "typescript(no-unsafe-member-access)": 22,
+    "typescript(no-unsafe-member-access)": 20,
     "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/cli/cli-overlay-bullet-panel-writes.test.ts": {
@@ -560,8 +548,7 @@
     "typescript(no-unsafe-return)": 1
   },
   "apps/local/app/cli/commands/animatic-position.ts": {
-    "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 1
   },
   "apps/local/app/cli/commands/animatic-rows.ts": {
     "local(no-comments)": 1
@@ -591,13 +578,6 @@
   },
   "apps/local/app/cli/commands/clip-frame.ts": {
     "local(no-comments)": 3
-  },
-  "apps/local/app/cli/commands/clip-mockup-chapter.help.ts": {
-    "local(no-comments)": 1
-  },
-  "apps/local/app/cli/commands/clip-mockup-chapter.ts": {
-    "local(no-comments)": 22,
-    "local(no-unsafe-as)": 2
   },
   "apps/local/app/cli/commands/clip-mockup-comment.help.ts": {
     "local(no-comments)": 1
@@ -634,7 +614,7 @@
     "local(no-comments)": 5
   },
   "apps/local/app/cli/commands/clip-mockup.ts": {
-    "local(no-comments)": 51,
+    "local(no-comments)": 49,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 13
   },
@@ -853,9 +833,6 @@
   "apps/local/app/cli/commands/timeline-position.ts": {
     "local(no-comments)": 1,
     "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/cli/commands/version.ts": {
-    "local(no-comments)": 21
   },
   "apps/local/app/cli/commands/video.agent-sessions.help.ts": {
     "local(no-comments)": 1
@@ -1076,13 +1053,10 @@
     "local(no-comments)": 13
   },
   "apps/local/app/features/animatic/animatic-chapters.test.ts": {
-    "local(no-comments)": 4,
-    "typescript(no-non-null-assertion)": 14
+    "local(no-comments)": 2
   },
   "apps/local/app/features/animatic/animatic-chapters.ts": {
-    "local(no-comments)": 19,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 16
   },
   "apps/local/app/features/animatic/animatic-collapse.test.ts": {
     "local(no-comments)": 3
@@ -1123,9 +1097,6 @@
   "apps/local/app/features/animatic/animatic-export.ts": {
     "local(no-comments)": 5,
     "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/features/animatic/animatic-lines.test.ts": {
-    "local(no-comments)": 2
   },
   "apps/local/app/features/animatic/animatic-lines.ts": {
     "local(no-comments)": 5
@@ -4407,7 +4378,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/_app.courses.$courseId.publish.tsx": {
-    "local(no-comments)": 58,
+    "local(no-comments)": 57,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 2
   },
@@ -4460,7 +4431,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/_app.videos.$videoId.animatic.tsx": {
-    "local(no-comments)": 40,
+    "local(no-comments)": 36,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 2
   },
@@ -6499,7 +6470,7 @@
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 29,
+    "typescript(no-non-null-assertion)": 28,
     "typescript(no-unsafe-argument)": 1
   },
   "apps/local/app/services/video-posting-context.server.ts": {
@@ -7747,9 +7718,6 @@
   "apps/remote/routes/chapter.ts": {
     "local(no-comments)": 1
   },
-  "apps/remote/routes/clip-mockup-chapter.ts": {
-    "local(no-comments)": 1
-  },
   "apps/remote/routes/clip-mockup-comment.ts": {
     "local(no-comments)": 1
   },
@@ -7791,9 +7759,6 @@
     "local(no-comments)": 1
   },
   "apps/remote/routes/short.ts": {
-    "local(no-comments)": 1
-  },
-  "apps/remote/routes/version.ts": {
     "local(no-comments)": 1
   },
   "apps/remote/routes/video.ts": {
@@ -8287,9 +8252,6 @@
     "typescript(no-non-null-assertion)": 2,
     "typescript(no-unsafe-argument)": 1
   },
-  "packages/core/services/db-animatic-order.server.ts": {
-    "local(no-comments)": 4
-  },
   "packages/core/services/db-api-token-operations.server.ts": {
     "eslint(no-restricted-globals)": 4,
     "local(no-comments)": 9,
@@ -8326,11 +8288,6 @@
   "packages/core/services/db-clip-layers.server.ts": {
     "local(no-comments)": 7
   },
-  "packages/core/services/db-clip-mockup-chapter-operations.server.ts": {
-    "local(no-comments)": 10,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 1
-  },
   "packages/core/services/db-clip-mockup-comment-copy.test.ts": {
     "local(no-comments)": 3,
     "local(no-unsafe-as)": 3,
@@ -8339,7 +8296,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-clip-mockup-comment-operations.server.ts": {
-    "local(no-comments)": 8
+    "local(no-comments)": 7
   },
   "packages/core/services/db-clip-mockup-comment-operations.test.ts": {
     "local(no-comments)": 1,
@@ -8349,9 +8306,9 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-clip-mockup-operations.server.ts": {
-    "local(no-comments)": 27,
+    "local(no-comments)": 26,
     "local(no-unsafe-as)": 5,
-    "typescript(no-non-null-assertion)": 2
+    "typescript(no-non-null-assertion)": 1
   },
   "packages/core/services/db-clip-mockup-operations.test.ts": {
     "local(no-comments)": 12,
@@ -8735,7 +8692,7 @@
     "typescript(no-unsafe-member-access)": 1
   },
   "packages/core/services/db-service-errors.ts": {
-    "local(no-comments)": 16
+    "local(no-comments)": 15
   },
   "packages/core/services/db-service-next-video-needing-body.test.ts": {
     "eslint(no-restricted-globals)": 1,
@@ -8908,11 +8865,11 @@
   },
   "packages/core/services/db-video-operations.copy.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 32,
-    "typescript(no-non-null-assertion)": 5
+    "local(no-comments)": 23,
+    "typescript(no-non-null-assertion)": 4
   },
   "packages/core/services/db-video-operations.copy.test.ts": {
-    "local(no-comments)": 11,
+    "local(no-comments)": 9,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 14
   },

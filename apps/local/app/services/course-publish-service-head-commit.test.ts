@@ -4,10 +4,7 @@ import { sql, eq } from "drizzle-orm";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import {
-  courseVersions as courseVersionsTable,
-  videos as videosTable,
-} from "@/db/schema";
+import { commits as commitsTable, videos as videosTable } from "@/db/schema";
 import {
   fakeDropbox,
   receiptManifest,
@@ -58,13 +55,13 @@ const commitRows = async (courseId: string) =>
   (
     await testDb
       .select({
-        id: courseVersionsTable.id,
-        name: courseVersionsTable.name,
-        commitState: courseVersionsTable.commitState,
-        hasChanges: courseVersionsTable.hasChanges,
+        id: commitsTable.id,
+        name: commitsTable.name,
+        commitState: commitsTable.commitState,
+        hasChanges: commitsTable.hasChanges,
       })
-      .from(courseVersionsTable)
-      .where(eq(courseVersionsTable.repoId, courseId))
+      .from(commitsTable)
+      .where(eq(commitsTable.repoId, courseId))
   ).sort((a, b) => a.name.localeCompare(b.name));
 
 describe("Publish releases the Main Branch's head Commit", () => {
@@ -212,9 +209,9 @@ describe("Commit and Publish, when the start of the release fails", () => {
   it("leaves no Commit behind, the Draft untouched, and the name free", async () => {
     const { course, version, section, run } = await setup();
     await testDb
-      .update(courseVersionsTable)
+      .update(commitsTable)
       .set({ hasChanges: true })
-      .where(eq(courseVersionsTable.id, version.id));
+      .where(eq(commitsTable.id, version.id));
     await testDb.execute(sql`
       create or replace function refuse_publish_start() returns trigger as $$
       begin
@@ -224,7 +221,7 @@ describe("Commit and Publish, when the start of the release fails", () => {
     `);
     await testDb.execute(sql`
       create trigger refuse_publish_start
-      before update on ${courseVersionsTable}
+      before update on ${commitsTable}
       for each row when (new.commit_state = 'pending')
       execute function refuse_publish_start();
     `);
@@ -247,10 +244,10 @@ describe("Commit and Publish, when the start of the release fails", () => {
       expect(await commitRows(course.id)).toEqual([
         { id: version.id, name: "v1", commitState: "draft", hasChanges: true },
       ]);
-      expect(section.repoVersionId).toBe(version.id);
+      expect(section.commitId).toBe(version.id);
     } finally {
       await testDb.execute(
-        sql`drop trigger if exists refuse_publish_start on ${courseVersionsTable}`
+        sql`drop trigger if exists refuse_publish_start on ${commitsTable}`
       );
       await testDb.execute(sql`drop function if exists refuse_publish_start`);
     }
@@ -268,9 +265,9 @@ describe("Commit and Publish, when the start of the release fails", () => {
   it("a Commit and Publish that does not land keeps its Commit, failed, and the Draft where it was", async () => {
     const { course, version, run } = await setup();
     await testDb
-      .update(courseVersionsTable)
+      .update(commitsTable)
       .set({ hasChanges: true })
-      .where(eq(courseVersionsTable.id, version.id));
+      .where(eq(commitsTable.id, version.id));
     fakeDropbox.failNextRequests({
       match: () => true,
       times: 10_000,

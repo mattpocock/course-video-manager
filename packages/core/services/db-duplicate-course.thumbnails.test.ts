@@ -49,13 +49,13 @@ async function createCourseWithThumbnail() {
     .returning();
 
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
 
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, title: "01-intro", order: 1 })
+    .values({ commitId: version!.id, title: "01-intro", order: 1 })
     .returning();
 
   const [lesson] = await testDb
@@ -99,7 +99,7 @@ const duplicate = (sourceCourseId: string) =>
 
 const readDuplicatedVideo = async (versionId: string) => {
   const sections = await testDb.query.sections.findMany({
-    where: (s, { eq }) => eq(s.repoVersionId, versionId),
+    where: (s, { eq }) => eq(s.commitId, versionId),
     with: { lessons: { with: { videos: { with: { thumbnails: true } } } } },
   });
   return sections[0]!.lessons[0]!.videos[0]!;

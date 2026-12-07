@@ -14,7 +14,7 @@ export const action = makeAction({
   input: "formData",
   errors: {
     VideoTitleTakenError: 409,
-    VersionNotDraftError: 409,
+    NotDraftError: 409,
     StaleWriteError: 409,
   },
   effect: ({ params, payload }) =>

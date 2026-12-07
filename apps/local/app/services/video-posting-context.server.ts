@@ -96,8 +96,8 @@ export const loadVideoPostingContext = Effect.fn("loadVideoPostingContext")(
 
     const courseStructure = yield* loadCourseStructure(
       courseOps,
-      section.repoVersion.repoId,
-      section.repoVersion.id,
+      section.commit.repoId,
+      section.commit.id,
       currentSectionPath,
       currentLessonPath
     );
@@ -270,7 +270,7 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
   const goalTitles = new Map(
     lesson && plannedChapters.some((c) => c.learningGoalIds.length > 0)
       ? (yield* goalOps.listLearningGoalsByVersionId(
-          lesson.section.repoVersion.id
+          lesson.section.commit.id
         )).map((goal) => [goal.id, goal.title] as const)
       : []
   );
@@ -313,7 +313,7 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     relLessonDir.split("/");
 
   const quizIds = yield* loadOtherVideosQuizIds({
-    versionId: section.repoVersion.id,
+    versionId: section.commit.id,
     videoId,
   });
 
@@ -321,12 +321,12 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     [
       loadCourseStructure(
         courseOps,
-        section.repoVersion.repoId,
-        section.repoVersion.id,
+        section.commit.repoId,
+        section.commit.id,
         currentSectionPath,
         currentLessonPath
       ),
-      courseOps.getCourseStructureById(section.repoVersion.repoId),
+      courseOps.getCourseStructureById(section.commit.repoId),
     ],
     { concurrency: "unbounded" }
   );
@@ -336,7 +336,7 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     transcriptWordCount: wordCount,
     indexedClips,
     memory: repoWithSections?.memory ?? "",
-    repoId: section.repoVersion.repoId,
+    repoId: section.commit.repoId,
     fullPath,
     files,
     chapters: sections,

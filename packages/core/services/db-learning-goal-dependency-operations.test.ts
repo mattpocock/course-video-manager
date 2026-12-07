@@ -7,7 +7,7 @@ import { LearningGoalOperationsService } from "./db-learning-goal-operations.ser
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   courses,
-  courseVersions,
+  commits,
   learningGoals,
   lessons,
   sections,
@@ -56,7 +56,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
     );
     const version = await firstRow(
       testDb
-        .insert(courseVersions)
+        .insert(commits)
         .values({ repoId: course.id, name: "v1" })
         .returning()
     );
@@ -67,7 +67,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
       const section = await firstRow(
         testDb
           .insert(sections)
-          .values({ repoVersionId: version.id, title: `S${i}`, order: i })
+          .values({ commitId: version.id, title: `S${i}`, order: i })
           .returning()
       );
       sectionIds.push(section.id);
@@ -83,7 +83,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
           testDb
             .insert(learningGoals)
             .values({
-              repoVersionId: version.id,
+              commitId: version.id,
               lessonId: lesson.id,
               title,
               order,
@@ -208,7 +208,7 @@ describe("Learning Goal Dependencies", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("refuses goals in different Course versions", () =>
+  it.effect("refuses goals in different Drafts or Commits", () =>
     Effect.gen(function* () {
       const one = yield* makeDraft(["A"]);
       const other = yield* makeDraft(["B"]);
@@ -271,8 +271,8 @@ describe("Learning Goal Dependencies", () => {
           .removeDependency(goal("B"), goal("A"))
           .pipe(Effect.flip);
 
-        expect(add._tag).toBe("VersionNotDraftError");
-        expect(remove._tag).toBe("VersionNotDraftError");
+        expect(add._tag).toBe("NotDraftError");
+        expect(remove._tag).toBe("NotDraftError");
         const b = yield* deps.listDependencies(goal("B"));
         expect(titlesOf(b.dependencies)).toEqual(["A"]);
       }).pipe(Effect.provide(testLayer))
@@ -321,7 +321,7 @@ describe("Learning Goal Dependencies", () => {
 
         yield* goalOps.restoreLearningGoal({
           id: goal("B"),
-          repoVersionId: "unused",
+          commitId: "unused",
           lessonId: null,
           title: "B",
           priority: 1,
@@ -336,7 +336,7 @@ describe("Learning Goal Dependencies", () => {
 
 const makeCommit = async (versionId: string) => {
   await testDb
-    .update(courseVersions)
+    .update(commits)
     .set({ commitState: "committed" })
-    .where(eq(courseVersions.id, versionId));
+    .where(eq(commits.id, versionId));
 };

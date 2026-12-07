@@ -44,7 +44,7 @@ async function seedDraft() {
   );
   const draft = await insertOne(
     testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1" })
       .returning()
   );
@@ -52,7 +52,7 @@ async function seedDraft() {
     insertOne(
       testDb
         .insert(schema.sections)
-        .values({ repoVersionId: draft.id, title, order })
+        .values({ commitId: draft.id, title, order })
         .returning()
     );
   const a = await section("A", 1);
@@ -71,12 +71,12 @@ async function seedDraft() {
   );
   await testDb.insert(schema.learningGoals).values([
     {
-      repoVersionId: draft.id,
+      commitId: draft.id,
       lessonId: lessonB.id,
       title: "In a Lesson",
       order: 1,
     },
-    { repoVersionId: draft.id, title: "No Lesson", order: 2 },
+    { commitId: draft.id, title: "No Lesson", order: 2 },
     { sectionId: a.id, title: "Before 0060", order: 3 },
   ]);
   return { course, draft };
@@ -84,9 +84,9 @@ async function seedDraft() {
 
 async function goalsOwnedBy(versionId: string) {
   const goals = await testDb.query.learningGoals.findMany({
-    where: eq(schema.learningGoals.repoVersionId, versionId),
+    where: eq(schema.learningGoals.commitId, versionId),
     with: {
-      lesson: { with: { section: { columns: { repoVersionId: true } } } },
+      lesson: { with: { section: { columns: { commitId: true } } } },
     },
   });
   return Object.fromEntries(
@@ -95,8 +95,7 @@ async function goalsOwnedBy(versionId: string) {
       goal.lesson
         ? {
             lesson: goal.lesson.title,
-            lessonInSameVersion:
-              goal.lesson.section.repoVersionId === versionId,
+            lessonInSameVersion: goal.lesson.section.commitId === versionId,
           }
         : { lesson: null },
     ])

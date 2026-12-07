@@ -68,14 +68,14 @@ export async function seedCourse() {
   );
   const draft = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "" })
       .returning()
   );
   const section = only(
     await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: draft.id, title: "01-intro", order: 1 })
+      .values({ commitId: draft.id, title: "01-intro", order: 1 })
       .returning()
   );
   const [kept, doomed] = await testDb
@@ -149,7 +149,7 @@ export type Seed = Awaited<ReturnType<typeof seedCourse>>;
 export async function contentOf(versionId: string) {
   const sections = await testDb.query.sections.findMany({
     where: (s, { and, eq, isNull }) =>
-      and(eq(s.repoVersionId, versionId), isNull(s.archivedAt)),
+      and(eq(s.commitId, versionId), isNull(s.archivedAt)),
     with: {
       lessons: {
         where: (l, { eq }) => eq(l.archived, false),
@@ -176,7 +176,7 @@ export async function contentOf(versionId: string) {
   });
   const goals = await testDb.query.learningGoals.findMany({
     where: (g, { and, eq }) =>
-      and(eq(g.repoVersionId, versionId), eq(g.archived, false)),
+      and(eq(g.commitId, versionId), eq(g.archived, false)),
     with: { lesson: true },
   });
   const byOrder = <T extends { order: number | string }>(rows: T[]) =>
@@ -211,7 +211,7 @@ export async function contentOf(versionId: string) {
 }
 
 export const draftRow = async (draftId: string) => {
-  const row = await testDb.query.courseVersions.findFirst({
+  const row = await testDb.query.commits.findFirst({
     where: (v, { eq }) => eq(v.id, draftId),
   });
   if (!row) throw new Error("no Draft");

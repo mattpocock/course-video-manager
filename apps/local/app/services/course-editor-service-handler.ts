@@ -30,7 +30,7 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
       // --- Section events ---
       case "create-section": {
         return yield* service.addSection(
-          event.repoVersionId,
+          event.commitId,
           event.title,
           event.maxOrder,
           event.adjacentSectionId && event.position

@@ -17,7 +17,7 @@ const schema = Schema.Struct({
 export const action = makeAction({
   input: "json",
   errors: {
-    VersionNotDraftError: 409,
+    NotDraftError: 409,
   },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {

@@ -1,5 +1,5 @@
 import { type Database } from "./drizzle-service.server.js";
-import { courseVersions, lessons, sections } from "../db/schema.js";
+import { commits, lessons, sections } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -57,16 +57,13 @@ export const createVersionSuccessorOps = (db: Database) => {
         .select({
           id: sections.id,
           lineageId: sections.lineageId,
-          versionId: sections.repoVersionId,
-          repoId: courseVersions.repoId,
-          commitState: courseVersions.commitState,
+          versionId: sections.commitId,
+          repoId: commits.repoId,
+          commitState: commits.commitState,
           archivedAt: sections.archivedAt,
         })
         .from(sections)
-        .innerJoin(
-          courseVersions,
-          eq(sections.repoVersionId, courseVersions.id)
-        )
+        .innerJoin(commits, eq(sections.commitId, commits.id))
         .where(eq(sections.previousVersionSectionId, id))
         .limit(1)
     ).pipe(Effect.map(([row]) => (row ? sectionLink(row) : undefined)));
@@ -77,17 +74,14 @@ export const createVersionSuccessorOps = (db: Database) => {
         .select({
           id: lessons.id,
           lineageId: lessons.lineageId,
-          versionId: sections.repoVersionId,
-          repoId: courseVersions.repoId,
-          commitState: courseVersions.commitState,
+          versionId: sections.commitId,
+          repoId: commits.repoId,
+          commitState: commits.commitState,
           archived: lessons.archived,
         })
         .from(lessons)
         .innerJoin(sections, eq(lessons.sectionId, sections.id))
-        .innerJoin(
-          courseVersions,
-          eq(sections.repoVersionId, courseVersions.id)
-        )
+        .innerJoin(commits, eq(sections.commitId, commits.id))
         .where(eq(lessons.previousVersionLessonId, id))
         .limit(1)
     ).pipe(Effect.map(([row]) => row));
@@ -103,19 +97,16 @@ export const createVersionSuccessorOps = (db: Database) => {
           db
             .select({
               id: sections.id,
-              versionId: sections.repoVersionId,
-              commitState: courseVersions.commitState,
+              versionId: sections.commitId,
+              commitState: commits.commitState,
               archivedAt: sections.archivedAt,
             })
             .from(sections)
-            .innerJoin(
-              courseVersions,
-              eq(sections.repoVersionId, courseVersions.id)
-            )
+            .innerJoin(commits, eq(sections.commitId, commits.id))
             .where(
               and(
-                eq(courseVersions.repoId, repoId),
-                eq(courseVersions.commitState, "draft"),
+                eq(commits.repoId, repoId),
+                eq(commits.commitState, "draft"),
                 eq(sections.lineageId, lineageId)
               )
             )
@@ -125,20 +116,17 @@ export const createVersionSuccessorOps = (db: Database) => {
           db
             .select({
               id: lessons.id,
-              versionId: sections.repoVersionId,
-              commitState: courseVersions.commitState,
+              versionId: sections.commitId,
+              commitState: commits.commitState,
               archived: lessons.archived,
             })
             .from(lessons)
             .innerJoin(sections, eq(lessons.sectionId, sections.id))
-            .innerJoin(
-              courseVersions,
-              eq(sections.repoVersionId, courseVersions.id)
-            )
+            .innerJoin(commits, eq(sections.commitId, commits.id))
             .where(
               and(
-                eq(courseVersions.repoId, repoId),
-                eq(courseVersions.commitState, "draft"),
+                eq(commits.repoId, repoId),
+                eq(commits.commitState, "draft"),
                 eq(lessons.lineageId, lineageId)
               )
             )

@@ -390,12 +390,12 @@ describe("lesson archive", () => {
       .values({ name: "Old", slug: "old-course" })
       .returning();
     const [oldVersion] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: oldCourse!.id, name: "v1", commitState: "published" })
       .returning();
     const [oldSection] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: oldVersion!.id, title: "01-old", order: 1 })
+      .values({ commitId: oldVersion!.id, title: "01-old", order: 1 })
       .returning();
     const [oldLesson] = await testDb
       .insert(schema.lessons)

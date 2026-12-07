@@ -8,7 +8,7 @@ import {
   clips,
   chapters,
   courses,
-  courseVersions,
+  commits,
   sections,
   learningGoals,
   lessons,
@@ -104,7 +104,7 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              orderBy: desc(courseVersions.createdAt),
+              orderBy: desc(commits.createdAt),
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -197,7 +197,7 @@ const createCourseOperations = (db: Database) => {
         columns: { id: true, name: true, memory: true },
         with: {
           versions: {
-            orderBy: desc(courseVersions.createdAt),
+            orderBy: desc(commits.createdAt),
             columns: { id: true, commitState: true },
             with: {
               sections: {
@@ -245,7 +245,7 @@ const createCourseOperations = (db: Database) => {
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: versionId ? eq(courseVersions.id, versionId) : isDraftRow,
+              where: versionId ? eq(commits.id, versionId) : isDraftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -573,7 +573,7 @@ const createCourseOperations = (db: Database) => {
     const rows = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, versionId),
+          eq(sections.commitId, versionId),
           isNull(sections.archivedAt)
         ),
         columns: { id: true, title: true },

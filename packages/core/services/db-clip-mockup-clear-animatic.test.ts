@@ -47,14 +47,14 @@ const seedRows = async () => {
   );
   const draft = await insertOne(
     testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "" })
       .returning()
   );
   const section = await insertOne(
     testDb
       .insert(schema.sections)
-      .values({ repoVersionId: draft.id, title: "01-intro", order: 1 })
+      .values({ commitId: draft.id, title: "01-intro", order: 1 })
       .returning()
   );
   const lesson = await insertOne(
@@ -217,9 +217,7 @@ describe("clearAnimatic", () => {
 
       const result = yield* ops.clearAnimatic(committed.id).pipe(Effect.either);
 
-      expect(Either.isLeft(result) && result.left._tag).toBe(
-        "VersionNotDraftError"
-      );
+      expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
       const rows = yield* mockupsOf(committed.id);
       expect(rows.filter((row) => !row.archived)).toHaveLength(3);
     }).pipe(Effect.provide(testLayer))
@@ -230,16 +228,16 @@ describe("clearAnimatic", () => {
       const { draft, video } = yield* seed();
       yield* Effect.promise(() =>
         testDb
-          .update(schema.courseVersions)
+          .update(schema.commits)
           .set({ hasChanges: false })
-          .where(eq(schema.courseVersions.id, draft.id))
+          .where(eq(schema.commits.id, draft.id))
       );
       const ops = yield* ClipMockupOperationsService;
 
       yield* ops.clearAnimatic(video.id);
 
       const after = yield* Effect.promise(() =>
-        testDb.query.courseVersions.findFirst({
+        testDb.query.commits.findFirst({
           where: (v, { eq }) => eq(v.id, draft.id),
         })
       );

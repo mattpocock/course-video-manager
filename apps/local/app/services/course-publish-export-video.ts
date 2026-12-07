@@ -147,7 +147,7 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
 
     return yield* Effect.gen(function* () {
       const video = yield* videoOps.getVideoWithClipsById(videoId);
-      const courseId = video.lesson?.section.repoVersion.repo.id;
+      const courseId = video.lesson?.section.commit.repo.id;
       const owner: ExportOwner = courseId
         ? { kind: "course", courseId }
         : { kind: "standalone" };

@@ -21,7 +21,7 @@ type VideoWithLesson = {
   lesson: {
     id: string;
     videos: Array<{ id: string; title: string }>;
-    section: { repoVersion: { repo: { id: string } } };
+    section: { commit: { repo: { id: string } } };
   } | null;
 };
 
@@ -57,7 +57,7 @@ export const createVideoNavigationOps = (deps: VideoNavigationDeps) => {
 
         const currentLesson = currentVideo.lesson;
         if (!currentLesson) return null; // Standalone videos have no next/prev
-        const repo = currentLesson.section.repoVersion.repo;
+        const repo = currentLesson.section.commit.repo;
 
         // The obvious step first: the neighbouring Video in this same Lesson.
         const videosInLesson = byTitle(currentLesson.videos);
@@ -103,7 +103,7 @@ export const createVideoNavigationOps = (deps: VideoNavigationDeps) => {
       lesson: {
         id: string;
         section: {
-          repoVersion: {
+          commit: {
             repo: { id: string };
           };
         };
@@ -113,7 +113,7 @@ export const createVideoNavigationOps = (deps: VideoNavigationDeps) => {
       if (!currentLesson) return null; // Standalone videos have no next/prev
 
       const currentSection = currentLesson.section;
-      const repo = currentSection.repoVersion.repo;
+      const repo = currentSection.commit.repo;
 
       // Need to get all sections and lessons to find next lesson without video.
       // Use the slim navigation query (no clips) — we only need video counts.

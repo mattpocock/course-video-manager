@@ -155,7 +155,7 @@ const loadCourseAround = (videoId: string) =>
     if (!lesson) return nothingAround;
 
     const courseNav = yield* courseOps.getCourseNavigationData(
-      lesson.section.repoVersion.repo.id
+      lesson.section.commit.repo.id
     );
     const sections = courseNav.versions[0]?.sections ?? [];
     const section = sections.find(

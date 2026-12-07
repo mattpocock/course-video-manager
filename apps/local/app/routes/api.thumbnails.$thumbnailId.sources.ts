@@ -11,7 +11,7 @@ import { readDiagramSourcesField } from "@/features/thumbnail-editor/thumbnail-d
  */
 export const action = makeAction({
   input: "json",
-  errors: { NotFoundError: 404, VersionNotDraftError: 409 },
+  errors: { NotFoundError: 404, NotDraftError: 409 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
       const { diagramSources: field } = (payload ?? {}) as {

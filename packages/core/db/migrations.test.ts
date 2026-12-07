@@ -106,7 +106,7 @@ describe("drizzle migrations", () => {
   });
 
   it(
-    "0060 gives each Learning Goal its Section's Course Version, no Lesson, and one order across the Version",
+    "0060 gives each Learning Goal its Section's Draft or Commit, no Lesson, and one order across it",
     async () => {
       const { close, db } = await migrateUpTo(
         "0060_learning_goal_course_lesson"

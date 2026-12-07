@@ -51,7 +51,7 @@ const setup = async () => {
         name: "",
       });
       const [section] = yield* lsOps.createSections({
-        repoVersionId: version.id,
+        commitId: version.id,
         sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
       });
       const [lesson] = yield* lsOps.createLessons(section!.id, [
@@ -109,7 +109,7 @@ const only = <T>(rows: readonly T[]): T => {
 const commitTree = async (commitId: string) => {
   const section = only(
     await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, commitId),
+      where: (s, { eq }) => eq(s.commitId, commitId),
       with: { lessons: { with: { videos: { with: { clips: true } } } } },
     })
   );
@@ -259,7 +259,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
   });
 });
 
-describe("write-closure (VersionNotDraftError)", () => {
+describe("write-closure (NotDraftError)", () => {
   const publishCommit = (courseId: string) =>
     Effect.gen(function* () {
       const made = yield* commitAndPublish(courseId);
@@ -282,7 +282,7 @@ describe("write-closure (VersionNotDraftError)", () => {
         return {
           createSection: yield* failureTag(
             lsOps.createSections({
-              repoVersionId: made.id,
+              commitId: made.id,
               sections: [
                 { sectionPathWithNumber: "02-more", sectionNumber: 2 },
               ],
@@ -324,7 +324,7 @@ describe("write-closure (VersionNotDraftError)", () => {
     );
 
     for (const [name, tag] of Object.entries(tags)) {
-      expect(tag, name).toBe("VersionNotDraftError");
+      expect(tag, name).toBe("NotDraftError");
     }
   });
 

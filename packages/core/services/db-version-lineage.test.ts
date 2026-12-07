@@ -35,13 +35,13 @@ describe("lineageId copy-forward", () => {
       .returning();
 
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "v1" })
       .returning();
 
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version!.id, title: "01-intro", order: 1 })
+      .values({ commitId: version!.id, title: "01-intro", order: 1 })
       .returning();
 
     const [lesson] = await testDb
@@ -75,7 +75,7 @@ describe("lineageId copy-forward", () => {
     );
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
+      where: (s, { eq }) => eq(s.commitId, result.commit.id),
       with: { lessons: { with: { videos: true } } },
     });
     const newSection = newSections[0]!;
@@ -97,18 +97,18 @@ describe("lineageId copy-forward", () => {
       .returning();
 
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "v1" })
       .returning();
 
     const [s1] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version!.id, title: "01-intro", order: 1 })
+      .values({ commitId: version!.id, title: "01-intro", order: 1 })
       .returning();
 
     const [s2] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version!.id, title: "02-advanced", order: 2 })
+      .values({ commitId: version!.id, title: "02-advanced", order: 2 })
       .returning();
 
     expect(s1!.lineageId).toBeTruthy();

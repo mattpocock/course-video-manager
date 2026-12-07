@@ -14,7 +14,7 @@ const NOUN_TABLES = {
     bumps: ["title", "description"],
     exempt: [
       "id",
-      "repoVersionId",
+      "commitId",
       "previousVersionSectionId",
       "lineageId",
       "archivedAt",

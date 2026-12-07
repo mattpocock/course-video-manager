@@ -39,7 +39,7 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
         }
 
         const [newSection] = yield* lessonSectionOps.createSections({
-          repoVersionId: draftOrCommitId,
+          commitId: draftOrCommitId,
           sections: [
             {
               sectionPathWithNumber: title,

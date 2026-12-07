@@ -72,7 +72,7 @@ export const action = async (args: Route.ActionArgs) => {
         yield* lessonSectionOps.getLessonWithHierarchyById(lessonId);
       const section = lesson.section;
       targetLessonId = lesson.id;
-      targetCourseId = section.repoVersion.repoId;
+      targetCourseId = section.commit.repoId;
     } else {
       const section =
         yield* lessonSectionOps.getSectionWithHierarchyById(sectionId);
@@ -81,7 +81,7 @@ export const action = async (args: Route.ActionArgs) => {
       const result = yield* writes.createLesson(sectionId, title);
 
       targetLessonId = result.lessonId;
-      targetCourseId = section.repoVersion.repoId;
+      targetCourseId = section.commit.repoId;
     }
 
     // Update video's lessonId in the database

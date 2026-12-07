@@ -224,7 +224,7 @@ describe("course readiness", () => {
     expect(lessons).toEqual({ total: 1, todo: 0, done: 1 });
   });
 
-  it.each(["--commit", "--course-version"])(
+  it.each(["--commit"])(
     "measures the pinned Commit when %s is given",
     async (flag) => {
       const res = await run([

@@ -84,6 +84,17 @@
     // directives pass, plus interface JSDoc on an entry point, which the
     // entry-point override at the bottom allows. No exemption for tests.
     "local/no-comments": "error",
+    // ADR 0059 (#2831): the code says Commit and Draft. No identifier or
+    // comment names a CourseVersion (CourseVersion, courseVersion,
+    // repoVersion). String literals are exempt, so the database names
+    // ("course_version", "course_version_id") stay until #2832 renames them.
+    // `courseVersionId` is course.json's field and a key of the Bundle
+    // address hash: renaming it is a manifest schema change (spec #2819, out
+    // of scope) and would move every Bundle address, so it may stand as a key.
+    "local/no-course-version": [
+      "error",
+      { "allowedKeys": ["courseVersionId"] }
+    ],
     // CODING STANDARD: "Functions stay simple". `modified` counts a whole
     // `switch` as one branch, so an exhaustive switch over a union (another
     // standard) is not punished for naming every member. A ratchet: files

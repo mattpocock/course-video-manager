@@ -40,12 +40,12 @@ async function createCommentedVideo() {
     .values({ name: "Course" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, title: "01-intro", order: 1 })
+    .values({ commitId: version!.id, title: "01-intro", order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)

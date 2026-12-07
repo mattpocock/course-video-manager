@@ -148,7 +148,7 @@ export const setupUploads = async (opts?: {
     Effect.gen(function* () {
       const lsOps = yield* LessonSectionOperationsService;
       const sections = yield* lsOps.createSections({
-        repoVersionId: version.id,
+        commitId: version.id,
         sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
       });
       return sections[0]!;

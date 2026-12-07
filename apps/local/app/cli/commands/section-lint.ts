@@ -53,7 +53,7 @@ export const sectionLintCmd = Command.make(
       const learningGoals =
         yield* goals.listLearningGoalsBySectionId(sectionId);
       const courseLearningGoals = yield* goals.listLearningGoalsByVersionId(
-        section.repoVersionId
+        section.commitId
       );
 
       const lessonRows = yield* sections.getLessonsBySectionId(sectionId);

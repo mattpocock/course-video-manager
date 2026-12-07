@@ -44,7 +44,7 @@ describe("saving a Planning Diagram's Section edits", () => {
       url: "/api/course-editor",
       body: {
         type: "create-section",
-        repoVersionId: "draft-1",
+        commitId: "draft-1",
         title: "Middle",
         maxOrder: 4,
         adjacentSectionId: "s1",

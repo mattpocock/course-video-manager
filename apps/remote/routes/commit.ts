@@ -6,6 +6,22 @@ import type { RemoteRuntime } from "../runtime.js";
 export const commitRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
+      "/getDraftAndCommits",
+      forward(runtime, CommitOperationsService, "getDraftAndCommits")
+    )
+    .post(
+      "/getDraftOrCommitById",
+      forward(runtime, CommitOperationsService, "getDraftOrCommitById")
+    )
+    .post(
+      "/getVersionWithSections",
+      forward(runtime, CommitOperationsService, "getVersionWithSections")
+    )
+    .post(
+      "/resolveEntityRef",
+      forward(runtime, CommitOperationsService, "resolveEntityRef")
+    )
+    .post(
       "/getCommits",
       forward(runtime, CommitOperationsService, "getCommits")
     )

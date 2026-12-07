@@ -44,7 +44,7 @@ beforeEach(async () => {
     { id: "course-1", name: "Synthetic course" },
     { id: "course-2", name: "Other synthetic course" },
   ]);
-  await testDb.insert(schema.courseVersions).values({
+  await testDb.insert(schema.commits).values({
     id: "version-1",
     repoId: "course-1",
     name: "Draft",

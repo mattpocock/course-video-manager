@@ -33,14 +33,14 @@ const buildCourseWithVideos = async () => {
     .returning();
 
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
 
   const [section] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: version!.id,
+      commitId: version!.id,
       title: "intro",
       order: 1,
     })
@@ -109,7 +109,7 @@ describe("getCourseStructureById - archived section filtering", () => {
       );
       const [version] = yield* Effect.promise(() =>
         testDb
-          .insert(schema.courseVersions)
+          .insert(schema.commits)
           .values({ repoId: course!.id, name: "v1" })
           .returning()
       );
@@ -118,12 +118,12 @@ describe("getCourseStructureById - archived section filtering", () => {
       yield* Effect.promise(() =>
         testDb.insert(schema.sections).values([
           {
-            repoVersionId: version!.id,
+            commitId: version!.id,
             title: "active",
             order: 1,
           },
           {
-            repoVersionId: version!.id,
+            commitId: version!.id,
             title: "archived",
             order: 2,
             archivedAt: new Date(),
@@ -203,9 +203,7 @@ describe("getCourseStructureById", () => {
           .returning()
       );
       yield* Effect.promise(() =>
-        testDb
-          .insert(schema.courseVersions)
-          .values({ repoId: course!.id, name: "v1" })
+        testDb.insert(schema.commits).values({ repoId: course!.id, name: "v1" })
       );
 
       const courseOps = yield* CourseOperationsService;
@@ -225,7 +223,7 @@ describe("getCourseStructureById", () => {
       );
       const [version] = yield* Effect.promise(() =>
         testDb
-          .insert(schema.courseVersions)
+          .insert(schema.commits)
           .values({ repoId: course!.id, name: "v1" })
           .returning()
       );
@@ -233,7 +231,7 @@ describe("getCourseStructureById", () => {
       // Insert sections out of order
       yield* Effect.promise(() =>
         testDb.insert(schema.sections).values({
-          repoVersionId: version!.id,
+          commitId: version!.id,
           title: "advanced",
           order: 2,
         })
@@ -242,7 +240,7 @@ describe("getCourseStructureById", () => {
         testDb
           .insert(schema.sections)
           .values({
-            repoVersionId: version!.id,
+            commitId: version!.id,
             title: "basics",
             order: 1,
           })

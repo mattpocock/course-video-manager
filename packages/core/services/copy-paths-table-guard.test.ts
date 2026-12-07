@@ -62,20 +62,20 @@ async function seedEveryTable() {
     .values({ name: "Course" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, title: "Section", order: 1 })
+    .values({ commitId: version!.id, title: "Section", order: 1 })
     .returning();
   const sectionId = section!.id;
   const [goal, prerequisite] = await testDb
     .insert(schema.learningGoals)
     .values([
-      { repoVersionId: section?.repoVersionId, title: "Goal", order: 1 },
+      { commitId: section?.commitId, title: "Goal", order: 1 },
       {
-        repoVersionId: section?.repoVersionId,
+        commitId: section?.commitId,
         title: "Prerequisite",
         order: 2,
       },

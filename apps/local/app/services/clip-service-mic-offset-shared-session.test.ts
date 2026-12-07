@@ -80,7 +80,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
           name: "",
         });
         const [section] = yield* lsOps.createSections({
-          repoVersionId: version.id,
+          commitId: version.id,
           sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
         });
         const [lesson] = yield* lsOps.createLessons(section!.id, [
@@ -148,7 +148,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
       micOffsetMs: 300,
     });
     expect(Exit.isFailure(direct)).toBe(true);
-    expect(JSON.stringify(direct)).toMatch(/VersionNotDraftError/);
+    expect(JSON.stringify(direct)).toMatch(/NotDraftError/);
 
     // ...and so is the same edit through the Draft's copy of the Clip,
     const viaDraft = await send({

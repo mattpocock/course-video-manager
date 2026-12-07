@@ -85,14 +85,14 @@ const seedCommitGoals = async (
   );
   const version = await inserted(
     testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1", commitState: "committed" })
       .returning()
   );
   const section = await inserted(
     testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "01-intro", order: 1 })
+      .values({ commitId: version.id, title: "01-intro", order: 1 })
       .returning()
   );
   const goal = async (title: string, order: number) =>
@@ -100,7 +100,7 @@ const seedCommitGoals = async (
       await inserted(
         testDb
           .insert(schema.learningGoals)
-          .values({ repoVersionId: section.repoVersionId, title, order })
+          .values({ commitId: section.commitId, title, order })
           .returning()
       )
     ).id;
@@ -201,7 +201,7 @@ describe("learning-goal depend / undepend / deps", () => {
     expect(one<Failure>(stderr.trim())._tag).toBe("LearningGoalArchivedError");
   });
 
-  it("goals in different Course versions are refused, exit 3", async () => {
+  it("goals in different Drafts or Commits are refused, exit 3", async () => {
     const a = await create("A");
     const committed = await seedCommitGoals("X", "Y");
 
@@ -220,7 +220,7 @@ describe("learning-goal depend / undepend / deps", () => {
     const remove = await run(["learning-goal", "undepend", "--on", x, y]);
 
     expect(add.exitCode).toBe(3);
-    expect(one<Failure>(add.stderr.trim())._tag).toBe("VersionNotDraftError");
+    expect(one<Failure>(add.stderr.trim())._tag).toBe("NotDraftError");
     expect(remove.exitCode).toBe(3);
     const read = await run(["learning-goal", "deps", y]);
     expect(read.exitCode).toBe(0);

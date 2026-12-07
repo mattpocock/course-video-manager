@@ -24,7 +24,7 @@ export const action = makeAction({
   errors: {
     GoLiveRefusedError: 409,
     RecorderCommandError: 409,
-    VersionNotDraftError: 409,
+    NotDraftError: 409,
   },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {

@@ -46,7 +46,6 @@ import {
 const courseId = entityIdArg("course", "courseId");
 
 const commitOpt = Options.text("commit").pipe(
-  Options.withAlias("course-version"),
   Options.optional,
   Options.withDescription("pin a Commit (default: the course's Draft)")
 );
@@ -75,8 +74,7 @@ equivalent — see WHAT ACTUALLY BLOCKS A PUBLISH.
 
 ADDRESSING
   The positional argument is the COURSE id (find it via 'cvm course list'). By
-  default the course's DRAFT is measured; --commit <id> pins a Commit
-  (--course-version <id> is the old spelling and still works).
+  default the course's DRAFT is measured; --commit <id> pins a Commit.
 
 THE TO-DO TOGGLE
   A publish ships every Lesson by default; --exclude-todo withholds Lessons whose

@@ -85,7 +85,7 @@ export const loader = makeLoader({
         title: v.title,
         inLesson: v.lesson
           ? {
-              courseId: v.lesson.section.repoVersion.repoId,
+              courseId: v.lesson.section.commit.repoId,
               sectionId: v.lesson.section.id,
               lessonId: v.lesson.id,
             }

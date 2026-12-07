@@ -157,7 +157,7 @@ const createLessonVideo = (setupFiles?: (lessonDir: string) => void) =>
       name: "v1",
     });
     const [section] = yield* lsOps.createSections({
-      repoVersionId: version.id,
+      commitId: version.id,
       sections: [{ sectionPathWithNumber: sectionPath, sectionNumber: 1 }],
     });
     const [lesson] = yield* lsOps.createLessons(section!.id, [
@@ -337,7 +337,7 @@ describe("loadWriterContext", () => {
           yield* Effect.promise(async () => {
             await testDb.insert(schema.learningGoals).values({
               id: "goal-1",
-              repoVersionId: version.id,
+              commitId: version.id,
               title: "Read a pipe",
               order: 1,
             });

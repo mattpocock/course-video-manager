@@ -7,11 +7,11 @@ A tool for authoring courses as structured collections of sections, lessons, and
 ### Course structure
 
 **Course**:
-A structured collection of versions, sections, lessons and videos.
+A structured collection of Commits, Sections, Lessons and Videos.
 _Avoid_: Repo, Project
 
 **Section**:
-An ordered group of Lessons within a Course Version.
+An ordered group of Lessons within a Draft or Commit.
 _Avoid_: Module, Unit
 
 **Lesson**:
@@ -22,24 +22,16 @@ _Avoid_: Exercise, Tutorial, Step
 One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal. A Chapter may serve any goal of its Course.
 _Avoid_: Objective, Outcome
 
-### Course versions
-
-**CourseVersion**:
-A snapshot of a course's section, lesson and video structure: the Draft, or a **Commit**.
-_Avoid_: Version (too vague), Revision
-
-**Draft Version**:
-The one CourseVersion of a course that can still change.
-_Avoid_: Current version, Working version
+### Commits and the Draft
 
 **Commit**:
 An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
-_Avoid_: Snapshot, Revision, Checkpoint
+_Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
 **Draft**:
-A Course's one mutable working copy, and the only thing that accepts writes. It is never a Commit. Today it is the Draft Version.
-_Avoid_: Working tree, Workspace
+A Course's one mutable working copy, and the only thing that accepts writes. It is never a Commit.
+_Avoid_: Working tree, Workspace, Draft Version, Current version, Working version
 
 **Branch**:
 A name, a head **Commit** and a **Draft**. Every Course has exactly one Branch, its **Main Branch**.
@@ -105,7 +97,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 
 **Rev**:
 A count of the saves a Section, Lesson, Video, Chapter, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
-_Avoid_: Version, Revision (both are CourseVersion words)
+_Avoid_: Version, Revision
 
 **Stale Write**:
 A save carrying a Rev the row has moved past, because something else saved the row since the writer loaded it. It is refused and writes nothing, rather than overwriting the other save.

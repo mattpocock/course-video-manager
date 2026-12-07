@@ -224,7 +224,7 @@ describe("ClipService", () => {
         name: "Test Course",
       });
 
-      await testDb.insert(schema.courseVersions).values({
+      await testDb.insert(schema.commits).values({
         id: draftId,
         repoId: (await testDb.query.courses.findFirst())!.id,
         name: "v1",
@@ -232,7 +232,7 @@ describe("ClipService", () => {
 
       await testDb.insert(schema.sections).values({
         id: sectionId,
-        repoVersionId: draftId,
+        commitId: draftId,
         title: "test section",
         order: 0,
       });

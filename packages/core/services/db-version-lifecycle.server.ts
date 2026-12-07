@@ -1,5 +1,5 @@
 import { type Database } from "./drizzle-service.server.js";
-import { courseVersions } from "../db/schema.js";
+import { commits } from "../db/schema.js";
 import {
   NotFoundError,
   NotHeadCommitError,
@@ -45,8 +45,8 @@ export const startPublishIn = (
   Effect.gen(function* () {
     yield* lockCourseForVersionMutation(transaction, input.courseId);
     const target = yield* makeDbCall(() =>
-      transaction.query.courseVersions.findFirst({
-        where: eq(courseVersions.id, input.commitId),
+      transaction.query.commits.findFirst({
+        where: eq(commits.id, input.commitId),
       })
     );
     if (!target) {
@@ -57,12 +57,12 @@ export const startPublishIn = (
       });
     }
     const head = yield* makeDbCall(() =>
-      transaction.query.courseVersions.findFirst({
+      transaction.query.commits.findFirst({
         where: and(
-          eq(courseVersions.repoId, input.courseId),
-          ne(courseVersions.commitState, "draft")
+          eq(commits.repoId, input.courseId),
+          ne(commits.commitState, "draft")
         ),
-        orderBy: desc(courseVersions.createdAt),
+        orderBy: desc(commits.createdAt),
         columns: { id: true },
       })
     );
@@ -83,10 +83,10 @@ export const startPublishIn = (
       return yield* refuse("older-commit");
     }
     const inProgress = yield* makeDbCall(() =>
-      transaction.query.courseVersions.findFirst({
+      transaction.query.commits.findFirst({
         where: and(
-          eq(courseVersions.repoId, input.courseId),
-          eq(courseVersions.commitState, IN_PROGRESS)
+          eq(commits.repoId, input.courseId),
+          eq(commits.commitState, IN_PROGRESS)
         ),
         columns: { id: true },
       })
@@ -99,15 +99,12 @@ export const startPublishIn = (
     }
     const [started] = yield* makeDbCall(() =>
       transaction
-        .update(courseVersions)
+        .update(commits)
         .set({ commitState: IN_PROGRESS })
         .where(
           and(
-            eq(courseVersions.id, input.commitId),
-            inArray(
-              courseVersions.commitState,
-              STARTABLE_FROM.map(storedStateOf)
-            )
+            eq(commits.id, input.commitId),
+            inArray(commits.commitState, STARTABLE_FROM.map(storedStateOf))
           )
         )
         .returning()
@@ -123,7 +120,7 @@ export const startPublishIn = (
 /**
  * A Commit's Publish Status, after its Publish starts (issues #1348/#2825).
  * Split out of db-version-operations.server.ts for the repo's per-file token
- * budget, and spread into VersionOperationsService's returned object. Commit
+ * budget, and spread into CommitOperationsService's returned object. Commit
  * lives in db-version-mutation.server.ts; these start a Commit's Publish and
  * end it, landed or failed. Nothing here deletes a Commit.
  */
@@ -140,20 +137,17 @@ export const createVersionLifecycleOps = (db: Database) => {
     Effect.gen(function* () {
       const [ended] = yield* makeDbCall(() =>
         db
-          .update(courseVersions)
+          .update(commits)
           .set({ commitState: storedStateOf(outcome) })
           .where(
-            and(
-              eq(courseVersions.id, commitId),
-              eq(courseVersions.commitState, IN_PROGRESS)
-            )
+            and(eq(commits.id, commitId), eq(commits.commitState, IN_PROGRESS))
           )
           .returning()
       );
       if (ended && isCommit(ended)) return ended;
       const row = yield* makeDbCall(() =>
-        db.query.courseVersions.findFirst({
-          where: eq(courseVersions.id, commitId),
+        db.query.commits.findFirst({
+          where: eq(commits.id, commitId),
         })
       );
       if (!row) {
@@ -189,10 +183,10 @@ export const createVersionLifecycleOps = (db: Database) => {
     courseId: string
   ) {
     const row = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
+      db.query.commits.findFirst({
         where: and(
-          eq(courseVersions.repoId, courseId),
-          eq(courseVersions.commitState, IN_PROGRESS)
+          eq(commits.repoId, courseId),
+          eq(commits.commitState, IN_PROGRESS)
         ),
       })
     );

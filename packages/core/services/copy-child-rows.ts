@@ -83,7 +83,7 @@ export const insertInChunks = async <T extends PgTable>(
 };
 
 /**
- * A Draft's live Learning Goals, owned by the copy's Course Version. Ids come
+ * A Draft's live Learning Goals, owned by the copy. Ids come
  * from `goalIds` so the Beat links can be re-pointed afterwards; each goal's
  * Lesson goes through `lessonIds` to its copy, or to none when that Lesson
  * was not copied. A goal's Section is its Lesson's, so nothing else places
@@ -91,7 +91,7 @@ export const insertInChunks = async <T extends PgTable>(
  */
 export const copyLearningGoalValues = (
   goals: ReadonlyArray<LearningGoalRow>,
-  copy: { readonly repoVersionId: string },
+  copy: { readonly commitId: string },
   goalIds: ReadonlyMap<string, string>,
   lessonIds: ReadonlyMap<string, string>
 ): (typeof learningGoals.$inferInsert)[] =>
@@ -101,7 +101,7 @@ export const copyLearningGoalValues = (
     return [
       {
         id,
-        repoVersionId: copy.repoVersionId,
+        commitId: copy.commitId,
         lessonId: (goal.lessonId && lessonIds.get(goal.lessonId)) ?? null,
         title: goal.title,
         description: goal.description,
@@ -129,15 +129,15 @@ export const learningGoalsToCopy = (
     .where(
       and(
         or(
-          eq(learningGoals.repoVersionId, versionId),
+          eq(learningGoals.commitId, versionId),
           and(
-            isNull(learningGoals.repoVersionId),
+            isNull(learningGoals.commitId),
             inArray(
               learningGoals.sectionId,
               db
                 .select({ id: sections.id })
                 .from(sections)
-                .where(eq(sections.repoVersionId, versionId))
+                .where(eq(sections.commitId, versionId))
             )
           )
         ),
@@ -151,11 +151,11 @@ export const fillMissingLearningGoalOwners = (
   versionId: string
 ) =>
   db.execute(sql`
-    UPDATE ${learningGoals} SET ${sql.identifier(learningGoals.repoVersionId.name)} = ${sections.repoVersionId}
+    UPDATE ${learningGoals} SET ${sql.identifier(learningGoals.commitId.name)} = ${sections.commitId}
     FROM ${sections}
     WHERE ${learningGoals.sectionId} = ${sections.id}
-      AND ${learningGoals.repoVersionId} IS NULL
-      AND ${sections.repoVersionId} = ${versionId}
+      AND ${learningGoals.commitId} IS NULL
+      AND ${sections.commitId} = ${versionId}
   `);
 
 /**

@@ -26,7 +26,7 @@ export const listVideosForExportHash = async (db: Database) => {
         with: {
           section: {
             columns: {},
-            with: { repoVersion: { columns: { repoId: true } } },
+            with: { commit: { columns: { repoId: true } } },
           },
         },
       },
@@ -52,7 +52,7 @@ export const listVideosForExportHash = async (db: Database) => {
   });
   return rows.map(({ lesson, ...video }) => ({
     ...video,
-    courseId: lesson?.section.repoVersion.repoId ?? null,
+    courseId: lesson?.section.commit.repoId ?? null,
   }));
 };
 

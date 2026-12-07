@@ -14,7 +14,7 @@ export const CourseEditorEventSchema = Schema.Union(
   // --- Section events ---
   Schema.Struct({
     type: Schema.Literal("create-section"),
-    repoVersionId: nonEmptyString,
+    commitId: nonEmptyString,
     title: nonEmptyString,
     maxOrder: Schema.Number,
     adjacentSectionId: Schema.optional(nonEmptyString),

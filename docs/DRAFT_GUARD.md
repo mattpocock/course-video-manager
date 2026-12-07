@@ -1,14 +1,14 @@
 # The Draft guard
 
-The detail behind "A write to anything a Version owns goes through the Draft
-guard" in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md).
+The detail behind "A write to anything the Draft or a Commit owns goes through
+the Draft guard" in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md).
 
 A Section, a Lesson, a Video and everything hanging off them belong to the
 Draft or to a Commit, and only the Draft accepts writes: a Commit, whatever its
 Publish Status, is immutable. `packages/core/services/draft-guard.server.ts` is the single
 place that decides this. Every DB write entry point resolves its target's owning
 Draft or Commit through the `requireDraftFor…` that matches the noun it is
-writing, and fails with a typed `VersionNotDraftError` when the owner is not the
+writing, and fails with a typed `NotDraftError` when the owner is not the
 Draft. The guard reads `commitState` with a `SELECT … FOR UPDATE`, so it is
 only race-safe inside the SAME transaction as the write it protects.
 
@@ -38,11 +38,11 @@ controls at all, because those controls hide themselves when a Video has none.
 run and the whole thing would have stopped there. The write-closure reasoning
 was sound; it just did not account for a stranded write.
 
-A noun survives review without a guard only when no Version owns it — a
-standalone or pitch-bound Video belongs to no CourseVersion, and the guard
+A noun survives review without a guard only when neither the Draft nor a
+Commit owns it — a standalone or pitch-bound Video belongs to neither, and the guard
 already passes for that case rather than needing to be skipped. "This noun is
 not part of the published artifact" is not the test; "no row above this one
-reaches a CourseVersion" is.
+reaches the Draft or a Commit" is.
 
 The one deliberate exception is the one-off path migration to root-relative
 paths (`packages/core/services/storage-path-migration.server.ts`, ADR 0040),
@@ -51,16 +51,6 @@ Versions' included, with plain UPDATEs: a frozen Version names the same files
 as its Draft, and the rewrite changes no Export Hash, so nothing a frozen
 Version shows changes. It is a script, not an entry point, and nothing else
 may take this route.
-
-## The new names, during the rename
-
-"Commits replace CourseVersions" ([ADR 0059](adr/0059-commits-replace-course-versions.md)) is
-renaming this guard's language. The guard is declared as `requireDraft…`;
-until the contract step, each old `requireDraftVersion…` name stays exported as
-an alias of the same function, and `VersionNotDraftError` has a Commit-language twin,
-`NotDraftError`, with the same fields and message. The RPC wire decodes both
-tags and the CLI exits 3 on either. Services still raise the old tag; a migrate
-step moves them.
 
 ## The stale-write guard runs after it
 

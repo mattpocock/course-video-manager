@@ -1,7 +1,7 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import {
   clipMockups,
-  courseVersions,
+  commits,
   jobs,
   lessons,
   sections,
@@ -160,16 +160,13 @@ const createClipMockupVoiceOperations = (db: Database) => {
         .innerJoin(videos, eq(videos.id, clipMockups.videoId))
         .leftJoin(lessons, eq(lessons.id, videos.lessonId))
         .leftJoin(sections, eq(sections.id, lessons.sectionId))
-        .leftJoin(courseVersions, eq(courseVersions.id, sections.repoVersionId))
+        .leftJoin(commits, eq(commits.id, sections.commitId))
         .where(
           and(
             eq(clipMockups.voiceStatus, "pending"),
             eq(clipMockups.archived, false),
             eq(videos.archived, false),
-            or(
-              isNull(courseVersions.id),
-              eq(courseVersions.commitState, "draft")
-            ),
+            or(isNull(commits.id), eq(commits.commitState, "draft")),
             sql`not ${namedByLiveVoiceJob(null)}`
           )
         )

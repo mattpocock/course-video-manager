@@ -5,7 +5,7 @@ import {
   chapters,
   lessons,
   courses,
-  courseVersions,
+  commits,
   sections,
   videos,
 } from "../db/schema.js";
@@ -41,9 +41,9 @@ const createCommitOperations = (db: Database) => {
     repoId: string
   ) {
     const versions = yield* makeDbCall(() =>
-      db.query.courseVersions.findMany({
-        where: eq(courseVersions.repoId, repoId),
-        orderBy: desc(courseVersions.createdAt),
+      db.query.commits.findMany({
+        where: eq(commits.repoId, repoId),
+        orderBy: desc(commits.createdAt),
       })
     );
     return versions;
@@ -51,8 +51,8 @@ const createCommitOperations = (db: Database) => {
 
   const findDraftRow = Effect.fn("findDraftRow")(function* (repoId: string) {
     const draft = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
-        where: and(eq(courseVersions.repoId, repoId), isDraftRow),
+      db.query.commits.findFirst({
+        where: and(eq(commits.repoId, repoId), isDraftRow),
       })
     );
     return draft;
@@ -62,14 +62,14 @@ const createCommitOperations = (db: Database) => {
     versionId: string
   ) {
     const version = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
-        where: eq(courseVersions.id, versionId),
+      db.query.commits.findFirst({
+        where: eq(commits.id, versionId),
       })
     );
 
     if (!version) {
       return yield* new NotFoundError({
-        type: "getCourseVersionById",
+        type: "getDraftOrCommitById",
         params: { versionId },
       });
     }
@@ -97,7 +97,7 @@ const createCommitOperations = (db: Database) => {
     const versionSections = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, versionId),
+          eq(sections.commitId, versionId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -159,7 +159,7 @@ const createCommitOperations = (db: Database) => {
     const versionSections = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, versionId),
+          eq(sections.commitId, versionId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -197,8 +197,8 @@ const createCommitOperations = (db: Database) => {
     versionId: string
   ) {
     const version = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
-        where: eq(courseVersions.id, versionId),
+      db.query.commits.findFirst({
+        where: eq(commits.id, versionId),
         with: {
           repo: true,
           sections: {
@@ -253,7 +253,7 @@ const createCommitOperations = (db: Database) => {
     name: string;
   }) {
     const [version] = yield* makeDbCall(() =>
-      db.insert(courseVersions).values(input).returning()
+      db.insert(commits).values(input).returning()
     );
 
     if (!version) {
@@ -271,7 +271,7 @@ const createCommitOperations = (db: Database) => {
     const versionSections = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, versionId),
+          eq(sections.commitId, versionId),
           isNull(sections.archivedAt)
         ),
         with: {
@@ -311,14 +311,10 @@ const createCommitOperations = (db: Database) => {
     }),
     getDraftAndCommits,
     getDraftOrCommitById,
-    getCourseVersions: getDraftAndCommits,
-    getDraftVersion: findDraftRow,
-    getCourseVersionById: getDraftOrCommitById,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,
     getVersionWithSections,
     createDraft,
-    createCourseVersion: createDraft,
     ...createVersionCopyOps(db),
     revertHeadCommit: Effect.fn("revertHeadCommit")(function* (
       input: RevertHeadCommitInput
@@ -329,13 +325,12 @@ const createCommitOperations = (db: Database) => {
     getVideoIdsForVersion,
     ...createCommitStructureOps(db),
     ...createVersionPathOps(db),
-    ...successorOps,
     ...createEntityRefOps(db, successorOps.findVersionSuccessor),
   };
 };
 
 export class CommitOperationsService extends Effect.Service<CommitOperationsService>()(
-  "VersionOperationsService",
+  "CommitOperationsService",
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;

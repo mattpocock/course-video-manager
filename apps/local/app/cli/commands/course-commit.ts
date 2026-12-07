@@ -20,7 +20,7 @@ Its parent is the Course's previous Commit. The Draft's hasChanges goes back
 to false, and the next write sets it again.
 
 A COMMIT NEVER CHANGES. A write naming one of its rows is refused by the Draft
-guard (VersionNotDraftError). A cvm write given such an id goes to the Draft's
+guard (NotDraftError). A cvm write given such an id goes to the Draft's
 row of the same Lineage instead, with a note on stderr naming it.
 
 ADDRESSING

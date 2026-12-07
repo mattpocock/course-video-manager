@@ -2,7 +2,7 @@ import { type Database } from "./drizzle-service.server.js";
 import {
   chapters,
   clips,
-  courseVersions,
+  commits,
   lessons,
   sections,
   videos,
@@ -26,9 +26,9 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
 export const createCommitStructureOps = (db: Database) => {
   const loadWithStructure = (where: ReturnType<typeof and>) =>
     makeDbCall(() =>
-      db.query.courseVersions.findMany({
+      db.query.commits.findMany({
         where,
-        orderBy: desc(courseVersions.createdAt),
+        orderBy: desc(commits.createdAt),
         with: {
           sections: {
             where: isNull(sections.archivedAt),
@@ -92,7 +92,7 @@ export const createCommitStructureOps = (db: Database) => {
   const getCommitsWithStructure = Effect.fn("getCommitsWithStructure")(
     function* (courseId: string) {
       return yield* loadWithStructure(
-        and(eq(courseVersions.repoId, courseId), not(isDraftRow))
+        and(eq(commits.repoId, courseId), not(isDraftRow))
       );
     }
   );
@@ -103,9 +103,9 @@ export const createCommitStructureOps = (db: Database) => {
     if (commitIds.length === 0) return [];
     return yield* loadWithStructure(
       and(
-        eq(courseVersions.repoId, courseId),
+        eq(commits.repoId, courseId),
         not(isDraftRow),
-        inArray(courseVersions.id, [...commitIds])
+        inArray(commits.id, [...commitIds])
       )
     );
   });
