@@ -2,13 +2,6 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-/**
- * `pnpm db:verify-snapshot` restores production's dump into a vanilla
- * Postgres 17, which rejects PlanetScale's `pg_attver` column option. The
- * restore pipes pg_restore's SQL through this filter. It must drop exactly
- * that option and pass everything else through, so every other restore error
- * still fails loudly.
- */
 const FILTER = join(import.meta.dirname, "..", "scripts/strip-pg-attver.sh");
 
 const strip = (sql: string) => {
@@ -27,7 +20,7 @@ const TABLE = `CREATE TABLE public."course-video-manager_beat" (
 );
 `;
 
-describe("verify-snapshot: strip-pg-attver", () => {
+describe("verify-snapshot: strip-pg-attver drops only PlanetScale's pg_attver column option", () => {
   it("drops a statement that sets only pg_attver", () => {
     const sql = `${TABLE}ALTER TABLE ONLY public."course-video-manager_beat" ALTER COLUMN rev SET (pg_attver=562858882104);
 ALTER TABLE ONLY public."course-video-manager_beat" ALTER COLUMN id SET (pg_attver=1);
