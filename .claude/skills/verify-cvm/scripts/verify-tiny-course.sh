@@ -38,8 +38,8 @@ cmd_tiny_course() {
       die "ffmpeg could not make the Tiny Course's footage at $source"
   fi
 
-  local course version section lesson video clip
-  course="$(tiny_uuid)"; version="$(tiny_uuid)"; section="$(tiny_uuid)"
+  local course draft section lesson video clip
+  course="$(tiny_uuid)"; draft="$(tiny_uuid)"; section="$(tiny_uuid)"
   lesson="$(tiny_uuid)"; video="$(tiny_uuid)"; clip="$(tiny_uuid)"
 
   # One transaction: a Course with one Draft Version that ships in full — the
@@ -48,7 +48,7 @@ cmd_tiny_course() {
   # in too when the clone has none: it reaches only the discard port or your
   # loopback stub.
   psql_clone_write "$dir" "$TINY_COURSE_APP" \
-    -v course="$course" -v version="$version" -v section="$section" \
+    -v course="$course" -v draft="$draft" -v section="$section" \
     -v lesson="$lesson" -v video="$video" -v clip="$clip" \
     -v name="$TINY_COURSE_NAME" -v source="$source" \
     -v clip_start="$TINY_CLIP_START" -v clip_end="$TINY_CLIP_END" <<'SQL' ||
@@ -56,9 +56,9 @@ begin;
 insert into "course-video-manager_course" (id, name)
   values (:'course', :'name');
 insert into "course-video-manager_commit" (id, course_id, name, state)
-  values (:'version', :'course', '', 'draft');
+  values (:'draft', :'course', '', 'draft');
 insert into "course-video-manager_section" (id, lineage_id, commit_id, title, "order")
-  values (:'section', gen_random_uuid(), :'version', 'Tiny Section', 1);
+  values (:'section', gen_random_uuid(), :'draft', 'Tiny Section', 1);
 insert into "course-video-manager_lesson" (id, lineage_id, section_id, title, "order")
   values (:'lesson', gen_random_uuid(), :'section', 'Tiny Lesson', 1);
 insert into "course-video-manager_video" (id, lineage_id, lesson_id, title, original_footage_path, body, video_description)

@@ -31,11 +31,11 @@ const MAX_LINKS = 100;
  * Follow a Section or Lesson id forward through later Commits to its
  * equivalent in the Draft, for an id that no longer resolves.
  *
- * Each copied row records its same-Lineage row in the version before it
+ * Each copied row records its same-Lineage row in the Commit before it
  * (`previousCommitSectionId` / `previousCommitLessonId`). Before Commits,
  * every Publish cloned a fresh Draft and a Discard deleted the old rows, so
  * an id read then can be gone while the content lives on in the Draft — the
- * previous-version link is the only thing left that remembers it.
+ * previous-Commit link is the only thing left that remembers it.
  *
  * The walk goes forward link by link. If it stops on a row that is not in the
  * Draft (a later link pointed at a version that has since been deleted), the

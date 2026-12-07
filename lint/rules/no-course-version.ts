@@ -6,7 +6,10 @@ type Text = NodeOf<"Literal"> | NodeOf<"TemplateElement">;
 
 const COURSE_VERSION_NAME = /courseVersion|repoVersion/i;
 
-const COURSE_VERSION_TEXT = /courseVersion|repoVersion|course_version/i;
+const COURSE_VERSION_TEXT = new RegExp(
+  `${COURSE_VERSION_NAME.source}|course_version`,
+  "i"
+);
 
 const allowedKeysOf = (options: unknown): ReadonlySet<string> => {
   if (

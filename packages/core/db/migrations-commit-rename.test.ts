@@ -63,6 +63,18 @@ describe("0064 renames the course version storage to the commit table", () => {
     ]);
   });
 
+  it("stores a Publish in progress as publishing", async () => {
+    const rows = await exec(
+      `SELECT id, state FROM ${T("commit")} ORDER BY created_at`
+    );
+    expect(rows.rows).toEqual([
+      { id: "published", state: "published" },
+      { id: "committed", state: "committed" },
+      { id: "pending", state: "publishing" },
+      { id: "draft", state: "draft" },
+    ]);
+  });
+
   it("keeps the owner keys and the previous-Commit pointers", async () => {
     expect(
       await testDb.db
