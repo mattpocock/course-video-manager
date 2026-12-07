@@ -16,8 +16,6 @@ the Course's previous Commit.
 A Commit is made by 'cvm course commit' (or the publish page's Commit), and
 by every Commit and Publish, which Commits the Draft and then releases that
 Commit. A failed Publish deletes nothing: its Commit shows "failed".
-'cvm version list|get' read the same rows, the Draft included, and keep
-working.
 
 OUTPUT FIELDS
   id           Commit id (use this to pin --commit on other nouns).
