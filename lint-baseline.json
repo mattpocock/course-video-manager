@@ -4378,7 +4378,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/routes/_app.courses.$courseId.publish.tsx": {
-    "local(no-comments)": 58,
+    "local(no-comments)": 57,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 2
   },
@@ -8306,7 +8306,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-clip-mockup-operations.server.ts": {
-    "local(no-comments)": 24,
+    "local(no-comments)": 26,
     "local(no-unsafe-as)": 5,
     "typescript(no-non-null-assertion)": 1
   },
