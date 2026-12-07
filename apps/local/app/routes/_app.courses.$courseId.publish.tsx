@@ -101,6 +101,10 @@ export const loader = makeLoader({
                   withTodo: readiness.withTodo.courseViewLintCount,
                   withoutTodo: readiness.withoutTodo.courseViewLintCount,
                 },
+                activeClipMockupVideos: {
+                  withTodo: readiness.withTodo.activeClipMockupVideos,
+                  withoutTodo: readiness.withoutTodo.activeClipMockupVideos,
+                },
               };
             });
 
@@ -130,20 +134,6 @@ export const loader = makeLoader({
       // Lessons are withheld.
       const { withTodo, withoutTodo } =
         yield* publishService.validatePublishabilityOfTree(versionTree);
-
-      // The Autofill's candidate rule, read for BOTH toggle positions on the
-      // same terms as the readiness lists — so what the page says Publish will
-      // fill in first is the same rule the run itself uses (see selectAutofillCandidates). Deliberately
-      // NOT folded into Publish Readiness: the Autofill is a UI-only feature
-      // for now, and `cvm course readiness` must not grow a field for it.
-      const autofillWithTodo = selectAutofillCandidates(
-        versionTree.sections,
-        true
-      );
-      const autofillWithoutTodo = selectAutofillCandidates(
-        versionTree.sections,
-        false
-      );
 
       // THE PLACEHOLDER FLOOR, PRECOMPUTED AT EVERY POSITION.
       //
@@ -181,6 +171,26 @@ export const loader = makeLoader({
         { concurrency: "unbounded" }
       );
 
+      const pagePosition = (
+        position: typeof withTodo,
+        includeTodoLessons: boolean
+      ) => ({
+        courseViewLintCount: position.courseViewLintCount,
+        courseViewLints: position.courseViewLints,
+        activeClipMockupVideos: position.activeClipMockupVideos,
+        invalidLessonCombos: position.invalidLessonCombos,
+        incompleteVideos: position.incompleteVideos,
+        // The Autofill's candidate rule, on the same terms as the readiness
+        // lists, so the page and the run agree on what Publish fills in
+        // first. Deliberately NOT folded into Publish Readiness: the Autofill
+        // is UI-only, and `cvm course readiness` must not grow a field for it.
+        autofill: selectAutofillCandidates(
+          versionTree.sections,
+          includeTodoLessons
+        ),
+        lessonStatusesByBand: lessonStatusesByBand(includeTodoLessons),
+      });
+
       const draftMeta = {
         id: draft.id,
         name: draft.name,
@@ -208,22 +218,8 @@ export const loader = makeLoader({
               },
         revertTarget,
         previousVersionName: previousVersion?.name ?? null,
-        withTodo: {
-          courseViewLintCount: withTodo.courseViewLintCount,
-          courseViewLints: withTodo.courseViewLints,
-          invalidLessonCombos: withTodo.invalidLessonCombos,
-          incompleteVideos: withTodo.incompleteVideos,
-          autofill: autofillWithTodo,
-          lessonStatusesByBand: lessonStatusesByBand(true),
-        },
-        withoutTodo: {
-          courseViewLintCount: withoutTodo.courseViewLintCount,
-          courseViewLints: withoutTodo.courseViewLints,
-          invalidLessonCombos: withoutTodo.invalidLessonCombos,
-          incompleteVideos: withoutTodo.incompleteVideos,
-          autofill: autofillWithoutTodo,
-          lessonStatusesByBand: lessonStatusesByBand(false),
-        },
+        withTodo: pagePosition(withTodo, true),
+        withoutTodo: pagePosition(withoutTodo, false),
       };
     }),
 });
@@ -337,6 +333,7 @@ export default function Component(props: Route.ComponentProps) {
   const lessonStatuses = effective.lessonStatusesByBand[floorBand];
   const blockerLists = {
     courseViewLints,
+    activeClipMockupVideos: effective.activeClipMockupVideos,
     incompleteVideos,
     invalidLessonCombos,
   };

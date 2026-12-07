@@ -1,9 +1,11 @@
 import { Data } from "effect";
+import type { ActiveClipMockupVideo } from "./course-publish-readiness";
 
 export class PublishValidationError extends Data.TaggedError(
   "PublishValidationError"
 )<{
   courseViewLintCount?: number;
+  activeClipMockupVideos?: ReadonlyArray<ActiveClipMockupVideo>;
   failedExportVideoIds?: string[];
   /** The first failed Video's error — what the author needs to act on. */
   exportFailureMessage?: string;

@@ -12,6 +12,7 @@ import {
   ClipboardCopy,
   ClipboardIcon,
   CodeIcon,
+  Eraser,
   FileText,
   FileX,
   FilmIcon,
@@ -57,6 +58,7 @@ export interface VideoMenuActions {
   editLessonBody?: VideoAction;
   autofillDescription?: VideoAction;
   autofillChapters?: VideoAction;
+  clearAnimatic?: VideoAction;
   /** Only on an archived Video: puts it back where it was. */
   unarchive?: VideoAction;
   /** The next Recording Session's Silence Length. Fixed while one records. */
@@ -168,6 +170,7 @@ export function videoMenuGroups(
           { label: "Autofill Chapters", icon: Sparkles },
           a.autofillChapters
         ),
+        leaf({ label: "Clear Animatic", icon: Eraser }, a.clearAnimatic),
         leaf(STANDARD_ACTIONS.unarchive, a.unarchive),
       ]),
       a.silenceLength && silenceLengthPicker(a.silenceLength),

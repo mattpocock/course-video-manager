@@ -1,5 +1,5 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
-import { chapters, clipMockups } from "../db/schema.js";
+import { chapters, clipMockups, videos } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
@@ -498,12 +498,81 @@ const createClipMockupOperations = (db: Database) => {
     return unique.map((id) => byId.get(id)!);
   });
 
+  /**
+   * How many active Clip Mockups each of these Videos has, one row per Video
+   * that has any. Publish Readiness reads it to name the shipping Videos that
+   * still hold an Animatic. Kept out of the publish tree read on purpose: that
+   * read never loads a Clip Mockup.
+   */
+  const noActiveClipMockupCounts: ReadonlyArray<{
+    readonly videoId: string;
+    readonly clipMockupCount: number;
+  }> = [];
+  const countActiveClipMockupsByVideoIds = (videoIds: readonly string[]) =>
+    videoIds.length === 0
+      ? Effect.succeed(noActiveClipMockupCounts)
+      : makeDbCall(() =>
+          db
+            .select({ videoId: clipMockups.videoId })
+            .from(clipMockups)
+            .where(
+              and(
+                inArray(clipMockups.videoId, [...videoIds]),
+                eq(clipMockups.archived, false)
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => {
+            const counts = new Map<string, number>();
+            for (const { videoId } of rows) {
+              counts.set(videoId, (counts.get(videoId) ?? 0) + 1);
+            }
+            return [...counts].map(([videoId, clipMockupCount]) => ({
+              videoId,
+              clipMockupCount,
+            }));
+          })
+        );
+
+  /**
+   * CLEAR ANIMATIC: archive every active Clip Mockup of one Video, once it is
+   * filmed (ADR 0065). Archived, not deleted, like `archiveClipMockups`, and
+   * the Video's Chapters and Clips are left exactly as they are. Draft only:
+   * a Commit's Video is refused. A Video with none left is a no-op (0).
+   */
+  const clearAnimatic = Effect.fn("clearAnimatic")(function* (videoId: string) {
+    const video = yield* makeDbCall(() =>
+      db.query.videos.findFirst({
+        where: eq(videos.id, videoId),
+        columns: { id: true },
+      })
+    );
+    if (!video) {
+      return yield* new NotFoundError({
+        type: "video",
+        params: { id: videoId },
+      });
+    }
+    yield* requireDraftForVideo(db, videoId);
+    const rows = yield* makeDbCall(() =>
+      db
+        .update(clipMockups)
+        .set({ archived: true })
+        .where(
+          and(eq(clipMockups.videoId, videoId), eq(clipMockups.archived, false))
+        )
+        .returning({ id: clipMockups.id })
+    );
+    return { videoId, archived: rows.length };
+  });
+
   return {
     listClipMockupsByVideoId,
     readAnimatic: readAnimaticOfVideo,
     listAnimaticOrder: listAnimaticOrderOfVideo,
     listClipMockupDurationsByVideoIds,
     listVideoIdsWithClipMockups,
+    countActiveClipMockupsByVideoIds,
     listAnimaticExportRowsByVideoIds,
     getClipMockupById: requireClipMockup,
     getClipMockupsByIds,
@@ -511,6 +580,7 @@ const createClipMockupOperations = (db: Database) => {
     updateClipMockups,
     moveClipMockup,
     archiveClipMockups,
+    clearAnimatic,
   };
 };
 
@@ -526,6 +596,7 @@ export class ClipMockupOperationsService extends Effect.Service<ClipMockupOperat
         "updateClipMockups",
         "moveClipMockup",
         "archiveClipMockups",
+        "clearAnimatic",
       ]);
     }),
   }

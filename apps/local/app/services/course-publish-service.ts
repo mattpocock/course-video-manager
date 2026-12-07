@@ -246,11 +246,18 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         const position = includeTodoLessons
           ? validation.withTodo
           : validation.withoutTodo;
-        const { courseViewLintCount } = position;
-        if (courseViewLintCount > 0) {
-          yield* endFailedPublish("the Commit is not lint-clean");
+        const { courseViewLintCount, activeClipMockupVideos } = position;
+        if (courseViewLintCount > 0 || activeClipMockupVideos.length > 0) {
+          yield* endFailedPublish(
+            courseViewLintCount > 0
+              ? "the Commit is not lint-clean"
+              : "a shipping Video still has active Clip Mockups"
+          );
           return yield* new PublishValidationError({
-            courseViewLintCount,
+            ...(courseViewLintCount > 0 ? { courseViewLintCount } : {}),
+            ...(activeClipMockupVideos.length > 0
+              ? { activeClipMockupVideos }
+              : {}),
           });
         }
 

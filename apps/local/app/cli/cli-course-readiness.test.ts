@@ -506,6 +506,46 @@ describe("course readiness", () => {
     expect(out.blockedBy).not.toContain("invalidLessonCombos");
   });
 
+  it("names a shipping video with active Clip Mockups, and blocks on it", async () => {
+    const [chapter] = await testDb
+      .insert(schema.chapters)
+      .values({ videoId: s.lessonVideoId, name: "Plan", order: "0000" })
+      .returning();
+    if (chapter === undefined) throw new Error("no Chapter returned");
+    await testDb.insert(schema.clipMockups).values(
+      [false, false, true].map((archived, i) => ({
+        videoId: s.lessonVideoId,
+        chapterId: chapter.id,
+        line: `line ${i}`,
+        imagePath: `${i}.png`,
+        order: `a${i}`,
+        archived,
+      }))
+    );
+    const readiness = async (): Promise<unknown> =>
+      JSON.parse((await run(["course", "readiness", s.courseAId])).stdout);
+
+    const blocked = await readiness();
+    expect(blocked).toMatchObject({
+      activeClipMockupVideos: [
+        {
+          id: s.lessonVideoId,
+          title: "01-intro/welcome/intro.mp4",
+          clipMockupCount: 2,
+        },
+      ],
+      counts: { activeClipMockupVideos: 1 },
+    });
+    expect(blocked).toHaveProperty("blockedBy", [
+      "courseViewLints",
+      "activeClipMockupVideos",
+      "incompleteVideos",
+    ]);
+
+    await removeTheBody();
+    expect(await readiness()).toMatchObject({ activeClipMockupVideos: [] });
+  });
+
   it("exits 2 for an unknown course id", async () => {
     const res = await run(["course", "readiness", "course_nope"]);
 

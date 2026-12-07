@@ -421,6 +421,8 @@ export const VideoEditor = (props: VideoEditorProps) => {
 
       // Route-level props
       videoFormat: props.videoFormat,
+      clipMockupCount: props.animatic.filter((l) => l.type === "clip-mockup")
+        .length,
       clipStore: props.clipStore,
       items: timelineItems,
       allItems: items,
@@ -513,6 +515,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
       areAnyClipsDangerous,
       databaseClipToShowLastFrameOf,
       props.videoFormat,
+      props.animatic,
       props.clipStore,
       items,
       timelineItems,

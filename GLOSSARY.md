@@ -74,7 +74,7 @@ What a **Publish** of a **Commit** produces: one immutable release holding every
 _Avoid_: Asset folder, Release folder, Blob pool
 
 **Publish Readiness**:
-The answer to "what stands between this Course and shipping?": the outstanding work on the Lessons that would ship in full.
+The answer to "what stands between this Course and shipping?": the outstanding work on the Lessons that would ship in full, including each of their **Videos** that still has active **Clip Mockups**. A **Publish** refuses while any such Video remains.
 _Avoid_: Readiness check, Blockers
 
 **Lesson Publish Status**:
@@ -232,6 +232,10 @@ _Avoid_: Clip, Beat, Storyboard, Frame, Mockup (unqualified), Slide, Shot
 A **Video**'s **Clip Mockups** played **Chapter** by Chapter as a timed preview, or read as lines. It is a way of viewing them, not a record of its own.
 _Avoid_: Preview, Mock video, Rough cut, Storyboard
 
+**Clear Animatic**:
+Archiving every active **Clip Mockup** of a **Video** once it is filmed. Its **Chapters** and **Clips** stay as they are. It is not a **Purge**.
+_Avoid_: Delete mockups, Reset Animatic
+
 **Clip Mockup Comment**:
 A note the author pins to a **Clip Mockup** or a **Chapter**.
 _Avoid_: Note, Annotation, Feedback, Review comment
@@ -299,7 +303,7 @@ _Avoid_: Dirty video, Stale video
 
 **Purge**:
 Deliberately deleting an Exported Video's file, so it becomes an Unexported Video again.
-_Avoid_: Clear, Unexport, Delete Exported Videos
+_Avoid_: Clear (for a Purge; **Clear Animatic** is its own term), Unexport, Delete Exported Videos
 
 **Overlay Render Cache**:
 The kept renders of **Overlay** content, so an Overlay isn't rendered again each time its Video is exported.

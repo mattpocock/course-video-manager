@@ -33,6 +33,7 @@ const everyAction: Required<VideoMenuActions> = {
   editLessonBody: run,
   autofillDescription: run,
   autofillChapters: run,
+  clearAnimatic: run,
   unarchive: run,
   silenceLength: { value: "short", onValueChange: run },
   addNote: run,
@@ -151,6 +152,11 @@ describe("the video editors' Actions menu", () => {
     expect(
       topLevel(editorVideoMenuGroups("short", editorActions)).length
     ).toBeLessThanOrEqual(10);
+  });
+
+  it("offers Clear Animatic in both editors, labelled with no ellipsis", () => {
+    expect(labels(landscape)).toContain("Clear Animatic");
+    expect(labels(short)).toContain("Clear Animatic");
   });
 
   it("leaves posting and the Silence Length picker out of the landscape menu", () => {

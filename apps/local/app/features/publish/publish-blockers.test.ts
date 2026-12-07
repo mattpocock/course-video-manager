@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countBlockers,
   splitAutofillClearable,
   type PublishBlockerLists,
 } from "./publish-blockers";
@@ -18,6 +19,7 @@ const lists = (
   overrides: Partial<PublishBlockerLists> = {}
 ): PublishBlockerLists => ({
   courseViewLints: [],
+  activeClipMockupVideos: [],
   incompleteVideos: [],
   invalidLessonCombos: [],
   ...overrides,
@@ -194,6 +196,23 @@ describe("grouping the publish page's blockers", () => {
     expect(titles(mine.courseViewLints)).toEqual(["Problem"]);
   });
 
+  it("keeps a Video with active Clip Mockups in plain sight: the Autofill never clears an Animatic", () => {
+    const animatic = {
+      id: "v1",
+      title: `${SECTION}/${LESSON}/Explainer`,
+      clipMockupCount: 3,
+    };
+    const all = lists({ activeClipMockupVideos: [animatic] });
+
+    const { clearable, mine } = splitAutofillClearable(all, [
+      candidate(["description", "chapters"]),
+    ]);
+
+    expect(mine.activeClipMockupVideos).toEqual([animatic]);
+    expect(clearable.activeClipMockupVideos).toEqual([]);
+    expect(countBlockers(mine)).toBe(1);
+  });
+
   it("loses no blocker: every one is still listed somewhere", () => {
     const all = lists({
       courseViewLints: [videoLint("missingChapters"), videoLint("missingBody")],
@@ -217,12 +236,9 @@ describe("grouping the publish page's blockers", () => {
       candidate(["description", "chapters"]),
     ]);
 
-    const count = (l: PublishBlockerLists) =>
-      l.courseViewLints.length +
-      l.incompleteVideos.length +
-      l.invalidLessonCombos.length;
-
-    expect(count(clearable) + count(mine)).toBe(count(all));
+    expect(countBlockers(clearable) + countBlockers(mine)).toBe(
+      countBlockers(all)
+    );
   });
 });
 

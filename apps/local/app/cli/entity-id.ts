@@ -1,6 +1,10 @@
 import { Args, HelpDoc, Options, ValidationError } from "@effect/cli";
 import { Effect, Option } from "effect";
-import { resolveDraftId, type DraftEntity } from "./stale-id";
+import {
+  resolveDraftId,
+  resolveDraftOnlyId,
+  type DraftEntity,
+} from "./stale-id";
 import type { NotFoundError } from "./errors";
 import type { CliOutput } from "./output";
 import type { CommitOperationsService } from "@/services/db-commit-operations.server";
@@ -110,6 +114,14 @@ export const draftIdArg = (
 ): Args.Args<DraftId> =>
   anyEntityIdArg(entity, name).pipe(
     Args.map((id) => resolveDraftId(entity, id))
+  );
+
+export const draftOnlyIdArg = (
+  entity: DraftEntity,
+  name = "id"
+): Args.Args<DraftId> =>
+  anyEntityIdArg(entity, name).pipe(
+    Args.map((id) => resolveDraftOnlyId(entity, id))
   );
 
 /** A `--<name>` flag naming one Section, Lesson or Video. */
