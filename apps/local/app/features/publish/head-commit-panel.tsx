@@ -16,6 +16,10 @@ export interface HeadCommit {
     readonly withTodo: number;
     readonly withoutTodo: number;
   };
+  readonly animaticVideoCount: {
+    readonly withTodo: number;
+    readonly withoutTodo: number;
+  };
   readonly preview: {
     readonly liveName: string | null;
     readonly changelog: string;
@@ -46,6 +50,9 @@ export function HeadCommitPanel({
             lintCount: includeTodoLessons
               ? head.lintCount.withTodo
               : head.lintCount.withoutTodo,
+            animaticVideoCount: includeTodoLessons
+              ? head.animaticVideoCount.withTodo
+              : head.animaticVideoCount.withoutTodo,
           },
     publishInProgress,
     autofillRunning,

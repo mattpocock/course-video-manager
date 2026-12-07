@@ -67,6 +67,7 @@ export type VideoEditorContextType = {
 
   // Route-level props
   videoFormat: VideoFormat;
+  clipMockupCount: number;
   /**
    * The clip reducer's store, for a component that reads its own slice of
    * the clip state (`useClipStateSelector`). The same object for the visit.

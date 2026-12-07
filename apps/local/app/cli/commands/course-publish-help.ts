@@ -96,7 +96,12 @@ THE PLACEHOLDER FLOOR (--placeholders)
 VALIDATION
   The Commit's course view must be lint-clean for the effective output. If it is
   not, the publish is refused with a PublishValidationError — nothing is
-  uploaded, and the Commit is handled as in PUBLISH STATUS AND FAILURE HANDLING. An Unexported Video blocks nothing: Publish renders it
+  uploaded, and the Commit is handled as in PUBLISH STATUS AND FAILURE HANDLING.
+  A Video that would ship in full while it still has active Clip Mockups (its
+  Animatic) refuses it the same way: the error's activeClipMockupVideos names
+  each one ({ id, title, clipMockupCount }). Clear Animatic with
+  'cvm video clear-animatic <id>', then Publish again. Placeholder and withheld
+  Lessons, and Shorts, are not gated. An Unexported Video blocks nothing: Publish renders it
   itself as its export stage. Only if that render FAILS does the publish stop,
   with a PublishValidationError naming the failed video ids (and the Commit's
   Publish already failed).

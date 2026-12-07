@@ -235,6 +235,7 @@ export const PortraitStudioPanel = () => {
         videoId={videoId}
         videoTitle={videoTitle}
       />
+      {menu.dialogs}
     </div>
   );
 };

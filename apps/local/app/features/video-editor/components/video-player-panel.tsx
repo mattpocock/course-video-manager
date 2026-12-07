@@ -276,6 +276,8 @@ export const VideoPlayerPanel = () => {
         </div>
       </div>
 
+      {menu.dialogs}
+
       <Suspense>
         <DeferredAddVideoModal
           fsData={fsData}

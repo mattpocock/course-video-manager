@@ -31,6 +31,7 @@ import { useRetranscribeAllClips } from "./components/transcript-word-actions";
 import { VideoEditorContext } from "./video-editor-context";
 import { editorVideoMenuGroups } from "./editor-menu";
 import { useNewShortAction } from "./new-short-action";
+import { useConfirmDialog } from "@/features/action-menu/confirm-dialog";
 
 type GroupsRef = { current: ActionMenuGroups | null };
 
@@ -69,20 +70,22 @@ export function useEditorVideoMenuRef(): GroupsRef | null {
  * The Actions menu of whichever editor is open — the landscape editor or the
  * Short's portrait studio — from the one action set below. `panelActions` are
  * the few whose dialogs the panel itself owns. The Video Format alone decides
- * what is left out (`editor-menu.ts`).
+ * what is left out (`editor-menu.ts`). Render `dialogs` outside the menu.
  */
 export function useEditorVideoMenu(panelActions: VideoMenuActions): {
   groups: ActionMenuGroups;
   launch: { teleprompter: () => void; diagramPlayground: () => void };
+  dialogs: ReactNode;
 } {
   const videoFormat = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.videoFormat
   );
-  const { menu, launch } = useEditorVideoActions();
+  const { menu, launch, dialogs } = useEditorVideoActions();
   return {
     groups: editorVideoMenuGroups(videoFormat, { ...menu, ...panelActions }),
     launch,
+    dialogs,
   };
 }
 
@@ -95,6 +98,7 @@ export function useEditorVideoMenu(panelActions: VideoMenuActions): {
 function useEditorVideoActions(): {
   menu: VideoMenuActions;
   launch: { teleprompter: () => void; diagramPlayground: () => void };
+  dialogs: ReactNode;
 } {
   const videoId = useContextSelector(VideoEditorContext, (ctx) => ctx.videoId);
   const videoTitle = useContextSelector(
@@ -163,6 +167,7 @@ function useEditorVideoActions(): {
   const newShort = useNewShortAction();
   const retranscribeAllClips = useRetranscribeAllClips();
   const revealVideoFetcher = useFetcher();
+  const clearAnimatic = useClearAnimaticAction(videoId);
 
   // Reveal in File System only applies once there is an exported file.
   const [exportFileExists, setExportFileExists] = useState(false);
@@ -253,6 +258,7 @@ function useEditorVideoActions(): {
         ? undefined
         : "Waiting for transcription to complete",
     },
+    clearAnimatic: clearAnimatic.action,
     addNote: () => modalDispatch({ type: "add-note-from-clipboard-clicked" }),
     addVideoToLesson: lessonId
       ? () => modalDispatch({ type: "add-video-to-lesson-clicked" })
@@ -263,7 +269,41 @@ function useEditorVideoActions(): {
       disabled: isRecordingActive,
     },
   };
-  return { menu, launch };
+  return { menu, launch, dialogs: clearAnimatic.dialog };
+}
+
+function useClearAnimaticAction(videoId: string): {
+  action: VideoMenuActions["clearAnimatic"];
+  dialog: ReactNode;
+} {
+  const clipMockupCount = useContextSelector(
+    VideoEditorContext,
+    (ctx) => ctx.clipMockupCount
+  );
+  const fetcher = useFetcher();
+  const { confirm, dialog } = useConfirmDialog();
+  const mockups = `${clipMockupCount} Clip Mockup${clipMockupCount === 1 ? "" : "s"}`;
+  const action =
+    clipMockupCount > 0
+      ? () =>
+          confirm({
+            title: "Clear Animatic",
+            description: `Archive this Video's ${mockups}? Its Chapters and Clips stay as they are.`,
+            confirmLabel: `Archive ${mockups}`,
+            onConfirm: () => {
+              fetcher
+                .submit(
+                  {},
+                  {
+                    method: "post",
+                    action: `/api/videos/${videoId}/clear-animatic`,
+                  }
+                )
+                .catch(() => toast.error("Failed to clear the Animatic"));
+            },
+          })
+      : undefined;
+  return { action, dialog };
 }
 
 /**

@@ -4,6 +4,11 @@ export class PublishValidationError extends Data.TaggedError(
   "PublishValidationError"
 )<{
   courseViewLintCount?: number;
+  activeClipMockupVideos?: ReadonlyArray<{
+    readonly id: string;
+    readonly title: string;
+    readonly clipMockupCount: number;
+  }>;
   failedExportVideoIds?: string[];
   /** The first failed Video's error — what the author needs to act on. */
   exportFailureMessage?: string;
