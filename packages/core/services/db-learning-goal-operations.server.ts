@@ -1,7 +1,7 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import {
   beatLearningGoals,
-  courseVersions,
+  commits,
   learningGoals,
   lessons,
 } from "../db/schema.js";
@@ -55,7 +55,7 @@ const withBeatIds = <
 
 export interface RestoredLearningGoal {
   id: string;
-  repoVersionId: string;
+  commitId: string;
   lessonId: string | null;
   title: string;
   description?: string;
@@ -108,7 +108,7 @@ const computeOrder = (
 
 const goalColumns = {
   id: true,
-  repoVersionId: true,
+  commitId: true,
   lessonId: true,
   title: true,
   description: true,
@@ -150,7 +150,7 @@ const createLearningGoalOperations = (db: Database) => {
     ).pipe(Effect.map((rows) => rows.map(withDerivedSection)));
 
   const listLearningGoalsByVersionId = (versionId: string) =>
-    listWhere(eq(learningGoals.repoVersionId, versionId));
+    listWhere(eq(learningGoals.commitId, versionId));
 
   const listLearningGoalsBySectionId = (sectionId: string) =>
     Effect.gen(function* () {
@@ -197,15 +197,15 @@ const createLearningGoalOperations = (db: Database) => {
       return withDerivedSection(row);
     });
 
-  const ownerOf = (goal: { id: string; repoVersionId: string | null }) =>
-    goal.repoVersionId === null
+  const ownerOf = (goal: { id: string; commitId: string | null }) =>
+    goal.commitId === null
       ? Effect.fail(
           new NotFoundError({
             type: "version",
             params: { learningGoalId: goal.id },
           })
         )
-      : Effect.succeed(goal.repoVersionId);
+      : Effect.succeed(goal.commitId);
 
   const isLiveLessonOf = (lessonId: string, versionId: string) =>
     makeDbCall(() =>
@@ -213,7 +213,7 @@ const createLearningGoalOperations = (db: Database) => {
         where: eq(lessons.id, lessonId),
         columns: { archived: true },
         with: {
-          section: { columns: { repoVersionId: true, archivedAt: true } },
+          section: { columns: { commitId: true, archivedAt: true } },
         },
       })
     ).pipe(
@@ -222,7 +222,7 @@ const createLearningGoalOperations = (db: Database) => {
           lesson !== undefined &&
           !lesson.archived &&
           lesson.section.archivedAt === null &&
-          lesson.section.repoVersionId === versionId
+          lesson.section.commitId === versionId
       )
     );
 
@@ -264,8 +264,8 @@ const createLearningGoalOperations = (db: Database) => {
   ) {
     yield* requireDraft(db, versionId);
     const version = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
-        where: eq(courseVersions.id, versionId),
+      db.query.commits.findFirst({
+        where: eq(commits.id, versionId),
         columns: { id: true },
       })
     );
@@ -291,7 +291,7 @@ const createLearningGoalOperations = (db: Database) => {
         .insert(learningGoals)
         .values({
           ...(options.id !== undefined && { id: options.id }),
-          repoVersionId: versionId,
+          commitId: versionId,
           lessonId,
           order,
           ...pruneLearningGoalFields(fields),
@@ -389,7 +389,7 @@ const createLearningGoalOperations = (db: Database) => {
     const row = yield* makeDbCall(() =>
       db.query.learningGoals.findFirst({
         where: eq(learningGoals.id, goal.id),
-        columns: { archived: true, repoVersionId: true, lessonId: true },
+        columns: { archived: true, commitId: true, lessonId: true },
       })
     );
     const keepIfLive = (versionId: string, lessonId: string | null) =>
@@ -400,8 +400,8 @@ const createLearningGoalOperations = (db: Database) => {
           );
     if (!row) {
       const created = yield* createLearningGoal(
-        goal.repoVersionId,
-        yield* keepIfLive(goal.repoVersionId, goal.lessonId),
+        goal.commitId,
+        yield* keepIfLive(goal.commitId, goal.lessonId),
         {
           title: goal.title,
           description: goal.description,
@@ -415,7 +415,7 @@ const createLearningGoalOperations = (db: Database) => {
     }
     yield* requireDraftForLearningGoal(db, goal.id);
     if (row.archived) {
-      const versionId = row.repoVersionId ?? goal.repoVersionId;
+      const versionId = row.commitId ?? goal.commitId;
       const { every } = yield* siblingsOf(versionId, null);
       const order = Math.max(0, ...every.map((g) => g.order)) + 1;
       const lessonId = yield* keepIfLive(versionId, row.lessonId);

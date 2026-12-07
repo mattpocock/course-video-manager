@@ -80,7 +80,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
           name: "",
         });
         const [section] = yield* lsOps.createSections({
-          repoVersionId: version.id,
+          commitId: version.id,
           sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
         });
         const [lesson] = yield* lsOps.createLessons(section!.id, [

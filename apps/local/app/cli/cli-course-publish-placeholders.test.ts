@@ -76,7 +76,7 @@ beforeEach(async () => {
 
 /** The Draft and every Commit, so a refused publish can be shown to have written nothing. */
 const versionRows = () =>
-  testDb.query.courseVersions.findMany({
+  testDb.query.commits.findMany({
     columns: { id: true, name: true, commitState: true },
   });
 

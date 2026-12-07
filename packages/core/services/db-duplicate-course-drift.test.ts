@@ -36,7 +36,7 @@ describe("duplicateCourse — schema-drift guard", () => {
       notCopied: [
         "rev",
         "id",
-        "repoVersionId",
+        "commitId",
         "previousVersionSectionId",
         "lineageId",
         "archivedAt",
@@ -238,13 +238,13 @@ describe("duplicateCourse — schema-drift guard", () => {
       .values({ name: "Coverage Source", memory: "cov memory" })
       .returning();
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "vSrc", description: "version desc" })
       .returning();
     const [section] = await testDb
       .insert(schema.sections)
       .values({
-        repoVersionId: version!.id,
+        commitId: version!.id,
         title: "Coverage Section",
         description: "Section Description",
         order: 3,
@@ -374,7 +374,7 @@ describe("duplicateCourse — schema-drift guard", () => {
     );
 
     const [dupTree] = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.version.id),
+      where: (s, { eq }) => eq(s.commitId, result.version.id),
       with: {
         lessons: {
           with: {

@@ -52,11 +52,11 @@ async function getBeat(id: string) {
 }
 
 let nextLearningGoalOrder = 1;
-async function createLearningGoal(section: { repoVersionId: string }) {
+async function createLearningGoal(section: { commitId: string }) {
   const [goal] = await db()
     .insert(schema.learningGoals)
     .values({
-      repoVersionId: section.repoVersionId,
+      commitId: section.commitId,
       order: nextLearningGoalOrder++,
     })
     .returning();

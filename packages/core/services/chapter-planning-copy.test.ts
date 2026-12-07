@@ -48,20 +48,20 @@ async function seedPlannedVideo() {
   );
   const version = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1" })
       .returning()
   );
   const section = only(
     await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "Section", order: 1 })
+      .values({ commitId: version.id, title: "Section", order: 1 })
       .returning()
   );
   const goal = only(
     await testDb
       .insert(schema.learningGoals)
-      .values({ repoVersionId: version.id, title: "Goal", order: 1 })
+      .values({ commitId: version.id, title: "Goal", order: 1 })
       .returning()
   );
   const lesson = only(
@@ -177,7 +177,7 @@ const COPIED_PLAN = {
 
 const videoIn = async (versionId: string) => {
   const sections = await testDb.query.sections.findMany({
-    where: eq(schema.sections.repoVersionId, versionId),
+    where: eq(schema.sections.commitId, versionId),
     with: { lessons: { with: { videos: true } } },
   });
   return only(only(only(sections).lessons).videos).id;

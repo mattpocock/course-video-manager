@@ -89,7 +89,7 @@ export const loader = makeLoader({
         videoFormat,
         lessonPath: lesson.title,
         sectionPath: lesson.section.title,
-        repoId: lesson.section.repoVersion.repoId,
+        repoId: lesson.section.commit.repoId,
         lessonId: lesson.id,
         sectionId: lesson.section.id,
         pitchId: video.pitchId,

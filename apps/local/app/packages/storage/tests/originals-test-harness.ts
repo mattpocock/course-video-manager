@@ -102,12 +102,12 @@ export const seedCourse = async (name: string) => {
     .values({ name })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, order: 1 })
+    .values({ commitId: version!.id, order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)

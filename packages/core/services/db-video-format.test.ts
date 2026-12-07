@@ -9,7 +9,7 @@ import {
   clipLayers,
   clips,
   courses,
-  courseVersions,
+  commits,
   lessons,
   sections,
   videos,
@@ -404,7 +404,7 @@ describe("video format", () => {
               .values({ name: "course" })
               .returning();
             const [version] = await testDb
-              .insert(courseVersions)
+              .insert(commits)
               .values({
                 repoId: course!.id,
                 name: "v1",
@@ -413,7 +413,7 @@ describe("video format", () => {
               .returning();
             await testDb
               .insert(sections)
-              .values({ id: "section", repoVersionId: version!.id, order: 0 });
+              .values({ id: "section", commitId: version!.id, order: 0 });
             await testDb
               .insert(lessons)
               .values({ id: "lesson", sectionId: "section", order: 0 });

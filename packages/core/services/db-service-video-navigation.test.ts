@@ -43,7 +43,7 @@ const buildCourseFixture = async (
     .returning();
 
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
 
@@ -53,7 +53,7 @@ const buildCourseFixture = async (
     const [section] = await testDb
       .insert(schema.sections)
       .values({
-        repoVersionId: version!.id,
+        commitId: version!.id,
         title: sectionDef.title,
         order: sectionDef.order,
       })

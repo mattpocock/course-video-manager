@@ -61,7 +61,7 @@ const sameLineageIn = (transaction: Database, parentCommitId: string | null) =>
     }
     const parentSections = yield* makeDbCall(() =>
       transaction.query.sections.findMany({
-        where: eq(sections.repoVersionId, parentCommitId),
+        where: eq(sections.commitId, parentCommitId),
         columns: { id: true, lineageId: true },
         with: { lessons: { columns: { id: true, lineageId: true } } },
       })
@@ -77,10 +77,7 @@ const sameLineageIn = (transaction: Database, parentCommitId: string | null) =>
 export const loadVersionTree = (transaction: Database, versionId: string) =>
   makeDbCall(() =>
     transaction.query.sections.findMany({
-      where: and(
-        eq(sections.repoVersionId, versionId),
-        isNull(sections.archivedAt)
-      ),
+      where: and(eq(sections.commitId, versionId), isNull(sections.archivedAt)),
       orderBy: asc(sections.order),
       with: {
         lessons: {
@@ -364,7 +361,7 @@ export const copyVersionIntoCommit = (
         transaction
           .insert(sections)
           .values({
-            repoVersionId: input.commitId,
+            commitId: input.commitId,
             previousVersionSectionId:
               previous.sections.get(sourceSection.lineageId) ?? null,
             lineageId: sourceSection.lineageId,
@@ -447,7 +444,7 @@ export const copyVersionIntoCommit = (
         learningGoals,
         copyLearningGoalValues(
           sourceGoals,
-          { repoVersionId: input.commitId },
+          { commitId: input.commitId },
           goalIds,
           lessonIds
         )

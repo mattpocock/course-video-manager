@@ -52,7 +52,7 @@ beforeEach(async () => {
     .values({ name: "Alpha" })
     .returning();
   const [published] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "v1",
@@ -61,7 +61,7 @@ beforeEach(async () => {
     })
     .returning();
   const [draft] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "",
@@ -75,7 +75,7 @@ beforeEach(async () => {
   const [draftSection] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: draft!.id,
+      commitId: draft!.id,
       previousVersionSectionId: "section-from-discarded-version",
       title: "intro",
       order: 1,
@@ -97,7 +97,7 @@ beforeEach(async () => {
   const [publishedSection] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: published!.id,
+      commitId: published!.id,
       previousVersionSectionId: "section-from-before-v1",
       title: "basics",
       order: 1,
@@ -106,7 +106,7 @@ beforeEach(async () => {
   const [lineageDraftSection] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: draft!.id,
+      commitId: draft!.id,
       previousVersionSectionId: "section-in-deleted-pending",
       lineageId: publishedSection!.lineageId,
       title: "basics",
@@ -117,7 +117,7 @@ beforeEach(async () => {
   // A Section that never made it into the Draft: no copy of its lineage.
   const [orphanSection] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: published!.id, title: "gone", order: 2 })
+    .values({ commitId: published!.id, title: "gone", order: 2 })
     .returning();
 
   // A Video copied into a Commit: fresh id, same lineage.

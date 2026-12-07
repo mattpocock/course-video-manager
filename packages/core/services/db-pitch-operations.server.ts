@@ -229,7 +229,7 @@ const createPitchOperations = (db: Database) => {
                   section: {
                     columns: { id: true },
                     with: {
-                      repoVersion: {
+                      commit: {
                         columns: { repoId: true },
                         with: { repo: { columns: { id: true } } },
                       },

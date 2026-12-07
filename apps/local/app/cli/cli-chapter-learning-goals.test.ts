@@ -46,12 +46,12 @@ const draftVersionId = async () =>
     await testDb.query.sections.findFirst({
       where: (t, { eq }) => eq(t.id, s.draftSectionId),
     })
-  ).repoVersionId;
+  ).commitId;
 
 const addGoal = async (lessonId: string | null, title: string, order = 1) => {
   const [goal] = await testDb
     .insert(schema.learningGoals)
-    .values({ repoVersionId: await draftVersionId(), lessonId, title, order })
+    .values({ commitId: await draftVersionId(), lessonId, title, order })
     .returning();
   return present(goal);
 };
@@ -65,7 +65,7 @@ const otherLesson = async () => {
   const [section] = await testDb
     .insert(schema.sections)
     .values({
-      repoVersionId: await draftVersionId(),
+      commitId: await draftVersionId(),
       title: "02-next",
       order: 2,
     })
@@ -83,7 +83,7 @@ const committedChapterAndGoal = async () => {
     .values({ name: "Shipped", slug: "shipped" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: present(course).id,
       name: "v1",
@@ -92,7 +92,7 @@ const committedChapterAndGoal = async () => {
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: present(version).id, title: "01-intro", order: 1 })
+    .values({ commitId: present(version).id, title: "01-intro", order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)
@@ -113,7 +113,7 @@ const committedChapterAndGoal = async () => {
   const [goal] = await testDb
     .insert(schema.learningGoals)
     .values({
-      repoVersionId: present(version).id,
+      commitId: present(version).id,
       lessonId: present(lesson).id,
       title: "Shipped goal",
       order: 1,

@@ -33,7 +33,7 @@ const buildFixture = () =>
 
     const [version] = yield* Effect.promise(() =>
       testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course!.id, name: "v1" })
         .returning()
     );
@@ -42,7 +42,7 @@ const buildFixture = () =>
       testDb
         .insert(schema.sections)
         .values({
-          repoVersionId: version!.id,
+          commitId: version!.id,
           title: "intro",
           order: 1,
         })
@@ -114,7 +114,7 @@ describe("getCourseWithSectionsByVersionSlim", () => {
       // buildFixture already inserted one active section; add an archived one
       yield* Effect.promise(() =>
         testDb.insert(schema.sections).values({
-          repoVersionId: version.id,
+          commitId: version.id,
           title: "archived",
           order: 2,
           archivedAt: new Date(),

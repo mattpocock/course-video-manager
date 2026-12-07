@@ -59,11 +59,11 @@ const assertDraft = (coords: { repoId: string; draftOrCommitId: string }) =>
 
 /** Draft guard for a lesson resolved via `getLessonWithHierarchyById`. */
 const assertDraftLesson = (lesson: {
-  section: { repoVersionId: string; repoVersion: { repoId: string } };
+  section: { commitId: string; commit: { repoId: string } };
 }) =>
   assertDraft({
-    repoId: lesson.section.repoVersion.repoId,
-    draftOrCommitId: lesson.section.repoVersionId,
+    repoId: lesson.section.commit.repoId,
+    draftOrCommitId: lesson.section.commitId,
   });
 
 // ---------------------------------------------------------------------------
@@ -259,8 +259,8 @@ const createCmd = Command.make(
         );
 
       yield* assertDraft({
-        repoId: targetSection.repoVersion.repoId,
-        draftOrCommitId: targetSection.repoVersionId,
+        repoId: targetSection.commit.repoId,
+        draftOrCommitId: targetSection.commitId,
       });
 
       const siblings = yield* svc.getLessonsBySectionId(section);
@@ -483,7 +483,7 @@ const moveCmd = Command.make(
           );
         if (
           target.archivedAt !== null ||
-          target.repoVersionId !== lesson.section.repoVersionId
+          target.commitId !== lesson.section.commitId
         ) {
           return yield* notFound("section", targetSectionId);
         }

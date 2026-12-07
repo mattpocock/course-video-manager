@@ -4,7 +4,7 @@ import {
   chapters,
   clips,
   clipWebLinks,
-  courseVersions,
+  commits,
   learningGoals,
   lessons,
   overlays,
@@ -66,12 +66,12 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
   const [version] = yield* makeDbCall(() =>
     db
       .select({
-        id: courseVersions.id,
-        commitState: courseVersions.commitState,
-        hasChanges: courseVersions.hasChanges,
+        id: commits.id,
+        commitState: commits.commitState,
+        hasChanges: commits.hasChanges,
       })
-      .from(courseVersions)
-      .where(eq(courseVersions.id, versionId))
+      .from(commits)
+      .where(eq(commits.id, versionId))
       .for("update")
   );
   if (!version) return;
@@ -90,9 +90,9 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
 const markVersionChanged = (db: Database, versionId: string) =>
   makeDbCall(() =>
     db
-      .update(courseVersions)
+      .update(commits)
       .set({ hasChanges: true })
-      .where(eq(courseVersions.id, versionId))
+      .where(eq(commits.id, versionId))
   );
 
 /** Guard a write scoped directly to a Draft or Commit id. */
@@ -105,11 +105,11 @@ export const requireDraftForSection = Effect.fn("requireDraftForSection")(
     const section = yield* makeDbCall(() =>
       db.query.sections.findFirst({
         where: eq(sections.id, sectionId),
-        columns: { repoVersionId: true },
+        columns: { commitId: true },
       })
     );
     if (!section) return;
-    yield* lockAndAssertDraft(db, section.repoVersionId);
+    yield* lockAndAssertDraft(db, section.commitId);
   }
 );
 
@@ -124,10 +124,10 @@ export const requireDraftForSections = Effect.fn("requireDraftForSections")(
     const rows = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: inArray(sections.id, sectionIds),
-        columns: { repoVersionId: true },
+        columns: { commitId: true },
       })
     );
-    for (const versionId of new Set(rows.map((r) => r.repoVersionId))) {
+    for (const versionId of new Set(rows.map((r) => r.commitId))) {
       yield* lockAndAssertDraft(db, versionId);
     }
   }
@@ -140,11 +140,11 @@ export const requireDraftForLesson = Effect.fn("requireDraftForLesson")(
       db.query.lessons.findFirst({
         where: eq(lessons.id, lessonId),
         columns: { id: true },
-        with: { section: { columns: { repoVersionId: true } } },
+        with: { section: { columns: { commitId: true } } },
       })
     );
     if (!lesson?.section) return;
-    yield* lockAndAssertDraft(db, lesson.section.repoVersionId);
+    yield* lockAndAssertDraft(db, lesson.section.commitId);
   }
 );
 
@@ -155,8 +155,8 @@ export const requireDraftForLearningGoal = Effect.fn(
   const [learningGoal] = yield* makeDbCall(() =>
     db
       .select({
-        owner: learningGoals.repoVersionId,
-        legacyOwner: sections.repoVersionId,
+        owner: learningGoals.commitId,
+        legacyOwner: sections.commitId,
       })
       .from(learningGoals)
       .leftJoin(sections, eq(sections.id, learningGoals.sectionId))
@@ -176,11 +176,11 @@ export const requireDraftForLessons = Effect.fn("requireDraftForLessons")(
       db.query.lessons.findMany({
         where: inArray(lessons.id, lessonIds),
         columns: { id: true },
-        with: { section: { columns: { repoVersionId: true } } },
+        with: { section: { columns: { commitId: true } } },
       })
     );
     const versionIds = new Set(
-      rows.flatMap((r) => (r.section ? [r.section.repoVersionId] : []))
+      rows.flatMap((r) => (r.section ? [r.section.commitId] : []))
     );
     for (const versionId of versionIds) {
       yield* lockAndAssertDraft(db, versionId);
@@ -198,13 +198,13 @@ export const requireDraftForVideo = Effect.fn("requireDraftForVideo")(
         with: {
           lesson: {
             columns: { id: true },
-            with: { section: { columns: { repoVersionId: true } } },
+            with: { section: { columns: { commitId: true } } },
           },
         },
       })
     );
     if (!video?.lesson?.section) return;
-    yield* lockAndAssertDraft(db, video.lesson.section.repoVersionId);
+    yield* lockAndAssertDraft(db, video.lesson.section.commitId);
   }
 );
 

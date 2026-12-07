@@ -69,7 +69,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
               with: {
                 lesson: {
                   columns: { id: true },
-                  with: { section: { columns: { repoVersionId: true } } },
+                  with: { section: { columns: { commitId: true } } },
                 },
               },
             },
@@ -82,7 +82,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
           params: { id: chapterId },
         });
       }
-      return chapter.video?.lesson?.section.repoVersionId ?? null;
+      return chapter.video?.lesson?.section.commitId ?? null;
     });
 
   const requireServableGoal = (
@@ -94,7 +94,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       const goal = yield* makeDbCall(() =>
         db.query.learningGoals.findFirst({
           where: eq(learningGoals.id, learningGoalId),
-          columns: { id: true, archived: true, repoVersionId: true },
+          columns: { id: true, archived: true, commitId: true },
         })
       );
       if (!goal) {
@@ -106,7 +106,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       if (goal.archived) {
         return yield* new LearningGoalArchivedError({ learningGoalId });
       }
-      if (versionId === null || goal.repoVersionId !== versionId) {
+      if (versionId === null || goal.commitId !== versionId) {
         return yield* new ChapterLearningGoalCrossCourseError({
           chapterId,
           learningGoalId,

@@ -54,15 +54,15 @@ beforeEach(async () => {
   await testDb
     .insert(schema.courses)
     .values({ id: "course-1", name: "Synthetic course" });
-  await testDb.insert(schema.courseVersions).values({
+  await testDb.insert(schema.commits).values({
     id: "version-1",
     repoId: "course-1",
     name: "Draft",
     commitState: "draft",
   });
   await testDb.insert(schema.sections).values([
-    { id: "s1", repoVersionId: "version-1", title: "Basics", order: 1 },
-    { id: "s2", repoVersionId: "version-1", title: "Generics", order: 2 },
+    { id: "s1", commitId: "version-1", title: "Basics", order: 1 },
+    { id: "s2", commitId: "version-1", title: "Generics", order: 2 },
   ]);
   await testDb.insert(schema.lessons).values([
     { id: "l1", sectionId: "s1", title: "Reading", order: 1 },
@@ -70,7 +70,7 @@ beforeEach(async () => {
   ]);
   const goal = (id: string, title: string, order: number) => ({
     id,
-    repoVersionId: "version-1",
+    commitId: "version-1",
     lessonId: "l1",
     title,
     priority: 2,
@@ -155,7 +155,7 @@ describe("writePlanningGoal", () => {
         });
 
         expect(yield* row("new-1")).toMatchObject({
-          repoVersionId: "version-1",
+          commitId: "version-1",
           lessonId: null,
           title: "New",
           priority: 3,
@@ -313,9 +313,9 @@ describe("writePlanningGoal", () => {
       Effect.gen(function* () {
         yield* Effect.promise(() =>
           testDb
-            .update(schema.courseVersions)
+            .update(schema.commits)
             .set({ commitState: "published" })
-            .where(eq(schema.courseVersions.id, "version-1"))
+            .where(eq(schema.commits.id, "version-1"))
         );
 
         const answer = yield* writePlanningGoal("course-1", {
@@ -340,7 +340,7 @@ describe("loadPlanningSeed", () => {
         testDb.insert(schema.learningGoals).values([
           {
             id: "c",
-            repoVersionId: "version-1",
+            commitId: "version-1",
             lessonId: "l2",
             title: "Made by the CLI",
             description: "Described by the CLI",
@@ -348,7 +348,7 @@ describe("loadPlanningSeed", () => {
           },
           {
             id: "d",
-            repoVersionId: "version-1",
+            commitId: "version-1",
             title: "No Lesson yet",
             order: 4,
           },
@@ -396,7 +396,7 @@ describe("loadPlanningSeed", () => {
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(async () => {
-          await testDb.insert(schema.courseVersions).values({
+          await testDb.insert(schema.commits).values({
             id: "commit-1",
             repoId: "course-1",
             name: "Published",
@@ -404,10 +404,10 @@ describe("loadPlanningSeed", () => {
             createdAt: toDate(nowMs() + 60_000),
           });
           await testDb.insert(schema.sections).values([
-            { id: "old", repoVersionId: "commit-1", title: "Old", order: 1 },
+            { id: "old", commitId: "commit-1", title: "Old", order: 1 },
             {
               id: "s0",
-              repoVersionId: "version-1",
+              commitId: "version-1",
               title: "Intro",
               order: 0.5,
               rev: 3,

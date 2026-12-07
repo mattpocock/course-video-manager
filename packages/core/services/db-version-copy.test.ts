@@ -52,7 +52,7 @@ async function createCourseAndVersion() {
     .values({ name: "Test Course" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   return { course: course!, version: version! };
@@ -87,9 +87,9 @@ describe("commitDraft — what a Commit copies", () => {
     const [section] = await testDb
       .insert(schema.sections)
       .values([
-        { repoVersionId: version.id, title: "01-active", order: 1 },
+        { commitId: version.id, title: "01-active", order: 1 },
         {
-          repoVersionId: version.id,
+          commitId: version.id,
           title: "02-archived",
           order: 2,
           archivedAt: new Date(),
@@ -177,7 +177,7 @@ describe("commitDraft — what a Commit copies", () => {
     const result = await commitDraft(course.id);
 
     const newSections = await testDb.query.sections.findMany({
-      where: (s, { eq }) => eq(s.repoVersionId, result.commit.id),
+      where: (s, { eq }) => eq(s.commitId, result.commit.id),
       with: {
         lessons: {
           with: {
@@ -229,7 +229,7 @@ describe("commitDraft — what a Commit copies", () => {
       results.filter((result) => result.status === "rejected")
     ).toHaveLength(1);
     expect(
-      await testDb.query.courseVersions.findMany({
+      await testDb.query.commits.findMany({
         where: (row, { eq }) => eq(row.repoId, course.id),
       })
     ).toHaveLength(2);
@@ -247,7 +247,7 @@ describe("getVersionWithSections — the publish read", () => {
     const { version } = await createCourseAndVersion();
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "01-intro", order: 1 })
+      .values({ commitId: version.id, title: "01-intro", order: 1 })
       .returning();
     const [lesson] = await testDb
       .insert(schema.lessons)
@@ -305,7 +305,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
       .returning();
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "Section", order: 1 })
+      .values({ commitId: version.id, title: "Section", order: 1 })
       .returning();
     const [lesson] = await testDb
       .insert(schema.lessons)
@@ -359,7 +359,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
     const { course, version } = await createCourseAndVersion();
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "Section", order: 1 })
+      .values({ commitId: version.id, title: "Section", order: 1 })
       .returning();
     const [lesson] = await testDb
       .insert(schema.lessons)
@@ -399,7 +399,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
     const { course, version } = await createCourseAndVersion();
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "Section", order: 1 })
+      .values({ commitId: version.id, title: "Section", order: 1 })
       .returning();
     const [lesson] = await testDb
       .insert(schema.lessons)
@@ -438,7 +438,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
         schema.sections,
         eq(schema.lessons.sectionId, schema.sections.id)
       )
-      .where(eq(schema.sections.repoVersionId, commit.id));
+      .where(eq(schema.sections.commitId, commit.id));
     if (!commitVideo) throw new Error("the Commit copied no Video");
 
     const clips = await testDb.query.clips.findMany({

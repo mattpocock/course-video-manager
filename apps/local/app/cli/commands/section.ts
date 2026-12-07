@@ -336,7 +336,7 @@ const createCmd = Command.make(
       }
 
       const [section] = yield* svc.createSections({
-        repoVersionId: draftId,
+        commitId: draftId,
         sections: [
           { sectionPathWithNumber: title, sectionNumber: insertOrder },
         ],
@@ -375,7 +375,7 @@ const renameCmd = Command.make(
       if (section.archivedAt !== null)
         return yield* notFoundOrStale("section", id);
 
-      yield* assertDraft(section.repoVersionId);
+      yield* assertDraft(section.commitId);
 
       yield* svc.updateSectionTitle(id, title, expected);
 
@@ -426,7 +426,7 @@ const moveCmd = Command.make(
         );
       if (section.archivedAt !== null)
         return yield* notFoundOrStale("section", id);
-      yield* assertDraft(section.repoVersionId);
+      yield* assertDraft(section.commitId);
 
       if (anchorId === id) {
         return yield* parseError(
@@ -435,9 +435,7 @@ const moveCmd = Command.make(
         );
       }
 
-      const siblings = yield* svc.getSectionsByRepoVersionId(
-        section.repoVersionId
-      );
+      const siblings = yield* svc.getSectionsByRepoVersionId(section.commitId);
       const rest = siblings.filter((sec) => sec.id !== id);
       let insertAt = rest.length;
       if (anchorId !== undefined) {
@@ -479,7 +477,7 @@ const archiveCmd = Command.make("archive", { id: archiveId }, ({ id: ref }) =>
       );
     if (section.archivedAt !== null)
       return yield* notFoundOrStale("section", id);
-    yield* assertDraft(section.repoVersionId);
+    yield* assertDraft(section.commitId);
 
     const archivedAt = new Date();
     yield* svc.archiveSection(id);

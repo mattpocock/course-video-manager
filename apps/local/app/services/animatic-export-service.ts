@@ -99,7 +99,7 @@ export const exportAnimaticToItsAddress = Effect.fn(
 
   const video = yield* videoOps.getVideoWithLessonById(videoId);
   const rows = yield* clipMockupOps.listClipMockupsByVideoId(videoId);
-  const namespace = video.lesson?.section.repoVersion.repo.id ?? videoId;
+  const namespace = video.lesson?.section.commit.repo.id ?? videoId;
   const format = resolveVideoFormat(video.format);
 
   const hash = computeAnimaticExportHash({

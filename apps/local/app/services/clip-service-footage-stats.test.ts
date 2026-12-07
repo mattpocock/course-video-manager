@@ -242,12 +242,12 @@ describe("ClipService.getFootageStats", () => {
       .returning();
     const versionVideo = async (commitState: "published" | "draft") => {
       const [version] = await testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course!.id, name: commitState, commitState })
         .returning();
       const [section] = await testDb
         .insert(schema.sections)
-        .values({ repoVersionId: version!.id, title: "S", order: 1 })
+        .values({ commitId: version!.id, title: "S", order: 1 })
         .returning();
       const [lesson] = await testDb
         .insert(schema.lessons)

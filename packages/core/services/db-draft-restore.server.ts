@@ -63,7 +63,7 @@ type VideoRow = typeof videos.$inferSelect;
 const loadDraftRows = (transaction: Database, draftId: string) =>
   makeDbCall(() =>
     transaction.query.sections.findMany({
-      where: eq(sections.repoVersionId, draftId),
+      where: eq(sections.commitId, draftId),
       with: {
         lessons: { with: { videos: true } },
       },
@@ -178,7 +178,7 @@ const restoreSections = (
           transaction
             .insert(sections)
             .values({
-              repoVersionId: draftId,
+              commitId: draftId,
               lineageId: s.lineageId,
               ...sectionFields(s),
             })
@@ -399,7 +399,7 @@ const restoreGoals = (
         learningGoals,
         copyLearningGoalValues(
           goals.source,
-          { repoVersionId: draftId },
+          { commitId: draftId },
           goalIds,
           plan.lessonIds
         )

@@ -63,7 +63,7 @@ const setup = async () => {
     const sections = await Effect.gen(function* () {
       const lsOps = yield* LessonSectionOperationsService;
       return yield* lsOps.createSections({
-        repoVersionId: version.id,
+        commitId: version.id,
         sections: [
           { sectionPathWithNumber: sectionTitle, sectionNumber: order },
         ],
@@ -124,7 +124,7 @@ const setup = async () => {
 
   return {
     run,
-    repoVersionId: version.id,
+    commitId: version.id,
     createSection,
     createLesson,
     getLesson,
@@ -137,12 +137,12 @@ const setup = async () => {
 describe("CourseWriteService", () => {
   describe("addSection", () => {
     it("creates a section with the given title as its path", async () => {
-      const { run, repoVersionId, getSection } = await setup();
+      const { run, commitId, getSection } = await setup();
 
       const result = await run(
         Effect.gen(function* () {
           const service = yield* CourseWriteService;
-          return yield* service.addSection(repoVersionId, "Before We Start");
+          return yield* service.addSection(commitId, "Before We Start");
         })
       );
 
@@ -416,14 +416,14 @@ describe("CourseWriteService", () => {
 
   describe("hasChanges", () => {
     it("flips true once a write lands on the Draft", async () => {
-      const { run, repoVersionId, getVersionHasChanges } = await setup();
+      const { run, commitId, getVersionHasChanges } = await setup();
 
       expect(await getVersionHasChanges()).toBe(false);
 
       await run(
         Effect.gen(function* () {
           const service = yield* CourseWriteService;
-          return yield* service.addSection(repoVersionId, "Before We Start");
+          return yield* service.addSection(commitId, "Before We Start");
         })
       );
 

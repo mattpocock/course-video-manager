@@ -137,7 +137,7 @@ const visibleFromOf = async () =>
   );
 
 const courseJsonVisibleFrom = async () => {
-  const [version] = await testDb.select().from(schema.courseVersions);
+  const [version] = await testDb.select().from(schema.commits);
   if (!version) throw new Error("no course version seeded");
   await testDb
     .update(schema.videos)

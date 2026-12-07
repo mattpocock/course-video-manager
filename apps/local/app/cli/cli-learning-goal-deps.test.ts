@@ -85,14 +85,14 @@ const seedCommitGoals = async (
   );
   const version = await inserted(
     testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1", commitState: "committed" })
       .returning()
   );
   const section = await inserted(
     testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "01-intro", order: 1 })
+      .values({ commitId: version.id, title: "01-intro", order: 1 })
       .returning()
   );
   const goal = async (title: string, order: number) =>
@@ -100,7 +100,7 @@ const seedCommitGoals = async (
       await inserted(
         testDb
           .insert(schema.learningGoals)
-          .values({ repoVersionId: section.repoVersionId, title, order })
+          .values({ commitId: section.commitId, title, order })
           .returning()
       )
     ).id;

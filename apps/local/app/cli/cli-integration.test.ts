@@ -512,9 +512,9 @@ describe("Draft-or-Commit resolution finds the Draft by its state", () => {
 
   it("section list --course resolves the Draft under a newer Commit", async () => {
     await testDb
-      .update(schema.courseVersions)
+      .update(schema.commits)
       .set({ createdAt: toDate("2030-01-01T00:00:00Z") })
-      .where(eq(schema.courseVersions.id, s.publishedCommitId));
+      .where(eq(schema.commits.id, s.publishedCommitId));
 
     const { stdout } = await run(["section", "list", "--course", s.courseAId]);
     expect(stdout).toContain(s.draftSectionId);
@@ -609,27 +609,25 @@ describe("embedded course memory is stripped by default", () => {
     const stripped = JSON.parse(
       (await run(["section", "get", s.draftSectionId])).stdout
     );
-    expect(stripped.repoVersion.repo.memory).toBeUndefined();
-    expect(stripped.repoVersion.repo.id).toBe(s.courseAId);
+    expect(stripped.commit.repo.memory).toBeUndefined();
+    expect(stripped.commit.repo.id).toBe(s.courseAId);
 
     const full = JSON.parse(
       (await run(["section", "get", "--full", s.draftSectionId])).stdout
     );
-    expect(full.repoVersion.repo.memory).toBe(
-      "STYLE GUIDE: don't use em-dashes."
-    );
+    expect(full.commit.repo.memory).toBe("STYLE GUIDE: don't use em-dashes.");
   });
 
   it("lesson get strips repo.memory by default, keeps it with --full", async () => {
     const stripped = JSON.parse(
       (await run(["lesson", "get", s.lessonId])).stdout
     );
-    expect(stripped.section.repoVersion.repo.memory).toBeUndefined();
+    expect(stripped.section.commit.repo.memory).toBeUndefined();
 
     const full = JSON.parse(
       (await run(["lesson", "get", "--full", s.lessonId])).stdout
     );
-    expect(full.section.repoVersion.repo.memory).toBe(
+    expect(full.section.commit.repo.memory).toBe(
       "STYLE GUIDE: don't use em-dashes."
     );
   });
@@ -638,12 +636,12 @@ describe("embedded course memory is stripped by default", () => {
     const stripped = JSON.parse(
       (await run(["video", "get", s.lessonVideoId])).stdout
     );
-    expect(stripped.lesson.section.repoVersion.repo.memory).toBeUndefined();
+    expect(stripped.lesson.section.commit.repo.memory).toBeUndefined();
 
     const full = JSON.parse(
       (await run(["video", "get", "--full", s.lessonVideoId])).stdout
     );
-    expect(full.lesson.section.repoVersion.repo.memory).toBe(
+    expect(full.lesson.section.commit.repo.memory).toBe(
       "STYLE GUIDE: don't use em-dashes."
     );
   });
@@ -685,7 +683,7 @@ describe("compact list projections default on, --full opts out", () => {
     ) as Record<string, unknown>[];
     expect(full[0]).toHaveProperty("order");
     expect(full[0]).toHaveProperty("description");
-    expect(full[0]).toHaveProperty("repoVersionId");
+    expect(full[0]).toHaveProperty("commitId");
   });
 
   it("learning-goal list defaults to { id, priority, title, lessonId, sectionId, beatIds } (order omitted)", async () => {
@@ -724,7 +722,7 @@ describe("compact list projections default on, --full opts out", () => {
     const fullRow = full.find((r) => r.id === created.id)!;
     expect(fullRow).toHaveProperty("order");
     expect(fullRow).toHaveProperty("description");
-    expect(fullRow).toHaveProperty("repoVersionId");
+    expect(fullRow).toHaveProperty("commitId");
   });
 
   it("beat list defaults to { id, kind, title, learningGoalIds } (order omitted)", async () => {

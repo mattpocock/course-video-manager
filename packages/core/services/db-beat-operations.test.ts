@@ -7,7 +7,7 @@ import {
   beatLearningGoals,
   beats,
   courses,
-  courseVersions,
+  commits,
   learningGoals,
   sections,
   videos,
@@ -51,16 +51,16 @@ const makeLearningGoal = async (id: string, order = 1) => {
     .values({ name: `course-${id}` })
     .returning();
   const [version] = await testDb
-    .insert(courseVersions)
+    .insert(commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [section] = await testDb
     .insert(sections)
-    .values({ repoVersionId: version!.id, order: 1 })
+    .values({ commitId: version!.id, order: 1 })
     .returning();
   await testDb
     .insert(learningGoals)
-    .values({ id, repoVersionId: section!.repoVersionId, order });
+    .values({ id, commitId: section!.commitId, order });
 };
 
 describe("createBeat", () => {

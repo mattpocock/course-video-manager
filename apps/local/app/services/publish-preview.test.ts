@@ -89,7 +89,7 @@ const setup = async () => {
       });
       const lsOps = yield* LessonSectionOperationsService;
       const sections = yield* lsOps.createSections({
-        repoVersionId: draft.id,
+        commitId: draft.id,
         sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
       });
       const [welcome, setupLesson] = yield* lsOps.createLessons(

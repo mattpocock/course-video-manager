@@ -39,9 +39,9 @@ beforeEach(async () => {
 const getHasChanges = (versionId: string) =>
   Effect.promise(async () => {
     const [row] = await testDb
-      .select({ hasChanges: schema.courseVersions.hasChanges })
-      .from(schema.courseVersions)
-      .where(eq(schema.courseVersions.id, versionId));
+      .select({ hasChanges: schema.commits.hasChanges })
+      .from(schema.commits)
+      .where(eq(schema.commits.id, versionId));
     return row!.hasChanges;
   });
 
@@ -60,7 +60,7 @@ const makeVersion = (
 ) =>
   Effect.promise(async () => {
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId, name: "", commitState })
       .returning();
     return version!;
@@ -70,7 +70,7 @@ const makeSection = (draftOrCommitId: string, order = 1) =>
   Effect.promise(async () => {
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: draftOrCommitId, title: "intro", order })
+      .values({ commitId: draftOrCommitId, title: "intro", order })
       .returning();
     return section!;
   });
@@ -84,11 +84,11 @@ const makeLesson = (sectionId: string, order = 1) =>
     return lesson!;
   });
 
-const makeLearningGoal = (repoVersionId: string, order = 1) =>
+const makeLearningGoal = (commitId: string, order = 1) =>
   Effect.promise(async () => {
     const [learningGoal] = await testDb
       .insert(schema.learningGoals)
-      .values({ repoVersionId, order })
+      .values({ commitId, order })
       .returning();
     return learningGoal!;
   });
@@ -515,13 +515,13 @@ describe("transactional atomicity of the flip", () => {
       .then((r) => r[0]!);
 
     const draftVersion = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "", commitState: "draft" })
       .returning()
       .then((r) => r[0]!);
     const draftSection = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: draftVersion.id, title: "intro", order: 1 })
+      .values({ commitId: draftVersion.id, title: "intro", order: 1 })
       .returning()
       .then((r) => r[0]!);
     const draftLesson = await testDb
@@ -531,14 +531,14 @@ describe("transactional atomicity of the flip", () => {
       .then((r) => r[0]!);
 
     const publishedVersion = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1", commitState: "published" })
       .returning()
       .then((r) => r[0]!);
     const publishedSection = await testDb
       .insert(schema.sections)
       .values({
-        repoVersionId: publishedVersion.id,
+        commitId: publishedVersion.id,
         title: "intro",
         order: 1,
       })
@@ -571,9 +571,9 @@ describe("transactional atomicity of the flip", () => {
     ).rejects.toBeTruthy();
 
     const [row] = await testDb
-      .select({ hasChanges: schema.courseVersions.hasChanges })
-      .from(schema.courseVersions)
-      .where(eq(schema.courseVersions.id, draftVersion.id));
+      .select({ hasChanges: schema.commits.hasChanges })
+      .from(schema.commits)
+      .where(eq(schema.commits.id, draftVersion.id));
     expect(row!.hasChanges).toBe(false);
   });
 });

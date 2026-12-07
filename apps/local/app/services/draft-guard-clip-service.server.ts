@@ -1,4 +1,4 @@
-import { clips, courseVersions, lessons, sections, videos } from "@/db/schema";
+import { clips, commits, lessons, sections, videos } from "@/db/schema";
 import type { Database } from "@/services/drizzle-service.server";
 import {
   UnknownDBServiceError,
@@ -70,23 +70,20 @@ const requireRecordingSessionOnlyInDrafts = Effect.fn(
   const [frozen] = yield* Effect.tryPromise({
     try: () =>
       db
-        .select({ id: courseVersions.id })
+        .select({ id: commits.id })
         .from(clips)
         .innerJoin(videos, eq(videos.id, clips.videoId))
         .innerJoin(lessons, eq(lessons.id, videos.lessonId))
         .innerJoin(sections, eq(sections.id, lessons.sectionId))
-        .innerJoin(
-          courseVersions,
-          eq(courseVersions.id, sections.repoVersionId)
-        )
+        .innerJoin(commits, eq(commits.id, sections.commitId))
         .where(
           and(
             eq(clips.recordingSessionId, recordingSessionId),
-            ne(courseVersions.commitState, "draft")
+            ne(commits.commitState, "draft")
           )
         )
         .limit(1)
-        .for("update", { of: courseVersions }),
+        .for("update", { of: commits }),
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
   if (frozen) {

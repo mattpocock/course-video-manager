@@ -51,7 +51,7 @@ import {
   dropboxAuth,
   lessons as lessonsTable,
   sections as sectionsTable,
-  courseVersions as courseVersionsTable,
+  commits as commitsTable,
 } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import type { ClipComposite } from "@/packages/clip-source";
@@ -104,14 +104,11 @@ const draftVideoIdOf = async (videoId: string) => {
     .from(videosTable)
     .innerJoin(lessonsTable, eq(lessonsTable.id, videosTable.lessonId))
     .innerJoin(sectionsTable, eq(sectionsTable.id, lessonsTable.sectionId))
-    .innerJoin(
-      courseVersionsTable,
-      eq(courseVersionsTable.id, sectionsTable.repoVersionId)
-    )
+    .innerJoin(commitsTable, eq(commitsTable.id, sectionsTable.commitId))
     .where(
       and(
         eq(videosTable.lineageId, row.lineageId),
-        eq(courseVersionsTable.commitState, "draft")
+        eq(commitsTable.commitState, "draft")
       )
     );
   return twin?.id ?? videoId;
@@ -291,7 +288,7 @@ export const setupPublishableCourse = async (opts?: {
   const section = await Effect.gen(function* () {
     const lsOps = yield* LessonSectionOperationsService;
     const sections = yield* lsOps.createSections({
-      repoVersionId: version.id,
+      commitId: version.id,
       sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
     });
     return sections[0]!;

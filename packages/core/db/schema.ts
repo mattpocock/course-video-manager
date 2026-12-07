@@ -99,7 +99,7 @@ export type DraftOrCommitState =
   "draft" | "committed" | "pending" | "published" | "publish_failed";
 export type CourseVersionCommitState = DraftOrCommitState;
 
-export const courseVersions = createTable(
+export const commits = createTable(
   "course_version",
   {
     id: varchar("id", { length: 255 })
@@ -152,8 +152,8 @@ export const sections = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    repoVersionId: varchar("course_version_id", { length: 255 })
-      .references(() => courseVersions.id, { onDelete: "cascade" })
+    commitId: varchar("course_version_id", { length: 255 })
+      .references(() => commits.id, { onDelete: "cascade" })
       .notNull(),
     previousVersionSectionId: varchar("previous_version_section_id", {
       length: 255,
@@ -178,7 +178,7 @@ export const sections = createTable(
   },
   (table) => [
     uniqueIndex("section_version_order_uniq")
-      .on(table.repoVersionId, table.order)
+      .on(table.commitId, table.order)
       .where(sql`${table.archivedAt} IS NULL`),
   ]
 );
@@ -243,8 +243,8 @@ export const learningGoals = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    repoVersionId: varchar("course_version_id", { length: 255 }).references(
-      () => courseVersions.id,
+    commitId: varchar("course_version_id", { length: 255 }).references(
+      () => commits.id,
       { onDelete: "cascade" }
     ),
     lessonId: varchar("lesson_id", { length: 255 }).references(
@@ -269,7 +269,7 @@ export const learningGoals = createTable(
   },
   (table) => [
     index("learning_goal_section_id_idx").on(table.sectionId),
-    index("learning_goal_course_version_id_idx").on(table.repoVersionId),
+    index("learning_goal_course_version_id_idx").on(table.commitId),
     index("learning_goal_lesson_id_idx").on(table.lessonId),
   ]
 );
@@ -1758,9 +1758,9 @@ export const lessonsRelations = relations(lessons, ({ one, many }) => ({
 export const learningGoalsRelations = relations(
   learningGoals,
   ({ one, many }) => ({
-    repoVersion: one(courseVersions, {
-      fields: [learningGoals.repoVersionId],
-      references: [courseVersions.id],
+    commit: one(commits, {
+      fields: [learningGoals.commitId],
+      references: [commits.id],
     }),
     lesson: one(lessons, {
       fields: [learningGoals.lessonId],
@@ -1771,27 +1771,24 @@ export const learningGoalsRelations = relations(
 );
 
 export const sectionsRelations = relations(sections, ({ one, many }) => ({
-  repoVersion: one(courseVersions, {
-    fields: [sections.repoVersionId],
-    references: [courseVersions.id],
+  commit: one(commits, {
+    fields: [sections.commitId],
+    references: [commits.id],
   }),
   lessons: many(lessons),
 }));
 
-export const courseVersionsRelations = relations(
-  courseVersions,
-  ({ one, many }) => ({
-    repo: one(courses, {
-      fields: [courseVersions.repoId],
-      references: [courses.id],
-    }),
-    sections: many(sections),
-    learningGoals: many(learningGoals),
-  })
-);
+export const commitsRelations = relations(commits, ({ one, many }) => ({
+  repo: one(courses, {
+    fields: [commits.repoId],
+    references: [courses.id],
+  }),
+  sections: many(sections),
+  learningGoals: many(learningGoals),
+}));
 
 export const coursesRelations = relations(courses, ({ many }) => ({
-  versions: many(courseVersions),
+  versions: many(commits),
   deliverablesCourses: many(deliverablesCourses),
 }));
 

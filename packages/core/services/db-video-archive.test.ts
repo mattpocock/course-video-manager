@@ -4,13 +4,7 @@ import { Effect, Layer } from "effect";
 import { VideoOperationsService } from "./db-video-operations.server.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
-import {
-  courses,
-  courseVersions,
-  lessons,
-  sections,
-  videos,
-} from "../db/schema.js";
+import { courses, commits, lessons, sections, videos } from "../db/schema.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -121,14 +115,14 @@ describe("unarchiveVideo", () => {
         );
         const [version] = yield* Effect.promise(() =>
           testDb
-            .insert(courseVersions)
+            .insert(commits)
             .values({ repoId: course!.id, name: "v1" })
             .returning()
         );
         yield* Effect.promise(() =>
           testDb
             .insert(sections)
-            .values({ id: "section", repoVersionId: version!.id, order: 1 })
+            .values({ id: "section", commitId: version!.id, order: 1 })
         );
         yield* Effect.promise(() =>
           testDb.insert(lessons).values([

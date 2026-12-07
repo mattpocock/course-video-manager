@@ -53,7 +53,7 @@ async function seedDraft() {
   );
   const draft = await insertOne(
     testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1" })
       .returning()
   );
@@ -65,7 +65,7 @@ async function seedDraft() {
           await insertOne(
             testDb
               .insert(schema.sections)
-              .values({ repoVersionId: draft.id, title: "A", order: 1 })
+              .values({ commitId: draft.id, title: "A", order: 1 })
               .returning()
           )
         ).id,
@@ -84,7 +84,7 @@ async function seedDraft() {
       testDb
         .insert(schema.learningGoals)
         .values({
-          repoVersionId: draft.id,
+          commitId: draft.id,
           lessonId: inLesson ? lesson.id : null,
           title,
           order,
@@ -111,7 +111,7 @@ async function dependenciesIn(versionId: string) {
   const goals = await testDb
     .select({ id: schema.learningGoals.id, title: schema.learningGoals.title })
     .from(schema.learningGoals)
-    .where(eq(schema.learningGoals.repoVersionId, versionId));
+    .where(eq(schema.learningGoals.commitId, versionId));
   const titles = new Map(goals.map((g) => [g.id, g.title]));
   const rows = await testDb.select().from(schema.learningGoalDependencies);
   return rows

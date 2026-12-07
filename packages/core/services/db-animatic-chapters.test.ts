@@ -50,14 +50,14 @@ const makeVideo = (commitState: DraftOrCommitState | null = null) =>
     );
     const version = await insertOne(
       testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course.id, name: "", commitState })
         .returning()
     );
     const section = await insertOne(
       testDb
         .insert(schema.sections)
-        .values({ repoVersionId: version.id, title: "s", order: 1 })
+        .values({ commitId: version.id, title: "s", order: 1 })
         .returning()
     );
     const lesson = await insertOne(

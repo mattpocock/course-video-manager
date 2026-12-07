@@ -179,7 +179,7 @@ export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
     .insert(schema.courses)
     .values({ id: courseId, name: "Alpha", slug: "alpha" });
   const [draft] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: courseId,
       name: "",
@@ -188,7 +188,7 @@ export const seedWrite = async (db: TestDb): Promise<WriteSeed> => {
     .returning();
   const [draftSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "01-intro", order: 1 })
+    .values({ commitId: draft!.id, title: "01-intro", order: 1 })
     .returning();
   const [lesson] = await db
     .insert(schema.lessons)

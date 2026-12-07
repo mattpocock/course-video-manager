@@ -50,14 +50,14 @@ const inserted = async <T>(rows: Promise<T[]>): Promise<T> => {
 };
 
 const draftId = async () =>
-  (await inserted(testDb.select().from(schema.sections))).repoVersionId;
+  (await inserted(testDb.select().from(schema.sections))).commitId;
 
 const addSection = async (versionId: string, title: string, order: number) =>
   (
     await inserted(
       testDb
         .insert(schema.sections)
-        .values({ repoVersionId: versionId, title, order })
+        .values({ commitId: versionId, title, order })
         .returning()
     )
   ).id;
@@ -187,7 +187,7 @@ describe("learning-goal set-lesson", () => {
     );
     const version = await inserted(
       testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course.id, name: "" })
         .returning()
     );
@@ -224,14 +224,14 @@ describe("learning-goal set-lesson", () => {
   it("a Commit's goal is refused by the Draft guard, exit 3", async () => {
     const version = await inserted(
       testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: s.courseId, name: "v1", commitState: "committed" })
         .returning()
     );
     const committed = await inserted(
       testDb
         .insert(schema.learningGoals)
-        .values({ repoVersionId: version.id, title: "Shipped", order: 1 })
+        .values({ commitId: version.id, title: "Shipped", order: 1 })
         .returning()
     );
 

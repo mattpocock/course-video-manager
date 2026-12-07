@@ -37,7 +37,7 @@ beforeAll(async () => {
 
 interface Section {
   id: string;
-  repoVersionId: string;
+  commitId: string;
   title: string;
   order: number;
   archivedAt: string | null;
@@ -65,7 +65,7 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
     .returning();
 
   const [oldVersion] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "v1",
@@ -74,7 +74,7 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
     })
     .returning();
   const [draft] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "",
@@ -84,21 +84,21 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
 
   const [sec1] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "01-alpha", order: 1 })
+    .values({ commitId: draft!.id, title: "01-alpha", order: 1 })
     .returning();
   const [sec2] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "02-beta", order: 2 })
+    .values({ commitId: draft!.id, title: "02-beta", order: 2 })
     .returning();
   const [sec3] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "03-gamma", order: 3 })
+    .values({ commitId: draft!.id, title: "03-gamma", order: 3 })
     .returning();
 
   const [archivedSection] = await db
     .insert(schema.sections)
     .values({
-      repoVersionId: draft!.id,
+      commitId: draft!.id,
       title: "04-gone",
       order: 4,
       archivedAt: toDate("2024-05-01T00:00:00Z"),
@@ -107,7 +107,7 @@ const seedSections = async (db: TestDb): Promise<SectionSeed> => {
 
   const [oldSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: oldVersion!.id, title: "01-old", order: 1 })
+    .values({ commitId: oldVersion!.id, title: "01-old", order: 1 })
     .returning();
 
   return {
@@ -154,7 +154,7 @@ describe("section create", () => {
     expect(stderr).toBe("");
     expect(stdout).toMatch(/^\{\n/); // single pretty object, not NDJSON
     const section = one<Section>(stdout);
-    expect(section.repoVersionId).toBe(s.draftId);
+    expect(section.commitId).toBe(s.draftId);
     expect(section.title).toBe("New Section");
     expect(section.order).toBeGreaterThan(3); // appended after the seed sections
     expect(await orderOf(s.draftId)).toEqual([
@@ -177,7 +177,7 @@ describe("section create", () => {
         "Pinned",
       ]);
       expect(exitCode).toBe(0);
-      expect(one<Section>(stdout).repoVersionId).toBe(s.draftId);
+      expect(one<Section>(stdout).commitId).toBe(s.draftId);
     }
   );
 
@@ -401,9 +401,9 @@ describe("section move", () => {
       s.sec3,
       s.sec1,
     ]);
-    const moved = one<{ id: string; repoVersion: { id: string } }>(stdout);
+    const moved = one<{ id: string; commit: { id: string } }>(stdout);
     expect(moved.id).toBe(s.sec1);
-    expect(moved.repoVersion.id).toBe(s.draftId);
+    expect(moved.commit.id).toBe(s.draftId);
   });
 
   it("rejects moving a section relative to itself (exit 3)", async () => {

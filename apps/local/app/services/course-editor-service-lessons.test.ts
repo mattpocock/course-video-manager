@@ -72,7 +72,7 @@ describe("CourseEditorService — lessons", () => {
       const [section] = await db()
         .insert(schema.sections)
         .values({
-          repoVersionId: version.id,
+          commitId: version.id,
           title: "01-introduction",
           order: 0,
         })
@@ -277,7 +277,7 @@ describe("CourseEditorService — lessons", () => {
       const [section] = await db()
         .insert(schema.sections)
         .values({
-          repoVersionId: version.id,
+          commitId: version.id,
           title: "01-introduction",
           order: 0,
         })

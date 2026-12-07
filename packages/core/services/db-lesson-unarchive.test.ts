@@ -4,13 +4,7 @@ import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
-import {
-  courses,
-  courseVersions,
-  lessons,
-  sections,
-  videos,
-} from "../db/schema.js";
+import { courses, commits, lessons, sections, videos } from "../db/schema.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -45,12 +39,12 @@ const seed = (commitState: "draft" | "published" = "draft") =>
       .values({ name: "course" })
       .returning();
     const [version] = await testDb
-      .insert(courseVersions)
+      .insert(commits)
       .values({ repoId: course!.id, name: "v1", commitState })
       .returning();
     await testDb
       .insert(sections)
-      .values({ id: "section", repoVersionId: version!.id, order: 0 });
+      .values({ id: "section", commitId: version!.id, order: 0 });
     await testDb.insert(lessons).values([
       { id: "a", sectionId: "section", title: "a", order: 0 },
       { id: "b", sectionId: "section", title: "b", order: 1 },
@@ -68,9 +62,9 @@ const seed = (commitState: "draft" | "published" = "draft") =>
 const hasChanges = (versionId: string) =>
   Effect.promise(async () => {
     const [row] = await testDb
-      .select({ hasChanges: courseVersions.hasChanges })
-      .from(courseVersions)
-      .where(eq(courseVersions.id, versionId));
+      .select({ hasChanges: commits.hasChanges })
+      .from(commits)
+      .where(eq(commits.id, versionId));
     return row!.hasChanges;
   });
 

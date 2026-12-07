@@ -4,7 +4,7 @@ import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
 import { LearningGoalOperationsService } from "./db-learning-goal-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
-import { courses, courseVersions, lessons, sections } from "../db/schema.js";
+import { courses, commits, lessons, sections } from "../db/schema.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -32,13 +32,13 @@ const makeDraft = async () => {
     .returning();
   if (!course) throw new Error("No course");
   const [version] = await testDb
-    .insert(courseVersions)
+    .insert(commits)
     .values({ repoId: course.id, name: "v1", commitState: "draft" })
     .returning();
   if (!version) throw new Error("No version");
   await testDb
     .insert(sections)
-    .values({ id: "section-1", repoVersionId: version.id, order: 1 });
+    .values({ id: "section-1", commitId: version.id, order: 1 });
   await testDb
     .insert(lessons)
     .values({ id: "lesson-1", sectionId: "section-1", order: 1 });
@@ -47,9 +47,9 @@ const makeDraft = async () => {
 
 const publish = async (versionId: string) => {
   await testDb
-    .update(courseVersions)
+    .update(commits)
     .set({ commitState: "published" })
-    .where(eq(courseVersions.id, versionId));
+    .where(eq(commits.id, versionId));
 };
 
 const archiveLesson = (lessonId: string) =>
@@ -94,7 +94,7 @@ describe("restoreLearningGoal", () => {
 
         yield* svc.restoreLearningGoal({
           id: restored.id,
-          repoVersionId: draft,
+          commitId: draft,
           lessonId: null,
           title: "Back again",
           priority: 2,
@@ -114,7 +114,7 @@ describe("restoreLearningGoal", () => {
 
       const restored = yield* svc.restoreLearningGoal({
         id: goal.id,
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: "lesson-1",
         title: "",
         priority: 2,
@@ -137,7 +137,7 @@ describe("restoreLearningGoal", () => {
 
       const restored = yield* svc.restoreLearningGoal({
         id: goal.id,
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: "lesson-1",
         title: "",
         priority: 2,
@@ -158,7 +158,7 @@ describe("restoreLearningGoal", () => {
 
       yield* svc.restoreLearningGoal({
         id: "never-saved",
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: "lesson-1",
         title: "Never saved",
         description: "Kept",
@@ -171,7 +171,7 @@ describe("restoreLearningGoal", () => {
         description: "Kept",
         priority: 1,
         archived: false,
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: "lesson-1",
         sectionId: "section-1",
       });
@@ -188,7 +188,7 @@ describe("restoreLearningGoal", () => {
 
         const restored = yield* svc.restoreLearningGoal({
           id: "never-saved",
-          repoVersionId: draft,
+          commitId: draft,
           lessonId: "lesson-1",
           title: "Never saved",
           priority: 1,
@@ -208,7 +208,7 @@ describe("restoreLearningGoal", () => {
 
       yield* svc.restoreLearningGoal({
         id: live.id,
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: "lesson-1",
         title: "Something else",
         priority: 3,
@@ -234,7 +234,7 @@ describe("restoreLearningGoal", () => {
       const result = yield* svc
         .restoreLearningGoal({
           id: goal.id,
-          repoVersionId: draft,
+          commitId: draft,
           lessonId: null,
           title: "",
           priority: 2,

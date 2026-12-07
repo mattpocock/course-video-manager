@@ -52,7 +52,7 @@ const buildCourse = async (
         .returning()
     )[0]!.id;
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId, name: versionName })
     .returning();
 
@@ -61,7 +61,7 @@ const buildCourse = async (
     const [section] = await testDb
       .insert(schema.sections)
       .values({
-        repoVersionId: version!.id,
+        commitId: version!.id,
         title: `S${s.order}`,
         order: s.order,
         archivedAt: s.archived ? new Date() : null,

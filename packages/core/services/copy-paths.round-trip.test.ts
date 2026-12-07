@@ -133,16 +133,16 @@ async function generateVideoTree(path: CopyPathName) {
     .values({ name: "Course" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, title: "Section", order: 1 })
+    .values({ commitId: version!.id, title: "Section", order: 1 })
     .returning();
   const [goal] = await testDb
     .insert(schema.learningGoals)
-    .values({ repoVersionId: version!.id, title: "Goal", order: 1 })
+    .values({ commitId: version!.id, title: "Goal", order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)

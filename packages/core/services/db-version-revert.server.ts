@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { and, desc, eq, ne } from "drizzle-orm";
-import { courseVersions } from "../db/schema.js";
+import { commits } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   CommitNameTakenError,
@@ -42,15 +42,12 @@ const lockDraft = (transaction: Database, courseId: string) =>
     const [draft] = yield* makeDbCall(() =>
       transaction
         .select({
-          id: courseVersions.id,
-          hasChanges: courseVersions.hasChanges,
+          id: commits.id,
+          hasChanges: commits.hasChanges,
         })
-        .from(courseVersions)
+        .from(commits)
         .where(
-          and(
-            eq(courseVersions.repoId, courseId),
-            eq(courseVersions.commitState, "draft")
-          )
+          and(eq(commits.repoId, courseId), eq(commits.commitState, "draft"))
         )
         .for("update")
     );
@@ -108,17 +105,17 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const draft = yield* lockDraft(transaction, input.courseId);
       const rows = yield* makeDbCall(() =>
-        transaction.query.courseVersions.findMany({
+        transaction.query.commits.findMany({
           where: and(
-            eq(courseVersions.repoId, input.courseId),
-            ne(courseVersions.commitState, "draft")
+            eq(commits.repoId, input.courseId),
+            ne(commits.commitState, "draft")
           ),
-          orderBy: desc(courseVersions.createdAt),
+          orderBy: desc(commits.createdAt),
         })
       );
-      const commits = rows.filter(isCommit);
-      const [head, parent] = commits;
-      const reason = refusalOf(input, commits, draft.hasChanges);
+      const history = rows.filter(isCommit);
+      const [head, parent] = history;
+      const reason = refusalOf(input, history, draft.hasChanges);
       if (reason !== null || head === undefined || parent === undefined) {
         return yield* new RevertRefusedError({
           courseId: input.courseId,
@@ -130,12 +127,12 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
       const name = yield* freeName(
         input.name ?? defaultRevertName(head),
         input.name !== undefined,
-        new Map(commits.map((c) => [c.name, c.id])),
+        new Map(history.map((c) => [c.name, c.id])),
         input.courseId
       );
       const [row] = yield* makeDbCall(() =>
         transaction
-          .insert(courseVersions)
+          .insert(commits)
           .values({
             repoId: input.courseId,
             name,
@@ -161,9 +158,9 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
       });
       yield* makeDbCall(() =>
         transaction
-          .update(courseVersions)
+          .update(commits)
           .set({ hasChanges: false })
-          .where(eq(courseVersions.id, draft.id))
+          .where(eq(commits.id, draft.id))
       );
       return { commit: row, reverted: head, restored: parent };
     })

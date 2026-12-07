@@ -3,7 +3,7 @@ import {
   clips,
   chapters,
   courses,
-  courseVersions,
+  commits,
   sections,
   lessons,
   beats,
@@ -112,8 +112,8 @@ export const makeDuplicateCourse = (db: Database) =>
 
     // The source's Draft, by its state: never the newest row (#2820).
     const draft = yield* makeDbCall(() =>
-      db.query.courseVersions.findFirst({
-        where: and(eq(courseVersions.repoId, input.sourceCourseId), isDraftRow),
+      db.query.commits.findFirst({
+        where: and(eq(commits.repoId, input.sourceCourseId), isDraftRow),
       })
     );
 
@@ -130,7 +130,7 @@ export const makeDuplicateCourse = (db: Database) =>
     const sourceSections = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, draft.id),
+          eq(sections.commitId, draft.id),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -223,7 +223,7 @@ export const makeDuplicateCourse = (db: Database) =>
       const newSectionId = crypto.randomUUID();
       sectionValues.push({
         id: newSectionId,
-        repoVersionId: newVersionId,
+        commitId: newVersionId,
         previousVersionSectionId: null,
         title: sourceSection.title,
         order: sourceSection.order,
@@ -430,7 +430,7 @@ export const makeDuplicateCourse = (db: Database) =>
             .returning();
           // A single fresh Draft
           const [newVersion] = await tx
-            .insert(courseVersions)
+            .insert(commits)
             .values({ id: newVersionId, repoId: newCourseId, name: "v1.0" })
             .returning();
 
@@ -442,7 +442,7 @@ export const makeDuplicateCourse = (db: Database) =>
             learningGoals,
             copyLearningGoalValues(
               sourceGoals,
-              { repoVersionId: newVersionId },
+              { commitId: newVersionId },
               goalIds,
               lessonIds
             )

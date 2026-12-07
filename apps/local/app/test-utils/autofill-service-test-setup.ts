@@ -14,7 +14,7 @@ import {
   chapters as chaptersTable,
   clips as clipsTable,
   courses,
-  courseVersions,
+  commits,
   lessons as lessonsTable,
   sections as sectionsTable,
   videos as videosTable,
@@ -64,7 +64,7 @@ export const seedDraft = async (
     .values({ name: "test-course" })
     .returning();
   const [version] = await testDb
-    .insert(courseVersions)
+    .insert(commits)
     .values({
       repoId: course!.id,
       name: "v1",
@@ -73,7 +73,7 @@ export const seedDraft = async (
     .returning();
   const [section] = await testDb
     .insert(sectionsTable)
-    .values({ repoVersionId: version!.id, title: "Intro", order: 1 })
+    .values({ commitId: version!.id, title: "Intro", order: 1 })
     .returning();
 
   const videoIds: Record<string, string> = {};

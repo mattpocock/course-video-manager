@@ -3,7 +3,7 @@ import {
   clips,
   chapters,
   clipWebLinks,
-  courseVersions,
+  commits,
   jobs,
   lessons,
   sections,
@@ -181,14 +181,11 @@ const createClipOperationsUnwrapped = (db: Database) => {
         .innerJoin(videos, eq(videos.id, clips.videoId))
         .leftJoin(lessons, eq(lessons.id, videos.lessonId))
         .leftJoin(sections, eq(sections.id, lessons.sectionId))
-        .leftJoin(courseVersions, eq(courseVersions.id, sections.repoVersionId))
+        .leftJoin(commits, eq(commits.id, sections.commitId))
         .where(
           and(
             eq(clips.transcriptionStatus, "transcribing"),
-            or(
-              isNull(courseVersions.id),
-              eq(courseVersions.commitState, "draft")
-            ),
+            or(isNull(commits.id), eq(commits.commitState, "draft")),
             sql`not ${heldByLiveJob(jobKind)}`
           )
         )

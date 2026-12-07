@@ -155,7 +155,7 @@ export const loadVideoEditor = (videoId: string) =>
           const learningGoalOps = yield* LearningGoalOperationsService;
           const goals = orderChapterGoalOptions(
             yield* learningGoalOps.listLearningGoalsByVersionId(
-              planLesson.section.repoVersionId
+              planLesson.section.commitId
             ),
             planLesson.id
           );

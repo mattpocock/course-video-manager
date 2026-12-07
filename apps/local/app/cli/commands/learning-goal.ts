@@ -345,9 +345,9 @@ const moveCmd = Command.make(
       const svc = yield* LearningGoalOperationsService;
       const current = yield* requireActiveLearningGoal(id);
       const siblings = (
-        current.repoVersionId === null
+        current.commitId === null
           ? []
-          : yield* goalsOf(current.repoVersionId, current.lessonId)
+          : yield* goalsOf(current.commitId, current.lessonId)
       ).filter((s) => s.id !== id);
       const beforeLearningGoalId = yield* resolveBeforeId({
         siblings,

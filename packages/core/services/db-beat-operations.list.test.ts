@@ -6,7 +6,7 @@ import { DrizzleService } from "./drizzle-service.server.js";
 import {
   beats,
   courses,
-  courseVersions,
+  commits,
   lessons,
   sections,
   videos,
@@ -42,14 +42,14 @@ describe("listBeatsByScope", () => {
         );
         const [version] = yield* Effect.promise(() =>
           testDb
-            .insert(courseVersions)
+            .insert(commits)
             .values({ repoId: course!.id, name: "v1" })
             .returning()
         );
         yield* Effect.promise(() =>
           testDb.insert(sections).values([
-            { id: "section-early", repoVersionId: version!.id, order: 1 },
-            { id: "section-late", repoVersionId: version!.id, order: 2 },
+            { id: "section-early", commitId: version!.id, order: 1 },
+            { id: "section-late", commitId: version!.id, order: 2 },
           ])
         );
         yield* Effect.promise(() =>

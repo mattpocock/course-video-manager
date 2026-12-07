@@ -35,13 +35,13 @@ const seedTwoCommits = async () => {
     .returning();
   if (!course) throw new Error("no course");
   const [draft] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course.id, name: "" })
     .returning();
   if (!draft) throw new Error("no draft");
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: draft.id, title: "01-intro", order: 1 })
+    .values({ commitId: draft.id, title: "01-intro", order: 1 })
     .returning();
   if (!section) throw new Error("no section");
   const commit = (name: string) =>
@@ -117,9 +117,9 @@ describe("the publish page's Revert", () => {
   it("refuses while the Draft has uncommitted changes, keeping them", async () => {
     const seed = await seedTwoCommits();
     await testDb
-      .update(schema.courseVersions)
+      .update(schema.commits)
       .set({ hasChanges: true })
-      .where(eq(schema.courseVersions.id, seed.draftId));
+      .where(eq(schema.commits.id, seed.draftId));
 
     const result = await run(
       revertFromPublishPage({

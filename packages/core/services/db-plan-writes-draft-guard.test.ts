@@ -46,14 +46,14 @@ const seed = () =>
     );
     const draft = only(
       await testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course.id, name: "" })
         .returning()
     );
     const section = only(
       await testDb
         .insert(schema.sections)
-        .values({ repoVersionId: draft.id, title: "01-intro", order: 1 })
+        .values({ commitId: draft.id, title: "01-intro", order: 1 })
         .returning()
     );
     const lesson = only(
@@ -73,7 +73,7 @@ const seed = () =>
 
 const hasChanges = (draftId: string) =>
   Effect.promise(async () => {
-    const row = await testDb.query.courseVersions.findFirst({
+    const row = await testDb.query.commits.findFirst({
       where: (v, { eq }) => eq(v.id, draftId),
     });
     return row?.hasChanges;
@@ -82,9 +82,9 @@ const hasChanges = (draftId: string) =>
 const clearChanges = (draftId: string) =>
   Effect.promise(() =>
     testDb
-      .update(schema.courseVersions)
+      .update(schema.commits)
       .set({ hasChanges: false })
-      .where(eq(schema.courseVersions.id, draftId))
+      .where(eq(schema.commits.id, draftId))
   );
 
 describe("Beat writes and the Draft guard", () => {

@@ -348,7 +348,7 @@ const createSearchOperations = (db: Database) => {
           where: and(eq(sections.id, root.id), isNull(sections.archivedAt)),
           columns: { id: true, title: true, description: true, order: true },
           with: {
-            repoVersion: {
+            commit: {
               columns: { repoId: true },
               with: { repo: { columns: { name: true } } },
             },
@@ -357,8 +357,8 @@ const createSearchOperations = (db: Database) => {
         })
       );
       if (!sec) return null;
-      courseId = sec.repoVersion?.repoId ?? "";
-      courseName = sec.repoVersion?.repo?.name ?? "";
+      courseId = sec.commit?.repoId ?? "";
+      courseName = sec.commit?.repo?.name ?? "";
       sectionNodes = [
         {
           id: sec.id,
@@ -382,7 +382,7 @@ const createSearchOperations = (db: Database) => {
             section: {
               columns: { id: true },
               with: {
-                repoVersion: {
+                commit: {
                   columns: { repoId: true },
                   with: { repo: { columns: { name: true } } },
                 },
@@ -393,8 +393,8 @@ const createSearchOperations = (db: Database) => {
         })
       );
       if (!les) return null;
-      courseId = les.section?.repoVersion?.repoId ?? "";
-      courseName = les.section?.repoVersion?.repo?.name ?? "";
+      courseId = les.section?.commit?.repoId ?? "";
+      courseName = les.section?.commit?.repo?.name ?? "";
       lessonRoot = {
         id: les.id,
         title: les.title,

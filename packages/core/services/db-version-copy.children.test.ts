@@ -46,25 +46,25 @@ async function draftWithChildren() {
     .values({ name: "Course" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, title: "Section", order: 1 })
+    .values({ commitId: version!.id, title: "Section", order: 1 })
     .returning();
   const [goal, deletedGoal] = await testDb
     .insert(schema.learningGoals)
     .values([
       {
-        repoVersionId: version!.id,
+        commitId: version!.id,
         title: "Knows what a Beat is",
         description: "and why it is not a Chapter",
         priority: 1,
         order: 2,
       },
       {
-        repoVersionId: version!.id,
+        commitId: version!.id,
         title: "Deleted goal",
         order: 3,
         archived: true,
@@ -140,7 +140,7 @@ describe("Commit — the Commit keeps every child row", () => {
     const result = await commit(course.id);
 
     const copied = await testDb.query.learningGoals.findMany({
-      where: (g, { eq }) => eq(g.repoVersionId, result.commit.id),
+      where: (g, { eq }) => eq(g.commitId, result.commit.id),
     });
     expect(copied).toEqual([
       expect.objectContaining({
@@ -164,7 +164,7 @@ describe("Commit — the Commit keeps every child row", () => {
       with: { beats: { with: { beatLearningGoals: true } } },
     });
     const copied = await testDb.query.learningGoals.findMany({
-      where: (g, { eq }) => eq(g.repoVersionId, result.commit.id),
+      where: (g, { eq }) => eq(g.commitId, result.commit.id),
     });
     expect(newVideo!.beats).toHaveLength(1);
     expect(newVideo!.beats[0]!.beatLearningGoals).toEqual([
