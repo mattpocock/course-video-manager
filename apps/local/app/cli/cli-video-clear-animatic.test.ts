@@ -108,7 +108,7 @@ describe("video clear-animatic", () => {
     expect(stderrError<{ entity: string }>(stderr).entity).toBe("video");
   });
 
-  it("refuses a Commit's Video with no Draft copy, archiving nothing (exit 2)", async () => {
+  it("refuses a Commit's Video with no Draft copy, archiving nothing", async () => {
     const oldCourse = await insertOne(
       testDb
         .insert(schema.courses)
@@ -145,16 +145,68 @@ describe("video clear-animatic", () => {
     );
     await giveAnimatic(oldVideo.id, [false]);
 
-    const { exitCode, stdout } = await run([
+    const { exitCode, stdout, stderr } = await run([
       "video",
       "clear-animatic",
       oldVideo.id,
     ]);
 
-    expect(exitCode).toBe(2);
+    expect(exitCode).not.toBe(0);
     expect(stdout).toBe("");
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe(
+      "VersionNotDraftError"
+    );
     expect((await mockupsOf(oldVideo.id)).map((m) => m.archived)).toEqual([
       false,
     ]);
+  });
+
+  it("refuses a Commit's Video id, never redirecting it to the Draft copy", async () => {
+    await giveAnimatic(s.lessonVideoId, [false]);
+    expect(
+      (
+        await run([
+          "course",
+          "commit",
+          "--name",
+          "v1.0.0",
+          "--description",
+          "d",
+          s.courseId,
+        ])
+      ).exitCode
+    ).toBe(0);
+    const committed = await testDb.query.videos.findFirst({
+      where: (v, { and, eq, ne }) =>
+        and(eq(v.lineageId, s.lessonVideoLineageId), ne(v.id, s.lessonVideoId)),
+    });
+    if (committed === undefined) throw new Error("no committed copy");
+
+    const { exitCode, stderr } = await run([
+      "video",
+      "clear-animatic",
+      committed.id,
+    ]);
+
+    expect(exitCode).not.toBe(0);
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe(
+      "VersionNotDraftError"
+    );
+    expect((await mockupsOf(s.lessonVideoId)).map((m) => m.archived)).toEqual([
+      false,
+    ]);
+  });
+
+  it("resolves the stable lineageId to the Draft's Video", async () => {
+    await giveAnimatic(s.lessonVideoId, [false]);
+
+    const { exitCode, stdout } = await run([
+      "video",
+      "clear-animatic",
+      s.lessonVideoLineageId,
+    ]);
+
+    expect(exitCode).toBe(0);
+    expect(one(stdout)).toEqual({ videoId: s.lessonVideoId, archived: 1 });
   });
 });

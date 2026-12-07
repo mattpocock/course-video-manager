@@ -73,7 +73,7 @@ export interface HeadPublishActionInput {
   readonly head: {
     readonly name: string;
     readonly lintCount: number;
-    readonly animaticVideoCount: number;
+    readonly activeClipMockupVideos: ReadonlyArray<{ readonly title: string }>;
   } | null;
   readonly publishInProgress: boolean;
   readonly autofillRunning: boolean;
@@ -84,12 +84,12 @@ export const decideHeadPublishAction = (
   input: HeadPublishActionInput
 ): HeadPublishAction => {
   if (input.head === null || input.publishInProgress) return { kind: "hidden" };
-  const { name, lintCount, animaticVideoCount: animatics } = input.head;
+  const { name, lintCount, activeClipMockupVideos } = input.head;
   const blocked =
     lintCount > 0
       ? `This Commit has ${lintCount} course ${lintCount === 1 ? "warning" : "warnings"}. Fix ${lintCount === 1 ? "it" : "them"} in the Draft, then Commit and Publish.`
-      : animatics > 0
-        ? `${animatics} ${animatics === 1 ? "Video in this Commit still has" : "Videos in this Commit still have"} active Clip Mockups. Clear Animatic in the Draft, then Commit and Publish.`
+      : activeClipMockupVideos.length > 0
+        ? `${activeClipMockupVideos.length === 1 ? "A Video in this Commit still has" : "Videos in this Commit still have"} active Clip Mockups: ${activeClipMockupVideos.map((video) => video.title).join(", ")}. Clear Animatic in the Draft, then Commit and Publish.`
         : null;
   return {
     kind: "publish-head",

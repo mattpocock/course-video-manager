@@ -16,9 +16,9 @@ export interface HeadCommit {
     readonly withTodo: number;
     readonly withoutTodo: number;
   };
-  readonly animaticVideoCount: {
-    readonly withTodo: number;
-    readonly withoutTodo: number;
+  readonly activeClipMockupVideos: {
+    readonly withTodo: ReadonlyArray<{ readonly title: string }>;
+    readonly withoutTodo: ReadonlyArray<{ readonly title: string }>;
   };
   readonly preview: {
     readonly liveName: string | null;
@@ -50,9 +50,9 @@ export function HeadCommitPanel({
             lintCount: includeTodoLessons
               ? head.lintCount.withTodo
               : head.lintCount.withoutTodo,
-            animaticVideoCount: includeTodoLessons
-              ? head.animaticVideoCount.withTodo
-              : head.animaticVideoCount.withoutTodo,
+            activeClipMockupVideos: includeTodoLessons
+              ? head.activeClipMockupVideos.withTodo
+              : head.activeClipMockupVideos.withoutTodo,
           },
     publishInProgress,
     autofillRunning,

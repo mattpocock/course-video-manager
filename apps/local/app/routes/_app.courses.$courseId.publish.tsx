@@ -101,10 +101,9 @@ export const loader = makeLoader({
                   withTodo: readiness.withTodo.courseViewLintCount,
                   withoutTodo: readiness.withoutTodo.courseViewLintCount,
                 },
-                animaticVideoCount: {
-                  withTodo: readiness.withTodo.activeClipMockupVideos.length,
-                  withoutTodo:
-                    readiness.withoutTodo.activeClipMockupVideos.length,
+                activeClipMockupVideos: {
+                  withTodo: readiness.withTodo.activeClipMockupVideos,
+                  withoutTodo: readiness.withoutTodo.activeClipMockupVideos,
                 },
               };
             });

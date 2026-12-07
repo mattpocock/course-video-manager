@@ -2,7 +2,11 @@ import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
-import { chapters as chaptersTable, clipMockups } from "@/db/schema";
+import {
+  chapters as chaptersTable,
+  clipMockups,
+  videos as videosTable,
+} from "@/db/schema";
 import { eq } from "drizzle-orm";
 import {
   ANNOUNCE_NOTHING,
@@ -122,6 +126,52 @@ describe("Publish — refuses while an Animatic remains", () => {
     expect(readiness.withTodo.activeClipMockupVideos).toEqual([]);
 
     const result = await run(publish(course.id, "v1.0.0", ANNOUNCE_P2));
+
+    expect(result).toHaveProperty("commitId");
+  });
+
+  it("does not gate a withheld Lesson's Clip Mockups", async () => {
+    const { course, version, videos, run, unfilm } = await setup({
+      videoCount: 2,
+    });
+    const [withheldVideo] = videos;
+    if (withheldVideo === undefined) throw new Error("no seeded Video");
+    await unfilm(withheldVideo.id);
+    await giveAnimatic(withheldVideo.id, [false]);
+
+    const readiness = await run(
+      Effect.flatMap(CoursePublishService, (svc) =>
+        svc.validatePublishability(version.id, ANNOUNCE_NOTHING)
+      )
+    );
+    expect(readiness.withTodo.placeholderLessons).toEqual([]);
+    expect(readiness.withTodo.activeClipMockupVideos).toEqual([]);
+
+    const result = await run(publish(course.id, "v1.0.0"));
+
+    expect(result).toHaveProperty("commitId");
+  });
+
+  it("does not gate a Short's Clip Mockups", async () => {
+    const { course, version, run } = await setup();
+    const [short] = await testDb
+      .insert(videosTable)
+      .values({ title: "A Short", originalFootagePath: "/s", format: "short" })
+      .returning();
+    if (short === undefined) throw new Error("no Short inserted");
+    await testDb
+      .insert(chaptersTable)
+      .values({ videoId: short.id, name: "Hook", order: "a0" });
+    await giveAnimatic(short.id, [false]);
+
+    const readiness = await run(
+      Effect.flatMap(CoursePublishService, (svc) =>
+        svc.validatePublishability(version.id)
+      )
+    );
+    expect(readiness.withTodo.activeClipMockupVideos).toEqual([]);
+
+    const result = await run(publish(course.id, "v1.0.0"));
 
     expect(result).toHaveProperty("commitId");
   });

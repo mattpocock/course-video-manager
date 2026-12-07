@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useFetcher } from "react-router";
-import { toast } from "@/components/ui/toast";
+import { toast, toastError } from "@/components/ui/toast";
 import {
   resolveForVideo,
   type ResolverTimelineItem,
@@ -289,7 +289,7 @@ function useClearAnimaticAction(videoId: string): {
           confirm({
             title: "Clear Animatic",
             description: `Archive this Video's ${mockups}? Its Chapters and Clips stay as they are.`,
-            confirmLabel: `Archive ${mockups}`,
+            confirmLabel: "Archive",
             onConfirm: () => {
               fetcher
                 .submit(
@@ -299,7 +299,9 @@ function useClearAnimaticAction(videoId: string): {
                     action: `/api/videos/${videoId}/clear-animatic`,
                   }
                 )
-                .catch(() => toast.error("Failed to clear the Animatic"));
+                .catch((error: unknown) =>
+                  toastError(error, "Failed to clear the Animatic")
+                );
             },
           })
       : undefined;

@@ -63,7 +63,7 @@ describe("the publish page's Publish button", () => {
 
 const head = (overrides: Partial<HeadPublishActionInput> = {}) =>
   decideHeadPublishAction({
-    head: { name: "v1.2.0", lintCount: 0, animaticVideoCount: 0 },
+    head: { name: "v1.2.0", lintCount: 0, activeClipMockupVideos: [] },
     publishInProgress: false,
     autofillRunning: false,
     publishRunning: false,
@@ -90,7 +90,9 @@ describe("the publish page's Publish of the head Commit", () => {
 
   it("is held, saying why, while the head Commit is not lint-clean", () => {
     expect(
-      head({ head: { name: "v1.2.0", lintCount: 2, animaticVideoCount: 0 } })
+      head({
+        head: { name: "v1.2.0", lintCount: 2, activeClipMockupVideos: [] },
+      })
     ).toEqual({
       kind: "publish-head",
       label: "Publish v1.2.0",
@@ -100,15 +102,33 @@ describe("the publish page's Publish of the head Commit", () => {
     });
   });
 
-  it("is held, saying why, while a Video in the head Commit still has active Clip Mockups", () => {
+  it("is held, naming each Video in the head Commit that still has active Clip Mockups", () => {
     expect(
-      head({ head: { name: "v1.2.0", lintCount: 0, animaticVideoCount: 1 } })
+      head({
+        head: {
+          name: "v1.2.0",
+          lintCount: 0,
+          activeClipMockupVideos: [{ title: "intro/welcome/Problem" }],
+        },
+      })
     ).toEqual({
       kind: "publish-head",
       label: "Publish v1.2.0",
       enabled: false,
       blocked:
-        "1 Video in this Commit still has active Clip Mockups. Clear Animatic in the Draft, then Commit and Publish.",
+        "A Video in this Commit still has active Clip Mockups: intro/welcome/Problem. Clear Animatic in the Draft, then Commit and Publish.",
+    });
+    expect(
+      head({
+        head: {
+          name: "v1.2.0",
+          lintCount: 0,
+          activeClipMockupVideos: [{ title: "a/b/One" }, { title: "a/b/Two" }],
+        },
+      })
+    ).toMatchObject({
+      blocked:
+        "Videos in this Commit still have active Clip Mockups: a/b/One, a/b/Two. Clear Animatic in the Draft, then Commit and Publish.",
     });
   });
 
