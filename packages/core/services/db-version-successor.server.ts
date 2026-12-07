@@ -64,7 +64,7 @@ export const createVersionSuccessorOps = (db: Database) => {
         })
         .from(sections)
         .innerJoin(commits, eq(sections.commitId, commits.id))
-        .where(eq(sections.previousVersionSectionId, id))
+        .where(eq(sections.previousCommitSectionId, id))
         .limit(1)
     ).pipe(Effect.map(([row]) => (row ? sectionLink(row) : undefined)));
 
@@ -82,7 +82,7 @@ export const createVersionSuccessorOps = (db: Database) => {
         .from(lessons)
         .innerJoin(sections, eq(lessons.sectionId, sections.id))
         .innerJoin(commits, eq(sections.commitId, commits.id))
-        .where(eq(lessons.previousVersionLessonId, id))
+        .where(eq(lessons.previousCommitLessonId, id))
         .limit(1)
     ).pipe(Effect.map(([row]) => row));
 

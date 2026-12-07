@@ -55,9 +55,9 @@ cmd_tiny_course() {
 begin;
 insert into "course-video-manager_course" (id, name)
   values (:'course', :'name');
-insert into "course-video-manager_course_version" (id, course_id, name, commit_state)
+insert into "course-video-manager_commit" (id, course_id, name, state)
   values (:'version', :'course', '', 'draft');
-insert into "course-video-manager_section" (id, lineage_id, course_version_id, title, "order")
+insert into "course-video-manager_section" (id, lineage_id, commit_id, title, "order")
   values (:'section', gen_random_uuid(), :'version', 'Tiny Section', 1);
 insert into "course-video-manager_lesson" (id, lineage_id, section_id, title, "order")
   values (:'lesson', gen_random_uuid(), :'section', 'Tiny Lesson', 1);

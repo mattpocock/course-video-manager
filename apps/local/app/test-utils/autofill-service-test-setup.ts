@@ -57,7 +57,7 @@ export type LessonSpec = {
 export const seedDraft = async (
   testDb: TestDb,
   lessons: readonly LessonSpec[],
-  opts?: { commitState?: "draft" | "pending" | "published" }
+  opts?: { commitState?: "draft" | "publishing" | "published" }
 ) => {
   const [course] = await testDb
     .insert(courses)

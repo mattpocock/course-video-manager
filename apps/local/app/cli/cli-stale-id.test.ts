@@ -76,7 +76,7 @@ beforeEach(async () => {
     .insert(schema.sections)
     .values({
       commitId: draft!.id,
-      previousVersionSectionId: "section-from-discarded-version",
+      previousCommitSectionId: "section-from-discarded-version",
       title: "intro",
       order: 1,
     })
@@ -85,7 +85,7 @@ beforeEach(async () => {
     .insert(schema.lessons)
     .values({
       sectionId: draftSection!.id,
-      previousVersionLessonId: "lesson-from-discarded-version",
+      previousCommitLessonId: "lesson-from-discarded-version",
       title: "welcome",
       order: 1,
     })
@@ -98,7 +98,7 @@ beforeEach(async () => {
     .insert(schema.sections)
     .values({
       commitId: published!.id,
-      previousVersionSectionId: "section-from-before-v1",
+      previousCommitSectionId: "section-from-before-v1",
       title: "basics",
       order: 1,
     })
@@ -107,7 +107,7 @@ beforeEach(async () => {
     .insert(schema.sections)
     .values({
       commitId: draft!.id,
-      previousVersionSectionId: "section-in-deleted-pending",
+      previousCommitSectionId: "section-in-deleted-pending",
       lineageId: publishedSection!.lineageId,
       title: "basics",
       order: 2,

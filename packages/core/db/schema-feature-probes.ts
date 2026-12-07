@@ -136,9 +136,9 @@ export const SCHEMA_FEATURE_PROBES: ReadonlyArray<SchemaFeatureProbe> = [
     `,
     check: (rows) => {
       const names = rows.map((r) => String(r.name));
-      // The at-most-one-Pending-Version rule (issue #1348) is enforced by this
+      // The at-most-one-Publish-in-progress rule (issue #1348) is enforced by this
       // index and nothing else, so its absence is a correctness hole.
-      const absent = missing(["course_version_one_pending_uniq"], names);
+      const absent = missing(["commit_one_publishing_uniq"], names);
       return absent.length === 0
         ? { ok: true, detail: `partial unique: ${names.join(", ")}` }
         : {

@@ -28,7 +28,7 @@ beforeEach(async () => {
 });
 
 const seedVideo = async (
-  commitState: "draft" | "pending" | "published" = "draft"
+  commitState: "draft" | "publishing" | "published" = "draft"
 ) => {
   const seeded = await seedDraft(testDb, [{ path: "01-intro", videos: [{}] }], {
     commitState,
@@ -143,7 +143,7 @@ describe("the stuck-Clip sweep", () => {
 
   it("never writes to a Commit", async () => {
     const published = await seedVideo("published");
-    const pending = await seedVideo("pending");
+    const pending = await seedVideo("publishing");
     const [inPublished] = await seedClips(published, ["transcribing"]);
     const [inPending] = await seedClips(pending, ["transcribing"]);
 

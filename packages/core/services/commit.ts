@@ -14,7 +14,7 @@ export type PublishStatus = "none" | "in_progress" | "landed" | "failed";
 
 const STORED_STATE_OF = {
   none: "committed",
-  in_progress: "pending",
+  in_progress: "publishing",
   landed: "published",
   failed: "publish_failed",
 } as const satisfies Record<PublishStatus, CommitStoredState>;
@@ -28,7 +28,7 @@ export const storedStateOf = <S extends PublishStatus>(
 
 const PUBLISH_STATUS_OF: Record<CommitStoredState, PublishStatus> = {
   committed: "none",
-  pending: "in_progress",
+  publishing: "in_progress",
   published: "landed",
   publish_failed: "failed",
 };

@@ -37,7 +37,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "rev",
         "id",
         "commitId",
-        "previousVersionSectionId",
+        "previousCommitSectionId",
         "lineageId",
         "archivedAt",
         "createdAt",
@@ -59,7 +59,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "rev",
         "id",
         "sectionId",
-        "previousVersionLessonId",
+        "previousCommitLessonId",
         "lineageId",
         "archived",
         "createdAt",
@@ -248,7 +248,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         title: "Coverage Section",
         description: "Section Description",
         order: 3,
-        previousVersionSectionId: "old-section-id",
+        previousCommitSectionId: "old-section-id",
       })
       .returning();
     const [lesson] = await testDb
@@ -263,7 +263,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         authoringStatus: "in-progress",
         optional: true,
         order: 7,
-        previousVersionLessonId: "old-lesson-id",
+        previousCommitLessonId: "old-lesson-id",
       })
       .returning();
     const [video] = await testDb
