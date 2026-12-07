@@ -81,9 +81,7 @@ describe("Thumbnail writes and the Draft guard", () => {
         .createThumbnail({ videoId: video.id, ...save, diagramSources: [] })
         .pipe(Effect.either);
 
-      expect(Either.isLeft(result) && result.left._tag).toBe(
-        "VersionNotDraftError"
-      );
+      expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
       const rows = yield* Effect.promise(() =>
         testDb.query.thumbnails.findMany()
       );
@@ -120,14 +118,12 @@ describe("Thumbnail writes and the Draft guard", () => {
           ])
           .pipe(Effect.either);
 
-        expect(Either.isLeft(update) && update.left._tag).toBe(
-          "VersionNotDraftError"
-        );
+        expect(Either.isLeft(update) && update.left._tag).toBe("NotDraftError");
         expect(Either.isLeft(archive) && archive.left._tag).toBe(
-          "VersionNotDraftError"
+          "NotDraftError"
         );
         expect(Either.isLeft(sources) && sources.left._tag).toBe(
-          "VersionNotDraftError"
+          "NotDraftError"
         );
         const stored = yield* ops.getThumbnailById(created.id);
         expect(stored.filePath).toBeNull();

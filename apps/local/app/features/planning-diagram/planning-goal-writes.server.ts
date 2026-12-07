@@ -25,7 +25,7 @@ export const placeInCourse = Effect.fn("placeInCourse")(
     const versions = yield* CommitOperationsService;
     const goal = yield* goals.getLearningGoalById(of.goalId);
     if (goal.commitId === null) return "missing" as const;
-    const version = yield* versions.getCourseVersionById(goal.commitId);
+    const version = yield* versions.getDraftOrCommitById(goal.commitId);
     return version.repoId === courseId ? "here" : "elsewhere";
   },
   Effect.catchTag("NotFoundError", () => Effect.succeed("missing" as const))
@@ -130,7 +130,7 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
   return yield* edit.pipe(
     Effect.catchTags({
       NotFoundError: () => Effect.succeed(CHANGED_ELSEWHERE),
-      VersionNotDraftError: (error) =>
+      NotDraftError: (error) =>
         Effect.succeed<GoalWriteAnswer>({ ok: false, refused: error.message }),
     })
   );

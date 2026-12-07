@@ -8,9 +8,6 @@ import {
   CommitCopyIncompleteError,
   CommitNameTakenError,
   NotDraftError,
-  VersionCopyIncompleteError,
-  VersionNameTakenError,
-  VersionNotDraftError,
 } from "@/services/db-service-errors";
 import { readEnv } from "@/packages/env";
 
@@ -77,30 +74,13 @@ describe("renderToExitCode, on a renamed error", () => {
   };
 
   it.each([
-    [new VersionNotDraftError(notDraft), new NotDraftError(notDraft), 3],
-    [
-      new VersionNameTakenError(nameTaken),
-      new CommitNameTakenError(nameTaken),
-      4,
-    ],
-    [
-      new VersionCopyIncompleteError(copyShort),
-      new CommitCopyIncompleteError(copyShort),
-      4,
-    ],
-  ])(
-    "%s and its renamed twin both exit %i",
-    async (oldError, newError, code) => {
-      const oldTag = oldError._tag;
-      const newTag = newError._tag;
-      const old = await exitCodeOf(oldError);
-      const renamed = await exitCodeOf(newError);
-
-      expect(old).toMatchObject({ exitCode: code, rendered: { _tag: oldTag } });
-      expect(renamed).toMatchObject({
-        exitCode: code,
-        rendered: { _tag: newTag },
-      });
-    }
-  );
+    [new NotDraftError(notDraft), 3],
+    [new CommitNameTakenError(nameTaken), 4],
+    [new CommitCopyIncompleteError(copyShort), 4],
+  ])("%s exits %i", async (error, code) => {
+    expect(await exitCodeOf(error)).toMatchObject({
+      exitCode: code,
+      rendered: { _tag: error._tag },
+    });
+  });
 });

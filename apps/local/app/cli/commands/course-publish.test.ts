@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { isValidPublishVersionName, PUBLISH_HELP } from "./course-publish";
 import { COURSE_HELP } from "./course";
-import { VERSION_HELP } from "./version";
 import { ROOT_HELP } from "../index";
 
 describe("isValidPublishVersionName", () => {
@@ -75,8 +74,7 @@ describe("course publish help", () => {
     ).toBeNull();
   });
 
-  it("the course and version help never call the Dropbox step a Commit", () => {
+  it("the course help never calls the Dropbox step a Commit", () => {
     expect(callsTheDropboxStepACommit(COURSE_HELP)).toBeNull();
-    expect(callsTheDropboxStepACommit(VERSION_HELP)).toBeNull();
   });
 });

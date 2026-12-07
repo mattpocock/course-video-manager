@@ -92,24 +92,18 @@ const courseService = (client: RpcClient) =>
 
 const commitService = (client: RpcClient) =>
   ({
-    _tag: "VersionOperationsService",
-    getCourseVersions: rpcMethod((json) =>
-      client.rpc.version.getCourseVersions.$post({ json })
+    _tag: "CommitOperationsService",
+    getDraftAndCommits: rpcMethod((json) =>
+      client.rpc.commit.getDraftAndCommits.$post({ json })
     ),
-    getCourseVersionById: rpcMethod((json) =>
-      client.rpc.version.getCourseVersionById.$post({ json })
-    ),
-    getDraftVersion: rpcMethod((json) =>
-      client.rpc.version.getDraftVersion.$post({ json })
+    getDraftOrCommitById: rpcMethod((json) =>
+      client.rpc.commit.getDraftOrCommitById.$post({ json })
     ),
     getVersionWithSections: rpcMethod((json) =>
-      client.rpc.version.getVersionWithSections.$post({ json })
-    ),
-    findVersionSuccessor: rpcMethod((json) =>
-      client.rpc.version.findVersionSuccessor.$post({ json })
+      client.rpc.commit.getVersionWithSections.$post({ json })
     ),
     resolveEntityRef: rpcMethod((json) =>
-      client.rpc.version.resolveEntityRef.$post({ json })
+      client.rpc.commit.resolveEntityRef.$post({ json })
     ),
     getCommits: rpcMethod((json) =>
       client.rpc.commit.getCommits.$post({ json })
@@ -139,8 +133,8 @@ const commitService = (client: RpcClient) =>
 const lessonSectionService = (client: RpcClient) =>
   ({
     _tag: "LessonSectionOperationsService",
-    getSectionsByRepoVersionId: rpcMethod((json) =>
-      client.rpc.section.getSectionsByRepoVersionId.$post({ json })
+    getSectionsByDraftOrCommitId: rpcMethod((json) =>
+      client.rpc.section.getSectionsByDraftOrCommitId.$post({ json })
     ),
     getSectionWithHierarchyById: rpcMethod((json) =>
       client.rpc.section.getSectionWithHierarchyById.$post({ json })

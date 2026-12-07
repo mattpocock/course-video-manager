@@ -2,7 +2,7 @@ import { clips, commits, lessons, sections, videos } from "@/db/schema";
 import type { Database } from "@/services/drizzle-service.server";
 import {
   UnknownDBServiceError,
-  VersionNotDraftError,
+  NotDraftError,
 } from "@/services/db-service-errors";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 import {
@@ -160,7 +160,7 @@ export const withClipServiceWriteClosure = <A, E>(
 ): Effect.Effect<
   A,
   | E
-  | VersionNotDraftError
+  | NotDraftError
   | MicOffsetSharedWithFrozenVersionError
   | UnknownDBServiceError
 > => {

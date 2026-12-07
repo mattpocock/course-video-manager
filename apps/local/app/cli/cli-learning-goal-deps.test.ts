@@ -220,7 +220,7 @@ describe("learning-goal depend / undepend / deps", () => {
     const remove = await run(["learning-goal", "undepend", "--on", x, y]);
 
     expect(add.exitCode).toBe(3);
-    expect(one<Failure>(add.stderr.trim())._tag).toBe("VersionNotDraftError");
+    expect(one<Failure>(add.stderr.trim())._tag).toBe("NotDraftError");
     expect(remove.exitCode).toBe(3);
     const read = await run(["learning-goal", "deps", y]);
     expect(read.exitCode).toBe(0);

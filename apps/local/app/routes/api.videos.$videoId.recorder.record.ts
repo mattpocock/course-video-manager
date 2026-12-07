@@ -25,7 +25,7 @@ export const action = makeAction({
   errors: {
     RecorderCommandError: 409,
     AVCalibrationRequiredError: 409,
-    VersionNotDraftError: 409,
+    NotDraftError: 409,
   },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {

@@ -53,7 +53,7 @@ export const ingestChatHighlight = Effect.fn("ingestChatHighlight")(function* (
       );
     })
   ).pipe(
-    Effect.catchTag("VersionNotDraftError", (e) =>
+    Effect.catchTag("NotDraftError", (e) =>
       Effect.logWarning(
         `Chat Highlight ${event.highlightId} not saved: ${e.message}`
       )

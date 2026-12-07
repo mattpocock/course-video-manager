@@ -146,7 +146,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
       })
     ).pipe(
       Effect.as(false),
-      Effect.catchTag("VersionNotDraftError", () => Effect.succeed(true))
+      Effect.catchTag("NotDraftError", () => Effect.succeed(true))
     );
     if (refused)
       return {

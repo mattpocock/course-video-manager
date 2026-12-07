@@ -324,7 +324,7 @@ describe("write-closure (VersionNotDraftError)", () => {
     );
 
     for (const [name, tag] of Object.entries(tags)) {
-      expect(tag, name).toBe("VersionNotDraftError");
+      expect(tag, name).toBe("NotDraftError");
     }
   });
 

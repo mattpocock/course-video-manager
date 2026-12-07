@@ -48,7 +48,7 @@ import {
 const assertDraft = (coords: { repoId: string; draftOrCommitId: string }) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const row = yield* commitOps.getCourseVersionById(coords.draftOrCommitId);
+    const row = yield* commitOps.getDraftOrCommitById(coords.draftOrCommitId);
     if (!isDraft(row)) {
       return yield* parseError(
         "cannot edit a Commit — edits go to the Draft",

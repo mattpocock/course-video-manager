@@ -162,7 +162,7 @@ describe("clips-during-publish race (#1403)", () => {
 
     const exit = await appendTo(commitVideoId);
 
-    expect(failureTagOfExit(exit)).toBe("VersionNotDraftError");
+    expect(failureTagOfExit(exit)).toBe("NotDraftError");
     expect(await clipCountForVideo(commitVideoId)).toBe(before);
   });
 

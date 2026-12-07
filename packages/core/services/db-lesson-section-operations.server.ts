@@ -628,9 +628,6 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     getSectionsByIds,
     getSectionsByDraftOrCommitId,
     getSectionsWithLessonsByDraftOrCommitId,
-    getSectionsByRepoVersionId: getSectionsByDraftOrCommitId,
-    getSectionsWithLessonsByRepoVersionId:
-      getSectionsWithLessonsByDraftOrCommitId,
     updateLessonOrder,
     batchUpdateLessonOrders,
     batchUpdateSectionOrders,

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
 import { eq } from "drizzle-orm";
 import { CoursePublishService } from "@/services/course-publish-service";
-import { VersionOperationsService } from "@/services/db-version-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { videos as videosTable } from "@/db/schema";
 import {
   receiptManifest,
@@ -19,7 +19,7 @@ type Run = Awaited<ReturnType<typeof setup>>["run"];
 
 const commitDraft = (run: Run, courseId: string, name: string) =>
   run(
-    Effect.flatMap(VersionOperationsService, (ops) =>
+    Effect.flatMap(CommitOperationsService, (ops) =>
       ops.commitDraft({ courseId, name, description: "" })
     )
   ).then(({ commit }) => commit);
@@ -51,7 +51,7 @@ describe("Publishing a Revert", () => {
     const uploadsBefore = videoUploadCount();
 
     const { commit: revert } = await run(
-      Effect.flatMap(VersionOperationsService, (ops) =>
+      Effect.flatMap(CommitOperationsService, (ops) =>
         ops.revertHeadCommit({ courseId: course.id, commitId: bad.id })
       )
     );

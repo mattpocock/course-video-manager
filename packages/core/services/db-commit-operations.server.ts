@@ -69,7 +69,7 @@ const createCommitOperations = (db: Database) => {
 
     if (!version) {
       return yield* new NotFoundError({
-        type: "getCourseVersionById",
+        type: "getDraftOrCommitById",
         params: { versionId },
       });
     }
@@ -311,14 +311,10 @@ const createCommitOperations = (db: Database) => {
     }),
     getDraftAndCommits,
     getDraftOrCommitById,
-    getCourseVersions: getDraftAndCommits,
-    getDraftVersion: findDraftRow,
-    getCourseVersionById: getDraftOrCommitById,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,
     getVersionWithSections,
     createDraft,
-    createCourseVersion: createDraft,
     ...createVersionCopyOps(db),
     revertHeadCommit: Effect.fn("revertHeadCommit")(function* (
       input: RevertHeadCommitInput
@@ -329,13 +325,12 @@ const createCommitOperations = (db: Database) => {
     getVideoIdsForVersion,
     ...createCommitStructureOps(db),
     ...createVersionPathOps(db),
-    ...successorOps,
     ...createEntityRefOps(db, successorOps.findVersionSuccessor),
   };
 };
 
 export class CommitOperationsService extends Effect.Service<CommitOperationsService>()(
-  "VersionOperationsService",
+  "CommitOperationsService",
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;

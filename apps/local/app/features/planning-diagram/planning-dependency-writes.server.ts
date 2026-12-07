@@ -56,7 +56,7 @@ export const writePlanningDependency = Effect.fn("writePlanningDependency")(
             ok: false,
             loop: error.loop,
           }),
-        VersionNotDraftError: (error) =>
+        NotDraftError: (error) =>
           Effect.succeed<DependencyWriteAnswer>({
             ok: false,
             refused: error.message,

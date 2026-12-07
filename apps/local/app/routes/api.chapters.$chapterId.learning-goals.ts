@@ -12,7 +12,7 @@ export const action = makeAction({
     NotFoundError: 404,
     ChapterLearningGoalCrossCourseError: 400,
     LearningGoalArchivedError: 400,
-    VersionNotDraftError: 409,
+    NotDraftError: 409,
   },
   effect: ({ payload, params }) =>
     Effect.gen(function* () {

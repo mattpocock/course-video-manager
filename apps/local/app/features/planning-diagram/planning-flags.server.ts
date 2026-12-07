@@ -16,7 +16,8 @@ export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
     const goalOps = yield* LearningGoalOperationsService;
     const dependencyOps = yield* LearningGoalDependencyOperationsService;
 
-    const sections = yield* lessonSections.getSectionsByRepoVersionId(draftId);
+    const sections =
+      yield* lessonSections.getSectionsByDraftOrCommitId(draftId);
     const lessonRows = yield* Effect.forEach(sections, (section) =>
       lessonSections.getLessonsBySectionId(section.id)
     );

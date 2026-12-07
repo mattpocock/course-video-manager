@@ -299,7 +299,7 @@ describe("chapter link-goal", () => {
         chapterId,
       ]);
       expect(stderrError<{ _tag: string }>(r.stderr)._tag).toBe(
-        "VersionNotDraftError"
+        "NotDraftError"
       );
     }
     expect(await testDb.query.chapterLearningGoals.findMany()).toEqual([]);

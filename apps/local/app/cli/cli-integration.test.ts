@@ -186,11 +186,11 @@ describe("error -> exit code mapping", () => {
 
   it("domain-level parse error (bad --depth) => exit 3 ParseError", async () => {
     const { stdout, stderr, exitCode } = await run([
-      "version",
+      "section",
       "tree",
       "--depth",
       "not-a-number",
-      s.draftId,
+      s.draftSectionId,
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
@@ -199,7 +199,7 @@ describe("error -> exit code mapping", () => {
   });
 
   it("CLI validation error (missing required flag) => exit 3 ParseError", async () => {
-    const { exitCode, stdout, stderr } = await run(["version", "list"]);
+    const { exitCode, stdout, stderr } = await run(["commit", "list"]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
     const err = JSON.parse(stderr.trim()) as { _tag: string };
@@ -208,9 +208,9 @@ describe("error -> exit code mapping", () => {
 
   it("misordered flag => STDERR is exactly one parseable JSON object (no framework prose leak)", async () => {
     const { stdout, stderr, exitCode } = await run([
-      "version",
+      "course",
       "tree",
-      s.draftId,
+      s.courseAId,
       "--depth",
       "2",
     ]);
@@ -459,13 +459,13 @@ describe("archived filtering", () => {
     expect(err._tag).toBe("NotFoundError");
   });
 
-  it("version tree excludes archived lesson-bound videos", async () => {
+  it("course tree excludes archived lesson-bound videos", async () => {
     const { stdout, exitCode } = await run([
-      "version",
+      "course",
       "tree",
       "--depth",
       "all",
-      s.draftId,
+      s.courseAId,
     ]);
     expect(exitCode).toBe(0);
     const tree = JSON.parse(stdout);
@@ -540,7 +540,7 @@ describe("tree skeleton + depth", () => {
   };
 
   it("default depth 1 = entity + direct children only", async () => {
-    const { stdout, exitCode } = await run(["version", "tree", s.draftId]);
+    const { stdout, exitCode } = await run(["course", "tree", s.courseAId]);
     expect(exitCode).toBe(0);
     const tree = JSON.parse(stdout);
     expect(Object.keys(tree).sort()).toEqual([
@@ -549,8 +549,8 @@ describe("tree skeleton + depth", () => {
       "kind",
       "name",
     ]);
-    expect(tree.kind).toBe("version");
-    expect(tree.id).toBe(s.draftId);
+    expect(tree.kind).toBe("course");
+    expect(tree.id).toBe(s.courseAId);
     expect(tree.children.map((c: any) => c.kind)).toEqual(["section"]);
     expect(tree.children[0].id).toBe(s.draftSectionId);
     expect(tree.children[0].children).toEqual([]);
@@ -558,11 +558,11 @@ describe("tree skeleton + depth", () => {
 
   it("--depth 2 expands one more level (adds lessons)", async () => {
     const { stdout } = await run([
-      "version",
+      "course",
       "tree",
       "--depth",
       "2",
-      s.draftId,
+      s.courseAId,
     ]);
     const tree = JSON.parse(stdout);
     const lessons = tree.children[0].children;
@@ -574,11 +574,11 @@ describe("tree skeleton + depth", () => {
 
   it("--depth all expands the full subtree", async () => {
     const { stdout } = await run([
-      "version",
+      "course",
       "tree",
       "--depth",
       "all",
-      s.draftId,
+      s.courseAId,
     ]);
     const tree = JSON.parse(stdout);
     const kinds = kindsAtDepth(tree);

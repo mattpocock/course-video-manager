@@ -97,7 +97,6 @@ export const courses = createTable(
  */
 export type DraftOrCommitState =
   "draft" | "committed" | "pending" | "published" | "publish_failed";
-export type CourseVersionCommitState = DraftOrCommitState;
 
 export const commits = createTable(
   "course_version",

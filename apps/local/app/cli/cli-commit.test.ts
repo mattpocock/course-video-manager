@@ -104,8 +104,8 @@ describe("cvm commit get", () => {
   });
 });
 
-describe("cvm version, beside it", () => {
-  it("still lists every row, the Draft included", async () => {
+describe("cvm version is gone", () => {
+  it("refuses the old verb group", async () => {
     const { stdout, exitCode } = await run([
       "version",
       "list",
@@ -113,11 +113,8 @@ describe("cvm version, beside it", () => {
       s.courseAId,
     ]);
 
-    expect(exitCode).toBe(0);
-    expect(ndjson(stdout)).toMatchObject([
-      { id: s.draftId },
-      { id: s.publishedCommitId },
-    ]);
+    expect(exitCode).not.toBe(0);
+    expect(stdout).toBe("");
   });
 });
 
@@ -138,14 +135,21 @@ describe("the /rpc/commit routes", () => {
     expect(draftError._tag).toBe("NotFoundError");
   });
 
-  it("find the Draft's successor as the version route does", async () => {
-    const viaCommit = await call((svc) =>
-      svc.findDraftSuccessor("section", s.oldSectionId)
+  it("read the Draft and the Commits together, and one by id", async () => {
+    const rows = await call((svc) => svc.getDraftAndCommits(s.courseAId));
+    const draft = await call((svc) => svc.getDraftOrCommitById(s.draftId));
+
+    expect(rows.map((r) => r.id)).toEqual(
+      expect.arrayContaining([s.draftId, s.publishedCommitId])
     );
-    const viaVersion = await call((svc) =>
+    expect(draft.id).toBe(s.draftId);
+  });
+
+  it("find the Draft's successor of a Commit's row", async () => {
+    const successor = await call((svc) =>
       svc.findDraftSuccessor("section", s.oldSectionId)
     );
 
-    expect(viaCommit).toEqual(viaVersion);
+    expect(successor?.versionId).toBe(s.draftId);
   });
 });

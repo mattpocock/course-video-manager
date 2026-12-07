@@ -20,7 +20,7 @@ import type { RemoteRuntime } from "../runtime.js";
 export const sectionRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
-      "/getSectionsByRepoVersionId",
+      "/getSectionsByDraftOrCommitId",
       forward(
         runtime,
         LessonSectionOperationsService,

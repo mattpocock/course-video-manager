@@ -271,8 +271,8 @@ describe("Learning Goal Dependencies", () => {
           .removeDependency(goal("B"), goal("A"))
           .pipe(Effect.flip);
 
-        expect(add._tag).toBe("VersionNotDraftError");
-        expect(remove._tag).toBe("VersionNotDraftError");
+        expect(add._tag).toBe("NotDraftError");
+        expect(remove._tag).toBe("NotDraftError");
         const b = yield* deps.listDependencies(goal("B"));
         expect(titlesOf(b.dependencies)).toEqual(["A"]);
       }).pipe(Effect.provide(testLayer))

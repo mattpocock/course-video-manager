@@ -35,7 +35,7 @@ const writerChatsInput = Schema.Union(
 /** A writer saves a mode's Writer Chat here, and a Cancel restores them all. */
 export const action = makeAction({
   input: "json",
-  errors: { VersionNotDraftError: 409 },
+  errors: { NotDraftError: 409 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
       const input = yield* Schema.decodeUnknown(writerChatsInput)(payload);

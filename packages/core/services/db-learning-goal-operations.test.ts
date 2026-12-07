@@ -261,7 +261,7 @@ describe("createLearningGoal", () => {
       const svc = yield* LearningGoalOperationsService;
 
       const result = yield* svc.createLearningGoal(commit).pipe(Effect.flip);
-      expect(result._tag).toBe("VersionNotDraftError");
+      expect(result._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });

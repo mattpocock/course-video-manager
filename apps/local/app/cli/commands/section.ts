@@ -75,7 +75,7 @@ const ops = LessonSectionOperationsService;
 const assertDraft = (draftOrCommitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const row = yield* commitOps.getCourseVersionById(draftOrCommitId);
+    const row = yield* commitOps.getDraftOrCommitById(draftOrCommitId);
     if (!isDraft(row)) {
       return yield* parseError(
         "cannot edit a Commit — edits go to the Draft",
@@ -134,7 +134,7 @@ const listCmd = Command.make(
         verb: "list",
         pinFlag: "--commit",
       });
-      const sections = yield* svc.getSectionsByRepoVersionId(draftOrCommitId);
+      const sections = yield* svc.getSectionsByDraftOrCommitId(draftOrCommitId);
       const named = sections.map(withName);
       // Compact by default: id/name is what a caller almost always wants
       // (pick a section to act on), plus the stable lineageId — the id to
@@ -317,7 +317,7 @@ const createCmd = Command.make(
       yield* assertDraft(draftId);
 
       const svc = yield* ops;
-      const siblings = yield* svc.getSectionsByRepoVersionId(draftId);
+      const siblings = yield* svc.getSectionsByDraftOrCommitId(draftId);
       const maxOrder =
         siblings.length > 0 ? Math.max(...siblings.map((s) => s.order)) : 0;
       let insertOrder = maxOrder + 1;
@@ -435,7 +435,9 @@ const moveCmd = Command.make(
         );
       }
 
-      const siblings = yield* svc.getSectionsByRepoVersionId(section.commitId);
+      const siblings = yield* svc.getSectionsByDraftOrCommitId(
+        section.commitId
+      );
       const rest = siblings.filter((sec) => sec.id !== id);
       let insertAt = rest.length;
       if (anchorId !== undefined) {

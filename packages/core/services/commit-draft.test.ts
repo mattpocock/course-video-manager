@@ -271,7 +271,7 @@ describe("commitDraft", () => {
     expect(Exit.isFailure(exit)).toBe(true);
     expect(exit).toMatchObject({
       cause: {
-        error: { _tag: "VersionNotDraftError", commitState: "committed" },
+        error: { _tag: "NotDraftError", commitState: "committed" },
       },
     });
   });

@@ -128,9 +128,7 @@ describe("Beat writes and the Draft guard", () => {
 
       const result = yield* beats.createBeat(committed.id).pipe(Effect.either);
 
-      expect(Either.isLeft(result) && result.left._tag).toBe(
-        "VersionNotDraftError"
-      );
+      expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 

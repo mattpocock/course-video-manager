@@ -12,10 +12,7 @@ import {
   sections,
   videos,
 } from "../db/schema.js";
-import {
-  UnknownDBServiceError,
-  VersionNotDraftError,
-} from "./db-service-errors.js";
+import { UnknownDBServiceError, NotDraftError } from "./db-service-errors.js";
 import { eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -76,7 +73,7 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
   );
   if (!version) return;
   if (version.commitState !== "draft") {
-    return yield* new VersionNotDraftError({
+    return yield* new NotDraftError({
       versionId: version.id,
       commitState: version.commitState,
     });
@@ -328,19 +325,3 @@ export const requireDraftForPostingQueueEntry = Effect.fn(
   if (!entry) return;
   yield* requireDraftForVideo(db, entry.videoId);
 });
-
-export const requireDraftVersion = requireDraft;
-export const requireDraftVersionForSection = requireDraftForSection;
-export const requireDraftVersionForSections = requireDraftForSections;
-export const requireDraftVersionForLesson = requireDraftForLesson;
-export const requireDraftVersionForLearningGoal = requireDraftForLearningGoal;
-export const requireDraftVersionForLessons = requireDraftForLessons;
-export const requireDraftVersionForVideo = requireDraftForVideo;
-export const requireDraftVersionForClip = requireDraftForClip;
-export const requireDraftVersionForClips = requireDraftForClips;
-export const requireDraftVersionForChapter = requireDraftForChapter;
-export const requireDraftVersionForChapters = requireDraftForChapters;
-export const requireDraftVersionForClipWebLink = requireDraftForClipWebLink;
-export const requireDraftVersionForOverlay = requireDraftForOverlay;
-export const requireDraftVersionForPostingQueueEntry =
-  requireDraftForPostingQueueEntry;

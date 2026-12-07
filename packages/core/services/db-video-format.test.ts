@@ -430,7 +430,7 @@ describe("video format", () => {
             })
           );
 
-          expect(error._tag).toBe("VersionNotDraftError");
+          expect(error._tag).toBe("NotDraftError");
           expect(yield* layerRows()).toEqual(before);
           expect((yield* videoRow()).format).toBe("landscape");
         }).pipe(Effect.provide(testLayer))

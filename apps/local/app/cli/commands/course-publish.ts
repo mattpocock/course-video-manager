@@ -154,7 +154,7 @@ const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
     const target = yield* commitOps
-      .getCourseVersionById(commitId)
+      .getDraftOrCommitById(commitId)
       .pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
     if (target === undefined) {
       return yield* notFound("commit", commitId);

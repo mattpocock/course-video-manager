@@ -359,7 +359,7 @@ export const resolveDraftOrCommitId = (opts: {
 
     if (pinned !== undefined) {
       const row = yield* commitOps
-        .getCourseVersionById(pinned)
+        .getDraftOrCommitById(pinned)
         .pipe(
           Effect.catchTag("NotFoundError", () => notFound("version", pinned))
         );

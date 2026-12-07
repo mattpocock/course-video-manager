@@ -16,7 +16,7 @@ import {
   NotFoundError,
   UnknownDBServiceError,
   StaleWriteError,
-  VersionNotDraftError,
+  NotDraftError,
 } from "@/services/db-service-errors";
 import { VERSION_NOT_DRAFT_MESSAGE } from "@/services/version-not-draft-message";
 import * as schema from "@/db/schema";
@@ -160,7 +160,7 @@ describe("every verb group rebuilds the error the service raised", () => {
   it("version", async () => {
     const error = await raised(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getCourseVersionById("ver_does_not_exist")
+        svc.getDraftOrCommitById("ver_does_not_exist")
       )
     );
 
@@ -303,15 +303,13 @@ describe("VersionNotDraftError keeps its own message", () => {
       )
     );
 
-    expect(error._tag).toBe("VersionNotDraftError");
-    expect(error).toBeInstanceOf(VersionNotDraftError);
-    expect((error as VersionNotDraftError).message).toBe(
-      VERSION_NOT_DRAFT_MESSAGE
-    );
+    expect(error._tag).toBe("NotDraftError");
+    expect(error).toBeInstanceOf(NotDraftError);
+    expect((error as NotDraftError).message).toBe(VERSION_NOT_DRAFT_MESSAGE);
     // The fields it was raised with cross too — they say WHICH version and
     // what state it is in, which is what an agent needs to act.
-    expect((error as VersionNotDraftError).versionId).toBe(versionId);
-    expect((error as VersionNotDraftError).commitState).toBe("published");
+    expect((error as NotDraftError).versionId).toBe(versionId);
+    expect((error as NotDraftError).commitState).toBe("published");
   });
 
   it("reaches an agent's stderr, message and all", async () => {
@@ -328,7 +326,7 @@ describe("VersionNotDraftError keeps its own message", () => {
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
     const failure = one<{ _tag: string; message: string }>(stderr.trim());
-    expect(failure._tag).toBe("VersionNotDraftError");
+    expect(failure._tag).toBe("NotDraftError");
     expect(failure.message).toBe(VERSION_NOT_DRAFT_MESSAGE);
   });
 });

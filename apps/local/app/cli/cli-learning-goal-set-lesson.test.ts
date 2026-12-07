@@ -238,7 +238,7 @@ describe("learning-goal set-lesson", () => {
     const { exitCode, stderr } = await setLesson(committed.id, "--none");
 
     expect(exitCode).toBe(3);
-    expect(one<Failure>(stderr.trim())._tag).toBe("VersionNotDraftError");
+    expect(one<Failure>(stderr.trim())._tag).toBe("NotDraftError");
   });
 
   it("both --lesson and --none, or neither, is invalid input, exit 3", async () => {

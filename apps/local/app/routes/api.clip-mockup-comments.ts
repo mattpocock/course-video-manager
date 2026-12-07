@@ -75,7 +75,7 @@ export const action = makeAction({
       }
       return { ok: true } satisfies ClipMockupCommentWriteResult;
     }).pipe(
-      Effect.catchTag("VersionNotDraftError", () =>
+      Effect.catchTag("NotDraftError", () =>
         Effect.succeed({
           ok: false,
           message:

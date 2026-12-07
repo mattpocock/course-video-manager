@@ -650,6 +650,6 @@ describe("recorder ingest", () => {
       { commitState: "published" }
     );
     const frozen = videoIds["01-frozen/Explainer"]!;
-    expect(await canRecord(frozen)).toBe("VersionNotDraftError");
+    expect(await canRecord(frozen)).toBe("NotDraftError");
   });
 });

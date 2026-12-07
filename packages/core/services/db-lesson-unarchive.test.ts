@@ -151,7 +151,7 @@ describe("unarchiveLesson", () => {
 
       const error = yield* Effect.flip(ops.unarchiveLesson("b"));
 
-      expect(error._tag).toBe("VersionNotDraftError");
+      expect(error._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });

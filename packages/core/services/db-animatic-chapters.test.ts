@@ -192,7 +192,7 @@ describe("creating Clip Mockups into Chapters", () => {
         ops.createClipMockups(video.id, [moment("One")], null)
       );
 
-      expect(error._tag).toBe("VersionNotDraftError");
+      expect(error._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });

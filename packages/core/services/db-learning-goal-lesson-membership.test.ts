@@ -150,7 +150,7 @@ describe("setLearningGoalLesson", () => {
       const error = yield* svc
         .setLearningGoalLesson(goal.id, "lesson-1")
         .pipe(Effect.flip);
-      expect(error._tag).toBe("VersionNotDraftError");
+      expect(error._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });
