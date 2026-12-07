@@ -105,16 +105,17 @@ describe("cvm commit get", () => {
 });
 
 describe("cvm version is gone", () => {
-  it("refuses the old verb group", async () => {
-    const { stdout, exitCode } = await run([
+  it("is refused with exit 3, pointing at cvm commit", async () => {
+    const { stdout, stderr, exitCode } = await run([
       "version",
       "list",
       "--course",
       s.courseAId,
     ]);
 
-    expect(exitCode).not.toBe(0);
+    expect(exitCode).toBe(3);
     expect(stdout).toBe("");
+    expect(stderr).toContain("cvm commit list");
   });
 });
 
@@ -145,11 +146,11 @@ describe("the /rpc/commit routes", () => {
     expect(draft.id).toBe(s.draftId);
   });
 
-  it("find the Draft's successor of a Commit's row", async () => {
+  it("find no Draft successor for a Commit's row the Draft never carried", async () => {
     const successor = await call((svc) =>
       svc.findDraftSuccessor("section", s.oldSectionId)
     );
 
-    expect(successor?.versionId).toBe(s.draftId);
+    expect(successor).toBeNull();
   });
 });
