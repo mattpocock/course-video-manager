@@ -4,14 +4,9 @@
  */
 
 import { Schema } from "effect";
-import { BEAT_KINDS } from "@/features/beats/beat-kinds";
 import { ExpectedRevSchema } from "./expected-rev-schema";
 
 const nonEmptyString = Schema.String.pipe(Schema.minLength(1));
-
-// Derived from the single source of truth so the schema can't drift from the
-// BeatKind type / menus.
-const beatKind = Schema.Literal(...BEAT_KINDS);
 
 const rev = ExpectedRevSchema;
 
@@ -123,47 +118,5 @@ export const CourseEditorEventSchema = Schema.Union(
     lessonId: nonEmptyString,
     status: Schema.Literal("todo", "done"),
     expectedRev: rev,
-  }),
-  // --- Beat events ---
-  Schema.Struct({
-    type: Schema.Literal("create-beat"),
-    videoId: nonEmptyString,
-    kind: beatKind,
-    title: Schema.optional(Schema.String),
-    beforeBeatId: Schema.optional(Schema.NullOr(nonEmptyString)),
-  }),
-  Schema.Struct({
-    type: Schema.Literal("rename-beat"),
-    beatId: nonEmptyString,
-    title: Schema.String,
-    expectedRev: ExpectedRevSchema,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("update-beat-description"),
-    beatId: nonEmptyString,
-    description: Schema.String,
-    expectedRev: ExpectedRevSchema,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("set-beat-kind"),
-    beatId: nonEmptyString,
-    kind: beatKind,
-    expectedRev: ExpectedRevSchema,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("set-beat-learning-goals"),
-    beatId: nonEmptyString,
-    learningGoalIds: Schema.Array(Schema.String),
-    expectedRev: ExpectedRevSchema,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("delete-beat"),
-    beatId: nonEmptyString,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("move-beat"),
-    beatId: nonEmptyString,
-    targetVideoId: nonEmptyString,
-    beforeBeatId: Schema.optional(Schema.NullOr(nonEmptyString)),
   })
 );

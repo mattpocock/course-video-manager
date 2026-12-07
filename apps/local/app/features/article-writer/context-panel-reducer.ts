@@ -15,7 +15,7 @@ export namespace contextPanelReducer {
   export type RememberedToggle =
     | "courseStructure"
     | "memory"
-    | "beats"
+    | "chapterPlan"
     | "script"
     | "animatic"
     | "diagramText";
@@ -24,7 +24,7 @@ export namespace contextPanelReducer {
   export interface Remembered {
     courseStructure: boolean;
     memory: boolean;
-    beats: boolean;
+    chapterPlan: boolean;
     script: boolean;
     animatic: boolean;
     diagramText: boolean;
@@ -44,7 +44,7 @@ export namespace contextPanelReducer {
     includeTranscript: boolean;
     includeCourseStructure: boolean;
     memoryEnabled: boolean;
-    beatsEnabled: boolean;
+    chapterPlanEnabled: boolean;
     scriptEnabled: boolean;
     animaticEnabled: boolean;
     diagramTextEnabled: boolean;
@@ -123,7 +123,7 @@ export const createInitialContextPanelState = (input: {
     includeTranscript: true,
     includeCourseStructure: remembered?.courseStructure ?? false,
     memoryEnabled: remembered?.memory ?? false,
-    beatsEnabled: remembered?.beats ?? false,
+    chapterPlanEnabled: remembered?.chapterPlan ?? false,
     // Scripts are rare but high-value, so default to on wherever one exists.
     scriptEnabled: remembered?.script ?? true,
     // The pre-filming plan plus the author's own Clip Mockup Comments.
@@ -144,7 +144,7 @@ export const createInitialContextPanelState = (input: {
 const REMEMBERED_FIELD = {
   courseStructure: "includeCourseStructure",
   memory: "memoryEnabled",
-  beats: "beatsEnabled",
+  chapterPlan: "chapterPlanEnabled",
   script: "scriptEnabled",
   animatic: "animaticEnabled",
   diagramText: "diagramTextEnabled",

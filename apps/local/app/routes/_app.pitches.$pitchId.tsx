@@ -34,13 +34,8 @@ import {
   Youtube,
 } from "lucide-react";
 import { useCallback } from "react";
-import { Link, useFetcher, useSearchParams, useSubmit } from "react-router";
+import { Link, useFetcher, useSearchParams } from "react-router";
 import { usePitchRanking } from "@/features/pitches/use-pitch-ranking";
-import { courseEditorFetcherKeyForEvent } from "@/features/course-view/optimistic-applier";
-import type { CourseEditorEvent } from "@/services/course-editor-service";
-import { BeatDndProvider } from "@/features/beats/beat-dnd-context";
-import { CreateBeatDialogProvider } from "@/features/beats/create-beat-dialog";
-import { BeatList } from "@/features/beats/beat-list";
 import { pitchBackLink } from "@/features/pitches/pitch-back-link";
 import type { pitchFormReducer } from "@/features/pitches/pitch-form-reducer";
 import { usePitchFormReducer } from "@/features/pitches/use-pitch-form-reducer";
@@ -63,15 +58,7 @@ interface PitchVideo {
   inLesson: LessonPlace | null;
   firstClipId: string | null;
   totalDuration: number;
-  beats: {
-    id: string;
-    videoId: string;
-    kind: string;
-    title: string;
-    description: string;
-    order: string;
-    rev: number;
-  }[];
+  chapters: { id: string; name: string }[];
 }
 
 export const loader = makeLoader({
@@ -108,7 +95,7 @@ export const loader = makeLoader({
           (acc, c) => acc + (c.sourceEndTime - c.sourceStartTime),
           0
         ),
-        beats: v.beats,
+        chapters: v.chapters,
       }));
 
       return {
@@ -175,11 +162,9 @@ function ChannelSection({
 function PitchVideoItem({
   video,
   hasExportedVideo,
-  submitEvent,
 }: {
   video: PitchVideo;
   hasExportedVideo: boolean;
-  submitEvent: (event: CourseEditorEvent) => void;
 }) {
   const unlinkFetcher = useFetcher();
   const isUnlinking = unlinkFetcher.state !== "idle";
@@ -220,14 +205,15 @@ function PitchVideoItem({
               </span>
             </div>
           </Link>
-          <div className="pl-1">
-            <BeatList
-              video={video}
-              submitEvent={submitEvent}
-              isReadOnly={false}
-              showDescriptions
-            />
-          </div>
+          {video.chapters.length > 0 && (
+            <ul className="ml-1 space-y-0.5 border-l pl-2 text-xs">
+              {video.chapters.map((chapter) => (
+                <li key={chapter.id} className="break-words text-foreground/80">
+                  {chapter.name}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </ContextMenuTrigger>
       <EntityMenuContent
@@ -303,20 +289,6 @@ export default function PitchDetailRoute(props: Route.ComponentProps) {
   const findLessonPlace = useCallback<FindLessonPlace>(
     (videoId) => videos.find((v) => v.id === videoId)?.inLesson ?? undefined,
     [videos]
-  );
-
-  const submit = useSubmit();
-  const submitEvent = useCallback(
-    (event: CourseEditorEvent) => {
-      submit(event, {
-        method: "post",
-        encType: "application/json",
-        action: "/api/course-editor",
-        navigate: false,
-        fetcherKey: courseEditorFetcherKeyForEvent(event),
-      });
-    },
-    [submit]
   );
 
   const handleFieldChange = (field: pitchFormReducer.Field, value: string) => {
@@ -408,33 +380,15 @@ export default function PitchDetailRoute(props: Route.ComponentProps) {
                   No videos yet. Click "Add video" below to create one.
                 </p>
               ) : (
-                <CreateBeatDialogProvider submitEvent={submitEvent}>
-                  <BeatDndProvider
-                    videos={videos.map((v) => ({
-                      id: v.id,
-                      beats: v.beats,
-                    }))}
-                    onMove={(drop) =>
-                      submitEvent({
-                        type: "move-beat",
-                        beatId: drop.beatId,
-                        targetVideoId: drop.targetVideoId,
-                        beforeBeatId: drop.beforeBeatId,
-                      })
-                    }
-                  >
-                    <div className="space-y-5">
-                      {videos.map((video) => (
-                        <PitchVideoItem
-                          key={video.id}
-                          video={video}
-                          hasExportedVideo={!!hasExportedVideoMap[video.id]}
-                          submitEvent={submitEvent}
-                        />
-                      ))}
-                    </div>
-                  </BeatDndProvider>
-                </CreateBeatDialogProvider>
+                <div className="space-y-5">
+                  {videos.map((video) => (
+                    <PitchVideoItem
+                      key={video.id}
+                      video={video}
+                      hasExportedVideo={!!hasExportedVideoMap[video.id]}
+                    />
+                  ))}
+                </div>
               )}
               <div className="pt-2">
                 <Button

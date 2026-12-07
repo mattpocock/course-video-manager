@@ -22,34 +22,30 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
   });
 };
 
+type ChapterLink = {
+  chapterId: string;
+  chapter: { archived: boolean; video: { archived: boolean } | null } | null;
+};
+
 /**
- * Flatten a Learning Goal row's `beatLearningGoals` join rows into a plain
- * `beatIds` array — the Beats currently serving it. Read-only surface: this
- * is who serves the goal, not an editable link from this side under normal
- * operation (a Beat's Learning Goals are set from the Beat, via
- * BeatOperationsService) — {@link createLearningGoalOperations}'s `unlinkBeat`
- * is the one deliberate exception, a safety net for a dangling reference left
- * behind by a Beat that is already gone.
- *
- * Joins whose Beat is archived are dropped defensively: a Beat is never
- * hard-deleted, only flagged (see `deleteBeat` in
- * db-beat-operations.server.ts, which also deletes its `beatLearningGoals`
- * rows outright) — this filter is the belt to that suspenders, in case a join
- * row is ever left behind some other way.
+ * Flatten a Learning Goal row's `chapterLearningGoals` join rows into a plain
+ * `chapterIds` array: the active Chapters, on active Videos, that serve it,
+ * wherever they sit in the Course. A goal with none is the Learning Goal
+ * Warning (chapter-learning-goal-warnings.ts). Read-only from this side: a
+ * Chapter's goals are set from the Chapter (`cvm chapter link-goal`).
  */
-const withBeatIds = <
-  T extends {
-    beatLearningGoals: { beatId: string; beat: { archived: boolean } | null }[];
-  },
->(
+const withChapterIds = <T extends { chapterLearningGoals: ChapterLink[] }>(
   row: T
 ) => {
-  const { beatLearningGoals: joins, ...rest } = row;
+  const { chapterLearningGoals: joins, ...rest } = row;
   return {
     ...rest,
-    beatIds: joins
-      .filter((j) => j.beat?.archived === false)
-      .map((j) => j.beatId),
+    chapterIds: joins
+      .filter(
+        (j) =>
+          j.chapter?.archived === false && j.chapter.video?.archived === false
+      )
+      .map((j) => j.chapterId),
   };
 };
 
@@ -120,22 +116,27 @@ const goalColumns = {
 
 const goalWith = {
   lesson: { columns: { sectionId: true } },
-  beatLearningGoals: {
-    columns: { beatId: true },
-    with: { beat: { columns: { archived: true } } },
+  chapterLearningGoals: {
+    columns: { chapterId: true },
+    with: {
+      chapter: {
+        columns: { archived: true },
+        with: { video: { columns: { archived: true } } },
+      },
+    },
   },
 } as const;
 
 const withDerivedSection = <
   T extends {
     lesson: { sectionId: string } | null;
-    beatLearningGoals: { beatId: string; beat: { archived: boolean } | null }[];
+    chapterLearningGoals: ChapterLink[];
   },
 >(
   row: T
 ) => {
   const { lesson, ...rest } = row;
-  return withBeatIds({ ...rest, sectionId: lesson?.sectionId ?? null });
+  return withChapterIds({ ...rest, sectionId: lesson?.sectionId ?? null });
 };
 
 const createLearningGoalOperations = (db: Database) => {

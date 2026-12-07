@@ -409,7 +409,7 @@ describe("getPitchWithVideos", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("excludes archived beats from video", () =>
+  it.effect("lists a Video's active Chapters in timeline order", () =>
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
 
@@ -417,27 +417,18 @@ describe("getPitchWithVideos", () => {
       const video = yield* pitchOps.createVideoFromPitch(pitch.id);
 
       yield* Effect.promise(() =>
-        testDb.insert(schema.beats).values([
-          {
-            videoId: video.id,
-            kind: "definition",
-            title: "Active",
-            order: "a0",
-            archived: false,
-          },
-          {
-            videoId: video.id,
-            kind: "quest",
-            title: "Archived",
-            order: "a1",
-            archived: true,
-          },
+        testDb.insert(schema.chapters).values([
+          { videoId: video.id, name: "Payoff", order: "a2" },
+          { videoId: video.id, name: "Gone", order: "a1", archived: true },
+          { videoId: video.id, name: "Hook", order: "a0" },
         ])
       );
 
       const result = yield* pitchOps.getPitchWithVideos(pitch.id);
-      expect(result.videos[0]!.beats).toHaveLength(1);
-      expect(result.videos[0]!.beats[0]!.title).toBe("Active");
+      expect(result.videos[0]!.chapters.map((c) => c.name)).toEqual([
+        "Hook",
+        "Payoff",
+      ]);
     }).pipe(Effect.provide(testLayer))
   );
 });

@@ -304,7 +304,6 @@ const loaderData = (): VideoEditorLoaderData =>
     previousVideoClips: [],
     videoCount: 1,
     referenceCandidates: [],
-    beats: [],
     animatic: [],
     overlays: [],
     footageNotFound: {},

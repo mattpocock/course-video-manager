@@ -28,11 +28,10 @@ beforeEach(async () => {
 });
 
 /**
- * A full course -> version -> section -> lesson -> video -> beat tree, plus
- * one Learning Goal on the section, for exercising
- * `getCourseWithSlimClipsById`'s beat<->learning-goal join.
+ * A full course -> version -> section -> lesson -> video tree, the Video
+ * holding one leftover Beat, plus one Learning Goal on the section.
  */
-const makeCourseWithBeat = async () => {
+const makeCourse = async () => {
   const versionId = crypto.randomUUID();
   const lessonId = crypto.randomUUID();
   const [course] = await testDb
@@ -78,40 +77,16 @@ const makeCourseWithBeat = async () => {
 };
 
 describe("getCourseWithSlimClipsById", () => {
-  it.effect(
-    "a beat with no Learning Goal link has an empty learningGoalIds",
-    () =>
-      Effect.gen(function* () {
-        const { course } = yield* Effect.promise(() => makeCourseWithBeat());
-        const svc = yield* CourseOperationsService;
-
-        const result = yield* svc.getCourseWithSlimClipsById(course.id);
-
-        const beat =
-          result.versions[0]!.sections[0]!.lessons[0]!.videos[0]!.beats[0]!;
-        expect(beat.learningGoalIds).toEqual([]);
-        // The join table's own shape never leaks to the caller.
-        expect(beat).not.toHaveProperty("beatLearningGoals");
-      }).pipe(Effect.provide(testLayer))
-  );
-
-  it.effect("surfaces the Learning Goal(s) a beat serves", () =>
+  it.effect("a Video carries no Beats, even with one left in the table", () =>
     Effect.gen(function* () {
-      const { course, goal, beat } = yield* Effect.promise(() =>
-        makeCourseWithBeat()
-      );
-      yield* Effect.promise(() =>
-        testDb
-          .insert(schema.beatLearningGoals)
-          .values({ beatId: beat.id, learningGoalId: goal.id })
-      );
+      const { course } = yield* Effect.promise(() => makeCourse());
       const svc = yield* CourseOperationsService;
 
       const result = yield* svc.getCourseWithSlimClipsById(course.id);
 
-      const resultBeat =
-        result.versions[0]!.sections[0]!.lessons[0]!.videos[0]!.beats[0]!;
-      expect(resultBeat.learningGoalIds).toEqual([goal.id]);
+      expect(
+        result.versions[0]!.sections[0]!.lessons[0]!.videos[0]!
+      ).not.toHaveProperty("beats");
     }).pipe(Effect.provide(testLayer))
   );
 
@@ -120,7 +95,7 @@ describe("getCourseWithSlimClipsById", () => {
     () =>
       Effect.gen(function* () {
         const { course, section, goal } = yield* Effect.promise(() =>
-          makeCourseWithBeat()
+          makeCourse()
         );
         yield* Effect.promise(() =>
           testDb.insert(schema.learningGoals).values({

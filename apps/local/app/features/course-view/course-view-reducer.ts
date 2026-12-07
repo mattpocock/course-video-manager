@@ -29,7 +29,6 @@ export namespace courseViewReducer {
     videoId: string;
     videoTitle: string;
     clipCount: number;
-    beatCount: number;
     hasScript: boolean;
   } | null;
 
@@ -169,7 +168,6 @@ export namespace courseViewReducer {
         videoId: string;
         videoTitle: string;
         clipCount: number;
-        beatCount: number;
         hasScript: boolean;
       }
     | { type: "close-copy-video" }
@@ -385,7 +383,6 @@ export const courseViewReducer: EffectReducer<
           videoId: action.videoId,
           videoTitle: action.videoTitle,
           clipCount: action.clipCount,
-          beatCount: action.beatCount,
           hasScript: action.hasScript,
         },
       };

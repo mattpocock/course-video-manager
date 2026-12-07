@@ -1767,6 +1767,7 @@ export const learningGoalsRelations = relations(
       references: [lessons.id],
     }),
     beatLearningGoals: many(beatLearningGoals),
+    chapterLearningGoals: many(chapterLearningGoals),
   })
 );
 

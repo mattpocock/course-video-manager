@@ -1,6 +1,5 @@
 import type { DB } from "@/db/schema";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import {
   orderChapterGoalOptions,
@@ -60,7 +59,6 @@ const loadVideoEditorFsData = (opts: { lineageId: string }) =>
 export const loadVideoEditor = (videoId: string) =>
   Effect.gen(function* () {
     const videoOps = yield* VideoOperationsService;
-    const beatOps = yield* BeatOperationsService;
     const clipOps = yield* ClipOperationsService;
     const overlayOps = yield* OverlayOperationsService;
     const jobOps = yield* JobOperationsService;
@@ -69,19 +67,6 @@ export const loadVideoEditor = (videoId: string) =>
     // the transcription events after it (the clip reducer's `jobEventCursor`).
     const jobEventCursor = yield* jobOps.latestJobEventId();
     const video = yield* videoOps.getVideoWithClipsById(videoId);
-
-    // This video's own Beat plan, shown (and edited, when idle) in the
-    // editor's Beat Panel. See docs/adr/0015-video-level-segment-planning.
-    const beatRows = yield* beatOps.listBeatsByVideoId(videoId);
-    const beats = beatRows.map((s) => ({
-      id: s.id,
-      videoId: s.videoId,
-      kind: s.kind,
-      title: s.title,
-      description: s.description,
-      order: s.order,
-      rev: s.rev,
-    }));
 
     // For the side panel's read-only Animatic tab.
     const animatic = yield* loadAnimaticLines(videoId);
@@ -233,7 +218,6 @@ export const loadVideoEditor = (videoId: string) =>
       whiteNoiseAssetPath,
       fsData,
       referenceCandidates,
-      beats,
       animatic,
       chapterPlan,
       overlays,

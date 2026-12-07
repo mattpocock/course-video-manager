@@ -1,4 +1,4 @@
-import type { Lesson, Section, Video } from "./course-view-types";
+import type { Lesson, Section } from "./course-view-types";
 import { filterLessons } from "./section-grid-utils";
 
 export type TranscriptFormat = "xml" | "markdown" | "json";
@@ -10,7 +10,6 @@ export type TranscriptOptions = {
   includePriority: boolean;
   includeExerciseType: boolean;
   includeSectionDescription: boolean;
-  includeBeats: boolean;
 };
 
 const defaultOptions: TranscriptOptions = {
@@ -20,7 +19,6 @@ const defaultOptions: TranscriptOptions = {
   includePriority: false,
   includeExerciseType: false,
   includeSectionDescription: false,
-  includeBeats: false,
 };
 
 export function buildCourseTranscript(
@@ -153,9 +151,6 @@ function buildSectionTranscriptXml(
     }
     for (const video of lesson.videos) {
       lines.push(`    <video title="${escapeAttr(video.title)}">`);
-      if (options.includeBeats) {
-        renderBeatsXml(video, lines, "      ");
-      }
       if (options.includeTranscripts) {
         if (video.clipCount === 0) {
           lines.push("      (no clips)");
@@ -171,30 +166,6 @@ function buildSectionTranscriptXml(
   }
   lines.push("</section>");
   return lines.join("\n");
-}
-
-function renderBeatsXml(video: Video, lines: string[], indent: string) {
-  for (const beat of video.beats) {
-    const attrs = `kind="${escapeAttr(beat.kind)}" title="${escapeAttr(beat.title)}"`;
-    if (beat.description) {
-      lines.push(`${indent}<beat ${attrs}>`);
-      lines.push(
-        `${indent}  <description>${escapeAttr(beat.description)}</description>`
-      );
-      lines.push(`${indent}</beat>`);
-    } else {
-      lines.push(`${indent}<beat ${attrs} />`);
-    }
-  }
-}
-
-function renderBeatsMarkdown(video: Video, lines: string[]) {
-  for (const beat of video.beats) {
-    lines.push(`- [${beat.kind}] ${beat.title}`);
-    if (beat.description) {
-      lines.push(`  ${beat.description}`);
-    }
-  }
 }
 
 // --- Markdown format ---
@@ -284,9 +255,6 @@ function buildSectionTranscriptMarkdownInner(
     for (const video of lesson.videos) {
       lines.push("");
       lines.push(`**${video.title}:**`);
-      if (options.includeBeats) {
-        renderBeatsMarkdown(video, lines);
-      }
       if (options.includeTranscripts) {
         if (video.clipCount === 0) {
           lines.push("(no clips)");
@@ -372,18 +340,6 @@ function buildSectionObject(
 
     lessonObj.videos = lesson.videos.map((video) => {
       const videoObj: Record<string, unknown> = { title: video.title };
-      if (options.includeBeats) {
-        videoObj.beats = video.beats.map((beat) => {
-          const beatObj: Record<string, unknown> = {
-            kind: beat.kind,
-            title: beat.title,
-          };
-          if (beat.description) {
-            beatObj.description = beat.description;
-          }
-          return beatObj;
-        });
-      }
       if (options.includeTranscripts) {
         if (video.clipCount === 0) {
           videoObj.transcript = null;

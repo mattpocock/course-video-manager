@@ -11,7 +11,6 @@
   "apps/local/app/features/article-writer/use-screenshot-navigation.ts": 1,
   "apps/local/app/features/article-writer/writer-engine.tsx": 1,
   "apps/local/app/features/av-calibration/av-calibration-reducer.ts": 1,
-  "apps/local/app/features/beats/beat-dnd.ts": 1,
   "apps/local/app/features/course-view/course-editor-helpers.ts": 1,
   "apps/local/app/features/course-view/course-view-components.tsx": 2,
   "apps/local/app/features/course-view/section-card.tsx": 1,

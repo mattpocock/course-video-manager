@@ -5,7 +5,8 @@ import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
+import { ClipOperationsService } from "@/services/db-clip-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import {
   toTranscriptItems,
   formatProseTranscript,
@@ -14,7 +15,7 @@ import {
   type ClipDiagramTextEntry,
 } from "@/lib/transcript-builder";
 import { sortByOrder } from "@/lib/sort-by-order";
-import type { BeatKind } from "@/features/beats/beat-kinds";
+import type { ChapterPlanContextItem } from "@/features/article-writer/format-chapter-plan-context";
 import { deriveVideoRole, type VideoRole } from "./lesson-warnings";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 import { loadAnimaticLines } from "@/services/animatic-lines.server";
@@ -215,11 +216,8 @@ export interface WriterContextData {
     description: string | null;
     createdAt: Date;
   }>;
-  beats: Array<{
-    kind: BeatKind;
-    title: string;
-    description: string;
-  }>;
+  /** The Video's active Chapters in order, each with the Learning Goals it serves. */
+  chapterPlan: ChapterPlanContextItem[];
   /** The video's script — the base Matt improvised from. Empty when unwritten. */
   script: string;
   /**
@@ -246,27 +244,18 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
   const courseOps = yield* CourseOperationsService;
   const versionOps = yield* CommitOperationsService;
   const linkAuthOps = yield* LinkAuthOperationsService;
-  const beatOps = yield* BeatOperationsService;
+  const clipOps = yield* ClipOperationsService;
+  const goalOps = yield* LearningGoalOperationsService;
 
-  const [video, globalLinks, rawBeats, animaticLines] = yield* Effect.all(
+  const [video, globalLinks, plans, animaticLines] = yield* Effect.all(
     [
       videoOps.getVideoWithClipsById(videoId),
       linkAuthOps.getLinks(),
-      beatOps.listBeatsByVideoId(videoId),
+      clipOps.listVideoChapterPlans([videoId]),
       loadAnimaticLines(videoId),
     ],
     { concurrency: "unbounded" }
   );
-
-  // Setup beats DO reach the Article Writer's context: they're not viewer-
-  // facing (they never enter published output), but the Writer's context is
-  // author-facing, not viewer-facing, and knowing what the playground repo
-  // needs at this point is useful context for the author (issue #1631).
-  const beats = rawBeats.map((b) => ({
-    kind: b.kind as BeatKind,
-    title: b.title,
-    description: b.description ?? "",
-  }));
 
   const { indexedClips, transcript, wordCount, sections } = buildTranscript(
     video.clips,
@@ -277,6 +266,21 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
 
   const videoRole = deriveVideoRole(video.title);
   const lesson = video.lesson;
+  const plannedChapters = plans[videoId]?.chapters ?? [];
+  const goalTitles = new Map(
+    lesson && plannedChapters.some((c) => c.learningGoalIds.length > 0)
+      ? (yield* goalOps.listLearningGoalsByVersionId(
+          lesson.section.repoVersion.id
+        )).map((goal) => [goal.id, goal.title] as const)
+      : []
+  );
+  const chapterPlan = plannedChapters.map((chapter) => ({
+    name: chapter.name,
+    learningGoals: chapter.learningGoalIds.flatMap((id) => {
+      const title = goalTitles.get(id);
+      return title === undefined ? [] : [title];
+    }),
+  }));
   const files = yield* listVideoFiles(video.lineageId);
   const fullPath = path.resolve(videoFilesDirectory(video.lineageId));
 
@@ -294,7 +298,7 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
       videoTitle: video.title,
       courseStructure: null,
       links: globalLinks,
-      beats,
+      chapterPlan,
       script: video.script ?? "",
       animaticLines,
       diagramTexts,
@@ -340,7 +344,7 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     videoTitle: video.title,
     courseStructure,
     links: globalLinks,
-    beats,
+    chapterPlan,
     script: video.script ?? "",
     animaticLines,
     diagramTexts,

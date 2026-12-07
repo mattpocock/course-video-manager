@@ -18,7 +18,7 @@ export const FIELD_MODES: Record<WriterFieldId, Mode[]> = {
   // `defaultModeForRole`), and Article for a standalone video.
   "video-body": ["problem", "explainer", "solution", "article"],
   "video-description": ["seo-description-document"],
-  // No AI generation modes yet — the script is authored manually. Beat→script
+  // No AI generation modes yet — the script is authored manually. Plan→script
   // generation is a follow-up (course-video-manager#1421); the field still gets
   // the full WritableField editing experience today.
   "video-script": [],

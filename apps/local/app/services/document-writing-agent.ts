@@ -3,7 +3,7 @@ import { generateStepsToCompleteForSkillBuildingProblemPrompt } from "@/prompts/
 import { generateNewsletterPrompt } from "@/prompts/generate-newsletter";
 import { generateSeoDescriptionPrompt } from "@/prompts/generate-seo-description";
 import type { GlobalLink } from "@/prompts/link-instructions";
-import { getBeatsSection } from "@/prompts/beats-instructions";
+import { getChapterPlanSection } from "@/prompts/chapter-plan-instructions";
 import { getAnimaticSection } from "@/prompts/animatic-instructions";
 import { getScriptSection } from "@/prompts/script-instructions";
 import {
@@ -124,8 +124,8 @@ export type DocumentWritingContext = {
   links?: GlobalLink[];
   courseStructure?: string;
   memory?: string;
-  /** Pre-formatted beat plan text (kinds + titles + descriptions). */
-  beats?: string;
+  /** Pre-formatted Chapter plan: the Video's Chapters with their Learning Goals. */
+  chapterPlan?: string;
   /** The video's script — the base Matt improvised from. */
   script?: string;
   /** Pre-formatted Animatic: Clip Mockup lines, chapters and comments. */
@@ -234,7 +234,7 @@ After calling a tool, you may add a brief conversational message explaining what
     ? `\n\n## Course Memory\n\nThe following is course-level context provided by the author. Use it to inform your response:\n\n<memory>\n${props.memory}\n</memory>`
     : "";
 
-  const beatsSection = getBeatsSection(props.beats ?? "");
+  const chapterPlanSection = getChapterPlanSection(props.chapterPlan ?? "");
 
   const scriptSection = getScriptSection(props.script ?? "");
 
@@ -249,7 +249,7 @@ After calling a tool, you may add a brief conversational message explaining what
       basePrompt +
       documentInstructions +
       scriptSection +
-      beatsSection +
+      chapterPlanSection +
       animaticSection +
       memorySection,
     providerOptions: CACHE_BREAKPOINT_1H,

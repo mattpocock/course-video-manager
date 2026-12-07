@@ -7,7 +7,7 @@ import type { contextPanelReducer } from "./context-panel-reducer";
  */
 export interface PromptTexts {
   memory: string | undefined;
-  beats: string | undefined;
+  chapterPlan: string | undefined;
   script: string | undefined;
   animatic: string | undefined;
 }
@@ -22,7 +22,7 @@ export interface ContextSourcesInput {
   links: Array<{ id: string; title: string; url: string }>;
   courseStructure: unknown | null;
   pageFields: PageField[];
-  beatsText: string;
+  chapterPlanText: string;
   scriptText: string;
   animaticText: string;
   diagramText: string;
@@ -190,20 +190,20 @@ export function selectContextSources(
     );
   }
 
-  // 5. Beats (only if non-empty)
-  if (input.beatsText.length > 0) {
+  // 5. Chapter plan (only if non-empty)
+  if (input.chapterPlanText.length > 0) {
     result.push(
       atomicSource(
         {
-          key: "beats",
-          label: "Beats",
-          note: "video beat plan with descriptions",
+          key: "chapterPlan",
+          label: "Chapter plan",
+          note: "the Chapters with their Learning Goals",
         },
         {
-          id: "beats",
-          label: "Beat plan",
-          text: input.beatsText,
-          on: state.beatsEnabled,
+          id: "chapterPlan",
+          label: "Chapter plan",
+          text: input.chapterPlanText,
+          on: state.chapterPlanEnabled,
         }
       )
     );
@@ -269,22 +269,25 @@ export function selectContextSources(
   return result;
 }
 
-/** What the completion routes are sent for memory, beats, script and animatic. */
+/** What the completion routes are sent for memory, Chapter plan, script and animatic. */
 export function selectPromptTexts(
   state: Pick<
     contextPanelReducer.State,
     | "memoryEnabled"
     | "memoryText"
-    | "beatsEnabled"
+    | "chapterPlanEnabled"
     | "scriptEnabled"
     | "animaticEnabled"
   >,
-  texts: { beatsText: string; scriptText: string; animaticText: string }
+  texts: { chapterPlanText: string; scriptText: string; animaticText: string }
 ): PromptTexts {
   return {
     memory:
       state.memoryEnabled && state.memoryText ? state.memoryText : undefined,
-    beats: state.beatsEnabled && texts.beatsText ? texts.beatsText : undefined,
+    chapterPlan:
+      state.chapterPlanEnabled && texts.chapterPlanText
+        ? texts.chapterPlanText
+        : undefined,
     script:
       state.scriptEnabled && texts.scriptText ? texts.scriptText : undefined,
     animatic:

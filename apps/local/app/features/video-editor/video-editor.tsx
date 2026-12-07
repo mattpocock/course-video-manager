@@ -15,7 +15,6 @@ import {
   SIDE_PANEL_TABS,
 } from "./side-panel-tab";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
-import type { BeatListBeat } from "@/features/beats/beat-list";
 import { useAutofillChaptersModal } from "./hooks/use-autofill-chapters-modal";
 import { useChapterModal } from "./hooks/use-chapter-modal";
 import { getHasLivePreview } from "./live-preview";
@@ -111,7 +110,6 @@ export type VideoEditorProps = {
   /** Transcripts of the previous Video's Clips, for the Suggestions tab. */
   previousVideoClips: string[];
   videoCount: number;
-  beats: BeatListBeat[];
   animatic: AnimaticLine[];
   /** Every Overlay on this Video — the loader's own read, no in-UI authoring. */
   overlays: ClipOverlay[];
@@ -355,7 +353,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
     teleprompterConnected: isTeleprompterConnected,
     teleprompterView,
     animatic: props.animatic,
-    beats: props.beats,
     items: timelineItems,
     insertionPoint: insertionPoint,
     fsData: props.fsData,
@@ -585,7 +582,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
       chapterNamingModal={chapterNamingModal}
       onCloseChapterNamingModal={() => setChapterNamingModal(null)}
       clipCount={clips.length}
-      beatCount={props.beats.length}
       hasScript={props.hasScript}
       onCreateVideoFromSelection={handleCreateVideoFromSelection}
       autofillChaptersModal={autofillChaptersModal}

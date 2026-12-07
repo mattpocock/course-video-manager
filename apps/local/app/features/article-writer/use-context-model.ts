@@ -5,7 +5,7 @@ import type { WriterContext } from "./writer-engine";
 import type { SourceView } from "./inline-context-strip";
 import { parseStringSet, readStored } from "@/hooks/use-local-storage";
 import { LINKS_DISABLED_STORAGE_KEY } from "./write-utils";
-import { formatBeatsContext } from "./format-beats-context";
+import { formatChapterPlanContext } from "./format-chapter-plan-context";
 import { formatAnimaticContext } from "./format-animatic-context";
 import type { contextPanelReducer } from "./context-panel-reducer";
 import {
@@ -40,7 +40,7 @@ export interface ContextModel {
   memoryText: string;
   setMemoryText: (text: string) => void;
 
-  // What the completion routes are sent for memory, beats, script and animatic
+  // What the completion routes are sent for memory, Chapter plan, script and animatic
   promptTexts: PromptTexts;
 
   // Links (read from context, mutation via callbacks on the host)
@@ -62,7 +62,7 @@ const readRemembered = (): contextPanelReducer.Remembered => {
   return {
     courseStructure: readToggle("courseStructure", false),
     memory: readToggle("memory", false),
-    beats: readToggle("beats", false),
+    chapterPlan: readToggle("chapterPlan", false),
     script: readToggle("script", true),
     animatic: readToggle("animatic", true),
     diagramText: readToggle("diagramText", true),
@@ -87,9 +87,9 @@ export function useContextModel(
     remembered: readRemembered(),
   }));
 
-  const beatsText = useMemo(
-    () => formatBeatsContext(context.beats),
-    [context.beats]
+  const chapterPlanText = useMemo(
+    () => formatChapterPlanContext(context.chapterPlan),
+    [context.chapterPlan]
   );
   const scriptText = context.script;
   const animaticText = useMemo(
@@ -113,7 +113,7 @@ export function useContextModel(
         links: context.links,
         courseStructure: context.courseStructure,
         pageFields,
-        beatsText,
+        chapterPlanText,
         scriptText,
         animaticText,
         diagramText,
@@ -126,7 +126,7 @@ export function useContextModel(
       context.links,
       context.courseStructure,
       pageFields,
-      beatsText,
+      chapterPlanText,
       scriptText,
       animaticText,
       diagramText,
@@ -189,7 +189,8 @@ export function useContextModel(
     [context.links]
   );
 
-  const { memoryEnabled, memoryText, beatsEnabled, scriptEnabled } = state;
+  const { memoryEnabled, memoryText, chapterPlanEnabled, scriptEnabled } =
+    state;
   const { animaticEnabled } = state;
   const promptTexts = useMemo(
     () =>
@@ -197,19 +198,19 @@ export function useContextModel(
         {
           memoryEnabled,
           memoryText,
-          beatsEnabled,
+          chapterPlanEnabled,
           scriptEnabled,
           animaticEnabled,
         },
-        { beatsText, scriptText, animaticText }
+        { chapterPlanText, scriptText, animaticText }
       ),
     [
       memoryEnabled,
       memoryText,
-      beatsEnabled,
+      chapterPlanEnabled,
       scriptEnabled,
       animaticEnabled,
-      beatsText,
+      chapterPlanText,
       scriptText,
       animaticText,
     ]

@@ -14,7 +14,6 @@ const context = (
   overrides: Partial<suggestionsReducer.EditorContext> = {}
 ): suggestionsReducer.EditorContext => ({
   animatic: 'Mockup 1: "Hello"',
-  beats: "",
   clips: ["So that's a type."],
   transcribedClipIds: ["c1"],
   diagramSnapshotId: null,
@@ -132,11 +131,10 @@ describe("the Suggestions tab", () => {
     t.send({ type: "editor-context-changed", context: context({ clips: [] }) })
       // The same input again: nothing to ask.
       .send({ type: "editor-context-changed", context: context({ clips: [] }) })
-      // A change to an unticked source sends the same request.
-      .send({ type: "source-toggled", source: "beats" })
+      .send({ type: "source-toggled", source: "animatic" })
       .send({
         type: "editor-context-changed",
-        context: context({ clips: [], beats: "Hook" }),
+        context: context({ clips: [], animatic: 'Mockup 1: "Hi"' }),
       });
 
     expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
@@ -144,9 +142,9 @@ describe("the Suggestions tab", () => {
       stream(2, { animatic: 'Mockup 1: "Hello"', clips: [] }),
       {
         type: "store-included-sources",
-        included: { ...ALL_SOURCES_INCLUDED, beats: false },
+        included: { ...ALL_SOURCES_INCLUDED, animatic: false },
       },
-      stream(3, { animatic: 'Mockup 1: "Hello"', clips: [] }),
+      stream(3, { clips: [] }),
     ]);
   });
 
