@@ -8,8 +8,8 @@ One Video's Clips on a timeline, with its Script and overlays.
   Clip, in order.
 - **SCRIPT / ANIMATIC / SUGGESTIONS / REFERENCE tabs** — switch the middle
   panel. Animatic shows only when the Video has Clip Mockups, Reference only
-  when a reference Video is picked. There is no Beats tab: Beats are
-  deprecated.
+  when a reference Video is picked. There is no Beats tab: a Video is
+  planned as its Chapters.
 - **Edit / Open in writer** — the editing surfaces for the Video's body.
 - **Playhead** — a `slider` carrying the current time in seconds.
 - **Actions menu** and **Post** — Actions holds the destructive verbs; Post

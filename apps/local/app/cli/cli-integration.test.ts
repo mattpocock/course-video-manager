@@ -300,83 +300,6 @@ describe("archived filtering", () => {
     expect(rows.map((r) => r.id)).toEqual([s.standaloneArchivedId]);
   });
 
-  it("beat list NEVER shows archived (no flag, always hidden)", async () => {
-    const rows = ndjson(
-      (await run(["beat", "list", "--full", "--video", s.lessonVideoId])).stdout
-    ) as { title: string; archived: boolean }[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.title).toBe("Active beat");
-    expect(rows.every((r) => r.archived === false)).toBe(true);
-  });
-
-  it("beat list --section returns its active beats as the existing NDJSON rows", async () => {
-    const { stdout, stderr, exitCode } = await run([
-      "beat",
-      "list",
-      "--full",
-      "--section",
-      s.draftSectionId,
-    ]);
-
-    expect(exitCode).toBe(0);
-    expect(stderr).toBe("");
-    expect(ndjson(stdout)).toMatchObject([
-      { videoId: s.lessonVideoId, title: "Active beat", archived: false },
-    ]);
-  });
-
-  it("beat list --lesson returns its active beats as the existing NDJSON rows", async () => {
-    const { stdout, stderr, exitCode } = await run([
-      "beat",
-      "list",
-      "--full",
-      "--lesson",
-      s.lessonId,
-    ]);
-
-    expect(exitCode).toBe(0);
-    expect(stderr).toBe("");
-    expect(ndjson(stdout)).toMatchObject([
-      { videoId: s.lessonVideoId, title: "Active beat", archived: false },
-    ]);
-  });
-
-  it("beat list rejects archived section and lesson scopes as not found", async () => {
-    const archivedSection = await run([
-      "beat",
-      "list",
-      "--full",
-      "--section",
-      s.archivedSectionId,
-    ]);
-    const archivedLesson = await run([
-      "beat",
-      "list",
-      "--full",
-      "--lesson",
-      s.archivedLessonId,
-    ]);
-
-    expect(archivedSection.exitCode).toBe(2);
-    expect(JSON.parse(archivedSection.stderr)).toMatchObject({
-      _tag: "NotFoundError",
-      entity: "section",
-    });
-    expect(archivedLesson.exitCode).toBe(2);
-    expect(JSON.parse(archivedLesson.stderr)).toMatchObject({
-      _tag: "NotFoundError",
-      entity: "lesson",
-    });
-  });
-
-  it("beat list requires exactly one hierarchy scope", async () => {
-    const { stdout, stderr, exitCode } = await run(["beat", "list"]);
-
-    expect(exitCode).toBe(3);
-    expect(stdout).toBe("");
-    expect(JSON.parse(stderr)).toMatchObject({ _tag: "ParseError" });
-  });
-
   // Clip's own archived-visibility/restore cases (get --archived, list
   // --archived) live in cli-clip-archived-view.test.ts, split out per the
   // per-file token budget.
@@ -688,7 +611,7 @@ describe("compact list projections default on, --full opts out", () => {
     expect(full[0]).toHaveProperty("repoVersionId");
   });
 
-  it("learning-goal list defaults to { id, priority, title, lessonId, sectionId, beatIds } (order omitted)", async () => {
+  it("learning-goal list defaults to { id, priority, title, lessonId, sectionId, chapterIds } (order omitted)", async () => {
     const created = JSON.parse(
       (
         await run([
@@ -709,7 +632,7 @@ describe("compact list projections default on, --full opts out", () => {
     ) as Record<string, unknown>[];
     const row = rows.find((r) => r.id === created.id)!;
     expect(Object.keys(row).sort()).toEqual([
-      "beatIds",
+      "chapterIds",
       "id",
       "lessonId",
       "priority",
@@ -725,24 +648,5 @@ describe("compact list projections default on, --full opts out", () => {
     expect(fullRow).toHaveProperty("order");
     expect(fullRow).toHaveProperty("description");
     expect(fullRow).toHaveProperty("repoVersionId");
-  });
-
-  it("beat list defaults to { id, kind, title, learningGoalIds } (order omitted)", async () => {
-    const rows = ndjson(
-      (await run(["beat", "list", "--video", s.lessonVideoId])).stdout
-    ) as Record<string, unknown>[];
-    expect(Object.keys(rows[0]!).sort()).toEqual([
-      "id",
-      "kind",
-      "learningGoalIds",
-      "title",
-    ]);
-
-    const full = ndjson(
-      (await run(["beat", "list", "--full", "--video", s.lessonVideoId])).stdout
-    ) as Record<string, unknown>[];
-    expect(full[0]).toHaveProperty("order");
-    expect(full[0]).toHaveProperty("description");
-    expect(full[0]).toHaveProperty("videoId");
   });
 });

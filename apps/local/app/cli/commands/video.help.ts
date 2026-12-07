@@ -22,7 +22,7 @@ Video belongs to a Lesson inside a Section of a Course's Draft or a Commit.
 IDS. A lesson-bound Video's 'id' differs in the Draft and every Commit (each Commit
 copies the Draft with fresh ids; the Draft keeps its own); its 'lineageId'
 never does. STORE THE
-lineageId. Every verb that takes a Video id (here, and --video on clip, beat,
+lineageId. Every verb that takes a Video id (here, and --video on clip,
 chapter, overlay, file, clip-mockup …) also takes the lineageId, and resolves an
 id from a Commit to the same Video in the current Draft, with a one-line
 note on stderr naming the id it used. A Standalone Video's id never changes.
@@ -301,8 +301,8 @@ Examples:
   cvm video update --expected-rev 7 --setup-instructions-file ./setup.md vid_123`;
 
 export const ARCHIVE_HELP = `Archive a Video by id — the soft delete. The row stays in the database with
-'archived' flipped to true; nothing is destroyed, and its Clips, Chapters and
-Beats stay attached to it.
+'archived' flipped to true; nothing is destroyed, and its Clips and Chapters
+stay attached to it.
 
 Works on ANY Video:
   Standalone      drops out of 'video list' and appears in 'video list
@@ -325,7 +325,7 @@ Examples:
   cvm video list --archived | jq -r '.id'   # what is in the archive now`;
 
 export const UNARCHIVE_HELP = `Unarchive a Video by id — the undo of 'archive'. Flips 'archived' back to
-false; its Clips, Chapters and Beats come back with it.
+false; its Clips and Chapters come back with it.
 
 The Video goes back where it was:
   Standalone      back in 'video list' (still on its Pitch, if it had one).

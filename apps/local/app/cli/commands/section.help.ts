@@ -40,9 +40,9 @@ VERBS
   get    One or more sections by id (variadic), each with its active Lessons.
   tree   Skeleton of section -> lessons -> videos.
   lint <id>             Check the section's PLAN against the section-authoring
-                        quality bar: orphaned Learning Goals, unlinked
-                        Chapters, flagged Chapter goals, unlinked Beats, stub
-                        Beats and quest pacing. Findings are DATA — it
+                        quality bar: no Learning Goals, orphaned Learning
+                        Goals, unlinked Chapters and flagged Chapter goals.
+                        Findings are DATA — it
                         exits 0 whether or not it finds any.
   search <id> <query>  Substring search down this section's subtree
                        (--type section|lesson|video|beat).
@@ -225,25 +225,24 @@ EXAMPLES
   cvm section list --course <courseId> | jq -r 'select(.path=="Scratch") | .id' \\
     | xargs -n1 cvm section archive`;
 
-export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: seven checks over its Learning Goals and the Chapters and Beats of every Video of every active Lesson.
+export const LINT_HELP = `Check ONE Section against the section-authoring quality bar: four checks over its Learning Goals and the Chapters of every Video of every active Lesson.
 
 This is the PLANNING-stage counterpart to 'cvm course readiness'. Readiness is
 course-scoped and asks "what stands between this Course and SHIPPING", over
-Lesson/Video fields that reach published output. These seven checks are
+Lesson/Video fields that reach published output. These four checks are
 section-scoped and ask "is this Section's plan actually wired up", over Learning
-Goals, the Chapters that serve them, and Beats — planning links Publish never
-emits. Neither verb reports
-the other's findings, and a lint finding here never blocks a publish.
+Goals and the Chapters that serve them — planning links Publish never emits.
+Neither verb reports the other's findings, and a lint finding here never blocks
+a publish.
 
-THE SEVEN CHECKS
-  noLearningGoals        The Section has no Learning Goals at all. Every Beat in
-                         it then serves nothing, so it also lands in
-                         unlinkedBeats (setup Beats aside).
-  orphanedLearningGoals  The Learning Goal Warning: a Learning Goal no Chapter
-                         (and no Beat) anywhere in the Section serves. Raised
-                         only while the Section has at least one unfilmed
-                         Video (no active Clips). The same predicate the course
-                         view draws its Learning Goal Warning from.
+THE FOUR CHECKS
+  noLearningGoals        The Section has no Learning Goals at all.
+  orphanedLearningGoals  The Learning Goal Warning: a Learning Goal of the
+                         Section that no Chapter serves, wherever that Chapter
+                         sits in the Course. Raised only while the Section has
+                         at least one unfilmed Video (no active Clips). The
+                         same predicate the course view draws its Learning
+                         Goal Warning from.
   unlinkedChapters       The Chapter Warning: a Chapter of an unfilmed Video
                          that serves no Learning Goal. A filmed Video's
                          Chapters never fire. Link one with
@@ -253,37 +252,20 @@ THE SEVEN CHECKS
                          Video's. A Chapter may serve any goal of its Course,
                          so this is a warning, never a refusal. One finding
                          per Chapter and goal.
-  unlinkedBeats          A Beat whose kind is NOT 'setup' and which serves no
-                         Learning Goal. One exemption: a 'setup' Beat records a
-                         playground/repo requirement, not something the viewer
-                         is taught. Unlike the course view's Beat Warning, a
-                         Section with NO Learning Goals does NOT exempt its
-                         Beats — lint flags them all (see noLearningGoals).
-  stubBeats              A Beat whose description is empty or whitespace-only —
-                         a placeholder carrying no plan. Applies to every kind,
-                         'setup' included.
-  questlessLessons       QUEST PACING. Quests should be SPREAD across the
-                         Section's Lessons, not bunched into some of them, so
-                         this reports each Lesson with no Quest Beat. Exempt
-                         when the Section has no Quest Beat at all — that is
-                         "no quests planned yet", a different and earlier
-                         problem, and firing on every Lesson would drown the
-                         other checks.
 
 ARCHIVED ROWS ARE INVISIBLE THROUGHOUT
-  Archived Lessons, Videos, Chapters, Clips, Beats and Learning Goals are excluded before any
-  check runs, and a deleted Beat's id never lingers in a Goal's beatIds, so an
-  orphan is a real orphan. Linting an archived Section is a not-found (exit 2),
-  not a clean report.
+  Archived Lessons, Videos, Chapters, Clips and Learning Goals are excluded
+  before any check runs, so an orphan is a real orphan. Linting an archived
+  Section is a not-found (exit 2), not a clean report.
 
 A FINDING IS NOT A FAILURE — EXIT 0
   Findings are DATA: they go to STDOUT and the exit code stays 0, exactly as
   'cvm course readiness' exits 0 while reporting lints. A non-zero exit would
   mean "this command could not answer", which is a different fact from "this
-  Section has three stub Beats". Branch on 'clean' / 'failedChecks', never on
-  the exit code. The only non-zero exits are the CLI's usual ones: 2 for an
-  unknown or archived sectionId, 3 for bad input, 4/5/6 for transport, auth and
-  schema-version failures.
+  Section has three unlinked Chapters". Branch on 'clean' / 'failedChecks',
+  never on the exit code. The only non-zero exits are the CLI's usual ones: 2
+  for an unknown or archived sectionId, 3 for bad input, 4/5/6 for transport,
+  auth and schema-version failures.
 
 OUTPUT (one pretty JSON object)
   sectionId              The Section checked.
@@ -293,32 +275,19 @@ OUTPUT (one pretty JSON object)
                          false, in one field. Empty when clean.
   counts                 One integer per check, for a cheap glance:
                          { noLearningGoals (0 or 1), orphanedLearningGoals,
-                           unlinkedChapters, flaggedChapterGoals,
-                           unlinkedBeats, stubBeats,
-                           questlessLessons }.
+                           unlinkedChapters, flaggedChapterGoals }.
   noLearningGoals          true when the Section has no Learning Goals at all.
   orphanedLearningGoals[]  { id, title }
   unlinkedChapters[]       { id, title, videoId, videoTitle, lessonId,
-                             lessonTitle }
+                             lessonTitle } — every Chapter finding carries its
+                             full address, so a fix needs no lookup.
   flaggedChapterGoals[]    The same shape as unlinkedChapters, plus
                              learningGoalId and kind ('noLesson' or
                              'otherLesson').
-  unlinkedBeats[]          { id, title, kind, videoId, videoTitle, lessonId,
-                             lessonTitle } — every Beat finding carries its full
-                             address, so a fix needs no lookup.
-  stubBeats[]              The same shape as unlinkedBeats. A Beat can appear in
-                           BOTH lists; they are independent checks.
-  questlessLessons[]       { id, title, quests } — quests is always 0 here.
-  questPacing              { totalQuests, lessons[] } — the whole distribution
-                           the questless list was derived from, one
-                           { id, title, quests } per Lesson in order, so you can
-                           see the bunching rather than just its symptom.
 
 EXAMPLES
   cvm section lint <sectionId>
   # Is this Section's plan wired up, and if not which checks failed?
   cvm section lint <sectionId> | jq -c '{clean, failedChecks, counts}'
-  # Every Beat that serves no Learning Goal, addressed:
-  cvm section lint <sectionId> | jq -r '.unlinkedBeats[] | "\\(.lessonTitle)/\\(.videoTitle): \\(.title)"'
-  # The quest distribution across the Section's Lessons:
-  cvm section lint <sectionId> | jq -c '.questPacing.lessons[]'`;
+  # Every Chapter that serves no Learning Goal, addressed:
+  cvm section lint <sectionId> | jq -r '.unlinkedChapters[] | "\\(.lessonTitle)/\\(.videoTitle): \\(.title)"'`;

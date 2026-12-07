@@ -12,7 +12,7 @@ Videos (see 'cvm commit --help'). Committing copies the Draft's tree into a
 new Commit and releases nothing: nothing is rendered, nothing goes to Dropbox,
 and no learner sees it. To release, use 'cvm course publish'.
 
-THE DRAFT STAYS PUT. Every Section, Lesson, Video, Clip and Beat in the Draft
+THE DRAFT STAYS PUT. Every Section, Lesson, Video, Clip and Chapter in the Draft
 keeps its id and its Rev, and its archived rows stay archived in it, so an
 open tab or a stored id goes on working. The Commit holds the copy, under new
 ids, every Rev at 0, with the same lineageId as the Draft row it came from.

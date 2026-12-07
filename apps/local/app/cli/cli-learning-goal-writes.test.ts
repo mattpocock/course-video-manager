@@ -41,7 +41,7 @@ describe("learning-goal writes (create / update / move / delete)", () => {
     description: string;
     priority: number;
     order: number;
-    beatIds: string[];
+    chapterIds: string[];
     archived: boolean;
   }
   const obj = (stdout: string): Goal => JSON.parse(stdout) as Goal;
@@ -55,11 +55,12 @@ describe("learning-goal writes (create / update / move / delete)", () => {
       (await run(["learning-goal", "create", "--course", courseId, ...args]))
         .stdout
     );
-  const addBeat = async (videoId: string): Promise<string> =>
+  const addChapter = async (videoId: string): Promise<string> =>
     (
-      JSON.parse((await run(["beat", "add", "--video", videoId])).stdout) as {
-        id: string;
-      }
+      JSON.parse(
+        (await run(["chapter", "add", "--video", videoId, "--title", "C"]))
+          .stdout
+      ) as { id: string }
     ).id;
 
   it("create appends a Lesson-less goal with defaults, echoing the created row", async () => {
@@ -297,69 +298,18 @@ describe("learning-goal writes (create / update / move / delete)", () => {
     );
   });
 
-  it("update --unlink-beat removes just that one Beat's link", async () => {
+  it("get and update list the Chapters serving the goal", async () => {
     const goal = await create(s.courseId, "--title", "Goal");
-    const beatA = await addBeat(s.lessonVideoId);
-    const beatB = await addBeat(s.lessonVideoId);
-    await run(["beat", "update", "--learning-goal", goal.id, beatA]);
-    await run(["beat", "update", "--learning-goal", goal.id, beatB]);
+    const chapter = await addChapter(s.lessonVideoId);
+    await run(["chapter", "link-goal", "--learning-goal", goal.id, chapter]);
 
+    const fetched = obj((await run(["learning-goal", "get", goal.id])).stdout);
     const updated = obj(
-      (await run(["learning-goal", "update", "--unlink-beat", beatA, goal.id]))
-        .stdout
+      (await run(["learning-goal", "update", "--title", "New", goal.id])).stdout
     );
 
-    expect(updated.beatIds).toEqual([beatB]);
-  });
-
-  it("update --unlink-beat is the cleanup path for an already-deleted Beat", async () => {
-    const goal = await create(s.courseId, "--title", "Goal");
-    const beat = await addBeat(s.lessonVideoId);
-    await run(["beat", "update", "--learning-goal", goal.id, beat]);
-    await run(["beat", "delete", beat]);
-    // The dangling reference is already invisible on read (defense in depth)...
-    expect(
-      (
-        JSON.parse((await run(["learning-goal", "get", goal.id])).stdout) as {
-          beatIds: string[];
-        }
-      ).beatIds
-    ).toEqual([]);
-
-    // ...and --unlink-beat succeeds even though `beat` no longer resolves to
-    // an active Beat, cleaning up the join row for good.
-    const { exitCode, stdout } = await run([
-      "learning-goal",
-      "update",
-      "--unlink-beat",
-      beat,
-      goal.id,
-    ]);
-    expect(exitCode).toBe(0);
-    expect(obj(stdout).beatIds).toEqual([]);
-  });
-
-  it("update --unlink-beat combines with a content patch in one call", async () => {
-    const goal = await create(s.courseId, "--title", "Old title");
-    const beat = await addBeat(s.lessonVideoId);
-    await run(["beat", "update", "--learning-goal", goal.id, beat]);
-
-    const updated = obj(
-      (
-        await run([
-          "learning-goal",
-          "update",
-          "--title",
-          "New title",
-          "--unlink-beat",
-          beat,
-          goal.id,
-        ])
-      ).stdout
-    );
-
-    expect(updated.title).toBe("New title");
-    expect(updated.beatIds).toEqual([]);
+    expect(fetched.chapterIds).toEqual([chapter]);
+    expect(updated.chapterIds).toEqual([chapter]);
   });
 
   it("delete archives the goal, echoes archived:true, hides it from list", async () => {
