@@ -495,19 +495,16 @@ describe("Draft-or-Commit resolution defaults to the Draft", () => {
     expect(rows[0]!.name).toBe("01-intro");
   });
 
-  it.each(["--commit"])(
-    "section list %s pins the published Commit",
-    async (flag) => {
-      const rows = ndjson(
-        (await run(["section", "list", flag, s.publishedCommitId])).stdout
-      ) as { id: string; name: string }[];
-      expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
-      expect(rows[0]!.name).toBe("00-old");
-    }
-  );
+  it("section list --commit pins the published Commit", async () => {
+    const rows = ndjson(
+      (await run(["section", "list", "--commit", s.publishedCommitId])).stdout
+    ) as { id: string; name: string }[];
+    expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
+    expect(rows[0]!.name).toBe("00-old");
+  });
 
   it("refuses the retired --course-version spelling (exit 3)", async () => {
-    const { exitCode, stdout } = await run([
+    const { exitCode, stdout, stderr } = await run([
       "section",
       "list",
       "--course-version",
@@ -515,6 +512,7 @@ describe("Draft-or-Commit resolution defaults to the Draft", () => {
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
+    expect(stderr).toContain("unknown argument: '--course-version'");
   });
 });
 

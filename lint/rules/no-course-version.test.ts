@@ -67,5 +67,10 @@ new RuleTester({
       options: allowManifestKey,
       errors: [identifier],
     },
+    {
+      code: "// courseVersionId stays, but not the CourseVersion\nconst x = 1;",
+      options: allowManifestKey,
+      errors: [comment],
+    },
   ],
 });

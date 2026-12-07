@@ -2,7 +2,7 @@ import type { NodeOf, Rule } from "./rule.ts";
 
 type Name = NodeOf<"Identifier"> | NodeOf<"JSXIdentifier">;
 
-const OLD = /courseVersion|repoVersion/i;
+const COURSE_VERSION_NAME = /courseVersion|repoVersion/i;
 
 const allowedKeysOf = (options: unknown): ReadonlySet<string> => {
   if (
@@ -62,7 +62,7 @@ const rule: Rule = {
     const reported = new Set<number>();
 
     const check = (node: Name) => {
-      if (!OLD.test(node.name)) return;
+      if (!COURSE_VERSION_NAME.test(node.name)) return;
       if (allowed.has(node.name) && standsAsKey(node)) return;
       if (reported.has(node.range[0])) return;
       reported.add(node.range[0]);
@@ -80,7 +80,7 @@ const rule: Rule = {
         for (const comment of context.sourceCode.getAllComments()) {
           let text = comment.value;
           for (const key of allowed) text = text.split(key).join("");
-          const match = OLD.exec(text);
+          const match = COURSE_VERSION_NAME.exec(text);
           if (match) {
             context.report({
               loc: comment.loc,
