@@ -45,7 +45,7 @@ describe("CourseEditorService — sections", () => {
       expect(sections[0]).toMatchObject({
         title: "Introduction",
         order: 1,
-        repoVersionId: version.id,
+        commitId: version.id,
       });
     });
 

@@ -15,7 +15,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
  * Version-scoped derived-path resolvers, split out of
  * db-version-operations.server.ts for the repo's per-file token budget (same
  * pattern as db-version-lifecycle.server.ts). Spread into
- * VersionOperationsService's returned object.
+ * CommitOperationsService's returned object.
  */
 export const createVersionPathOps = (db: Database) => {
   // Minimal sibling tree used to project version-scoped paths.
@@ -23,7 +23,7 @@ export const createVersionPathOps = (db: Database) => {
     makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, draftOrCommitId),
+          eq(sections.commitId, draftOrCommitId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -46,7 +46,7 @@ export const createVersionPathOps = (db: Database) => {
       db.query.lessons.findFirst({
         where: eq(lessons.id, lessonId),
         columns: { id: true },
-        with: { section: { columns: { id: true, repoVersionId: true } } },
+        with: { section: { columns: { id: true, commitId: true } } },
       })
     );
 
@@ -58,7 +58,7 @@ export const createVersionPathOps = (db: Database) => {
     }
 
     const versionSections = yield* loadVersionTreeForProjection(
-      lesson.section.repoVersionId
+      lesson.section.commitId
     );
     const paths = projectVersionPaths(versionSections);
     const sectionPath = paths.get(lesson.section.id);
@@ -81,7 +81,7 @@ export const createVersionPathOps = (db: Database) => {
     const section = yield* makeDbCall(() =>
       db.query.sections.findFirst({
         where: eq(sections.id, sectionId),
-        columns: { id: true, repoVersionId: true },
+        columns: { id: true, commitId: true },
       })
     );
 
@@ -93,7 +93,7 @@ export const createVersionPathOps = (db: Database) => {
     }
 
     const versionSections = yield* loadVersionTreeForProjection(
-      section.repoVersionId
+      section.commitId
     );
     const paths = projectVersionPaths(versionSections);
     const sectionPath = paths.get(sectionId);

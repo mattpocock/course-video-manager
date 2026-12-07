@@ -1,10 +1,4 @@
-import {
-  courses,
-  courseVersions,
-  sections,
-  lessons,
-  videos,
-} from "../db/schema.js";
+import { courses, commits, sections, lessons, videos } from "../db/schema.js";
 import { sql } from "drizzle-orm";
 import type { TestDb } from "../test-utils/test-db.js";
 
@@ -32,7 +26,7 @@ export async function createCourseAndVersion(testDb: TestDb) {
     .values({ name: "Test Course", slug: "test-course" })
     .returning();
   const [version] = await testDb
-    .insert(courseVersions)
+    .insert(commits)
     .values({ repoId: course!.id, name: "" })
     .returning();
   return { courseId: course!.id, versionId: version!.id };
@@ -53,7 +47,7 @@ export async function createSection(
     .insert(sections)
     .values({
       ...(opts?.id ? { id: opts.id } : {}),
-      repoVersionId: versionId,
+      commitId: versionId,
       title,
       order,
       ...(opts?.createdAt ? { createdAt: opts.createdAt } : {}),

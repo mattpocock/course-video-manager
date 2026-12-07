@@ -39,13 +39,6 @@ export class DiagramHeadMovedError extends Data.TaggedError(
   }
 }
 
-export class NotLatestVersionError extends Data.TaggedError(
-  "NotLatestVersionError"
-)<{
-  sourceVersionId: string;
-  latestVersionId: string;
-}> {}
-
 /**
  * Write-closure: only the Draft accepts section/lesson/video/clip
  * writes. A Commit is immutable, and every DB-mutation
@@ -56,19 +49,11 @@ interface NotDraftFields {
   commitState: string;
 }
 
-export class VersionNotDraftError extends Data.TaggedError(
-  "VersionNotDraftError"
-)<NotDraftFields> {
-  // Serialized as the 409 body; browsers match on it to treat the failure as
-  // terminal (surface + force reload into the new Draft — issue #1403).
-  override get message() {
-    return VERSION_NOT_DRAFT_MESSAGE;
-  }
-}
-
 export class NotDraftError extends Data.TaggedError(
   "NotDraftError"
 )<NotDraftFields> {
+  // Serialized as the 409 body; browsers match on it to treat the failure as
+  // terminal (surface + force reload into the new Draft — issue #1403).
   override get message() {
     return VERSION_NOT_DRAFT_MESSAGE;
   }
@@ -108,17 +93,6 @@ export class PublishInProgressError extends Data.TaggedError(
     return publishInProgressMessage(this);
   }
 }
-
-/**
- * The old tag of `PublishInProgressError`, still decoded over the RPC wire
- * until the contract step of ADR 0059. Nothing raises it.
- */
-export class PendingVersionExistsError extends Data.TaggedError(
-  "PendingVersionExistsError"
-)<{
-  repoId: string;
-  pendingVersionId: string;
-}> {}
 
 export type NotHeadCommitReason = "older-commit" | "draft" | "other-course";
 
@@ -205,14 +179,6 @@ interface CopyIncompleteFields {
 const copyIncompleteMessage = (e: CopyIncompleteFields) =>
   `Commit refused: copying the Draft ${e.sourceVersionId} would carry ${e.copyCount} of its ${e.sourceCount} "${e.table}" row(s) into the Commit. Nothing was changed. This is a bug in the Commit's copy (packages/core/services/db-version-copy.server.ts).`;
 
-export class VersionCopyIncompleteError extends Data.TaggedError(
-  "VersionCopyIncompleteError"
-)<CopyIncompleteFields> {
-  override get message() {
-    return copyIncompleteMessage(this);
-  }
-}
-
 export class CommitCopyIncompleteError extends Data.TaggedError(
   "CommitCopyIncompleteError"
 )<CopyIncompleteFields> {
@@ -235,14 +201,6 @@ interface NameTakenFields {
 
 const nameTakenMessage = (e: NameTakenFields) =>
   `Commit name "${e.name}" is already used by another Commit of this course (${e.existingVersionId})`;
-
-export class VersionNameTakenError extends Data.TaggedError(
-  "VersionNameTakenError"
-)<NameTakenFields> {
-  override get message() {
-    return nameTakenMessage(this);
-  }
-}
 
 export class CommitNameTakenError extends Data.TaggedError(
   "CommitNameTakenError"
@@ -424,7 +382,7 @@ export class LearningGoalDependencyCrossVersionError extends Data.TaggedError(
   prerequisiteId: string;
 }> {
   override get message() {
-    return `Learning Goals ${this.dependentId} and ${this.prerequisiteId} are in different Course versions`;
+    return `Learning Goals ${this.dependentId} and ${this.prerequisiteId} are in different Drafts or Commits`;
   }
 }
 

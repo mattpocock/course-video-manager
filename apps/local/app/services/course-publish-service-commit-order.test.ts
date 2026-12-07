@@ -6,7 +6,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { VideoExportService } from "@/services/video-export-service";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { computeExportHash, toExportClips } from "@/services/export-hash";
-import { courseVersions as courseVersionsTable } from "@/db/schema";
+import { commits as commitsTable } from "@/db/schema";
 import {
   finishedVideosDir,
   setupPublishServiceTests,
@@ -78,7 +78,7 @@ describe("CoursePublishService — Commit before export", () => {
     const observingMock = Layer.succeed(VideoExportService, {
       exportVideoClips: (exportOpts: any) =>
         Effect.promise(async () => {
-          const rows = await testDb.select().from(courseVersionsTable);
+          const rows = await testDb.select().from(commitsTable);
           commitStatesDuringExport.push(
             rows.map((row) => row.commitState).sort()
           );

@@ -6,7 +6,7 @@ import { LearningGoalOperationsService } from "./db-learning-goal-operations.ser
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   courses,
-  courseVersions,
+  commits,
   learningGoals,
   lessons,
   sections,
@@ -49,7 +49,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
     );
     const version = await firstRow(
       testDb
-        .insert(courseVersions)
+        .insert(commits)
         .values({ repoId: course.id, name: "v1" })
         .returning()
     );
@@ -61,7 +61,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
       const section = await firstRow(
         testDb
           .insert(sections)
-          .values({ repoVersionId: version.id, title: `S${i}`, order: i })
+          .values({ commitId: version.id, title: `S${i}`, order: i })
           .returning()
       );
       sectionIds.push(section.id);
@@ -78,7 +78,7 @@ const makeDraft = (...sectionGoals: string[][]) =>
           testDb
             .insert(learningGoals)
             .values({
-              repoVersionId: version.id,
+              commitId: version.id,
               lessonId: lesson.id,
               title,
               order,
@@ -101,7 +101,7 @@ const restore = (id: string, title: string) =>
   Effect.flatMap(LearningGoalOperationsService, (svc) =>
     svc.restoreLearningGoal({
       id,
-      repoVersionId: "unused",
+      commitId: "unused",
       lessonId: null,
       title,
       priority: 1,

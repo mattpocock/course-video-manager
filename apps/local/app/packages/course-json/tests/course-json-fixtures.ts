@@ -110,7 +110,7 @@ export const makeInput = (
   }
   return {
     courseId: "course-1",
-    courseVersionId: "course-version-1",
+    commitId: "course-version-1",
     courseName: "Test Course",
     assetBasePath: "versions/course-version-1-assets",
     sections,

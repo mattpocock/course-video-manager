@@ -18,7 +18,6 @@ import { pitchRoutes } from "./routes/pitch.js";
 import { searchRoutes } from "./routes/search.js";
 import { sectionRoutes } from "./routes/section.js";
 import { shortRoutes } from "./routes/short.js";
-import { versionRoutes } from "./routes/version.js";
 import { videoRoutes } from "./routes/video.js";
 import { remoteRuntime, type RemoteRuntime } from "./runtime.js";
 import { requireSchemaVersion } from "./version.js";
@@ -53,7 +52,6 @@ export const createApp = (runtime: RemoteRuntime) =>
     .use("/rpc/*", requireSchemaVersion())
     .route("/rpc/search", searchRoutes(runtime))
     .route("/rpc/course", courseRoutes(runtime))
-    .route("/rpc/version", versionRoutes(runtime))
     .route("/rpc/commit", commitRoutes(runtime))
     .route("/rpc/section", sectionRoutes(runtime))
     .route("/rpc/learning-goal", learningGoalRoutes(runtime))

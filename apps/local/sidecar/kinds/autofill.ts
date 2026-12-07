@@ -97,7 +97,7 @@ export const autofillJobKind = defineJobKind({
         .pipe(
           Effect.ensuring(events.flush),
           Effect.catchTags({
-            AutofillVersionNotDraftError: (cause) =>
+            AutofillNotDraftError: (cause) =>
               new AutofillRunError({
                 message:
                   "Only the Draft can be autofilled — reload the publish page",

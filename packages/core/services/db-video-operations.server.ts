@@ -91,7 +91,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
             with: {
               section: {
                 with: {
-                  repoVersion: {
+                  commit: {
                     with: {
                       repo: true,
                     },
@@ -233,7 +233,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
             with: {
               section: {
                 with: {
-                  repoVersion: {
+                  commit: {
                     with: {
                       repo: true,
                     },
@@ -331,7 +331,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
             with: {
               section: {
                 with: {
-                  repoVersion: {
+                  commit: {
                     with: {
                       repo: true,
                     },
@@ -369,12 +369,12 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     function* (videoId: string) {
       const current = yield* getVideoWithLessonById(videoId);
       if (!current.lesson) return null;
-      const repoVersionId = current.lesson.section.repoVersionId;
+      const commitId = current.lesson.section.commitId;
 
       const versionSections = yield* makeDbCall(() =>
         db.query.sections.findMany({
           where: and(
-            eq(sections.repoVersionId, repoVersionId),
+            eq(sections.commitId, commitId),
             isNull(sections.archivedAt)
           ),
           orderBy: asc(sections.order),

@@ -4,7 +4,7 @@ import {
   chapters,
   clips,
   clipWebLinks,
-  courseVersions,
+  commits,
   learningGoals,
   lessons,
   overlays,
@@ -12,10 +12,7 @@ import {
   sections,
   videos,
 } from "../db/schema.js";
-import {
-  UnknownDBServiceError,
-  VersionNotDraftError,
-} from "./db-service-errors.js";
+import { UnknownDBServiceError, NotDraftError } from "./db-service-errors.js";
 import { eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -25,7 +22,7 @@ import { Effect } from "effect";
  * Only the Draft (`commitState === "draft"`) accepts section / lesson /
  * video / clip writes; every Commit is immutable. Each DB write entry point
  * resolves its target's owning Draft or Commit through one of these guards
- * and fails with a typed VersionNotDraftError when the owner is not the
+ * and fails with a typed NotDraftError when the owner is not the
  * Draft.
  *
  * The commitState read is a `SELECT … FOR UPDATE` on the owner's row, held
@@ -45,7 +42,7 @@ import { Effect } from "effect";
  * guards before it is allowed to proceed, this is also where the Draft's
  * `hasChanges` flag is set: a Draft that passes the assertion is about to be
  * written to, so it is marked changed in the same transaction as the write
- * (see the schema.ts doc comment on `courseVersions.hasChanges`). A rejected
+ * (see the schema.ts doc comment on `commits.hasChanges`). A rejected
  * write (non-Draft target) never reaches the flip.
  */
 
@@ -66,17 +63,17 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
   const [version] = yield* makeDbCall(() =>
     db
       .select({
-        id: courseVersions.id,
-        commitState: courseVersions.commitState,
-        hasChanges: courseVersions.hasChanges,
+        id: commits.id,
+        commitState: commits.commitState,
+        hasChanges: commits.hasChanges,
       })
-      .from(courseVersions)
-      .where(eq(courseVersions.id, versionId))
+      .from(commits)
+      .where(eq(commits.id, versionId))
       .for("update")
   );
   if (!version) return;
   if (version.commitState !== "draft") {
-    return yield* new VersionNotDraftError({
+    return yield* new NotDraftError({
       versionId: version.id,
       commitState: version.commitState,
     });
@@ -90,9 +87,9 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
 const markVersionChanged = (db: Database, versionId: string) =>
   makeDbCall(() =>
     db
-      .update(courseVersions)
+      .update(commits)
       .set({ hasChanges: true })
-      .where(eq(courseVersions.id, versionId))
+      .where(eq(commits.id, versionId))
   );
 
 /** Guard a write scoped directly to a Draft or Commit id. */
@@ -105,11 +102,11 @@ export const requireDraftForSection = Effect.fn("requireDraftForSection")(
     const section = yield* makeDbCall(() =>
       db.query.sections.findFirst({
         where: eq(sections.id, sectionId),
-        columns: { repoVersionId: true },
+        columns: { commitId: true },
       })
     );
     if (!section) return;
-    yield* lockAndAssertDraft(db, section.repoVersionId);
+    yield* lockAndAssertDraft(db, section.commitId);
   }
 );
 
@@ -124,10 +121,10 @@ export const requireDraftForSections = Effect.fn("requireDraftForSections")(
     const rows = yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: inArray(sections.id, sectionIds),
-        columns: { repoVersionId: true },
+        columns: { commitId: true },
       })
     );
-    for (const versionId of new Set(rows.map((r) => r.repoVersionId))) {
+    for (const versionId of new Set(rows.map((r) => r.commitId))) {
       yield* lockAndAssertDraft(db, versionId);
     }
   }
@@ -140,11 +137,11 @@ export const requireDraftForLesson = Effect.fn("requireDraftForLesson")(
       db.query.lessons.findFirst({
         where: eq(lessons.id, lessonId),
         columns: { id: true },
-        with: { section: { columns: { repoVersionId: true } } },
+        with: { section: { columns: { commitId: true } } },
       })
     );
     if (!lesson?.section) return;
-    yield* lockAndAssertDraft(db, lesson.section.repoVersionId);
+    yield* lockAndAssertDraft(db, lesson.section.commitId);
   }
 );
 
@@ -155,8 +152,8 @@ export const requireDraftForLearningGoal = Effect.fn(
   const [learningGoal] = yield* makeDbCall(() =>
     db
       .select({
-        owner: learningGoals.repoVersionId,
-        legacyOwner: sections.repoVersionId,
+        owner: learningGoals.commitId,
+        legacyOwner: sections.commitId,
       })
       .from(learningGoals)
       .leftJoin(sections, eq(sections.id, learningGoals.sectionId))
@@ -176,11 +173,11 @@ export const requireDraftForLessons = Effect.fn("requireDraftForLessons")(
       db.query.lessons.findMany({
         where: inArray(lessons.id, lessonIds),
         columns: { id: true },
-        with: { section: { columns: { repoVersionId: true } } },
+        with: { section: { columns: { commitId: true } } },
       })
     );
     const versionIds = new Set(
-      rows.flatMap((r) => (r.section ? [r.section.repoVersionId] : []))
+      rows.flatMap((r) => (r.section ? [r.section.commitId] : []))
     );
     for (const versionId of versionIds) {
       yield* lockAndAssertDraft(db, versionId);
@@ -198,13 +195,13 @@ export const requireDraftForVideo = Effect.fn("requireDraftForVideo")(
         with: {
           lesson: {
             columns: { id: true },
-            with: { section: { columns: { repoVersionId: true } } },
+            with: { section: { columns: { commitId: true } } },
           },
         },
       })
     );
     if (!video?.lesson?.section) return;
-    yield* lockAndAssertDraft(db, video.lesson.section.repoVersionId);
+    yield* lockAndAssertDraft(db, video.lesson.section.commitId);
   }
 );
 
@@ -328,19 +325,3 @@ export const requireDraftForPostingQueueEntry = Effect.fn(
   if (!entry) return;
   yield* requireDraftForVideo(db, entry.videoId);
 });
-
-export const requireDraftVersion = requireDraft;
-export const requireDraftVersionForSection = requireDraftForSection;
-export const requireDraftVersionForSections = requireDraftForSections;
-export const requireDraftVersionForLesson = requireDraftForLesson;
-export const requireDraftVersionForLearningGoal = requireDraftForLearningGoal;
-export const requireDraftVersionForLessons = requireDraftForLessons;
-export const requireDraftVersionForVideo = requireDraftForVideo;
-export const requireDraftVersionForClip = requireDraftForClip;
-export const requireDraftVersionForClips = requireDraftForClips;
-export const requireDraftVersionForChapter = requireDraftForChapter;
-export const requireDraftVersionForChapters = requireDraftForChapters;
-export const requireDraftVersionForClipWebLink = requireDraftForClipWebLink;
-export const requireDraftVersionForOverlay = requireDraftForOverlay;
-export const requireDraftVersionForPostingQueueEntry =
-  requireDraftForPostingQueueEntry;

@@ -157,7 +157,7 @@ const createLessonVideo = (setupFiles?: (lessonDir: string) => void) =>
       name: "v1",
     });
     const [section] = yield* lsOps.createSections({
-      repoVersionId: version.id,
+      commitId: version.id,
       sections: [{ sectionPathWithNumber: sectionPath, sectionNumber: 1 }],
     });
     const [lesson] = yield* lsOps.createLessons(section!.id, [

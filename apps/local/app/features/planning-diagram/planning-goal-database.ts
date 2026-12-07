@@ -49,7 +49,7 @@ function courseEditorEvent(
     case "add-section":
       return {
         type: "create-section",
-        repoVersionId: draft.id,
+        commitId: draft.id,
         title: write.section.title,
         maxOrder: draft.maxSectionOrder,
         ...(write.adjacentSectionId === undefined

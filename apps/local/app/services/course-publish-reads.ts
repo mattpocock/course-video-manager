@@ -27,7 +27,7 @@ export type VideoForExport = {
   id: string;
   format: string;
   lesson?: {
-    section: { repoVersion: { repo: { id: string } } };
+    section: { commit: { repo: { id: string } } };
   } | null;
   clips: Array<
     ClipSourceColumns & {
@@ -71,7 +71,7 @@ export const makeCoursePublishReads = Effect.gen(function* () {
     );
     if (!hash) return null;
 
-    const namespace = video.lesson?.section.repoVersion.repo.id ?? video.id;
+    const namespace = video.lesson?.section.commit.repo.id ?? video.id;
     return yield* locateExportedVideo(
       storageRoots,
       exportFilename(namespace, hash)

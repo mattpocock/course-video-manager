@@ -40,7 +40,7 @@ describe("applyOptimisticEvent – composition and edge cases", () => {
       const loaderData = makeLoaderData();
       const event: CourseEditorEvent = {
         type: "create-section",
-        repoVersionId: "v1",
+        commitId: "v1",
         title: "New Section",
         maxOrder: 1,
       };
@@ -201,11 +201,11 @@ describe("courseEditorFetcherKeyForEvent", () => {
     ).toBe("course-editor:update-section-name:S1");
   });
 
-  it("uses repoVersionId for create-section", () => {
+  it("uses commitId for create-section", () => {
     expect(
       courseEditorFetcherKeyForEvent({
         type: "create-section",
-        repoVersionId: "V1",
+        commitId: "V1",
         title: "New",
         maxOrder: 0,
       })

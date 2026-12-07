@@ -69,7 +69,7 @@ const plan = async (courseId: string, commitId: string) => {
 
 const insertCommit = async (courseId: string, name: string, at: string) => {
   const [row] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: courseId,
       name,

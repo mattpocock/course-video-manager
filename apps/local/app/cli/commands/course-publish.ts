@@ -29,7 +29,7 @@ import {
 } from "@/packages/course-json";
 import { enqueueJob, JOB_KIND_SPECS } from "../../../sidecar/job-specs";
 import { waitForPublishJob } from "./course-publish-wait";
-import { discardAliasCmd, reconcileCmd } from "./course-publish-reconcile";
+import { reconcileCmd } from "./course-publish-reconcile";
 import { PUBLISH_HELP } from "./course-publish-help";
 
 /**
@@ -154,7 +154,7 @@ const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
     const target = yield* commitOps
-      .getCourseVersionById(commitId)
+      .getDraftOrCommitById(commitId)
       .pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
     if (target === undefined) {
       return yield* notFound("commit", commitId);
@@ -326,8 +326,8 @@ const runPublish = ({
 };
 
 /**
- * `publish` is also the parent of `publish reconcile` and its alias
- * `publish discard` (#2621, #2825). `@effect/cli`
+ * `publish` is also the parent of `publish reconcile` (#2621, #2825).
+ * `@effect/cli`
  * parses a parent's own options and args before it looks for a subcommand, so
  * the ones a Publish needs are optional to the PARSER and required here: a
  * missing one fails with the parser's own `MissingValue`, which renders as it
@@ -376,5 +376,5 @@ export const publishCmd = Command.make(
   }
 ).pipe(
   Command.withDescription(detail(PUBLISH_HELP)),
-  Command.withSubcommands([reconcileCmd, discardAliasCmd])
+  Command.withSubcommands([reconcileCmd])
 );

@@ -46,7 +46,7 @@ beforeEach(async () => {
       .from(schema.sections)
       .where(eq(schema.sections.id, s.draftSectionId))
   );
-  draftId = section.repoVersionId;
+  draftId = section.commitId;
   laterLessonId = (
     await inserted(
       testDb
@@ -59,7 +59,7 @@ beforeEach(async () => {
     await inserted(
       testDb
         .insert(schema.sections)
-        .values({ repoVersionId: draftId, title: "02-next", order: 2 })
+        .values({ commitId: draftId, title: "02-next", order: 2 })
         .returning()
     )
   ).id;
@@ -78,7 +78,7 @@ const goal = async (title: string, lessonId: string | null) =>
     await inserted(
       testDb
         .insert(schema.learningGoals)
-        .values({ repoVersionId: draftId, lessonId, title, order: ++goalOrder })
+        .values({ commitId: draftId, lessonId, title, order: ++goalOrder })
         .returning()
     )
   ).id;

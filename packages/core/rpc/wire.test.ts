@@ -5,13 +5,9 @@ import {
   CourseNameTakenError,
   NotDraftError,
   NotFoundError,
-  PendingVersionExistsError,
   PublishInProgressError,
   PublishNotInProgressError,
   UnknownDBServiceError,
-  VersionCopyIncompleteError,
-  VersionNameTakenError,
-  VersionNotDraftError,
 } from "../services/db-service-errors.js";
 import { VERSION_NOT_DRAFT_MESSAGE } from "../services/version-not-draft-message.js";
 import { decodeRpcError, encodeRpcError } from "./wire.js";
@@ -31,8 +27,8 @@ describe("the error round trip", () => {
     expect((rebuilt as NotFoundError).params).toEqual({ id: "vid_1" });
   });
 
-  it("preserves VersionNotDraftError's own message across the wire", () => {
-    const original = new VersionNotDraftError({
+  it("preserves NotDraftError's own message across the wire", () => {
+    const original = new NotDraftError({
       versionId: "ver_1",
       commitState: "published",
     });
@@ -40,11 +36,9 @@ describe("the error round trip", () => {
 
     const rebuilt = decodeRpcError(encodeRpcError(original));
 
-    expect(rebuilt).toBeInstanceOf(VersionNotDraftError);
-    expect((rebuilt as VersionNotDraftError).message).toBe(
-      VERSION_NOT_DRAFT_MESSAGE
-    );
-    expect((rebuilt as VersionNotDraftError).versionId).toBe("ver_1");
+    expect(rebuilt).toBeInstanceOf(NotDraftError);
+    expect((rebuilt as NotDraftError).message).toBe(VERSION_NOT_DRAFT_MESSAGE);
+    expect((rebuilt as NotDraftError).versionId).toBe("ver_1");
   });
 
   it("carries a declared message across the wire", () => {
@@ -95,26 +89,17 @@ describe("the error round trip", () => {
   });
 });
 
-describe("a renamed error round-trips under both tags", () => {
-  const renamed = [
+describe("the Commit-language errors round-trip", () => {
+  const errors = [
     {
-      oldError: new VersionNotDraftError({
-        versionId: "ver_1",
-        commitState: "published",
-      }),
-      newError: new NotDraftError({
+      error: new NotDraftError({
         versionId: "ver_1",
         commitState: "published",
       }),
       fields: { versionId: "ver_1" },
     },
     {
-      oldError: new VersionNameTakenError({
-        repoId: "course_1",
-        name: "v1.0.0",
-        existingVersionId: "ver_1",
-      }),
-      newError: new CommitNameTakenError({
+      error: new CommitNameTakenError({
         repoId: "course_1",
         name: "v1.0.0",
         existingVersionId: "ver_1",
@@ -122,13 +107,7 @@ describe("a renamed error round-trips under both tags", () => {
       fields: { name: "v1.0.0" },
     },
     {
-      oldError: new VersionCopyIncompleteError({
-        table: "lessons",
-        sourceCount: 3,
-        copyCount: 2,
-        sourceVersionId: "ver_1",
-      }),
-      newError: new CommitCopyIncompleteError({
+      error: new CommitCopyIncompleteError({
         table: "lessons",
         sourceCount: 3,
         copyCount: 2,
@@ -138,23 +117,32 @@ describe("a renamed error round-trips under both tags", () => {
     },
   ] as const;
 
-  for (const { oldError, newError, fields } of renamed) {
-    it(`${oldError._tag} and ${newError._tag}`, () => {
-      const oldBack = decodeRpcError(encodeRpcError(oldError));
-      const newBack = decodeRpcError(encodeRpcError(newError));
+  for (const { error, fields } of errors) {
+    it(error._tag, () => {
+      const back = decodeRpcError(encodeRpcError(error));
 
-      expect(oldBack).toBeInstanceOf(oldError.constructor);
-      expect(newBack).toBeInstanceOf(newError.constructor);
-      expect(oldBack._tag).toBe(oldError._tag);
-      expect(newBack._tag).toBe(newError._tag);
-      expect(oldBack).toMatchObject({ ...fields, message: oldError.message });
-      expect(newBack).toMatchObject({ ...fields, message: oldError.message });
+      expect(back).toBeInstanceOf(error.constructor);
+      expect(back._tag).toBe(error._tag);
+      expect(back).toMatchObject({ ...fields, message: error.message });
     });
   }
+
+  it.each([
+    "VersionNotDraftError",
+    "VersionNameTakenError",
+    "VersionCopyIncompleteError",
+    "PendingVersionExistsError",
+  ])("no longer rebuilds the retired tag %s as a class", (tag) => {
+    const back = decodeRpcError({ _tag: tag, message: "old" });
+
+    expect(back._tag).toBe(tag);
+    expect(back).not.toBeInstanceOf(NotDraftError);
+    expect(back).not.toBeInstanceOf(PublishInProgressError);
+  });
 });
 
 describe("the Publish Status errors (#2825)", () => {
-  it("PublishInProgressError round-trips with its message, and its old tag still decodes", () => {
+  it("PublishInProgressError round-trips with its message", () => {
     const refused = new PublishInProgressError({
       courseId: "course_1",
       commitId: "commit_1",
@@ -167,16 +155,6 @@ describe("the Publish Status errors (#2825)", () => {
       message: refused.message,
     });
     expect(refused.message).toContain("cvm course publish reconcile course_1");
-
-    const old = decodeRpcError(
-      encodeRpcError(
-        new PendingVersionExistsError({
-          repoId: "course_1",
-          pendingVersionId: "commit_1",
-        })
-      )
-    );
-    expect(old).toBeInstanceOf(PendingVersionExistsError);
   });
 
   it("PublishNotInProgressError round-trips with its Publish Status", () => {

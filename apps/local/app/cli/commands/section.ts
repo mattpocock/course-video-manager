@@ -70,12 +70,12 @@ const ops = LessonSectionOperationsService;
  * authoritative, so a stale id can never edit a Commit. Rejection is
  * invalid-input (exit 3), not not-found — the id resolves fine, it just isn't
  * editable. (The DB-mutation layer enforces the same rule with
- * VersionNotDraftError; this pre-check just gives a friendlier message.)
+ * NotDraftError; this pre-check just gives a friendlier message.)
  */
 const assertDraft = (draftOrCommitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const row = yield* commitOps.getCourseVersionById(draftOrCommitId);
+    const row = yield* commitOps.getDraftOrCommitById(draftOrCommitId);
     if (!isDraft(row)) {
       return yield* parseError(
         "cannot edit a Commit — edits go to the Draft",
@@ -114,14 +114,8 @@ const resolveScope = (
     );
   });
 
-const commit = Options.text("commit").pipe(
-  Options.withAlias("course-version"),
-  Options.optional
-);
-const draft = Options.text("draft").pipe(
-  Options.withAlias("course-version"),
-  Options.optional
-);
+const commit = Options.text("commit").pipe(Options.optional);
+const draft = Options.text("draft").pipe(Options.optional);
 const course = entityIdOption("course", "course").pipe(Options.optional);
 
 const listCmd = Command.make(
@@ -134,7 +128,7 @@ const listCmd = Command.make(
         verb: "list",
         pinFlag: "--commit",
       });
-      const sections = yield* svc.getSectionsByRepoVersionId(draftOrCommitId);
+      const sections = yield* svc.getSectionsByDraftOrCommitId(draftOrCommitId);
       const named = sections.map(withName);
       // Compact by default: id/name is what a caller almost always wants
       // (pick a section to act on), plus the stable lineageId — the id to
@@ -317,7 +311,7 @@ const createCmd = Command.make(
       yield* assertDraft(draftId);
 
       const svc = yield* ops;
-      const siblings = yield* svc.getSectionsByRepoVersionId(draftId);
+      const siblings = yield* svc.getSectionsByDraftOrCommitId(draftId);
       const maxOrder =
         siblings.length > 0 ? Math.max(...siblings.map((s) => s.order)) : 0;
       let insertOrder = maxOrder + 1;
@@ -336,7 +330,7 @@ const createCmd = Command.make(
       }
 
       const [section] = yield* svc.createSections({
-        repoVersionId: draftId,
+        commitId: draftId,
         sections: [
           { sectionPathWithNumber: title, sectionNumber: insertOrder },
         ],
@@ -375,7 +369,7 @@ const renameCmd = Command.make(
       if (section.archivedAt !== null)
         return yield* notFoundOrStale("section", id);
 
-      yield* assertDraft(section.repoVersionId);
+      yield* assertDraft(section.commitId);
 
       yield* svc.updateSectionTitle(id, title, expected);
 
@@ -426,7 +420,7 @@ const moveCmd = Command.make(
         );
       if (section.archivedAt !== null)
         return yield* notFoundOrStale("section", id);
-      yield* assertDraft(section.repoVersionId);
+      yield* assertDraft(section.commitId);
 
       if (anchorId === id) {
         return yield* parseError(
@@ -435,8 +429,8 @@ const moveCmd = Command.make(
         );
       }
 
-      const siblings = yield* svc.getSectionsByRepoVersionId(
-        section.repoVersionId
+      const siblings = yield* svc.getSectionsByDraftOrCommitId(
+        section.commitId
       );
       const rest = siblings.filter((sec) => sec.id !== id);
       let insertAt = rest.length;
@@ -479,7 +473,7 @@ const archiveCmd = Command.make("archive", { id: archiveId }, ({ id: ref }) =>
       );
     if (section.archivedAt !== null)
       return yield* notFoundOrStale("section", id);
-    yield* assertDraft(section.repoVersionId);
+    yield* assertDraft(section.commitId);
 
     const archivedAt = new Date();
     yield* svc.archiveSection(id);

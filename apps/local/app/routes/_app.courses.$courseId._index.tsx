@@ -425,7 +425,7 @@ export default function Component(props: Route.ComponentProps) {
                             );
                             submitEvent({
                               type: "create-section",
-                              repoVersionId: loaderData.selectedVersion!.id,
+                              commitId: loaderData.selectedVersion!.id,
                               title,
                               maxOrder,
                               ...(insertAdjacentSectionId

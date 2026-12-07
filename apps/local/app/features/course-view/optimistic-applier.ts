@@ -43,7 +43,7 @@ export function courseEditorFetcherKeyForEvent(
 function entityIdForEvent(event: CourseEditorEvent): string {
   switch (event.type) {
     case "create-section":
-      return event.repoVersionId;
+      return event.commitId;
     case "update-section-name":
     case "update-section-description":
     case "archive-section":

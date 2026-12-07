@@ -59,7 +59,7 @@ async function seedDraftWithLiveAndArchivedRows() {
   );
   const draft = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "" })
       .returning()
   );
@@ -67,8 +67,8 @@ async function seedDraftWithLiveAndArchivedRows() {
     await testDb
       .insert(schema.sections)
       .values([
-        { repoVersionId: draft.id, title: "01-intro", order: 1, rev: 3 },
-        { repoVersionId: draft.id, title: "02-cut", order: 2 },
+        { commitId: draft.id, title: "01-intro", order: 1, rev: 3 },
+        { commitId: draft.id, title: "02-cut", order: 2 },
       ])
       .returning()
   );
@@ -133,7 +133,7 @@ const commit = (courseId: string, name: string, description = "") =>
 
 async function treeOf(versionId: string) {
   const sections = await testDb.query.sections.findMany({
-    where: (s, { eq }) => eq(s.repoVersionId, versionId),
+    where: (s, { eq }) => eq(s.commitId, versionId),
     with: {
       lessons: {
         with: { videos: { with: { clips: true, beats: true } } },
@@ -164,7 +164,7 @@ async function treeOf(versionId: string) {
 }
 
 const versionRow = async (id: string) => {
-  const row = await testDb.query.courseVersions.findFirst({
+  const row = await testDb.query.commits.findFirst({
     where: (v, { eq }) => eq(v.id, id),
   });
   if (!row) throw new Error(`no Draft or Commit ${id}`);
@@ -220,9 +220,9 @@ describe("commitDraft", () => {
   it("clears the Draft's 'has changes' flag, which the next write sets again", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
     await testDb
-      .update(schema.courseVersions)
+      .update(schema.commits)
       .set({ hasChanges: true })
-      .where(eq(schema.courseVersions.id, seed.draft.id));
+      .where(eq(schema.commits.id, seed.draft.id));
 
     await run(commit(seed.course.id, "v1"));
     expect((await versionRow(seed.draft.id)).hasChanges).toBe(false);
@@ -258,7 +258,7 @@ describe("commitDraft", () => {
     const { commit: made } = await run(commit(seed.course.id, "v1"));
     const commitSection = only(
       await testDb.query.sections.findMany({
-        where: (s, { eq }) => eq(s.repoVersionId, made.id),
+        where: (s, { eq }) => eq(s.commitId, made.id),
       })
     );
 
@@ -271,7 +271,7 @@ describe("commitDraft", () => {
     expect(Exit.isFailure(exit)).toBe(true);
     expect(exit).toMatchObject({
       cause: {
-        error: { _tag: "VersionNotDraftError", commitState: "committed" },
+        error: { _tag: "NotDraftError", commitState: "committed" },
       },
     });
   });
@@ -283,7 +283,7 @@ describe("commitDraft", () => {
 
     const sectionsOf = (versionId: string) =>
       testDb.query.sections.findMany({
-        where: (s, { eq }) => eq(s.repoVersionId, versionId),
+        where: (s, { eq }) => eq(s.commitId, versionId),
         with: { lessons: true },
       });
     const firstSection = only(await sectionsOf(first.id));

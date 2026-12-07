@@ -90,7 +90,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
     .returning();
 
   const [oldVersion] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "v1",
@@ -99,7 +99,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
     })
     .returning();
   const [draft] = await db
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "",
@@ -109,11 +109,11 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
 
   const [sectionA] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "01-alpha", order: 1 })
+    .values({ commitId: draft!.id, title: "01-alpha", order: 1 })
     .returning();
   const [sectionB] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: draft!.id, title: "02-beta", order: 2 })
+    .values({ commitId: draft!.id, title: "02-beta", order: 2 })
     .returning();
 
   const a1 = await addLesson(db, sectionA!.id, "A One", 1);
@@ -124,7 +124,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
   const [archivedSection] = await db
     .insert(schema.sections)
     .values({
-      repoVersionId: draft!.id,
+      commitId: draft!.id,
       title: "03-gone",
       order: 3,
       archivedAt: toDate("2024-05-01T00:00:00Z"),
@@ -133,7 +133,7 @@ const seedMove = async (db: TestDb): Promise<MoveSeed> => {
 
   const [oldSection] = await db
     .insert(schema.sections)
-    .values({ repoVersionId: oldVersion!.id, title: "01-old", order: 1 })
+    .values({ commitId: oldVersion!.id, title: "01-old", order: 1 })
     .returning();
   const publishedLessonId = await addLesson(db, oldSection!.id, "Old One", 1);
 

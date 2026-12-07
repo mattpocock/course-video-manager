@@ -52,12 +52,12 @@ describe("Commit refuses a copy that leaves a table short", () => {
       .values({ name: "Course" })
       .returning();
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "v1" })
       .returning();
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version!.id, title: "S", order: 1 })
+      .values({ commitId: version!.id, title: "S", order: 1 })
       .returning();
     const [lesson] = await testDb
       .insert(schema.lessons)
@@ -110,7 +110,7 @@ describe("Commit refuses a copy that leaves a table short", () => {
     });
     expect(error.message).toContain('"overlay"');
     // Rolled back: still one Version, still a Draft, nothing copied.
-    const versions = await testDb.query.courseVersions.findMany();
+    const versions = await testDb.query.commits.findMany();
     expect(versions.map((v) => [v.id, v.commitState, v.name])).toEqual([
       [version!.id, "draft", "v1"],
     ]);

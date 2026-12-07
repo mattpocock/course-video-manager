@@ -47,7 +47,7 @@ const seedCourse = async () => {
   ) =>
     only(
       await testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({
           repoId: course.id,
           name,
@@ -103,7 +103,7 @@ describe("Commits", () => {
     const { first, draft } = await seedCourse();
     await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: first.id, order: 1, title: "Intro" });
+      .values({ commitId: first.id, order: 1, title: "Intro" });
 
     const commit = await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
@@ -152,7 +152,7 @@ describe("the Draft and the Main Branch", () => {
     );
     const draft = only(
       await testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course.id, name: "" })
         .returning()
     );

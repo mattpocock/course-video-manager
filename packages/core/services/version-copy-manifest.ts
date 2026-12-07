@@ -143,12 +143,12 @@ export type CopyPath = {
 
 export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
   commit: {
-    root: schema.courseVersions,
+    root: schema.commits,
     tables: VERSION_TABLES,
     keepsArchived: KEEPS_ARCHIVED_CLIPS,
   },
   duplicateCourse: {
-    root: schema.courseVersions,
+    root: schema.commits,
     tables: VERSION_TABLES,
     keepsArchived: KEEPS_ARCHIVED_CLIPS,
   },

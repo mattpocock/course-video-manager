@@ -16,7 +16,7 @@ import {
   NotFoundError,
   UnknownDBServiceError,
   StaleWriteError,
-  VersionNotDraftError,
+  NotDraftError,
 } from "@/services/db-service-errors";
 import { VERSION_NOT_DRAFT_MESSAGE } from "@/services/version-not-draft-message";
 import * as schema from "@/db/schema";
@@ -68,7 +68,7 @@ interface PublishedFixture {
 
 /**
  * A Course whose only Version is PUBLISHED — the immutable state every
- * structural write must refuse. Used for the VersionNotDraftError tests.
+ * structural write must refuse. Used for the NotDraftError tests.
  */
 const seedPublished = async (): Promise<PublishedFixture> => {
   const [course] = await testDb
@@ -76,7 +76,7 @@ const seedPublished = async (): Promise<PublishedFixture> => {
     .values({ name: "Shipped", slug: "shipped" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "v1.0.0",
@@ -85,7 +85,7 @@ const seedPublished = async (): Promise<PublishedFixture> => {
     .returning();
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: version!.id, title: "01-intro", order: 1 })
+    .values({ commitId: version!.id, title: "01-intro", order: 1 })
     .returning();
   const [lesson] = await testDb
     .insert(schema.lessons)
@@ -157,10 +157,10 @@ describe("every verb group rebuilds the error the service raised", () => {
     expect(error).toBeInstanceOf(NotFoundError);
   });
 
-  it("version", async () => {
+  it("draft or commit", async () => {
     const error = await raised(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getCourseVersionById("ver_does_not_exist")
+        svc.getDraftOrCommitById("ver_does_not_exist")
       )
     );
 
@@ -288,7 +288,7 @@ describe("what the wire refuses to carry", () => {
   });
 });
 
-describe("VersionNotDraftError keeps its own message", () => {
+describe("NotDraftError keeps its own message", () => {
   // Its message is a PROTOTYPE GETTER with no setter, not a field. Encoding it
   // would produce a payload that throws on the way back in, so the wire leaves
   // it out and the rebuilt error regenerates it — which only holds while the
@@ -303,15 +303,13 @@ describe("VersionNotDraftError keeps its own message", () => {
       )
     );
 
-    expect(error._tag).toBe("VersionNotDraftError");
-    expect(error).toBeInstanceOf(VersionNotDraftError);
-    expect((error as VersionNotDraftError).message).toBe(
-      VERSION_NOT_DRAFT_MESSAGE
-    );
+    expect(error._tag).toBe("NotDraftError");
+    expect(error).toBeInstanceOf(NotDraftError);
+    expect((error as NotDraftError).message).toBe(VERSION_NOT_DRAFT_MESSAGE);
     // The fields it was raised with cross too — they say WHICH version and
     // what state it is in, which is what an agent needs to act.
-    expect((error as VersionNotDraftError).versionId).toBe(versionId);
-    expect((error as VersionNotDraftError).commitState).toBe("published");
+    expect((error as NotDraftError).versionId).toBe(versionId);
+    expect((error as NotDraftError).commitState).toBe("published");
   });
 
   it("reaches an agent's stderr, message and all", async () => {
@@ -328,7 +326,7 @@ describe("VersionNotDraftError keeps its own message", () => {
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
     const failure = one<{ _tag: string; message: string }>(stderr.trim());
-    expect(failure._tag).toBe("VersionNotDraftError");
+    expect(failure._tag).toBe("NotDraftError");
     expect(failure.message).toBe(VERSION_NOT_DRAFT_MESSAGE);
   });
 });
@@ -378,14 +376,14 @@ describe("a Learning Goal Dependency loop arrives as itself", () => {
     );
     const draft = await inserted(
       testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course.id, name: "" })
         .returning()
     );
     const section = await inserted(
       testDb
         .insert(schema.sections)
-        .values({ repoVersionId: draft.id, title: "01-intro", order: 1 })
+        .values({ commitId: draft.id, title: "01-intro", order: 1 })
         .returning()
     );
     const goal = async (title: string, order: number) =>
@@ -393,7 +391,7 @@ describe("a Learning Goal Dependency loop arrives as itself", () => {
         await inserted(
           testDb
             .insert(schema.learningGoals)
-            .values({ repoVersionId: section.repoVersionId, title, order })
+            .values({ commitId: section.commitId, title, order })
             .returning()
         )
       ).id;

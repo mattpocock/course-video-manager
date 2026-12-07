@@ -186,11 +186,11 @@ describe("error -> exit code mapping", () => {
 
   it("domain-level parse error (bad --depth) => exit 3 ParseError", async () => {
     const { stdout, stderr, exitCode } = await run([
-      "version",
+      "section",
       "tree",
       "--depth",
       "not-a-number",
-      s.draftId,
+      s.draftSectionId,
     ]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
@@ -199,7 +199,7 @@ describe("error -> exit code mapping", () => {
   });
 
   it("CLI validation error (missing required flag) => exit 3 ParseError", async () => {
-    const { exitCode, stdout, stderr } = await run(["version", "list"]);
+    const { exitCode, stdout, stderr } = await run(["commit", "list"]);
     expect(exitCode).toBe(3);
     expect(stdout).toBe("");
     const err = JSON.parse(stderr.trim()) as { _tag: string };
@@ -208,9 +208,9 @@ describe("error -> exit code mapping", () => {
 
   it("misordered flag => STDERR is exactly one parseable JSON object (no framework prose leak)", async () => {
     const { stdout, stderr, exitCode } = await run([
-      "version",
+      "course",
       "tree",
-      s.draftId,
+      s.courseAId,
       "--depth",
       "2",
     ]);
@@ -459,13 +459,13 @@ describe("archived filtering", () => {
     expect(err._tag).toBe("NotFoundError");
   });
 
-  it("version tree excludes archived lesson-bound videos", async () => {
+  it("course tree excludes archived lesson-bound videos", async () => {
     const { stdout, exitCode } = await run([
-      "version",
+      "course",
       "tree",
       "--depth",
       "all",
-      s.draftId,
+      s.courseAId,
     ]);
     expect(exitCode).toBe(0);
     const tree = JSON.parse(stdout);
@@ -495,16 +495,25 @@ describe("Draft-or-Commit resolution defaults to the Draft", () => {
     expect(rows[0]!.name).toBe("01-intro");
   });
 
-  it.each(["--commit", "--course-version"])(
-    "section list %s pins the published Commit",
-    async (flag) => {
-      const rows = ndjson(
-        (await run(["section", "list", flag, s.publishedCommitId])).stdout
-      ) as { id: string; name: string }[];
-      expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
-      expect(rows[0]!.name).toBe("00-old");
-    }
-  );
+  it("section list --commit pins the published Commit", async () => {
+    const rows = ndjson(
+      (await run(["section", "list", "--commit", s.publishedCommitId])).stdout
+    ) as { id: string; name: string }[];
+    expect(rows.map((r) => r.id)).toEqual([s.oldSectionId]);
+    expect(rows[0]!.name).toBe("00-old");
+  });
+
+  it("refuses the retired --course-version spelling (exit 3)", async () => {
+    const { exitCode, stdout, stderr } = await run([
+      "section",
+      "list",
+      "--course-version",
+      s.publishedCommitId,
+    ]);
+    expect(exitCode).toBe(3);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("unknown argument: '--course-version'");
+  });
 });
 
 describe("Draft-or-Commit resolution finds the Draft by its state", () => {
@@ -512,9 +521,9 @@ describe("Draft-or-Commit resolution finds the Draft by its state", () => {
 
   it("section list --course resolves the Draft under a newer Commit", async () => {
     await testDb
-      .update(schema.courseVersions)
+      .update(schema.commits)
       .set({ createdAt: toDate("2030-01-01T00:00:00Z") })
-      .where(eq(schema.courseVersions.id, s.publishedCommitId));
+      .where(eq(schema.commits.id, s.publishedCommitId));
 
     const { stdout } = await run(["section", "list", "--course", s.courseAId]);
     expect(stdout).toContain(s.draftSectionId);
@@ -540,7 +549,7 @@ describe("tree skeleton + depth", () => {
   };
 
   it("default depth 1 = entity + direct children only", async () => {
-    const { stdout, exitCode } = await run(["version", "tree", s.draftId]);
+    const { stdout, exitCode } = await run(["course", "tree", s.courseAId]);
     expect(exitCode).toBe(0);
     const tree = JSON.parse(stdout);
     expect(Object.keys(tree).sort()).toEqual([
@@ -549,8 +558,8 @@ describe("tree skeleton + depth", () => {
       "kind",
       "name",
     ]);
-    expect(tree.kind).toBe("version");
-    expect(tree.id).toBe(s.draftId);
+    expect(tree.kind).toBe("course");
+    expect(tree.id).toBe(s.courseAId);
     expect(tree.children.map((c: any) => c.kind)).toEqual(["section"]);
     expect(tree.children[0].id).toBe(s.draftSectionId);
     expect(tree.children[0].children).toEqual([]);
@@ -558,11 +567,11 @@ describe("tree skeleton + depth", () => {
 
   it("--depth 2 expands one more level (adds lessons)", async () => {
     const { stdout } = await run([
-      "version",
+      "course",
       "tree",
       "--depth",
       "2",
-      s.draftId,
+      s.courseAId,
     ]);
     const tree = JSON.parse(stdout);
     const lessons = tree.children[0].children;
@@ -574,11 +583,11 @@ describe("tree skeleton + depth", () => {
 
   it("--depth all expands the full subtree", async () => {
     const { stdout } = await run([
-      "version",
+      "course",
       "tree",
       "--depth",
       "all",
-      s.draftId,
+      s.courseAId,
     ]);
     const tree = JSON.parse(stdout);
     const kinds = kindsAtDepth(tree);
@@ -609,27 +618,25 @@ describe("embedded course memory is stripped by default", () => {
     const stripped = JSON.parse(
       (await run(["section", "get", s.draftSectionId])).stdout
     );
-    expect(stripped.repoVersion.repo.memory).toBeUndefined();
-    expect(stripped.repoVersion.repo.id).toBe(s.courseAId);
+    expect(stripped.commit.repo.memory).toBeUndefined();
+    expect(stripped.commit.repo.id).toBe(s.courseAId);
 
     const full = JSON.parse(
       (await run(["section", "get", "--full", s.draftSectionId])).stdout
     );
-    expect(full.repoVersion.repo.memory).toBe(
-      "STYLE GUIDE: don't use em-dashes."
-    );
+    expect(full.commit.repo.memory).toBe("STYLE GUIDE: don't use em-dashes.");
   });
 
   it("lesson get strips repo.memory by default, keeps it with --full", async () => {
     const stripped = JSON.parse(
       (await run(["lesson", "get", s.lessonId])).stdout
     );
-    expect(stripped.section.repoVersion.repo.memory).toBeUndefined();
+    expect(stripped.section.commit.repo.memory).toBeUndefined();
 
     const full = JSON.parse(
       (await run(["lesson", "get", "--full", s.lessonId])).stdout
     );
-    expect(full.section.repoVersion.repo.memory).toBe(
+    expect(full.section.commit.repo.memory).toBe(
       "STYLE GUIDE: don't use em-dashes."
     );
   });
@@ -638,12 +645,12 @@ describe("embedded course memory is stripped by default", () => {
     const stripped = JSON.parse(
       (await run(["video", "get", s.lessonVideoId])).stdout
     );
-    expect(stripped.lesson.section.repoVersion.repo.memory).toBeUndefined();
+    expect(stripped.lesson.section.commit.repo.memory).toBeUndefined();
 
     const full = JSON.parse(
       (await run(["video", "get", "--full", s.lessonVideoId])).stdout
     );
-    expect(full.lesson.section.repoVersion.repo.memory).toBe(
+    expect(full.lesson.section.commit.repo.memory).toBe(
       "STYLE GUIDE: don't use em-dashes."
     );
   });
@@ -685,7 +692,7 @@ describe("compact list projections default on, --full opts out", () => {
     ) as Record<string, unknown>[];
     expect(full[0]).toHaveProperty("order");
     expect(full[0]).toHaveProperty("description");
-    expect(full[0]).toHaveProperty("repoVersionId");
+    expect(full[0]).toHaveProperty("commitId");
   });
 
   it("learning-goal list defaults to { id, priority, title, lessonId, sectionId, beatIds } (order omitted)", async () => {
@@ -724,7 +731,7 @@ describe("compact list projections default on, --full opts out", () => {
     const fullRow = full.find((r) => r.id === created.id)!;
     expect(fullRow).toHaveProperty("order");
     expect(fullRow).toHaveProperty("description");
-    expect(fullRow).toHaveProperty("repoVersionId");
+    expect(fullRow).toHaveProperty("commitId");
   });
 
   it("beat list defaults to { id, kind, title, learningGoalIds } (order omitted)", async () => {

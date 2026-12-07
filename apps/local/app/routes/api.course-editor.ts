@@ -33,7 +33,7 @@ export const action = makeAction({
     }).pipe(
       Effect.catchTags({
         SectionPathTakenError: refuse,
-        VersionNotDraftError: refuse,
+        NotDraftError: refuse,
         StaleWriteError: refuse,
         LessonHasVideosError: refuse,
       })

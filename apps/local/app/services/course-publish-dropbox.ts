@@ -86,7 +86,7 @@ export const syncCommitBundleIntoDropbox = Effect.fn(
   const target = yield* versionOps.getDraftOrCommitById(input.commitId);
   if (target.repoId !== input.courseId || target.commitState === "draft") {
     return yield* new PublishValidationError({
-      unfrozenCourseVersionId: input.commitId,
+      notACommitOfCourseId: input.commitId,
     });
   }
 
@@ -489,7 +489,7 @@ export const syncCommitBundleIntoDropbox = Effect.fn(
   // byte count, and those are only known once the bytes have gone past.
   const courseJsonDoc = yield* buildCourseJson({
     courseId: input.courseId,
-    courseVersionId: input.commitId,
+    commitId: input.commitId,
     courseName: repoWithSections.name,
     assetBasePath,
     sections: repoWithSections.sections,

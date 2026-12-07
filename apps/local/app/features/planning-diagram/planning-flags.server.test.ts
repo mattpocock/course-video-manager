@@ -42,15 +42,15 @@ beforeEach(async () => {
   await testDb
     .insert(schema.courses)
     .values({ id: "course-1", name: "Synthetic course" });
-  await testDb.insert(schema.courseVersions).values({
+  await testDb.insert(schema.commits).values({
     id: "draft-1",
     repoId: "course-1",
     name: "Draft",
     commitState: "draft",
   });
   await testDb.insert(schema.sections).values([
-    { id: "s1", repoVersionId: "draft-1", title: "01-one", order: 1 },
-    { id: "s2", repoVersionId: "draft-1", title: "02-two", order: 2 },
+    { id: "s1", commitId: "draft-1", title: "01-one", order: 1 },
+    { id: "s2", commitId: "draft-1", title: "02-two", order: 2 },
   ]);
   await testDb.insert(schema.lessons).values([
     { id: "l1", sectionId: "s1", title: "One", order: 1, dependencies: ["l3"] },
@@ -64,9 +64,9 @@ beforeEach(async () => {
     },
   ]);
   await testDb.insert(schema.learningGoals).values([
-    { id: "a", repoVersionId: "draft-1", lessonId: "l1", title: "A", order: 1 },
-    { id: "b", repoVersionId: "draft-1", lessonId: "l2", title: "B", order: 2 },
-    { id: "c", repoVersionId: "draft-1", lessonId: "l3", title: "C", order: 3 },
+    { id: "a", commitId: "draft-1", lessonId: "l1", title: "A", order: 1 },
+    { id: "b", commitId: "draft-1", lessonId: "l2", title: "B", order: 2 },
+    { id: "c", commitId: "draft-1", lessonId: "l3", title: "C", order: 3 },
   ]);
   await testDb.insert(schema.learningGoalDependencies).values([
     { dependentId: "c", prerequisiteId: "a" },

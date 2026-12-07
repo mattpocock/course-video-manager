@@ -40,11 +40,11 @@ const makeCourseWithBeat = async () => {
     .values({ name: "Course" })
     .returning();
   await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ id: versionId, repoId: course!.id, name: "v1" });
   const [section] = await testDb
     .insert(schema.sections)
-    .values({ repoVersionId: versionId, order: 1, title: "Section" })
+    .values({ commitId: versionId, order: 1, title: "Section" })
     .returning();
   await testDb.insert(schema.lessons).values({
     id: lessonId,
@@ -55,7 +55,7 @@ const makeCourseWithBeat = async () => {
   const [goal] = await testDb
     .insert(schema.learningGoals)
     .values({
-      repoVersionId: versionId,
+      commitId: versionId,
       lessonId,
       order: 1,
       title: "Explain closures",
@@ -124,7 +124,7 @@ describe("getCourseWithSlimClipsById", () => {
         );
         yield* Effect.promise(() =>
           testDb.insert(schema.learningGoals).values({
-            repoVersionId: section.repoVersionId,
+            commitId: section.commitId,
             order: 2,
             title: "No Lesson",
           })

@@ -8,7 +8,7 @@ import {
   beatLearningGoals,
   beats,
   courses,
-  courseVersions,
+  commits,
   learningGoals,
   lessons,
   sections,
@@ -48,11 +48,11 @@ const makeDraft = async (commitState: DraftOrCommitState = "draft") => {
     .insert(courses)
     .values({ id: courseId, name: `course-${courseId}` });
   await testDb
-    .insert(courseVersions)
+    .insert(commits)
     .values({ id: versionId, repoId: courseId, name: "v1", commitState });
   await testDb.insert(sections).values([
-    { id: "section-1", repoVersionId: versionId, order: 1 },
-    { id: "section-2", repoVersionId: versionId, order: 2 },
+    { id: "section-1", commitId: versionId, order: 1 },
+    { id: "section-2", commitId: versionId, order: 2 },
   ]);
   await testDb.insert(lessons).values([
     { id: "lesson-1", sectionId: "section-1", order: 1 },
@@ -66,7 +66,7 @@ const makeOtherDraft = async () => {
   const courseId = crypto.randomUUID();
   const versionId = crypto.randomUUID();
   await testDb.insert(courses).values({ id: courseId, name: "other-course" });
-  await testDb.insert(courseVersions).values({
+  await testDb.insert(commits).values({
     id: versionId,
     repoId: courseId,
     name: "v1",
@@ -74,7 +74,7 @@ const makeOtherDraft = async () => {
   });
   await testDb
     .insert(sections)
-    .values({ id: "other-section", repoVersionId: versionId, order: 1 });
+    .values({ id: "other-section", commitId: versionId, order: 1 });
   await testDb
     .insert(lessons)
     .values({ id: "other-lesson", sectionId: "other-section", order: 1 });
@@ -83,9 +83,9 @@ const makeOtherDraft = async () => {
 
 const publish = async (versionId: string) => {
   await testDb
-    .update(courseVersions)
+    .update(commits)
     .set({ commitState: "published" })
-    .where(eq(courseVersions.id, versionId));
+    .where(eq(commits.id, versionId));
 };
 
 describe("createLearningGoal", () => {
@@ -110,7 +110,7 @@ describe("createLearningGoal", () => {
       const goal = yield* svc.createLearningGoal(draft);
 
       expect(goal).toMatchObject({
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: null,
         sectionId: null,
       });
@@ -125,7 +125,7 @@ describe("createLearningGoal", () => {
       const goal = yield* svc.createLearningGoal(draft, "lesson-3");
 
       expect(goal).toMatchObject({
-        repoVersionId: draft,
+        commitId: draft,
         lessonId: "lesson-3",
         sectionId: "section-2",
       });
@@ -261,7 +261,7 @@ describe("createLearningGoal", () => {
       const svc = yield* LearningGoalOperationsService;
 
       const result = yield* svc.createLearningGoal(commit).pipe(Effect.flip);
-      expect(result._tag).toBe("VersionNotDraftError");
+      expect(result._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });

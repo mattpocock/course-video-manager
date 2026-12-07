@@ -42,7 +42,7 @@ export const action = makeAction({
   input: "formData",
   errors: {
     NotFoundError: 404,
-    VersionNotDraftError: 409,
+    NotDraftError: 409,
     StaleWriteError: 409,
   },
   effect: ({ params, payload }) =>

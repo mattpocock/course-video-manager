@@ -1,6 +1,6 @@
 # Course View
 
-The heart of the app: one Course's Draft Version as a tree of Sections, Lessons
+The heart of the app: one Course's Draft as a tree of Sections, Lessons
 and Videos, with Learning Goals, priorities and to-do state shown inline.
 
 ## Sub-features

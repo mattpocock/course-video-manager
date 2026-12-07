@@ -6,7 +6,7 @@ import { LessonSectionOperationsService } from "./db-lesson-section-operations.s
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   courses,
-  courseVersions,
+  commits,
   lessons,
   sections,
   type DraftOrCommitState,
@@ -46,11 +46,11 @@ const makeDraft = async (commitState: DraftOrCommitState = "draft") => {
     .insert(courses)
     .values({ id: courseId, name: `course-${courseId}` });
   await testDb
-    .insert(courseVersions)
+    .insert(commits)
     .values({ id: versionId, repoId: courseId, name: "v1", commitState });
   await testDb.insert(sections).values([
-    { id: "section-1", repoVersionId: versionId, order: 1 },
-    { id: "section-2", repoVersionId: versionId, order: 2 },
+    { id: "section-1", commitId: versionId, order: 1 },
+    { id: "section-2", commitId: versionId, order: 2 },
   ]);
   await testDb.insert(lessons).values([
     { id: "lesson-1", sectionId: "section-1", order: 1 },
@@ -64,7 +64,7 @@ const makeOtherDraft = async () => {
   const courseId = crypto.randomUUID();
   const versionId = crypto.randomUUID();
   await testDb.insert(courses).values({ id: courseId, name: "other-course" });
-  await testDb.insert(courseVersions).values({
+  await testDb.insert(commits).values({
     id: versionId,
     repoId: courseId,
     name: "v1",
@@ -72,7 +72,7 @@ const makeOtherDraft = async () => {
   });
   await testDb
     .insert(sections)
-    .values({ id: "other-section", repoVersionId: versionId, order: 1 });
+    .values({ id: "other-section", commitId: versionId, order: 1 });
   await testDb
     .insert(lessons)
     .values({ id: "other-lesson", sectionId: "other-section", order: 1 });
@@ -81,9 +81,9 @@ const makeOtherDraft = async () => {
 
 const publish = async (versionId: string) => {
   await testDb
-    .update(courseVersions)
+    .update(commits)
     .set({ commitState: "published" })
-    .where(eq(courseVersions.id, versionId));
+    .where(eq(commits.id, versionId));
 };
 
 describe("setLearningGoalLesson", () => {
@@ -150,7 +150,7 @@ describe("setLearningGoalLesson", () => {
       const error = yield* svc
         .setLearningGoalLesson(goal.id, "lesson-1")
         .pipe(Effect.flip);
-      expect(error._tag).toBe("VersionNotDraftError");
+      expect(error._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });

@@ -1,12 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
-import {
-  clips,
-  courseVersions,
-  lessons,
-  sections,
-  videos,
-} from "../db/schema.js";
+import { clips, commits, lessons, sections, videos } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import type { ClipOrigin } from "../features/videos/clip-origin.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
@@ -113,7 +107,7 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
   const localMidnight = sql`date_trunc('day', ${now} AT TIME ZONE ${tz})`;
   const filmedAt = sql`least(${clips.createdAt}, ${clips.transcribedAt})`;
   /** On a standalone Video or a Draft's: where a live Clip is current work. */
-  const current = sql`(${videos.lessonId} IS NULL OR ${courseVersions.commitState} = 'draft')`;
+  const current = sql`(${videos.lessonId} IS NULL OR ${commits.commitState} = 'draft')`;
   const [windows, best] = yield* Effect.all(
     [
       Effect.tryPromise({
@@ -135,7 +129,7 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
               JOIN ${videos} ON ${videos.id} = ${clips.videoId}
               LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
               LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${courseVersions} ON ${courseVersions.id} = ${sections.repoVersionId}
+              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
               WHERE ${filmedAt} >= (${localMidnight} - interval '6 days') AT TIME ZONE ${tz}
                 AND ${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE}
                 AND ${clips.origin} = ${COUNTED_ORIGIN}
@@ -168,7 +162,7 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
               JOIN ${videos} ON ${videos.id} = ${clips.videoId}
               LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
               LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${courseVersions} ON ${courseVersions.id} = ${sections.repoVersionId}
+              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
               WHERE ${filmedAt} >= (${localMidnight} - interval '364 days') AT TIME ZONE ${tz}
                 AND ${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE}
                 AND ${clips.origin} = ${COUNTED_ORIGIN}

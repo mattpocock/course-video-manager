@@ -34,14 +34,14 @@ async function seed() {
   );
   const version = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "v1" })
       .returning()
   );
   const section = only(
     await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version.id, title: "Section", order: 1 })
+      .values({ commitId: version.id, title: "Section", order: 1 })
       .returning()
   );
   const lesson = only(
@@ -70,7 +70,7 @@ async function seed() {
     only(
       await testDb
         .insert(schema.learningGoals)
-        .values({ repoVersionId: version.id, lessonId, title, order })
+        .values({ commitId: version.id, lessonId, title, order })
         .returning()
     ).id;
   const otherLesson = only(
@@ -84,14 +84,14 @@ async function seed() {
   );
   const otherVersion = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: otherCourse.id, name: "v1" })
       .returning()
   );
   const foreign = only(
     await testDb
       .insert(schema.learningGoals)
-      .values({ repoVersionId: otherVersion.id, title: "Foreign", order: 1 })
+      .values({ commitId: otherVersion.id, title: "Foreign", order: 1 })
       .returning()
   ).id;
   return {

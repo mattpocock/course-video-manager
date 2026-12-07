@@ -1,5 +1,5 @@
 import { type Database } from "./drizzle-service.server.js";
-import { courseVersions, lessons, sections, videos } from "../db/schema.js";
+import { commits, lessons, sections, videos } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { type VersionSuccessor } from "./db-version-successor.server.js";
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
@@ -76,9 +76,9 @@ export const createEntityRefOps = (
   }) => SQL | undefined;
 
   const version = {
-    versionId: courseVersions.id,
-    repoId: courseVersions.repoId,
-    commitState: courseVersions.commitState,
+    versionId: commits.id,
+    repoId: commits.repoId,
+    commitState: commits.commitState,
   };
 
   const findRow = (
@@ -93,14 +93,11 @@ export const createEntityRefOps = (
             extra,
             // A Standalone Video has no version, and is always current.
             entity === "video" && draftOnly.repoId === undefined
-              ? or(
-                  eq(courseVersions.commitState, "draft"),
-                  isNull(courseVersions.id)
-                )
-              : eq(courseVersions.commitState, "draft"),
+              ? or(eq(commits.commitState, "draft"), isNull(commits.id))
+              : eq(commits.commitState, "draft"),
             draftOnly.repoId === undefined
               ? undefined
-              : eq(courseVersions.repoId, draftOnly.repoId)
+              : eq(commits.repoId, draftOnly.repoId)
           );
     return makeDbCall(async (): Promise<Row | undefined> => {
       if (entity === "section") {
@@ -112,10 +109,7 @@ export const createEntityRefOps = (
             ...version,
           })
           .from(sections)
-          .innerJoin(
-            courseVersions,
-            eq(sections.repoVersionId, courseVersions.id)
-          )
+          .innerJoin(commits, eq(sections.commitId, commits.id))
           .where(scope(where(sections)))
           .limit(1);
         if (!row) return undefined;
@@ -132,10 +126,7 @@ export const createEntityRefOps = (
           })
           .from(lessons)
           .innerJoin(sections, eq(lessons.sectionId, sections.id))
-          .innerJoin(
-            courseVersions,
-            eq(sections.repoVersionId, courseVersions.id)
-          )
+          .innerJoin(commits, eq(sections.commitId, commits.id))
           .where(scope(where(lessons)))
           .limit(1);
         return row;
@@ -150,7 +141,7 @@ export const createEntityRefOps = (
         .from(videos)
         .leftJoin(lessons, eq(videos.lessonId, lessons.id))
         .leftJoin(sections, eq(lessons.sectionId, sections.id))
-        .leftJoin(courseVersions, eq(sections.repoVersionId, courseVersions.id))
+        .leftJoin(commits, eq(sections.commitId, commits.id))
         .where(scope(where(videos)))
         .limit(1);
       return row;

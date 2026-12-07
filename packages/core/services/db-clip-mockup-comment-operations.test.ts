@@ -35,12 +35,12 @@ const makeAnimatic = (commitState: DraftOrCommitState = "draft") =>
       .values({ name: "Course" })
       .returning();
     const [version] = await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course!.id, name: "", commitState })
       .returning();
     const [section] = await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: version!.id, title: "intro", order: 1 })
+      .values({ commitId: version!.id, title: "intro", order: 1 })
       .returning();
     const [lesson] = await testDb
       .insert(schema.lessons)
@@ -144,9 +144,7 @@ describe("createClipMockupComment", () => {
         )
       );
 
-      expect(Either.isLeft(result) && result.left._tag).toBe(
-        "VersionNotDraftError"
-      );
+      expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
       const rows = yield* Effect.promise(() =>
         testDb.query.clipMockupComments.findMany()
       );
@@ -265,10 +263,8 @@ describe("updateClipMockupComment and deleteClipMockupComment", () => {
       );
       const del = yield* Effect.either(ops.deleteClipMockupComment(row!.id));
 
-      expect(Either.isLeft(update) && update.left._tag).toBe(
-        "VersionNotDraftError"
-      );
-      expect(Either.isLeft(del) && del.left._tag).toBe("VersionNotDraftError");
+      expect(Either.isLeft(update) && update.left._tag).toBe("NotDraftError");
+      expect(Either.isLeft(del) && del.left._tag).toBe("NotDraftError");
     }).pipe(Effect.provide(testLayer))
   );
 });

@@ -31,7 +31,7 @@ const seedCourse = async () => {
     .returning();
   if (!course) throw new Error("no course");
   const [draft] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course.id, name: "" })
     .returning();
   if (!draft) throw new Error("no draft");
@@ -52,7 +52,7 @@ describe("the publish page's Commit", () => {
     });
 
     expect(result).toMatchObject({ committed: { name: "before the reorder" } });
-    const rows = await testDb.query.courseVersions.findMany({
+    const rows = await testDb.query.commits.findMany({
       where: (v, { eq }) => eq(v.repoId, courseId),
     });
     expect(rows.map((r) => [r.id === draftId, r.commitState]).sort()).toEqual([
@@ -74,7 +74,7 @@ describe("the publish page's Commit", () => {
     expect("refused" in result && result.refused).toContain(
       '"v1" is already used'
     );
-    const rows = await testDb.query.courseVersions.findMany({
+    const rows = await testDb.query.commits.findMany({
       where: (v, { eq }) => eq(v.repoId, courseId),
     });
     expect(rows).toHaveLength(2);

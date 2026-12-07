@@ -41,14 +41,14 @@ import {
  * the Draft accepts structural writes; a Commit is immutable, and mutating
  * one would silently corrupt history. Structural writes (`create`, `update`,
  * `move`) all gate on this so a stale id can never edit a Commit. (The DB-mutation layer enforces the same rule
- * with VersionNotDraftError; this pre-check just gives a friendlier exit-3
+ * with NotDraftError; this pre-check just gives a friendlier exit-3
  * message.) Rejection is invalid-input (exit 3), not not-found — the id
  * resolves fine, it just isn't editable.
  */
 const assertDraft = (coords: { repoId: string; draftOrCommitId: string }) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const row = yield* commitOps.getCourseVersionById(coords.draftOrCommitId);
+    const row = yield* commitOps.getDraftOrCommitById(coords.draftOrCommitId);
     if (!isDraft(row)) {
       return yield* parseError(
         "cannot edit a Commit — edits go to the Draft",
@@ -59,11 +59,11 @@ const assertDraft = (coords: { repoId: string; draftOrCommitId: string }) =>
 
 /** Draft guard for a lesson resolved via `getLessonWithHierarchyById`. */
 const assertDraftLesson = (lesson: {
-  section: { repoVersionId: string; repoVersion: { repoId: string } };
+  section: { commitId: string; commit: { repoId: string } };
 }) =>
   assertDraft({
-    repoId: lesson.section.repoVersion.repoId,
-    draftOrCommitId: lesson.section.repoVersionId,
+    repoId: lesson.section.commit.repoId,
+    draftOrCommitId: lesson.section.commitId,
   });
 
 // ---------------------------------------------------------------------------
@@ -259,8 +259,8 @@ const createCmd = Command.make(
         );
 
       yield* assertDraft({
-        repoId: targetSection.repoVersion.repoId,
-        draftOrCommitId: targetSection.repoVersionId,
+        repoId: targetSection.commit.repoId,
+        draftOrCommitId: targetSection.commitId,
       });
 
       const siblings = yield* svc.getLessonsBySectionId(section);
@@ -483,7 +483,7 @@ const moveCmd = Command.make(
           );
         if (
           target.archivedAt !== null ||
-          target.repoVersionId !== lesson.section.repoVersionId
+          target.commitId !== lesson.section.commitId
         ) {
           return yield* notFound("section", targetSectionId);
         }

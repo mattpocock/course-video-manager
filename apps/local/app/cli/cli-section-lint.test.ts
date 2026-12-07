@@ -57,7 +57,7 @@ const addLearningGoal = async (title: string, order = 1) => {
   const [goal] = await testDb
     .insert(schema.learningGoals)
     .values({
-      repoVersionId: s.draftId,
+      commitId: s.draftId,
       lessonId: s.lessonId,
       title,
       order,
@@ -441,7 +441,7 @@ describe("section lint", () => {
   it("a Chapter serving a goal in no Lesson is linked, and the goal is flagged", async () => {
     const [loose] = await testDb
       .insert(schema.learningGoals)
-      .values({ repoVersionId: s.draftId, title: "Unplaced", order: 2 })
+      .values({ commitId: s.draftId, title: "Unplaced", order: 2 })
       .returning();
     if (!loose) throw new Error("no goal inserted");
     const second = await addSecondLesson("Second");

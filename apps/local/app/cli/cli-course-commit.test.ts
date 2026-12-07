@@ -45,7 +45,7 @@ const commitIdIn = (stdout: string): string => {
 const sectionIdsOf = async (versionId: string) =>
   (
     await testDb.query.sections.findMany({
-      where: (section, { eq }) => eq(section.repoVersionId, versionId),
+      where: (section, { eq }) => eq(section.commitId, versionId),
       columns: { id: true, rev: true },
     })
   )
@@ -145,7 +145,7 @@ describe("cvm course commit", () => {
     const commitRow = await testDb.query.sections.findFirst({
       where: (section, { and, eq }) =>
         and(
-          eq(section.repoVersionId, commitId),
+          eq(section.commitId, commitId),
           eq(section.lineageId, draftRow?.lineageId ?? "")
         ),
     });

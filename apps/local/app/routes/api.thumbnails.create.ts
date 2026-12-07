@@ -40,7 +40,7 @@ interface CreateThumbnailPayload {
 
 export const action = makeAction({
   input: "json",
-  errors: { VersionNotDraftError: 409 },
+  errors: { NotDraftError: 409 },
   effect: ({ payload }) =>
     Effect.gen(function* () {
       const {

@@ -121,7 +121,7 @@ describe("copying a Version's Clip Mockups", () => {
         schema.sections,
         eq(schema.sections.id, schema.lessons.sectionId)
       )
-      .where(eq(schema.sections.repoVersionId, commit.id));
+      .where(eq(schema.sections.commitId, commit.id));
     const ready = copied.find((r) => r.line === "Voiced already.")!;
     const pending = copied.find((r) => r.line === "Still being voiced.")!;
     const failed = copied.find((r) => r.line === "Gave up on.")!;

@@ -8,7 +8,7 @@
  * Draft row, and Commit takes the same row lock before copying — so a
  * write lands wholly before the copy (and is carried into the Commit) or
  * wholly after it (in the Draft only). A write naming a Commit's row fails
- * with the terminal VersionNotDraftError. Never a stranded clip.
+ * with the terminal NotDraftError. Never a stranded clip.
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { Effect, Exit, Layer } from "effect";
@@ -74,7 +74,7 @@ const setup = async () => {
         name: "",
       });
       const [section] = yield* lsOps.createSections({
-        repoVersionId: version.id,
+        commitId: version.id,
         sections: [{ sectionPathWithNumber: "01-intro", sectionNumber: 1 }],
       });
       const [lesson] = yield* lsOps.createLessons(section!.id, [
@@ -155,14 +155,14 @@ describe("clips-during-publish race (#1403)", () => {
     expect(await clipCountForVideo(commitVideoId)).toBe(before);
   });
 
-  it("a guarded handler write to a Commit's Video fails with VersionNotDraftError and inserts nothing", async () => {
+  it("a guarded handler write to a Commit's Video fails with NotDraftError and inserts nothing", async () => {
     const { commit, clipCountForVideo } = await setup();
     const commitVideoId = commitVideoIdOf(await commit());
     const before = await clipCountForVideo(commitVideoId);
 
     const exit = await appendTo(commitVideoId);
 
-    expect(failureTagOfExit(exit)).toBe("VersionNotDraftError");
+    expect(failureTagOfExit(exit)).toBe("NotDraftError");
     expect(await clipCountForVideo(commitVideoId)).toBe(before);
   });
 

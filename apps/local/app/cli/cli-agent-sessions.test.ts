@@ -137,8 +137,8 @@ const visibleFromOf = async () =>
   );
 
 const courseJsonVisibleFrom = async () => {
-  const [version] = await testDb.select().from(schema.courseVersions);
-  if (!version) throw new Error("no course version seeded");
+  const [version] = await testDb.select().from(schema.commits);
+  if (!version) throw new Error("no Draft seeded");
   await testDb
     .update(schema.videos)
     .set({ body: "body", description: "description" })
@@ -152,7 +152,7 @@ const courseJsonVisibleFrom = async () => {
       });
       return yield* buildCourseJson({
         courseId: version.repoId,
-        courseVersionId: version.id,
+        commitId: version.id,
         courseName: tree.name,
         assetBasePath: "versions/test-assets",
         sections: tree.sections,

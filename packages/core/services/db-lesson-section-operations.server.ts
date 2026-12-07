@@ -87,7 +87,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
           with: {
             section: {
               with: {
-                repoVersion: {
+                commit: {
                   with: {
                     repo: true,
                   },
@@ -115,7 +115,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         db.query.sections.findFirst({
           where: eq(sections.id, id),
           with: {
-            repoVersion: {
+            commit: {
               with: {
                 repo: true,
               },
@@ -137,15 +137,15 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
 
   const createSections = Effect.fn("createSections")(function* ({
     sections: newSections,
-    repoVersionId,
+    commitId,
   }: {
     sections: {
       sectionPathWithNumber: string;
       sectionNumber: number;
     }[];
-    repoVersionId: string;
+    commitId: string;
   }) {
-    yield* requireDraft(db, repoVersionId);
+    yield* requireDraft(db, commitId);
     const seen = new Set<string>();
     for (const section of newSections) {
       if (seen.has(section.sectionPathWithNumber)) {
@@ -162,7 +162,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         .insert(sections)
         .values(
           newSections.map((section) => ({
-            repoVersionId,
+            commitId,
             title: titleFromSectionPathWithNumber(
               section.sectionPathWithNumber
             ),
@@ -491,7 +491,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     return yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, draftOrCommitId),
+          eq(sections.commitId, draftOrCommitId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -510,7 +510,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     return yield* makeDbCall(() =>
       db.query.sections.findMany({
         where: and(
-          eq(sections.repoVersionId, draftOrCommitId),
+          eq(sections.commitId, draftOrCommitId),
           isNull(sections.archivedAt)
         ),
         orderBy: asc(sections.order),
@@ -571,7 +571,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
    * CASE WHEN expression. Equivalent to batchUpdateLessonOrders but for
    * sections.
    *
-   * Two-phase update: the unique index on (repoVersionId, order) is checked
+   * Two-phase update: the unique index on (commitId, order) is checked
    * per-row in PGlite, so shifting orders through each other in one statement
    * would violate the constraint. Moving all affected rows to negative
    * temporaries first avoids the collision.
@@ -628,9 +628,6 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     getSectionsByIds,
     getSectionsByDraftOrCommitId,
     getSectionsWithLessonsByDraftOrCommitId,
-    getSectionsByRepoVersionId: getSectionsByDraftOrCommitId,
-    getSectionsWithLessonsByRepoVersionId:
-      getSectionsWithLessonsByDraftOrCommitId,
     updateLessonOrder,
     batchUpdateLessonOrders,
     batchUpdateSectionOrders,

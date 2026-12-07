@@ -50,7 +50,7 @@ const seedTree = async (versionId: string, label: string) => {
   const section = only(
     await testDb
       .insert(schema.sections)
-      .values({ repoVersionId: versionId, order: 1, title: `${label} section` })
+      .values({ commitId: versionId, order: 1, title: `${label} section` })
       .returning()
   );
   const lesson = only(
@@ -78,13 +78,13 @@ const seedDraftOlderThanPublished = async () => {
   );
   const draft = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({ repoId: course.id, name: "" })
       .returning()
   );
   const published = only(
     await testDb
-      .insert(schema.courseVersions)
+      .insert(schema.commits)
       .values({
         repoId: course.id,
         name: "v1",
@@ -198,8 +198,8 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
         s.duplicateCourse({ sourceCourseId: course.id, name: "Copy" })
       )
     );
-    const newVersions = await testDb.query.courseVersions.findMany({
-      where: eq(schema.courseVersions.repoId, duplicate.course.id),
+    const newVersions = await testDb.query.commits.findMany({
+      where: eq(schema.commits.repoId, duplicate.course.id),
       with: { sections: true },
     });
     expect(newVersions.flatMap((v) => v.sections.map((s) => s.title))).toEqual([
@@ -217,7 +217,7 @@ describe("Commit copies the Course's Draft, found by state", () => {
       )
     );
     const copied = await testDb.query.sections.findMany({
-      where: eq(schema.sections.repoVersionId, result.commit.id),
+      where: eq(schema.sections.commitId, result.commit.id),
     });
     expect(copied.map((section) => section.title)).toEqual(["draft section"]);
   });

@@ -116,7 +116,7 @@ describe("revertHeadCommit keeps what it replaces", () => {
       await testDb
         .insert(schema.learningGoals)
         .values({
-          repoVersionId: seed.draft.id,
+          commitId: seed.draft.id,
           lessonId: seed.kept.id,
           title: "Goal",
           order: 1,

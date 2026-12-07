@@ -18,7 +18,7 @@ export type CourseEditorEvent =
   // --- Section events ---
   | {
       type: "create-section";
-      repoVersionId: string;
+      commitId: string;
       title: string;
       maxOrder: number;
       adjacentSectionId?: string;
@@ -352,7 +352,7 @@ export function createCourseEditorService(
     async createSection(draftId, title, maxOrder, opts) {
       return send({
         type: "create-section",
-        repoVersionId: draftId,
+        commitId: draftId,
         title,
         maxOrder,
         ...opts,

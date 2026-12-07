@@ -33,14 +33,14 @@ const seed = () =>
     );
     const version = only(
       await testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: course.id, name: "" })
         .returning()
     );
     const section = only(
       await testDb
         .insert(schema.sections)
-        .values({ repoVersionId: version.id, title: "Section", order: 1 })
+        .values({ commitId: version.id, title: "Section", order: 1 })
         .returning()
     );
     const lesson = only(

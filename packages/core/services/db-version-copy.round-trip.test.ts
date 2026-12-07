@@ -142,7 +142,7 @@ async function generateVersionTree() {
     .values({ name: "Course" })
     .returning();
   const [version] = await testDb
-    .insert(schema.courseVersions)
+    .insert(schema.commits)
     .values({ repoId: course!.id, name: "v1" })
     .returning();
   const [diagram] = await testDb

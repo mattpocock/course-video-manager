@@ -102,7 +102,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
         .select({
           id: learningGoals.id,
           archived: learningGoals.archived,
-          versionId: learningGoals.repoVersionId,
+          versionId: learningGoals.commitId,
         })
         .from(learningGoals)
         .where(eq(learningGoals.id, id))
@@ -175,9 +175,9 @@ const createLearningGoalDependencyOperations = (db: Database) => {
         )
         .where(
           and(
-            eq(dependent.repoVersionId, versionId),
+            eq(dependent.commitId, versionId),
             eq(dependent.archived, false),
-            eq(prerequisite.repoVersionId, versionId),
+            eq(prerequisite.commitId, versionId),
             eq(prerequisite.archived, false)
           )
         )
@@ -272,7 +272,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
         .leftJoin(sections, eq(sections.id, lessons.sectionId))
         .where(
           and(
-            eq(learningGoals.repoVersionId, versionId),
+            eq(learningGoals.commitId, versionId),
             eq(learningGoals.archived, false)
           )
         )
@@ -290,7 +290,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
         .innerJoin(sections, eq(sections.id, lessons.sectionId))
         .where(
           and(
-            eq(sections.repoVersionId, versionId),
+            eq(sections.commitId, versionId),
             isNull(sections.archivedAt),
             eq(lessons.archived, false)
           )

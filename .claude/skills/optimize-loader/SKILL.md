@@ -32,7 +32,7 @@ function* (currentVideo: {
   lesson: {
     id: string;
     videos: Array<{ id: string; path: string }>;
-    section: { repoVersion: { repo: { id: string } } };
+    section: { commit: { repo: { id: string } } };
   } | null;
 })
 ```

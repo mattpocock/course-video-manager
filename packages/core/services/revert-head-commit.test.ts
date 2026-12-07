@@ -112,7 +112,7 @@ describe("revertHeadCommit", () => {
       await testDb
         .insert(schema.learningGoals)
         .values({
-          repoVersionId: seed.draft.id,
+          commitId: seed.draft.id,
           lessonId: seed.kept.id,
           title: "Goal",
           order: 1,
@@ -139,7 +139,7 @@ describe("revertHeadCommit", () => {
       await testDb
         .insert(schema.learningGoals)
         .values({
-          repoVersionId: seed.draft.id,
+          commitId: seed.draft.id,
           lessonId: seed.kept.id,
           title: "Goal",
           order: 1,
@@ -322,12 +322,12 @@ describe("revertHeadCommit", () => {
       const seed = await seedCourse();
       const { v2 } = await commitV1ThenChangeAndCommitV2(seed);
       await testDb
-        .update(schema.courseVersions)
+        .update(schema.commits)
         .set({ commitState: storedStateOf("in_progress") })
         .where(
           and(
-            eq(schema.courseVersions.id, v2.id),
-            eq(schema.courseVersions.repoId, seed.course.id)
+            eq(schema.commits.id, v2.id),
+            eq(schema.commits.repoId, seed.course.id)
           )
         );
       await expectRefused(seed, {}, "publish-in-progress");

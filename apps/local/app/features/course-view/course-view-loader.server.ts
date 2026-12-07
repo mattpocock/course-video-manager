@@ -76,10 +76,10 @@ export function courseViewEffect(input: {
         })
       );
 
-    const courseVersionId = selectedCourse?.versions[0]?.id;
-    const courseLearningGoals = courseVersionId
+    const draftOrCommitId = selectedCourse?.versions[0]?.id;
+    const courseLearningGoals = draftOrCommitId
       ? (yield* learningGoalOps.listLearningGoalsByVersionId(
-          courseVersionId
+          draftOrCommitId
         )).map(toChapterGoalOption)
       : [];
     const courseGoalIds = new Set(courseLearningGoals.map((g) => g.id));

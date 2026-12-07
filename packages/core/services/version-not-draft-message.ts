@@ -1,5 +1,5 @@
 /**
- * The user-facing message carried by VersionNotDraftError (issue #1403).
+ * The user-facing message carried by NotDraftError (issue #1403).
  *
  * Shared between the server (db-service-errors sets it as the error's
  * `message`, which route-action serializes as the 409 body) and the browser

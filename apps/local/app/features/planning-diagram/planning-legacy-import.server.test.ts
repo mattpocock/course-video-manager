@@ -52,7 +52,7 @@ beforeEach(async () => {
   await testDb
     .insert(schema.courses)
     .values({ id: "course-1", name: "Synthetic course" });
-  await testDb.insert(schema.courseVersions).values({
+  await testDb.insert(schema.commits).values({
     id: "version-1",
     repoId: "course-1",
     name: "Draft",
@@ -60,14 +60,14 @@ beforeEach(async () => {
   });
   await testDb.insert(schema.sections).values({
     id: "s1",
-    repoVersionId: "version-1",
+    commitId: "version-1",
     title: "Basics",
     order: 1,
   });
   await testDb.insert(schema.learningGoals).values([
-    { id: "a", repoVersionId: "version-1", title: "Read a type", order: 1 },
-    { id: "b", repoVersionId: "version-1", title: "Write a type", order: 2 },
-    { id: "c", repoVersionId: "version-1", title: "Infer a type", order: 3 },
+    { id: "a", commitId: "version-1", title: "Read a type", order: 1 },
+    { id: "b", commitId: "version-1", title: "Write a type", order: 2 },
+    { id: "c", commitId: "version-1", title: "Infer a type", order: 3 },
   ]);
 });
 

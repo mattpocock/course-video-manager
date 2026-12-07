@@ -119,9 +119,9 @@ describe("cvm course revert", () => {
     const { before } = await twoCommitsApart();
     if (reason === "uncommitted-changes") {
       await testDb
-        .update(schema.courseVersions)
+        .update(schema.commits)
         .set({ hasChanges: true })
-        .where(eq(schema.courseVersions.id, s.draftId));
+        .where(eq(schema.commits.id, s.draftId));
     }
     const commitArgs = reason === "not-head" ? ["--commit", before] : [];
 

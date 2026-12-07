@@ -115,16 +115,16 @@ describe("video clear-animatic", () => {
         .values({ name: "Frozen", slug: "frozen-course" })
         .returning()
     );
-    const oldVersion = await insertOne(
+    const oldCommit = await insertOne(
       testDb
-        .insert(schema.courseVersions)
+        .insert(schema.commits)
         .values({ repoId: oldCourse.id, name: "v1", commitState: "published" })
         .returning()
     );
     const oldSection = await insertOne(
       testDb
         .insert(schema.sections)
-        .values({ repoVersionId: oldVersion.id, title: "01-old", order: 1 })
+        .values({ commitId: oldCommit.id, title: "01-old", order: 1 })
         .returning()
     );
     const oldLesson = await insertOne(
@@ -153,9 +153,7 @@ describe("video clear-animatic", () => {
 
     expect(exitCode).not.toBe(0);
     expect(stdout).toBe("");
-    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe(
-      "VersionNotDraftError"
-    );
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("NotDraftError");
     expect((await mockupsOf(oldVideo.id)).map((m) => m.archived)).toEqual([
       false,
     ]);
@@ -189,9 +187,7 @@ describe("video clear-animatic", () => {
     ]);
 
     expect(exitCode).not.toBe(0);
-    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe(
-      "VersionNotDraftError"
-    );
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("NotDraftError");
     expect((await mockupsOf(s.lessonVideoId)).map((m) => m.archived)).toEqual([
       false,
     ]);
