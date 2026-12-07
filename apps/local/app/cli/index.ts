@@ -75,9 +75,11 @@ DRAFT OR COMMIT
 
 PUBLISH READINESS
   'cvm course readiness <courseId>' answers "what stands between this course and
-  shipping": whether it is publishable and what is blocking if not, four lists of
-  outstanding work (Unexported Videos, course-view lints, invalid Lesson role
-  combos, incomplete Videos), and authoring progress counts. Note Unexported
+  shipping": whether it is publishable and what is blocking if not, five lists of
+  outstanding work (Unexported Videos, course-view lints, Videos with active
+  Clip Mockups, invalid Lesson role combos, incomplete Videos), and authoring
+  progress counts. A Video that would ship in full with active Clip Mockups
+  blocks a publish until 'video clear-animatic' archives them. Note Unexported
   Videos do NOT block a publish — it renders them itself — so they are reported
   as exportsRequired, apart from the blocking lists. Exportedness is read
   straight off the filesystem; the CVM server does not need to be up.
@@ -241,6 +243,9 @@ WRITES
             archive                  pitch, rename it (--name), or soft-delete
                                      it ('archive' works on a standalone OR a
                                      lesson-bound Video; no restore verb)
+            clear-animatic           Clear Animatic: archive every active
+                                     Clip Mockup of a filmed Video (Draft
+                                     only; its Chapters stay)
             agent-sessions set/clear store or remove the Claude Code session(s)
                                      on screen in a Video (Agent Sessions),
                                      read from session .jsonl files

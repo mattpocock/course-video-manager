@@ -1,6 +1,7 @@
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import { Effect, Option } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
   computeExportHash,
   exportFilename,
@@ -23,7 +24,8 @@ import {
  * Extracted from CoursePublishService so it can be read WITHOUT the export
  * stack. The publish service still owns the verb (it calls this as its
  * validation gate), but the question "what stands between this Course and
- * shipping" needs only the version tree, the finished-videos directory, and a
+ * shipping" needs only the version tree, its active Clip Mockup counts, the
+ * finished-videos directory, and a
  * filesystem — no VideoProcessingService and no FFmpeg at layer-build time. That is what lets `cvm course readiness` be a cheap,
  * server-free read (see app/cli/commands/course-readiness.ts).
  *
@@ -32,9 +34,13 @@ import {
  * matched against `{courseId}-{exportHash}.mp4` in finished-videos/ on any Storage Root.
  * An Unexported Video is one whose current hash matches no file on disk.
  *
- * THE FOUR LISTS DO NOT ALL BLOCK A PUBLISH, and callers must not treat them as
+ * THE FIVE LISTS DO NOT ALL BLOCK A PUBLISH, and callers must not treat them as
  * interchangeable. Against `publish` (see course-publish-service):
  *   courseViewLints       REFUSE the publish outright (PublishValidationError).
+ *   activeClipMockupVideos
+ *                         REFUSE the publish outright too: a shipping Video
+ *                         still holding active Clip Mockups (its Animatic).
+ *                         Clear Animatic is the fix.
  *   invalidLessonCombos   Not checked at the gate; they fail the later
  *                         course.json build, so the publish still cannot land.
  *   incompleteVideos      Enumerated over the SHIPPING Lessons only, so since
@@ -57,6 +63,7 @@ import {
  */
 export const PUBLISH_BLOCKING_LISTS = [
   "courseViewLints",
+  "activeClipMockupVideos",
   "invalidLessonCombos",
   "incompleteVideos",
 ] as const;
@@ -76,6 +83,12 @@ export type {
 export type UnexportedVideo = {
   readonly id: string;
   readonly title: string;
+};
+
+export type ActiveClipMockupVideo = {
+  readonly id: string;
+  readonly title: string;
+  readonly clipMockupCount: number;
 };
 
 /**
@@ -124,6 +137,7 @@ export const validateVersionPublishability = Effect.fn(
   placeholderFloor: PlaceholderFloor = ANNOUNCE_NOTHING
 ) {
   const storageRoots = yield* storageRootsConfig;
+  const clipMockupOps = yield* ClipMockupOperationsService;
 
   const courseId = version.repo.id;
 
@@ -159,6 +173,12 @@ export const validateVersionPublishability = Effect.fn(
     }
   }
 
+  const clipMockupCountById = new Map(
+    (yield* clipMockupOps.countActiveClipMockupsByVideoIds([
+      ...titleById.keys(),
+    ])).map((row) => [row.videoId, row.clipMockupCount])
+  );
+
   const evaluate = (includeTodoLessons: boolean) => {
     // THE LESSONS THAT SHIP — the asset set, and the only Lessons a gate may
     // speak about. Floor-independent by construction (see
@@ -177,6 +197,21 @@ export const validateVersionPublishability = Effect.fn(
           if (exportedById.get(video.id) === false) {
             unexportedVideoIds.push(video.id);
           }
+        }
+      }
+    }
+
+    const activeClipMockupVideos: ActiveClipMockupVideo[] = [];
+    for (const section of shippingSections) {
+      for (const lesson of section.lessons) {
+        for (const video of lesson.videos) {
+          const clipMockupCount = clipMockupCountById.get(video.id) ?? 0;
+          if (clipMockupCount === 0) continue;
+          activeClipMockupVideos.push({
+            id: video.id,
+            title: titleById.get(video.id) ?? video.id,
+            clipMockupCount,
+          });
         }
       }
     }
@@ -212,6 +247,7 @@ export const validateVersionPublishability = Effect.fn(
       })),
       courseViewLintCount,
       courseViewLints,
+      activeClipMockupVideos,
       invalidLessonCombos,
       incompleteVideos,
       // The three Lesson Publish Status counts, so a caller that publishes

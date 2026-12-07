@@ -126,3 +126,14 @@ export const resolveDraftId = (
       );
     })
   );
+
+export const resolveDraftOnlyId = (
+  entity: DraftEntity,
+  ref: string
+): Effect.Effect<string, never, CommitOperationsService> =>
+  Effect.flatMap(CommitOperationsService, (svc) =>
+    svc.resolveEntityRef(entity, ref)
+  ).pipe(
+    Effect.map((r) => (r.kind === "draft" && r.via === "lineage" ? r.id : ref)),
+    Effect.orElseSucceed(() => ref)
+  );

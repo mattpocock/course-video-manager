@@ -48,4 +48,16 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/archiveClipMockups",
       forward(runtime, ClipMockupOperationsService, "archiveClipMockups")
+    )
+    .post(
+      "/countActiveClipMockupsByVideoIds",
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "countActiveClipMockupsByVideoIds"
+      )
+    )
+    .post(
+      "/clearAnimatic",
+      forward(runtime, ClipMockupOperationsService, "clearAnimatic")
     );

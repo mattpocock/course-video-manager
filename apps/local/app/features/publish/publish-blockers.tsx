@@ -1,4 +1,5 @@
 import { AlertTriangle, ChevronRight } from "lucide-react";
+import { Link } from "react-router";
 import {
   Collapsible,
   CollapsibleContent,
@@ -9,6 +10,7 @@ import { LESSON_WARNING_LABELS } from "@/features/course-view/lesson-warning-lab
 import { VIDEO_WARNING_LABELS } from "@/features/course-view/video-warning-labels";
 import { autofillVideoKey } from "@/services/autofill-candidates";
 import type { CourseViewLint } from "@/services/lesson-warnings";
+import type { ActiveClipMockupVideo } from "@/services/course-publish-readiness";
 import type {
   AutofillCandidate,
   AutofillSkipReason,
@@ -20,6 +22,7 @@ import type {
 
 export interface PublishBlockerLists {
   readonly courseViewLints: readonly CourseViewLint[];
+  readonly activeClipMockupVideos: readonly ActiveClipMockupVideo[];
   readonly incompleteVideos: readonly IncompleteVideo[];
   readonly invalidLessonCombos: readonly InvalidLessonCombo[];
 }
@@ -70,6 +73,7 @@ export const splitAutofillClearable = (
   return {
     clearable: {
       courseViewLints: lists.courseViewLints.filter(clearableLint),
+      activeClipMockupVideos: [],
       incompleteVideos: lists.incompleteVideos.filter(clearableVideo),
       invalidLessonCombos: [],
     },
@@ -77,6 +81,7 @@ export const splitAutofillClearable = (
       courseViewLints: lists.courseViewLints.filter(
         (lint) => !clearableLint(lint)
       ),
+      activeClipMockupVideos: lists.activeClipMockupVideos,
       incompleteVideos: lists.incompleteVideos.filter(
         (video) => !clearableVideo(video)
       ),
@@ -87,6 +92,7 @@ export const splitAutofillClearable = (
 
 export const countBlockers = (lists: PublishBlockerLists) =>
   lists.courseViewLints.length +
+  lists.activeClipMockupVideos.length +
   lists.incompleteVideos.length +
   lists.invalidLessonCombos.length;
 
@@ -143,7 +149,12 @@ export function PublishBlockers({
 }
 
 function BlockerLists({ lists }: { lists: PublishBlockerLists }) {
-  const { courseViewLints, incompleteVideos, invalidLessonCombos } = lists;
+  const {
+    courseViewLints,
+    activeClipMockupVideos,
+    incompleteVideos,
+    invalidLessonCombos,
+  } = lists;
 
   return (
     <>
@@ -197,6 +208,29 @@ function BlockerLists({ lists }: { lists: PublishBlockerLists }) {
               </li>
             )
           )}
+        </BlockerPanel>
+      )}
+
+      {activeClipMockupVideos.length > 0 && (
+        <BlockerPanel
+          heading={`${activeClipMockupVideos.length} video${
+            activeClipMockupVideos.length !== 1 ? "s" : ""
+          } with active Clip Mockups`}
+        >
+          {activeClipMockupVideos.map((video) => (
+            <li key={video.id} className="text-xs text-muted-foreground">
+              <Link
+                to={`/videos/${video.id}/edit`}
+                className="font-medium text-foreground hover:underline"
+              >
+                {video.title}
+              </Link>{" "}
+              <span className="text-amber-500">
+                ({video.clipMockupCount} Clip Mockup
+                {video.clipMockupCount !== 1 ? "s" : ""})
+              </span>
+            </li>
+          ))}
         </BlockerPanel>
       )}
 

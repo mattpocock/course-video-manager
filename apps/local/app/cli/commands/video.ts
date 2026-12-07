@@ -46,6 +46,7 @@ import {
 import { agentSessionsCommand } from "./video.agent-sessions";
 import { chaptersCommand } from "./video.chapters";
 import { exportCommand } from "./video.export";
+import { clearAnimaticCommand } from "./video.clear-animatic";
 
 // ---------------------------------------------------------------------------
 // Shared fetch — return undefined for an absent row (CLI owns not-found).
@@ -664,6 +665,7 @@ export const videoCommand = Command.make("video").pipe(
     updateCmd,
     archiveCmd,
     unarchiveCmd,
+    clearAnimaticCommand,
     exportCommand,
     agentSessionsCommand,
   ])

@@ -27,9 +27,10 @@ import {
  * `cvm course readiness <courseId>` — the READ half of publish validation.
  *
  * Answers "what is actually between this Course and shipping?" in one object:
- * the outstanding-work lists (Unexported Videos, course-view lints, invalid
- * Lesson role combos, incomplete Videos) plus a toggle-independent progress
- * count. Only three of those four lists actually block a release — see
+ * the outstanding-work lists (Unexported Videos, course-view lints, Videos
+ * with active Clip Mockups, invalid Lesson role combos, incomplete Videos)
+ * plus a toggle-independent progress count. Only four of those five lists
+ * actually block a release — see
  * PUBLISH_BLOCKING_LISTS in the readiness module, and the `publishable` /
  * `exportsRequired` split below.
  *
@@ -68,7 +69,7 @@ const READINESS_HELP = `Report PUBLISH READINESS and authoring progress for a Co
 between it and shipping.
 
 This runs the exact computation 'cvm course publish' runs before it writes
-anything, read-only. It reports four outstanding-work lists, but they are NOT
+anything, read-only. It reports five outstanding-work lists, but they are NOT
 equivalent — see WHAT ACTUALLY BLOCKS A PUBLISH.
 
 ADDRESSING
@@ -105,9 +106,13 @@ THE PLACEHOLDER FLOOR (--placeholders)
   announce-nothing position.
 
 WHAT ACTUALLY BLOCKS A PUBLISH
-  Only three of the four lists stop a release, and 'publishable' reflects
-  exactly those three:
+  Four of the five lists stop a release, and 'publishable' reflects exactly
+  those four:
     courseViewLints       REFUSE the publish outright.
+    activeClipMockupVideos
+                          REFUSE the publish outright: a Video that would ship
+                          in full still has active Clip Mockups (its Animatic).
+                          'cvm video clear-animatic <id>' clears one.
     invalidLessonCombos   Not checked at the gate, but they fail the later
                           course.json build — so the publish cannot land.
     incompleteVideos      Counted over the SHIPPING Lessons only, and no longer
@@ -141,10 +146,10 @@ OUTPUT (one pretty JSON object)
   includesTodoLessons   Whether to-do Lessons are counted as shipping.
   placeholderFloor      Only present when --placeholders was given: the band
                         asked for, mirrored back.
-  publishable           true when courseViewLints, invalidLessonCombos and
-                        incompleteVideos are ALL empty. Ignores unexportedVideos
-                        (see above).
-  blockedBy[]           Which of those three lists are non-empty — the reason
+  publishable           true when courseViewLints, activeClipMockupVideos,
+                        invalidLessonCombos and incompleteVideos are ALL empty.
+                        Ignores unexportedVideos (see above).
+  blockedBy[]           Which of those four lists are non-empty — the reason
                         publishable is false, in one field. Empty when true.
   exportsRequired       How many Videos a publish would render first. Costs
                         time, not authoring; never affects publishable.
@@ -162,6 +167,12 @@ OUTPUT (one pretty JSON object)
                         (missingChapters, missingDescription): they still
                         refuse a publish, the authoring surfaces just no
                         longer show them.
+  activeClipMockupVideos[]
+                        { id, title, clipMockupCount } — Videos that would
+                        ship in full (by Lesson Publish Status) and still have
+                        active Clip Mockups. title is
+                        "<sectionPath>/<lessonPath>/<title>". Placeholder and
+                        withheld Lessons, and Shorts, are never listed.
   invalidLessonCombos[] Lessons whose Video roles are ambiguous (e.g. a
                         Solution with no Problem). Narrowed the same way as
                         courseViewLints: silent about a Placeholder Lesson.
@@ -250,11 +261,12 @@ export const readinessCmd = Command.make(
       const lists = {
         unexportedVideos: position.unexportedVideos,
         courseViewLints: position.courseViewLints,
+        activeClipMockupVideos: position.activeClipMockupVideos,
         invalidLessonCombos: position.invalidLessonCombos,
         incompleteVideos: position.incompleteVideos,
       };
 
-      // Only the three PUBLISH_BLOCKING_LISTS decide `publishable`. Unexported
+      // Only the four PUBLISH_BLOCKING_LISTS decide `publishable`. Unexported
       // Videos are pointedly NOT among them: `cvm course publish` renders them
       // itself as its `exporting` stage and carries on, so a course whose only
       // outstanding item is un-rendered .mp4s WILL publish. Folding them in
@@ -290,6 +302,7 @@ export const readinessCmd = Command.make(
         counts: {
           unexportedVideos: lists.unexportedVideos.length,
           courseViewLints: lists.courseViewLints.length,
+          activeClipMockupVideos: lists.activeClipMockupVideos.length,
           invalidLessonCombos: lists.invalidLessonCombos.length,
           incompleteVideos: lists.incompleteVideos.length,
           ...(band === undefined

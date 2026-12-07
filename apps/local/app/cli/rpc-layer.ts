@@ -277,6 +277,12 @@ const clipMockupService = (client: RpcClient) =>
     archiveClipMockups: rpcMethod((json) =>
       client.rpc["clip-mockup"].archiveClipMockups.$post({ json })
     ),
+    countActiveClipMockupsByVideoIds: rpcMethod((json) =>
+      client.rpc["clip-mockup"].countActiveClipMockupsByVideoIds.$post({ json })
+    ),
+    clearAnimatic: rpcMethod((json) =>
+      client.rpc["clip-mockup"].clearAnimatic.$post({ json })
+    ),
   }) satisfies RemoteService<ClipMockupOperationsService>;
 
 const agentSessionService = (client: RpcClient) =>
