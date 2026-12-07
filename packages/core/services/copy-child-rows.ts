@@ -83,7 +83,7 @@ export const insertInChunks = async <T extends PgTable>(
 };
 
 /**
- * A Draft's live Learning Goals, owned by the copy's Course Version. Ids come
+ * A Draft's live Learning Goals, owned by the copy. Ids come
  * from `goalIds` so the Beat links can be re-pointed afterwards; each goal's
  * Lesson goes through `lessonIds` to its copy, or to none when that Lesson
  * was not copied. A goal's Section is its Lesson's, so nothing else places

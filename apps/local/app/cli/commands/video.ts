@@ -609,7 +609,7 @@ const archiveCmd = Command.make("archive", { id: archiveId }, ({ id: ref }) =>
 
     // deleteVideo is the ONE archive path for every Video, standalone or
     // lesson-bound; its Draft guard is what refuses a published Video
-    // (VersionNotDraftError, exit 3).
+    // (NotDraftError, exit 3).
     const archived = yield* svc.deleteVideo(id);
     yield* emitObject(archived);
   })

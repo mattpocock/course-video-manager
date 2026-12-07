@@ -22,7 +22,7 @@ import { Effect } from "effect";
  * Only the Draft (`commitState === "draft"`) accepts section / lesson /
  * video / clip writes; every Commit is immutable. Each DB write entry point
  * resolves its target's owning Draft or Commit through one of these guards
- * and fails with a typed VersionNotDraftError when the owner is not the
+ * and fails with a typed NotDraftError when the owner is not the
  * Draft.
  *
  * The commitState read is a `SELECT … FOR UPDATE` on the owner's row, held
@@ -42,7 +42,7 @@ import { Effect } from "effect";
  * guards before it is allowed to proceed, this is also where the Draft's
  * `hasChanges` flag is set: a Draft that passes the assertion is about to be
  * written to, so it is marked changed in the same transaction as the write
- * (see the schema.ts doc comment on `courseVersions.hasChanges`). A rejected
+ * (see the schema.ts doc comment on `commits.hasChanges`). A rejected
  * write (non-Draft target) never reaches the flip.
  */
 

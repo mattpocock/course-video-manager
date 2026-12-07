@@ -33,7 +33,7 @@ Diagram, so edit them here with 'depend'/'undepend' rather than keeping a
 file of them. An archived (deleted) Learning Goal's dependencies are kept but
 don't count anywhere until it is restored. 'cvm course graph' prints them all.
 
-Output fields: id, repoVersionId (the owning Draft), lessonId (null for a
+Output fields: id, commitId (the owning Draft), lessonId (null for a
 goal with no Lesson), sectionId (derived from the Lesson; null with no
 Lesson), title, description, priority, order (one sort key across the
 Course), beatIds (the ACTIVE Beats currently serving this goal —
@@ -83,7 +83,7 @@ sorts first), title, lessonId (null for a goal with no Lesson), sectionId
 serving this goal — a deleted Beat's id never lingers here). 'order' is
 omitted from this projection: the NDJSON stream is already sorted by it, so
 the field would only repeat each line's own position. Pass --full for the
-complete row, which adds order back plus description, repoVersionId,
+complete row, which adds order back plus description, commitId,
 archived (always false) and createdAt.
 
 Find a course id with 'cvm course list', and a lesson id with 'cvm section
@@ -262,9 +262,9 @@ Refused, with nothing written:
     the goals in order, starting and ending at the --on goal. Remove one of
     those dependencies first, or don't add this one;
   - <id> depending on itself (LearningGoalSelfDependencyError), goals in
-    different Course versions (LearningGoalDependencyCrossVersionError), or an
+    different Drafts or Commits (LearningGoalDependencyCrossVersionError), or an
     archived goal (LearningGoalArchivedError): exit 3;
-  - a goal in a Commit: VersionNotDraftError, exit 3. Use the Draft's goal;
+  - a goal in a Commit: NotDraftError, exit 3. Use the Draft's goal;
   - an unknown id: exit 2.
 Flags must come BEFORE the <id> (a flag after it exits 3).
 
@@ -279,7 +279,7 @@ Flags:
 
 Echoes the dependent's 'deps' (see 'deps --help'). Removing a dependency that
 isn't there succeeds and changes nothing, so a retry is safe. A goal in a
-Commit is refused (VersionNotDraftError, exit 3); an unknown id is a
+Commit is refused (NotDraftError, exit 3); an unknown id is a
 not-found (exit 2). Flags must come BEFORE the <id>.
 
 Example:

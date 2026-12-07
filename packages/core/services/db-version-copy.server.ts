@@ -479,7 +479,7 @@ export const copyVersionIntoCommit = (
  * missing rows of any `copied` table: live ones, and archived Clips.
  *
  * `commitDraft` (**Commit**, whose transaction lives in
- * db-version-mutation.server.ts) is spread into VersionOperationsService's
+ * db-version-mutation.server.ts) is spread into CommitOperationsService's
  * returned object, so callers see it as an ordinary service method.
  */
 export const createVersionCopyOps = (db: Database) => {

@@ -57,7 +57,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
       Effect.map((byChapter) => byChapter[chapterId] ?? [])
     );
 
-  const chapterCourseVersionId = (chapterId: string) =>
+  const chapterDraftOrCommitId = (chapterId: string) =>
     Effect.gen(function* () {
       const chapter = yield* makeDbCall(() =>
         db.query.chapters.findFirst({
@@ -117,7 +117,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
   const linkChapterLearningGoals = Effect.fn("linkChapterLearningGoals")(
     function* (chapterId: string, learningGoalIds: readonly string[]) {
       yield* requireDraftForChapter(db, chapterId);
-      const versionId = yield* chapterCourseVersionId(chapterId);
+      const versionId = yield* chapterDraftOrCommitId(chapterId);
       const unique = [...new Set(learningGoalIds)];
       for (const id of unique) {
         yield* requireServableGoal(chapterId, versionId, id);
@@ -139,7 +139,7 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
   const unlinkChapterLearningGoals = Effect.fn("unlinkChapterLearningGoals")(
     function* (chapterId: string, learningGoalIds: readonly string[]) {
       yield* requireDraftForChapter(db, chapterId);
-      yield* chapterCourseVersionId(chapterId);
+      yield* chapterDraftOrCommitId(chapterId);
       if (learningGoalIds.length > 0) {
         yield* makeDbCall(() =>
           db

@@ -208,7 +208,7 @@ describe("Learning Goal Dependencies", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("refuses goals in different Course versions", () =>
+  it.effect("refuses goals in different Drafts or Commits", () =>
     Effect.gen(function* () {
       const one = yield* makeDraft(["A"]);
       const other = yield* makeDraft(["B"]);

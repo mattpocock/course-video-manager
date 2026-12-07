@@ -149,7 +149,7 @@ const serializeError = (tag: string, source: unknown): string => {
 
     // `message` has to be asked for by name. Every Data.TaggedError extends
     // Error, which makes an assigned message a non-enumerable OWN property, and
-    // a computed one (VersionNotDraftError) a prototype getter — Object.entries
+    // a computed one (NotDraftError) a prototype getter — Object.entries
     // sees neither. Reading it off the object catches both, and the message is
     // the only part of a failure that tells an agent what to DO about it.
     const message = (source as { message?: unknown }).message;

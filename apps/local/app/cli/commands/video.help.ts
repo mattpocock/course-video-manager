@@ -311,7 +311,7 @@ Works on ANY Video:
                   readable by id.)
   Lesson-bound    drops out of its Lesson (and out of 'lesson tree' /
                   'lesson get'). It must be in the DRAFT: archiving a Video
-                  in a Commit is refused with VersionNotDraftError (exit 3), same as every other
+                  in a Commit is refused with NotDraftError (exit 3), same as every other
                   structural write.
 
 'video unarchive' undoes it. An archived
@@ -333,7 +333,7 @@ The Video goes back where it was:
                   the Lesson or its Section has itself been archived, there is
                   nowhere live to go back to, so the Video comes back as a
                   Standalone Video instead; 'video move --lesson' re-homes it.
-                  It must be in the DRAFT (VersionNotDraftError, exit 3), as
+                  It must be in the DRAFT (NotDraftError, exit 3), as
                   for 'archive'.
 
 Unarchiving a Video that is not archived is invalid input (exit 3); an unknown

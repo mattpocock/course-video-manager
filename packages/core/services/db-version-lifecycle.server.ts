@@ -120,7 +120,7 @@ export const startPublishIn = (
 /**
  * A Commit's Publish Status, after its Publish starts (issues #1348/#2825).
  * Split out of db-version-operations.server.ts for the repo's per-file token
- * budget, and spread into VersionOperationsService's returned object. Commit
+ * budget, and spread into CommitOperationsService's returned object. Commit
  * lives in db-version-mutation.server.ts; these start a Commit's Publish and
  * end it, landed or failed. Nothing here deletes a Commit.
  */

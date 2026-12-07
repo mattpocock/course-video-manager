@@ -123,7 +123,7 @@ describe("cvm course publish --placeholders", () => {
         ...(flags as string[]),
         ...(_missing === "the course id" ? [] : [s.courseAId]),
       ]);
-      // `publish` is now the parent of `publish discard`, so these are
+      // `publish` is now the parent of `publish reconcile`, so these are
       // optional to the parser; the handler fails the same way it did.
       expect(res.exitCode).toBe(3);
       expect(JSON.parse(res.stderr)).toEqual({
@@ -185,7 +185,7 @@ describe("the manifest a floor produces, against what readiness reported", () =>
         );
         return yield* buildCourseJson({
           courseId: s.courseAId,
-          courseVersionId: s.draftId,
+          commitId: s.draftId,
           courseName: tree.name,
           assetBasePath: "versions/test-assets",
           sections: tree.sections,

@@ -91,7 +91,7 @@ beforeEach(async () => {
     })
     .returning();
 
-  // A broken chain: the old id lives on in the PUBLISHED version, but the link
+  // A broken chain: the old id lives on in the published Commit, but the link
   // from there to the Draft went through a deleted version. lineageId — which
   // every copy carries unchanged — still finds the Draft's copy.
   const [publishedSection] = await testDb

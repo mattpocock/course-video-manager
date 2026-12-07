@@ -26,10 +26,7 @@ import {
 const ids = entityIdArg("course").pipe(Args.repeated);
 const id = entityIdArg("course");
 const archived = Options.boolean("archived");
-const commit = Options.text("commit").pipe(
-  Options.withAlias("course-version"),
-  Options.optional
-);
+const commit = Options.text("commit").pipe(Options.optional);
 const depth = Options.text("depth").pipe(Options.withDefault("1"));
 
 // ---------------------------------------------------------------------------
@@ -167,8 +164,7 @@ DEPTH
 
 DRAFT OR COMMIT
   Defaults to the Draft. Pass --commit <id> to pin a Commit (find ids with
-  'cvm commit list'); an unknown id exits 2. --course-version <id> is the old
-  spelling and still works.
+  'cvm commit list'); an unknown id exits 2.
 
 NOTE ON FLAG ORDER
   Options must come BEFORE the positional id (e.g. 'tree --depth all <id>', NOT
@@ -307,7 +303,7 @@ VERBS
   publish reconcile <id>
                        WRITE: reconcile a Publish cut off mid-run against the
                        receipt: landed, or failed (refused while its Publish
-                       runs; 'publish discard' is an alias).
+                       runs).
   search <id> <query>  Case-insensitive substring search down this course's
                        Draft subtree (--type course|section|lesson|video|beat).
 

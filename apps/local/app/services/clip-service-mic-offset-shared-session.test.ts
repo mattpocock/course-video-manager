@@ -148,7 +148,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
       micOffsetMs: 300,
     });
     expect(Exit.isFailure(direct)).toBe(true);
-    expect(JSON.stringify(direct)).toMatch(/VersionNotDraftError/);
+    expect(JSON.stringify(direct)).toMatch(/NotDraftError/);
 
     // ...and so is the same edit through the Draft's copy of the Clip,
     const viaDraft = await send({

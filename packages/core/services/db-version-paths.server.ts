@@ -15,7 +15,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
  * Version-scoped derived-path resolvers, split out of
  * db-version-operations.server.ts for the repo's per-file token budget (same
  * pattern as db-version-lifecycle.server.ts). Spread into
- * VersionOperationsService's returned object.
+ * CommitOperationsService's returned object.
  */
 export const createVersionPathOps = (db: Database) => {
   // Minimal sibling tree used to project version-scoped paths.

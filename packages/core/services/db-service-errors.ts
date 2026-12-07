@@ -382,7 +382,7 @@ export class LearningGoalDependencyCrossVersionError extends Data.TaggedError(
   prerequisiteId: string;
 }> {
   override get message() {
-    return `Learning Goals ${this.dependentId} and ${this.prerequisiteId} are in different Course versions`;
+    return `Learning Goals ${this.dependentId} and ${this.prerequisiteId} are in different Drafts or Commits`;
   }
 }
 

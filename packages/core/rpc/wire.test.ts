@@ -27,7 +27,7 @@ describe("the error round trip", () => {
     expect((rebuilt as NotFoundError).params).toEqual({ id: "vid_1" });
   });
 
-  it("preserves VersionNotDraftError's own message across the wire", () => {
+  it("preserves NotDraftError's own message across the wire", () => {
     const original = new NotDraftError({
       versionId: "ver_1",
       commitState: "published",

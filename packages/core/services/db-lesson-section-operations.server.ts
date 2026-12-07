@@ -571,7 +571,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
    * CASE WHEN expression. Equivalent to batchUpdateLessonOrders but for
    * sections.
    *
-   * Two-phase update: the unique index on (repoVersionId, order) is checked
+   * Two-phase update: the unique index on (commitId, order) is checked
    * per-row in PGlite, so shifting orders through each other in one statement
    * would violate the constraint. Moving all affected rows to negative
    * temporaries first avoids the collision.

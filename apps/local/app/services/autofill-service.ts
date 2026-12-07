@@ -67,8 +67,8 @@ const retrySchedule = Schedule.exponential("500 millis").pipe(
   Schedule.intersect(Schedule.recurs(AUTOFILL_RETRY_LIMIT))
 );
 
-export class AutofillVersionNotDraftError extends Data.TaggedError(
-  "AutofillVersionNotDraftError"
+export class AutofillNotDraftError extends Data.TaggedError(
+  "AutofillNotDraftError"
 )<{ readonly versionId: string; readonly commitState: string }> {}
 
 /**
@@ -325,7 +325,7 @@ const makeAutofillService = (
     // Only the Draft is ever written to. Refusing up front is cheaper
     // and clearer than letting every per-Video guard refuse in turn.
     if (version.commitState !== "draft") {
-      return yield* new AutofillVersionNotDraftError({
+      return yield* new AutofillNotDraftError({
         versionId: options.versionId,
         commitState: version.commitState,
       });

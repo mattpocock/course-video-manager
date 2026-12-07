@@ -495,7 +495,7 @@ describe("Draft-or-Commit resolution defaults to the Draft", () => {
     expect(rows[0]!.name).toBe("01-intro");
   });
 
-  it.each(["--commit", "--course-version"])(
+  it.each(["--commit"])(
     "section list %s pins the published Commit",
     async (flag) => {
       const rows = ndjson(
@@ -505,6 +505,17 @@ describe("Draft-or-Commit resolution defaults to the Draft", () => {
       expect(rows[0]!.name).toBe("00-old");
     }
   );
+
+  it("refuses the retired --course-version spelling (exit 3)", async () => {
+    const { exitCode, stdout } = await run([
+      "section",
+      "list",
+      "--course-version",
+      s.publishedCommitId,
+    ]);
+    expect(exitCode).toBe(3);
+    expect(stdout).toBe("");
+  });
 });
 
 describe("Draft-or-Commit resolution finds the Draft by its state", () => {

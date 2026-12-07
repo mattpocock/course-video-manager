@@ -165,21 +165,18 @@ describe("section create", () => {
     ]);
   });
 
-  it.each(["--draft", "--course-version"])(
-    "%s names the same Draft explicitly",
-    async (flag) => {
-      const { exitCode, stdout } = await run([
-        "section",
-        "create",
-        flag,
-        s.draftId,
-        "--title",
-        "Pinned",
-      ]);
-      expect(exitCode).toBe(0);
-      expect(one<Section>(stdout).commitId).toBe(s.draftId);
-    }
-  );
+  it.each(["--draft"])("%s names the same Draft explicitly", async (flag) => {
+    const { exitCode, stdout } = await run([
+      "section",
+      "create",
+      flag,
+      s.draftId,
+      "--title",
+      "Pinned",
+    ]);
+    expect(exitCode).toBe(0);
+    expect(one<Section>(stdout).commitId).toBe(s.draftId);
+  });
 
   it("--before places the new section before the anchor", async () => {
     const before = one<Section>(

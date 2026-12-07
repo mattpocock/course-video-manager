@@ -8,7 +8,7 @@ export class PublishValidationError extends Data.TaggedError(
   /** The first failed Video's error — what the author needs to act on. */
   exportFailureMessage?: string;
   missingVideoIds?: string[];
-  unfrozenCourseVersionId?: string;
+  notACommitOfCourseId?: string;
   /** The Commit found another Commit of the course already wearing this name. */
   versionNameTaken?: string;
 }> {}

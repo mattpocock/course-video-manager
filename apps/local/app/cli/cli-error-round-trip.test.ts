@@ -68,7 +68,7 @@ interface PublishedFixture {
 
 /**
  * A Course whose only Version is PUBLISHED — the immutable state every
- * structural write must refuse. Used for the VersionNotDraftError tests.
+ * structural write must refuse. Used for the NotDraftError tests.
  */
 const seedPublished = async (): Promise<PublishedFixture> => {
   const [course] = await testDb
@@ -157,7 +157,7 @@ describe("every verb group rebuilds the error the service raised", () => {
     expect(error).toBeInstanceOf(NotFoundError);
   });
 
-  it("version", async () => {
+  it("draft or commit", async () => {
     const error = await raised(
       Effect.flatMap(CommitOperationsService, (svc) =>
         svc.getDraftOrCommitById("ver_does_not_exist")
@@ -288,7 +288,7 @@ describe("what the wire refuses to carry", () => {
   });
 });
 
-describe("VersionNotDraftError keeps its own message", () => {
+describe("NotDraftError keeps its own message", () => {
   // Its message is a PROTOTYPE GETTER with no setter, not a field. Encoding it
   // would produce a payload that throws on the way back in, so the wire leaves
   // it out and the rebuilt error regenerates it — which only holds while the

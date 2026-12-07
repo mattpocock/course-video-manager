@@ -41,7 +41,7 @@ import {
  * the Draft accepts structural writes; a Commit is immutable, and mutating
  * one would silently corrupt history. Structural writes (`create`, `update`,
  * `move`) all gate on this so a stale id can never edit a Commit. (The DB-mutation layer enforces the same rule
- * with VersionNotDraftError; this pre-check just gives a friendlier exit-3
+ * with NotDraftError; this pre-check just gives a friendlier exit-3
  * message.) Rejection is invalid-input (exit 3), not not-found — the id
  * resolves fine, it just isn't editable.
  */

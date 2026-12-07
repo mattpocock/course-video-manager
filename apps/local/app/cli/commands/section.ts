@@ -70,7 +70,7 @@ const ops = LessonSectionOperationsService;
  * authoritative, so a stale id can never edit a Commit. Rejection is
  * invalid-input (exit 3), not not-found — the id resolves fine, it just isn't
  * editable. (The DB-mutation layer enforces the same rule with
- * VersionNotDraftError; this pre-check just gives a friendlier message.)
+ * NotDraftError; this pre-check just gives a friendlier message.)
  */
 const assertDraft = (draftOrCommitId: string) =>
   Effect.gen(function* () {
@@ -114,14 +114,8 @@ const resolveScope = (
     );
   });
 
-const commit = Options.text("commit").pipe(
-  Options.withAlias("course-version"),
-  Options.optional
-);
-const draft = Options.text("draft").pipe(
-  Options.withAlias("course-version"),
-  Options.optional
-);
+const commit = Options.text("commit").pipe(Options.optional);
+const draft = Options.text("draft").pipe(Options.optional);
 const course = entityIdOption("course", "course").pipe(Options.optional);
 
 const listCmd = Command.make(

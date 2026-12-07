@@ -259,7 +259,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
   });
 });
 
-describe("write-closure (VersionNotDraftError)", () => {
+describe("write-closure (NotDraftError)", () => {
   const publishCommit = (courseId: string) =>
     Effect.gen(function* () {
       const made = yield* commitAndPublish(courseId);

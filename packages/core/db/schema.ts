@@ -227,13 +227,13 @@ export const lessons = createTable(
 /**
  * A Learning Goal — what a learner is expected to come away knowing,
  * authored BEFORE lessons, videos or Beats are scaffolded. It belongs to a
- * Course Version (its Draft, or a Commit's copy) and to at most one Lesson
+ * Course's Draft, or a Commit's copy of it, and to at most one Lesson
  * (ADR 0063); its Section is derived from that Lesson.
  *
- * Expand phase: `sectionId` is still written and read, and `repoVersionId`
+ * Expand phase: `sectionId` is still written and read, and `commitId`
  * is nullable only because code from before 0060 inserts goals without it.
  * Every insert here writes it. A later contract migration drops `sectionId`
- * and makes `repoVersionId` NOT NULL.
+ * and makes `commitId` NOT NULL.
  */
 export const learningGoals = createTable(
   "learning_goal",

@@ -166,7 +166,7 @@ export type VideoAssetReceipt = {
 
 export type BuildCourseJsonInput = {
   courseId: string;
-  courseVersionId: string;
+  commitId: string;
   courseName: string;
   assetBasePath: string;
   sections: InputSection[];
@@ -548,7 +548,7 @@ export const buildCourseJson = (
       $schema: `${input.assetBasePath}/course.schema.json`,
       schemaVersion: courseJsonSchemaVersion(input),
       courseId: input.courseId,
-      courseVersionId: input.courseVersionId,
+      courseVersionId: input.commitId,
       archiveTTL: "90d" as const,
       courseName: input.courseName,
       sections,

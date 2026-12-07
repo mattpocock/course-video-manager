@@ -97,7 +97,7 @@ const tagOf = (error: unknown): string | undefined =>
  * Flatten a tagged error into something JSON can carry.
  *
  * Only OWN ENUMERABLE properties are taken. That is not an implementation
- * detail — it is what keeps `VersionNotDraftError` working. Its message is a
+ * detail — it is what keeps `NotDraftError` working. Its message is a
  * prototype getter with no setter, so encoding it would produce a payload that
  * throws on the way back in; leaving it out lets the rebuilt error regenerate
  * the same message from the same getter.
@@ -121,7 +121,7 @@ export const encodeRpcError = (error: unknown): RpcErrorPayload => {
   // `message` needs asking for by name. These errors extend Error, which makes
   // an assigned message a non-enumerable OWN property — invisible to
   // Object.entries. The own-property check is what keeps the getter case out:
-  // an error whose message is COMPUTED (VersionNotDraftError) has no own
+  // an error whose message is COMPUTED (NotDraftError) has no own
   // message, so it is not encoded and the rebuilt error recomputes it.
   const own = Object.getOwnPropertyDescriptor(error as object, "message");
   if (typeof own?.value === "string") payload.message = own.value;

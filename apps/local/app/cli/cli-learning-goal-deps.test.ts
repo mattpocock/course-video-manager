@@ -201,7 +201,7 @@ describe("learning-goal depend / undepend / deps", () => {
     expect(one<Failure>(stderr.trim())._tag).toBe("LearningGoalArchivedError");
   });
 
-  it("goals in different Course versions are refused, exit 3", async () => {
+  it("goals in different Drafts or Commits are refused, exit 3", async () => {
     const a = await create("A");
     const committed = await seedCommitGoals("X", "Y");
 

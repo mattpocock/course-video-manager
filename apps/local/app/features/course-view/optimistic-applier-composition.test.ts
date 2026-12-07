@@ -201,7 +201,7 @@ describe("courseEditorFetcherKeyForEvent", () => {
     ).toBe("course-editor:update-section-name:S1");
   });
 
-  it("uses repoVersionId for create-section", () => {
+  it("uses commitId for create-section", () => {
     expect(
       courseEditorFetcherKeyForEvent({
         type: "create-section",

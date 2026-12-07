@@ -20,7 +20,7 @@ comment is a real delete: there is no archive and no restore.
 
 NOT LOCAL-ONLY, like 'chapter': every verb here works from any box
 with a token. Every write needs the Video to be in the Draft
-(VersionNotDraftError, exit 3, otherwise), like 'clip' and 'chapter'.
+(NotDraftError, exit 3, otherwise), like 'clip' and 'chapter'.
 
 Verbs:
   clip-mockup-comment list --video <id>        the Video's comments, oldest first (NDJSON)
