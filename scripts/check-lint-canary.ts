@@ -38,6 +38,7 @@ const EXPECTED = [
   "eslint(no-restricted-imports)",
   "local(fs-writes)",
   "local(no-comments)",
+  "local(no-course-version)",
 ];
 
 const SELF_DISABLE = "lint/canary/self-disable.ts";

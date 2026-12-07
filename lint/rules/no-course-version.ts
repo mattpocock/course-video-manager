@@ -1,0 +1,97 @@
+import type { NodeOf, Rule } from "./rule.ts";
+
+type Name = NodeOf<"Identifier"> | NodeOf<"JSXIdentifier">;
+
+const OLD = /courseVersion|repoVersion/i;
+
+const allowedKeysOf = (options: unknown): ReadonlySet<string> => {
+  if (
+    typeof options !== "object" ||
+    options === null ||
+    !("allowedKeys" in options) ||
+    !Array.isArray(options.allowedKeys)
+  ) {
+    return new Set();
+  }
+  const keys: unknown[] = options.allowedKeys;
+  return new Set(keys.filter((key): key is string => typeof key === "string"));
+};
+
+const standsAsKey = (node: Name): boolean => {
+  const parent = node.parent;
+  if (parent.type === "MemberExpression") {
+    return parent.property === node && !parent.computed;
+  }
+  if (parent.type === "Property") {
+    return parent.key === node && !parent.computed && !parent.shorthand;
+  }
+  if (
+    parent.type === "TSPropertySignature" ||
+    parent.type === "PropertyDefinition"
+  ) {
+    return parent.key === node && !parent.computed;
+  }
+  return false;
+};
+
+const rule: Rule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallow the CourseVersion names in identifiers and comments: say Commit or Draft.",
+    },
+    schema: [
+      {
+        type: "object",
+        properties: {
+          allowedKeys: { type: "array", items: { type: "string" } },
+        },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      identifier:
+        "'{{name}}' names a CourseVersion. Say Commit or Draft (GLOSSARY.md, ADR 0059): the Drizzle table is `commits`, its relation `commit`, and the owner key `commitId`.",
+      comment:
+        "This comment names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059).",
+    },
+  },
+  create(context) {
+    const allowed = allowedKeysOf(context.options[0]);
+    const reported = new Set<number>();
+
+    const check = (node: Name) => {
+      if (!OLD.test(node.name)) return;
+      if (allowed.has(node.name) && standsAsKey(node)) return;
+      if (reported.has(node.range[0])) return;
+      reported.add(node.range[0]);
+      context.report({
+        node,
+        messageId: "identifier",
+        data: { name: node.name },
+      });
+    };
+
+    return {
+      Identifier: check,
+      JSXIdentifier: check,
+      "Program:exit"() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          let text = comment.value;
+          for (const key of allowed) text = text.split(key).join("");
+          const match = OLD.exec(text);
+          if (match) {
+            context.report({
+              loc: comment.loc,
+              messageId: "comment",
+              data: { name: match[0] },
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
+export default rule;
