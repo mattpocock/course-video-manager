@@ -3,7 +3,7 @@ import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operation
 import { makeAction } from "@/services/route-action.server";
 
 export const action = makeAction({
-  errors: { NotFoundError: 404, VersionNotDraftError: 409 },
+  errors: { NotFoundError: 404, NotDraftError: 409 },
   effect: ({ params }) =>
     Effect.gen(function* () {
       const clipMockupOps = yield* ClipMockupOperationsService;

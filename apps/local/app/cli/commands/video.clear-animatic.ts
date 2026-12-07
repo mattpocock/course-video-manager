@@ -14,7 +14,7 @@ A Course can't be Published while a Video that would ship in full still has
 active Clip Mockups ('cvm course readiness' lists them under
 activeClipMockupVideos). This is the verb that clears one.
 
-DRAFT ONLY. A Commit's Video id is refused (VersionNotDraftError), never
+DRAFT ONLY. A Commit's Video id is refused (NotDraftError), never
 redirected to its Draft copy: pass the Draft's id or the stable lineageId. An
 unknown id is a not-found (exit 2).
 
