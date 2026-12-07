@@ -169,16 +169,31 @@ dump_production() {
   esac
 }
 
-# --exit-on-error + --single-transaction: any restore error is real and fatal,
-# and leaves the database empty rather than half-restored.
-RESTORE_ARGS=(--no-owner --no-acl --exit-on-error --single-transaction)
+# pg_restore writes the dump out as SQL, strip-pg-attver.sh drops PlanetScale's
+# `pg_attver` column option (vanilla Postgres rejects it), and psql runs the
+# rest. --single-transaction + ON_ERROR_STOP: any other restore error is real
+# and fatal, and leaves the database empty rather than half-restored.
+RESTORE_ARGS=(--no-owner --no-acl --single-transaction -f -)
+PSQL_ARGS=(-X -q -v ON_ERROR_STOP=1)
+STRIP_ATTVER="$REPO_ROOT/scripts/strip-pg-attver.sh"
+
+dump_to_sql() { # dump_to_sql < dump
+  case "$TOOLS" in
+    local:*)  "${TOOLS#local:}/pg_restore" "${RESTORE_ARGS[@]}" ;;
+    docker:*) docker exec -i "${TOOLS#docker:}" pg_restore "${RESTORE_ARGS[@]}" ;;
+  esac
+}
+
+run_sql_in() { # run_sql_in DB < sql
+  case "$TOOLS" in
+    local:*)  "${TOOLS#local:}/psql" "${PSQL_ARGS[@]}" -d "$(url_with_db "$TEMPLATE_URL" "$1")" ;;
+    # Inside the container the server is on its own unix socket, as $ROLE.
+    docker:*) docker exec -i "${TOOLS#docker:}" psql "${PSQL_ARGS[@]}" -U "$ROLE" -d "$1" ;;
+  esac
+}
 
 restore_into() { # restore_into DB < dump
-  case "$TOOLS" in
-    local:*)  "${TOOLS#local:}/pg_restore" "${RESTORE_ARGS[@]}" -d "$(url_with_db "$TEMPLATE_URL" "$1")" ;;
-    # Inside the container the server is on its own unix socket, as $ROLE.
-    docker:*) docker exec -i "${TOOLS#docker:}" pg_restore "${RESTORE_ARGS[@]}" -U "$ROLE" -d "$1" ;;
-  esac
+  dump_to_sql | "$STRIP_ATTVER" | run_sql_in "$1"
 }
 
 # --- go ---------------------------------------------------------------------
@@ -202,6 +217,7 @@ say "    $(du -h "$DUMP_FILE" | cut -f1)"
 say "2/4 restoring into $NEXT_DB"
 admin -c "drop database if exists \"$NEXT_DB\""
 admin -c "create database \"$NEXT_DB\" template template0"
+# The drop above also clears any $NEXT_DB a failed run left behind.
 # A fresh database already has an empty public schema, and the dump (taken
 # with -n public) creates it again. Drop the empty one so the restore is
 # error-free — then any pg_restore error is a real one.
