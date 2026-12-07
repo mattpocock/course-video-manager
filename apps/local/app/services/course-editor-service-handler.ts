@@ -162,7 +162,9 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
       }
 
       case "delete-lesson": {
-        yield* lessonSectionOps.deleteLesson(event.lessonId);
+        yield* lessonSectionOps.deleteLesson(event.lessonId, {
+          refuseIfHasVideos: event.refuseIfHasVideos,
+        });
         return { success: true };
       }
 

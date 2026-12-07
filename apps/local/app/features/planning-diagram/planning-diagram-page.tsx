@@ -30,8 +30,12 @@ import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { LessonDeleteDialog } from "./lesson-delete-dialog";
 import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
-import { PlanningRuntimeProvider } from "./planning-context";
+import {
+  PlanningCourseProvider,
+  PlanningRuntimeProvider,
+} from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
+import { usePlanningGoalLinkFocus } from "./planning-goal-link-focus";
 import { PlanningDeleteDialog } from "./planning-delete-dialog";
 import {
   createInitialPlanningPageState,
@@ -159,6 +163,7 @@ export function PlanningDiagramPage({
   useEffect(() => documentsRef.current?.adoptDatabase(diagram), [diagram]);
   const [runtime, setRuntime] = useState<PlanningRuntime | null>(null);
   const editorRef = useRef<Editor | null>(null);
+  usePlanningGoalLinkFocus(runtime, () => editorRef.current);
   const originalActions = useRef<
     Partial<Record<DeleteAction, (source: TLUiEventSource) => void>>
   >({});
@@ -439,78 +444,80 @@ export function PlanningDiagramPage({
   return (
     <PlaygroundStatusProvider value={STATUS}>
       <PlanningRuntimeProvider value={runtime}>
-        <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
-          <PlanningHeader courseId={courseId} courseName={courseName} />
-          <div className="flex min-h-0 flex-1">
-            {runtime && <PlanningTray runtime={runtime} folding={folding} />}
-            <div
-              className="relative min-w-0 flex-1"
-              onDragOverCapture={(e) => {
-                const { types } = e.dataTransfer;
-                if (
-                  types.includes(GOAL_DRAG_TYPE) ||
-                  types.includes(LESSON_DRAG_TYPE)
-                )
+        <PlanningCourseProvider value={courseId}>
+          <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
+            <PlanningHeader courseId={courseId} courseName={courseName} />
+            <div className="flex min-h-0 flex-1">
+              {runtime && <PlanningTray runtime={runtime} folding={folding} />}
+              <div
+                className="relative min-w-0 flex-1"
+                onDragOverCapture={(e) => {
+                  const { types } = e.dataTransfer;
+                  if (
+                    types.includes(GOAL_DRAG_TYPE) ||
+                    types.includes(LESSON_DRAG_TYPE)
+                  )
+                    e.preventDefault();
+                }}
+                onDropCapture={(e) => {
+                  const goalId = e.dataTransfer.getData(GOAL_DRAG_TYPE);
+                  const lessonId = e.dataTransfer.getData(LESSON_DRAG_TYPE);
+                  const editor = editorRef.current;
+                  if ((!goalId && !lessonId) || !editor || !runtime) return;
                   e.preventDefault();
-              }}
-              onDropCapture={(e) => {
-                const goalId = e.dataTransfer.getData(GOAL_DRAG_TYPE);
-                const lessonId = e.dataTransfer.getData(LESSON_DRAG_TYPE);
-                const editor = editorRef.current;
-                if ((!goalId && !lessonId) || !editor || !runtime) return;
-                e.preventDefault();
-                e.stopPropagation();
-                const point = editor.screenToPage({
-                  x: e.clientX,
-                  y: e.clientY,
-                });
-                if (lessonId) {
-                  runtime.placeLesson(lessonId, {
-                    x: point.x - LESSON_BOX_WIDTH / 2,
-                    y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
+                  e.stopPropagation();
+                  const point = editor.screenToPage({
+                    x: e.clientX,
+                    y: e.clientY,
                   });
-                  return;
-                }
-                runtime.placeGoal(goalId, {
-                  x: point.x - GOAL_BOX_WIDTH / 2,
-                  y: point.y - GOAL_BOX_HEIGHT / 2,
-                });
-              }}
-            >
-              <DiagramEditor
-                onMount={handleMount}
-                paletteHandlers={paletteHandlers}
-                components={COMPONENTS}
-                extraShapeUtils={PLANNING_SHAPE_UTILS}
-                overrides={overrides}
-              />
+                  if (lessonId) {
+                    runtime.placeLesson(lessonId, {
+                      x: point.x - LESSON_BOX_WIDTH / 2,
+                      y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
+                    });
+                    return;
+                  }
+                  runtime.placeGoal(goalId, {
+                    x: point.x - GOAL_BOX_WIDTH / 2,
+                    y: point.y - GOAL_BOX_HEIGHT / 2,
+                  });
+                }}
+              >
+                <DiagramEditor
+                  onMount={handleMount}
+                  paletteHandlers={paletteHandlers}
+                  components={COMPONENTS}
+                  extraShapeUtils={PLANNING_SHAPE_UTILS}
+                  overrides={overrides}
+                />
+              </div>
             </div>
           </div>
-        </div>
-        <PlanningDeleteDialog
-          request={deleteRequest}
-          onUnplace={() => dispatch({ type: "unplace-chosen" })}
-          onConfirm={() => dispatch({ type: "delete-confirmed" })}
-          onCancel={() => dispatch({ type: "delete-cancelled" })}
-        />
-        <PlanningAddVideoDialog
-          request={addVideo}
-          lessonTitle={
-            (addVideo && runtime?.lesson(addVideo.lessonId)?.title) ?? ""
-          }
-          onConfirm={(title) =>
-            dispatch({ type: "add-video-confirmed", title })
-          }
-          onCancel={() => dispatch({ type: "add-video-cancelled" })}
-        />
-        <LessonDeleteDialog />
-        <LessonDependencySyncDialog />
-        <PlanningLegacyImportDialog
-          diff={importDiff}
-          saving={importing}
-          onConfirm={() => dispatch({ type: "import-confirmed" })}
-          onCancel={() => dispatch({ type: "import-cancelled" })}
-        />
+          <PlanningDeleteDialog
+            request={deleteRequest}
+            onUnplace={() => dispatch({ type: "unplace-chosen" })}
+            onConfirm={() => dispatch({ type: "delete-confirmed" })}
+            onCancel={() => dispatch({ type: "delete-cancelled" })}
+          />
+          <PlanningAddVideoDialog
+            request={addVideo}
+            lessonTitle={
+              (addVideo && runtime?.lesson(addVideo.lessonId)?.title) ?? ""
+            }
+            onConfirm={(title) =>
+              dispatch({ type: "add-video-confirmed", title })
+            }
+            onCancel={() => dispatch({ type: "add-video-cancelled" })}
+          />
+          <LessonDeleteDialog />
+          <LessonDependencySyncDialog />
+          <PlanningLegacyImportDialog
+            diff={importDiff}
+            saving={importing}
+            onConfirm={() => dispatch({ type: "import-confirmed" })}
+            onCancel={() => dispatch({ type: "import-cancelled" })}
+          />
+        </PlanningCourseProvider>
       </PlanningRuntimeProvider>
     </PlaygroundStatusProvider>
   );

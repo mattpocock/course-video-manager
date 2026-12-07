@@ -1,6 +1,7 @@
 import { Data } from "effect";
 import { VERSION_NOT_DRAFT_MESSAGE } from "./version-not-draft-message.js";
 import type { PublishStatus } from "./commit.js";
+import { lessonHasVideosMessage } from "./lesson-has-videos-message.js";
 
 export class NotFoundError extends Data.TaggedError("NotFoundError")<{
   type: string;
@@ -272,6 +273,17 @@ export class LessonPathTakenError extends Data.TaggedError(
   path: string;
   message: string;
 }> {}
+
+export class LessonHasVideosError extends Data.TaggedError(
+  "LessonHasVideosError"
+)<{
+  lessonId: string;
+  title: string;
+}> {
+  override get message() {
+    return lessonHasVideosMessage(this.title);
+  }
+}
 
 export class VideoTitleTakenError extends Data.TaggedError(
   "VideoTitleTakenError"

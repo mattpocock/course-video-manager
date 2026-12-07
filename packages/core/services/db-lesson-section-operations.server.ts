@@ -5,6 +5,7 @@ import {
   UnknownDBServiceError,
   SectionPathTakenError,
   LessonPathTakenError,
+  LessonHasVideosError,
 } from "./db-service-errors.js";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
@@ -280,8 +281,31 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     );
   });
 
-  const deleteLesson = Effect.fn("deleteLesson")(function* (lessonId: string) {
+  const deleteLesson = Effect.fn("deleteLesson")(function* (
+    lessonId: string,
+    options: { refuseIfHasVideos?: boolean } = {}
+  ) {
     yield* requireDraftForLesson(db, lessonId);
+    if (options.refuseIfHasVideos) {
+      const lesson = yield* makeDbCall(() =>
+        db.query.lessons.findFirst({
+          where: eq(lessons.id, lessonId),
+          columns: { title: true },
+          with: {
+            videos: {
+              columns: { id: true },
+              where: eq(videos.archived, false),
+            },
+          },
+        })
+      );
+      if (lesson && lesson.videos.length > 0) {
+        return yield* new LessonHasVideosError({
+          lessonId,
+          title: lesson.title,
+        });
+      }
+    }
     const lessonResult = yield* makeDbCall(() =>
       db.update(lessons).set({ archived: true }).where(eq(lessons.id, lessonId))
     );

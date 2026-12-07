@@ -160,17 +160,14 @@ export function videoMenuGroups(
     ],
     edit: [
       ...fold(STANDARD_ACTIONS.edit.label, STANDARD_ACTIONS.edit.icon, [
-        leaf({ ...STANDARD_ACTIONS.rename, opensDialog: true }, a.rename),
+        leaf({ ...STANDARD_ACTIONS.rename }, a.rename),
+        leaf({ label: "Edit Lesson Body", icon: FileText }, a.editLessonBody),
         leaf(
-          { label: "Edit Lesson Body", icon: FileText, opensDialog: true },
-          a.editLessonBody
-        ),
-        leaf(
-          { label: "Autofill Description", icon: Sparkles, opensDialog: true },
+          { label: "Autofill Description", icon: Sparkles },
           a.autofillDescription
         ),
         leaf(
-          { label: "Autofill Chapters", icon: Sparkles, opensDialog: true },
+          { label: "Autofill Chapters", icon: Sparkles },
           a.autofillChapters
         ),
         leaf({ label: "Clear Animatic", icon: Eraser }, a.clearAnimatic),
@@ -179,18 +176,14 @@ export function videoMenuGroups(
       a.silenceLength && silenceLengthPicker(a.silenceLength),
     ],
     create: [
-      leaf(
-        { label: "Add Note", icon: ClipboardIcon, opensDialog: true },
-        a.addNote
-      ),
+      leaf({ label: "Add Note", icon: ClipboardIcon }, a.addNote),
       leaf({ label: "New Short", icon: Clapperboard }, a.newShort),
       ...fold("Create", STANDARD_ACTIONS.add.icon, [
-        leaf({ ...STANDARD_ACTIONS.duplicate, opensDialog: true }, a.duplicate),
+        leaf({ ...STANDARD_ACTIONS.duplicate }, a.duplicate),
         leaf(
           {
             ...STANDARD_ACTIONS.add,
             label: "Add Video to Lesson",
-            opensDialog: true,
           },
           a.addVideoToLesson
         ),
@@ -201,7 +194,6 @@ export function videoMenuGroups(
         {
           ...STANDARD_ACTIONS.moveTo,
           label: "Move to Lesson",
-          opensDialog: true,
         },
         a.moveToLesson
       ),
@@ -209,7 +201,6 @@ export function videoMenuGroups(
         {
           ...STANDARD_ACTIONS.moveTo,
           label: "Move to Course",
-          opensDialog: true,
         },
         a.moveToCourse
       ),
@@ -220,7 +211,6 @@ export function videoMenuGroups(
         {
           label: "Add to Posting Queue",
           icon: ListPlusIcon,
-          opensDialog: true,
         },
         a.postShort
       ),
@@ -244,10 +234,7 @@ export function videoMenuGroups(
       leaf({ label: "Copy Log Path", icon: ScrollTextIcon }, a.copyLogPath),
     ]),
     danger: [
-      leaf(
-        { label: "Purge Export", icon: FileX, opensDialog: true },
-        a.purgeExport
-      ),
+      leaf({ label: "Purge Export", icon: FileX }, a.purgeExport),
       leaf(STANDARD_ACTIONS.archive, a.archive),
     ],
   };

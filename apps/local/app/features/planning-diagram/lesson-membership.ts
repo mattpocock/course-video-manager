@@ -4,10 +4,14 @@ import type { PlanningStore } from "@/packages/planning-diagram/store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { isLessonShape } from "./lesson-shape-type";
+import { writeLessonChanges, type GoalLessonChange } from "./lesson-history";
 import { isMidGesture } from "./planning-sync";
 
 export interface LessonMembership {
   withoutDropping(run: () => void): void;
+  restoreGoalLessons(
+    changes: readonly { goalId: string; lessonId: string | null }[]
+  ): void;
   dispose(): void;
 }
 
@@ -63,7 +67,7 @@ export function attachLessonMembership(
         ? [{ lessonId: box.props.lessonId, box: bounds }]
         : [];
     });
-    const updates = shapeIds.flatMap((shapeId) => {
+    const changes = shapeIds.flatMap((shapeId): GoalLessonChange[] => {
       const shape = editor.getShape(shapeId);
       if (!isLearningGoalShape(shape)) return [];
       const goal = goals.find((g) => g.id === shape.props.goalId);
@@ -74,10 +78,26 @@ export function attachLessonMembership(
       const lessonId = lessonOnDrop(center, boxes, goal.lessonId);
       if (lessonId === goal.lessonId) return [];
       if (!store.setGoalLesson(goal.id, lessonId).ok) return [];
-      const updated = store.getState().goals.find((g) => g.id === goal.id);
-      const sectionId = updated?.sectionId ?? "";
-      return [{ id: shape.id, type: shape.type, props: { sectionId } }];
+      return [{ goalId: goal.id, before: goal.lessonId, after: lessonId }];
     });
+    if (changes.length === 0) return;
+    writeLessonChanges(editor, { goalLessons: changes, lessonPriorities: [] });
+    recolour(changes.map((c) => c.goalId));
+  };
+
+  const recolour = (goalIds: readonly string[]) => {
+    const ids = new Set(goalIds);
+    const { goals } = store.getState();
+    const updates = goalBoxes(editor)
+      .filter((box) => ids.has(box.props.goalId))
+      .map((box) => ({
+        id: box.id,
+        type: box.type,
+        props: {
+          sectionId:
+            goals.find((g) => g.id === box.props.goalId)?.sectionId ?? "",
+        },
+      }));
     if (updates.length === 0) return;
     editor.run(() => editor.updateShapes(updates), { history: "ignore" });
   };
@@ -117,6 +137,15 @@ export function attachLessonMembership(
       } finally {
         quiet -= 1;
       }
+    },
+    restoreGoalLessons(changes) {
+      const restored = changes.filter(
+        (c) => store.setGoalLesson(c.goalId, c.lessonId).ok
+      );
+      if (restored.length === 0) return;
+      editor.timers.requestAnimationFrame(() =>
+        recolour(restored.map((c) => c.goalId))
+      );
     },
     dispose() {
       for (const cleanup of cleanups) cleanup();

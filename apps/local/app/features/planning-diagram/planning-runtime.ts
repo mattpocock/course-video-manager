@@ -11,6 +11,7 @@ import {
 } from "@/packages/planning-diagram/drift";
 import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import {
+  DEFAULT_PRIORITY,
   isLessonPriority,
   type LearningGoalDependency,
   type PlanningGoal,
@@ -54,6 +55,7 @@ import {
   type Rect,
 } from "./planning-layout";
 import { writeTrayDeletion } from "./tray-deletions";
+import { replayLessonChanges, writeLessonChanges } from "./lesson-history";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
 import {
   readSectionColours,
@@ -327,6 +329,13 @@ export function createPlanningRuntime(
     store,
     replaying: () => replaying,
   });
+  const stopReplayingLessonChanges = replayLessonChanges(editor, {
+    replaying: () => replaying,
+    restoreGoalLessons: (changes) => membership.restoreGoalLessons(changes),
+    restoreLessonPriority: (lessonId, priority) => {
+      if (lesson(lessonId)) store.setLessonPriority(lessonId, priority);
+    },
+  });
 
   const deletionRequest = (
     shapeIds: readonly TLShapeId[],
@@ -506,16 +515,30 @@ export function createPlanningRuntime(
       });
     },
     setPriority(shapeIds, priority) {
-      if (isLessonPriority(priority)) {
-        for (const shapeId of shapeIds) {
-          const shape = editor.getShape(shapeId);
-          if (isLessonShape(shape) && lesson(shape.props.lessonId))
-            store.setLessonPriority(shape.props.lessonId, priority);
-        }
-      }
+      const lessonChanges = isLessonPriority(priority)
+        ? shapeIds.flatMap((shapeId) => {
+            const shape = editor.getShape(shapeId);
+            const target = isLessonShape(shape)
+              ? lesson(shape.props.lessonId)
+              : undefined;
+            const before = target?.priority ?? DEFAULT_PRIORITY;
+            if (!target || before === priority || !isLessonPriority(before))
+              return [];
+            return [{ lessonId: target.id, before, after: priority }];
+          })
+        : [];
       const boxes = liveBoxes(shapeIds);
-      if (boxes.length === 0) return;
+      if (boxes.length === 0 && lessonChanges.length === 0) return;
       editor.markHistoryStoppingPoint("planning: set priority");
+      if (lessonChanges.length > 0) {
+        const changed = lessonChanges.filter(
+          (c) => store.setLessonPriority(c.lessonId, c.after).ok
+        );
+        writeLessonChanges(editor, {
+          goalLessons: [],
+          lessonPriorities: changed,
+        });
+      }
       editor.updateShapes(
         boxes.map((box) => ({
           id: box.id,
@@ -645,6 +668,7 @@ export function createPlanningRuntime(
       }
     },
     dispose() {
+      stopReplayingLessonChanges();
       membership.dispose();
       lessonBoxUpkeep.dispose();
       stopLayering();

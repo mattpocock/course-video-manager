@@ -69,7 +69,6 @@ export function useThumbnailMenu({
     danger: [
       onDelete !== undefined && {
         ...STANDARD_ACTIONS.delete,
-        opensDialog: true,
         onSelect: () => confirmDelete.request(thumbnail.id),
       },
     ],

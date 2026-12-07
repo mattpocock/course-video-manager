@@ -32,7 +32,8 @@ OUTPUT
                   ones its goals imply. Lesson A implies a dependency on
                   Lesson B when a goal in A has a prerequisite in B.
                   'missing' are implied but not stored; 'extra' are stored
-                  but not implied. Both in Course order.
+                  but not implied. Both in Course order. A Lesson that
+                  holds no goal raises none.
                   { kind, lessonId, missing: [lessonId], extra: [lessonId] }
 
   A goal with no Lesson raises nothing, and so does a prerequisite with no

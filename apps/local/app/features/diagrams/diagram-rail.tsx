@@ -120,7 +120,6 @@ export function DiagramRail({
                     danger: [
                       {
                         ...STANDARD_ACTIONS.delete,
-                        opensDialog: true,
                         onSelect: () => confirmDelete.request(d),
                       },
                     ],

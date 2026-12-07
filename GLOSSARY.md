@@ -617,11 +617,11 @@ A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for:
 _Avoid_: Derived dependency, Goal-based dependency
 
 **Lesson Dependency Mismatch**:
-A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. A Lesson that holds no goal raises none. The Planning Diagram's Sync Lesson Dependencies gives each flagged Lesson its implied ones, after a preview and a confirm, and can be undone.
+A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. A Lesson that holds no goal raises none. The Planning Diagram's Sync Lesson Dependencies gives each flagged Lesson its implied ones, after a preview and a confirm, and can be undone. While one of a Lesson's goals depends on a goal with no Lesson, its implied ones are incomplete, so the sync only adds to its stored ones.
 _Avoid_: Dependency drift
 
 **Ambiguity Flag**:
-A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box. The canvas shows them in red; its fix for a goal outside its Lesson's box moves the box, never the goal's Lesson.
+A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box. The canvas shows them in red; its fix for a goal outside its Lesson's box moves the goal box in (growing the Lesson box when the goals need room), never the goal's Lesson.
 _Avoid_: Geometry error, Overlap warning
 
 **Planning Diagram**:

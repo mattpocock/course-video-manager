@@ -88,7 +88,6 @@ export function ImageUploadDropdown({
                 icon: Trash2Icon,
                 description:
                   "Upload to Cloudinary, then remove the local image files",
-                opensDialog: true,
                 onSelect: () =>
                   confirm({
                     title: "Delete local image files?",

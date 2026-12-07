@@ -164,6 +164,46 @@ describe("CourseEditorService — lessons", () => {
       expect(archived).toBeDefined();
       expect(archived!.archived).toBe(true);
     });
+
+    describe("refusing while the Lesson has Videos (the Planning Diagram's Delete)", () => {
+      const lessonWithVideo = async (videoArchived: boolean) => {
+        const { version } = await createCourseWithVersion();
+        const s = await svc().createSection(version.id, "Section A", 0);
+        const l = await svc().addLesson(s.sectionId, "Has Videos");
+        await db().insert(schema.videos).values({
+          lessonId: l.lessonId,
+          title: "A Video",
+          originalFootagePath: "/f",
+          archived: videoArchived,
+        });
+        return l.lessonId;
+      };
+
+      it("refuses, and leaves the Lesson live", async () => {
+        const lessonId = await lessonWithVideo(false);
+
+        await expect(
+          svc().deleteLesson(lessonId, { refuseIfHasVideos: true })
+        ).rejects.toThrow(
+          "Has Videos has Videos, so it can't be deleted. Delete its Videos first."
+        );
+        expect((await getLessonById(lessonId))?.archived).toBe(false);
+      });
+
+      it("deletes it when its only Videos are archived", async () => {
+        const lessonId = await lessonWithVideo(true);
+
+        await svc().deleteLesson(lessonId, { refuseIfHasVideos: true });
+        expect((await getLessonById(lessonId))?.archived).toBe(true);
+      });
+
+      it("still archives it without the flag (the course view's Archive)", async () => {
+        const lessonId = await lessonWithVideo(false);
+
+        await svc().deleteLesson(lessonId);
+        expect((await getLessonById(lessonId))?.archived).toBe(true);
+      });
+    });
   });
 
   describe("reorder-lessons", () => {

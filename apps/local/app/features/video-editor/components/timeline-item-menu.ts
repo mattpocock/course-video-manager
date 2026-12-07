@@ -28,8 +28,6 @@ export interface TimelineItemActions {
   };
   delete?: {
     onSelect: () => void;
-    /** It opens a confirmation before anything is deleted. */
-    confirms: boolean;
     shortcut?: string;
   };
 }
@@ -42,7 +40,6 @@ export function timelineItemMenuGroups(
     edit: [
       onRename && {
         ...STANDARD_ACTIONS.rename,
-        opensDialog: true,
         onSelect: onRename,
       },
     ],
@@ -60,19 +57,16 @@ export function timelineItemMenuGroups(
       {
         ...STANDARD_ACTIONS.add,
         label: "Add Chapter Before",
-        opensDialog: true,
         onSelect: () => actions.onAddChapter("before"),
       },
       {
         ...STANDARD_ACTIONS.add,
         label: "Add Chapter After",
-        opensDialog: true,
         onSelect: () => actions.onAddChapter("after"),
       },
       onCreateVideoFromSelection && {
         label: "Create Video from Selection",
         icon: FilmIcon,
-        opensDialog: true,
         onSelect: onCreateVideoFromSelection,
       },
     ],
@@ -95,7 +89,6 @@ export function timelineItemMenuGroups(
     danger: [
       actions.delete && {
         ...STANDARD_ACTIONS.delete,
-        opensDialog: actions.delete.confirms,
         shortcut: actions.delete.shortcut,
         onSelect: actions.delete.onSelect,
       },

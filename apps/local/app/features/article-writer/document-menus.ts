@@ -70,7 +70,6 @@ export function readmeGroups({
     danger: availableFolders.filter(exists).map((folder) => ({
       label: `Overwrite ${folder}/readme.md`,
       icon: FilePenLineIcon,
-      opensDialog: true,
       onSelect: () =>
         confirm({
           title: `Overwrite ${folder}/readme.md?`,

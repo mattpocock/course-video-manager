@@ -305,7 +305,6 @@ export function DeliverableCard({
                       {
                         ...STANDARD_ACTIONS.add,
                         label: `Add Deliverable on ${dayLabel}`,
-                        opensDialog: true,
                         onSelect: () => onAddNewForDate(d.date),
                       },
                     ],
@@ -376,7 +375,6 @@ export function DeliverableCard({
             edit: [
               {
                 ...STANDARD_ACTIONS.edit,
-                opensDialog: true,
                 onSelect: () => setEditing(true),
               },
               {
@@ -396,7 +394,6 @@ export function DeliverableCard({
             danger: [
               {
                 ...STANDARD_ACTIONS.delete,
-                opensDialog: true,
                 onSelect: () =>
                   confirm({
                     title: "Delete deliverable?",

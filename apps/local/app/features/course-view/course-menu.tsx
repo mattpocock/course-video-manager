@@ -64,7 +64,6 @@ export function courseMenuGroups(
     edit: [
       {
         ...STANDARD_ACTIONS.rename,
-        opensDialog: true,
         onSelect: () => run("rename"),
       },
       course.archived && {
@@ -75,7 +74,6 @@ export function courseMenuGroups(
     create: [
       !course.archived && {
         ...STANDARD_ACTIONS.duplicate,
-        opensDialog: true,
         onSelect: () => run("duplicate"),
       },
     ],
@@ -88,7 +86,6 @@ export function courseMenuGroups(
         label: "Publish",
         icon: Upload,
         // Opens the publish page, which reviews the changes before anything ships.
-        opensDialog: true,
         onSelect: () => run("publish"),
       },
     ],
@@ -96,7 +93,6 @@ export function courseMenuGroups(
       {
         ...STANDARD_ACTIONS.copy,
         label: "Copy Transcript",
-        opensDialog: true,
         disabled: course.hasLessons === false,
         onSelect: () => run("copy-transcript"),
       },
@@ -110,7 +106,6 @@ export function courseMenuGroups(
         label: "Purge Exports",
         icon: FileX,
         // A dialog confirms first: purged files are gone from disk.
-        opensDialog: true,
         onSelect: () => run("purge-exports"),
       },
     ],

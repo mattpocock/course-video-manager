@@ -21,7 +21,7 @@ import type { LucideIcon } from "lucide-react";
  * the same in every menu (CODING_STANDARDS.md, "Action menus"). Spread one
  * into a group and add the rest:
  *
- *   edit: [{ ...STANDARD_ACTIONS.rename, opensDialog: true, onSelect }]
+ *   edit: [{ ...STANDARD_ACTIONS.rename, onSelect }]
  *
  * An action whose label names something else ("Add Lesson", "Copy
  * Transcript") keeps that noun; it only drops the menu's own entity.

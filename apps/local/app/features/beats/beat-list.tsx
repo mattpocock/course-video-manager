@@ -139,9 +139,8 @@ function AddBeatButton({ videoId }: { videoId: string }) {
         menu="dropdown"
         align="start"
         groups={{
-          create: beatKindLeaves(
-            (kind) => requestCreateBeat({ videoId, kind, beforeBeatId: null }),
-            { opensDialog: true }
+          create: beatKindLeaves((kind) =>
+            requestCreateBeat({ videoId, kind, beforeBeatId: null })
           ),
         }}
       />

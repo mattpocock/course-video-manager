@@ -38,9 +38,9 @@ export function canvasFlags<ArrowId>(
   arrows: readonly (LearningGoalDependency & { arrowId: ArrowId })[]
 ): CanvasFlags<ArrowId> {
   const goals = new Map<string, Set<OrderFlagKind>>();
-  const flaggedEdges = new Map<string, OrderFlagKind>();
+  const flaggedDependencies = new Map<string, OrderFlagKind>();
   const mismatchedLessons = new Set<string>();
-  const edge = (prerequisiteId: string, dependentId: string) =>
+  const dependencyKey = (prerequisiteId: string, dependentId: string) =>
     `${prerequisiteId}>${dependentId}`;
   for (const flag of computePlanningFlags(planningFlagsInputOf(state))) {
     if (flag.kind === "lesson-dependency-mismatch") {
@@ -49,7 +49,10 @@ export function canvasFlags<ArrowId>(
       const kinds = goals.get(flag.goalId) ?? new Set<OrderFlagKind>();
       kinds.add(flag.kind);
       goals.set(flag.goalId, kinds);
-      flaggedEdges.set(edge(flag.prerequisiteId, flag.goalId), flag.kind);
+      flaggedDependencies.set(
+        dependencyKey(flag.prerequisiteId, flag.goalId),
+        flag.kind
+      );
     }
   }
   return {
@@ -60,7 +63,9 @@ export function canvasFlags<ArrowId>(
       ])
     ),
     arrows: arrows.flatMap(({ arrowId, prerequisiteId, dependentId }) => {
-      const kind = flaggedEdges.get(edge(prerequisiteId, dependentId));
+      const kind = flaggedDependencies.get(
+        dependencyKey(prerequisiteId, dependentId)
+      );
       return kind ? [{ arrowId, kind }] : [];
     }),
     mismatchedLessons,

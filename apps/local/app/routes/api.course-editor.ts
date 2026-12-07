@@ -35,6 +35,7 @@ export const action = makeAction({
         SectionPathTakenError: refuse,
         VersionNotDraftError: refuse,
         StaleWriteError: refuse,
+        LessonHasVideosError: refuse,
       })
     ),
 });
