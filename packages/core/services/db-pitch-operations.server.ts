@@ -1,6 +1,6 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { clipLayersRelation } from "./clip-layers-relation.js";
-import { clips, pitches, beats, videos } from "../db/schema.js";
+import { chapters, clips, pitches, videos } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
@@ -246,18 +246,10 @@ const createPitchOperations = (db: Database) => {
                   layers: clipLayersRelation,
                 },
               },
-              beats: {
-                columns: {
-                  id: true,
-                  kind: true,
-                  title: true,
-                  description: true,
-                  order: true,
-                  videoId: true,
-                  rev: true,
-                },
-                orderBy: asc(beats.order),
-                where: eq(beats.archived, false),
+              chapters: {
+                columns: { id: true, name: true },
+                orderBy: asc(chapters.order),
+                where: eq(chapters.archived, false),
               },
             },
           },

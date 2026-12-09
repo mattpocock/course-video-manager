@@ -289,10 +289,10 @@ describe("commitDraft", () => {
     const firstSection = only(await sectionsOf(first.id));
     const secondSection = only(await sectionsOf(second.id));
 
-    expect(firstSection.previousVersionSectionId).toBeNull();
-    expect(only(firstSection.lessons).previousVersionLessonId).toBeNull();
-    expect(secondSection.previousVersionSectionId).toBe(firstSection.id);
-    expect(only(secondSection.lessons).previousVersionLessonId).toBe(
+    expect(firstSection.previousCommitSectionId).toBeNull();
+    expect(only(firstSection.lessons).previousCommitLessonId).toBeNull();
+    expect(secondSection.previousCommitSectionId).toBe(firstSection.id);
+    expect(only(secondSection.lessons).previousCommitLessonId).toBe(
       only(firstSection.lessons).id
     );
     expect(secondSection.lineageId).toBe(seed.section.lineageId);

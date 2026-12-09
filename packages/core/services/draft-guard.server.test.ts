@@ -175,7 +175,7 @@ describe("requireDraft", () => {
     () =>
       Effect.gen(function* () {
         const course = yield* makeCourse();
-        const version = yield* makeVersion(course.id, "pending");
+        const version = yield* makeVersion(course.id, "publishing");
 
         const result = yield* requireDraft(testDb as any, version.id).pipe(
           Effect.either

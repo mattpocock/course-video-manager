@@ -7,7 +7,7 @@ import {
   type DocumentWritingContext,
 } from "./document-writing-agent";
 import { CACHE_BREAKPOINT_1H } from "./prompt-cache";
-import { formatBeatsContext } from "@/features/article-writer/format-beats-context";
+import { formatChapterPlanContext } from "@/features/article-writer/format-chapter-plan-context";
 
 const baseContext = (
   overrides: Partial<DocumentWritingContext> = {}
@@ -68,7 +68,7 @@ describe("buildDocumentWritingSystemMessage", () => {
   });
 
   // The Animatic and its comments change between writing sessions, not
-  // within one, so they ride inside the 1h breakpoint like the beats.
+  // within one, so they ride inside the 1h breakpoint like the Chapter plan.
   it("includes the Animatic in the cached block", () => {
     const message = buildDocumentWritingSystemMessage(
       baseContext({ animatic: 'Mockup 1: "UNIQUE_ANIMATIC_MARKER"' })
@@ -78,22 +78,21 @@ describe("buildDocumentWritingSystemMessage", () => {
     expect(message.providerOptions).toEqual(CACHE_BREAKPOINT_1H);
   });
 
-  it("still reads a Video's existing Beats as context, though Beats are deprecated", () => {
+  it("reads the Video's Chapters, with their Learning Goals, as context", () => {
     const message = buildDocumentWritingSystemMessage(
       baseContext({
-        beats: formatBeatsContext([
+        chapterPlan: formatChapterPlanContext([
           {
-            kind: "definition",
-            title: "UNIQUE_BEAT_TITLE",
-            description: "UNIQUE_BEAT_DESCRIPTION",
+            name: "UNIQUE_CHAPTER_NAME",
+            learningGoals: ["UNIQUE_GOAL_TITLE"],
           },
         ]),
       })
     );
 
-    expect(message.content).toContain("<beats>");
-    expect(message.content).toContain("UNIQUE_BEAT_TITLE");
-    expect(message.content).toContain("UNIQUE_BEAT_DESCRIPTION");
+    expect(message.content).toContain("<chapter-plan>");
+    expect(message.content).toContain("UNIQUE_CHAPTER_NAME");
+    expect(message.content).toContain("UNIQUE_GOAL_TITLE");
   });
 
   // The counterpart to the rule above: page fields churn (in the SEO writer

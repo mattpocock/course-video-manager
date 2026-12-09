@@ -11,7 +11,6 @@ import { clipMockupCommand } from "./commands/clip-mockup";
 import { clipMockupCommentCommand } from "./commands/clip-mockup-comment";
 import { overlayCommand } from "./commands/overlay";
 import { chatHighlightCommand } from "./commands/chat-highlight";
-import { beatCommand } from "./commands/beat";
 import { learningGoalCommand } from "./commands/learning-goal";
 import { fileCommand } from "./commands/file";
 import { footageCommand } from "./commands/footage";
@@ -30,7 +29,6 @@ export const ROOT_HELP = `cvm — agent-facing access to this Course Video Manag
 
 Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 'learning-goal' (create/update/move/set-lesson/delete/depend/undepend),
-'beat' (add/update/move/delete),
 'clip' (add/update/move/delete), 'clip-mockup'
 (add/update/move/delete), 'chapter'
 (add/update/move/delete/link-goal/unlink-goal), 'overlay' (add/update/delete), 'section'
@@ -86,9 +84,10 @@ PUBLISH READINESS
 
 SECTION LINT
   'cvm section lint <sectionId>' is the PLANNING-stage counterpart: it checks one
-  Section's plan — no Learning Goals at all, orphaned Learning Goals, Beats
-  serving no Learning Goal, stub Beats with no description, and quest pacing
-  across its Lessons. Findings are
+  Section's plan — no Learning Goals at all, Learning Goals no Chapter serves
+  (counted across the whole Course), Chapters of unfilmed Videos serving no
+  Learning Goal, and Chapter links to goals outside the Video's Lesson.
+  Findings are
   DATA, not a failure: it exits 0 either way, so branch on 'clean'/'failedChecks'.
   It blocks no publish, and 'course readiness' reports none of it.
   'cvm course validate <courseId>' reads the whole Draft's goal graph for
@@ -182,8 +181,6 @@ WRITES
                                      priority), in one Lesson or none
             depend/undepend          add/remove a Learning Goal Dependency
                                      (the Planning Diagram's arrows)
-    beat    add/update/move/delete   a Video's Beat plan (deprecated: writes warn)
-                                     (add --pitch <id> targets a pitch's video)
     short   create                   cut a Standalone Short from ranges of a
                                      Video, a Recording Session or a Footage
                                      file (Clips point at the same Footage;
@@ -295,7 +292,7 @@ WRITES
 
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
-  clip-mockup-comment chapter overlay chat-highlight beat file footage
+  clip-mockup-comment chapter overlay chat-highlight file footage
   pitch deliverable diagram
 
   chat-highlight list (--recording-session <id> | --video <id>): a Streamed
@@ -329,7 +326,6 @@ export const rootCommand = Command.make("cvm").pipe(
     clipMockupCommentCommand,
     overlayCommand,
     chatHighlightCommand,
-    beatCommand,
     learningGoalCommand,
     fileCommand,
     footageCommand,

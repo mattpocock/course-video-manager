@@ -58,7 +58,7 @@ interface Row {
  *    in the same course (itself, when it is already in the Draft).
  * 2. A `lineageId` resolves to the Draft's row of that lineage.
  * 3. A Section or Lesson id whose row is gone (its Commit was deleted by a
- *    Discard, before Publish Status) is followed forward through its `previousVersion…Id` links
+ *    Discard, before Publish Status) is followed forward through its `previousCommit…Id` links
  *    (`findVersionSuccessor`). Videos keep no such link.
  *
  * A Standalone Video belongs to no Draft or Commit, so its id never goes stale.

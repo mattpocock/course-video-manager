@@ -65,19 +65,6 @@ const only = <T>(rows: readonly T[]): T => {
   return row;
 };
 
-const seedBeat = async () =>
-  only(
-    await testDb
-      .insert(schema.beats)
-      .values({
-        videoId: s.standaloneActiveId,
-        kind: "definition",
-        title: "Beat",
-        order: "a0",
-      })
-      .returning()
-  ).id;
-
 const seedChapter = async () =>
   only(
     await testDb
@@ -110,10 +97,6 @@ const seedClipMockup = async () => {
 };
 
 const rowOf = {
-  beat: async (id: string) =>
-    only(
-      await testDb.select().from(schema.beats).where(eq(schema.beats.id, id))
-    ),
   pitch: async (id: string) =>
     only(
       await testDb
@@ -145,7 +128,7 @@ const rowOf = {
 };
 
 interface Noun {
-  readonly noun: "beat" | "chapter" | "pitch" | "deliverable" | "clipMockup";
+  readonly noun: "chapter" | "pitch" | "deliverable" | "clipMockup";
   readonly seed: () => Promise<string>;
   readonly update: (id: string, value: string, rev?: number) => string[];
   readonly field: (row: Record<string, unknown>) => unknown;
@@ -156,20 +139,6 @@ const flagged = (rev: number | undefined) =>
   rev === undefined ? [] : ["--expected-rev", String(rev)];
 
 const NOUNS: readonly Noun[] = [
-  {
-    noun: "beat",
-    seed: seedBeat,
-    update: (id, value, rev) => [
-      "beat",
-      "update",
-      ...flagged(rev),
-      "--title",
-      value,
-      id,
-    ],
-    field: (row) => row.title,
-    printed: one,
-  },
   {
     noun: "chapter",
     seed: seedChapter,
@@ -309,32 +278,6 @@ describe("cvm clip-mockup update of several entries", () => {
     ]);
 
     expect(refused.exitCode).toBe(3);
-  });
-});
-
-describe("moves and archive leave the Rev alone", () => {
-  it("a Beat move keeps an --expected-rev from before it valid", async () => {
-    const id = await seedBeat();
-
-    const moved = await run([
-      "beat",
-      "move",
-      "--video",
-      s.standaloneArchivedId,
-      id,
-    ]);
-    const saved = await run([
-      "beat",
-      "update",
-      "--expected-rev",
-      "0",
-      "--title",
-      "t",
-      id,
-    ]);
-
-    expect(moved.exitCode).toBe(0);
-    expect(saved.exitCode).toBe(0);
   });
 });
 

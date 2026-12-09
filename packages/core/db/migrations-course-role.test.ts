@@ -9,7 +9,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0063_course_role";
+const TAG = "0065_course_role";
 
 describe("the Course Role", () => {
   it(

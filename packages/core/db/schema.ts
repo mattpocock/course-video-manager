@@ -93,7 +93,7 @@ export const courses = createTable(
  *   that accepts section/lesson/video/clip writes.
  * - `committed`: a Commit (an immutable copy of the Draft, named) never
  *   Published.
- * - `pending`: a Commit with a Publish in progress. At most one per course.
+ * - `publishing`: a Commit with a Publish in progress. At most one per course.
  *   Landed when its release lands (the Dropbox `course.json` rename), or
  *   failed.
  * - `published`: a Commit whose latest Publish landed.
@@ -105,10 +105,10 @@ export const courses = createTable(
  * check constraint, so a new value needs no migration.
  */
 export type DraftOrCommitState =
-  "draft" | "committed" | "pending" | "published" | "publish_failed";
+  "draft" | "committed" | "publishing" | "published" | "publish_failed";
 
 export const commits = createTable(
-  "course_version",
+  "commit",
   {
     id: varchar("id", { length: 255 })
       .notNull()
@@ -119,7 +119,7 @@ export const commits = createTable(
       .notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
-    commitState: text("commit_state")
+    commitState: text("state")
       .$type<DraftOrCommitState>()
       .notNull()
       .default("draft"),
@@ -142,14 +142,14 @@ export const commits = createTable(
   (table) => [
     // At most one Publish in progress per course (issue #1348) — Publish checks
     // this in-transaction; the partial index makes the DB authoritative.
-    uniqueIndex("course_version_one_pending_uniq")
+    uniqueIndex("commit_one_publishing_uniq")
       .on(table.repoId)
-      .where(sql`${table.commitState} = 'pending'`),
-    // Postgres does not index FK columns automatically. The pending-only
-    // unique index above doesn't help a general "all versions for this
-    // course" lookup (e.g. resolving the latest Version), which otherwise
-    // scans the whole course_version table.
-    index("course_version_course_id_idx").on(table.repoId),
+      .where(sql`${table.commitState} = 'publishing'`),
+    // Postgres does not index FK columns automatically. The publishing-only
+    // unique index above doesn't help a general "all Commits of this course"
+    // lookup (e.g. finding the Draft or the head Commit), which otherwise
+    // scans the whole commit table.
+    index("commit_course_id_idx").on(table.repoId),
   ]
 );
 
@@ -160,10 +160,10 @@ export const sections = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    commitId: varchar("course_version_id", { length: 255 })
+    commitId: varchar("commit_id", { length: 255 })
       .references(() => commits.id, { onDelete: "cascade" })
       .notNull(),
-    previousVersionSectionId: varchar("previous_version_section_id", {
+    previousCommitSectionId: varchar("previous_commit_section_id", {
       length: 255,
     }),
     lineageId: varchar("lineage_id", { length: 255 })
@@ -201,7 +201,7 @@ export const lessons = createTable(
     sectionId: varchar("section_id", { length: 255 })
       .references(() => sections.id, { onDelete: "cascade" })
       .notNull(),
-    previousVersionLessonId: varchar("previous_version_lesson_id", {
+    previousCommitLessonId: varchar("previous_commit_lesson_id", {
       length: 255,
     }),
     lineageId: varchar("lineage_id", { length: 255 })
@@ -251,7 +251,7 @@ export const learningGoals = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    commitId: varchar("course_version_id", { length: 255 }).references(
+    commitId: varchar("commit_id", { length: 255 }).references(
       () => commits.id,
       { onDelete: "cascade" }
     ),
@@ -277,7 +277,7 @@ export const learningGoals = createTable(
   },
   (table) => [
     index("learning_goal_section_id_idx").on(table.sectionId),
-    index("learning_goal_course_version_id_idx").on(table.commitId),
+    index("learning_goal_commit_id_idx").on(table.commitId),
     index("learning_goal_lesson_id_idx").on(table.lessonId),
   ]
 );
@@ -1775,6 +1775,7 @@ export const learningGoalsRelations = relations(
       references: [lessons.id],
     }),
     beatLearningGoals: many(beatLearningGoals),
+    chapterLearningGoals: many(chapterLearningGoals),
   })
 );
 

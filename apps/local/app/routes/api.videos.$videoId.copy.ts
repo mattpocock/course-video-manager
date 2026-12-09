@@ -9,7 +9,6 @@ const copyVideoSchema = Schema.Struct({
     Schema.minLength(1, { message: () => "Video name cannot be empty" })
   ),
   copyClips: Schema.optional(Schema.String),
-  copyBeats: Schema.optional(Schema.String),
   copyScript: Schema.optional(Schema.String),
   renameOld: Schema.optional(Schema.String),
 });
@@ -19,7 +18,7 @@ export const action = makeAction({
   errors: { InvalidClipMockupPathError: 400 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
-      const { name, copyClips, copyBeats, copyScript, renameOld } =
+      const { name, copyClips, copyScript, renameOld } =
         yield* Schema.decodeUnknown(copyVideoSchema)(payload);
 
       const videoOps = yield* VideoOperationsService;
@@ -30,7 +29,7 @@ export const action = makeAction({
         sourceVideoId: params.videoId!,
         newTitle: name.trim(),
         copyClips: copyClips === "on",
-        copyBeats: copyBeats === "on",
+        copyBeats: false,
         copyScript: copyScript === "on",
         renameOld: renameOld === "on",
       });

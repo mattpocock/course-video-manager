@@ -10,6 +10,7 @@ import { createBlankDb, type TestDb } from "../test-utils/test-db.js";
 import {
   MIGRATIONS_FOLDER,
   MIGRATION_TIMEOUT_MS,
+  migrateThrough,
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
@@ -129,7 +130,7 @@ describe("drizzle migrations", () => {
           ('b-early-1', 'b-early', '', 3, false)
       `);
 
-      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+      await migrateThrough(db, "0060_learning_goal_course_lesson");
 
       const rows = (
         await db.execute<{

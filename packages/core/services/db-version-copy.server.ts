@@ -362,7 +362,7 @@ export const copyVersionIntoCommit = (
           .insert(sections)
           .values({
             commitId: input.commitId,
-            previousVersionSectionId:
+            previousCommitSectionId:
               previous.sections.get(sourceSection.lineageId) ?? null,
             lineageId: sourceSection.lineageId,
             title: sourceSection.title,
@@ -381,7 +381,7 @@ export const copyVersionIntoCommit = (
             .values({
               id: lessonIds.get(sourceLesson.id),
               sectionId: newSection.id,
-              previousVersionLessonId:
+              previousCommitLessonId:
                 previous.lessons.get(sourceLesson.lineageId) ?? null,
               lineageId: sourceLesson.lineageId,
               order: sourceLesson.order,

@@ -114,7 +114,7 @@ describe("CoursePublishService — Commit before export", () => {
       })
     );
 
-    expect(commitStatesDuringExport).toEqual([["draft", "pending"]]);
+    expect(commitStatesDuringExport).toEqual([["draft", "publishing"]]);
     expect(stages.indexOf("committing")).toBeGreaterThan(-1);
     expect(stages.indexOf("committing")).toBeLessThan(
       stages.indexOf("exporting")

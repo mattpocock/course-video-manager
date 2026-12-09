@@ -14,7 +14,7 @@ fractional 'order' space — interleaving them in timeline order is exactly what
 forms the Video's Transcript, where each Chapter renders as a '## <title>'
 header. Chapters are children of a Video, addressed by id only; there is no
 version scoping and archived chapters are always hidden (no --archived flag, no
-restore verb — same one-way convention as 'beat delete'; UNLIKE 'clip delete',
+restore verb; UNLIKE 'clip delete',
 which supports --archived viewing and 'clip restore').
 
 A Chapter is also how a Video is planned: each Chapter serves one or more
@@ -123,8 +123,7 @@ Examples:
 export const DELETE_HELP = `Archive (soft-delete) a Chapter.
 
 Sets 'archived: true'. Archived chapters are ALWAYS filtered out (no --archived
-flag, no 'chapter get' access, no restore) — same one-way convention as
-'beat delete' (UNLIKE 'clip delete', which supports --archived viewing and
+flag, no 'chapter get' access, no restore) (UNLIKE 'clip delete', which supports --archived viewing and
 'clip restore'). Immediate, no confirmation (agent-facing tool); needs the
 Video to be in the Draft. Echoes the archived row.
 

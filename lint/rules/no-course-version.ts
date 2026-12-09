@@ -2,7 +2,14 @@ import type { NodeOf, Rule } from "./rule.ts";
 
 type Name = NodeOf<"Identifier"> | NodeOf<"JSXIdentifier">;
 
+type Text = NodeOf<"Literal"> | NodeOf<"TemplateElement">;
+
 const COURSE_VERSION_NAME = /courseVersion|repoVersion/i;
+
+const COURSE_VERSION_TEXT = new RegExp(
+  `${COURSE_VERSION_NAME.source}|course_version`,
+  "i"
+);
 
 const allowedKeysOf = (options: unknown): ReadonlySet<string> => {
   if (
@@ -39,7 +46,7 @@ const rule: Rule = {
     type: "problem",
     docs: {
       description:
-        "Disallow the CourseVersion names in identifiers and comments: say Commit or Draft.",
+        "Disallow the CourseVersion names in identifiers, strings and comments: say Commit or Draft.",
     },
     schema: [
       {
@@ -55,6 +62,8 @@ const rule: Rule = {
         "'{{name}}' names a CourseVersion. Say Commit or Draft (GLOSSARY.md, ADR 0059): the Drizzle table is `commits`, its relation `commit`, and the owner key `commitId`.",
       comment:
         "This comment names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059).",
+      string:
+        "This string names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059): the table is `commit`, its owner key `commit_id`.",
     },
   },
   create(context) {
@@ -73,14 +82,30 @@ const rule: Rule = {
       });
     };
 
+    const withoutAllowed = (text: string): string => {
+      let rest = text;
+      for (const key of allowed) rest = rest.split(key).join("");
+      return rest;
+    };
+
+    const checkText = (node: Text, text: string) => {
+      const match = COURSE_VERSION_TEXT.exec(withoutAllowed(text));
+      if (!match) return;
+      context.report({ node, messageId: "string", data: { name: match[0] } });
+    };
+
     return {
       Identifier: check,
       JSXIdentifier: check,
+      Literal(node) {
+        if (typeof node.value === "string") checkText(node, node.value);
+      },
+      TemplateElement(node) {
+        checkText(node, node.value.raw);
+      },
       "Program:exit"() {
         for (const comment of context.sourceCode.getAllComments()) {
-          let text = comment.value;
-          for (const key of allowed) text = text.split(key).join("");
-          const match = COURSE_VERSION_NAME.exec(text);
+          const match = COURSE_VERSION_TEXT.exec(withoutAllowed(comment.value));
           if (match) {
             context.report({
               loc: comment.loc,

@@ -68,7 +68,7 @@ COPY FIELDS
 VERBS
   list   — every active pitch (optionally filtered by --state). Identity-rich.
   get    — one or more pitches by id, deep (linked Standalone Videos + their
-           Clips and planning Beats). Large: use 'tree' first.
+           Clips and Chapters). Large: use 'tree' first.
   tree   — one pitch as a slim skeleton: pitch -> linked Standalone Videos,
            with state and counts, no copy and no Clip rows (--full = 'get').
   create — create a Pitch (WRITE). --title required; other copy/ranking fields
@@ -129,8 +129,8 @@ Each pitch includes its derived 'state' (idle | scheduled | shipped) plus the
 deep relations:
   - videos   — the linked Standalone Videos (active only), each with:
                  * clips    — recorded-timeline Clips (active, ordered).
-                 * beats — the video's planning Beats (active, ordered):
-                              {id, kind, title, description, order, videoId}.
+                 * chapters — the video's Chapters (active, in timeline
+                              order): {id, name}.
 The packaging copy fields (title, description, contentPlan, youtubeTitle,
 youtubeThumbnailDescription, newsletterTitle, tweet) and ranking fields
 (priority, effort) are included on the pitch itself.
@@ -148,12 +148,12 @@ no packaging copy, no Video script or body, and no Clip rows. Use it to see a
 pitch's shape, then 'cvm video tree <videoId>' or 'cvm video get <videoId>'.
   pitch  { id, kind:"pitch", name, state, priority, effort, videoCount,
            children }
-  video  { id, kind:"video", name, format, clipCount, beatCount, children:[] }
+  video  { id, kind:"video", name, format, clipCount, chapterCount, children:[] }
 'name' is the pitch title / the video title. Archived Videos are left out.
 
 --full   Print the complete deep record instead: the same object as
          'cvm pitch get <id>' (all copy, every Video with its Clips, Overlays
-         and Beats). On a pitch with one filmed Video this can be ~90KB.
+         and Chapters). On a pitch with one filmed Video this can be ~90KB.
 
 A single id only. An unknown or archived pitch id is a not-found (exit 2).
 Flags must come BEFORE the <id>.
@@ -290,7 +290,7 @@ const treeCmd = Command.make(
           name: video.title,
           format: video.format,
           clipCount: video.clips.length,
-          beatCount: video.beats.length,
+          chapterCount: video.chapters.length,
           children: [],
         })),
       });

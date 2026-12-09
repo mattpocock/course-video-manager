@@ -15,7 +15,6 @@ import type { CourseEditorService } from "./course-editor-service";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
 import * as schema from "@/db/schema";
 
@@ -36,8 +35,7 @@ export function setupEditorServiceTests() {
     const testDrizzleLayer = Layer.succeed(DrizzleService, testDb as any);
     const testDbFunctionsLayer = Layer.mergeAll(
       CourseOperationsService.Default,
-      LessonSectionOperationsService.Default,
-      BeatOperationsService.Default
+      LessonSectionOperationsService.Default
     ).pipe(Layer.provide(testDrizzleLayer));
 
     const testLayer = testDbFunctionsLayer.pipe(

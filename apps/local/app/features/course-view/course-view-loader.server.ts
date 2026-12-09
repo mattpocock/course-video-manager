@@ -77,12 +77,14 @@ export function courseViewEffect(input: {
       );
 
     const draftOrCommitId = selectedCourse?.versions[0]?.id;
-    const courseLearningGoals = draftOrCommitId
-      ? (yield* learningGoalOps.listLearningGoalsByVersionId(
-          draftOrCommitId
-        )).map(toChapterGoalOption)
+    const courseGoalRows = draftOrCommitId
+      ? yield* learningGoalOps.listLearningGoalsByVersionId(draftOrCommitId)
       : [];
+    const courseLearningGoals = courseGoalRows.map(toChapterGoalOption);
     const courseGoalIds = new Set(courseLearningGoals.map((g) => g.id));
+    const servingChapterIds = new Map(
+      courseGoalRows.map((g) => [g.id, g.chapterIds] as const)
+    );
 
     const allVideos = selectedCourse?.sections.flatMap((s) =>
       s.lessons.flatMap((l) => l.videos)
@@ -128,12 +130,6 @@ export function courseViewEffect(input: {
                 };
               });
 
-              const servers = slimLessons.flatMap((lesson) =>
-                lesson.videos.flatMap((video) => [
-                  ...video.chapters,
-                  ...video.beats,
-                ])
-              );
               const hasUnfilmedVideo = sectionHasUnfilmedVideo(
                 lessons.flatMap((lesson) =>
                   lesson.videos.map((video) => ({
@@ -146,9 +142,8 @@ export function courseViewEffect(input: {
                 learningGoals: learningGoals.map((goal) => ({
                   ...goal,
                   warnings: computeLearningGoalWarnings({
-                    learningGoalId: goal.id,
                     sectionHasUnfilmedVideo: hasUnfilmedVideo,
-                    servers,
+                    servingChapterIds: servingChapterIds.get(goal.id) ?? [],
                   }),
                 })),
                 lessons: slimLessons,

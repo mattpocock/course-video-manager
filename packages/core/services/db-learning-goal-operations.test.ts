@@ -7,6 +7,8 @@ import { DrizzleService } from "./drizzle-service.server.js";
 import {
   beatLearningGoals,
   beats,
+  chapterLearningGoals,
+  chapters,
   courses,
   commits,
   learningGoals,
@@ -462,63 +464,74 @@ describe("moveLearningGoal", () => {
   );
 });
 
-describe("beatIds", () => {
-  /** A Beat, in its own Video, serving the given Learning Goal. */
-  const makeBeatServing = async (beatId: string, learningGoalId: string) => {
+describe("chapterIds", () => {
+  /** A Chapter, in its own Video, serving the given Learning Goal. */
+  const makeChapterServing = async (
+    chapterId: string,
+    learningGoalId: string
+  ) => {
     await testDb.insert(videos).values({
-      id: `${beatId}-video`,
-      title: `${beatId}.mp4`,
-      originalFootagePath: `/footage/${beatId}`,
+      id: `${chapterId}-video`,
+      title: `${chapterId}.mp4`,
+      originalFootagePath: `/footage/${chapterId}`,
+    });
+    await testDb.insert(chapters).values({
+      id: chapterId,
+      videoId: `${chapterId}-video`,
+      name: chapterId,
+      order: "a0",
     });
     await testDb
-      .insert(beats)
-      .values({ id: beatId, videoId: `${beatId}-video`, order: "a0" });
-    await testDb.insert(beatLearningGoals).values({ beatId, learningGoalId });
+      .insert(chapterLearningGoals)
+      .values({ chapterId, learningGoalId });
   };
 
-  it.effect("lists every Beat serving the goal, on get and on list", () =>
+  it.effect("lists every Chapter serving the goal, on get and on list", () =>
     Effect.gen(function* () {
       const draft = yield* Effect.promise(() => makeDraft());
       const svc = yield* LearningGoalOperationsService;
       const goal = yield* svc.createLearningGoal(draft);
-      yield* Effect.promise(() => makeBeatServing("beat-1", goal.id));
-      yield* Effect.promise(() => makeBeatServing("beat-2", goal.id));
+      yield* Effect.promise(() => makeChapterServing("chapter-1", goal.id));
+      yield* Effect.promise(() => makeChapterServing("chapter-2", goal.id));
 
       const fetched = yield* svc.getLearningGoalById(goal.id);
-      expect(new Set(fetched.beatIds)).toEqual(new Set(["beat-1", "beat-2"]));
+      expect(new Set(fetched.chapterIds)).toEqual(
+        new Set(["chapter-1", "chapter-2"])
+      );
 
       const listed = yield* svc.listLearningGoalsByVersionId(draft);
-      expect(new Set(listed[0]!.beatIds)).toEqual(
-        new Set(["beat-1", "beat-2"])
+      expect(new Set(listed[0]!.chapterIds)).toEqual(
+        new Set(["chapter-1", "chapter-2"])
       );
     }).pipe(Effect.provide(testLayer))
   );
 
   it.effect(
-    "excludes an archived Beat's id defensively, even with its join row left in place",
+    "leaves out an archived Chapter, and a Chapter of an archived Video",
     () =>
       Effect.gen(function* () {
         const draft = yield* Effect.promise(() => makeDraft());
         const svc = yield* LearningGoalOperationsService;
         const goal = yield* svc.createLearningGoal(draft);
-        yield* Effect.promise(() => makeBeatServing("beat-1", goal.id));
-        yield* Effect.promise(() => makeBeatServing("beat-2", goal.id));
-
-        // Simulate a Beat archived (e.g. by `beat delete`) without its join
-        // row cleaned up — the bug `deleteBeat`'s cascade now fixes, and the
-        // defensive filter here is the backstop for a row missed some other way.
-        yield* Effect.promise(() =>
-          testDb
-            .update(beats)
+        yield* Effect.promise(() => makeChapterServing("chapter-1", goal.id));
+        yield* Effect.promise(() => makeChapterServing("chapter-2", goal.id));
+        yield* Effect.promise(() => makeChapterServing("chapter-3", goal.id));
+        yield* Effect.promise(async () => {
+          await testDb
+            .update(chapters)
             .set({ archived: true })
-            .where(eq(beats.id, "beat-1"))
-        );
+            .where(eq(chapters.id, "chapter-1"));
+          await testDb
+            .update(videos)
+            .set({ archived: true })
+            .where(eq(videos.id, "chapter-3-video"));
+        });
 
         const fetched = yield* svc.getLearningGoalById(goal.id);
-        expect(fetched.beatIds).toEqual(["beat-2"]);
+        expect(fetched.chapterIds).toEqual(["chapter-2"]);
 
         const listed = yield* svc.listLearningGoalsByVersionId(draft);
-        expect(listed[0]!.beatIds).toEqual(["beat-2"]);
+        expect(listed[0]!.chapterIds).toEqual(["chapter-2"]);
       }).pipe(Effect.provide(testLayer))
   );
 });
@@ -545,9 +558,14 @@ describe("unlinkBeat", () => {
       yield* Effect.promise(() => makeBeatServing("beat-1", goal.id));
       yield* Effect.promise(() => makeBeatServing("beat-2", goal.id));
 
-      const updated = yield* svc.unlinkBeat(goal.id, "beat-1");
+      yield* svc.unlinkBeat(goal.id, "beat-1");
 
-      expect(updated.beatIds).toEqual(["beat-2"]);
+      const rows = yield* Effect.promise(() =>
+        testDb.query.beatLearningGoals.findMany({
+          where: eq(beatLearningGoals.learningGoalId, goal.id),
+        })
+      );
+      expect(rows.map((r) => r.beatId)).toEqual(["beat-2"]);
     }).pipe(Effect.provide(testLayer))
   );
 
@@ -567,11 +585,8 @@ describe("unlinkBeat", () => {
             .set({ archived: true })
             .where(eq(beats.id, "beat-1"))
         );
-        expect((yield* svc.getLearningGoalById(goal.id)).beatIds).toEqual([]);
+        yield* svc.unlinkBeat(goal.id, "beat-1");
 
-        const updated = yield* svc.unlinkBeat(goal.id, "beat-1");
-
-        expect(updated.beatIds).toEqual([]);
         const row = yield* Effect.promise(() =>
           testDb.query.beatLearningGoals.findFirst({
             where: eq(beatLearningGoals.beatId, "beat-1"),
@@ -589,7 +604,7 @@ describe("unlinkBeat", () => {
 
       const updated = yield* svc.unlinkBeat(goal.id, "never-linked");
 
-      expect(updated.beatIds).toEqual([]);
+      expect(updated.id).toBe(goal.id);
     }).pipe(Effect.provide(testLayer))
   );
 

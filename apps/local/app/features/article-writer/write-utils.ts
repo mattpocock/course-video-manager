@@ -77,7 +77,8 @@ export const saveRecentMode = (mode: Mode): void => {
 export const COURSE_STRUCTURE_STORAGE_KEY =
   "article-writer-include-course-structure";
 export const MEMORY_ENABLED_STORAGE_KEY = "article-writer-memory-enabled";
-export const BEATS_ENABLED_STORAGE_KEY = "article-writer-beats-enabled";
+export const CHAPTER_PLAN_ENABLED_STORAGE_KEY =
+  "article-writer-chapter-plan-enabled";
 export const SCRIPT_ENABLED_STORAGE_KEY = "article-writer-script-enabled";
 export const ANIMATIC_ENABLED_STORAGE_KEY = "article-writer-animatic-enabled";
 export const DIAGRAM_TEXT_ENABLED_STORAGE_KEY =

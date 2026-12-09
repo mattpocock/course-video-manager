@@ -224,7 +224,7 @@ export const makeDuplicateCourse = (db: Database) =>
       sectionValues.push({
         id: newSectionId,
         commitId: newVersionId,
-        previousVersionSectionId: null,
+        previousCommitSectionId: null,
         title: sourceSection.title,
         order: sourceSection.order,
         description: sourceSection.description,
@@ -236,7 +236,7 @@ export const makeDuplicateCourse = (db: Database) =>
         lessonValues.push({
           id: newLessonId,
           sectionId: newSectionId,
-          previousVersionLessonId: null,
+          previousCommitLessonId: null,
           order: sourceLesson.order,
           title: sourceLesson.title,
           description: sourceLesson.description,

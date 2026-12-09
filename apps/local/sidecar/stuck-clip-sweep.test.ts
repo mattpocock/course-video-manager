@@ -28,7 +28,7 @@ beforeEach(async () => {
 });
 
 const seedVideo = async (
-  commitState: "draft" | "pending" | "published" = "draft"
+  commitState: "draft" | "publishing" | "published" = "draft"
 ) => {
   const seeded = await seedDraft(testDb, [{ path: "01-intro", videos: [{}] }], {
     commitState,
@@ -143,14 +143,14 @@ describe("the stuck-Clip sweep", () => {
 
   it("never writes to a Commit", async () => {
     const published = await seedVideo("published");
-    const pending = await seedVideo("pending");
+    const publishing = await seedVideo("publishing");
     const [inPublished] = await seedClips(published, ["transcribing"]);
-    const [inPending] = await seedClips(pending, ["transcribing"]);
+    const [inPublishing] = await seedClips(publishing, ["transcribing"]);
 
     await sweep();
 
     expect(await status(inPublished!)).toBe("transcribing");
-    expect(await status(inPending!)).toBe("transcribing");
+    expect(await status(inPublishing!)).toBe("transcribing");
   });
 
   it("fails a stuck Clip of a Video in no Version (a standalone Video)", async () => {

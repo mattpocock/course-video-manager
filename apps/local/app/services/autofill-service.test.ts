@@ -40,7 +40,7 @@ const runAutofill = async (
   opts?: {
     includeTodoLessons?: boolean;
     fake?: ReturnType<typeof createFakeTextGeneration>;
-    commitState?: "draft" | "pending" | "published";
+    commitState?: "draft" | "publishing" | "published";
   }
 ) => {
   const seeded = await seedDraft(testDb, lessons, {

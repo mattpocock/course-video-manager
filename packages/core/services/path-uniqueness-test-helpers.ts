@@ -10,7 +10,7 @@ export async function dropUniqueIndexes(testDb: TestDb) {
 
 export async function recreateUniqueIndexes(testDb: TestDb) {
   await testDb.execute(
-    sql`CREATE UNIQUE INDEX IF NOT EXISTS "section_version_order_uniq" ON "course-video-manager_section" ("course_version_id", "order") WHERE "archived_at" IS NULL`
+    sql`CREATE UNIQUE INDEX IF NOT EXISTS "section_version_order_uniq" ON "course-video-manager_section" ("commit_id", "order") WHERE "archived_at" IS NULL`
   );
   await testDb.execute(
     sql`CREATE UNIQUE INDEX IF NOT EXISTS "lesson_section_order_uniq" ON "course-video-manager_lesson" ("section_id", "order") WHERE NOT "archived"`

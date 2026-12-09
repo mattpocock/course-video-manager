@@ -26,7 +26,7 @@ const links = [
 const remembered: contextPanelReducer.Remembered = {
   courseStructure: false,
   memory: false,
-  beats: false,
+  chapterPlan: false,
   script: true,
   animatic: true,
   diagramText: true,
@@ -59,7 +59,7 @@ const sourcesInput: ContextSourcesInput = {
   links,
   courseStructure: null,
   pageFields: [],
-  beatsText: "",
+  chapterPlanText: "",
   scriptText: "",
   animaticText: "",
   diagramText: "",
@@ -230,7 +230,7 @@ describe("contextPanelReducer in the Article Writer", () => {
 
   it("sends the memory only once it is switched on, as edited", () => {
     const tester = articleWriter();
-    const texts = { beatsText: "", scriptText: "", animaticText: "" };
+    const texts = { chapterPlanText: "", scriptText: "", animaticText: "" };
 
     expect(selectPromptTexts(tester.getState(), texts).memory).toBeUndefined();
 

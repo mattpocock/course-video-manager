@@ -428,7 +428,6 @@ export function RouteModals({
       videoId: string;
       videoTitle: string;
       clipCount: number;
-      beatCount: number;
       hasScript: boolean;
     } | null;
     lessonBodyWriterVideoId: string | null;
@@ -590,7 +589,6 @@ export function RouteModals({
           videoId={viewState.copyVideoState.videoId}
           videoTitle={viewState.copyVideoState.videoTitle}
           clipCount={viewState.copyVideoState.clipCount}
-          beatCount={viewState.copyVideoState.beatCount}
           hasScript={viewState.copyVideoState.hasScript}
           open={true}
           onOpenChange={(open) => {

@@ -1,5 +1,5 @@
 {
-  "id": "e4f9c2c1-c5c7-4d8a-8e84-bc1a455939d7",
+  "id": "2c4d62cd-01cc-401c-bbbb-1df9b0227487",
   "prevId": "7130c309-ee67-4a0b-9272-86ecf85bb9db",
   "version": "7",
   "dialect": "postgresql",
@@ -99,9 +99,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "agent_session_entry_agent_session_id_idx": {
           "name": "agent_session_entry_agent_session_id_idx",
@@ -114,29 +114,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_agent_session_entry_agent_session_id_course-video-manager_agent_session_id_fk": {
           "name": "course-video-manager_agent_session_entry_agent_session_id_course-video-manager_agent_session_id_fk",
           "tableFrom": "course-video-manager_agent_session_entry",
-          "tableTo": "course-video-manager_agent_session",
           "columnsFrom": ["agent_session_id"],
+          "tableTo": "course-video-manager_agent_session",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_agent_session_entry_clip_id_course-video-manager_clip_id_fk": {
           "name": "course-video-manager_agent_session_entry_clip_id_course-video-manager_clip_id_fk",
           "tableFrom": "course-video-manager_agent_session_entry",
-          "tableTo": "course-video-manager_clip",
           "columnsFrom": ["clip_id"],
+          "tableTo": "course-video-manager_clip",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -190,9 +190,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -410,9 +410,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -456,29 +456,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_beat_learning_goal_beat_id_course-video-manager_beat_id_fk": {
           "name": "course-video-manager_beat_learning_goal_beat_id_course-video-manager_beat_id_fk",
           "tableFrom": "course-video-manager_beat_learning_goal",
-          "tableTo": "course-video-manager_beat",
           "columnsFrom": ["beat_id"],
+          "tableTo": "course-video-manager_beat",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_beat_learning_goal_learning_goal_id_course-video-manager_learning_goal_id_fk": {
           "name": "course-video-manager_beat_learning_goal_learning_goal_id_course-video-manager_learning_goal_id_fk",
           "tableFrom": "course-video-manager_beat_learning_goal",
-          "tableTo": "course-video-manager_learning_goal",
           "columnsFrom": ["learning_goal_id"],
+          "tableTo": "course-video-manager_learning_goal",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -569,20 +569,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_beat_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_beat_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_beat",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -620,29 +620,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_chapter_learning_goal_chapter_id_course-video-manager_chapter_id_fk": {
           "name": "course-video-manager_chapter_learning_goal_chapter_id_course-video-manager_chapter_id_fk",
           "tableFrom": "course-video-manager_chapter_learning_goal",
-          "tableTo": "course-video-manager_chapter",
           "columnsFrom": ["chapter_id"],
+          "tableTo": "course-video-manager_chapter",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_chapter_learning_goal_learning_goal_id_course-video-manager_learning_goal_id_fk": {
           "name": "course-video-manager_chapter_learning_goal_learning_goal_id_course-video-manager_learning_goal_id_fk",
           "tableFrom": "course-video-manager_chapter_learning_goal",
-          "tableTo": "course-video-manager_learning_goal",
           "columnsFrom": ["learning_goal_id"],
+          "tableTo": "course-video-manager_learning_goal",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -718,20 +718,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_chapter_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_chapter_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_chapter",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -817,29 +817,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_chat_highlight_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_chat_highlight_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_chat_highlight",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "course-video-manager_chat_highlight_recording_session_id_course-video-manager_recording_session_id_fk": {
           "name": "course-video-manager_chat_highlight_recording_session_id_course-video-manager_recording_session_id_fk",
           "tableFrom": "course-video-manager_chat_highlight",
-          "tableTo": "course-video-manager_recording_session",
           "columnsFrom": ["recording_session_id"],
+          "tableTo": "course-video-manager_recording_session",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -979,20 +979,20 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_clip_layer_clip_id_course-video-manager_clip_id_fk": {
           "name": "course-video-manager_clip_layer_clip_id_course-video-manager_clip_id_fk",
           "tableFrom": "course-video-manager_clip_layer",
-          "tableTo": "course-video-manager_clip",
           "columnsFrom": ["clip_id"],
+          "tableTo": "course-video-manager_clip",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1065,20 +1065,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_clip_mockup_chapter_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_clip_mockup_chapter_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_clip_mockup_chapter",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1154,9 +1154,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_mockup_comment_clip_mockup_id_idx": {
           "name": "clip_mockup_comment_clip_mockup_id_idx",
@@ -1169,9 +1169,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_mockup_comment_clip_mockup_chapter_id_idx": {
           "name": "clip_mockup_comment_clip_mockup_chapter_id_idx",
@@ -1184,9 +1184,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_mockup_comment_chapter_id_idx": {
           "name": "clip_mockup_comment_chapter_id_idx",
@@ -1199,47 +1199,47 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_clip_mockup_comment_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_clip_mockup_comment_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_clip_mockup_comment",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_clip_mockup_comment_clip_mockup_id_course-video-manager_clip_mockup_id_fk": {
           "name": "course-video-manager_clip_mockup_comment_clip_mockup_id_course-video-manager_clip_mockup_id_fk",
           "tableFrom": "course-video-manager_clip_mockup_comment",
-          "tableTo": "course-video-manager_clip_mockup",
           "columnsFrom": ["clip_mockup_id"],
+          "tableTo": "course-video-manager_clip_mockup",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_clip_mockup_comment_clip_mockup_chapter_id_course-video-manager_clip_mockup_chapter_id_fk": {
           "name": "course-video-manager_clip_mockup_comment_clip_mockup_chapter_id_course-video-manager_clip_mockup_chapter_id_fk",
           "tableFrom": "course-video-manager_clip_mockup_comment",
-          "tableTo": "course-video-manager_clip_mockup_chapter",
           "columnsFrom": ["clip_mockup_chapter_id"],
+          "tableTo": "course-video-manager_clip_mockup_chapter",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_clip_mockup_comment_chapter_id_course-video-manager_chapter_id_fk": {
           "name": "course-video-manager_clip_mockup_comment_chapter_id_course-video-manager_chapter_id_fk",
           "tableFrom": "course-video-manager_clip_mockup_comment",
-          "tableTo": "course-video-manager_chapter",
           "columnsFrom": ["chapter_id"],
+          "tableTo": "course-video-manager_chapter",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1352,9 +1352,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_mockup_chapter_id_idx": {
           "name": "clip_mockup_chapter_id_idx",
@@ -1367,9 +1367,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_mockup_pending_voice_video_id_order_idx": {
           "name": "clip_mockup_pending_voice_video_id_order_idx",
@@ -1388,30 +1388,30 @@
             }
           ],
           "isUnique": false,
-          "where": "\"course-video-manager_clip_mockup\".\"voice_status\" = 'pending' AND NOT \"course-video-manager_clip_mockup\".\"archived\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"course-video-manager_clip_mockup\".\"voice_status\" = 'pending' AND NOT \"course-video-manager_clip_mockup\".\"archived\"",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_clip_mockup_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_clip_mockup_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_clip_mockup",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_clip_mockup_chapter_id_course-video-manager_chapter_id_fk": {
           "name": "course-video-manager_clip_mockup_chapter_id_course-video-manager_chapter_id_fk",
           "tableFrom": "course-video-manager_clip_mockup",
-          "tableTo": "course-video-manager_chapter",
           "columnsFrom": ["chapter_id"],
+          "tableTo": "course-video-manager_chapter",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -1472,20 +1472,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_clip_transcript_word_clip_id_course-video-manager_clip_id_fk": {
           "name": "course-video-manager_clip_transcript_word_clip_id_course-video-manager_clip_id_fk",
           "tableFrom": "course-video-manager_clip_transcript_word",
-          "tableTo": "course-video-manager_clip",
           "columnsFrom": ["clip_id"],
+          "tableTo": "course-video-manager_clip",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1535,11 +1535,11 @@
         "course-video-manager_clip_web_link_clip_id_course-video-manager_clip_id_fk": {
           "name": "course-video-manager_clip_web_link_clip_id_course-video-manager_clip_id_fk",
           "tableFrom": "course-video-manager_clip_web_link",
-          "tableTo": "course-video-manager_clip",
           "columnsFrom": ["clip_id"],
+          "tableTo": "course-video-manager_clip",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1685,9 +1685,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_diagram_snapshot_id_idx": {
           "name": "clip_diagram_snapshot_id_idx",
@@ -1700,9 +1700,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_video_id_idx": {
           "name": "clip_video_id_idx",
@@ -1715,9 +1715,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "clip_transcribing_video_id_idx": {
           "name": "clip_transcribing_video_id_idx",
@@ -1730,54 +1730,54 @@
             }
           ],
           "isUnique": false,
-          "where": "\"course-video-manager_clip\".\"transcription_status\" = 'transcribing'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"course-video-manager_clip\".\"transcription_status\" = 'transcribing'",
+          "concurrently": false
         },
         "clip_filmed_at_idx": {
           "name": "clip_filmed_at_idx",
           "columns": [
             {
               "expression": "least(\"created_at\", \"transcribed_at\")",
-              "asc": true,
               "isExpression": true,
+              "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_clip_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_clip_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_clip",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_clip_diagram_snapshot_id_course-video-manager_diagram_snapshot_id_fk": {
           "name": "course-video-manager_clip_diagram_snapshot_id_course-video-manager_diagram_snapshot_id_fk",
           "tableFrom": "course-video-manager_clip",
-          "tableTo": "course-video-manager_diagram_snapshot",
           "columnsFrom": ["diagram_snapshot_id"],
+          "tableTo": "course-video-manager_diagram_snapshot",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "course-video-manager_clip_recording_session_id_course-video-manager_recording_session_id_fk": {
           "name": "course-video-manager_clip_recording_session_id_course-video-manager_recording_session_id_fk",
           "tableFrom": "course-video-manager_clip",
-          "tableTo": "course-video-manager_recording_session",
           "columnsFrom": ["recording_session_id"],
+          "tableTo": "course-video-manager_recording_session",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1862,10 +1862,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"course-video-manager_course_version\".\"commit_state\" = 'pending'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"course-video-manager_course_version\".\"commit_state\" = 'pending'",
+          "concurrently": false
         },
         "course_version_course_id_idx": {
           "name": "course_version_course_id_idx",
@@ -1878,20 +1878,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_course_version_course_id_course-video-manager_course_id_fk": {
           "name": "course-video-manager_course_version_course_id_course-video-manager_course_id_fk",
           "tableFrom": "course-video-manager_course_version",
-          "tableTo": "course-video-manager_course",
           "columnsFrom": ["course_id"],
+          "tableTo": "course-video-manager_course",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1936,12 +1936,6 @@
           "notNull": true,
           "default": "''"
         },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1962,22 +1956,17 @@
             }
           ],
           "isUnique": true,
-          "where": "NOT \"course-video-manager_course\".\"archived\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "NOT \"course-video-manager_course\".\"archived\"",
+          "concurrently": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "course_role_valid": {
-          "name": "course_role_valid",
-          "value": "\"course-video-manager_course\".\"role\" IN ('revenue', 'audience', 'internal')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.course-video-manager_deliverable": {
@@ -2074,20 +2063,20 @@
         "course-video-manager_deliverable_course_deliverable_id_course-video-manager_deliverable_id_fk": {
           "name": "course-video-manager_deliverable_course_deliverable_id_course-video-manager_deliverable_id_fk",
           "tableFrom": "course-video-manager_deliverable_course",
-          "tableTo": "course-video-manager_deliverable",
           "columnsFrom": ["deliverable_id"],
+          "tableTo": "course-video-manager_deliverable",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_deliverable_course_course_id_course-video-manager_course_id_fk": {
           "name": "course-video-manager_deliverable_course_course_id_course-video-manager_course_id_fk",
           "tableFrom": "course-video-manager_deliverable_course",
-          "tableTo": "course-video-manager_course",
           "columnsFrom": ["course_id"],
+          "tableTo": "course-video-manager_course",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2123,20 +2112,20 @@
         "course-video-manager_deliverable_pitch_deliverable_id_course-video-manager_deliverable_id_fk": {
           "name": "course-video-manager_deliverable_pitch_deliverable_id_course-video-manager_deliverable_id_fk",
           "tableFrom": "course-video-manager_deliverable_pitch",
-          "tableTo": "course-video-manager_deliverable",
           "columnsFrom": ["deliverable_id"],
+          "tableTo": "course-video-manager_deliverable",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_deliverable_pitch_pitch_id_course-video-manager_pitch_id_fk": {
           "name": "course-video-manager_deliverable_pitch_pitch_id_course-video-manager_pitch_id_fk",
           "tableFrom": "course-video-manager_deliverable_pitch",
-          "tableTo": "course-video-manager_pitch",
           "columnsFrom": ["pitch_id"],
+          "tableTo": "course-video-manager_pitch",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2249,8 +2238,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "to_tsvector('english', coalesce(search_text, ''))",
-            "type": "stored"
+            "type": "stored",
+            "as": "to_tsvector('english', coalesce(search_text, ''))"
           }
         },
         "created_at": {
@@ -2279,9 +2268,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "diagram_snapshot_search_vector_idx": {
           "name": "diagram_snapshot_search_vector_idx",
@@ -2294,20 +2283,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "gin",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_diagram_snapshot_diagram_id_course-video-manager_diagram_id_fk": {
           "name": "course-video-manager_diagram_snapshot_diagram_id_course-video-manager_diagram_id_fk",
           "tableFrom": "course-video-manager_diagram_snapshot",
-          "tableTo": "course-video-manager_diagram",
           "columnsFrom": ["diagram_id"],
+          "tableTo": "course-video-manager_diagram",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2358,8 +2347,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "to_tsvector('english', coalesce(search_text, ''))",
-            "type": "stored"
+            "type": "stored",
+            "as": "to_tsvector('english', coalesce(search_text, ''))"
           }
         },
         "created_at": {
@@ -2389,9 +2378,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "gin",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -2507,20 +2496,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_job_event_job_id_course-video-manager_job_id_fk": {
           "name": "course-video-manager_job_event_job_id_course-video-manager_job_id_fk",
           "tableFrom": "course-video-manager_job_event",
-          "tableTo": "course-video-manager_job",
           "columnsFrom": ["job_id"],
+          "tableTo": "course-video-manager_job",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2677,9 +2666,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "job_status_lease_idx": {
           "name": "job_status_lease_idx",
@@ -2698,9 +2687,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "job_depends_on_idx": {
           "name": "job_depends_on_idx",
@@ -2713,20 +2702,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_job_depends_on_course-video-manager_job_id_fk": {
           "name": "course-video-manager_job_depends_on_course-video-manager_job_id_fk",
           "tableFrom": "course-video-manager_job",
-          "tableTo": "course-video-manager_job",
           "columnsFrom": ["depends_on"],
+          "tableTo": "course-video-manager_job",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -2780,29 +2769,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_learning_goal_dependency_dependent_id_course-video-manager_learning_goal_id_fk": {
           "name": "course-video-manager_learning_goal_dependency_dependent_id_course-video-manager_learning_goal_id_fk",
           "tableFrom": "course-video-manager_learning_goal_dependency",
-          "tableTo": "course-video-manager_learning_goal",
           "columnsFrom": ["dependent_id"],
+          "tableTo": "course-video-manager_learning_goal",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_learning_goal_dependency_prerequisite_id_course-video-manager_learning_goal_id_fk": {
           "name": "course-video-manager_learning_goal_dependency_prerequisite_id_course-video-manager_learning_goal_id_fk",
           "tableFrom": "course-video-manager_learning_goal_dependency",
-          "tableTo": "course-video-manager_learning_goal",
           "columnsFrom": ["prerequisite_id"],
+          "tableTo": "course-video-manager_learning_goal",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2903,9 +2892,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "learning_goal_course_version_id_idx": {
           "name": "learning_goal_course_version_id_idx",
@@ -2918,9 +2907,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "learning_goal_lesson_id_idx": {
           "name": "learning_goal_lesson_id_idx",
@@ -2933,38 +2922,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_learning_goal_course_version_id_course-video-manager_course_version_id_fk": {
           "name": "course-video-manager_learning_goal_course_version_id_course-video-manager_course_version_id_fk",
           "tableFrom": "course-video-manager_learning_goal",
-          "tableTo": "course-video-manager_course_version",
           "columnsFrom": ["course_version_id"],
+          "tableTo": "course-video-manager_course_version",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_learning_goal_lesson_id_course-video-manager_lesson_id_fk": {
           "name": "course-video-manager_learning_goal_lesson_id_course-video-manager_lesson_id_fk",
           "tableFrom": "course-video-manager_learning_goal",
-          "tableTo": "course-video-manager_lesson",
           "columnsFrom": ["lesson_id"],
+          "tableTo": "course-video-manager_lesson",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "course-video-manager_learning_goal_section_id_course-video-manager_section_id_fk": {
           "name": "course-video-manager_learning_goal_section_id_course-video-manager_section_id_fk",
           "tableFrom": "course-video-manager_learning_goal",
-          "tableTo": "course-video-manager_section",
           "columnsFrom": ["section_id"],
+          "tableTo": "course-video-manager_section",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3093,21 +3082,21 @@
             }
           ],
           "isUnique": true,
-          "where": "NOT \"course-video-manager_lesson\".\"archived\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "NOT \"course-video-manager_lesson\".\"archived\"",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_lesson_section_id_course-video-manager_section_id_fk": {
           "name": "course-video-manager_lesson_section_id_course-video-manager_section_id_fk",
           "tableFrom": "course-video-manager_lesson",
-          "tableTo": "course-video-manager_section",
           "columnsFrom": ["section_id"],
+          "tableTo": "course-video-manager_section",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3165,8 +3154,8 @@
       "uniqueConstraints": {
         "course-video-manager_link_url_unique": {
           "name": "course-video-manager_link_url_unique",
-          "nullsNotDistinct": false,
-          "columns": ["url"]
+          "columns": ["url"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -3290,20 +3279,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_overlay_clip_id_course-video-manager_clip_id_fk": {
           "name": "course-video-manager_overlay_clip_id_course-video-manager_clip_id_fk",
           "tableFrom": "course-video-manager_overlay",
-          "tableTo": "course-video-manager_clip",
           "columnsFrom": ["clip_id"],
+          "tableTo": "course-video-manager_clip",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3464,19 +3453,19 @@
         "course-video-manager_planning_diagram_course_id_course-video-manager_course_id_fk": {
           "name": "course-video-manager_planning_diagram_course_id_course-video-manager_course_id_fk",
           "tableFrom": "course-video-manager_planning_diagram",
-          "tableTo": "course-video-manager_course",
           "columnsFrom": ["course_id"],
+          "tableTo": "course-video-manager_course",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "planning_diagram_course_id_uniq": {
           "name": "planning_diagram_course_id_uniq",
-          "nullsNotDistinct": false,
-          "columns": ["course_id"]
+          "columns": ["course_id"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -3570,10 +3559,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"course-video-manager_posting_queue_entry\".\"state\" IN ('queued', 'posting', 'held')",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"course-video-manager_posting_queue_entry\".\"state\" IN ('queued', 'posting', 'held')",
+          "concurrently": false
         },
         "posting_queue_entry_claimed_slot_uniq": {
           "name": "posting_queue_entry_claimed_slot_uniq",
@@ -3586,9 +3575,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "posting_queue_entry_ended_at_idx": {
           "name": "posting_queue_entry_ended_at_idx",
@@ -3601,20 +3590,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_posting_queue_entry_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_posting_queue_entry_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_posting_queue_entry",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3675,20 +3664,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_recording_session_scene_event_recording_session_id_course-video-manager_recording_session_id_fk": {
           "name": "course-video-manager_recording_session_scene_event_recording_session_id_course-video-manager_recording_session_id_fk",
           "tableFrom": "course-video-manager_recording_session_scene_event",
-          "tableTo": "course-video-manager_recording_session",
           "columnsFrom": ["recording_session_id"],
+          "tableTo": "course-video-manager_recording_session",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3818,29 +3807,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_recording_session_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_recording_session_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_recording_session",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "course-video-manager_recording_session_av_calibration_id_course-video-manager_av_calibration_id_fk": {
           "name": "course-video-manager_recording_session_av_calibration_id_course-video-manager_av_calibration_id_fk",
           "tableFrom": "course-video-manager_recording_session",
-          "tableTo": "course-video-manager_av_calibration",
           "columnsFrom": ["av_calibration_id"],
+          "tableTo": "course-video-manager_av_calibration",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -3949,21 +3938,21 @@
             }
           ],
           "isUnique": true,
-          "where": "\"course-video-manager_section\".\"archived_at\" IS NULL",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"course-video-manager_section\".\"archived_at\" IS NULL",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_section_course_version_id_course-video-manager_course_version_id_fk": {
           "name": "course-video-manager_section_course_version_id_course-video-manager_course_version_id_fk",
           "tableFrom": "course-video-manager_section",
-          "tableTo": "course-video-manager_course_version",
           "columnsFrom": ["course_version_id"],
+          "tableTo": "course-video-manager_course_version",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4133,11 +4122,11 @@
         "course-video-manager_thumbnail_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_thumbnail_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_thumbnail",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4199,11 +4188,11 @@
         "course-video-manager_video_post_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_video_post_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_video_post",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4348,10 +4337,10 @@
             }
           ],
           "isUnique": true,
-          "where": "NOT \"course-video-manager_video\".\"archived\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "NOT \"course-video-manager_video\".\"archived\"",
+          "concurrently": false
         },
         "video_pitch_id_idx": {
           "name": "video_pitch_id_idx",
@@ -4364,29 +4353,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "course-video-manager_video_lesson_id_course-video-manager_lesson_id_fk": {
           "name": "course-video-manager_video_lesson_id_course-video-manager_lesson_id_fk",
           "tableFrom": "course-video-manager_video",
-          "tableTo": "course-video-manager_lesson",
           "columnsFrom": ["lesson_id"],
+          "tableTo": "course-video-manager_lesson",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "course-video-manager_video_pitch_id_course-video-manager_pitch_id_fk": {
           "name": "course-video-manager_video_pitch_id_course-video-manager_pitch_id_fk",
           "tableFrom": "course-video-manager_video",
-          "tableTo": "course-video-manager_pitch",
           "columnsFrom": ["pitch_id"],
+          "tableTo": "course-video-manager_pitch",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -4445,11 +4434,11 @@
         "course-video-manager_writer_chat_video_id_course-video-manager_video_id_fk": {
           "name": "course-video-manager_writer_chat_video_id_course-video-manager_video_id_fk",
           "tableFrom": "course-video-manager_writer_chat",
-          "tableTo": "course-video-manager_video",
           "columnsFrom": ["video_id"],
+          "tableTo": "course-video-manager_video",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -4517,10 +4506,10 @@
   },
   "enums": {},
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

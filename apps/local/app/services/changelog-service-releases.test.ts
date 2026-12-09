@@ -18,7 +18,7 @@ const commit = (
 describe("the changelog's Commits", () => {
   const changelog = generateChangelog([
     commit("", "draft"),
-    commit("v4", "pending"),
+    commit("v4", "publishing"),
     commit("v3", "publish_failed"),
     commit("v2", "committed"),
     commit("v1", "published"),

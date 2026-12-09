@@ -7,6 +7,7 @@ RuleTester.it = it;
 
 const identifier = { messageId: "identifier" };
 const comment = { messageId: "comment" };
+const string = { messageId: "string" };
 const allowManifestKey = [{ allowedKeys: ["courseVersionId"] }];
 
 new RuleTester({
@@ -15,9 +16,14 @@ new RuleTester({
   valid: [
     "const draftOrCommitId = commits.id;",
     "const s = sections.commitId;",
-    'const column = varchar("course_version_id");',
-    'const table = createTable("course_version", {});',
-    "const t = `course_version_one_pending_uniq`;",
+    'const column = varchar("commit_id");',
+    'const table = createTable("commit", {});',
+    "const t = `commit_one_publishing_uniq`;",
+    'const subject = "course-version";',
+    {
+      code: 'const key = "courseVersionId";',
+      options: allowManifestKey,
+    },
     "// a Commit, copied from the Draft\nconst x = 1;",
     "const versionId = 1;",
     {
@@ -38,6 +44,17 @@ new RuleTester({
     },
   ],
   invalid: [
+    { code: 'const column = varchar("course_version_id");', errors: [string] },
+    {
+      code: 'const table = createTable("course_version", {});',
+      errors: [string],
+    },
+    { code: "const t = `course_version_one_pending_uniq`;", errors: [string] },
+    {
+      code: "const q = sql`SELECT * FROM ${t} JOIN course_version_x`;",
+      errors: [string],
+    },
+    { code: 'const key = "repoVersionId";', errors: [string] },
     { code: "type CourseVersion = { id: string };", errors: [identifier] },
     { code: "const courseVersions = table();", errors: [identifier] },
     { code: "const id = section.repoVersionId;", errors: [identifier] },

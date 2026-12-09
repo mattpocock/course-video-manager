@@ -36,9 +36,9 @@ const ROOT = COPY_PATHS.commit.root;
 
 /** Columns a copy deliberately does not carry, as `table.key`, with why. */
 const NOT_CARRIED: Record<string, string> = {
-  "section.previousVersionSectionId":
+  "section.previousCommitSectionId":
     "points at the parent Commit's row (commit-draft.test.ts)",
-  "lesson.previousVersionLessonId":
+  "lesson.previousCommitLessonId":
     "points at the parent Commit's row (commit-draft.test.ts)",
   "section.createdAt": "a copy is a new row",
   "learning_goal.createdAt": "a copy is a new row",

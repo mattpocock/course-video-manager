@@ -6,10 +6,7 @@ import {
   writeStored,
 } from "@/hooks/use-local-storage";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
-import type { BeatListBeat } from "@/features/beats/beat-list";
-import type { BeatKind } from "@/features/beats/beat-kinds";
 import { formatAnimaticContext } from "@/features/article-writer/format-animatic-context";
-import { formatBeatsContext } from "@/features/article-writer/format-beats-context";
 import { isImageFilePath } from "@/lib/image-file-path";
 import { subscribeActiveDiagramText } from "@/lib/diagram-window";
 import type { TeleprompterView } from "@/features/teleprompter/teleprompter-view";
@@ -52,7 +49,6 @@ const readIncludedSources = (): suggestionsReducer.Included => {
     const parsed = JSON.parse(raw) as Partial<suggestionsReducer.Included>;
     return {
       animatic: parsed.animatic !== false,
-      beats: parsed.beats !== false,
       diagram: parsed.diagram !== false,
       previousVideo: parsed.previousVideo !== false,
     };
@@ -81,7 +77,6 @@ export function useSuggestions(input: {
   teleprompterConnected: boolean;
   teleprompterView: TeleprompterView;
   animatic: AnimaticLine[];
-  beats: BeatListBeat[];
   /** The timeline's items, archived ones left out. */
   items: TimelineItem[];
   insertionPoint: FrontendInsertionPoint;
@@ -203,17 +198,6 @@ export function useSuggestions(input: {
     () => formatAnimaticContext(input.animatic),
     [input.animatic]
   );
-  const beats = useMemo(
-    () =>
-      formatBeatsContext(
-        input.beats.map((beat) => ({
-          kind: beat.kind as BeatKind,
-          title: beat.title,
-          description: beat.description,
-        }))
-      ),
-    [input.beats]
-  );
   const clips = useMemo(
     () =>
       getClipTranscriptsBeforeInsertionPoint(input.items, input.insertionPoint),
@@ -236,7 +220,6 @@ export function useSuggestions(input: {
       type: "editor-context-changed",
       context: {
         animatic,
-        beats,
         clips: JSON.parse(clipsKey) as string[],
         transcribedClipIds:
           transcribedKey === "" ? [] : transcribedKey.split(","),
@@ -246,7 +229,6 @@ export function useSuggestions(input: {
     });
   }, [
     animatic,
-    beats,
     clipsKey,
     transcribedKey,
     diagramSnapshotId,
