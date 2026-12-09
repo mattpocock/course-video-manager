@@ -35,6 +35,8 @@ The code rename is wide (about 140 files), so it lands in steps that each keep `
 
 The database rename is last, and it is one migration: the course version table becomes the commit table, the owner key on Sections becomes the commit key, the lifecycle column becomes `state` with `pending` remapped to `publishing`, and the previous-version pointer columns are renamed. It breaks any older local app or Sidecar until it pulls, so Matt merges it at a quiet moment. It is the one recorded exception to [ADR 0026](0026-migrations-applied-by-hand.md)'s additive-only rule; every earlier step carries no migration.
 
+Migration 0064 carries it (#2832). The table is `commit`, its lifecycle column `state` (`draft`, `committed`, `publishing`, `published`, `publish_failed`), the owner key `commit_id` (on Sections and Learning Goals), and the pointers `previous_commit_section_id` and `previous_commit_lesson_id`. The Draft is still a row of the commit table, in state `draft`, until the branching phase moves it onto its Branch. From then on `local/no-course-version` checks strings too, so the old names stay out of SQL as well.
+
 ## What this supersedes
 
 - [ADR 0018](0018-db-only-courses.md) describes the changelog as a history of Published Versions. The changelog becomes a diff of two Commits, listing Commits with their Publish Status. The rest of 0018 stands.

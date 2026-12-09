@@ -74,15 +74,15 @@ async function createFullCourseStructure() {
       title: "First Lesson",
       icon: "code",
       priority: 3,
-      previousVersionLessonId: "some-old-lesson-id",
+      previousCommitLessonId: "some-old-lesson-id",
       authoringStatus: "done",
     })
     .returning();
 
-  // Set previousVersionSectionId on the active section
+  // Set previousCommitSectionId on the active section
   await testDb
     .update(schema.sections)
-    .set({ previousVersionSectionId: "some-old-section-id" })
+    .set({ previousCommitSectionId: "some-old-section-id" })
     .where(eq(schema.sections.id, activeSection!.id));
 
   const [video] = await testDb
@@ -250,7 +250,7 @@ describe("duplicateCourse", () => {
     expect(versions[0]!.name).toBe("v1.0");
   });
 
-  it("deep-copies sections with correct data and nulls previousVersionSectionId", async () => {
+  it("deep-copies sections with correct data and nulls previousCommitSectionId", async () => {
     const { course } = await createFullCourseStructure();
 
     const result = await run(
@@ -273,10 +273,10 @@ describe("duplicateCourse", () => {
     expect(newSections[0]!.title).toBe("01-intro");
     expect(newSections[0]!.description).toBe("Introduction section");
     expect(newSections[0]!.order).toBe(1);
-    expect(newSections[0]!.previousVersionSectionId).toBeNull();
+    expect(newSections[0]!.previousCommitSectionId).toBeNull();
   });
 
-  it("deep-copies lessons with correct data and nulls previousVersionLessonId", async () => {
+  it("deep-copies lessons with correct data and nulls previousCommitLessonId", async () => {
     const { course } = await createFullCourseStructure();
 
     const result = await run(
@@ -299,7 +299,7 @@ describe("duplicateCourse", () => {
     expect(lessons[0]!.title).toBe("First Lesson");
     expect(lessons[0]!.icon).toBe("code");
     expect(lessons[0]!.priority).toBe(3);
-    expect(lessons[0]!.previousVersionLessonId).toBeNull();
+    expect(lessons[0]!.previousCommitLessonId).toBeNull();
   });
 
   it("copies only active rows at every level", async () => {

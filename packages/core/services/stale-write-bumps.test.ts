@@ -15,7 +15,7 @@ const NOUN_TABLES = {
     exempt: [
       "id",
       "commitId",
-      "previousVersionSectionId",
+      "previousCommitSectionId",
       "lineageId",
       "archivedAt",
       "rev",
@@ -37,7 +37,7 @@ const NOUN_TABLES = {
     exempt: [
       "id",
       "sectionId",
-      "previousVersionLessonId",
+      "previousCommitLessonId",
       "lineageId",
       "rev",
       "createdAt",

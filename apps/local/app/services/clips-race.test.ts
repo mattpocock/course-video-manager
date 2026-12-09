@@ -187,7 +187,7 @@ describe("clips-during-publish race (#1403)", () => {
     );
 
     const idxLock = queries.findIndex(
-      (q) => q.includes(`course_version"`) && q.includes("for update")
+      (q) => q.includes(`_commit"`) && q.includes("for update")
     );
     const idxInsert = queries.findIndex(
       (q) => q.startsWith("insert") && q.includes(`_clip"`)
@@ -215,7 +215,7 @@ describe("clips-during-publish race (#1403)", () => {
     );
 
     const idxLock = queries.findIndex(
-      (q) => q.includes(`course_version"`) && q.includes("for update")
+      (q) => q.includes(`_commit"`) && q.includes("for update")
     );
     const idxCopyInsert = queries.findIndex(
       (q) => q.startsWith("insert") && q.includes(`_section"`)

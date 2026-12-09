@@ -131,7 +131,7 @@ describe("changelog-service", () => {
           "01-intro",
           [
             makeLesson("l2", "01.01-welcome", "l1", ["Hello"]),
-            // Now present - has previousVersionLessonId pointing to a lesson
+            // Now present - has previousCommitLessonId pointing to a lesson
             // that was filtered out of prevVersion
             makeLesson("l3", "01.02-setup", "filtered-l1", ["Setup guide"]),
           ],

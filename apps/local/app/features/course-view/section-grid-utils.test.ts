@@ -10,7 +10,7 @@ function makeLesson(overrides: Partial<Lesson> = {}): Lesson {
   return {
     id: "lesson-1",
     sectionId: "section-1",
-    previousVersionLessonId: null,
+    previousCommitLessonId: null,
     path: "lesson-path",
     title: null,
     description: null,

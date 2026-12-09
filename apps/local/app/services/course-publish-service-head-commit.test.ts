@@ -222,7 +222,7 @@ describe("Commit and Publish, when the start of the release fails", () => {
     await testDb.execute(sql`
       create trigger refuse_publish_start
       before update on ${commitsTable}
-      for each row when (new.commit_state = 'pending')
+      for each row when (new.state = 'publishing')
       execute function refuse_publish_start();
     `);
     const publishNamed = (name: string) =>

@@ -84,10 +84,10 @@
     // directives pass, plus interface JSDoc on an entry point, which the
     // entry-point override at the bottom allows. No exemption for tests.
     "local/no-comments": "error",
-    // ADR 0059 (#2831): the code says Commit and Draft. No identifier or
-    // comment names a CourseVersion (CourseVersion, courseVersion,
-    // repoVersion). String literals are exempt, so the database names
-    // ("course_version", "course_version_id") stay until #2832 renames them.
+    // ADR 0059 (#2831, #2832): the code says Commit and Draft. No identifier,
+    // string or comment names a CourseVersion (CourseVersion, courseVersion,
+    // repoVersion, or the old table and column names, course_version).
+    // Migration tests seed history, so they are exempt in the override below.
     // `courseVersionId` is course.json's field and a key of the Bundle
     // address hash: renaming it is a manifest schema change (spec #2819, out
     // of scope) and would move every Bundle address, so it may stand as a key.
@@ -1426,6 +1426,17 @@
         "apps/local/app/services/**/*.{ts,tsx}"
       ],
       "rules": { "local/fs-writes": "error" }
+    },
+    {
+      // Migration tests seed a database at an earlier migration, where the
+      // table was still course_version (ADR 0059, #2832). The rule and its
+      // test spell the names they reject.
+      "files": [
+        "packages/core/db/migrations*.test.ts",
+        "lint/rules/no-course-version.ts",
+        "lint/rules/no-course-version.test.ts"
+      ],
+      "rules": { "local/no-course-version": "off" }
     },
     {
       // The definition of removeBestEffort: its callers are what gets checked.

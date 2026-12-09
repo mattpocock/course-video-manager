@@ -18,7 +18,7 @@ import { toDate } from "@/packages/clock";
 // A Commit copies the Draft with fresh ids, so a Section, Lesson or Video id
 // read off a Commit is not the Draft's. Every copy keeps its `lineageId`, and
 // the ids of a Commit Discarded before #2825 survive only
-// in the copy's `previousVersionSectionId` / `previousVersionLessonId`. Any
+// in the copy's `previousCommitSectionId` / `previousCommitLessonId`. Any
 // command taking one of these ids resolves it (resolveDraftId), and the
 // stable `lineageId` is accepted wherever the id is.
 // ===========================================================================
@@ -76,7 +76,7 @@ beforeEach(async () => {
     .insert(schema.sections)
     .values({
       commitId: draft!.id,
-      previousVersionSectionId: "section-from-discarded-version",
+      previousCommitSectionId: "section-from-discarded-version",
       title: "intro",
       order: 1,
     })
@@ -85,7 +85,7 @@ beforeEach(async () => {
     .insert(schema.lessons)
     .values({
       sectionId: draftSection!.id,
-      previousVersionLessonId: "lesson-from-discarded-version",
+      previousCommitLessonId: "lesson-from-discarded-version",
       title: "welcome",
       order: 1,
     })
@@ -98,7 +98,7 @@ beforeEach(async () => {
     .insert(schema.sections)
     .values({
       commitId: published!.id,
-      previousVersionSectionId: "section-from-before-v1",
+      previousCommitSectionId: "section-from-before-v1",
       title: "basics",
       order: 1,
     })
@@ -107,7 +107,7 @@ beforeEach(async () => {
     .insert(schema.sections)
     .values({
       commitId: draft!.id,
-      previousVersionSectionId: "section-in-deleted-pending",
+      previousCommitSectionId: "section-in-deleted-pending",
       lineageId: publishedSection!.lineageId,
       title: "basics",
       order: 2,

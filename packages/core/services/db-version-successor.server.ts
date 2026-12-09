@@ -10,7 +10,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
-/** The version-scoped nouns that record a `previousVersion…Id` link. */
+/** The version-scoped nouns that record a `previousCommit…Id` link. */
 export type SuccessorEntity = "section" | "lesson";
 
 /** Where an id from a Commit lives on in a later Commit or the Draft. */
@@ -31,11 +31,11 @@ const MAX_LINKS = 100;
  * Follow a Section or Lesson id forward through later Commits to its
  * equivalent in the Draft, for an id that no longer resolves.
  *
- * Each copied row records its same-Lineage row in the version before it
- * (`previousVersionSectionId` / `previousVersionLessonId`). Before Commits,
+ * Each copied row records its same-Lineage row in the Commit before it
+ * (`previousCommitSectionId` / `previousCommitLessonId`). Before Commits,
  * every Publish cloned a fresh Draft and a Discard deleted the old rows, so
  * an id read then can be gone while the content lives on in the Draft — the
- * previous-version link is the only thing left that remembers it.
+ * previous-Commit link is the only thing left that remembers it.
  *
  * The walk goes forward link by link. If it stops on a row that is not in the
  * Draft (a later link pointed at a version that has since been deleted), the
@@ -64,7 +64,7 @@ export const createVersionSuccessorOps = (db: Database) => {
         })
         .from(sections)
         .innerJoin(commits, eq(sections.commitId, commits.id))
-        .where(eq(sections.previousVersionSectionId, id))
+        .where(eq(sections.previousCommitSectionId, id))
         .limit(1)
     ).pipe(Effect.map(([row]) => (row ? sectionLink(row) : undefined)));
 
@@ -82,7 +82,7 @@ export const createVersionSuccessorOps = (db: Database) => {
         .from(lessons)
         .innerJoin(sections, eq(lessons.sectionId, sections.id))
         .innerJoin(commits, eq(sections.commitId, commits.id))
-        .where(eq(lessons.previousVersionLessonId, id))
+        .where(eq(lessons.previousCommitLessonId, id))
         .limit(1)
     ).pipe(Effect.map(([row]) => row));
 
