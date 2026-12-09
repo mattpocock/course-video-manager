@@ -31,7 +31,6 @@ import {
   DEPEND_HELP,
   UNDEPEND_HELP,
 } from "./learning-goal.help";
-import { warnBeatDeprecated } from "./beat-deprecation";
 
 // ---------------------------------------------------------------------------
 // Options / Args
@@ -76,13 +75,14 @@ const priorityOption = Options.integer("priority").pipe(
   Options.optional
 );
 
-const unlinkBeatOption = entityIdOption("unlink-beat", "beat").pipe(
-  Options.withDescription(
-    "Remove this Beat id's link to the Learning Goal (a single-link removal, " +
-      "not a content patch)."
-  ),
+const unlinkBeatOption = Options.text("unlink-beat").pipe(
+  Options.withDescription("Retired: use 'cvm chapter unlink-goal'."),
   Options.optional
 );
+
+const UNLINK_BEAT_RETIRED =
+  "Beats are gone (ADR 0065): a Learning Goal is served by Chapters. " +
+  "Remove a Chapter's link with 'cvm chapter unlink-goal --learning-goal <id> <chapterId>'.";
 
 const beforeOption = entityIdOption("before", "learning-goal").pipe(
   Options.withDescription(
@@ -222,7 +222,7 @@ const listCmd = Command.make(
               title: r.title,
               lessonId: r.lessonId,
               sectionId: r.sectionId,
-              beatIds: r.beatIds,
+              chapterIds: r.chapterIds,
             }))
       );
     })
@@ -312,24 +312,21 @@ const updateCmd = Command.make(
         description: Option.getOrUndefined(description),
         priority: Option.getOrUndefined(priority),
       };
-      const unlinkBeatId = Option.getOrUndefined(unlinkBeat);
-      if (unlinkBeatId !== undefined) yield* warnBeatDeprecated;
+      if (Option.isSome(unlinkBeat)) {
+        return yield* parseError(UNLINK_BEAT_RETIRED, "learningGoal");
+      }
       const touchesContent = Object.values(fields).some((v) => v !== undefined);
 
-      if (!touchesContent && unlinkBeatId === undefined) {
+      if (!touchesContent) {
         return yield* parseError(
-          "update needs at least one of --title / --description / --priority / --unlink-beat",
+          "update needs at least one of --title / --description / --priority",
           "learningGoal"
         );
       }
 
+      yield* requireActiveLearningGoal(id);
       const svc = yield* LearningGoalOperationsService;
-      let row = yield* requireActiveLearningGoal(id);
-      if (touchesContent) row = yield* svc.updateLearningGoal(id, fields);
-      if (unlinkBeatId !== undefined) {
-        row = yield* svc.unlinkBeat(id, unlinkBeatId);
-      }
-      yield* emitObject(row);
+      yield* emitObject(yield* svc.updateLearningGoal(id, fields));
     })
 ).pipe(Command.withDescription(detail(UPDATE_HELP)));
 

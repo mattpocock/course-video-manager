@@ -25,7 +25,6 @@ export const EditorModals = (props: {
   onCloseChapterNamingModal: () => void;
   /** Clips a copy of this video would duplicate. */
   clipCount: number;
-  beatCount: number;
   hasScript: boolean;
   onCreateVideoFromSelection: (title: string, mode: "copy" | "move") => void;
   /** The **Autofill chapters** modal, owned by useAutofillChaptersModal. */
@@ -117,7 +116,6 @@ export const EditorModals = (props: {
         videoId={videoId}
         videoTitle={videoTitle}
         clipCount={props.clipCount}
-        beatCount={props.beatCount}
         hasScript={props.hasScript}
         open={openModal === "copy-video"}
         onOpenChange={onModalOpenChange["copy-video"]}

@@ -18,7 +18,7 @@ import { generateBrainstormingPrompt } from "@/prompts/generate-brainstorming";
 import { generateScopingDiscussionPrompt } from "@/prompts/generate-scoping-discussion";
 import { generateScopingDocumentPrompt } from "@/prompts/generate-scoping-document";
 import type { GlobalLink } from "@/prompts/link-instructions";
-import { getBeatsSection } from "@/prompts/beats-instructions";
+import { getChapterPlanSection } from "@/prompts/chapter-plan-instructions";
 import { getAnimaticSection } from "@/prompts/animatic-instructions";
 import { getScriptSection } from "@/prompts/script-instructions";
 import { CACHE_BREAKPOINT_1H } from "./prompt-cache";
@@ -67,7 +67,7 @@ export const createTextWritingAgent = (props: {
   courseStructure?: string;
   aiHeroUrl?: string;
   memory?: string;
-  beats?: string;
+  chapterPlan?: string;
   script?: string;
   animatic?: string;
 }) => {
@@ -219,7 +219,7 @@ export const createTextWritingAgent = (props: {
     ? `\n\n## Course Memory\n\nThe following is course-level context provided by the author. Use it to inform your response:\n\n<memory>\n${props.memory}\n</memory>`
     : "";
 
-  const beatsSection = getBeatsSection(props.beats ?? "");
+  const chapterPlanSection = getChapterPlanSection(props.chapterPlan ?? "");
 
   const scriptSection = getScriptSection(props.script ?? "");
 
@@ -229,7 +229,7 @@ export const createTextWritingAgent = (props: {
       systemPrompt +
       memorySection +
       scriptSection +
-      beatsSection +
+      chapterPlanSection +
       getAnimaticSection(props.animatic ?? "", props.transcript),
   });
 };

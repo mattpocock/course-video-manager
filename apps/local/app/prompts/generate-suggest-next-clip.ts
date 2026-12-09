@@ -6,7 +6,7 @@ import { unifiedLineDiff } from "@/lib/unified-line-diff";
  * author say in the next **Clip**?
  *
  * The guide is the **Animatic**, grouped under its Chapters (when the author
- * ticked it); the **Beats** say what each part of the Video is for. Every Clip
+ * ticked it). Every Clip
  * recorded so far goes in, numbered in order; the last few are set apart as
  * where the author is now, matched against that guide. Every source is optional: an unticked or missing one is
  * simply left out. The repo files the author picked in the Context modal,
@@ -27,7 +27,6 @@ export type SuggestNextClipInput = {
    */
   steer?: string;
   animatic?: string;
-  beats?: string;
   /**
    * The Diagram Text of the Active Diagram, the one on screen now, one line
    * per shape.
@@ -195,11 +194,6 @@ export const generateSuggestNextClipPromptParts = (
       "The Animatic: the planned moments of this video, one spoken line per Mockup, grouped under chapters. Each Mockup is roughly one clip.",
       input.animatic
     ),
-    section(
-      "beats",
-      "The Beats: what each part of the video does for the viewer.",
-      input.beats
-    ),
   ].filter(Boolean);
 
   const numbered = input.clips.map((text, i) => `Clip ${i + 1}: ${text}`);
@@ -244,7 +238,7 @@ ${previousVideo ? `\n${previousVideo}\n` : ""}`.trim();
 
   const steer = section(
     "steer",
-    "The creator's own instruction for the next clip: where they are going next. It takes PRIORITY over everything else: where it disagrees with the Animatic or the Beats, follow it.",
+    "The creator's own instruction for the next clip: where they are going next. It takes PRIORITY over everything else: where it disagrees with the Animatic, follow it.",
     input.steer
   );
 

@@ -116,7 +116,7 @@ describe("pitch tree", () => {
           name: "standalone-active.mp4",
           format: "landscape",
           clipCount: 1,
-          beatCount: 0,
+          chapterCount: 0,
           children: [],
         },
       ],

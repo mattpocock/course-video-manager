@@ -5,13 +5,7 @@ import {
 } from "@/services/lesson-move-planner";
 import { attachDerivedPaths } from "@/services/path-projection";
 import { toSlug } from "@/services/lesson-path-service";
-import type {
-  LoaderData,
-  Lesson,
-  Section,
-  Beat,
-  Video,
-} from "./course-view-types";
+import type { LoaderData, Lesson, Section } from "./course-view-types";
 
 /**
  * Fetcher key convention: `course-editor:<event-type>:<entity-id>`.
@@ -67,15 +61,6 @@ function entityIdForEvent(event: CourseEditorEvent): string {
     case "move-lesson-to-section":
     case "set-lesson-authoring-status":
       return event.lessonId;
-    case "create-beat":
-      return event.videoId;
-    case "rename-beat":
-    case "update-beat-description":
-    case "set-beat-kind":
-    case "set-beat-learning-goals":
-    case "delete-beat":
-    case "move-beat":
-      return event.beatId;
   }
 }
 
@@ -142,34 +127,9 @@ export function applyOptimisticEvent(
       return applyMoveLessonToSection(loaderData, event);
     case "move-lessons-to-section":
       return applyMoveLessonsToSection(loaderData, event);
-    case "rename-beat":
-      return withPatchedBeat(loaderData, event.beatId, () => ({
-        rev: event.expectedRev + 1,
-        title: event.title,
-      }));
-    case "update-beat-description":
-      return withPatchedBeat(loaderData, event.beatId, () => ({
-        rev: event.expectedRev + 1,
-        description: event.description,
-      }));
-    case "set-beat-kind":
-      return withPatchedBeat(loaderData, event.beatId, () => ({
-        rev: event.expectedRev + 1,
-        kind: event.kind,
-      }));
-    case "set-beat-learning-goals":
-      return withPatchedBeat(loaderData, event.beatId, () => ({
-        rev: event.expectedRev + 1,
-        learningGoalIds: event.learningGoalIds,
-      }));
-    case "delete-beat":
-      return applyDeleteBeat(loaderData, event.beatId);
-    case "move-beat":
-      return applyMoveBeat(loaderData, event);
     // Creates have no optimistic row: the new entity appears when the loader
     // revalidates with its server-assigned id.
     case "add-lesson":
-    case "create-beat":
     case "create-real-lesson":
     case "create-section":
       return loaderData;
@@ -480,160 +440,6 @@ function withPatchedLesson(
         return { ...lesson, ...patchFn(lesson) };
       }
       return lesson;
-    });
-    return sectionChanged ? { ...section, lessons } : section;
-  });
-
-  if (!found) return loaderData;
-
-  return {
-    ...loaderData,
-    selectedCourse: { ...course, sections },
-  };
-}
-
-/**
- * Patch a single Beat in place, walking sections → lessons → videos →
- * beats and rebuilding only the branches that change (reference equality is
- * preserved for everything else, like the lesson/section helpers).
- */
-function withPatchedBeat(
-  loaderData: LoaderData,
-  beatId: string,
-  patchFn: (beat: Beat) => Partial<Beat>
-): LoaderData {
-  return withMappedVideoBeats(loaderData, (video) => {
-    const idx = video.beats.findIndex((s) => s.id === beatId);
-    if (idx === -1) return null;
-    const beats = video.beats.map((s) =>
-      s.id === beatId ? { ...s, ...patchFn(s) } : s
-    );
-    return { ...video, beats };
-  });
-}
-
-function applyDeleteBeat(loaderData: LoaderData, beatId: string): LoaderData {
-  return withMappedVideoBeats(loaderData, (video) => {
-    if (!video.beats.some((s) => s.id === beatId)) return null;
-    return {
-      ...video,
-      beats: video.beats.filter((s) => s.id !== beatId),
-    };
-  });
-}
-
-/**
- * Move a Beat within or across Videos: drop it from its source Video and
- * splice it into the target before `beforeBeatId` (or append). Display order
- * is array order; the server recomputes the fractional key on revalidation.
- */
-/**
- * Unlike `reorder-lessons` (which carries the full ordered id list, per ADR
- * 0002), a beat move carries a single `beforeBeatId` anchor — deliberately
- * mirroring the cross-parent lesson move (ADR 0011/0013) since a move can
- * reassign the beat to a different Video. The applier splices the moved
- * beat in front of that anchor (or appends when null).
- */
-function applyMoveBeat(
-  loaderData: LoaderData,
-  event: Extract<CourseEditorEvent, { type: "move-beat" }>
-): LoaderData {
-  const course = loaderData.selectedCourse;
-  if (!course) return loaderData;
-
-  const { beatId, targetVideoId } = event;
-  const beforeBeatId = event.beforeBeatId ?? null;
-
-  // Find the beat being moved across all videos.
-  let moved: Beat | undefined;
-  for (const section of course.sections) {
-    for (const lesson of section.lessons) {
-      for (const video of lesson.videos) {
-        const found = video.beats.find((s) => s.id === beatId);
-        if (found) moved = found;
-      }
-    }
-  }
-  if (!moved) return loaderData;
-
-  const movedInTarget: Beat = { ...moved, videoId: targetVideoId };
-
-  const remapVideo = (video: Video): Video => {
-    const isSource = video.beats.some((s) => s.id === beatId);
-    const isTarget = video.id === targetVideoId;
-    if (!isSource && !isTarget) return video;
-
-    let beats = video.beats.filter((s) => s.id !== beatId);
-    if (isTarget) {
-      const idx =
-        beforeBeatId !== null
-          ? beats.findIndex((s) => s.id === beforeBeatId)
-          : -1;
-      beats =
-        idx === -1
-          ? [...beats, movedInTarget]
-          : [...beats.slice(0, idx), movedInTarget, ...beats.slice(idx)];
-    }
-    return { ...video, beats };
-  };
-
-  let changed = false;
-  const sections = course.sections.map((section) => {
-    let sectionChanged = false;
-    const lessons = section.lessons.map((lesson) => {
-      let lessonChanged = false;
-      const videos = lesson.videos.map((video) => {
-        const next = remapVideo(video);
-        if (next !== video) {
-          lessonChanged = true;
-          sectionChanged = true;
-          changed = true;
-        }
-        return next;
-      });
-      return lessonChanged ? { ...lesson, videos } : lesson;
-    });
-    return sectionChanged ? { ...section, lessons } : section;
-  });
-
-  if (!changed) return loaderData;
-
-  return {
-    ...loaderData,
-    selectedCourse: { ...course, sections },
-  };
-}
-
-/**
- * Walk to the first Video whose `mapVideo` returns a changed video (non-null)
- * and rebuild just that branch. Returns `loaderData` unchanged if no video is
- * touched, so unrelated sections keep their reference.
- */
-function withMappedVideoBeats(
-  loaderData: LoaderData,
-  mapVideo: (video: Video) => Video | null
-): LoaderData {
-  const course = loaderData.selectedCourse;
-  if (!course) return loaderData;
-
-  let found = false;
-  const sections = course.sections.map((section) => {
-    if (found) return section;
-    let sectionChanged = false;
-    const lessons = section.lessons.map((lesson) => {
-      if (found) return lesson;
-      let lessonChanged = false;
-      const videos = lesson.videos.map((video) => {
-        if (found) return video;
-        const next = mapVideo(video);
-        if (next === null) return video;
-        found = true;
-        lessonChanged = true;
-        return next;
-      });
-      if (!lessonChanged) return lesson;
-      sectionChanged = true;
-      return { ...lesson, videos };
     });
     return sectionChanged ? { ...section, lessons } : section;
   });

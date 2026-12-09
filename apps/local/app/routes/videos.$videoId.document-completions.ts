@@ -67,7 +67,7 @@ const chatSchema = Schema.Struct({
     Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.String })),
     { default: () => [] }
   ),
-  beats: Schema.optional(Schema.String),
+  chapterPlan: Schema.optional(Schema.String),
   script: Schema.optional(Schema.String),
   animatic: Schema.optional(Schema.String),
 });
@@ -184,7 +184,7 @@ export const action = makeAction({
         links,
         courseStructure: courseStructureText,
         memory: parsed.memory,
-        beats: parsed.beats,
+        chapterPlan: parsed.chapterPlan,
         script: parsed.script,
         animatic: parsed.animatic,
       });

@@ -444,9 +444,16 @@
       "breakpoints": true
     },
     {
+      "idx": 63,
+      "version": "7",
+      "when": 1796572531061,
+      "tag": "0063_beats_into_chapters",
+      "breakpoints": true
+    },
+    {
       "idx": 64,
       "version": "7",
-      "when": 1796655367715,
+      "when": 1796832490125,
       "tag": "0064_rename_course_version_to_commit",
       "breakpoints": true
     }

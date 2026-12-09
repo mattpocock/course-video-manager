@@ -11,7 +11,7 @@ is the whole operation. They belong to a VIDEO (never to a Lesson directly) —
 lesson-bound and standalone Videos behave identically here.
 
 What they are FOR: extra context for the Article Writer. When you write an
-article, CVM feeds the writer the Video's derived Transcript, its Beats, and
+article, CVM feeds the writer the Video's derived Transcript, its Chapters, and
 the text Files attached to it. So a File is how you hand the writer material
 that was never spoken on camera — a code sample, a snippet dug out of a chat
 log, research notes, a spec.
@@ -43,7 +43,7 @@ here needs that machine and none of them can work anywhere else. On any other
 box the command is refused before it does anything, with _tag
 "LocalOnlyCommandError" and exit 7, naming what it would have needed. That is
 a full stop, not a retry: no token, no pull and no repeat will make it work.
-Read a Video's Transcript, Script or Beats instead — those are on the API.
+Read a Video's Transcript, Script or Chapters instead — those are on the API.
 
 Verbs (flags come BEFORE the positional args — a flag after them exits 3):
   list   --video <id>                    Every file, recursively

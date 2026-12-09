@@ -8,7 +8,7 @@ import type {
   IndexedClip,
   SectionWithWordCount,
 } from "@cvm/core/lib/transcript-types";
-import type { BeatKind } from "@/features/beats/beat-kinds";
+import type { ChapterPlanContextItem } from "./format-chapter-plan-context";
 import type { VideoRole } from "@/services/lesson-warnings";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 import type { ClipDiagramTextEntry } from "@/lib/transcript-builder";
@@ -81,7 +81,7 @@ export interface WriterContext {
   fullPath: string;
   isStandalone: boolean;
   videoTitle: string;
-  beats: Array<{ kind: BeatKind; title: string; description: string }>;
+  chapterPlan: ChapterPlanContextItem[];
   /** The video's script — the base Matt improvised from. Empty when unwritten. */
   script: string;
   /** The video's Animatic as lines, comments attached. Empty when it has none. */

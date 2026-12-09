@@ -63,20 +63,20 @@ describe("course editor refusals reach the page", () => {
 });
 
 describe("a refusal carries the event it refused", () => {
-  it("so a Beat editor can open again holding the unsaved text", () => {
+  it("so an editor can open again holding the unsaved text", () => {
     const refused: unknown[] = [];
     const stop = onCourseEditorRefusal((conflict) =>
       refused.push(conflict.event)
     );
     const event = {
-      type: "rename-beat" as const,
-      beatId: "b1",
-      title: "Mine",
+      type: "update-section-description" as const,
+      sectionId: "s1",
+      description: "Mine",
       expectedRev: 2,
     };
 
     reportCourseEditorResult(
-      { refused: "This Beat changed elsewhere. Reload to see the latest." },
+      { refused: "This Section changed elsewhere. Reload to see the latest." },
       event
     );
     stop();

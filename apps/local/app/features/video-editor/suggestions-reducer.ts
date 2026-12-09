@@ -12,7 +12,7 @@
  *     The Old Script is never a source: Suggestions follow the one plan.
  *   - Any change to what a suggestion is made from asks again AT ONCE, with
  *     no wait: a new Clip's transcript, a Clip deleted, moved or re-transcribed,
- *     the Insertion Point moved, the Animatic or Beats changed, a source
+ *     the Insertion Point moved, the Animatic changed, a source
  *     ticked or unticked, a Steer given, edited or cleared, or Refresh. The
  *     exception is the on-screen Diagram's text, which asks once editing
  *     pauses for a second.
@@ -72,10 +72,9 @@ import {
 } from "./steers";
 
 export namespace suggestionsReducer {
-  export type Source = "animatic" | "beats" | "diagram" | "previousVideo";
+  export type Source = "animatic" | "diagram" | "previousVideo";
   export const SOURCES: readonly Source[] = [
     "animatic",
-    "beats",
     "diagram",
     "previousVideo",
   ];
@@ -85,8 +84,6 @@ export namespace suggestionsReducer {
   export type EditorContext = {
     /** The Animatic as text; empty when the Video has none. */
     animatic: string;
-    /** The Beats as text; empty when the Video has none. */
-    beats: string;
     /** Transcripts of every Clip before the Insertion Point, oldest first. */
     clips: string[];
     /** Every Clip whose transcript has arrived, so a new one is noticed. */
@@ -194,7 +191,6 @@ type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
 export const ALL_SOURCES_INCLUDED: suggestionsReducer.Included = {
   animatic: true,
-  beats: true,
   diagram: true,
   previousVideo: true,
 };
@@ -241,7 +237,6 @@ export const createInitialSuggestionsState = (input: {
   editId: 0,
   context: {
     animatic: "",
-    beats: "",
     clips: [],
     transcribedClipIds: [],
     diagramSnapshotId: null,
@@ -263,7 +258,6 @@ export const getSourceTexts = (
   state: State
 ): Record<suggestionsReducer.Source, string> => ({
   animatic: state.context.animatic,
-  beats: state.context.beats,
   diagram: state.diagramText,
   previousVideo: capPreviousVideoText(state.previousVideoClips.join("\n")),
 });
@@ -389,7 +383,7 @@ const canAsk = (state: State) => state.open && !state.awaitingRefresh;
 /**
  * Whether `next` can ask and would send something other than `prev` did: a
  * Clip added, deleted, moved or re-transcribed, the Insertion Point moved past
- * a Clip, a new Animatic or Beats. A change to an unticked source
+ * a Clip, or a new Animatic. A change to an unticked source
  * sends the same request, so it does not ask again.
  */
 const asksDifferently = (prev: State, next: State) =>

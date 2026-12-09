@@ -226,7 +226,6 @@ export const useVideoEditorWiring = (
     previousVideoClips: loaderData.previousVideoClips,
     videoCount: loaderData.videoCount,
     referenceCandidates: loaderData.referenceCandidates,
-    beats: loaderData.beats,
     animatic: loaderData.animatic,
     overlays: loaderData.overlays,
     footageNotFound: loaderData.footageNotFound,
