@@ -59,6 +59,16 @@ export const footageFilmedAt = () =>
 export const isCurrentWork = () =>
   sql`(${videos.lessonId} IS NULL OR ${commits.commitState} = 'draft')`;
 
+export const footageWithItsVersion = () =>
+  sql`${clips}
+    JOIN ${videos} ON ${videos.id} = ${clips.videoId}
+    LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
+    LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
+    LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}`;
+
+export const footageStretch = () =>
+  sql`${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}`;
+
 export const isCountedOrigin = () =>
   sql`${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE} AND ${clips.origin} = ${COUNTED_ORIGIN}`;
 
@@ -134,14 +144,10 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
                      min(${filmedAt}) AS any_filmed_at,
                      bool_or(${clips.archived} = false AND ${current}) AS kept,
                      greatest(${clips.sourceEndTime} - ${clips.sourceStartTime}, 0) AS seconds
-              FROM ${clips}
-              JOIN ${videos} ON ${videos.id} = ${clips.videoId}
-              LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
-              LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
+              FROM ${footageWithItsVersion()}
               WHERE ${filmedAt} >= (${localMidnight} - interval '6 days') AT TIME ZONE ${tz}
                 AND ${isCountedOrigin()}
-              GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
+              GROUP BY ${footageStretch()}
             )
             SELECT
               sum(seconds) FILTER (
@@ -166,16 +172,12 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
             WITH segments AS (
               SELECT min(${filmedAt}) AS filmed_at,
                      greatest(${clips.sourceEndTime} - ${clips.sourceStartTime}, 0) AS seconds
-              FROM ${clips}
-              JOIN ${videos} ON ${videos.id} = ${clips.videoId}
-              LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
-              LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
+              FROM ${footageWithItsVersion()}
               WHERE ${filmedAt} >= (${localMidnight} - interval '364 days') AT TIME ZONE ${tz}
                 AND ${isCountedOrigin()}
                 AND ${clips.archived} = false
                 AND ${current}
-              GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
+              GROUP BY ${footageStretch()}
             )
             SELECT to_char((filmed_at AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day,
                    sum(seconds) AS seconds

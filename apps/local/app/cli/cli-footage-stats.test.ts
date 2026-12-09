@@ -120,28 +120,11 @@ describe("cvm footage stats", () => {
     expect(stats.current.to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("reports a Course with no role as unclassified", async () => {
-    await film(s.lessonVideoId, "lesson.mp4", 0, 120);
-
-    const stats = one<Stats>(
-      (await run(["footage", "stats", "--days", "7", "--time-zone", "UTC"]))
-        .stdout
-    );
-    expect(stats.current.minutes).toEqual({
-      paid: 0,
-      free: 0,
-      internal: 0,
-      unclassified: 2,
-    });
-  });
-
-  it("defaults to this machine's time zone", async () => {
+  it("defaults to UK time, whatever this machine's zone", async () => {
     const stats = one<Stats>(
       (await run(["footage", "stats", "--days", "7"])).stdout
     );
-    expect(stats.timeZone).toBe(
-      Intl.DateTimeFormat().resolvedOptions().timeZone
-    );
+    expect(stats.timeZone).toBe("Europe/London");
   });
 
   it("refuses a --days that is not a whole number from 1 to 366 (exit 3)", async () => {

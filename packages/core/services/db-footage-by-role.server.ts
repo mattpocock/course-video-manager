@@ -1,18 +1,13 @@
 import { sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
-import {
-  clips,
-  commits,
-  courses,
-  lessons,
-  sections,
-  videos,
-} from "../db/schema.js";
+import { clips, commits, courses, videos } from "../db/schema.js";
 import type { CourseRole } from "../features/courses/course-role.js";
 import type { Database } from "./drizzle-service.server.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import {
   footageFilmedAt,
+  footageStretch,
+  footageWithItsVersion,
   isCountedOrigin,
   isCurrentWork,
 } from "./db-footage-stats.server.js";
@@ -62,17 +57,13 @@ export const getFootageByRole = Effect.fn("getFootageByRole")(function* (
               SELECT min(${filmedAt}) AS filmed_at,
                      (array_agg(${role} ORDER BY ${filmedAt}, ${clips.id}))[1] AS role,
                      greatest(${clips.sourceEndTime} - ${clips.sourceStartTime}, 0) AS seconds
-              FROM ${clips}
-              JOIN ${videos} ON ${videos.id} = ${clips.videoId}
-              LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
-              LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
+              FROM ${footageWithItsVersion()}
               LEFT JOIN ${courses} ON ${courses.id} = ${commits.repoId}
               WHERE ${filmedAt} >= ${previousFrom} AT TIME ZONE ${tz}
                 AND ${isCountedOrigin()}
                 AND ${clips.archived} = false
                 AND ${isCurrentWork()}
-              GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
+              GROUP BY ${footageStretch()}
             )
             SELECT filmed_at >= ${currentFrom} AT TIME ZONE ${tz} AS is_current,
                    role,

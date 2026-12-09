@@ -1,5 +1,6 @@
 import { Command, Options } from "@effect/cli";
 import { Effect, Option } from "effect";
+import { LONDON_TIME_ZONE } from "@cvm/core/features/time/london-time";
 import type { FootageRoleWindow } from "@cvm/core/services/db-footage-by-role.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { detail, emitObject, parseError } from "@/cli/helpers";
@@ -31,8 +32,8 @@ A stretch of Footage on two Videos takes the role of its earliest copy.
 
 OPTIONS
   --days <n>            Required: the window length, a whole number 1-366.
-  --time-zone <name>    An IANA time zone (default: this machine's, the one
-                        the sidebar uses).
+  --time-zone <name>    An IANA time zone (default: Europe/London, the
+                        CVM's UK time, whatever this machine's zone is).
 
 OUTPUT
   { days, timeZone,
@@ -58,7 +59,7 @@ const days = Options.integer("days").pipe(
   Options.withDescription(`The window length in days, 1-${MAX_DAYS}.`)
 );
 const timeZone = Options.text("time-zone").pipe(
-  Options.withDescription("An IANA time zone (default: this machine's)."),
+  Options.withDescription("An IANA time zone (default: Europe/London)."),
   Options.optional
 );
 
@@ -95,10 +96,7 @@ export const statsCmd = Command.make(
           "footage"
         );
       }
-      const zone = Option.getOrElse(
-        timeZone,
-        () => Intl.DateTimeFormat().resolvedOptions().timeZone
-      );
+      const zone = Option.getOrElse(timeZone, () => LONDON_TIME_ZONE);
       if (!isKnownTimeZone(zone)) {
         return yield* parseError(
           `unknown time zone "${zone}": pass an IANA name such as Europe/London`,
