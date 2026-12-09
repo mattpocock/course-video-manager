@@ -26,7 +26,7 @@ export const EditorLayout = (props: {
       {props.navigation && <EditorCompactHeader {...props.navigation} />}
       <div className="flex flex-col lg:flex-row flex-1 min-h-0 gap-2">
         <ClipTimeline />
-        {/* The Script tab is always available, so the side slot always
+        {/* The Setup Instructions tab is always available, so the side slot always
             renders (three columns): timeline, side panel, player. */}
         <div className="order-3 lg:order-2 lg:w-[40ch] shrink-0 h-full min-h-0">
           {props.sidePanel}

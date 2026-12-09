@@ -96,8 +96,9 @@
       { "allowedKeys": ["courseVersionId"] }
     ],
     // Beats and Clip Mockup Chapters are gone (ADR 0065, #2845): a Video is
-    // planned as its real Chapters. Their tables stay until the contract
-    // migration drops them, but no code may name them again.
+    // planned as its real Chapters. The schema no longer declares
+    // them (the contract migration drops the tables), and no code may name
+    // them again.
     "local/no-retired-planning-names": "error",
     // CODING STANDARD: "Functions stay simple". `modified` counts a whole
     // `switch` as one branch, so an exhaustive switch over a union (another
@@ -1449,8 +1450,7 @@
       "files": [
         "packages/core/db/migrations*.test.ts",
         "lint/rules/no-retired-planning-names.ts",
-        "lint/rules/no-retired-planning-names.test.ts",
-        "apps/local/app/cli/cli-deleted-planning-verbs.test.ts"
+        "lint/rules/no-retired-planning-names.test.ts"
       ],
       "rules": { "local/no-retired-planning-names": "off" }
     },

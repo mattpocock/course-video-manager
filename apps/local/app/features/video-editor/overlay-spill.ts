@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Clip } from "./clip-state-reducer";
-import { LONG_PAUSE_DURATION } from "./constants";
+import { PREVIEW_LONG_PAUSE_SECONDS } from "./constants";
 import type { ClipOverlay } from "./overlay-preview";
 
 /**
@@ -8,7 +8,7 @@ import type { ClipOverlay } from "./overlay-preview";
  *
  * `durationInSeconds` is how long the Clip holds the PREVIEW playhead — its
  * own length plus its long pause, if it has one — not how long the export gives it.
- * The two differ by a fraction of a second per long pause (`LONG_PAUSE_DURATION` here
+ * The two differ by a fraction of a second per long pause (`PREVIEW_LONG_PAUSE_SECONDS` here
  * against `LONG_PAUSE_DURATION_IN_SECONDS` there), which is close enough to
  * show an author where a card lands, and is the clock the card is actually
  * drawn against on screen.
@@ -41,7 +41,7 @@ export const toOverlaySpillClips = (
             clip.sourceEndTime -
             clip.sourceStartTime +
             // The long pause the preview waits out before it starts the next Clip.
-            (clip.pauseType === "long" ? LONG_PAUSE_DURATION : 0),
+            (clip.pauseType === "long" ? PREVIEW_LONG_PAUSE_SECONDS : 0),
         }
       : { databaseId: null, durationInSeconds: null }
   );

@@ -1,7 +1,7 @@
 export const FINAL_VIDEO_PADDING = 0.5 - 0.08;
 export const INSERTION_POINT_ID = "insertion-point";
 export const RECORDING_SESSION_PANELS_ID = "recording-session-panels";
-export const LONG_PAUSE_DURATION = 0.4;
+export const PREVIEW_LONG_PAUSE_SECONDS = 0.4;
 /**
  * The most gain (in dB) the editor's preview adds to a Footage file, and what
  * it adds to Footage CVM filmed until that file is measured

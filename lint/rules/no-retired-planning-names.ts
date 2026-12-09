@@ -4,13 +4,17 @@ type Name = NodeOf<"Identifier"> | NodeOf<"JSXIdentifier">;
 
 type Text = NodeOf<"Literal"> | NodeOf<"TemplateElement">;
 
-const RETIRED_NAME = /beat|clip_?mockup_?chapter/i;
+const wordsOf = (name: string): string =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/[_$]+/g, " ")
+    .toLowerCase();
+
+const RETIRED_WORDS = /\bbeats?\b|\bclip mockup chapters?\b/;
 
 const RETIRED_TEXT =
   /clip[_-]mockup[_-]chapter(?!_id_idx\b)|\bbeat_(?:learning_goal|id)\b|^beats?$/i;
-
-const withoutHeartbeat = (name: string): string =>
-  name.replace(/heart_?beat/gi, "");
 
 const rule: Rule = {
   meta: {
@@ -31,7 +35,7 @@ const rule: Rule = {
     const reported = new Set<number>();
 
     const check = (node: Name) => {
-      if (!RETIRED_NAME.test(withoutHeartbeat(node.name))) return;
+      if (!RETIRED_WORDS.test(wordsOf(node.name))) return;
       if (reported.has(node.range[0])) return;
       reported.add(node.range[0]);
       context.report({

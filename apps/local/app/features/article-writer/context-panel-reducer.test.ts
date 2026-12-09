@@ -245,16 +245,4 @@ describe("contextPanelReducer in the Article Writer", () => {
       "Prefer short paragraphs."
     );
   });
-
-  it("never sends or offers the Old Script: it feeds nothing", () => {
-    const tester = articleWriter();
-    const texts = { chapterPlanText: "", animaticText: "" };
-
-    expect(selectPromptTexts(tester.getState(), texts)).not.toHaveProperty(
-      "script"
-    );
-    expect(
-      selectContextSources(tester.getState(), sourcesInput).map((s) => s.key)
-    ).not.toContain("script");
-  });
 });

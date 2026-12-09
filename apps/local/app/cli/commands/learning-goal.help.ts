@@ -9,7 +9,7 @@ export const HELP = `Learning Goal — the first planning artifact for a Course.
 A Learning Goal states one thing a learner should come away knowing, authored
 BEFORE the Lessons and Videos that teach it. It is the first step of the
 authoring flow: Learning Goals (on the Planning Diagram) -> scaffold
-Lessons/Videos -> Animatic -> Script -> recording -> article. A Learning Goal
+Lessons/Videos -> Animatic -> Setup Instructions -> recording -> article. A Learning Goal
 comes from a Course (its Draft) and may belong to one Lesson of that Draft.
 Its Section is not stored: it is its Lesson's Section, and a goal with no
 Lesson has none. Archiving a Lesson frees its goals; it never deletes them.

@@ -4,7 +4,7 @@ import type {
   DatabaseId,
   FrontendId,
 } from "./clip-state-reducer";
-import { LONG_PAUSE_DURATION } from "./constants";
+import { PREVIEW_LONG_PAUSE_SECONDS } from "./constants";
 import type { ClipOverlay } from "./overlay-preview";
 import {
   groupOverlaysByClip,
@@ -177,7 +177,7 @@ describe("toOverlaySpillClips", () => {
         }),
       ])
     ).toEqual([
-      { databaseId: "a", durationInSeconds: 8 + LONG_PAUSE_DURATION },
+      { databaseId: "a", durationInSeconds: 8 + PREVIEW_LONG_PAUSE_SECONDS },
     ]);
   });
 });

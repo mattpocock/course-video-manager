@@ -43,7 +43,7 @@ here needs that machine and none of them can work anywhere else. On any other
 box the command is refused before it does anything, with _tag
 "LocalOnlyCommandError" and exit 7, naming what it would have needed. That is
 a full stop, not a retry: no token, no pull and no repeat will make it work.
-Read a Video's Transcript, Script or Chapters instead — those are on the API.
+Read a Video's Transcript, Setup Instructions or Chapters instead — those are on the API.
 
 Verbs (flags come BEFORE the positional args — a flag after them exits 3):
   list   --video <id>                    Every file, recursively
