@@ -7,7 +7,8 @@ import type { RemoteRuntime } from "../runtime.js";
 
 /**
  * The `course` verb group: `cvm course list | get | update | tree |
- * transcripts | graph | validate`. `graph` reads the Draft's Learning Goal Dependencies, so
+ * transcripts | graph | validate`, and `cvm footage stats`, whose split is by
+ * each Course's Course Role. `graph` reads the Draft's Learning Goal Dependencies, so
  * its route forwards to the dependency service. `validate` reads the Course's
  * Planning Diagram document for its Ambiguity Flags.
  *
@@ -48,6 +49,10 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/updateCourseRole",
       forward(runtime, CourseOperationsService, "updateCourseRole")
+    )
+    .post(
+      "/getFootageByRole",
+      forward(runtime, CourseOperationsService, "getFootageByRole")
     )
     .post(
       "/getVideoTranscripts",

@@ -53,6 +53,15 @@ const EFFECT_CLIP_SCENE = "white noise";
  */
 const COUNTED_ORIGIN: ClipOrigin = "video-editor";
 
+export const footageFilmedAt = () =>
+  sql`least(${clips.createdAt}, ${clips.transcribedAt})`;
+
+export const isCurrentWork = () =>
+  sql`(${videos.lessonId} IS NULL OR ${commits.commitState} = 'draft')`;
+
+export const isCountedOrigin = () =>
+  sql`${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE} AND ${clips.origin} = ${COUNTED_ORIGIN}`;
+
 /**
  * Two aggregates, run side by side: one over the Clips filmed in the last 7
  * days (two sums and four counts leave the database), one over the live
@@ -105,9 +114,9 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
   const now = sql`${input.now.toISOString()}::timestamptz`;
   const tz = input.timeZone;
   const localMidnight = sql`date_trunc('day', ${now} AT TIME ZONE ${tz})`;
-  const filmedAt = sql`least(${clips.createdAt}, ${clips.transcribedAt})`;
+  const filmedAt = footageFilmedAt();
   /** On a standalone Video or a Draft's: where a live Clip is current work. */
-  const current = sql`(${videos.lessonId} IS NULL OR ${commits.commitState} = 'draft')`;
+  const current = isCurrentWork();
   const [windows, best] = yield* Effect.all(
     [
       Effect.tryPromise({
@@ -131,8 +140,7 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
               LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
               LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
               WHERE ${filmedAt} >= (${localMidnight} - interval '6 days') AT TIME ZONE ${tz}
-                AND ${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE}
-                AND ${clips.origin} = ${COUNTED_ORIGIN}
+                AND ${isCountedOrigin()}
               GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
             )
             SELECT
@@ -164,8 +172,7 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
               LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
               LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
               WHERE ${filmedAt} >= (${localMidnight} - interval '364 days') AT TIME ZONE ${tz}
-                AND ${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE}
-                AND ${clips.origin} = ${COUNTED_ORIGIN}
+                AND ${isCountedOrigin()}
                 AND ${clips.archived} = false
                 AND ${current}
               GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
