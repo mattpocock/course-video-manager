@@ -40,7 +40,7 @@ export interface ContextModel {
   memoryText: string;
   setMemoryText: (text: string) => void;
 
-  // What the completion routes are sent for memory, Chapter plan, script and animatic
+  // What the completion routes are sent for memory, Chapter plan and animatic
   promptTexts: PromptTexts;
 
   // Links (read from context, mutation via callbacks on the host)
@@ -63,7 +63,6 @@ const readRemembered = (): contextPanelReducer.Remembered => {
     courseStructure: readToggle("courseStructure", false),
     memory: readToggle("memory", false),
     chapterPlan: readToggle("chapterPlan", false),
-    script: readToggle("script", true),
     animatic: readToggle("animatic", true),
     diagramText: readToggle("diagramText", true),
     disabledLinks: parseStringSet(
@@ -91,7 +90,6 @@ export function useContextModel(
     () => formatChapterPlanContext(context.chapterPlan),
     [context.chapterPlan]
   );
-  const scriptText = context.script;
   const animaticText = useMemo(
     () => formatAnimaticContext(context.animaticLines),
     [context.animaticLines]
@@ -114,7 +112,6 @@ export function useContextModel(
         courseStructure: context.courseStructure,
         pageFields,
         chapterPlanText,
-        scriptText,
         animaticText,
         diagramText,
       }),
@@ -127,7 +124,6 @@ export function useContextModel(
       context.courseStructure,
       pageFields,
       chapterPlanText,
-      scriptText,
       animaticText,
       diagramText,
     ]
@@ -189,8 +185,7 @@ export function useContextModel(
     [context.links]
   );
 
-  const { memoryEnabled, memoryText, chapterPlanEnabled, scriptEnabled } =
-    state;
+  const { memoryEnabled, memoryText, chapterPlanEnabled } = state;
   const { animaticEnabled } = state;
   const promptTexts = useMemo(
     () =>
@@ -199,19 +194,16 @@ export function useContextModel(
           memoryEnabled,
           memoryText,
           chapterPlanEnabled,
-          scriptEnabled,
           animaticEnabled,
         },
-        { chapterPlanText, scriptText, animaticText }
+        { chapterPlanText, animaticText }
       ),
     [
       memoryEnabled,
       memoryText,
       chapterPlanEnabled,
-      scriptEnabled,
       animaticEnabled,
       chapterPlanText,
-      scriptText,
       animaticText,
     ]
   );

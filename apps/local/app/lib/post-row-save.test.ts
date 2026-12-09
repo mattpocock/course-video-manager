@@ -23,14 +23,16 @@ describe("postRowSave", () => {
     const saved = await postRowSave({
       key: "video:form",
       baseRev: 4,
-      action: "/api/videos/1/script",
-      fields: { intent: "updateScript", script: "Hello" },
+      action: "/api/videos/1/setup-instructions",
+      fields: { setupInstructions: "Hello" },
     });
 
     expect(saved).toEqual({ ok: true, rev: 5 });
     const body = sentInit()?.body;
     expect(body instanceof FormData && body.get("expectedRev")).toBe("4");
-    expect(body instanceof FormData && body.get("script")).toBe("Hello");
+    expect(body instanceof FormData && body.get("setupInstructions")).toBe(
+      "Hello"
+    );
   });
 
   it("repeats a field given several values, as a form's checkboxes do", async () => {
@@ -73,8 +75,8 @@ describe("postRowSave", () => {
     const saved = postRowSave({
       key: "video:stale",
       baseRev: 2,
-      action: "/api/videos/1/script",
-      fields: { intent: "updateScript", script: "Mine" },
+      action: "/api/videos/1/setup-instructions",
+      fields: { setupInstructions: "Mine" },
     });
 
     await expect(saved).rejects.toBeInstanceOf(StaleWriteRefused);

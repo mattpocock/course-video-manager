@@ -149,15 +149,6 @@ export const TeleprompterParentToChild = z.discriminatedUnion("type", [
   z.object({ type: z.literal("editorDisconnected") }),
   /** Editor saved the Setup Instructions; refetch now, don't wait for the poll. */
   z.object({ type: z.literal("contentChanged"), videoId: z.string() }),
-  /**
-   * The old Script crawl's live push. Nothing sends it, and the glass ignores
-   * it; it stays parseable until the Script code is deleted (#2845).
-   */
-  z.object({
-    type: z.literal("scriptChanged"),
-    videoId: z.string(),
-    script: z.string(),
-  }),
 ]);
 
 export const TeleprompterChildToParent = z.discriminatedUnion("type", [

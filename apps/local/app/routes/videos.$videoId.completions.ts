@@ -71,7 +71,6 @@ const chatSchema = Schema.Struct({
   aiHeroUrl: Schema.optional(Schema.String),
   memory: Schema.optional(Schema.String),
   chapterPlan: Schema.optional(Schema.String),
-  script: Schema.optional(Schema.String),
   animatic: Schema.optional(Schema.String),
 });
 
@@ -148,7 +147,6 @@ export const action = makeAction({
         aiHeroUrl: parsed.aiHeroUrl,
         memory: parsed.memory,
         chapterPlan: parsed.chapterPlan,
-        script: parsed.script,
         animatic: parsed.animatic,
       });
 

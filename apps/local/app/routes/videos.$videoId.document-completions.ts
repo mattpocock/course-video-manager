@@ -68,7 +68,6 @@ const chatSchema = Schema.Struct({
     { default: () => [] }
   ),
   chapterPlan: Schema.optional(Schema.String),
-  script: Schema.optional(Schema.String),
   animatic: Schema.optional(Schema.String),
 });
 
@@ -185,7 +184,6 @@ export const action = makeAction({
         courseStructure: courseStructureText,
         memory: parsed.memory,
         chapterPlan: parsed.chapterPlan,
-        script: parsed.script,
         animatic: parsed.animatic,
       });
 

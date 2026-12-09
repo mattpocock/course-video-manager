@@ -44,8 +44,6 @@ describe("parseScriptBlocks", () => {
     ]);
   });
 
-  // The brackets are set as written; the kind only keeps the words out of the
-  // crawl's pace.
   it("keeps a cue block's brackets", () => {
     expect(parseScriptBlocks("[point at the badge]")).toMatchObject([
       { kind: "cue", text: "[point at the badge]" },

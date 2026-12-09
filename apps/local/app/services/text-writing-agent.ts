@@ -20,7 +20,6 @@ import { generateScopingDocumentPrompt } from "@/prompts/generate-scoping-docume
 import type { GlobalLink } from "@/prompts/link-instructions";
 import { getChapterPlanSection } from "@/prompts/chapter-plan-instructions";
 import { getAnimaticSection } from "@/prompts/animatic-instructions";
-import { getScriptSection } from "@/prompts/script-instructions";
 import { CACHE_BREAKPOINT_1H } from "./prompt-cache";
 import { repairToolPartsForModel } from "./writer-message-repair";
 import {
@@ -68,7 +67,6 @@ export const createTextWritingAgent = (props: {
   aiHeroUrl?: string;
   memory?: string;
   chapterPlan?: string;
-  script?: string;
   animatic?: string;
 }) => {
   const links = props.links ?? [];
@@ -221,14 +219,11 @@ export const createTextWritingAgent = (props: {
 
   const chapterPlanSection = getChapterPlanSection(props.chapterPlan ?? "");
 
-  const scriptSection = getScriptSection(props.script ?? "");
-
   return new Agent({
     model: props.model,
     instructions:
       systemPrompt +
       memorySection +
-      scriptSection +
       chapterPlanSection +
       getAnimaticSection(props.animatic ?? "", props.transcript),
   });

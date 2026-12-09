@@ -3,10 +3,10 @@
  *
  * Not the app's `AIResponse` renderer: that one is built for reading a document
  * in a panel — its own type scale, margins, code blocks, images, links. On a
- * teleprompter every one of those fights the crawl. What's wanted is the same
+ * teleprompter every one of those fights the glass. What's wanted is the same
  * line of type, with bold actually bold and a list actually a list.
  *
- * Block-level spacing and size stay with the crawl, which already knows what
+ * Block-level spacing and size stay with the glass, which already knows what
  * kind of block this is, so the overrides here strip markdown's own.
  */
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ import { GlassLink, bareAddress } from "./linked-text";
 import { TYPE } from "./teleprompter-settings";
 
 const COMPONENTS: Components = {
-  // The crawl supplies the wrapper element and its margin.
+  // The glass supplies the wrapper element and its margin.
   p: ({ children }) => <>{children}</>,
   // Markers inside the text flow, so they stay with the centred column instead
   // of hanging off in space to the left of it.

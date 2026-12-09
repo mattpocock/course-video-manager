@@ -27,7 +27,6 @@ const remembered: contextPanelReducer.Remembered = {
   courseStructure: false,
   memory: false,
   chapterPlan: false,
-  script: true,
   animatic: true,
   diagramText: true,
   disabledLinks: new Set(),
@@ -60,7 +59,6 @@ const sourcesInput: ContextSourcesInput = {
   courseStructure: null,
   pageFields: [],
   chapterPlanText: "",
-  scriptText: "",
   animaticText: "",
   diagramText: "",
 };
@@ -230,7 +228,7 @@ describe("contextPanelReducer in the Article Writer", () => {
 
   it("sends the memory only once it is switched on, as edited", () => {
     const tester = articleWriter();
-    const texts = { chapterPlanText: "", scriptText: "", animaticText: "" };
+    const texts = { chapterPlanText: "", animaticText: "" };
 
     expect(selectPromptTexts(tester.getState(), texts).memory).toBeUndefined();
 
@@ -246,5 +244,17 @@ describe("contextPanelReducer in the Article Writer", () => {
     expect(selectPromptTexts(tester.getState(), texts).memory).toBe(
       "Prefer short paragraphs."
     );
+  });
+
+  it("never sends or offers the Old Script: it feeds nothing", () => {
+    const tester = articleWriter();
+    const texts = { chapterPlanText: "", animaticText: "" };
+
+    expect(selectPromptTexts(tester.getState(), texts)).not.toHaveProperty(
+      "script"
+    );
+    expect(
+      selectContextSources(tester.getState(), sourcesInput).map((s) => s.key)
+    ).not.toContain("script");
   });
 });

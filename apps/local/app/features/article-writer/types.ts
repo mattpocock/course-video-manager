@@ -82,8 +82,6 @@ export interface WriterContext {
   isStandalone: boolean;
   videoTitle: string;
   chapterPlan: ChapterPlanContextItem[];
-  /** The video's script — the base Matt improvised from. Empty when unwritten. */
-  script: string;
   /** The video's Animatic as lines, comments attached. Empty when it has none. */
   animaticLines: readonly AnimaticLine[];
   /** The text of the diagram each clip pins, where it changes. Empty when none. */
