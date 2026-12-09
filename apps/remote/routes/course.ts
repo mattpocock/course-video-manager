@@ -6,8 +6,8 @@ import { forward } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
- * The `course` verb group: `cvm course list | get | tree | transcripts |
- * graph | validate`. `graph` reads the Draft's Learning Goal Dependencies, so
+ * The `course` verb group: `cvm course list | get | update | tree |
+ * transcripts | graph | validate`. `graph` reads the Draft's Learning Goal Dependencies, so
  * its route forwards to the dependency service. `validate` reads the Course's
  * Planning Diagram document for its Ambiguity Flags.
  *
@@ -44,6 +44,10 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/getPlanningDiagram",
       forward(runtime, PlanningDiagramOperationsService, "getPlanningDiagram")
+    )
+    .post(
+      "/updateCourseRole",
+      forward(runtime, CourseOperationsService, "updateCourseRole")
     )
     .post(
       "/getVideoTranscripts",

@@ -156,7 +156,8 @@ WHAT NEEDS A MACHINE
   A few commands need the AUTHOR'S MACHINE rather than the data, because they
   read and write its disk:
     cvm file …              the Video Files directory
-    cvm footage …           raw footage files on disk (transcribed with ffmpeg)
+    cvm footage …           raw footage files on disk (transcribed with ffmpeg);
+                            'footage stats' alone reads only the database
     cvm clip-mockup …       the Clip Mockup directory (a Video's Animatic frames)
     cvm diagram …           a headless browser and the running app (draws the PNG)
     cvm course readiness    the finished videos directory (exportedness)
@@ -276,6 +277,9 @@ WRITES
                                      (an unheld head is preserved first);
                                      'diagram render <snapshotId>' draws a
                                      stored snapshot to a PNG (LOCAL-ONLY)
+    course  update                   Set the Course Role, what a Course's
+                                     filming is for (--role revenue|audience|
+                                     internal|unclassified)
     course  commit                   Record the Draft as a named Commit
                                      (--name); releases nothing
     course  revert                   Revert the head Commit: a new Commit

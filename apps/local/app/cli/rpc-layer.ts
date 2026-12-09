@@ -88,6 +88,9 @@ const courseService = (client: RpcClient) =>
     getVideoTranscripts: rpcMethod((json) =>
       client.rpc.course.getVideoTranscripts.$post({ json })
     ),
+    updateCourseRole: rpcMethod((json) =>
+      client.rpc.course.updateCourseRole.$post({ json })
+    ),
   }) satisfies RemoteService<CourseOperationsService>;
 
 const commitService = (client: RpcClient) =>

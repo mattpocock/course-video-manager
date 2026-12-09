@@ -10,6 +10,14 @@ A tool for authoring courses as structured collections of sections, lessons, and
 A structured collection of Commits, Sections, Lessons and Videos.
 _Avoid_: Repo, Project
 
+**Course Role**:
+What a **Course**'s filming is for: **revenue** (it earns money, as a paid course or cohort does; counted as "paid"), **audience** (it grows the audience with free material; counted as "free") or **internal** (neither: pitches, demos, tests). It belongs to the Course, not to its Draft or a Commit, and is never Published. A Course with no role is **unclassified**: none is ever guessed. `cvm footage stats` splits **Finished Minutes** by it. A **Video** in a Lesson takes its Course's role; a standalone Video counts as audience, and a **Pitch**'s Video as internal.
+_Avoid_: Course type, Course kind, Category, Paid/Free flag
+
+**Finished Minutes**:
+How much live **Footage** a span of days holds, counted exactly as the sidebar's footage stats count it: only Clips the video editor filmed (Clip Origin `video-editor`), not archived and not **Effect Clips**, on a standalone Video or a Video of the **Draft**; each stretch of Footage once, dated by its earliest copy; days starting at local midnight.
+_Avoid_: Filmed minutes, Raw minutes, Footage time
+
 **Section**:
 An ordered group of Lessons within a Draft or Commit.
 _Avoid_: Module, Unit
