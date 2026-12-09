@@ -18,6 +18,10 @@ import {
 import { createTable } from "./table-creator.js";
 import type { BulletPanelBullet } from "../features/videos/bullet-panel.js";
 import type { BeatKind } from "../features/beats/beat-kinds.js";
+import {
+  COURSE_ROLES,
+  type CourseRole,
+} from "../features/courses/course-role.js";
 import type { VideoFormat } from "../features/videos/video-format.js";
 import type { TranscriptionStatus } from "../features/videos/transcription-status.js";
 import type { ClipMockupVoiceStatus } from "../features/clip-mockups/voice-status.js";
@@ -63,6 +67,7 @@ export const courses = createTable(
     slug: text("slug"),
     archived: boolean("archived").notNull().default(false),
     memory: text("memory").notNull().default(""),
+    role: text("role").$type<CourseRole>(),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,
@@ -74,6 +79,10 @@ export const courses = createTable(
     uniqueIndex("course_slug_uniq")
       .on(table.slug)
       .where(sql`NOT ${table.archived}`),
+    check(
+      "course_role_valid",
+      sql`${table.role} IN (${sql.raw(COURSE_ROLES.map((role) => `'${role}'`).join(", "))})`
+    ),
   ]
 );
 

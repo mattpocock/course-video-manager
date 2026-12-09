@@ -456,6 +456,13 @@
       "when": 1796832490125,
       "tag": "0064_rename_course_version_to_commit",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796832866487,
+      "tag": "0065_course_role",
+      "breakpoints": true
     }
   ]
 }

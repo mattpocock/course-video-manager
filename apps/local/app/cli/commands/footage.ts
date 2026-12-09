@@ -36,6 +36,7 @@ import { footageOnDisk } from "./footage-on-disk";
 import { importCmd } from "./footage-import";
 import { searchCmd } from "./footage-search";
 import { frameCmd } from "./footage-frame";
+import { statsCmd } from "./footage-stats";
 import {
   footageStorageRoots,
   requireLocalFootage,
@@ -255,5 +256,6 @@ export const footageCommand = Command.make("footage").pipe(
     transcribeCmd,
     transcriptCmd,
     frameCmd,
+    statsCmd,
   ])
 );

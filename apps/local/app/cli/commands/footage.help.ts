@@ -41,9 +41,10 @@ content hash of the source, so replacing/re-recording a file re-transcribes it
 rather than serving stale words. The transcription itself is a Job the Sidecar
 runs ('pnpm dev' / 'pnpm start' starts it), so it survives a restart.
 
-LOCAL-ONLY. Footage lives on the author's disk, so every verb here needs that
-machine; on any other box it is refused before doing anything (_tag
-"LocalOnlyCommandError", exit 7). That is a full stop, not a retry.
+LOCAL-ONLY. Footage lives on the author's disk, so every verb here but 'stats'
+needs that machine; on any other box it is refused before doing anything (_tag
+"LocalOnlyCommandError", exit 7). That is a full stop, not a retry. 'stats'
+reads only the database and works anywhere.
 
 Verbs:
   list       [--dir <path> | --imported] List video files in a directory, or
@@ -59,7 +60,10 @@ Verbs:
   transcript <path>                      Read the cached transcript (never runs
                                          Whisper; not-found if never transcribed)
   frame      <path> --at <t>             A PNG of the raw frame at t, to choose
-                                         a Source Crop (held while recording)`;
+                                         a Source Crop (held while recording)
+  stats      --days <n>                  Finished Minutes over the last n days
+             [--time-zone <name>]        and the n before, by Course Role
+                                         (paid/free/internal/unclassified)`;
 
 export const LIST_HELP = `List the video files in a directory as NDJSON (one compact object per line;
 an empty directory prints nothing, exit 0).

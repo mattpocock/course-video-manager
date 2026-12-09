@@ -53,6 +53,25 @@ const EFFECT_CLIP_SCENE = "white noise";
  */
 const COUNTED_ORIGIN: ClipOrigin = "video-editor";
 
+export const footageFilmedAt = () =>
+  sql`least(${clips.createdAt}, ${clips.transcribedAt})`;
+
+export const isCurrentWork = () =>
+  sql`(${videos.lessonId} IS NULL OR ${commits.commitState} = 'draft')`;
+
+export const footageWithItsVersion = () =>
+  sql`${clips}
+    JOIN ${videos} ON ${videos.id} = ${clips.videoId}
+    LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
+    LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
+    LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}`;
+
+export const footageStretch = () =>
+  sql`${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}`;
+
+export const isCountedOrigin = () =>
+  sql`${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE} AND ${clips.origin} = ${COUNTED_ORIGIN}`;
+
 /**
  * Two aggregates, run side by side: one over the Clips filmed in the last 7
  * days (two sums and four counts leave the database), one over the live
@@ -105,9 +124,9 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
   const now = sql`${input.now.toISOString()}::timestamptz`;
   const tz = input.timeZone;
   const localMidnight = sql`date_trunc('day', ${now} AT TIME ZONE ${tz})`;
-  const filmedAt = sql`least(${clips.createdAt}, ${clips.transcribedAt})`;
+  const filmedAt = footageFilmedAt();
   /** On a standalone Video or a Draft's: where a live Clip is current work. */
-  const current = sql`(${videos.lessonId} IS NULL OR ${commits.commitState} = 'draft')`;
+  const current = isCurrentWork();
   const [windows, best] = yield* Effect.all(
     [
       Effect.tryPromise({
@@ -125,15 +144,10 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
                      min(${filmedAt}) AS any_filmed_at,
                      bool_or(${clips.archived} = false AND ${current}) AS kept,
                      greatest(${clips.sourceEndTime} - ${clips.sourceStartTime}, 0) AS seconds
-              FROM ${clips}
-              JOIN ${videos} ON ${videos.id} = ${clips.videoId}
-              LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
-              LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
+              FROM ${footageWithItsVersion()}
               WHERE ${filmedAt} >= (${localMidnight} - interval '6 days') AT TIME ZONE ${tz}
-                AND ${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE}
-                AND ${clips.origin} = ${COUNTED_ORIGIN}
-              GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
+                AND ${isCountedOrigin()}
+              GROUP BY ${footageStretch()}
             )
             SELECT
               sum(seconds) FILTER (
@@ -158,17 +172,12 @@ export const getFootageStats = Effect.fn("getFootageStats")(function* (
             WITH segments AS (
               SELECT min(${filmedAt}) AS filmed_at,
                      greatest(${clips.sourceEndTime} - ${clips.sourceStartTime}, 0) AS seconds
-              FROM ${clips}
-              JOIN ${videos} ON ${videos.id} = ${clips.videoId}
-              LEFT JOIN ${lessons} ON ${lessons.id} = ${videos.lessonId}
-              LEFT JOIN ${sections} ON ${sections.id} = ${lessons.sectionId}
-              LEFT JOIN ${commits} ON ${commits.id} = ${sections.commitId}
+              FROM ${footageWithItsVersion()}
               WHERE ${filmedAt} >= (${localMidnight} - interval '364 days') AT TIME ZONE ${tz}
-                AND ${clips.scene} IS DISTINCT FROM ${EFFECT_CLIP_SCENE}
-                AND ${clips.origin} = ${COUNTED_ORIGIN}
+                AND ${isCountedOrigin()}
                 AND ${clips.archived} = false
                 AND ${current}
-              GROUP BY ${clips.videoFilename}, ${clips.sourceStartTime}, ${clips.sourceEndTime}
+              GROUP BY ${footageStretch()}
             )
             SELECT to_char((filmed_at AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day,
                    sum(seconds) AS seconds

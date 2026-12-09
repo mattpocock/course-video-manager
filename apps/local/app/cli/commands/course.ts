@@ -8,6 +8,7 @@ import { revertCmd } from "./course-revert";
 import { readinessCmd } from "./course-readiness";
 import { graphCmd } from "./course-graph";
 import { validateCmd } from "./course-validate";
+import { updateCmd } from "./course-update";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
@@ -46,6 +47,8 @@ OUTPUT (NDJSON, one compact object per line — empty set prints nothing):
   slug      URL/identity slug derived from the name.
   archived  Whether the course is archived (abandoned/hidden), not deleted.
   memory    Free-text authoring notes carried on the course.
+  role      The Course Role: "revenue", "audience", "internal", or null
+            (unclassified). Set it with 'course update --role'.
 
 EXAMPLES
   cvm course list
@@ -82,7 +85,8 @@ OUTPUT
              reported on STDERR and the command exits 2; STDOUT stays pure.
   Missing single id => NotFoundError on STDERR, exit 2.
 
-Fields: the course (id, name, slug, archived, memory),
+Fields: the course (id, name, slug, archived, memory, role — the Course
+Role, null when unclassified),
 draftVersionId (the Draft's id, or null if the course has none; the field
 keeps its name until the rename is finished), and
 sections[] = { id, path, order, description } of that Draft.
@@ -281,6 +285,8 @@ Structure reads (tree, transcripts) default to the Draft.
 VERBS
   list                 All courses (--archived to include archived).
   get <id...>          Course + section/lesson structure summary (variadic).
+  update <id>          WRITE: set the Course Role, what its filming is for
+                       (--role revenue|audience|internal|unclassified).
   tree <id>            Structure skeleton (--depth N|all, --commit <id>).
   transcripts <id>     The Draft's video transcripts, keyed by video id.
   graph <id>           The Draft's Lessons, Learning Goals (each with its
@@ -316,6 +322,7 @@ export const courseCommand = Command.make("course").pipe(
   Command.withSubcommands([
     listCmd,
     getCmd,
+    updateCmd,
     treeCmd,
     transcriptsCmd,
     graphCmd,

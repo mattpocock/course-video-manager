@@ -26,6 +26,8 @@ import {
   toTranscriptItems,
 } from "../lib/transcript-builder.js";
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
+import { makeUpdateCourseRole } from "./db-course-role.server.js";
+import { makeGetFootageByRole } from "./db-footage-by-role.server.js";
 import { attachDerivedPaths } from "./path-projection.js";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import {
@@ -625,6 +627,8 @@ const createCourseOperations = (db: Database) => {
     updateCourseName,
     updateCourseMemory,
     updateCourseArchiveStatus,
+    updateCourseRole: makeUpdateCourseRole(db),
+    getFootageByRole: makeGetFootageByRole(db),
     deleteCourse,
     duplicateCourse,
   };
