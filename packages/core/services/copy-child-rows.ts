@@ -1,7 +1,6 @@
 import type { PgInsertValue, PgTable } from "drizzle-orm/pg-core";
 import {
   agentSessionEntries,
-  beatLearningGoals,
   chapterLearningGoals,
   clipLayers,
   clips,
@@ -16,7 +15,7 @@ import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "./drizzle-service.server.js";
 
 /**
- * The rows that hang off a copied Section, Beat, Chapter or Clip, shared by every copy
+ * The rows that hang off a copied Section, Chapter or Clip, shared by every copy
  * path (the Commit's copy, duplicateCourse, the Video copy). Each path
  * makes the new parent ids itself (see `newIdsFor`), then hands the old -> new
  * maps here so the children are re-pointed at the COPY of their parent. A child
@@ -37,7 +36,6 @@ type LearningGoalRow = Pick<
   | "order"
   | "archived"
 >;
-type BeatLearningGoalRow = typeof beatLearningGoals.$inferSelect;
 type ChapterLearningGoalRow = typeof chapterLearningGoals.$inferSelect;
 
 export type ClipWithChildren = {
@@ -84,7 +82,7 @@ export const insertInChunks = async <T extends PgTable>(
 
 /**
  * A Draft's live Learning Goals, owned by the copy. Ids come
- * from `goalIds` so the Beat links can be re-pointed afterwards; each goal's
+ * from `goalIds` so the Chapter links can be re-pointed afterwards; each goal's
  * Lesson goes through `lessonIds` to its copy, or to none when that Lesson
  * was not copied. A goal's Section is its Lesson's, so nothing else places
  * it. Insert them after the Lessons, which they point at.
@@ -157,23 +155,6 @@ export const fillMissingLearningGoalOwners = (
       AND ${learningGoals.commitId} IS NULL
       AND ${sections.commitId} = ${versionId}
   `);
-
-/**
- * Beat -> Learning Goal links, re-pointed at the copied Beat and at whatever
- * `goalIdFor` says the Goal is in the copy (a new id in a version copy, the
- * same id in a Video copy, which stays in its Section). A link whose Beat or
- * Goal was not copied is dropped.
- */
-export const copyBeatLearningGoalValues = (
-  links: ReadonlyArray<BeatLearningGoalRow>,
-  beatIds: ReadonlyMap<string, string>,
-  goalIdFor: (sourceGoalId: string) => string | undefined
-): BeatLearningGoalRow[] =>
-  links.flatMap((link) => {
-    const beatId = beatIds.get(link.beatId);
-    const learningGoalId = goalIdFor(link.learningGoalId);
-    return beatId && learningGoalId ? [{ beatId, learningGoalId }] : [];
-  });
 
 export const copyChapterLearningGoalValues = (
   links: ReadonlyArray<ChapterLearningGoalRow>,

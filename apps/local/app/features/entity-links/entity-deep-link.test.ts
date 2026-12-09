@@ -32,7 +32,6 @@ const cases: [EntityRef, string][] = [
     { type: "chapter", id: "ch1", videoId: "v1" },
     "/videos/v1/edit?chapter=ch1",
   ],
-  [{ type: "beat", id: "b1", videoId: "v1" }, "/videos/v1/edit?beat=b1"],
   [
     { type: "clip-mockup", id: "m1", videoId: "v1" },
     "/videos/v1/animatic?clip-mockup=m1",
@@ -63,10 +62,6 @@ const placedCases: [EntityRef, string][] = [
   [
     { type: "chapter", id: "ch1", videoId: "v1", inLesson },
     `/videos/v1/edit?${PLACE}&chapter=ch1`,
-  ],
-  [
-    { type: "beat", id: "b1", videoId: "v1", inLesson },
-    `/videos/v1/edit?${PLACE}&beat=b1`,
   ],
   [
     { type: "clip-mockup", id: "m1", videoId: "v1", inLesson },
@@ -190,10 +185,7 @@ describe("parseEntityRef", () => {
       { type: "lesson", id: "l1", courseId: "c1", sectionId: "s1" },
     ],
     ["course:c1/section:s1/video:v1", { type: "video", id: "v1" }],
-    [
-      "course:c1/section:s1/video:v1/beat:b1",
-      { type: "beat", id: "b1", videoId: "v1" },
-    ],
+    ["course:c1/section:s1/video:v1/beat:b1", { type: "video", id: "v1" }],
   ])("reads the legacy deep link %s", (input, entity) => {
     expect(parseEntityRef(input)).toEqual(entity);
   });
@@ -201,7 +193,7 @@ describe("parseEntityRef", () => {
   it.each([
     `${ORIGIN}/`,
     `${ORIGIN}/shorts`,
-    `${ORIGIN}/videos/v1/edit?clip=k1&beat=b1`,
+    `${ORIGIN}/videos/v1/edit?clip=k1&chapter=ch1`,
     "",
   ])("rejects %j, which names no single entity", (input) => {
     expect(() => parseEntityRef(input)).toThrow(EntityRefParseError);
@@ -274,7 +266,6 @@ describe("deepLinkTarget", () => {
   const ALL: DeepLinkTargetType[] = [
     "clip",
     "chapter",
-    "beat",
     "clip-mockup",
     "clip-mockup-comment",
     "thumbnail",
@@ -300,13 +291,13 @@ describe("deepLinkTarget", () => {
   });
 
   it("is null for a type this part of the page does not show", () => {
-    const beat: EntityRef = { type: "beat", id: "b1", videoId: "v1" };
-    expect(deepLinkTarget(search(beat), ["clip", "chapter"])).toBeNull();
+    const mockup: EntityRef = { type: "clip-mockup", id: "m1", videoId: "v1" };
+    expect(deepLinkTarget(search(mockup), ["clip", "chapter"])).toBeNull();
   });
 
   it("is null for a plain Video link, or one naming two items", () => {
     const video: EntityRef = { type: "video", id: "v1", inLesson };
     expect(deepLinkTarget(search(video), ALL)).toBeNull();
-    expect(deepLinkTarget("?clip=k1&beat=b1", ALL)).toBeNull();
+    expect(deepLinkTarget("?clip=k1&chapter=ch1", ALL)).toBeNull();
   });
 });

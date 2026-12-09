@@ -9,10 +9,7 @@ import {
   clips,
   chapters,
   videos,
-  beats,
-  beatLearningGoals,
   chapterLearningGoals,
-  clipMockupChapters,
   clipMockups,
   clipMockupComments,
   thumbnails,
@@ -24,13 +21,9 @@ import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
 import type { Database } from "./drizzle-service.server.js";
-import {
-  copyClipMockupCommentValues,
-  newIdsFor,
-} from "./clip-mockup-comment-copy.js";
+import { copyClipMockupCommentValues } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  copyBeatLearningGoalValues,
   copiedChapterId,
   copyChapterLearningGoalValues,
   copyClipsOntoVideo,
@@ -83,20 +76,12 @@ export const copyVideoImpl = (
     sourceVideoId: string;
     newTitle: string;
     copyClips: boolean;
-    copyBeats: boolean;
     copyScript: boolean;
     renameOld: boolean;
   }
 ): Effect.Effect<string, NotFoundError | UnknownDBServiceError> =>
   Effect.gen(function* () {
-    const {
-      sourceVideoId,
-      newTitle,
-      copyClips,
-      copyBeats,
-      copyScript,
-      renameOld,
-    } = opts;
+    const { sourceVideoId, newTitle, copyClips, copyScript, renameOld } = opts;
 
     // Load source video outside the transaction so we can surface NotFoundError
     // before opening a transaction.
@@ -244,47 +229,6 @@ export const copyVideoImpl = (
           );
         }
 
-        if (copyBeats) {
-          const sourceBeats = await tx.query.beats.findMany({
-            where: and(
-              eq(beats.videoId, sourceVideoId),
-              eq(beats.archived, false)
-            ),
-            orderBy: asc(beats.order),
-            with: { beatLearningGoals: true },
-          });
-
-          if (sourceBeats.length > 0) {
-            const beatOrders = generateNKeysBetween(
-              null,
-              null,
-              sourceBeats.length
-            );
-            const beatIds = newIdsFor(sourceBeats);
-            await tx.insert(beats).values(
-              sourceBeats.map((beat, i) => ({
-                id: beatIds.get(beat.id)!,
-                videoId: newVideo.id,
-                kind: beat.kind,
-                title: beat.title,
-                description: beat.description,
-                order: beatOrders[i]!,
-              }))
-            );
-            // The copy stays in the source's Lesson, so its Beats serve the
-            // very same Learning Goals — the Goal ids carry over unchanged.
-            await insertInChunks(
-              tx,
-              beatLearningGoals,
-              copyBeatLearningGoalValues(
-                sourceBeats.flatMap((beat) => beat.beatLearningGoals),
-                beatIds,
-                (goalId) => goalId
-              )
-            );
-          }
-        }
-
         // Clip Mockups always come along: a Video duplicate is a new take on
         // the same plan (#1646).
         const clipMockupIds = new Map<string, string>();
@@ -308,30 +252,6 @@ export const copyVideoImpl = (
           );
         }
 
-        const sourceClipMockupChapters =
-          await tx.query.clipMockupChapters.findMany({
-            where: and(
-              eq(clipMockupChapters.videoId, sourceVideoId),
-              eq(clipMockupChapters.archived, false)
-            ),
-            orderBy: asc(clipMockupChapters.order),
-          });
-        const clipMockupChapterIds = newIdsFor(sourceClipMockupChapters);
-        if (sourceClipMockupChapters.length > 0) {
-          let previousKey: string | null = null;
-          await tx.insert(clipMockupChapters).values(
-            sourceClipMockupChapters.map((chapter) => {
-              previousKey = generateKeyBetween(previousKey, null);
-              return {
-                id: clipMockupChapterIds.get(chapter.id),
-                videoId: newVideo.id,
-                name: chapter.name,
-                order: previousKey,
-              };
-            })
-          );
-        }
-
         const sourceComments = await tx.query.clipMockupComments.findMany({
           where: eq(clipMockupComments.videoId, sourceVideoId),
         });
@@ -340,7 +260,6 @@ export const copyVideoImpl = (
           clipMockupComments,
           copyClipMockupCommentValues(sourceComments, newVideo.id, {
             clipMockups: clipMockupIds,
-            clipMockupChapters: clipMockupChapterIds,
             chapters: chapterIds,
           })
         );

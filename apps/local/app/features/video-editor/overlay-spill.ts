@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 import type { Clip } from "./clip-state-reducer";
-import { BEAT_DURATION } from "./constants";
+import { LONG_PAUSE_DURATION } from "./constants";
 import type { ClipOverlay } from "./overlay-preview";
 
 /**
  * One Clip as the spill walk needs it.
  *
  * `durationInSeconds` is how long the Clip holds the PREVIEW playhead — its
- * own length plus its Beat, if it has one — not how long the export gives it.
- * The two differ by a fraction of a second per Beat (`BEAT_DURATION` here
+ * own length plus its long pause, if it has one — not how long the export gives it.
+ * The two differ by a fraction of a second per long pause (`LONG_PAUSE_DURATION` here
  * against `LONG_PAUSE_DURATION_IN_SECONDS` there), which is close enough to
  * show an author where a card lands, and is the clock the card is actually
  * drawn against on screen.
@@ -40,8 +40,8 @@ export const toOverlaySpillClips = (
           durationInSeconds:
             clip.sourceEndTime -
             clip.sourceStartTime +
-            // The Beat the preview waits out before it starts the next Clip.
-            (clip.pauseType === "long" ? BEAT_DURATION : 0),
+            // The long pause the preview waits out before it starts the next Clip.
+            (clip.pauseType === "long" ? LONG_PAUSE_DURATION : 0),
         }
       : { databaseId: null, durationInSeconds: null }
   );

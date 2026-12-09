@@ -147,7 +147,7 @@ Flags:
   --priority <n>           triage rank (integer; lower sorts first).
 
 Links to Chapters are edited from the Chapter side: 'cvm chapter link-goal' /
-'unlink-goal'. --unlink-beat is retired with Beats and refuses (exit 3).
+'unlink-goal'.
 
 Echoes the updated Learning Goal row. An unknown or already-deleted Learning
 Goal id is a not-found (exit 2). Flags must come BEFORE the <id> (a flag after it exits 3).

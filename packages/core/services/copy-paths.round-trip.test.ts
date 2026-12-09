@@ -39,19 +39,14 @@ const ROOT = schema.videos;
 /** Columns a Video-level copy deliberately does not carry, with why. */
 const NOT_CARRIED: Record<string, string> = {
   "chapter.createdAt": "a copy is a new row",
-  "beat.createdAt": "a copy is a new row",
   "clip_mockup.createdAt": "a copy is a new row",
-  "clip_mockup_chapter.createdAt": "a copy is a new row",
   "thumbnail.createdAt": "a copy is a new row",
   "thumbnail.diagramSources":
     "records the original as a source (db-video-copy.thumbnails.test.ts)",
   "clip.order":
     "re-keyed in the copy's own order space (order is tested apart)",
   "chapter.order": "re-keyed, as clip.order",
-  "beat.order": "re-keyed, as clip.order",
   "clip_mockup.order": "re-keyed, as clip.order",
-  "clip_mockup_chapter.order": "re-keyed, as clip.order",
-  "beat.rev": "a copy is a new row: its Rev starts at 0",
   "chapter.rev": "a copy is a new row: its Rev starts at 0",
   "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
   "clip.origin":
@@ -105,14 +100,11 @@ const overrides = (ctx: {
   "agent_session_entry.kind": () => "skillCall",
   "agent_session_entry.via": () => "slashCommand",
   // A Learning Goal belongs to the Video's Section, which every copy shares.
-  "beat_learning_goal.learningGoalId": () => ctx.learningGoalId,
   "chapter_learning_goal.learningGoalId": () => ctx.learningGoalId,
-  // CHECK clip_mockup_comment_one_parent: row 0 on a Clip Mockup, row 1 on
-  // a Clip Mockup Chapter, row 2 on a Chapter.
-  "clip_mockup_comment.clipMockupId": (i) => (i % 3 === 0 ? undefined : null),
-  "clip_mockup_comment.clipMockupChapterId": (i) =>
-    i % 3 === 1 ? undefined : null,
-  "clip_mockup_comment.chapterId": (i) => (i % 3 === 2 ? undefined : null),
+  // CHECK clip_mockup_comment_one_parent: even rows on a Clip Mockup, odd
+  // rows on a Chapter.
+  "clip_mockup_comment.clipMockupId": (i) => (i % 2 === 0 ? undefined : null),
+  "clip_mockup_comment.chapterId": (i) => (i % 2 === 1 ? undefined : null),
 });
 
 let testDb: TestDb;
@@ -188,7 +180,6 @@ const RUN_PATH: Partial<
         sourceVideoId,
         newTitle: "Copy",
         copyClips: true,
-        copyBeats: true,
         copyScript: true,
         renameOld: true,
       })

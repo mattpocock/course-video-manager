@@ -39,6 +39,7 @@ const EXPECTED = [
   "local(fs-writes)",
   "local(no-comments)",
   "local(no-course-version)",
+  "local(no-retired-planning-names)",
 ];
 
 const SELF_DISABLE = "lint/canary/self-disable.ts";

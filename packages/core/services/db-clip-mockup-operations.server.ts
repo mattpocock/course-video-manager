@@ -31,16 +31,16 @@ import {
 
 /**
  * Row-level operations for Clip Mockups — one still image and one spoken line
- * belonging to a Video, ordered like a Beat.
+ * planned for a moment of one of a Video's Chapters.
  *
  * DELIBERATELY ONLY THE ROW. The frame itself is a PNG under
  * `{CLIP_MOCKUP_DIR}/{video.lineageId}/` and `imagePath` is relative to that
  * directory, but nothing here ever touches a disk: `@cvm/core` is deployed to
  * a box that has none. Copying the PNG in, resolving the directory and
  * refusing a path that escapes it all live in `apps/local`, which is where the
- * machine is. What this service guarantees is the ordering — the same
- * fractional-index keys `BeatOperationsService` uses, so a Clip Mockup can be
- * repositioned by the same `--before`/`--after` anchoring.
+ * machine is. What this service guarantees is the ordering — fractional-index
+ * keys, so a Clip Mockup can be repositioned by `--before`/`--after`
+ * anchoring.
  *
  * A CLIP MOCKUP LIVES INSIDE A REAL CHAPTER of its Video (ADR 0065). Its key
  * orders it among the Clip Mockups of that Chapter only, and every write that
@@ -461,8 +461,8 @@ const createClipMockupOperations = (db: Database) => {
 
   /**
    * Archive several Clip Mockups in ONE statement — all of them, or none —
-   * and return the archived rows, in the order asked (a repeated id once). As
-   * with a Beat, archived == deleted: they leave the Animatic and there is no
+   * and return the archived rows, in the order asked (a repeated id once).
+   * Archived == deleted: they leave the Animatic and there is no
    * restore verb. An id that is missing or already archived is a
    * NotFoundError naming it, and nothing is archived. One id is a batch of
    * one. The PNGs on disk are deliberately left alone — the row is the state,

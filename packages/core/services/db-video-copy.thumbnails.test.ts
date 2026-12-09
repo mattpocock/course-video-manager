@@ -81,7 +81,6 @@ const copy = (sourceVideoId: string) =>
       sourceVideoId,
       newTitle: "Copy",
       copyClips: false,
-      copyBeats: false,
       copyScript: false,
       renameOld: false,
     })

@@ -75,15 +75,6 @@ const priorityOption = Options.integer("priority").pipe(
   Options.optional
 );
 
-const unlinkBeatOption = Options.text("unlink-beat").pipe(
-  Options.withDescription("Retired: use 'cvm chapter unlink-goal'."),
-  Options.optional
-);
-
-const UNLINK_BEAT_RETIRED =
-  "Beats are gone (ADR 0065): a Learning Goal is served by Chapters. " +
-  "Remove a Chapter's link with 'cvm chapter unlink-goal --learning-goal <id> <chapterId>'.";
-
 const beforeOption = entityIdOption("before", "learning-goal").pipe(
   Options.withDescription(
     "Place immediately before this Learning Goal (mutually exclusive with --after)."
@@ -303,18 +294,14 @@ const updateCmd = Command.make(
     title: titleOption,
     description: descriptionOption,
     priority: priorityOption,
-    unlinkBeat: unlinkBeatOption,
   },
-  ({ id, title, description, priority, unlinkBeat }) =>
+  ({ id, title, description, priority }) =>
     Effect.gen(function* () {
       const fields: LearningGoalFields = {
         title: Option.getOrUndefined(title),
         description: Option.getOrUndefined(description),
         priority: Option.getOrUndefined(priority),
       };
-      if (Option.isSome(unlinkBeat)) {
-        return yield* parseError(UNLINK_BEAT_RETIRED, "learningGoal");
-      }
       const touchesContent = Object.values(fields).some((v) => v !== undefined);
 
       if (!touchesContent) {

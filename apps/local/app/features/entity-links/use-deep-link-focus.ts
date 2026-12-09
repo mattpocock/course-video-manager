@@ -51,7 +51,7 @@ function scrollToAnchor(key: string) {
 }
 
 /**
- * Focus the item the page's URL links to (`?clip=…`, `?beat=…` and the rest
+ * Focus the item the page's URL links to (`?clip=…`, `?chapter=…` and the rest
  * `entityDeepLink` writes): select it through `onFocus`, scroll it into view,
  * or say it is missing or archived. `types` are the items this part of the page
  * shows; `candidates` are those it has loaded right now. See

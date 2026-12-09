@@ -307,13 +307,3 @@ describe("clip-mockup-comment add --chapter", () => {
     expect(one<{ chapterId: string }>(r.stdout).chapterId).toBe(setup);
   });
 });
-
-describe("the retired clip-mockup-chapter noun", () => {
-  it("is refused with exit 3, pointing at cvm chapter and --chapter", async () => {
-    const r = await run(["clip-mockup-chapter", "list", "--video", "v"]);
-
-    expect(r.exitCode).toBe(3);
-    expect(r.stderr).toContain("cvm chapter");
-    expect(r.stderr).toContain("--chapter");
-  });
-});

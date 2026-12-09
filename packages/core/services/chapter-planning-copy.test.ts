@@ -235,7 +235,6 @@ describe("Chapter-based planning in a copy", () => {
         sourceVideoId: video.id,
         newTitle: "Copy",
         copyClips: true,
-        copyBeats: true,
         copyScript: true,
         renameOld: true,
       })
@@ -264,7 +263,6 @@ describe("Chapter-based planning in a copy", () => {
         sourceVideoId: video.id,
         newTitle: "Copy",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })

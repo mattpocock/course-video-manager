@@ -16,7 +16,6 @@ import {
   draftRow,
   lessonRow,
   clipIdsOf,
-  beatIdsOf,
   chapterIdsOf,
   mockupIdsOf,
   commitV1ThenChangeAndCommitV2,
@@ -73,10 +72,10 @@ describe("revertHeadCommit", () => {
     expect((await draftRow(seed.draft.id)).hasChanges).toBe(false);
   });
 
-  it("keeps the Clip and Beat ids of a Video the reverted Commit did not change", async () => {
+  it("keeps the Clip and Chapter ids of a Video the reverted Commit did not change", async () => {
     const seed = await seedCourse();
     const clipsBefore = await clipIdsOf(seed.untouched.id);
-    const beatsBefore = await beatIdsOf(seed.untouched.id);
+    const chaptersBefore = await chapterIdsOf(seed.untouched.id);
     const mockupsBefore = await mockupIdsOf(seed.untouched.id);
     const editedClipsBefore = await clipIdsOf(seed.edited.id);
     await commitV1ThenChangeAndCommitV2(seed);
@@ -84,7 +83,7 @@ describe("revertHeadCommit", () => {
     await run(revert({ courseId: seed.course.id }));
 
     expect(await clipIdsOf(seed.untouched.id)).toEqual(clipsBefore);
-    expect(await beatIdsOf(seed.untouched.id)).toEqual(beatsBefore);
+    expect(await chapterIdsOf(seed.untouched.id)).toEqual(chaptersBefore);
     expect(await mockupIdsOf(seed.untouched.id)).toEqual(mockupsBefore);
     expect(await clipIdsOf(seed.edited.id)).not.toEqual(editedClipsBefore);
   });
@@ -105,7 +104,7 @@ describe("revertHeadCommit", () => {
     expect((await lessonRow(seed.doomed.id)).archived).toBe(true);
   });
 
-  it("removes a Learning Goal, and its Beat link, that the reverted Commit added", async () => {
+  it("removes a Learning Goal, and its Chapter link, that the reverted Commit added", async () => {
     const seed = await seedCourse();
     const v1 = await commit(seed.course.id, "v1");
     const goal = only(
@@ -119,10 +118,10 @@ describe("revertHeadCommit", () => {
         })
         .returning()
     );
-    const beat = only(await beatIdsOf(seed.untouched.id));
+    const chapter = only(await chapterIdsOf(seed.untouched.id));
     await testDb
-      .insert(schema.beatLearningGoals)
-      .values({ beatId: beat, learningGoalId: goal.id });
+      .insert(schema.chapterLearningGoals)
+      .values({ chapterId: chapter, learningGoalId: goal.id });
     await commit(seed.course.id, "v2");
 
     const { commit: reverted } = await run(
@@ -133,7 +132,7 @@ describe("revertHeadCommit", () => {
     expect(await contentOf(seed.draft.id)).toEqual(await contentOf(v1.id));
   });
 
-  it("keeps a linked Video's Clip and Beat ids when only a Learning Goal's title went back", async () => {
+  it("keeps a linked Video's Clip and Chapter ids when only a Learning Goal's title went back", async () => {
     const seed = await seedCourse();
     const goal = only(
       await testDb
@@ -146,10 +145,6 @@ describe("revertHeadCommit", () => {
         })
         .returning()
     );
-    const beat = only(await beatIdsOf(seed.untouched.id));
-    await testDb
-      .insert(schema.beatLearningGoals)
-      .values({ beatId: beat, learningGoalId: goal.id });
     const chapter = only(await chapterIdsOf(seed.untouched.id));
     await testDb
       .insert(schema.chapterLearningGoals)
@@ -166,7 +161,6 @@ describe("revertHeadCommit", () => {
 
     expect(await contentOf(seed.draft.id)).toEqual(await contentOf(v1.id));
     expect(await clipIdsOf(seed.untouched.id)).toEqual(clipsBefore);
-    expect(await beatIdsOf(seed.untouched.id)).toEqual([beat]);
     expect(await chapterIdsOf(seed.untouched.id)).toEqual([chapter]);
   });
 

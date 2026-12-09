@@ -6,7 +6,6 @@ import {
   lessons,
   pitches,
   sections,
-  beats,
   videos,
 } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
@@ -31,8 +30,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
 // ---------------------------------------------------------------------------
 
 /** Every entity kind search can surface, and thus every `--type` value. */
-export type SearchKind =
-  "course" | "section" | "lesson" | "video" | "beat" | "pitch";
+export type SearchKind = "course" | "section" | "lesson" | "video" | "pitch";
 
 /**
  * One search result. Always self-describing via `kind`, always carrying the
@@ -69,15 +67,6 @@ export type SearchHit =
       snippet: string;
     }
   | SearchVideoHit
-  | {
-      kind: "beat";
-      id: string;
-      courseId: string;
-      videoId: string;
-      title: string;
-      field: string;
-      snippet: string;
-    }
   | {
       kind: "pitch";
       id: string;
@@ -149,12 +138,6 @@ const SNIPPET_RADIUS = 60;
 // In-memory tree node shapes (only the columns search needs)
 // ---------------------------------------------------------------------------
 
-type BeatNode = {
-  id: string;
-  title: string;
-  description: string;
-  videoId: string;
-};
 type VideoNode = {
   id: string;
   title: string;
@@ -163,10 +146,9 @@ type VideoNode = {
   /** The raw column; read through `resolveVideoFormat`. */
   format: string;
   lessonId: string;
-  beats: BeatNode[];
 };
-/** A Video with no Lesson. Its Beats are never searched. */
-type StandaloneVideoNode = Omit<VideoNode, "lessonId" | "beats">;
+/** A Video with no Lesson. */
+type StandaloneVideoNode = Omit<VideoNode, "lessonId">;
 type LessonNode = {
   id: string;
   title: string;
@@ -209,19 +191,6 @@ const sectionWith = {
           },
           where: eq(videos.archived, false),
           orderBy: asc(videos.title),
-          with: {
-            beats: {
-              columns: {
-                id: true,
-                title: true,
-                description: true,
-                order: true,
-                videoId: true,
-              },
-              where: eq(beats.archived, false),
-              orderBy: asc(beats.order),
-            },
-          },
         },
       },
     },
@@ -233,7 +202,7 @@ const createSearchOperations = (db: Database) => {
    * Search the entity tree for a literal, case-insensitive substring.
    *
    * Returns hits in depth-first Draft-tree order (course -> sections -> lessons
-   * -> videos -> beats), courses in `course list` order, then Standalone
+   * -> videos), courses in `course list` order, then Standalone
    * Videos (top-level only, oldest first), pitches last. One
    * hit per entity (first matching field wins: for a video, title before body
    * before transcript). When a scoped `root` id is missing or archived, returns
@@ -301,8 +270,7 @@ const createSearchOperations = (db: Database) => {
       types.has("course") ||
       types.has("section") ||
       types.has("lesson") ||
-      types.has("video") ||
-      types.has("beat");
+      types.has("video");
 
     if (root === null) {
       if (wantsTree) {
@@ -530,24 +498,6 @@ const createSearchOperations = (db: Database) => {
             field: m.field,
             snippet: m.snippet,
           });
-      }
-      if (want("beat")) {
-        for (const seg of v.beats) {
-          const m = firstMatch([
-            ["title", seg.title],
-            ["description", seg.description],
-          ]);
-          if (m)
-            hits.push({
-              kind: "beat",
-              id: seg.id,
-              courseId: owner.id,
-              videoId: seg.videoId,
-              title: seg.title,
-              field: m.field,
-              snippet: m.snippet,
-            });
-        }
       }
     };
 

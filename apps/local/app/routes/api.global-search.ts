@@ -6,7 +6,7 @@ import {
 import { makeLoader } from "@/services/route-action.server";
 import type { globalSearchReducer } from "@/features/global-search/global-search-reducer";
 
-/** Every kind Global Search shows. Beats (#2508) and Pitches (ADR 0064) are left out. */
+/** Every kind Global Search shows. Pitches (ADR 0064) are left out. */
 const GLOBAL_SEARCH_KINDS: ReadonlySet<SearchKind> = new Set<SearchKind>([
   "course",
   "section",
@@ -28,11 +28,10 @@ export const loader = makeLoader({
         query,
         types: GLOBAL_SEARCH_KINDS,
       });
-      // A top-level search never answers null, and asks for no Beats or Pitches.
+      // A top-level search never answers null, and asks for no Pitches.
       return {
         hits: (hits ?? []).filter(
-          (hit): hit is globalSearchReducer.Hit =>
-            hit.kind !== "beat" && hit.kind !== "pitch"
+          (hit): hit is globalSearchReducer.Hit => hit.kind !== "pitch"
         ),
       };
     }),

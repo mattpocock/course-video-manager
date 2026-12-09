@@ -451,8 +451,6 @@ describe("buildCourseJson", () => {
           order: "a1",
         },
       ],
-      clipMockupChapters: [{ name: "The bug", order: "a0V" }],
-      beats: [{ kind: "definition", title: "Closures", order: "a0" }],
       script: "INT. TERMINAL - DAY",
       setupInstructions: "- [ ] Open the terminal",
     };
@@ -476,8 +474,6 @@ describe("buildCourseJson", () => {
     const lesson = withResult.sections[0]!.lessons[0]!;
     if (lesson.type === "explainer") {
       expect(lesson.explainer).not.toHaveProperty("clipMockups");
-      expect(lesson.explainer).not.toHaveProperty("clipMockupChapters");
-      expect(lesson.explainer).not.toHaveProperty("beats");
       expect(lesson.explainer).not.toHaveProperty("script");
       expect(lesson.explainer).not.toHaveProperty("setupInstructions");
       expect(Object.keys(lesson.explainer).sort()).toEqual([

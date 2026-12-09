@@ -4,7 +4,7 @@ import type {
   DatabaseId,
   FrontendId,
 } from "./clip-state-reducer";
-import { BEAT_DURATION } from "./constants";
+import { LONG_PAUSE_DURATION } from "./constants";
 import type { ClipOverlay } from "./overlay-preview";
 import {
   groupOverlaysByClip,
@@ -166,7 +166,7 @@ describe("toOverlaySpillClips", () => {
     ).toEqual([{ databaseId: "a", durationInSeconds: 8 }]);
   });
 
-  it("counts the Beat a long pause adds after the Clip", () => {
+  it("counts the long pause after the Clip", () => {
     expect(
       toOverlaySpillClips([
         databaseClip({
@@ -176,6 +176,8 @@ describe("toOverlaySpillClips", () => {
           pauseType: "long",
         }),
       ])
-    ).toEqual([{ databaseId: "a", durationInSeconds: 8 + BEAT_DURATION }]);
+    ).toEqual([
+      { databaseId: "a", durationInSeconds: 8 + LONG_PAUSE_DURATION },
+    ]);
   });
 });

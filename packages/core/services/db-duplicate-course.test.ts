@@ -132,24 +132,6 @@ async function createFullCourseStructure() {
     },
   ]);
 
-  // Beats: one active, one archived
-  await testDb.insert(schema.beats).values([
-    {
-      videoId: video!.id,
-      kind: "definition",
-      title: "Active Beat",
-      order: "a",
-      archived: false,
-    },
-    {
-      videoId: video!.id,
-      kind: "quest",
-      title: "Archived Beat",
-      order: "b",
-      archived: true,
-    },
-  ]);
-
   // Clip Mockups: two active (inserted out of order), one archived
   await testDb.insert(schema.clipMockups).values([
     {
@@ -177,14 +159,6 @@ async function createFullCourseStructure() {
       order: "a3",
       archived: true,
     },
-  ]);
-
-  // Clip Mockup Chapters share the Clip Mockups' order space, interleaved
-  await testDb.insert(schema.clipMockupChapters).values([
-    { videoId: video!.id, name: "Setup", order: "a0" },
-    { videoId: video!.id, name: "The bug", order: "a1V" },
-    { videoId: video!.id, name: "The fix", order: "a2V" },
-    { videoId: video!.id, name: "Cut", order: "a4", archived: true },
   ]);
 
   // Thumbnails
@@ -320,7 +294,7 @@ describe("duplicateCourse", () => {
       with: {
         lessons: {
           with: {
-            videos: { with: { clips: true, chapters: true, beats: true } },
+            videos: { with: { clips: true, chapters: true } },
           },
         },
       },
@@ -337,7 +311,6 @@ describe("duplicateCourse", () => {
       ["clip-02.mp4", true],
     ]);
     expect(video.chapters.map((c) => c.name)).toEqual(["Section A"]);
-    expect(video.beats.map((b) => b.title)).toEqual(["Active Beat"]);
   });
   it("preserves entity ordering across sections and lessons", async () => {
     const [course] = await testDb
@@ -460,7 +433,7 @@ describe("duplicateCourse", () => {
     expect(newSections[0]!.title).toBe("01-new-section");
   });
 
-  it("copies the Animatic in order, interleaved, without archived rows", async () => {
+  it("copies the Animatic in order, without archived rows", async () => {
     const { course } = await createFullCourseStructure();
 
     const result = await run(
@@ -478,32 +451,18 @@ describe("duplicateCourse", () => {
       with: {
         lessons: {
           with: {
-            videos: { with: { clipMockups: true, clipMockupChapters: true } },
+            videos: { with: { clipMockups: true } },
           },
         },
       },
     });
 
-    // A MERGED order comparison, not a per-table count: only a merged list
-    // catches the two halves arriving separated instead of interleaved.
     const video = newSections[0]!.lessons[0]!.videos[0]!;
-    const animatic = sortByOrder([
-      ...video.clipMockups.map((m) => ({
-        order: m.order,
-        label: `mockup:${m.line}${m.archived ? " (archived)" : ""}`,
-      })),
-      ...video.clipMockupChapters.map((c) => ({
-        order: c.order,
-        label: `chapter:${c.name}${c.archived ? " (archived)" : ""}`,
-      })),
-    ]).map((item) => item.label);
-    expect(animatic).toEqual([
-      "chapter:Setup",
-      "mockup:First mockup line",
-      "chapter:The bug",
-      "mockup:Second mockup line",
-      "chapter:The fix",
-    ]);
+    expect(
+      sortByOrder(video.clipMockups).map(
+        (m) => `${m.line}${m.archived ? " (archived)" : ""}`
+      )
+    ).toEqual(["First mockup line", "Second mockup line"]);
   });
   it("reports each duplicated Video's source and new lineageId", async () => {
     const { course, video } = await createFullCourseStructure();

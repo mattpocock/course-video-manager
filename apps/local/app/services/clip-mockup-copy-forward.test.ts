@@ -155,7 +155,6 @@ const duplicateVideo = (sourceVideoId: string) =>
         sourceVideoId,
         newTitle: "Problem (copy)",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: false,
       });

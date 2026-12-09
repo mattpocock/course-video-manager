@@ -16,7 +16,7 @@ export const newIdsFor = (
  * The insert values that carry a Video's Clip Mockup Comments into a copy of
  * that Video. Each comment is re-pointed at the COPY of its parent, looked up
  * in the old-id -> new-id maps the caller filled while copying the Clip
- * Mockups, the Clip Mockup Chapters and the Chapters. A comment whose parent was not copied (it was
+ * Mockups and the Chapters. A comment whose parent was not copied (it was
  * archived) is dropped, the same way its parent was.
  */
 export const copyClipMockupCommentValues = (
@@ -24,7 +24,6 @@ export const copyClipMockupCommentValues = (
   newVideoId: string,
   parentIds: {
     readonly clipMockups: ReadonlyMap<string, string>;
-    readonly clipMockupChapters: ReadonlyMap<string, string>;
     readonly chapters: ReadonlyMap<string, string>;
   }
 ): (typeof clipMockupComments.$inferInsert)[] =>
@@ -32,17 +31,12 @@ export const copyClipMockupCommentValues = (
     const copied = (id: string | null, ids: ReadonlyMap<string, string>) =>
       id === null ? null : (ids.get(id) ?? null);
     const clipMockupId = copied(comment.clipMockupId, parentIds.clipMockups);
-    const clipMockupChapterId = copied(
-      comment.clipMockupChapterId,
-      parentIds.clipMockupChapters
-    );
     const chapterId = copied(comment.chapterId, parentIds.chapters);
-    if (!clipMockupId && !clipMockupChapterId && !chapterId) return [];
+    if (!clipMockupId && !chapterId) return [];
     return [
       {
         videoId: newVideoId,
         clipMockupId,
-        clipMockupChapterId,
         chapterId,
         body: comment.body,
         createdAt: comment.createdAt,

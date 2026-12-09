@@ -7,7 +7,7 @@ import type { RemoteRuntime } from "../runtime.js";
  * The `clip-mockup-comment` verb group: `cvm clip-mockup-comment add | list |
  * get | update | delete`.
  *
- * NOT LOCAL-ONLY, like `clip-mockup-chapter`: a comment is a row and touches no
+ * NOT LOCAL-ONLY, like `chapter`: a comment is a row and touches no
  * disk, so an agent on any box can read the author's notes for a Video.
  */
 export const clipMockupCommentRoutes = (runtime: RemoteRuntime) =>

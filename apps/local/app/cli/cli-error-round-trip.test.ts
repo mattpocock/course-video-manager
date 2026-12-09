@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
@@ -217,17 +216,6 @@ describe("every verb group rebuilds the error the service raised", () => {
     // The message is what `cvm clip update --zoom` renders as its exit-3
     // explanation, so it has to arrive with the error.
     expect((error as ClipNotZoomableError).message).not.toBe("");
-  });
-
-  it("beat", async () => {
-    const error = await raised(
-      Effect.flatMap(BeatOperationsService, (svc) =>
-        svc.getBeatById("beat_does_not_exist")
-      )
-    );
-
-    expect(error._tag).toBe("NotFoundError");
-    expect(error).toBeInstanceOf(NotFoundError);
   });
 
   it("pitch", async () => {

@@ -99,13 +99,13 @@ export default function Teleprompter() {
     };
 
     knock();
-    const stopBeat = every(PING_INTERVAL_MS, () => {
+    const stopHeartbeat = every(PING_INTERVAL_MS, () => {
       knock();
       dispatch({ type: "liveness-checked", at: nowMs() });
     });
 
     return () => {
-      stopBeat();
+      stopHeartbeat();
       unsub();
     };
   }, []);

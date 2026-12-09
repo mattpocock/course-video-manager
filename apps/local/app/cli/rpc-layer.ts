@@ -1,6 +1,5 @@
 import { Context, Layer } from "effect";
 import { AgentSessionOperationsService } from "@/services/db-agent-session-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
@@ -225,34 +224,6 @@ const overlayService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<OverlayOperationsService>;
 
-const beatService = (client: RpcClient) =>
-  ({
-    _tag: "BeatOperationsService",
-    listBeatsByVideoId: rpcMethod((json) =>
-      client.rpc.beat.listBeatsByVideoId.$post({ json })
-    ),
-    listBeatsByScope: rpcMethod((json) =>
-      client.rpc.beat.listBeatsByScope.$post({ json })
-    ),
-    getBeatById: rpcMethod((json) =>
-      client.rpc.beat.getBeatById.$post({ json })
-    ),
-    createBeat: rpcMethod((json) => client.rpc.beat.createBeat.$post({ json })),
-    updateBeat: rpcMethod((json) => client.rpc.beat.updateBeat.$post({ json })),
-    renameBeat: rpcMethod((json) => client.rpc.beat.renameBeat.$post({ json })),
-    setBeatDescription: rpcMethod((json) =>
-      client.rpc.beat.setBeatDescription.$post({ json })
-    ),
-    setBeatKind: rpcMethod((json) =>
-      client.rpc.beat.setBeatKind.$post({ json })
-    ),
-    setBeatLearningGoals: rpcMethod((json) =>
-      client.rpc.beat.setBeatLearningGoals.$post({ json })
-    ),
-    moveBeat: rpcMethod((json) => client.rpc.beat.moveBeat.$post({ json })),
-    deleteBeat: rpcMethod((json) => client.rpc.beat.deleteBeat.$post({ json })),
-  }) satisfies RemoteService<BeatOperationsService>;
-
 const clipMockupService = (client: RpcClient) =>
   ({
     _tag: "ClipMockupOperationsService",
@@ -351,9 +322,6 @@ const learningGoalService = (client: RpcClient) =>
     moveLearningGoal: rpcMethod((json) =>
       client.rpc["learning-goal"].moveLearningGoal.$post({ json })
     ),
-    unlinkBeat: rpcMethod((json) =>
-      client.rpc["learning-goal"].unlinkBeat.$post({ json })
-    ),
     deleteLearningGoal: rpcMethod((json) =>
       client.rpc["learning-goal"].deleteLearningGoal.$post({ json })
     ),
@@ -421,7 +389,6 @@ export type RemoteServices =
   | VideoOperationsService
   | ClipOperationsService
   | OverlayOperationsService
-  | BeatOperationsService
   | ClipMockupOperationsService
   | ClipMockupCommentOperationsService
   | AgentSessionOperationsService
@@ -470,7 +437,6 @@ export const makeRemoteLayer = (
     remoteLayer(VideoOperationsService, videoService, client),
     remoteLayer(ClipOperationsService, clipService, client),
     remoteLayer(OverlayOperationsService, overlayService, client),
-    remoteLayer(BeatOperationsService, beatService, client),
     remoteLayer(ClipMockupOperationsService, clipMockupService, client),
     remoteLayer(
       ClipMockupCommentOperationsService,

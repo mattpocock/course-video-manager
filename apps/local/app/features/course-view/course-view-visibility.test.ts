@@ -14,11 +14,6 @@ describe("resolveEffectiveVisibility", () => {
     }
   });
 
-  it("1b. offers no Beat toggles: the course view shows no Beats", () => {
-    const labels = VISIBILITY_TREE.map((node) => node.label.toLowerCase());
-    expect(labels.filter((label) => label.includes("beat"))).toEqual([]);
-  });
-
   it("2. hides a child whose own preference is off, without touching siblings", () => {
     const prefs = { ...DEFAULT_VISIBILITY, lessonPriorities: false };
     const effective = resolveEffectiveVisibility(prefs);

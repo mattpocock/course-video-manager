@@ -95,7 +95,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "problem",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })
@@ -118,7 +117,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "problem",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })
@@ -138,7 +136,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "problem",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })
@@ -170,7 +167,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "Explainer",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })
@@ -190,7 +186,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "Explainer",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })
@@ -214,7 +209,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "Explainer",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: true,
       })
@@ -231,7 +225,6 @@ describe("copyVideoImpl — renameOld", () => {
         sourceVideoId: source.id,
         newTitle: "problem (copy)",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: false,
       })
@@ -254,7 +247,6 @@ describe("copyVideoImpl — copyScript", () => {
         sourceVideoId: source.id,
         newTitle: "problem (copy)",
         copyClips: false,
-        copyBeats: false,
         copyScript: true,
         renameOld: false,
       })
@@ -278,7 +270,6 @@ describe("copyVideoImpl — CVM-recorder Clips", () => {
         sourceVideoId: source.id,
         newTitle: "problem (copy)",
         copyClips: true,
-        copyBeats: false,
         copyScript: false,
         renameOld: false,
       })
@@ -330,7 +321,6 @@ describe("copyVideoImpl — clip mockups", () => {
         sourceVideoId: source.id,
         newTitle: "problem (copy)",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: false,
       })
@@ -390,7 +380,6 @@ describe("copyVideoImpl — clip mockups", () => {
         sourceVideoId: source.id,
         newTitle: "problem (copy)",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: false,
       })

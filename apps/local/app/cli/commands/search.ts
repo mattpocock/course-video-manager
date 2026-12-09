@@ -20,10 +20,10 @@ import { detail, emitNdjson, note, notFound, parseError } from "@/cli/helpers";
 type Scope = "top" | "course" | "section" | "lesson";
 
 const APPLICABLE: Record<Scope, ReadonlyArray<SearchKind>> = {
-  top: ["course", "section", "lesson", "video", "beat", "pitch"],
-  course: ["course", "section", "lesson", "video", "beat"],
-  section: ["section", "lesson", "video", "beat"],
-  lesson: ["lesson", "video", "beat"],
+  top: ["course", "section", "lesson", "video", "pitch"],
+  course: ["course", "section", "lesson", "video"],
+  section: ["section", "lesson", "video"],
+  lesson: ["lesson", "video"],
 };
 
 // The top scope permits every kind, so it is the canonical kind list — derive
@@ -170,7 +170,6 @@ WHAT IS SEARCHED (archived records are never returned; the Draft only)
   video     title, its BODY (the shipped article), and its TRANSCRIPT
             (clip text + chapter names). The same for a Video in a Lesson
             and a Standalone Video (Landscape or Short).
-  beat      title, description
   pitch     title, description, contentPlan, youtubeTitle,
             youtubeThumbnailDescription, newsletterTitle, tweet
 
@@ -179,7 +178,7 @@ RESULTS (NDJSON — one compact hit per line; empty result prints nothing, exit 
   field, snippet }. 'field' is the matched field (for a video, title beats body,
   body beats transcript); 'snippet' is an excerpt around the match (the whole
   value for short fields). One hit per entity. Hits stream in depth-first tree
-  order (course -> sections -> lessons -> videos -> beats), courses in
+  order (course -> sections -> lessons -> videos), courses in
   'course list' order, then Standalone Videos (oldest first), pitches last.
   Use 'cvm <noun> get <id>' for the full record.
 
@@ -200,7 +199,7 @@ RESULTS (NDJSON — one compact hit per line; empty result prints nothing, exit 
 
 EXAMPLES
   cvm search "infer keyword"
-  cvm search --type video --type beat "generics"
+  cvm search --type video --type lesson "generics"
   cvm search --limit 200 "infer keyword"
   cvm search "typescript" | jq 'select(.kind == "pitch")'
   cvm search --type video "generics" | jq 'select(.format == "short")'`;

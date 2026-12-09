@@ -36,7 +36,6 @@ import {
   GET_HELP,
   TREE_HELP,
   TRANSCRIPT_HELP,
-  SCRIPT_HELP,
   CREATE_HELP,
   MOVE_HELP,
   UPDATE_HELP,
@@ -232,18 +231,6 @@ const transcriptCmd = Command.make(
       });
     })
 ).pipe(Command.withDescription(detail(TRANSCRIPT_HELP)));
-
-const SCRIPT_RETIRED =
-  "the Script is retired: a Video's Old Script is read-only, shown as " +
-  "'oldScript' by 'cvm video get <id>'. Write what to do before filming " +
-  "as Setup Instructions with 'cvm video update --setup-instructions' or " +
-  "'--setup-instructions-file'.";
-
-const scriptCmd = Command.make(
-  "script",
-  { id: Args.text({ name: "id" }) },
-  () => parseError(SCRIPT_RETIRED, "video")
-).pipe(Command.withDescription(detail(SCRIPT_HELP)));
 
 // ---------------------------------------------------------------------------
 // Write verbs: create / move / update
@@ -446,14 +433,6 @@ const updateSetupInstructionsFileOption = Options.text(
   ),
   Options.optional
 );
-const updateScriptOption = Options.text("script").pipe(
-  Options.withDescription("Retired: use --setup-instructions."),
-  Options.optional
-);
-const updateScriptFileOption = Options.text("script-file").pipe(
-  Options.withDescription("Retired: use --setup-instructions-file."),
-  Options.optional
-);
 const updateFormatOption = Options.choice("format", [...VIDEO_FORMATS]).pipe(
   Options.withDescription(
     "The Video Format ('landscape' or 'short'). NOTE: setting a format " +
@@ -487,8 +466,6 @@ const updateCmd = Command.make(
     description: updateDescriptionOption,
     setupInstructions: updateSetupInstructionsOption,
     setupInstructionsFile: updateSetupInstructionsFileOption,
-    script: updateScriptOption,
-    scriptFile: updateScriptFileOption,
     format: updateFormatOption,
     expectedRev: expectedRevOption,
   },
@@ -500,15 +477,10 @@ const updateCmd = Command.make(
     description,
     setupInstructions,
     setupInstructionsFile,
-    script,
-    scriptFile,
     format,
     expectedRev,
   }) =>
     Effect.gen(function* () {
-      if (Option.isSome(script) || Option.isSome(scriptFile)) {
-        return yield* parseError(SCRIPT_RETIRED, "video");
-      }
       const id = yield* ref;
       const expected = yield* expectedRevOf(expectedRev, "video");
       const newName = Option.getOrUndefined(name);
@@ -659,7 +631,6 @@ export const videoCommand = Command.make("video").pipe(
     treeCmd,
     transcriptCmd,
     chaptersCommand,
-    scriptCmd,
     createCmd,
     moveCmd,
     updateCmd,

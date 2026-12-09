@@ -17,7 +17,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { createTable } from "./table-creator.js";
 import type { BulletPanelBullet } from "../features/videos/bullet-panel.js";
-import type { BeatKind } from "../features/beats/beat-kinds.js";
 import {
   COURSE_ROLES,
   type CourseRole,
@@ -235,7 +234,7 @@ export const lessons = createTable(
 
 /**
  * A Learning Goal — what a learner is expected to come away knowing,
- * authored BEFORE lessons, videos or Beats are scaffolded. It belongs to a
+ * authored BEFORE lessons, videos or Chapters are scaffolded. It belongs to a
  * Course's Draft, or a Commit's copy of it, and to at most one Lesson
  * (ADR 0063); its Section is derived from that Lesson.
  *
@@ -337,9 +336,9 @@ export const videos = createTable(
     originalFootagePath: text("original_footage_path").notNull(),
     body: text("body"),
     description: text("video_description"),
-    // The high-fidelity, screenplay-style plan read off the teleprompter while
-    // filming. Internal like beats: copied into version snapshots but never
-    // emitted into the shipped course.json.
+    // The Old Script: the screenplay-style plan written before Setup
+    // Instructions. Read-only (nothing writes it), copied into Commits and
+    // duplicates, never emitted into the shipped course.json.
     script: text("script"),
     setupInstructions: text("setup_instructions"),
     /**
@@ -1176,50 +1175,14 @@ export const chapters = createTable(
   ]
 );
 
-export const beats = createTable(
-  "beat",
-  {
-    id: varchar("id", { length: 255 })
-      .notNull()
-      .primaryKey()
-      .$defaultFn(() => crypto.randomUUID()),
-    // Mutable on purpose: dragging a Beat into another Video reassigns this FK.
-    videoId: varchar("video_id", { length: 255 })
-      .references(() => videos.id, { onDelete: "cascade" })
-      .notNull(),
-    kind: text("kind").$type<BeatKind>().notNull().default("definition"),
-    title: text("title").notNull().default(""),
-    // In-app planning note ("what am I going to do/say here"). Never published —
-    // publish skips it exactly as it skips the Beat plan itself.
-    description: text("description").notNull().default(""),
-    order: varcharCollateC("order").notNull(),
-    archived: boolean("archived").notNull().default(false),
-    rev: integer("rev").notNull().default(0),
-    createdAt: timestamp("created_at", {
-      mode: "date",
-      withTimezone: true,
-    })
-      .notNull()
-      .default(sql`CURRENT_TIMESTAMP`),
-  },
-  (table) => [
-    // Same FK-indexing gap as clip.video_id / chapter.video_id — resolving a
-    // Video's beats (course structure queries) otherwise seq-scans the whole
-    // beat table once per Video.
-    index("beat_video_id_idx").on(table.videoId),
-  ]
-);
-
 /**
- * Clip Mockup — one still image and one spoken line, belonging to a Video and
- * ordered like a Beat.
+ * Clip Mockup — one still image and one spoken line planned for a moment of a
+ * Chapter, ordered among that Chapter's own Clip Mockups (ADR 0065).
  *
- * One rung of the fidelity ladder below a Beat: a Beat says what a part of the
- * video does for the viewer, a Clip Mockup decides the picture and the words.
- * Played in order, a Video's Clip Mockups are its Animatic — there is no
- * Animatic record, the name is for the playback and nothing else.
+ * Played Chapter by Chapter, a Video's Clip Mockups are its Animatic — there is
+ * no Animatic record, the name is for the playback and nothing else.
  *
- * Internal like beats and `videos.script`: copied into version snapshots and
+ * Internal like `videos.script`: copied into version snapshots and
  * into a duplicated Video, but NEVER emitted into the shipped course.json.
  *
  * `imagePath` is relative to `{CLIP_MOCKUP_DIR}/{video.lineageId}/`, the way a
@@ -1280,7 +1243,7 @@ export const clipMockups = createTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [
-    // Same FK-indexing gap as beat.video_id — resolving a Video's Clip Mockups
+    // Same FK-indexing gap as chapter.video_id — resolving a Video's Clip Mockups
     // otherwise seq-scans the whole clip_mockup table once per Video.
     index("clip_mockup_video_id_idx").on(table.videoId),
     index("clip_mockup_chapter_id_idx").on(table.chapterId),
@@ -1296,62 +1259,16 @@ export const clipMockups = createTable(
 );
 
 /**
- * Clip Mockup Chapter — a named divider that groups a Video's Clip Mockups in
- * its Animatic, the way a YouTube chapter groups a video.
+ * Clip Mockup Comment — a note the author pins to ONE Clip Mockup or ONE
+ * Chapter, the way a comment is pinned to a passage in a Google Doc. It is for
+ * the filming day: the teleprompter shows it under the line or Chapter it hangs
+ * off, and an agent reads it through `cvm clip-mockup-comment list`.
  *
- * ONE SHARED ORDER SPACE. `order` is a fractional index in the SAME key space
- * as `clip_mockup.order`, exactly as `chapter.order` shares one with
- * `clip.order`. So membership is implicit: a Clip Mockup belongs to the last
- * Clip Mockup Chapter above it in the merged, sorted list, and Clip Mockups
- * above the first divider belong to none. There is deliberately no
- * `chapterId` on `clip_mockup` — nothing to re-parent when a row moves, and no
- * way for a parent link to disagree with the list.
- *
- * NO RELATION TO `chapter`. This table mirrors that one's column shape on
- * purpose, but the two nouns never meet: a Chapter groups the Clips that were
- * filmed, a Clip Mockup Chapter groups the Clip Mockups that planned them.
- *
- * Internal like `clip_mockup`: copied into version snapshots and into a
- * duplicated Video, but NEVER emitted into the shipped course.json.
- */
-export const clipMockupChapters = createTable(
-  "clip_mockup_chapter",
-  {
-    id: varchar("id", { length: 255 })
-      .notNull()
-      .primaryKey()
-      .$defaultFn(() => crypto.randomUUID()),
-    videoId: varchar("video_id", { length: 255 })
-      .references(() => videos.id, { onDelete: "cascade" })
-      .notNull(),
-    // The divider's title. `name` to match `chapter.name`, though the CLI flag
-    // is `--title` so the two Chapter nouns read identically at the prompt.
-    name: text("name").notNull(),
-    order: varcharCollateC("order").notNull(),
-    archived: boolean("archived").notNull().default(false),
-    createdAt: timestamp("created_at", {
-      mode: "date",
-      withTimezone: true,
-    })
-      .notNull()
-      .default(sql`CURRENT_TIMESTAMP`),
-  },
-  (table) => [
-    // Same FK-indexing gap as clip_mockup.video_id — resolving a Video's
-    // dividers otherwise seq-scans the whole table once per Video.
-    index("clip_mockup_chapter_video_id_idx").on(table.videoId),
-  ]
-);
-
-/**
- * Clip Mockup Comment — a note the author pins to ONE Clip Mockup or ONE Clip
- * Mockup Chapter, the way a comment is pinned to a passage in a Google Doc. It
- * is for the filming day: the teleprompter shows it under the line or divider
- * it hangs off, and an agent reads it through `cvm clip-mockup-comment list`.
- *
- * EXACTLY ONE PARENT. `clipMockupId` and `clipMockupChapterId` are both
- * nullable and the CHECK below demands that exactly one is set — two tables
- * would double every verb for a row that is otherwise identical.
+ * EXACTLY ONE PARENT. `clipMockupId` and `chapterId` are both nullable and the
+ * CHECK below demands that exactly one is set — two tables would double every
+ * verb for a row that is otherwise identical. The database's own CHECK still
+ * counts the retired third parent column until the contract migration drops
+ * it; nothing writes that column.
  *
  * `videoId` is DENORMALISED from the parent, and only the service writes it —
  * never a caller. It is what the Draft guard and the one-query read per Video
@@ -1379,9 +1296,6 @@ export const clipMockupComments = createTable(
       () => clipMockups.id,
       { onDelete: "cascade" }
     ),
-    clipMockupChapterId: varchar("clip_mockup_chapter_id", {
-      length: 255,
-    }).references(() => clipMockupChapters.id, { onDelete: "cascade" }),
     chapterId: varchar("chapter_id", { length: 255 }).references(
       () => chapters.id,
       { onDelete: "cascade" }
@@ -1403,42 +1317,11 @@ export const clipMockupComments = createTable(
   (table) => [
     index("clip_mockup_comment_video_id_idx").on(table.videoId),
     index("clip_mockup_comment_clip_mockup_id_idx").on(table.clipMockupId),
-    index("clip_mockup_comment_clip_mockup_chapter_id_idx").on(
-      table.clipMockupChapterId
-    ),
     index("clip_mockup_comment_chapter_id_idx").on(table.chapterId),
     check(
       "clip_mockup_comment_one_parent",
-      sql`num_nonnulls(${table.clipMockupId}, ${table.clipMockupChapterId}, ${table.chapterId}) = 1`
+      sql`num_nonnulls(${table.clipMockupId}, ${table.chapterId}) = 1`
     ),
-  ]
-);
-
-/**
- * The Beat <-> Learning Goal dependency: every Beat must serve at least one
- * Learning Goal of its Section (enforced in the authoring UI/CLI, not by a DB
- * constraint — a Beat's Video can be standalone/pitch-bound with no Section at
- * all, and moving a Beat across Videos must never fail on this join). Many-to-
- * many, mirroring deliverable_course / deliverable_pitch: a plain join table
- * with a composite primary key, no surrogate id.
- */
-export const beatLearningGoals = createTable(
-  "beat_learning_goal",
-  {
-    beatId: varchar("beat_id", { length: 255 })
-      .notNull()
-      .references(() => beats.id, { onDelete: "cascade" }),
-    learningGoalId: varchar("learning_goal_id", { length: 255 })
-      .notNull()
-      .references(() => learningGoals.id, { onDelete: "cascade" }),
-  },
-  (table) => [
-    primaryKey({ columns: [table.beatId, table.learningGoalId] }),
-    // The composite primary key above indexes beatId as its leftmost column
-    // (resolving a Beat's Learning Goals is already fast), but not
-    // learningGoalId — resolving a Learning Goal's Beats (the "which Learning
-    // Goals have no Beat yet" warning) would otherwise seq-scan this table.
-    index("beat_learning_goal_learning_goal_id_idx").on(table.learningGoalId),
   ]
 );
 
@@ -1677,14 +1560,6 @@ export const pitchesRelations = relations(pitches, ({ many }) => ({
   deliverablesPitches: many(deliverablesPitches),
 }));
 
-export const beatsRelations = relations(beats, ({ one, many }) => ({
-  video: one(videos, {
-    fields: [beats.videoId],
-    references: [videos.id],
-  }),
-  beatLearningGoals: many(beatLearningGoals),
-}));
-
 export const clipMockupsRelations = relations(clipMockups, ({ one, many }) => ({
   video: one(videos, {
     fields: [clipMockups.videoId],
@@ -1692,17 +1567,6 @@ export const clipMockupsRelations = relations(clipMockups, ({ one, many }) => ({
   }),
   comments: many(clipMockupComments),
 }));
-
-export const clipMockupChaptersRelations = relations(
-  clipMockupChapters,
-  ({ one, many }) => ({
-    video: one(videos, {
-      fields: [clipMockupChapters.videoId],
-      references: [videos.id],
-    }),
-    comments: many(clipMockupComments),
-  })
-);
 
 export const clipMockupCommentsRelations = relations(
   clipMockupComments,
@@ -1715,27 +1579,9 @@ export const clipMockupCommentsRelations = relations(
       fields: [clipMockupComments.clipMockupId],
       references: [clipMockups.id],
     }),
-    clipMockupChapter: one(clipMockupChapters, {
-      fields: [clipMockupComments.clipMockupChapterId],
-      references: [clipMockupChapters.id],
-    }),
     chapter: one(chapters, {
       fields: [clipMockupComments.chapterId],
       references: [chapters.id],
-    }),
-  })
-);
-
-export const beatLearningGoalsRelations = relations(
-  beatLearningGoals,
-  ({ one }) => ({
-    beat: one(beats, {
-      fields: [beatLearningGoals.beatId],
-      references: [beats.id],
-    }),
-    learningGoal: one(learningGoals, {
-      fields: [beatLearningGoals.learningGoalId],
-      references: [learningGoals.id],
     }),
   })
 );
@@ -1746,9 +1592,7 @@ export const videosRelations = relations(videos, ({ one, many }) => ({
   clips: many(clips),
   chapters: many(chapters),
   thumbnails: many(thumbnails),
-  beats: many(beats),
   clipMockups: many(clipMockups),
-  clipMockupChapters: many(clipMockupChapters),
   clipMockupComments: many(clipMockupComments),
   videoPosts: many(videoPosts),
   recordingSessions: many(recordingSessions),
@@ -1774,7 +1618,6 @@ export const learningGoalsRelations = relations(
       fields: [learningGoals.lessonId],
       references: [lessons.id],
     }),
-    beatLearningGoals: many(beatLearningGoals),
     chapterLearningGoals: many(chapterLearningGoals),
   })
 );

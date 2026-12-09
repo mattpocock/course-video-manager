@@ -10,7 +10,6 @@ import {
   revert,
   seedCourse,
   contentOf,
-  beatIdsOf,
   chapterIdsOf,
   testDb,
   useRevertTestDb,
@@ -27,9 +26,7 @@ const everyRow = async () => {
     clipLayers: schema.clipLayers,
     agentSessionEntries: schema.agentSessionEntries,
     chapters: schema.chapters,
-    beats: schema.beats,
     clipMockups: schema.clipMockups,
-    clipMockupChapters: schema.clipMockupChapters,
     clipMockupComments: schema.clipMockupComments,
     thumbnails: schema.thumbnails,
     learningGoals: schema.learningGoals,
@@ -39,12 +36,6 @@ const everyRow = async () => {
     for (const row of await testDb.select().from(table)) {
       rows.push({ key: `${name} ${row.id}`, row });
     }
-  }
-  for (const row of await testDb.select().from(schema.beatLearningGoals)) {
-    rows.push({
-      key: `beatLearningGoals ${row.beatId}>${row.learningGoalId}`,
-      row,
-    });
   }
   for (const row of await testDb.select().from(schema.chapterLearningGoals)) {
     rows.push({
@@ -123,23 +114,13 @@ describe("revertHeadCommit keeps what it replaces", () => {
         })
         .returning()
     );
-    const beat = only(await beatIdsOf(seed.untouched.id));
-    await testDb
-      .insert(schema.beatLearningGoals)
-      .values({ beatId: beat, learningGoalId: goal.id });
     const chapter = only(await chapterIdsOf(seed.untouched.id));
     await testDb
       .insert(schema.chapterLearningGoals)
       .values({ chapterId: chapter, learningGoalId: goal.id });
-    const mockupChapter = only(
-      await testDb
-        .insert(schema.clipMockupChapters)
-        .values({ videoId: seed.untouched.id, name: "Part", order: "a1" })
-        .returning()
-    );
     await testDb.insert(schema.clipMockupComments).values({
       videoId: seed.untouched.id,
-      clipMockupChapterId: mockupChapter.id,
+      chapterId: chapter,
       body: "Chapter note",
     });
     const v1 = await commit(seed.course.id, "v1");
@@ -171,21 +152,13 @@ describe("revertHeadCommit keeps what it replaces", () => {
       goals: await testDb.query.learningGoals.findFirst({
         where: (g, { eq }) => eq(g.id, goal.id),
       }),
-      beat: await testDb.query.beats.findFirst({
-        where: (b, { eq }) => eq(b.id, beat),
-      }),
       chapter: await testDb.query.chapters.findFirst({
         where: (c, { eq }) => eq(c.id, chapter),
-      }),
-      mockupChapter: await testDb.query.clipMockupChapters.findFirst({
-        where: (c, { eq }) => eq(c.id, mockupChapter.id),
       }),
     });
     const now = await archivedNow();
     expect(now.goals?.archived).toBe(true);
-    expect(now.beat?.archived).toBe(true);
     expect(now.chapter?.archived).toBe(true);
-    expect(now.mockupChapter?.archived).toBe(true);
     const thumbnails = await testDb.query.thumbnails.findMany({
       where: (t, { eq }) => eq(t.videoId, seed.untouched.id),
     });

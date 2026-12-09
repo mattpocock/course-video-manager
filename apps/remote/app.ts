@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { authenticate } from "./auth.js";
 import { agentSessionRoutes } from "./routes/agent-session.js";
-import { beatRoutes } from "./routes/beat.js";
 import { chapterRoutes } from "./routes/chapter.js";
 import { clipMockupCommentRoutes } from "./routes/clip-mockup-comment.js";
 import { clipMockupRoutes } from "./routes/clip-mockup.js";
@@ -63,7 +62,6 @@ export const createApp = (runtime: RemoteRuntime) =>
     .route("/rpc/clip-mockup-comment", clipMockupCommentRoutes(runtime))
     .route("/rpc/chapter", chapterRoutes(runtime))
     .route("/rpc/overlay", overlayRoutes(runtime))
-    .route("/rpc/beat", beatRoutes(runtime))
     .route("/rpc/pitch", pitchRoutes(runtime))
     .route("/rpc/deliverable", deliverableRoutes(runtime))
     .route("/rpc/short", shortRoutes(runtime))

@@ -61,26 +61,6 @@ async function createCourseAndVersion() {
 // Column-by-column coverage of the Commit's copy lives in
 // db-version-copy.round-trip.test.ts, generated from the schema.
 
-/** A Video's Animatic as one named list, both tables merged by `order`. */
-async function animaticLabels(videoId: string) {
-  const mockups = await testDb.query.clipMockups.findMany({
-    where: (m, { eq }) => eq(m.videoId, videoId),
-  });
-  const chapters = await testDb.query.clipMockupChapters.findMany({
-    where: (c, { eq }) => eq(c.videoId, videoId),
-  });
-  return sortByOrder([
-    ...mockups.map((m) => ({
-      order: m.order,
-      label: `mockup:${m.line}${m.archived ? " (archived)" : ""}`,
-    })),
-    ...chapters.map((c) => ({
-      order: c.order,
-      label: `chapter:${c.name}${c.archived ? " (archived)" : ""}`,
-    })),
-  ]).map((item) => item.label);
-}
-
 describe("commitDraft — what a Commit copies", () => {
   it("copies only active rows at every level, but every Clip", async () => {
     const { course, version } = await createCourseAndVersion();
@@ -140,19 +120,7 @@ describe("commitDraft — what a Commit copies", () => {
       { videoId, name: "Active", order: "a0" },
       { videoId, name: "Archived", order: "a1", archived: true },
     ]);
-    await testDb.insert(schema.beats).values([
-      { videoId, kind: "definition", title: "Active", order: "a0" },
-      {
-        videoId,
-        kind: "quest",
-        title: "Archived",
-        order: "a1",
-        archived: true,
-      },
-    ]);
-    // An Animatic whose Clip Mockups and Chapters share one order space,
-    // inserted out of order: the clone must keep them interleaved as the
-    // source has them, not piled at one end.
+    // An Animatic inserted out of order: the clone keeps the source's order.
     await testDb.insert(schema.clipMockups).values(
       [
         { line: "Three", order: "a3" },
@@ -167,12 +135,6 @@ describe("commitDraft — what a Commit copies", () => {
         ...m,
       }))
     );
-    await testDb.insert(schema.clipMockupChapters).values([
-      { videoId, name: "Setup", order: "a0" },
-      { videoId, name: "The bug", order: "a1V" },
-      { videoId, name: "The fix", order: "a3V" },
-      { videoId, name: "Cut", order: "a4", archived: true },
-    ]);
 
     const result = await commitDraft(course.id);
 
@@ -181,7 +143,9 @@ describe("commitDraft — what a Commit copies", () => {
       with: {
         lessons: {
           with: {
-            videos: { with: { clips: true, chapters: true, beats: true } },
+            videos: {
+              with: { clips: true, chapters: true, clipMockups: true },
+            },
           },
         },
       },
@@ -200,17 +164,12 @@ describe("commitDraft — what a Commit copies", () => {
       ["archived.mp4", true],
     ]);
     expect(newVideo.chapters.map((c) => c.name)).toEqual(["Active"]);
-    expect(newVideo.beats.map((b) => b.title)).toEqual(["Active"]);
 
-    // Archived Clip Mockups and Chapters are not copied at all, archived or
-    // otherwise; the rest keep their interleaving.
-    expect(await animaticLabels(newVideo.id)).toEqual([
-      "chapter:Setup",
-      "mockup:One",
-      "chapter:The bug",
-      "mockup:Two",
-      "mockup:Three",
-      "chapter:The fix",
+    // An archived Clip Mockup is not copied at all; the rest keep their order.
+    expect(sortByOrder(newVideo.clipMockups).map((m) => m.line)).toEqual([
+      "One",
+      "Two",
+      "Three",
     ]);
   });
 
@@ -284,7 +243,6 @@ describe("getVersionWithSections — the publish read", () => {
 
     const loadedVideo = loaded.sections[0]!.lessons[0]!.videos[0]!;
     expect(loadedVideo).not.toHaveProperty("clipMockups");
-    expect(loadedVideo).not.toHaveProperty("beats");
   });
 });
 

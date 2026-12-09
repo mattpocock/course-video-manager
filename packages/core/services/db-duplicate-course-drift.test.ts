@@ -149,11 +149,6 @@ describe("duplicateCourse — schema-drift guard", () => {
       copied: ["name", "order"],
       notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
     },
-    beat: {
-      table: schema.beats,
-      copied: ["kind", "title", "description", "order"],
-      notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
-    },
     clipMockup: {
       table: schema.clipMockups,
       copied: [
@@ -167,21 +162,10 @@ describe("duplicateCourse — schema-drift guard", () => {
       ],
       notCopied: ["rev", "id", "videoId", "chapterId", "archived", "createdAt"],
     },
-    clipMockupChapter: {
-      table: schema.clipMockupChapters,
-      copied: ["name", "order"],
-      notCopied: ["id", "videoId", "archived", "createdAt"],
-    },
     clipMockupComment: {
       table: schema.clipMockupComments,
       copied: ["body", "createdAt", "updatedAt"],
-      notCopied: [
-        "id",
-        "videoId",
-        "clipMockupId",
-        "clipMockupChapterId",
-        "chapterId",
-      ],
+      notCopied: ["id", "videoId", "clipMockupId", "chapterId"],
     },
     thumbnail: {
       table: schema.thumbnails,
@@ -316,18 +300,14 @@ describe("duplicateCourse — schema-drift guard", () => {
       spanAt: 1,
       spanDuration: 3,
     });
-    await testDb.insert(schema.chapters).values({
-      videoId: video!.id,
-      name: "Coverage Chapter",
-      order: "m",
-    });
-    await testDb.insert(schema.beats).values({
-      videoId: video!.id,
-      kind: "quest",
-      title: "Coverage Beat",
-      description: "Beat Description",
-      order: "m",
-    });
+    const [coverageChapter] = await testDb
+      .insert(schema.chapters)
+      .values({
+        videoId: video!.id,
+        name: "Coverage Chapter",
+        order: "m",
+      })
+      .returning();
     await testDb.insert(schema.clipMockups).values({
       videoId: video!.id,
       line: "Coverage Clip Mockup line",
@@ -340,17 +320,9 @@ describe("duplicateCourse — schema-drift guard", () => {
       voiceError: "Kokoro refused",
       order: "m",
     });
-    const [coverageChapter] = await testDb
-      .insert(schema.clipMockupChapters)
-      .values({
-        videoId: video!.id,
-        name: "Coverage Clip Mockup Chapter",
-        order: "mV",
-      })
-      .returning();
     await testDb.insert(schema.clipMockupComments).values({
       videoId: video!.id,
-      clipMockupChapterId: coverageChapter!.id,
+      chapterId: coverageChapter!.id,
       body: "Coverage Clip Mockup Comment",
       createdAt: new Date("2026-01-01T00:00:00Z"),
       updatedAt: new Date("2026-01-02T00:00:00Z"),
@@ -382,9 +354,7 @@ describe("duplicateCourse — schema-drift guard", () => {
               with: {
                 clips: { with: { layers: true } },
                 chapters: true,
-                beats: true,
                 clipMockups: true,
-                clipMockupChapters: true,
                 clipMockupComments: true,
                 thumbnails: true,
               },
@@ -402,9 +372,7 @@ describe("duplicateCourse — schema-drift guard", () => {
       clip: dupVideo.clips[0]!,
       clipLayer: dupVideo.clips[0]!.layers[0]!,
       chapter: dupVideo.chapters[0]!,
-      beat: dupVideo.beats[0]!,
       clipMockup: dupVideo.clipMockups[0]!,
-      clipMockupChapter: dupVideo.clipMockupChapters[0]!,
       clipMockupComment: dupVideo.clipMockupComments[0]!,
       thumbnail: dupVideo.thumbnails[0]!,
     };
@@ -415,13 +383,7 @@ describe("duplicateCourse — schema-drift guard", () => {
       clip: await getOne(schema.clips, "videoId", video!.id),
       clipLayer: await getOne(schema.clipLayers, "clipId", clip!.id),
       chapter: await getOne(schema.chapters, "videoId", video!.id),
-      beat: await getOne(schema.beats, "videoId", video!.id),
       clipMockup: await getOne(schema.clipMockups, "videoId", video!.id),
-      clipMockupChapter: await getOne(
-        schema.clipMockupChapters,
-        "videoId",
-        video!.id
-      ),
       clipMockupComment: await getOne(
         schema.clipMockupComments,
         "videoId",

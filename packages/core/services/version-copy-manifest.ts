@@ -16,7 +16,10 @@ import type { Database } from "./drizzle-service.server.js";
  * copy-paths.round-trip.test.ts then holds every `copied` table to carrying
  * every column. A NEW PATH THAT COPIES A CLIP OR A VIDEO BELONGS HERE.
  * A table outside every path's tree (the Planning Diagram, which hangs off
- * the Course, not its Draft) needs no decision: no path can reach it.
+ * the Course, not its Draft) needs no decision: no path can reach it. Nor does
+ * a table the schema no longer declares: the Beat and Clip Mockup Chapter
+ * tables, kept in the database until the contract migration drops them, are
+ * never read or copied.
  * The lint rule local/clip-inserts fails any Clip insert outside the allowed
  * writers in its .oxlintrc.json override, so a copy path can't skip this file
  * unnoticed.
@@ -73,10 +76,7 @@ const VERSION_TABLES: Record<string, CopyDecision> = {
   agent_session_entry: "copied",
   chapter: "copied",
   chapter_learning_goal: "copied",
-  beat: "copied",
-  beat_learning_goal: "copied",
   clip_mockup: "copied",
-  clip_mockup_chapter: "copied",
   clip_mockup_comment: "copied",
   thumbnail: "copied",
   video_post: { notCopied: NEVER_POSTED },
@@ -109,7 +109,7 @@ const KEEPS_ARCHIVED_CLIPS = ["clip"] as const;
 
 const NOT_THE_TIMELINE =
   "This path builds a new Video out of filmed Clips and their Chapters only. " +
-  "The source's plan (Beats, the Animatic, which Learning Goals a Chapter " +
+  "The source's plan (the Animatic, which Learning Goals a Chapter " +
   "serves) and its Thumbnail describe the " +
   "whole source Video, not the part of its timeline that was copied.";
 
@@ -118,10 +118,7 @@ const TIMELINE_TABLES: Record<string, CopyDecision> = {
   ...CLIP_TABLES,
   chapter: "copied",
   chapter_learning_goal: { notCopied: NOT_THE_TIMELINE },
-  beat: { notCopied: NOT_THE_TIMELINE },
-  beat_learning_goal: { notCopied: NOT_THE_TIMELINE },
   clip_mockup: { notCopied: NOT_THE_TIMELINE },
-  clip_mockup_chapter: { notCopied: NOT_THE_TIMELINE },
   clip_mockup_comment: { notCopied: NOT_THE_TIMELINE },
   thumbnail: { notCopied: NOT_THE_TIMELINE },
   video_post: { notCopied: NEVER_POSTED },
@@ -159,10 +156,7 @@ export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
       ...CLIP_TABLES,
       chapter: "copied",
       chapter_learning_goal: "copied",
-      beat: "copied",
-      beat_learning_goal: "copied",
       clip_mockup: "copied",
-      clip_mockup_chapter: "copied",
       clip_mockup_comment: "copied",
       thumbnail: "copied",
       video_post: { notCopied: NEVER_POSTED },
@@ -310,8 +304,8 @@ const RETIRED_LINKS: ReadonlySet<string> = new Set([
  * SQL that a row is one the copy path carries: LIVE (not archived, unless its
  * table is in `keepsArchived`), and every parent it points at below `root`
  * carried too — so a Clip Mockup Comment on an archived Clip Mockup, or a
- * Beat link to an archived Beat, does not count, while a Transcript Word of an
- * archived Clip does on a path that keeps archived Clips.
+ * Chapter link to an archived Chapter, does not count, while a Transcript Word
+ * of an archived Clip does on a path that keeps archived Clips.
  */
 const carriedSql = (
   table: PgTable,

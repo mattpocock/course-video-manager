@@ -137,7 +137,6 @@ describe("Clip Mockup Comments in a copy", () => {
         sourceVideoId: video.id,
         newTitle: "copy",
         copyClips: false,
-        copyBeats: false,
         copyScript: false,
         renameOld: false,
       })

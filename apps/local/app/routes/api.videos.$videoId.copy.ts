@@ -29,7 +29,6 @@ export const action = makeAction({
         sourceVideoId: params.videoId!,
         newTitle: name.trim(),
         copyClips: copyClips === "on",
-        copyBeats: false,
         copyScript: copyScript === "on",
         renameOld: renameOld === "on",
       });
