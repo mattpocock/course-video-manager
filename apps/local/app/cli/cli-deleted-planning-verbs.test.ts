@@ -41,45 +41,49 @@ describe("the deleted planning nouns", () => {
   it.each([
     [["beat", "list", "--video", "v"]],
     [["clip-mockup-chapter", "list", "--video", "v"]],
-  ])("%j is an unknown command (exit 3)", async (argv) => {
+  ])("%j is unknown: cvm prints its help and reads nothing", async (argv) => {
     const r = await run(argv);
 
-    expect(r.exitCode).toBe(3);
-    expect(r.stdout).toBe("");
+    expect(r.stdout).toContain("USAGE");
+    expect(r.stdout).not.toMatch(/^\s*(beat|clip-mockup-chapter)\b/m);
+    expect(r.stderr).toBe("");
   });
 });
 
 describe("the deleted Script verb and flags", () => {
-  it("video script is an unknown command (exit 3)", async () => {
+  beforeEach(async () => {
+    await testDb
+      .update(schema.videos)
+      .set({ script: "INT. DESK - DAY" })
+      .where(eq(schema.videos.id, s.lessonVideoId));
+  });
+
+  it("video script is unknown: cvm prints its help and the Old Script is untouched", async () => {
     const r = await run(["video", "script", s.lessonVideoId]);
 
-    expect(r.exitCode).toBe(3);
-    expect(r.stdout).toBe("");
+    expect(r.stdout).toContain("USAGE");
+    expect(r.stdout).not.toMatch(/^\s*script\b/m);
+    expect(await oldScriptOf(s.lessonVideoId)).toBe("INT. DESK - DAY");
   });
 
   it.each([
     [["--script", "new text"]],
     [["--script-file", "/tmp/does-not-matter.md"]],
   ])(
-    "video update %j is an unknown argument, and the Old Script is untouched",
+    "video update %j is refused (exit 3), and the Old Script is untouched",
     async (flag) => {
-      await testDb
-        .update(schema.videos)
-        .set({ script: "INT. DESK - DAY" })
-        .where(eq(schema.videos.id, s.lessonVideoId));
-
       const r = await run(["video", "update", ...flag, s.lessonVideoId]);
 
       expect(r.exitCode).toBe(3);
       expect(r.stdout).toBe("");
-      expect(r.stderr).toContain(`unknown argument: '${flag[0]}'`);
+      expect(r.stderr).toContain("ParseError");
       expect(await oldScriptOf(s.lessonVideoId)).toBe("INT. DESK - DAY");
     }
   );
 });
 
 describe("learning-goal update", () => {
-  it("--unlink-beat is an unknown argument (exit 3)", async () => {
+  it("--unlink-beat is refused (exit 3)", async () => {
     const r = await run([
       "learning-goal",
       "update",
@@ -92,6 +96,6 @@ describe("learning-goal update", () => {
 
     expect(r.exitCode).toBe(3);
     expect(r.stdout).toBe("");
-    expect(r.stderr).toContain("unknown argument: '--unlink-beat'");
+    expect(r.stderr).toContain("ParseError");
   });
 });
