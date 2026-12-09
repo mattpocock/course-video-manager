@@ -1217,10 +1217,10 @@
     "local(no-comments)": 2
   },
   "apps/local/app/features/article-writer/context-panel-reducer.ts": {
-    "local(no-comments)": 25
+    "local(no-comments)": 24
   },
   "apps/local/app/features/article-writer/context-panel-selectors.ts": {
-    "local(no-comments)": 16
+    "local(no-comments)": 15
   },
   "apps/local/app/features/article-writer/context-view.tsx": {
     "local(no-comments)": 19
@@ -1378,7 +1378,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/features/article-writer/types.ts": {
-    "local(no-comments)": 12
+    "local(no-comments)": 11
   },
   "apps/local/app/features/article-writer/use-apply-document.ts": {
     "local(no-comments)": 1
@@ -1469,7 +1469,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/article-writer/writer-engine-utils.ts": {
-    "local(no-comments)": 7,
+    "local(no-comments)": 4,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/article-writer/writer-engine.tsx": {
@@ -2575,18 +2575,14 @@
   "apps/local/app/features/teleprompter/latest-transcript.tsx": {
     "local(no-comments)": 1
   },
-  "apps/local/app/features/teleprompter/linked-text.test.tsx": {
-    "local(no-comments)": 11
-  },
   "apps/local/app/features/teleprompter/linked-text.tsx": {
-    "local(no-comments)": 15
+    "local(no-comments)": 4
   },
   "apps/local/app/features/teleprompter/script-blocks.test.ts": {
-    "local(no-comments)": 2,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/teleprompter/script-blocks.ts": {
-    "local(no-comments)": 18,
+    "local(no-comments)": 17,
     "typescript(no-non-null-assertion)": 10
   },
   "apps/local/app/features/teleprompter/script-code-block.tsx": {
@@ -3793,7 +3789,7 @@
     "local(no-comments)": 4
   },
   "apps/local/app/lib/teleprompter-protocol.ts": {
-    "local(no-comments)": 21
+    "local(no-comments)": 20
   },
   "apps/local/app/lib/teleprompter-window.ts": {
     "local(no-comments)": 11
@@ -3938,7 +3934,7 @@
     "typescript(no-non-null-assertion)": 17
   },
   "apps/local/app/packages/course-json/tests/course-json.test.ts": {
-    "local(no-comments)": 33,
+    "local(no-comments)": 32,
     "typescript(no-explicit-any)": 2,
     "typescript(no-non-null-assertion)": 29,
     "typescript(no-unsafe-argument)": 1,
@@ -5634,7 +5630,7 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/services/document-writing-agent.ts": {
-    "local(no-comments)": 17
+    "local(no-comments)": 16
   },
   "apps/local/app/services/draft-guard-clip-service.server.ts": {
     "local(no-comments)": 13
@@ -6411,7 +6407,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "apps/local/app/services/video-posting-context.server.ts": {
-    "local(no-comments)": 8,
+    "local(no-comments)": 7,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },

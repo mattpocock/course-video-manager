@@ -4,7 +4,7 @@ The deployed RPC API. A Hono app that exposes the domain operations from
 `@cvm/core` to a `cvm` running anywhere, authenticated with a bearer token.
 
 It exists so that a machine other than the author's can read and write Courses,
-Videos, Scripts, Beats and Pitches — **without a Postgres connection string ever
+Videos, Chapters and Pitches — **without a Postgres connection string ever
 going near that machine**. A compromised box hands over a token the author can
 revoke in one click, not full database credentials.
 

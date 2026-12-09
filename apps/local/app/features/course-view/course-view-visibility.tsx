@@ -38,8 +38,7 @@ export type VisibilityNode = {
  * settings modal (to render the list, parent before children) and
  * {@link resolveEffectiveVisibility} (to cascade). Mirrors the actual
  * nesting on screen: a Video lives under a Lesson, a Learning Goal
- * Description under a Learning Goal. There are no Beat toggles: Beats are
- * deprecated (#2891) and the course view no longer shows them.
+ * Description under a Learning Goal.
  */
 export const VISIBILITY_TREE: VisibilityNode[] = [
   { key: "sectionDescriptions", label: "Section descriptions", parent: null },
@@ -66,8 +65,7 @@ export const VISIBILITY_TREE: VisibilityNode[] = [
 
 /**
  * Everything shows until someone opens the settings modal. A stored
- * preference for a key this list no longer has (the old Beat toggles) is
- * ignored when read.
+ * preference for a key this list no longer has is ignored when read.
  */
 export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   sectionDescriptions: true,

@@ -1,15 +1,15 @@
 # Video Editor
 
-One Video's Clips on a timeline, with its Script and overlays.
+One Video's Clips on a timeline, with its Setup Instructions and overlays.
 
 ## Sub-features
 
 - **Clip list** — one `First frame <timestamp> <transcript text>` button per
   Clip, in order.
-- **SCRIPT / ANIMATIC / SUGGESTIONS / REFERENCE tabs** — switch the middle
-  panel. Animatic shows only when the Video has Clip Mockups, Reference only
-  when a reference Video is picked. There is no Beats tab: a Video is
-  planned as its Chapters.
+- **SETUP INSTRUCTIONS / ANIMATIC / SUGGESTIONS / REFERENCE tabs** — switch
+  the middle panel. Setup Instructions shows any Old Script read-only under
+  them. Animatic shows only when the Video has Clip Mockups, Reference only
+  when a reference Video is picked.
 - **Edit / Open in writer** — the editing surfaces for the Video's body.
 - **Playhead** — a `slider` carrying the current time in seconds.
 - **Actions menu** and **Post** — Actions holds the destructive verbs; Post
@@ -38,7 +38,7 @@ $AB snapshot -i -u -d 2 | grep -oE 'videos/[0-9a-f-]{36}' | head -1
 ```
 
 What proves it works: the Clip buttons carry real transcript text, and the panel
-content changes when you switch SCRIPT and SUGGESTIONS.
+content changes when you switch SETUP INSTRUCTIONS and SUGGESTIONS.
 
 ## Gotchas
 

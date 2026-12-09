@@ -17,8 +17,7 @@ type WarningBearingSection = {
  * Every authoring warning the course view's tree carries: the Learning Goal
  * Warnings on a Section, the lesson-level ones, the Chapter Warnings on a
  * Video's Chapters, and the video-level ones the Autofill does not own (see
- * `authoringVideoWarnings`). Beat Warnings are not among them: Beats are
- * deprecated (#2891), and only `cvm section lint` reports those.
+ * `authoringVideoWarnings`).
  *
  * Counted whatever the Course View Display Settings currently hide — a
  * collapsed Section hides a triangle without making the work go away.

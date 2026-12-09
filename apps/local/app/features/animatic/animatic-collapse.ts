@@ -1,7 +1,7 @@
 import type { AnimaticChapterSection } from "./animatic-chapters";
 
 /**
- * Which Clip Mockup Chapters are folded away in the Animatic's sidebar.
+ * Which Chapters are folded away in the Animatic's sidebar.
  *
  * COLLAPSING IS WHY CHAPTERS EXIST. A settled Playthrough is twenty rows the
  * author has finished judging; folding them puts the two moments he is still

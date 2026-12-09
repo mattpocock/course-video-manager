@@ -38,7 +38,7 @@ const THUMBNAIL_HEIGHT: Record<VideoFormat, string> = {
 
 /**
  * The editor side slot's **Animatic** tab: this video's Clip Mockups read as
- * lines, one clip at a time, under their Clip Mockup Chapters — each with a
+ * lines, one clip at a time, under their Chapters — each with a
  * small thumbnail of its still, so you can check a filmed Clip against what
  * was planned for that moment.
  *

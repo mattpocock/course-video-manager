@@ -353,8 +353,8 @@ describe("copyVideoImpl — clip mockups", () => {
       },
     ]);
 
-    // This path regenerates order keys the way it does for clips, chapters and
-    // beats — relative order survives, the literal keys do not.
+    // This path regenerates order keys the way it does for clips and
+    // chapters — relative order survives, the literal keys do not.
     expect(copied.map((m) => m.order)).not.toEqual(["a1", "a2"]);
   });
 

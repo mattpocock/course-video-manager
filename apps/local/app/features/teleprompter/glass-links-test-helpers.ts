@@ -1,9 +1,8 @@
 /**
  * Reading the links back out of rendered glass.
  *
- * Both surfaces that linkify — the Script's markdown and a Beat Description's
- * plain text — are asserted against the same shape, so a link found one way is
- * held to the same standard as one found the other.
+ * The glass's markdown is asserted against this shape, so every link it renders
+ * is held to the same standard.
  */
 export type RenderedLink = {
   attrs: string;

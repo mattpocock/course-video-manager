@@ -97,7 +97,7 @@ import {
  * in the bar, and the choice follows the author to the next Animatic. See
  * `animatic-playback-rate.ts` for why.
  *
- * The Video's Clip Mockup Chapters are DIVIDERS IN THAT LIST, and nothing more:
+ * The Video's Chapters are DIVIDERS IN THAT LIST, and nothing more:
  * each one carries the count and the run time of the rows under it, and seeks to
  * the first of them. No Chapter is a segment, so the clock, the frame and the
  * position badge do not know they exist. See `animatic-chapters.ts`.
@@ -123,7 +123,7 @@ import {
 
 export const AnimaticPlayer = (props: {
   mockups: AnimaticClipMockup[];
-  /** The Video's Clip Mockup Chapters. Empty for a Video nobody has divided. */
+  /** The Video's Chapters that hold its Clip Mockups. */
   chapters: AnimaticChapter[];
   sectionRunTime: AnimaticSectionRunTime;
   /** The Video's format: a Short plays at 9:16, a Landscape Video at 16:9. */

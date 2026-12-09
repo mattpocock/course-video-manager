@@ -55,7 +55,7 @@ VERBS
   archive <id>          Hide the lesson (WRITE; 'unarchive' undoes it).
   unarchive <id>        Put an archived lesson back in its Section (WRITE).
   search <id> <query>   Substring search down this lesson's subtree
-                        (--type lesson|video|beat).
+                        (--type lesson|video).
 
 WRITES honour correctness: reordering or moving a lesson renumbers path prefixes.
 Writes only ever target the Draft.

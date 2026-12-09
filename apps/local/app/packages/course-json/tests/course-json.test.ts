@@ -427,9 +427,8 @@ describe("buildCourseJson", () => {
 
   // ── Clip Mockups never ship ────────────────────────────────────────
 
-  // A Clip Mockup and its Clip Mockup Chapter are in-app planning artifacts,
-  // one rung below the Script. Like a Beat and the Script they are copied
-  // forward but never reach a student. Two layers already stop them:
+  // Clip Mockups, the Old Script and Setup Instructions are in-app planning
+  // artifacts: copied forward but never reach a student. Two layers already stop them:
   // getVersionWithSections never loads the rows, and InputVideo has no field
   // for them. This test guards the second layer — if someone widens the
   // shipped Video shape, it fails.

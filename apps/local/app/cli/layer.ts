@@ -6,7 +6,7 @@ import { makeRemoteLayer } from "./rpc-layer";
  * Service layer for the `cvm` CLI.
  *
  * ONE TRANSPORT, and it is HTTP. Every verb group — course, version, section,
- * lesson, video, clip, beat, pitch, deliverable, search — is provided by the
+ * lesson, video, clip, pitch, deliverable, search — is provided by the
  * deployed API (`apps/remote`) over a bearer-authenticated connection. No
  * Postgres connection string is involved anywhere in this process, so `cvm`
  * behaves identically on the author's machine and on a box that has only a
@@ -18,7 +18,7 @@ import { makeRemoteLayer } from "./rpc-layer";
  *
  * WRITES. The CLI is read-mostly, but a handful of write verbs exist (lesson
  * create/update/move, video create/move/update, clip update/move/delete,
- * pitch and beat authoring, deliverable create/update/archive). Field edits (a
+ * deliverable create/update/archive). Field edits (a
  * title, a link) go through the DB-operations services; structural edits
  * (reorder, move) go through CourseWriteService. Both are on the API.
  *

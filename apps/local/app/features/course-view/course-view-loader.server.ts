@@ -28,7 +28,7 @@ import {
 /**
  * The shared course-view loader Effect, used by both the full course page and
  * the Section Workbench. Resolves the selected version, builds the slim
- * section→lesson→video→beat tree (Beat Descriptions included), and kicks
+ * section→lesson→video tree, and kicks
  * off the deferred filesystem/git/transcript work.
  *
  * The Section Workbench wraps this and narrows `selectedCourse.sections` to a
