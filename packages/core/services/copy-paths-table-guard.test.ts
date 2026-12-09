@@ -167,13 +167,6 @@ async function seedEveryTable() {
   await testDb
     .insert(schema.chapterLearningGoals)
     .values({ chapterId: chapter.id, learningGoalId: goal.id });
-  const [beat] = await testDb
-    .insert(schema.beats)
-    .values({ videoId, kind: "definition", title: "Beat", order: "a0" })
-    .returning();
-  await testDb
-    .insert(schema.beatLearningGoals)
-    .values({ beatId: beat!.id, learningGoalId: goal.id });
   const [mockup] = await testDb
     .insert(schema.clipMockups)
     .values({
@@ -186,9 +179,6 @@ async function seedEveryTable() {
       chapterId: chapter.id,
     })
     .returning();
-  await testDb
-    .insert(schema.clipMockupChapters)
-    .values({ videoId, name: "Part", order: "a1" });
   await testDb.insert(schema.clipMockupComments).values([
     { videoId, clipMockupId: mockup!.id, body: "Note" },
     { videoId, chapterId: chapter.id, body: "Chapter note" },
@@ -236,7 +226,6 @@ const RUN_PATH: Record<
         sourceVideoId: video.id,
         newTitle: "Copy",
         copyClips: true,
-        copyBeats: true,
         copyScript: true,
         renameOld: true,
       })

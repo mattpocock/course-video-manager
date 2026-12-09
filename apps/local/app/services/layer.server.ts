@@ -29,7 +29,6 @@ import { DiagramOperationsService } from "@/services/db-diagram-operations.serve
 import { DiagramComponentOperationsService } from "@/services/db-diagram-component-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
@@ -75,7 +74,6 @@ const coreLayerOn = (
     PitchOperationsService.Default,
     // Global Search's API route; the same search `cvm search` runs.
     SearchOperationsService.Default,
-    BeatOperationsService.Default,
     ClipMockupOperationsService.Default,
     ClipMockupCommentOperationsService.Default,
     OverlayOperationsService.Default,

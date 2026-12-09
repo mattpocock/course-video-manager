@@ -4,7 +4,7 @@ import { CHAPTER_PROGRESS_VAR, progressFillStyle } from "./animatic-progress";
 import { formatDuration } from "@/lib/format-duration";
 
 /**
- * A Clip Mockup Chapter in the Animatic's sidebar.
+ * A Chapter in the Animatic's sidebar.
  *
  * THE SAME CONTROL THE VIDEO EDITOR HAS. The markup is the editor's
  * `chapter-divider.tsx` — rule, title, rule, with the chevron first — and the

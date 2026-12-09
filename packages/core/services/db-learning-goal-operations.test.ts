@@ -5,8 +5,6 @@ import { LearningGoalOperationsService } from "./db-learning-goal-operations.ser
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
-  beatLearningGoals,
-  beats,
   chapterLearningGoals,
   chapters,
   courses,
@@ -365,38 +363,6 @@ describe("deleteLearningGoal", () => {
       expect(result._tag).toBe("Left");
     }).pipe(Effect.provide(testLayer))
   );
-
-  it.effect(
-    "removes its beatLearningGoals join rows (mirrors deleteBeat's own cascade)",
-    () =>
-      Effect.gen(function* () {
-        const draft = yield* Effect.promise(() => makeDraft());
-        const svc = yield* LearningGoalOperationsService;
-        const created = yield* svc.createLearningGoal(draft);
-        yield* Effect.promise(async () => {
-          await testDb.insert(videos).values({
-            id: "beat-1-video",
-            title: "beat-1.mp4",
-            originalFootagePath: "/footage/beat-1",
-          });
-          await testDb
-            .insert(beats)
-            .values({ id: "beat-1", videoId: "beat-1-video", order: "a0" });
-          await testDb
-            .insert(beatLearningGoals)
-            .values({ beatId: "beat-1", learningGoalId: created.id });
-        });
-
-        yield* svc.deleteLearningGoal(created.id);
-
-        const joins = yield* Effect.promise(() =>
-          testDb.query.beatLearningGoals.findMany({
-            where: eq(beatLearningGoals.learningGoalId, created.id),
-          })
-        );
-        expect(joins).toHaveLength(0);
-      }).pipe(Effect.provide(testLayer))
-  );
 });
 
 describe("moveLearningGoal", () => {
@@ -533,93 +499,5 @@ describe("chapterIds", () => {
         const listed = yield* svc.listLearningGoalsByVersionId(draft);
         expect(listed[0]!.chapterIds).toEqual(["chapter-2"]);
       }).pipe(Effect.provide(testLayer))
-  );
-});
-
-describe("unlinkBeat", () => {
-  /** A Beat, in its own Video, serving the given Learning Goal. */
-  const makeBeatServing = async (beatId: string, learningGoalId: string) => {
-    await testDb.insert(videos).values({
-      id: `${beatId}-video`,
-      title: `${beatId}.mp4`,
-      originalFootagePath: `/footage/${beatId}`,
-    });
-    await testDb
-      .insert(beats)
-      .values({ id: beatId, videoId: `${beatId}-video`, order: "a0" });
-    await testDb.insert(beatLearningGoals).values({ beatId, learningGoalId });
-  };
-
-  it.effect("removes just the one Beat's link, leaving others in place", () =>
-    Effect.gen(function* () {
-      const draft = yield* Effect.promise(() => makeDraft());
-      const svc = yield* LearningGoalOperationsService;
-      const goal = yield* svc.createLearningGoal(draft);
-      yield* Effect.promise(() => makeBeatServing("beat-1", goal.id));
-      yield* Effect.promise(() => makeBeatServing("beat-2", goal.id));
-
-      yield* svc.unlinkBeat(goal.id, "beat-1");
-
-      const rows = yield* Effect.promise(() =>
-        testDb.query.beatLearningGoals.findMany({
-          where: eq(beatLearningGoals.learningGoalId, goal.id),
-        })
-      );
-      expect(rows.map((r) => r.beatId)).toEqual(["beat-2"]);
-    }).pipe(Effect.provide(testLayer))
-  );
-
-  it.effect(
-    "is the cleanup path for a Beat that has already been deleted",
-    () =>
-      Effect.gen(function* () {
-        const draft = yield* Effect.promise(() => makeDraft());
-        const svc = yield* LearningGoalOperationsService;
-        const goal = yield* svc.createLearningGoal(draft);
-        yield* Effect.promise(() => makeBeatServing("beat-1", goal.id));
-        // The Beat is gone (archived) but its join row was left dangling —
-        // exactly the bug report's scenario.
-        yield* Effect.promise(() =>
-          testDb
-            .update(beats)
-            .set({ archived: true })
-            .where(eq(beats.id, "beat-1"))
-        );
-        yield* svc.unlinkBeat(goal.id, "beat-1");
-
-        const row = yield* Effect.promise(() =>
-          testDb.query.beatLearningGoals.findFirst({
-            where: eq(beatLearningGoals.beatId, "beat-1"),
-          })
-        );
-        expect(row).toBeUndefined();
-      }).pipe(Effect.provide(testLayer))
-  );
-
-  it.effect("is idempotent when the Beat was never linked", () =>
-    Effect.gen(function* () {
-      const draft = yield* Effect.promise(() => makeDraft());
-      const svc = yield* LearningGoalOperationsService;
-      const goal = yield* svc.createLearningGoal(draft);
-
-      const updated = yield* svc.unlinkBeat(goal.id, "never-linked");
-
-      expect(updated.id).toBe(goal.id);
-    }).pipe(Effect.provide(testLayer))
-  );
-
-  it.effect("fails once the owning version is no longer a Draft", () =>
-    Effect.gen(function* () {
-      const draft = yield* Effect.promise(() => makeDraft());
-      const svc = yield* LearningGoalOperationsService;
-      const goal = yield* svc.createLearningGoal(draft);
-      yield* Effect.promise(() => makeBeatServing("beat-1", goal.id));
-      yield* Effect.promise(() => publish(draft));
-
-      const result = yield* svc
-        .unlinkBeat(goal.id, "beat-1")
-        .pipe(Effect.either);
-      expect(result._tag).toBe("Left");
-    }).pipe(Effect.provide(testLayer))
   );
 });

@@ -37,7 +37,7 @@ const commit = (repoId: string) =>
   );
 
 /**
- * A Draft with Learning Goals served by Beats, and whose Clip has
+ * A Draft with Learning Goals served by Chapters, and whose Clip has
  * Web Links, Transcript Words and an Overlay — everything the copy once dropped.
  */
 async function draftWithChildren() {
@@ -58,8 +58,8 @@ async function draftWithChildren() {
     .values([
       {
         commitId: version!.id,
-        title: "Knows what a Beat is",
-        description: "and why it is not a Chapter",
+        title: "Knows what a Chapter is",
+        description: "and why it groups Clips",
         priority: 1,
         order: 2,
       },
@@ -79,22 +79,21 @@ async function draftWithChildren() {
     .insert(schema.videos)
     .values({ lessonId: lesson!.id, title: "v.mp4", originalFootagePath: "/f" })
     .returning();
-  const [beat, deletedBeat] = await testDb
-    .insert(schema.beats)
+  const [chapter, deletedChapter] = await testDb
+    .insert(schema.chapters)
     .values([
-      { videoId: video!.id, kind: "definition", title: "Beat", order: "a0" },
+      { videoId: video!.id, name: "Intro", order: "a0" },
       {
         videoId: video!.id,
-        kind: "quest",
-        title: "Deleted beat",
+        name: "Deleted chapter",
         order: "a1",
         archived: true,
       },
     ])
     .returning();
-  await testDb.insert(schema.beatLearningGoals).values([
-    { beatId: beat!.id, learningGoalId: goal!.id },
-    { beatId: deletedBeat!.id, learningGoalId: goal!.id },
+  await testDb.insert(schema.chapterLearningGoals).values([
+    { chapterId: chapter!.id, learningGoalId: goal!.id },
+    { chapterId: deletedChapter!.id, learningGoalId: goal!.id },
   ]);
   const [clip] = await testDb
     .insert(schema.clips)
@@ -154,22 +153,22 @@ describe("Commit — the Commit keeps every child row", () => {
     expect(copied[0]!.id).not.toBe(goal.id);
   });
 
-  it("re-points each live Beat's Learning Goal link at the new Beat and new Goal", async () => {
+  it("re-points each live Chapter's Learning Goal link at the new Chapter and new Goal", async () => {
     const { course } = await draftWithChildren();
 
     const result = await commit(course.id);
 
     const newVideo = await testDb.query.videos.findFirst({
       where: (v, { eq }) => eq(v.id, result.videoIdMappings[0]!.newVideoId),
-      with: { beats: { with: { beatLearningGoals: true } } },
+      with: { chapters: { with: { chapterLearningGoals: true } } },
     });
     const copied = await testDb.query.learningGoals.findMany({
       where: (g, { eq }) => eq(g.commitId, result.commit.id),
     });
-    expect(newVideo!.beats).toHaveLength(1);
-    expect(newVideo!.beats[0]!.beatLearningGoals).toEqual([
+    expect(newVideo!.chapters).toHaveLength(1);
+    expect(newVideo!.chapters[0]!.chapterLearningGoals).toEqual([
       {
-        beatId: newVideo!.beats[0]!.id,
+        chapterId: newVideo!.chapters[0]!.id,
         learningGoalId: copied[0]!.id,
       },
     ]);

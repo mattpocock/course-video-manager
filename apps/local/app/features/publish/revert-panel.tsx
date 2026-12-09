@@ -8,7 +8,7 @@ import {
 } from "./revert-action";
 
 export const revertConfirmDescription = (target: RevertTarget) =>
-  `This makes a new Commit, the new head, holding "${target.parentName}" as it was, and rewrites the Draft to match. What "${target.headName}" added is archived, what it archived is restored, and what it edited goes back. Videos whose Clips, Beats, Animatic, Chapters or Thumbnails it changed get "${target.parentName}"'s copies under new ids. Any tab still open on the old content is refused when it saves. Nothing is released until you Publish the new head.`;
+  `This makes a new Commit, the new head, holding "${target.parentName}" as it was, and rewrites the Draft to match. What "${target.headName}" added is archived, what it archived is restored, and what it edited goes back. Videos whose Clips, Animatic, Chapters or Thumbnails it changed get "${target.parentName}"'s copies under new ids. Any tab still open on the old content is refused when it saves. Nothing is released until you Publish the new head.`;
 
 export function RevertPanel({
   target,

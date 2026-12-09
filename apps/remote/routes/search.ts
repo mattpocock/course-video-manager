@@ -34,7 +34,6 @@ const KINDS: ReadonlyArray<SearchKind> = [
   "section",
   "lesson",
   "video",
-  "beat",
   "pitch",
 ];
 

@@ -28,8 +28,8 @@ beforeEach(async () => {
 });
 
 /**
- * A full course -> version -> section -> lesson -> video tree, the Video
- * holding one leftover Beat, plus one Learning Goal on the section.
+ * A full course -> version -> section -> lesson -> video tree, plus one
+ * Learning Goal on the section.
  */
 const makeCourse = async () => {
   const versionId = crypto.randomUUID();
@@ -60,36 +60,16 @@ const makeCourse = async () => {
       title: "Explain closures",
     })
     .returning();
-  const [video] = await testDb
-    .insert(schema.videos)
-    .values({
-      lessonId,
-      title: "Video",
-      originalFootagePath: "/footage/video",
-    })
-    .returning();
-  const [beat] = await testDb
-    .insert(schema.beats)
-    .values({ videoId: video!.id, order: "a0" })
-    .returning();
+  await testDb.insert(schema.videos).values({
+    lessonId,
+    title: "Video",
+    originalFootagePath: "/footage/video",
+  });
 
-  return { course: course!, section: section!, goal: goal!, beat: beat! };
+  return { course: course!, section: section!, goal: goal! };
 };
 
 describe("getCourseWithSlimClipsById", () => {
-  it.effect("a Video carries no Beats, even with one left in the table", () =>
-    Effect.gen(function* () {
-      const { course } = yield* Effect.promise(() => makeCourse());
-      const svc = yield* CourseOperationsService;
-
-      const result = yield* svc.getCourseWithSlimClipsById(course.id);
-
-      expect(
-        result.versions[0]!.sections[0]!.lessons[0]!.videos[0]!
-      ).not.toHaveProperty("beats");
-    }).pipe(Effect.provide(testLayer))
-  );
-
   it.effect(
     "lists a Section's Lessons' Learning Goals on the Section, and no Lesson-less goal",
     () =>

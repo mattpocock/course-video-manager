@@ -2,7 +2,7 @@ import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 
 /**
  * A Video's Animatic as the writer reads it: every Clip Mockup's spoken line
- * under the Clip Mockup Chapter it sits in, with the author's Clip Mockup
+ * under the Chapter it sits in, with the author's Clip Mockup
  * Comments filed under the line or divider each one is about.
  *
  * Lines are labelled "Mockup N", never "Clip N": the transcript numbers its

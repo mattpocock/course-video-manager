@@ -70,11 +70,6 @@ const NOUN_TABLES = {
       "updatedAt",
     ],
   },
-  beats: {
-    table: schema.beats,
-    bumps: ["kind", "title", "description"],
-    exempt: ["id", "videoId", "order", "archived", "rev", "createdAt"],
-  },
   clipMockups: {
     table: schema.clipMockups,
     bumps: [
@@ -249,7 +244,7 @@ const sourceFiles = () =>
       .filter(isScanned)
   );
 
-describe("every column of the eight nouns is classified", () => {
+describe("every column of the seven nouns is classified", () => {
   it("covers every table the guard knows", () => {
     expect(
       new Set(Object.values(NOUN_TABLES).map((spec) => spec.table))
@@ -284,9 +279,9 @@ const markReady = (db, id) =>
 
   it("passes a write whose function runs the guard first", () => {
     const source = `
-  const updateBeat = Effect.fn("updateBeat")(function* (id, columns, rev) {
-    yield* bumpRev(db, "beat", id, rev);
-    yield* makeDbCall(() => db.update(beats).set(columns));
+  const updateChapter = Effect.fn("updateChapter")(function* (id, columns, rev) {
+    yield* bumpRev(db, "chapter", id, rev);
+    yield* makeDbCall(() => db.update(chapters).set(columns));
   });
 `;
     expect(findUnbumpedWrites("x.ts", source)).toEqual([]);
@@ -294,7 +289,7 @@ const markReady = (db, id) =>
 
   it("passes a move, a reorder, an archive and an updatedAt touch", () => {
     const source = `
-const a = () => db.update(beats).set({ videoId, order });
+const a = () => db.update(chapters).set({ videoId, order });
 const b = () => db.update(lessons).set({ archived: true });
 const c = () => db.update(videos).set({ updatedAt: new Date() });
 `;
@@ -356,7 +351,7 @@ const save = (db, script) => db.update(videosTable).set({ script });
   });
 });
 
-describe("no write to the eight nouns skips the Rev", () => {
+describe("no write to the seven nouns skips the Rev", () => {
   it("bumps, or runs the guard, wherever it writes one of their fields", () => {
     const unbumped = sourceFiles().flatMap((file) =>
       findUnbumpedWrites(file, readFileSync(path.join(REPO, file), "utf8"))

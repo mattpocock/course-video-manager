@@ -6,15 +6,12 @@ import {
   commits,
   sections,
   lessons,
-  beats,
   clipMockups,
-  clipMockupChapters,
   clipMockupComments,
   thumbnails,
   videos,
   learningGoals,
   learningGoalDependencies,
-  beatLearningGoals,
   chapterLearningGoals,
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
@@ -31,7 +28,6 @@ import {
   clipChildrenWith,
   clipMockupsInCopiedChapters,
   copiedChapterId,
-  copyBeatLearningGoalValues,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -61,8 +57,8 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
  * Deep-copies a course's Draft into a brand-new course: a single
  * fresh Draft, then every non-archived section (and its Learning
  * Goals) → lesson → video and each video's clips (with their Web Links,
- * Transcript Words and Overlays), chapters, beats (with their Learning Goal
- * links), clip mockups, clip mockup chapters and thumbnails — all in ONE
+ * Transcript Words and Overlays), chapters (with their Learning Goal links),
+ * clip mockups and thumbnails — all in ONE
  * transaction, one batched insert per table, so a failure part-way leaves no
  * half-copied Course behind to block a retry under the same name. Split out of
  * `db-course-operations.server.ts` to keep that module under the file-token
@@ -154,18 +150,9 @@ export const makeDuplicateCourse = (db: Database) =>
                     where: eq(chapters.archived, false),
                     with: { chapterLearningGoals: true },
                   },
-                  beats: {
-                    orderBy: asc(beats.order),
-                    where: eq(beats.archived, false),
-                    with: { beatLearningGoals: true },
-                  },
                   clipMockups: {
                     orderBy: asc(clipMockups.order),
                     where: eq(clipMockups.archived, false),
-                  },
-                  clipMockupChapters: {
-                    orderBy: asc(clipMockupChapters.order),
-                    where: eq(clipMockupChapters.archived, false),
                   },
                   clipMockupComments: true,
                   // An archived Thumbnail was deleted by the author: it stays behind.
@@ -204,11 +191,7 @@ export const makeDuplicateCourse = (db: Database) =>
     const clipIds = new Map<string, string>();
     const chapterValues: (typeof chapters.$inferInsert)[] = [];
     const chapterLinkValues: (typeof chapterLearningGoals.$inferInsert)[] = [];
-    const beatValues: (typeof beats.$inferInsert)[] = [];
-    const beatLinkValues: (typeof beatLearningGoals.$inferInsert)[] = [];
     const clipMockupValues: (typeof clipMockups.$inferInsert)[] = [];
-    const clipMockupChapterValues: (typeof clipMockupChapters.$inferInsert)[] =
-      [];
     const commentValues: (typeof clipMockupComments.$inferInsert)[] = [];
     const thumbnailValues: (typeof thumbnails.$inferInsert)[] = [];
 
@@ -326,37 +309,13 @@ export const makeDuplicateCourse = (db: Database) =>
             }))
           );
 
-          const beatIds = newIdsFor(sourceVideo.beats);
-          beatLinkValues.push(
-            ...copyBeatLearningGoalValues(
-              sourceVideo.beats.flatMap((beat) => beat.beatLearningGoals),
-              beatIds,
-              (goalId) => goalIds.get(goalId)
-            )
-          );
-          beatValues.push(
-            ...sourceVideo.beats.map((beat) => ({
-              id: beatIds.get(beat.id)!,
-              videoId: newVideoId,
-              kind: beat.kind,
-              title: beat.title,
-              description: beat.description,
-              order: beat.order,
-            }))
-          );
-
-          // Clip Mockups copy the way Beats do — verbatim `order`, archived
-          // rows already filtered out by the read above. Their Chapters share
-          // the Clip Mockups' order space, so verbatim `order` keeps the two
-          // interleaved as the source has them.
+          // Clip Mockups copy with verbatim `order`, archived rows already
+          // filtered out by the read above.
           const sourceClipMockups = clipMockupsInCopiedChapters(
             sourceVideo.clipMockups,
             chapterIds
           );
           const clipMockupIds = newIdsFor(sourceClipMockups);
-          const clipMockupChapterIds = newIdsFor(
-            sourceVideo.clipMockupChapters
-          );
           clipMockupValues.push(
             ...sourceClipMockups.map((clipMockup) => ({
               id: clipMockupIds.get(clipMockup.id)!,
@@ -368,21 +327,12 @@ export const makeDuplicateCourse = (db: Database) =>
               order: clipMockup.order,
             }))
           );
-          clipMockupChapterValues.push(
-            ...sourceVideo.clipMockupChapters.map((chapter) => ({
-              id: clipMockupChapterIds.get(chapter.id)!,
-              videoId: newVideoId,
-              name: chapter.name,
-              order: chapter.order,
-            }))
-          );
           commentValues.push(
             ...copyClipMockupCommentValues(
               sourceVideo.clipMockupComments,
               newVideoId,
               {
                 clipMockups: clipMockupIds,
-                clipMockupChapters: clipMockupChapterIds,
                 chapters: chapterIds,
               }
             )
@@ -451,12 +401,9 @@ export const makeDuplicateCourse = (db: Database) =>
           await insertInChunks(tx, clips, clipValues);
           await copyClipChildren(tx, sourceClips, clipIds);
           await insertInChunks(tx, chapters, chapterValues);
-          await insertInChunks(tx, beats, beatValues);
           await insertInChunks(tx, clipMockups, clipMockupValues);
-          await insertInChunks(tx, clipMockupChapters, clipMockupChapterValues);
           await insertInChunks(tx, clipMockupComments, commentValues);
           await insertInChunks(tx, thumbnails, thumbnailValues);
-          await insertInChunks(tx, beatLearningGoals, beatLinkValues);
           await insertInChunks(tx, chapterLearningGoals, chapterLinkValues);
           await insertInChunks(tx, learningGoalDependencies, dependencyValues);
 

@@ -2,7 +2,6 @@ import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Either, Layer } from "effect";
 import { eq } from "drizzle-orm";
-import { BeatOperationsService } from "./db-beat-operations.server.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -15,13 +14,12 @@ import {
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  BeatOperationsService | CommitOperationsService | ClipMockupOperationsService
+  CommitOperationsService | ClipMockupOperationsService
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
-    BeatOperationsService.Default,
     CommitOperationsService.Default,
     ClipMockupOperationsService.Default
   ).pipe(
@@ -71,100 +69,7 @@ const seed = () =>
     return { course, draft, video };
   });
 
-const hasChanges = (draftId: string) =>
-  Effect.promise(async () => {
-    const row = await testDb.query.commits.findFirst({
-      where: (v, { eq }) => eq(v.id, draftId),
-    });
-    return row?.hasChanges;
-  });
-
-const clearChanges = (draftId: string) =>
-  Effect.promise(() =>
-    testDb
-      .update(schema.commits)
-      .set({ hasChanges: false })
-      .where(eq(schema.commits.id, draftId))
-  );
-
-describe("Beat writes and the Draft guard", () => {
-  it.effect("each Beat write marks the Draft changed", () =>
-    Effect.gen(function* () {
-      const { draft, video } = yield* seed();
-      const beats = yield* BeatOperationsService;
-
-      yield* clearChanges(draft.id);
-      const beat = yield* beats.createBeat(video.id);
-      expect(yield* hasChanges(draft.id)).toBe(true);
-
-      yield* clearChanges(draft.id);
-      yield* beats.moveBeat(beat.id, video.id, null);
-      expect(yield* hasChanges(draft.id)).toBe(true);
-
-      yield* clearChanges(draft.id);
-      yield* beats.deleteBeat(beat.id);
-      expect(yield* hasChanges(draft.id)).toBe(true);
-    }).pipe(Effect.provide(testLayer))
-  );
-
-  it.effect("refuses a new Beat on a Commit's Video", () =>
-    Effect.gen(function* () {
-      const { course, video } = yield* seed();
-      const commits = yield* CommitOperationsService;
-      yield* commits.commitDraft({
-        courseId: course.id,
-        name: "v1",
-        description: "",
-      });
-      const committed = only(
-        yield* Effect.promise(() =>
-          testDb.query.videos.findMany({
-            where: (v, { and, eq, ne }) =>
-              and(eq(v.lineageId, video.lineageId), ne(v.id, video.id)),
-          })
-        )
-      );
-      const beats = yield* BeatOperationsService;
-
-      const result = yield* beats.createBeat(committed.id).pipe(Effect.either);
-
-      expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
-    }).pipe(Effect.provide(testLayer))
-  );
-
-  it.effect(
-    "a Beat edited after the head Commit makes a Revert refuse with uncommitted-changes",
-    () =>
-      Effect.gen(function* () {
-        const { course, video } = yield* seed();
-        const beats = yield* BeatOperationsService;
-        const commits = yield* CommitOperationsService;
-        const beat = yield* beats.createBeat(video.id, undefined, null, "Beat");
-        yield* commits.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
-        yield* beats.createBeat(video.id, undefined, null, "Second");
-        yield* commits.commitDraft({
-          courseId: course.id,
-          name: "v2",
-          description: "",
-        });
-
-        yield* beats.renameBeat(beat.id, "Beat, renamed", beat.rev);
-        const result = yield* commits
-          .revertHeadCommit({ courseId: course.id })
-          .pipe(Effect.either);
-
-        expect(
-          Either.isLeft(result) &&
-            result.left._tag === "RevertRefusedError" &&
-            result.left.reason
-        ).toBe("uncommitted-changes");
-      }).pipe(Effect.provide(testLayer))
-  );
-
+describe("Clip Mockup writes and the Draft guard", () => {
   it.effect(
     "a Clip Mockup edited after the head Commit makes a Revert refuse with uncommitted-changes",
     () =>

@@ -9,7 +9,7 @@ export const HELP = `Learning Goal — the first planning artifact for a Course.
 A Learning Goal states one thing a learner should come away knowing, authored
 BEFORE the Lessons and Videos that teach it. It is the first step of the
 authoring flow: Learning Goals (on the Planning Diagram) -> scaffold
-Lessons/Videos -> Animatic -> Script -> recording -> article. A Learning Goal
+Lessons/Videos -> Animatic -> Setup Instructions -> recording -> article. A Learning Goal
 comes from a Course (its Draft) and may belong to one Lesson of that Draft.
 Its Section is not stored: it is its Lesson's Section, and a goal with no
 Lesson has none. Archiving a Lesson frees its goals; it never deletes them.
@@ -147,7 +147,7 @@ Flags:
   --priority <n>           triage rank (integer; lower sorts first).
 
 Links to Chapters are edited from the Chapter side: 'cvm chapter link-goal' /
-'unlink-goal'. --unlink-beat is retired with Beats and refuses (exit 3).
+'unlink-goal'.
 
 Echoes the updated Learning Goal row. An unknown or already-deleted Learning
 Goal id is a not-found (exit 2). Flags must come BEFORE the <id> (a flag after it exits 3).

@@ -15,7 +15,6 @@ import type { SuggestionsTab } from "../hooks/use-suggestions";
  * next line, guided by a Steer and streamed onto the teleprompter while the tab
  * is open) and **Reference** (the sibling-video reader). Landscape and Short
  * editors share this panel. "Reference" stays reserved for the sibling reader.
- * There is no Beats tab: Beats are deprecated (#2891).
  *
  * The Animatic tab is available iff the video has ≥1 Clip Mockup, and the
  * Reference tab iff a reference video is selected; the Setup Instructions tab
@@ -25,9 +24,8 @@ import type { SuggestionsTab } from "../hooks/use-suggestions";
  * is always available: it works from whichever sources the video has.
  *
  * The Animatic tab is READ-ONLY, and must stay so. An earlier, editable
- * Mockups tab was deleted (#1724): Clip Mockups and Clip Mockup Chapters share
- * one order space, so a drag there could move a Clip Mockup into another
- * Chapter without the author seeing it. Clip Mockups are authored with `cvm
+ * Mockups tab was deleted (#1724): a drag there could move a Clip Mockup into
+ * another Chapter without the author seeing it. Clip Mockups are authored with `cvm
  * clip-mockup` and watched on the Animatic page.
  */
 export function EditorSidePanel(props: {

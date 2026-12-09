@@ -311,7 +311,7 @@ VERBS
                        receipt: landed, or failed (refused while its Publish
                        runs).
   search <id> <query>  Case-insensitive substring search down this course's
-                       Draft subtree (--type course|section|lesson|video|beat).
+                       Draft subtree (--type course|section|lesson|video).
 
 Typical workflow: 'cvm course list' to find an id, then 'cvm course tree <id>'
 to see the shape, then drill in with 'cvm course get <id>' or the per-noun

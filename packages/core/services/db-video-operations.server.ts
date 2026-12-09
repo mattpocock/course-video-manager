@@ -553,7 +553,6 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     sourceVideoId: string;
     newTitle: string;
     copyClips: boolean;
-    copyBeats: boolean;
     copyScript: boolean;
     renameOld: boolean;
   }) {

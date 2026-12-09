@@ -7,8 +7,7 @@ export type WriterFieldId =
   | "skills-changelog-body"
   | "newsletter-copy"
   | "video-body"
-  | "video-description"
-  | "video-script";
+  | "video-description";
 
 export const FIELD_MODES: Record<WriterFieldId, Mode[]> = {
   "ai-hero-body": ["article", "article-plan"],
@@ -18,10 +17,6 @@ export const FIELD_MODES: Record<WriterFieldId, Mode[]> = {
   // `defaultModeForRole`), and Article for a standalone video.
   "video-body": ["problem", "explainer", "solution", "article"],
   "video-description": ["seo-description-document"],
-  // No AI generation modes yet — the script is authored manually. Plan→script
-  // generation is a follow-up (course-video-manager#1421); the field still gets
-  // the full WritableField editing experience today.
-  "video-script": [],
 };
 
 export const FIELD_LABELS: Record<WriterFieldId, string> = {
@@ -30,7 +25,6 @@ export const FIELD_LABELS: Record<WriterFieldId, string> = {
   "newsletter-copy": "Newsletter Copy",
   "video-body": "Lesson Body",
   "video-description": "SEO Description",
-  "video-script": "Script",
 };
 
 export function constrainModes(

@@ -113,9 +113,9 @@ export default function DiagramPlaygroundHome({
   // the playground is open on Home too. Counted as open, Home must also answer
   // `loadDiagram`: `openPlaygroundWithDiagram` then only focuses this window.
   useEffect(() => {
-    const beat = () => diagramChannel.sendToParent({ type: "ping" });
-    beat();
-    const stopBeat = every(2000, beat);
+    const heartbeat = () => diagramChannel.sendToParent({ type: "ping" });
+    heartbeat();
+    const stopHeartbeat = every(2000, heartbeat);
     const unsub = diagramChannel.subscribeChild((msg) => {
       if (msg.type === "loadDiagram") {
         navigate(playgroundUrl(msg.diagramId, msg.snapshotId), {
@@ -124,7 +124,7 @@ export default function DiagramPlaygroundHome({
       }
     });
     return () => {
-      stopBeat();
+      stopHeartbeat();
       unsub();
     };
   }, [navigate]);

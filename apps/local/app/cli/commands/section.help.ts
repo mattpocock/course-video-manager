@@ -45,7 +45,7 @@ VERBS
                         Findings are DATA — it
                         exits 0 whether or not it finds any.
   search <id> <query>  Substring search down this section's subtree
-                       (--type section|lesson|video|beat).
+                       (--type section|lesson|video).
   create --course <id>|--draft <id> --title <t> [--before|--after <id>]
                         Create a section in the Draft (WRITE).
   rename <id> --title <t> [--expected-rev <n>]

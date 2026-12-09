@@ -99,7 +99,7 @@ export function textStyle(): React.CSSProperties {
     textAlign: "left",
     // A URL or a file path is one unbreakable "word" far wider than the
     // measure, and left to itself it runs off the right of the glass — off the
-    // panel entirely, since the crawl clips rather than scrolls sideways.
+    // panel entirely, since the glass clips rather than scrolls sideways.
     // Breaking mid-word is ugly and keeps every character on the glass; losing
     // the end of the line is neither.
     overflowWrap: "anywhere",

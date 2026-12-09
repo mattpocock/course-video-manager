@@ -38,7 +38,7 @@ Filters and view toggles are plain buttons with accessible names:
 ```bash
 $AB find role button click --name "Todo 56"
 $AB find role button click --name "Collapse all sections"
-$AB fill "input[placeholder=Search]" "beats"
+$AB fill "input[placeholder=Search]" "intro"
 ```
 
 What proves it works: the lesson tree under `All Lessons` changes to match the

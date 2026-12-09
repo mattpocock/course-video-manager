@@ -5,9 +5,6 @@ import type { RemoteRuntime } from "../runtime.js";
 
 /**
  * The `pitch` verb group: `cvm pitch list | get | create | update`.
- *
- * `createVideoFromPitch` is here for `cvm beat add --pitch`, which authors a
- * Beat plan against a Pitch that has no Video yet.
  */
 export const pitchRoutes = (runtime: RemoteRuntime) =>
   new Hono()
@@ -27,8 +24,4 @@ export const pitchRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/updatePitch",
       forward(runtime, PitchOperationsService, "updatePitch")
-    )
-    .post(
-      "/createVideoFromPitch",
-      forward(runtime, PitchOperationsService, "createVideoFromPitch")
     );

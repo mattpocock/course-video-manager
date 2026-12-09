@@ -102,13 +102,6 @@ describe("search", () => {
     expect(hits[1].id).toBe(s.lessonVideoId);
   });
 
-  it("matches an active beat but excludes archived beats", async () => {
-    const { stdout } = await run(["search", "beat"]);
-    const hits = ndjson(stdout) as any[];
-    expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ kind: "beat", title: "Active beat" });
-  });
-
   it("matches an active pitch (top-level only) and excludes archived pitches", async () => {
     const { stdout } = await run(["search", "pitch"]);
     const hits = ndjson(stdout) as any[];
@@ -349,7 +342,7 @@ describe("search over rows a test writes", () => {
       const { stdout } = await run([
         "search",
         "--type",
-        "beat",
+        "lesson",
         "unique-body-token",
       ]);
       expect(stdout).toBe("");

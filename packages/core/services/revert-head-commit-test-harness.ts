@@ -137,10 +137,9 @@ export async function seedCourse() {
   await testDb
     .insert(schema.thumbnails)
     .values({ videoId: untouched.id, layers: [] });
-  await testDb.insert(schema.beats).values([
-    { videoId: untouched.id, title: "Beat", order: "a0" },
-    { videoId: edited.id, title: "Setup beat", order: "a0" },
-  ]);
+  await testDb
+    .insert(schema.chapters)
+    .values({ videoId: edited.id, name: "Setup", order: "a0" });
   return { course, draft, section, kept, doomed, untouched, edited };
 }
 
@@ -163,10 +162,6 @@ export async function contentOf(versionId: string) {
                 with: {
                   chapterLearningGoals: { with: { learningGoal: true } },
                 },
-              },
-              beats: {
-                where: (b, { eq }) => eq(b.archived, false),
-                with: { beatLearningGoals: { with: { learningGoal: true } } },
               },
             },
           },
@@ -196,10 +191,6 @@ export async function contentOf(versionId: string) {
         chapters: byOrder(v.chapters).map((c) => ({
           name: c.name,
           goals: c.chapterLearningGoals.map((link) => link.learningGoal.title),
-        })),
-        beats: byOrder(v.beats).map((b) => ({
-          title: b.title,
-          goals: b.beatLearningGoals.map((link) => link.learningGoal.title),
         })),
       })),
     })),
@@ -233,14 +224,6 @@ export const clipIdsOf = async (videoId: string) =>
       columns: { id: true },
     })
   ).map((c) => c.id);
-
-export const beatIdsOf = async (videoId: string) =>
-  (
-    await testDb.query.beats.findMany({
-      where: (b, { eq }) => eq(b.videoId, videoId),
-      columns: { id: true },
-    })
-  ).map((b) => b.id);
 
 export const chapterIdsOf = async (videoId: string) =>
   (

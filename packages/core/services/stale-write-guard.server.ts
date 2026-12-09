@@ -3,7 +3,6 @@ import { staleWriteMessage } from "./stale-write-message.js";
 import { Effect } from "effect";
 import type { Database } from "./drizzle-service.server.js";
 import {
-  beats,
   chapters,
   clipMockups,
   deliverables,
@@ -18,7 +17,6 @@ export const REV_TABLES = {
   section: { table: sections, name: "Section" },
   lesson: { table: lessons, name: "Lesson" },
   video: { table: videos, name: "Video" },
-  beat: { table: beats, name: "Beat" },
   clipMockup: { table: clipMockups, name: "Clip Mockup" },
   chapter: { table: chapters, name: "Chapter" },
   pitch: { table: pitches, name: "Pitch" },

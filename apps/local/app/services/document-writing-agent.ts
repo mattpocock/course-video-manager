@@ -5,7 +5,6 @@ import { generateSeoDescriptionPrompt } from "@/prompts/generate-seo-description
 import type { GlobalLink } from "@/prompts/link-instructions";
 import { getChapterPlanSection } from "@/prompts/chapter-plan-instructions";
 import { getAnimaticSection } from "@/prompts/animatic-instructions";
-import { getScriptSection } from "@/prompts/script-instructions";
 import {
   ToolLoopAgent as Agent,
   tool,
@@ -126,8 +125,6 @@ export type DocumentWritingContext = {
   memory?: string;
   /** Pre-formatted Chapter plan: the Video's Chapters with their Learning Goals. */
   chapterPlan?: string;
-  /** The video's script — the base Matt improvised from. */
-  script?: string;
   /** Pre-formatted Animatic: Clip Mockup lines, chapters and comments. */
   animatic?: string;
 };
@@ -236,8 +233,6 @@ After calling a tool, you may add a brief conversational message explaining what
 
   const chapterPlanSection = getChapterPlanSection(props.chapterPlan ?? "");
 
-  const scriptSection = getScriptSection(props.script ?? "");
-
   const animaticSection = getAnimaticSection(
     props.animatic ?? "",
     props.transcript
@@ -248,7 +243,6 @@ After calling a tool, you may add a brief conversational message explaining what
     content:
       basePrompt +
       documentInstructions +
-      scriptSection +
       chapterPlanSection +
       animaticSection +
       memorySection,

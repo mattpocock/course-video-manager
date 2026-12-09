@@ -11,6 +11,7 @@ import fsWrites from "./rules/fs-writes.js";
 import noCjsPaths from "./rules/no-cjs-paths.js";
 import commitLanguage from "./rules/no-course-version.ts";
 import noComments from "./rules/no-comments.ts";
+import retiredPlanningNames from "./rules/no-retired-planning-names.ts";
 import noOverloads from "./rules/no-overloads.js";
 import noUnsafeAs from "./rules/no-unsafe-as.js";
 import responseBody from "./rules/response-body.js";
@@ -30,6 +31,7 @@ export default {
     "no-comments": noComments,
     "no-course-version": commitLanguage,
     "no-overloads": noOverloads,
+    "no-retired-planning-names": retiredPlanningNames,
     "no-unsafe-as": noUnsafeAs,
     "response-body": responseBody,
     "routes-folder": routesFolder,

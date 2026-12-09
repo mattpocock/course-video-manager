@@ -24,8 +24,8 @@ succeeds, and lands where nobody is looking. A Commit copies every Video under
 a new id, and that id resolves, names a real Video with the right title, and
 would take writes without the guard.
 
-What the omission costs, from this repo: Clip Mockups and Clip Mockup Chapters
-were left outside the closure on purpose, on the reasoning that a Clip Mockup is
+What the omission costs, from this repo: Clip Mockups (and the dividers that
+grouped them then) were left outside the closure on purpose, on the reasoning that a Clip Mockup is
 pre-filming authoring data and sits outside the published write-closure. A
 Version copy then gave one course a set of Draft Videos. Half an hour later an
 authoring run wrote 190 Clip Mockups across six of those Videos — onto the
@@ -54,7 +54,7 @@ may take this route.
 
 ## The stale-write guard runs after it
 
-A save of a Section, Lesson, Video, Beat, Chapter, Clip Mockup, Pitch or Deliverable
+A save of a Section, Lesson, Video, Chapter, Clip Mockup, Pitch or Deliverable
 also carries the **Rev** its writer last saw (GLOSSARY, "Concurrent edits").
 `bumpRev` in `packages/core/services/stale-write-guard.server.ts` bumps the
 row's Rev and returns the new one, or fails with `StaleWriteError` when the

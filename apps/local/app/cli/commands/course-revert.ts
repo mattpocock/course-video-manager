@@ -19,10 +19,10 @@ uncommitted changes, so what it rewrites is only what the head Commit changed:
   - a Section, Lesson or Video the head added is archived (restorable);
   - one the head archived is restored, with its old id;
   - one the head renamed, moved, reordered or edited goes back, keeping its id;
-  - a Video whose Clips, Chapters, Beats, Animatic or Thumbnails the head
+  - a Video whose Clips, Chapters, Animatic or Thumbnails the head
     changed gets those replaced by copies of the parent's, under NEW ids (its
     live ones are deleted, archived Clips included; its archived Chapters,
-    Beats, Clip Mockups and Thumbnails stay). Every other Video keeps them all;
+    Clip Mockups and Thumbnails stay). Every other Video keeps them all;
   - a Section whose Learning Goals the head changed gets the parent's, under
     new ids.
 Every row it changes has its Rev bumped, so an editor still open on the old

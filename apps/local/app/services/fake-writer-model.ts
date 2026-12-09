@@ -294,13 +294,13 @@ function finish(reason: "stop" | "tool-calls"): StreamPart {
 
 function streamOf(
   parts: StreamPart[],
-  beatMs = 30
+  chunkGapMs = 30
 ): ReadableStream<StreamPart> {
   return new ReadableStream({
     async start(controller) {
       for (const part of parts) {
-        // A beat between chunks, so the browser sees a reply stream in.
-        await delay(beatMs);
+        // A pause between chunks, so the browser sees a reply stream in.
+        await delay(chunkGapMs);
         controller.enqueue(part);
       }
       controller.close();

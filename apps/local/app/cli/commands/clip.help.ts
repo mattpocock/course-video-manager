@@ -197,7 +197,7 @@ which is a real unlink) — 'clip restore <id>' undoes this, unlike 'chapter del
 
 Immediately, no confirmation prompt (this is an agent-facing tool). Only its ClipWebLinks cascade
 on delete at the database level; nothing else references a Clip by foreign key, so deleting one
-does not orphan any Chapter, Script, or Deliverable.
+does not orphan any Chapter or Deliverable.
 
 Examples:
   cvm clip delete clip_abc

@@ -4,7 +4,7 @@
   "apps/local/app/cli/commands/overlay.ts": 1,
   "apps/local/app/components/video-context-panel.tsx": 1,
   "apps/local/app/features/animatic/use-animatic-shortcuts.ts": 1,
-  "apps/local/app/features/article-writer/context-panel-reducer.ts": 2,
+  "apps/local/app/features/article-writer/context-panel-reducer.ts": 1,
   "apps/local/app/features/article-writer/document-panel.tsx": 1,
   "apps/local/app/features/article-writer/quiz-syntax.ts": 1,
   "apps/local/app/features/article-writer/tool-call-display.tsx": 2,

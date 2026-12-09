@@ -133,7 +133,7 @@ Overlays are a WRITE surface with no editor UI: 'cvm overlay' is the only way
 to author one. Writes are immediate — no confirmation, no dry-run — and each
 echoes the affected row as one pretty JSON object.
 
-DELETE IS A REAL DELETE. Unlike clip/beat/chapter, an Overlay has no archived
+DELETE IS A REAL DELETE. Unlike clip/chapter, an Overlay has no archived
 flag: 'overlay delete' removes the row outright and there is no restore. Its
 title and description are gone with it.
 

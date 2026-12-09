@@ -79,16 +79,6 @@ const labelsOf = (keys: string[]) =>
     )
   );
 
-describe("every Video menu", () => {
-  it("offers no Beat items, since Beats are deprecated", () => {
-    expect(
-      labels(videoMenuGroups(everyAction)).filter((label) =>
-        /beat/i.test(label)
-      )
-    ).toEqual([]);
-  });
-});
-
 describe("the video editors' Actions menu", () => {
   const landscape = editorVideoMenuGroups("landscape", everyAction);
   const short = editorVideoMenuGroups("short", everyAction);

@@ -33,7 +33,6 @@ export type EntityRef =
   | { type: "video"; id: string; inLesson?: LessonPlace }
   | OnVideo<"clip">
   | OnVideo<"chapter">
-  | OnVideo<"beat">
   | OnVideo<"clip-mockup">
   | OnVideo<"clip-mockup-comment">
   | OnVideo<"thumbnail">
@@ -52,7 +51,6 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
   video: "Video",
   clip: "Clip",
   chapter: "Chapter",
-  beat: "Beat",
   "clip-mockup": "Clip Mockup",
   "clip-mockup-comment": "Clip Mockup Comment",
   thumbnail: "Thumbnail",
@@ -72,7 +70,6 @@ const enc = encodeURIComponent;
 const CHILD_PARAM = {
   clip: "clip",
   chapter: "chapter",
-  beat: "beat",
   "clip-mockup": "clip-mockup",
   "clip-mockup-comment": "clip-mockup-comment",
   thumbnail: "thumbnail",
@@ -134,7 +131,6 @@ export function entityPath(entity: EntityRef): string {
       return `/videos/${enc(entity.id)}/edit${query(placePairs(entity.inLesson))}`;
     case "clip":
     case "chapter":
-    case "beat":
       return `/videos/${enc(entity.videoId)}/edit${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "clip-mockup":
     case "clip-mockup-comment":
@@ -229,8 +225,8 @@ const dec = (s: string) => {
 
 /**
  * The legacy "Copy Deep Link" string the app put on the clipboard before it
- * copied URLs: `course:C/section:S[/lesson:L | /video:V[/beat:B]]`. It always
- * names its deepest entity.
+ * copied URLs: `course:C/section:S[/lesson:L | /video:V]`. It always names its
+ * deepest entity. A link that went on to a Beat, now gone, opens its Video.
  */
 function parseLegacy(input: string): EntityRef | null {
   if (!/^course:/.test(input)) return null;
@@ -240,9 +236,8 @@ function parseLegacy(input: string): EntityRef | null {
     if (at <= 0) return null;
     parts[segment.slice(0, at)] = segment.slice(at + 1);
   }
-  const { course, section, lesson, video, beat } = parts;
+  const { course, section, lesson, video } = parts;
   if (!course) return null;
-  if (beat && video) return { type: "beat", id: beat, videoId: video };
   if (video) return { type: "video", id: video };
   if (lesson && section)
     return { type: "lesson", id: lesson, courseId: course, sectionId: section };
@@ -306,7 +301,6 @@ function parseUrl(raw: string, input: string): EntityRef {
     const child = childOf([
       "clip",
       "chapter",
-      "beat",
       "clip-mockup",
       "clip-mockup-comment",
       "thumbnail",

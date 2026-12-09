@@ -17,7 +17,4 @@ export const pitchService = (client: RpcClient) =>
     updatePitch: rpcMethod((json) =>
       client.rpc.pitch.updatePitch.$post({ json })
     ),
-    createVideoFromPitch: rpcMethod((json) =>
-      client.rpc.pitch.createVideoFromPitch.$post({ json })
-    ),
   }) satisfies RemoteService<PitchOperationsService>;

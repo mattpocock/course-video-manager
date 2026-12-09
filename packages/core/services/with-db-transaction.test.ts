@@ -2,8 +2,8 @@ import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Data, Effect, Exit } from "effect";
 import { withDbTransaction } from "./with-db-transaction.server.js";
-import { createBeatOperations } from "./db-beat-operations.server.js";
-import { beats, videos } from "../db/schema.js";
+import { createChapterOperationsUnwrapped } from "./db-chapter-operations.server.js";
+import { chapters, videos } from "../db/schema.js";
 import { eq } from "drizzle-orm";
 import {
   createTestDb,
@@ -41,17 +41,16 @@ describe("withDbTransaction", () => {
 
       const result = yield* withDbTransaction(testDb as any, (tx) =>
         Effect.gen(function* () {
-          const segOps = createBeatOperations(tx as any);
-          const seg = yield* segOps.createBeat("video-1");
-          return seg;
+          const chapterOps = createChapterOperationsUnwrapped(tx as any);
+          return yield* chapterOps.createChapter("video-1", "Intro", "a0");
         })
       );
 
       expect(result.videoId).toBe("video-1");
 
       const rows = yield* Effect.promise(() =>
-        testDb.query.beats.findMany({
-          where: eq(beats.videoId, "video-1"),
+        testDb.query.chapters.findMany({
+          where: eq(chapters.videoId, "video-1"),
         })
       );
       expect(rows).toHaveLength(1);
@@ -65,9 +64,9 @@ describe("withDbTransaction", () => {
       const exit = yield* Effect.exit(
         withDbTransaction(testDb as any, (tx) =>
           Effect.gen(function* () {
-            const segOps = createBeatOperations(tx as any);
-            yield* segOps.createBeat("video-1");
-            yield* segOps.createBeat("video-1");
+            const chapterOps = createChapterOperationsUnwrapped(tx as any);
+            yield* chapterOps.createChapter("video-1", "Intro", "a0");
+            yield* chapterOps.createChapter("video-1", "Setup", "a1");
             return yield* new ForcedTestError({
               message: "deliberate failure",
             });
@@ -78,8 +77,8 @@ describe("withDbTransaction", () => {
       expect(Exit.isFailure(exit)).toBe(true);
 
       const rows = yield* Effect.promise(() =>
-        testDb.query.beats.findMany({
-          where: eq(beats.videoId, "video-1"),
+        testDb.query.chapters.findMany({
+          where: eq(chapters.videoId, "video-1"),
         })
       );
       expect(rows).toHaveLength(0);

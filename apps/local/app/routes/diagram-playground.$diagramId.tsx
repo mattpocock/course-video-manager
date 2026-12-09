@@ -153,7 +153,7 @@ export default function DiagramPlaygroundActive({
         });
       }
     });
-    function beat() {
+    function heartbeat() {
       diagramChannel.sendToParent({ type: "ping" });
       diagramChannel.sendToParent({
         type: "activeDiagramChanged",
@@ -163,10 +163,10 @@ export default function DiagramPlaygroundActive({
         dispatch({ type: "video-editor-went-quiet" });
       }
     }
-    const stopBeat = every(2000, beat);
-    beat();
+    const stopHeartbeat = every(2000, heartbeat);
+    heartbeat();
     return () => {
-      stopBeat();
+      stopHeartbeat();
       unsub();
     };
   }, [diagramId, dispatch]);

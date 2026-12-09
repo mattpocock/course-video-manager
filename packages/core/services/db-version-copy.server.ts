@@ -4,15 +4,12 @@ import {
   chapters,
   lessons,
   sections,
-  beats,
   clipMockups,
-  clipMockupChapters,
   clipMockupComments,
   thumbnails,
   videos,
   learningGoals,
   learningGoalDependencies,
-  beatLearningGoals,
   chapterLearningGoals,
 } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
@@ -34,7 +31,6 @@ import {
   clipChildrenWith,
   clipMockupsInCopiedChapters,
   copiedChapterId,
-  copyBeatLearningGoalValues,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -99,18 +95,9 @@ export const loadVersionTree = (transaction: Database, versionId: string) =>
                   where: eq(chapters.archived, false),
                   with: { chapterLearningGoals: true },
                 },
-                beats: {
-                  orderBy: asc(beats.order),
-                  where: eq(beats.archived, false),
-                  with: { beatLearningGoals: true },
-                },
                 clipMockups: {
                   orderBy: asc(clipMockups.order),
                   where: eq(clipMockups.archived, false),
-                },
-                clipMockupChapters: {
-                  orderBy: asc(clipMockupChapters.order),
-                  where: eq(clipMockupChapters.archived, false),
                 },
                 clipMockupComments: true,
                 // An archived Thumbnail was deleted by the author: it stays behind.
@@ -138,7 +125,6 @@ export type VersionGoals = Effect.Effect.Success<
 >;
 
 export type GoalLinkValues = {
-  readonly beats: (typeof beatLearningGoals.$inferInsert)[];
   readonly chapters: (typeof chapterLearningGoals.$inferInsert)[];
 };
 
@@ -217,35 +203,13 @@ export const insertVideoChildren = (
       );
     }
 
-    const beatIds = newIdsFor(sourceVideo.beats);
-    const beatLinkValues = copyBeatLearningGoalValues(
-      sourceVideo.beats.flatMap((beat) => beat.beatLearningGoals),
-      beatIds,
-      (goalId) => goalIds.get(goalId)
-    );
-    if (sourceVideo.beats.length > 0) {
-      yield* makeDbCall(() =>
-        transaction.insert(beats).values(
-          sourceVideo.beats.map((beat) => ({
-            id: beatIds.get(beat.id)!,
-            videoId: newVideoId,
-            kind: beat.kind,
-            title: beat.title,
-            description: beat.description,
-            order: beat.order,
-          }))
-        )
-      );
-    }
-
-    // Clip Mockups copy exactly as Beats do: `order` verbatim, and
+    // Clip Mockups copy with `order` verbatim, and
     // `imagePath` stays valid because the snapshot keeps lineageId.
     const sourceClipMockups = clipMockupsInCopiedChapters(
       sourceVideo.clipMockups,
       chapterIds
     );
     const clipMockupIds = newIdsFor(sourceClipMockups);
-    const clipMockupChapterIds = newIdsFor(sourceVideo.clipMockupChapters);
     if (sourceClipMockups.length > 0) {
       yield* makeDbCall(() =>
         transaction.insert(clipMockups).values(
@@ -262,27 +226,11 @@ export const insertVideoChildren = (
       );
     }
 
-    // Clip Mockup Chapters share the Clip Mockups' order space, so
-    // verbatim `order` keeps the two interleaved as the source has them.
-    if (sourceVideo.clipMockupChapters.length > 0) {
-      yield* makeDbCall(() =>
-        transaction.insert(clipMockupChapters).values(
-          sourceVideo.clipMockupChapters.map((chapter) => ({
-            id: clipMockupChapterIds.get(chapter.id)!,
-            videoId: newVideoId,
-            name: chapter.name,
-            order: chapter.order,
-          }))
-        )
-      );
-    }
-
     const commentValues = copyClipMockupCommentValues(
       sourceVideo.clipMockupComments,
       newVideoId,
       {
         clipMockups: clipMockupIds,
-        clipMockupChapters: clipMockupChapterIds,
         chapters: chapterIds,
       }
     );
@@ -308,7 +256,6 @@ export const insertVideoChildren = (
       );
     }
     return {
-      beats: beatLinkValues,
       chapters: chapterLinkValues,
     } satisfies GoalLinkValues;
   });
@@ -318,11 +265,6 @@ export const insertGoalLinks = (
   links: ReadonlyArray<GoalLinkValues>
 ) =>
   makeDbCall(async () => {
-    await insertInChunks(
-      transaction,
-      beatLearningGoals,
-      links.flatMap((l) => l.beats)
-    );
     await insertInChunks(
       transaction,
       chapterLearningGoals,
@@ -347,8 +289,8 @@ export const copyVersionIntoCommit = (
       newVideoId: string;
     }> = [];
 
-    // Learning Goals get their new ids up front, version-wide: a Beat or a
-    // Chapter may serve a Goal of another Lesson, and the links are written
+    // Learning Goals get their new ids up front, version-wide: a Chapter may
+    // serve a Goal of another Lesson, and the links are written
     // last, once every Goal exists.
     const goalIds = newIdsFor(sourceGoals);
     const lessonIds = newIdsFor(
@@ -472,7 +414,7 @@ export const copyVersionIntoCommit = (
  * insert list that grows with every new child table lives in one file of its
  * own, away from the version readers.
  *
- * A new child table of a Section, Lesson, Video, Clip or Beat must be decided
+ * A new child table of a Section, Lesson, Video, Clip or Chapter must be decided
  * for this copy (and duplicateCourse, and the Video copy) in
  * version-copy-manifest.ts, or CI fails (copy-paths-table-guard.test.ts). The
  * copy then checks itself: `assertCopyComplete` refuses a Commit that is

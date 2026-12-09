@@ -1,7 +1,6 @@
 import { Layer } from "effect";
 import { AgentSessionOperationsService } from "./services/db-agent-session-operations.server.js";
 import { ApiTokenOperationsService } from "./services/db-api-token-operations.server.js";
-import { BeatOperationsService } from "./services/db-beat-operations.server.js";
 import { ClipMockupCommentOperationsService } from "./services/db-clip-mockup-comment-operations.server.js";
 import { ClipMockupOperationsService } from "./services/db-clip-mockup-operations.server.js";
 import { ClipOperationsService } from "./services/db-clip-operations.server.js";
@@ -49,7 +48,6 @@ export const domainServicesLayer = Layer.mergeAll(
   ClipMockupOperationsService.Default,
   ClipMockupCommentOperationsService.Default,
   OverlayOperationsService.Default,
-  BeatOperationsService.Default,
   PitchOperationsService.Default,
   DeliverableOperationsService.Default,
   PostingQueueOperationsService.Default,

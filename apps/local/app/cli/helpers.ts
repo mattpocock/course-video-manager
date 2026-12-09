@@ -207,7 +207,7 @@ export const note = (text: string): Effect.Effect<void, never, CliOutput> =>
 /**
  * Shared `--full` flag: one name for "don't trim this response" everywhere.
  * - On `list` verbs that default to a compact projection (learning-goal,
- *   beat, section): emit the complete row instead.
+ *   section): emit the complete row instead.
  * - On `get` verbs that walk up to the owning Course for its identity
  *   (section, lesson, video): keep the Course's `memory` field instead of
  *   the default strip (see {@link stripEmbeddedMemory} above). `cvm course

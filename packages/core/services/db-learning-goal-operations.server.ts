@@ -1,10 +1,5 @@
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
-import {
-  beatLearningGoals,
-  commits,
-  learningGoals,
-  lessons,
-} from "../db/schema.js";
+import { commits, learningGoals, lessons } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import { Effect } from "effect";
@@ -435,14 +430,8 @@ const createLearningGoalOperations = (db: Database) => {
   });
 
   /**
-   * Archive a Learning Goal. Also removes its `beatLearningGoals` join rows,
-   * the same cascade `deleteBeat` does from the Beat side in
-   * db-beat-operations.server.ts — a Learning Goal is never hard-deleted,
-   * only flagged, so without this the join row would otherwise survive it
-   * indefinitely (a Beat's `learningGoalIds` filters archived Learning Goals
-   * out defensively too — see `withLearningGoalIds` — but cleaning the join
-   * table here means that filter is a backstop, not the only thing standing
-   * between a deleted row and a live id list).
+   * Archive a Learning Goal. It is never hard-deleted, only flagged; its
+   * Chapter links stay, and every read of them skips an archived goal.
    */
   const deleteLearningGoal = Effect.fn("deleteLearningGoal")(function* (
     id: string
@@ -454,42 +443,7 @@ const createLearningGoalOperations = (db: Database) => {
         .set({ archived: true })
         .where(eq(learningGoals.id, id))
     );
-    yield* makeDbCall(() =>
-      db
-        .delete(beatLearningGoals)
-        .where(eq(beatLearningGoals.learningGoalId, id))
-    );
     return { success: true as const };
-  });
-
-  /**
-   * Remove one Beat's link to this Learning Goal — a single-link "undo",
-   * distinct from {@link createBeatOperations}'s `setBeatLearningGoals`
-   * (which replaces a Beat's FULL set from the Beat side). This is the
-   * deliberate exception to `withBeatIds`'s "read-only from this side"
-   * rule: it exists as a safety net for exactly the case that motivated it —
-   * a Beat already deleted, leaving a `beatId` in this Learning Goal's
-   * `beatIds` that the Beat side can no longer reach (`beat update
-   * --learning-goal` requires an ACTIVE Beat). Idempotent: unlinking a Beat
-   * that was never linked (or already unlinked) is not an error.
-   */
-  const unlinkBeat = Effect.fn("unlinkBeat")(function* (
-    id: string,
-    beatId: string
-  ) {
-    yield* requireDraftForLearningGoal(db, id);
-    yield* requireLearningGoal(id);
-    yield* makeDbCall(() =>
-      db
-        .delete(beatLearningGoals)
-        .where(
-          and(
-            eq(beatLearningGoals.learningGoalId, id),
-            eq(beatLearningGoals.beatId, beatId)
-          )
-        )
-    );
-    return yield* requireLearningGoal(id);
   });
 
   return {
@@ -501,7 +455,6 @@ const createLearningGoalOperations = (db: Database) => {
     setLearningGoalLesson,
     moveLearningGoal,
     restoreLearningGoal,
-    unlinkBeat,
     deleteLearningGoal,
   };
 };
@@ -517,7 +470,6 @@ export class LearningGoalOperationsService extends Effect.Service<LearningGoalOp
         "setLearningGoalLesson",
         "moveLearningGoal",
         "restoreLearningGoal",
-        "unlinkBeat",
         "deleteLearningGoal",
       ]);
     }),

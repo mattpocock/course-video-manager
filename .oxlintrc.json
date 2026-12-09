@@ -95,6 +95,11 @@
       "error",
       { "allowedKeys": ["courseVersionId"] }
     ],
+    // Beats and Clip Mockup Chapters are gone (ADR 0065, #2845): a Video is
+    // planned as its real Chapters. The schema no longer declares
+    // them (the contract migration drops the tables), and no code may name
+    // them again.
+    "local/no-retired-planning-names": "error",
     // CODING STANDARD: "Functions stay simple". `modified` counts a whole
     // `switch` as one branch, so an exhaustive switch over a union (another
     // standard) is not punished for naming every member. A ratchet: files
@@ -1437,6 +1442,17 @@
         "lint/rules/no-course-version.test.ts"
       ],
       "rules": { "local/no-course-version": "off" }
+    },
+    {
+      // Migration tests seed a database at an earlier migration, where Beats
+      // and Clip Mockup Chapters still had tables (#2845). The rule and its
+      // test spell the names they reject.
+      "files": [
+        "packages/core/db/migrations*.test.ts",
+        "lint/rules/no-retired-planning-names.ts",
+        "lint/rules/no-retired-planning-names.test.ts"
+      ],
+      "rules": { "local/no-retired-planning-names": "off" }
     },
     {
       // The definition of removeBestEffort: its callers are what gets checked.

@@ -218,11 +218,9 @@ export interface WriterContextData {
   }>;
   /** The Video's active Chapters in order, each with the Learning Goals it serves. */
   chapterPlan: ChapterPlanContextItem[];
-  /** The video's script — the base Matt improvised from. Empty when unwritten. */
-  script: string;
   /**
    * The video's Animatic read as lines, in Animatic order: every Clip Mockup
-   * line and Clip Mockup Chapter, each carrying its Clip Mockup Comments.
+   * line and Chapter, each carrying its Clip Mockup Comments.
    * Empty when the video has no Clip Mockups.
    */
   animaticLines: AnimaticLine[];
@@ -299,7 +297,6 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
       courseStructure: null,
       links: globalLinks,
       chapterPlan,
-      script: video.script ?? "",
       animaticLines,
       diagramTexts,
       quizIds: [],
@@ -345,7 +342,6 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     courseStructure,
     links: globalLinks,
     chapterPlan,
-    script: video.script ?? "",
     animaticLines,
     diagramTexts,
     quizIds,

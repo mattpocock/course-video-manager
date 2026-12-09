@@ -156,22 +156,6 @@ export const seedIntegration = async (db: TestDb): Promise<IntegrationSeed> => {
     })
     .returning();
 
-  await db.insert(schema.beats).values([
-    {
-      videoId: lessonVideo!.id,
-      kind: "definition",
-      title: "Active beat",
-      order: "0001",
-    },
-    {
-      videoId: lessonVideo!.id,
-      kind: "definition",
-      title: "Archived beat",
-      order: "0002",
-      archived: true,
-    },
-  ]);
-
   const [standaloneActive] = await db
     .insert(schema.videos)
     .values({ title: "standalone-active.mp4", originalFootagePath: "f.mp4" })

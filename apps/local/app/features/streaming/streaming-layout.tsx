@@ -104,7 +104,7 @@ const StreamToolbar = () => {
  * The Streaming tab's layout, around the video editor's wiring: the toolbar
  * in the header, the composite preview with the Live Stream's and the
  * recorder's status and alerts under it, and the Broadcast and its chat
- * beside it. The Clips and the Script are the teleprompter's to show, so
+ * beside it. The Clips and the Setup Instructions are the teleprompter's to show, so
  * the editor's side panel is not placed here (#2558).
  */
 export const StreamingLayout = (props: {

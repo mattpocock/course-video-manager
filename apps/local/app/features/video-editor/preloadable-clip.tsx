@@ -15,7 +15,7 @@ import {
   footageLayers,
 } from "@/packages/clip-source";
 import { CompositePlayback } from "./components/composite-playback";
-import { BEAT_DURATION, FINAL_VIDEO_PADDING } from "./constants";
+import { PREVIEW_LONG_PAUSE_SECONDS, FINAL_VIDEO_PADDING } from "./constants";
 import { clipPreviewGainDb } from "./preview-gain";
 import { useAudioBoost } from "./use-audio-boost";
 import type { RunningState } from "./video-state-reducer";
@@ -385,7 +385,7 @@ export const PreloadableClipManager = (props: {
           }
 
           if (clip.pauseType === "long") {
-            after(BEAT_DURATION * 1000, () => {
+            after(PREVIEW_LONG_PAUSE_SECONDS * 1000, () => {
               props.onClipFinished();
             });
           } else {

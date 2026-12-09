@@ -40,7 +40,6 @@ function writerData(videoId: string) {
       courseStructure: null,
       links: [],
       chapterPlan: [],
-      script: "",
       animaticLines: [],
       diagramTexts: [],
       quizIds: [],

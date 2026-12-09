@@ -112,7 +112,7 @@ import {
  * is no "what changed" signal to retranscribe from yet (see issue #1532, audio introspection).
  *
  * All writes here are IMMEDIATE — no confirmation, no dry-run (this is an agent-facing tool, same
- * convention as `beat`/`file`). The real safety net is the Draft guard: every write requires the
+ * convention as `file`). The real safety net is the Draft guard: every write requires the
  * Video to be in the Draft, so a Commit can't be clobbered from here.
  *
  * Clips are leaf timeline rows — there is no `clip tree`. To explore a Video's structure use

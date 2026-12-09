@@ -104,7 +104,6 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
           sourceVideoId: video.id,
           newTitle: "Problem",
           copyClips: true,
-          copyBeats: false,
           copyScript: false,
           renameOld: true,
         });

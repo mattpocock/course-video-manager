@@ -48,7 +48,6 @@ Verbs:
   tree <id>            slim skeleton: video -> clip ids + chapters (--full adds clip text)
   transcript <id>      the ordered text projection (Clips + Chapters as prose)
   chapters <id>        each Chapter's start time in the exported video (as YouTube / course.json get them)
-  script <id>          RETIRED: refuses (exit 3). The Old Script is 'oldScript' on 'get'
   create --name <n>    create a Video (--lesson <id> | --pitch <id> | neither=standalone; --format for standalone) (WRITE)
   move <id>            re-home a Video to a lesson/pitch (--lesson | --pitch) (WRITE)
   update <id>          patch a Video's name / body / SEO description / Setup Instructions / format (WRITE)
@@ -189,16 +188,6 @@ Examples:
   cvm video transcript <id> | jq -r '.transcript'
   cvm video transcript <id> | jq '.wordCount'`;
 
-export const SCRIPT_HELP = `RETIRED. Setup Instructions replaced the Script.
-
-Every call refuses with invalid input (exit 3) and a pointer:
-  - the OLD SCRIPT (a Video's Script from before Setup Instructions) is kept
-    read-only: 'cvm video get <id>' shows it as 'oldScript' when there is one.
-    Nothing can edit it.
-  - SETUP INSTRUCTIONS, the Markdown checklist of things to do before filming,
-    are written with 'cvm video update --setup-instructions <md>' or
-    '--setup-instructions-file <path>', and read with 'cvm video get'.`;
-
 export const CREATE_HELP = `Create a Video. Requires --name <n> (the video's name / title).
 
 Choose the parent with a flag (they are mutually exclusive):
@@ -260,9 +249,6 @@ Fields:
                       read the SETUP INSTRUCTIONS from a file; '-' reads STDIN.
                       Mutually exclusive with --setup-instructions. An
                       unreadable path is invalid input (exit 3).
-  --script, --script-file
-                      RETIRED: refused (exit 3), nothing written. The Old
-                      Script is read-only; write Setup Instructions instead.
   --format <f>        the Video Format: 'landscape' or 'short'. IMPORTANT:
                       setting a format calls updateVideoFormat, which ALSO NULLs
                       the video's lessonId (re-homing it to standalone) — this is

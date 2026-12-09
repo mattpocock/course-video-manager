@@ -114,35 +114,6 @@ describe("video update --setup-instructions", () => {
   });
 });
 
-describe("the retired Script flags and verb", () => {
-  it.each([
-    [["--script", "new text"]],
-    [["--script-file", "/tmp/does-not-matter.md"]],
-  ])("video update %j refuses with exit 3 and a pointer", async (flag) => {
-    await giveOldScript(s.lessonVideoId, "INT. DESK - DAY");
-
-    const refused = await run(["video", "update", ...flag, s.lessonVideoId]);
-
-    expect(refused.exitCode).toBe(3);
-    expect(refused.stdout).toBe("");
-    expect(refused.stderr).toContain("--setup-instructions");
-    const [row] = await testDb
-      .select({ script: schema.videos.script })
-      .from(schema.videos)
-      .where(eq(schema.videos.id, s.lessonVideoId));
-    expect(row?.script).toBe("INT. DESK - DAY");
-  });
-
-  it("video script refuses with exit 3 and a pointer", async () => {
-    const refused = await run(["video", "script", s.lessonVideoId]);
-
-    expect(refused.exitCode).toBe(3);
-    expect(refused.stdout).toBe("");
-    expect(refused.stderr).toContain("--setup-instructions");
-    expect(refused.stderr).toContain("cvm video get");
-  });
-});
-
 describe("video get and the Old Script", () => {
   it("shows a Video's Old Script, labelled", async () => {
     await giveOldScript(s.lessonVideoId, "INT. DESK - DAY");

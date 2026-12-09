@@ -4,7 +4,6 @@ import {
 } from "@cvm/core/rpc/schema-version";
 import { Effect } from "effect";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
@@ -167,22 +166,6 @@ const GROUPS = [
     args: ["video_1", null],
     path: "/rpc/overlay/listOverlaysByVideoId",
     body: ["video_1", null],
-  },
-  {
-    group: "beat",
-    tag: BeatOperationsService,
-    method: "listBeatsByVideoId",
-    args: ["video_1"],
-    path: "/rpc/beat/listBeatsByVideoId",
-    body: ["video_1"],
-  },
-  {
-    group: "beat bulk list",
-    tag: BeatOperationsService,
-    method: "listBeatsByScope",
-    args: [{ sectionId: "section_1" }],
-    path: "/rpc/beat/listBeatsByScope",
-    body: [{ sectionId: "section_1" }],
   },
   {
     group: "pitch",

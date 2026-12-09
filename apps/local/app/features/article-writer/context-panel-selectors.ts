@@ -8,7 +8,6 @@ import type { contextPanelReducer } from "./context-panel-reducer";
 export interface PromptTexts {
   memory: string | undefined;
   chapterPlan: string | undefined;
-  script: string | undefined;
   animatic: string | undefined;
 }
 
@@ -23,7 +22,6 @@ export interface ContextSourcesInput {
   courseStructure: unknown | null;
   pageFields: PageField[];
   chapterPlanText: string;
-  scriptText: string;
   animaticText: string;
   diagramText: string;
 }
@@ -171,26 +169,7 @@ export function selectContextSources(
     );
   }
 
-  // 4. Script (only if non-empty — most videos have none)
-  if (input.scriptText.trim().length > 0) {
-    result.push(
-      atomicSource(
-        {
-          key: "script",
-          label: "Script",
-          note: "the base Matt improvised from — authoritative for spelling and naming",
-        },
-        {
-          id: "script",
-          label: "Script",
-          text: input.scriptText,
-          on: state.scriptEnabled,
-        }
-      )
-    );
-  }
-
-  // 5. Chapter plan (only if non-empty)
+  // 4. Chapter plan (only if non-empty)
   if (input.chapterPlanText.length > 0) {
     result.push(
       atomicSource(
@@ -228,7 +207,7 @@ export function selectContextSources(
     );
   }
 
-  // 6. Course structure (only if present)
+  // 5. Course structure (only if present)
   if (input.courseStructure !== null) {
     result.push(
       atomicSource(
@@ -247,7 +226,7 @@ export function selectContextSources(
     );
   }
 
-  // 7. Memory (only if non-empty)
+  // 6. Memory (only if non-empty)
   if (state.memoryText.length > 0) {
     result.push(
       atomicSource(
@@ -269,17 +248,13 @@ export function selectContextSources(
   return result;
 }
 
-/** What the completion routes are sent for memory, Chapter plan, script and animatic. */
+/** What the completion routes are sent for memory, Chapter plan and animatic. */
 export function selectPromptTexts(
   state: Pick<
     contextPanelReducer.State,
-    | "memoryEnabled"
-    | "memoryText"
-    | "chapterPlanEnabled"
-    | "scriptEnabled"
-    | "animaticEnabled"
+    "memoryEnabled" | "memoryText" | "chapterPlanEnabled" | "animaticEnabled"
   >,
-  texts: { chapterPlanText: string; scriptText: string; animaticText: string }
+  texts: { chapterPlanText: string; animaticText: string }
 ): PromptTexts {
   return {
     memory:
@@ -288,8 +263,6 @@ export function selectPromptTexts(
       state.chapterPlanEnabled && texts.chapterPlanText
         ? texts.chapterPlanText
         : undefined,
-    script:
-      state.scriptEnabled && texts.scriptText ? texts.scriptText : undefined,
     animatic:
       state.animaticEnabled && texts.animaticText
         ? texts.animaticText

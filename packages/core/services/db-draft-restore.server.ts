@@ -1,11 +1,8 @@
 import { Effect } from "effect";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
-  beatLearningGoals,
-  beats,
   chapterLearningGoals,
   chapters,
-  clipMockupChapters,
   clipMockups,
   clips,
   learningGoalDependencies,
@@ -426,23 +423,10 @@ const archiveVideoChildren = (transaction: Database, videoId: string) =>
       .set({ archived: true })
       .where(and(eq(chapters.videoId, videoId), eq(chapters.archived, false)));
     await transaction
-      .update(beats)
-      .set({ archived: true })
-      .where(and(eq(beats.videoId, videoId), eq(beats.archived, false)));
-    await transaction
       .update(clipMockups)
       .set({ archived: true })
       .where(
         and(eq(clipMockups.videoId, videoId), eq(clipMockups.archived, false))
-      );
-    await transaction
-      .update(clipMockupChapters)
-      .set({ archived: true })
-      .where(
-        and(
-          eq(clipMockupChapters.videoId, videoId),
-          eq(clipMockupChapters.archived, false)
-        )
       );
     await transaction
       .update(thumbnails)
@@ -479,15 +463,7 @@ const repointGoalLinks = (
   goalIds: ReadonlyMap<string, string>
 ) =>
   Effect.gen(function* () {
-    const heldBeatIds = held.beats.map((beat) => beat.id);
     const heldChapterIds = held.chapters.map((chapter) => chapter.id);
-    if (heldBeatIds.length > 0) {
-      yield* makeDbCall(() =>
-        transaction
-          .delete(beatLearningGoals)
-          .where(inArray(beatLearningGoals.beatId, heldBeatIds))
-      );
-    }
     if (heldChapterIds.length > 0) {
       yield* makeDbCall(() =>
         transaction
@@ -495,16 +471,6 @@ const repointGoalLinks = (
           .where(inArray(chapterLearningGoals.chapterId, heldChapterIds))
       );
     }
-    const beatLinks = yield* Effect.forEach(
-      sourceVideo.beats.flatMap((beat, i) =>
-        beat.beatLearningGoals.map((link) => ({ link, beatId: heldBeatIds[i] }))
-      ),
-      ({ link, beatId }) =>
-        Effect.all({
-          beatId: Effect.fromNullable(beatId).pipe(Effect.orDie),
-          learningGoalId: mapped(goalIds, link.learningGoalId),
-        })
-    );
     const chapterLinks = yield* Effect.forEach(
       sourceVideo.chapters.flatMap((chapter, i) =>
         chapter.chapterLearningGoals.map((link) => ({
@@ -519,7 +485,6 @@ const repointGoalLinks = (
         })
     );
     return {
-      beats: beatLinks,
       chapters: chapterLinks,
     } satisfies GoalLinkValues;
   });

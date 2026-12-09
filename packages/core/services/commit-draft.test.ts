@@ -100,10 +100,9 @@ async function seedDraftWithLiveAndArchivedRows() {
       ])
       .returning()
   );
-  await testDb.insert(schema.beats).values({
+  await testDb.insert(schema.chapters).values({
     videoId: video.id,
-    kind: "definition",
-    title: "Beat",
+    name: "Intro",
     order: "a0",
     rev: 6,
   });
@@ -136,7 +135,7 @@ async function treeOf(versionId: string) {
     where: (s, { eq }) => eq(s.commitId, versionId),
     with: {
       lessons: {
-        with: { videos: { with: { clips: true, beats: true } } },
+        with: { videos: { with: { clips: true, chapters: true } } },
       },
     },
   });
@@ -154,7 +153,7 @@ async function treeOf(versionId: string) {
       .flatMap((v) => v.clips)
       .map((c) => c.id)
       .sort(),
-    beats: pick(videos.flatMap((v) => v.beats)),
+    chapters: pick(videos.flatMap((v) => v.chapters)),
     titles: {
       sections: sections.map((s) => s.title).sort(),
       lessons: lessons.map((l) => l.title).sort(),
@@ -211,7 +210,7 @@ describe("commitDraft", () => {
       ...copy.sections,
       ...copy.lessons,
       ...copy.videos,
-      ...copy.beats,
+      ...copy.chapters,
     ]) {
       expect(row.rev).toBe(0);
     }

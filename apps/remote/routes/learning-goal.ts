@@ -14,11 +14,7 @@ import type { RemoteRuntime } from "../runtime.js";
  * `update` is one route because it is one service method — the CLI collects
  * whichever of --title / --description / --priority it was given into a
  * single patch, and the API is its transport, not a patch endpoint. Mirrors
- * `pitch`'s single-route update, not `beat`'s three.
- *
- * `unlinkBeat` backs `cvm learning-goal update --unlink-beat` — a single-link
- * removal from the Learning Goal side, the deliberate exception to `beatIds`
- * otherwise being read-only here (see db-learning-goal-operations.server.ts).
+ * `pitch`'s single-route update.
  *
  * `listDependencies` / `addDependency` / `removeDependency` back `cvm
  * learning-goal deps | depend | undepend`: the Learning Goal Dependencies
@@ -61,10 +57,6 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/moveLearningGoal",
       forward(runtime, LearningGoalOperationsService, "moveLearningGoal")
-    )
-    .post(
-      "/unlinkBeat",
-      forward(runtime, LearningGoalOperationsService, "unlinkBeat")
     )
     .post(
       "/deleteLearningGoal",

@@ -88,9 +88,7 @@ export const videoContentKey = (
   const tokens = new Map<string, string>([[video.id, "video"]]);
   indexTokens(tokens, "clip", video.clips);
   indexTokens(tokens, "chapter", video.chapters);
-  indexTokens(tokens, "beat", video.beats);
   indexTokens(tokens, "clipMockup", video.clipMockups);
-  indexTokens(tokens, "clipMockupChapter", video.clipMockupChapters);
   return JSON.stringify({
     clips: video.clips.map(
       ({
@@ -115,12 +113,6 @@ export const videoContentKey = (
         .flatMap((link) => goalKeys.get(link.learningGoalId) ?? [])
         .sort(),
     })),
-    beats: video.beats.map(({ beatLearningGoals, ...beat }) => ({
-      beat: canonical(beat, tokens),
-      goals: beatLearningGoals
-        .flatMap((link) => goalKeys.get(link.learningGoalId) ?? [])
-        .sort(),
-    })),
     clipMockups: canonical(
       video.clipMockups.map((mockup) => ({
         ...mockup,
@@ -128,12 +120,10 @@ export const videoContentKey = (
       })),
       tokens
     ),
-    clipMockupChapters: canonical(video.clipMockupChapters, tokens),
     clipMockupComments: unordered(
       video.clipMockupComments.filter(
         (comment) =>
           tokens.has(comment.clipMockupId ?? "") ||
-          tokens.has(comment.clipMockupChapterId ?? "") ||
           tokens.has(comment.chapterId ?? "")
       ),
       tokens
@@ -142,11 +132,7 @@ export const videoContentKey = (
   });
 };
 
-export const linkedGoalIds = (video: VersionTreeVideo) => [
-  ...video.beats.flatMap((beat) =>
-    beat.beatLearningGoals.map((link) => link.learningGoalId)
-  ),
-  ...video.chapters.flatMap((chapter) =>
+export const linkedGoalIds = (video: VersionTreeVideo) =>
+  video.chapters.flatMap((chapter) =>
     chapter.chapterLearningGoals.map((link) => link.learningGoalId)
-  ),
-];
+  );

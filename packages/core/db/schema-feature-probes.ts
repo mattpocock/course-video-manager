@@ -29,7 +29,7 @@ const TABLE_PREFIX = "course-video-manager_";
 /** Columns declared `varchar(255) COLLATE "C"` — the Fractional Index columns. */
 const COLLATE_C_COLUMNS = [
   `${TABLE_PREFIX}clip.order`,
-  `${TABLE_PREFIX}beat.order`,
+  `${TABLE_PREFIX}clip_mockup.order`,
   `${TABLE_PREFIX}chapter.order`,
 ];
 

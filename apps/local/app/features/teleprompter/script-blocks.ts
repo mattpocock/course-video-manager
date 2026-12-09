@@ -1,11 +1,10 @@
 /**
- * Turns a Video's Script (one flowing markdown document, per GLOSSARY.md) into
- * blocks a teleprompter can move through: headings, paragraphs, lists, and
+ * Turns a Video's Setup Instructions (one markdown document) into blocks the
+ * teleprompter glass sets one by one: headings, paragraphs, lists, and
  * bracketed cues.
  *
- * Splitting is done here rather than by a markdown parser because the crawl
- * needs the blocks as separate nodes — to style them differently, and to measure
- * pace from spoken prose alone. `text` stays as raw markdown; the renderer
+ * Splitting is done here rather than by a markdown parser because the glass
+ * needs the blocks as separate nodes, to style them differently. `text` stays as raw markdown; the renderer
  * handles inline formatting from there.
  *
  * Two kinds are not split on blank lines: a fenced code block, which is copied
@@ -146,7 +145,7 @@ function proseBlock(id: string, raw: string): ScriptBlock {
   }
   // A block that is entirely one bracketed note is a cue: something to do,
   // not something to read aloud. It is set like any other line, brackets and
-  // all; the kind only keeps its words out of the crawl's pace.
+  // all; the kind only marks it as something to do.
   if (/^\[[\s\S]*\]$/.test(raw)) {
     return { id, kind: "cue", text: raw, level: 0 };
   }
@@ -164,18 +163,4 @@ function proseBlock(id: string, raw: string): ScriptBlock {
     text: raw.replace(/\n+/g, " ").replace(/\s{2,}/g, " "),
     level: 0,
   };
-}
-
-/**
- * Rough word count, for calibrating the crawl's speed. Markdown syntax is
- * stripped first: `**emphasis**` is one spoken word, and a `-` bullet is none.
- */
-export function wordCount(text: string): number {
-  return text
-    .split("\n")
-    .map((line) => line.replace(LIST_ITEM, ""))
-    .join(" ")
-    .replace(/[*_`~]/g, "")
-    .split(/\s+/)
-    .filter(Boolean).length;
 }

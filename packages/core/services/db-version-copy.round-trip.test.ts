@@ -49,16 +49,13 @@ const NOT_CARRIED: Record<string, string> = {
   "video.createdAt": "a copy is a new row",
   "video.updatedAt": "a copy is a new row",
   "chapter.createdAt": "a copy is a new row",
-  "beat.createdAt": "a copy is a new row",
   "clip_mockup.createdAt": "a copy is a new row",
-  "clip_mockup_chapter.createdAt": "a copy is a new row",
   "thumbnail.createdAt": "a copy is a new row",
   "thumbnail.diagramSources":
     "records the original as a source (db-thumbnail-diagram-copy.test.ts)",
   "section.rev": "a copy is a new row: its Rev starts at 0",
   "lesson.rev": "a copy is a new row: its Rev starts at 0",
   "video.rev": "a copy is a new row: its Rev starts at 0",
-  "beat.rev": "a copy is a new row: its Rev starts at 0",
   "chapter.rev": "a copy is a new row: its Rev starts at 0",
   "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
 };
@@ -114,12 +111,10 @@ const overrides = (ctx: {
   "agent_session_entry.agentSessionId": () => ctx.agentSessionId,
   "agent_session_entry.kind": () => "skillCall",
   "agent_session_entry.via": () => "slashCommand",
-  // CHECK clip_mockup_comment_one_parent: row 0 on a Clip Mockup, row 1 on
-  // a Clip Mockup Chapter, row 2 on a Chapter.
-  "clip_mockup_comment.clipMockupId": (i) => (i % 3 === 0 ? undefined : null),
-  "clip_mockup_comment.clipMockupChapterId": (i) =>
-    i % 3 === 1 ? undefined : null,
-  "clip_mockup_comment.chapterId": (i) => (i % 3 === 2 ? undefined : null),
+  // CHECK clip_mockup_comment_one_parent: even rows on a Clip Mockup, odd
+  // rows on a Chapter.
+  "clip_mockup_comment.clipMockupId": (i) => (i % 2 === 0 ? undefined : null),
+  "clip_mockup_comment.chapterId": (i) => (i % 2 === 1 ? undefined : null),
 });
 
 let testDb: TestDb;

@@ -29,7 +29,6 @@ export function toWriterContext(data: WriterContextData): WriterContext {
     isStandalone: data.isStandalone,
     videoTitle: data.videoTitle,
     chapterPlan: data.chapterPlan,
-    script: data.script,
     videoRole: data.videoRole,
     animaticLines: data.animaticLines,
     diagramTexts: data.diagramTexts,

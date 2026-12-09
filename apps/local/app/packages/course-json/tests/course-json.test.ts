@@ -427,9 +427,8 @@ describe("buildCourseJson", () => {
 
   // ── Clip Mockups never ship ────────────────────────────────────────
 
-  // A Clip Mockup and its Clip Mockup Chapter are in-app planning artifacts,
-  // one rung below the Script. Like a Beat and the Script they are copied
-  // forward but never reach a student. Two layers already stop them:
+  // Clip Mockups, the Old Script and Setup Instructions are in-app planning
+  // artifacts: copied forward but never reach a student. Two layers already stop them:
   // getVersionWithSections never loads the rows, and InputVideo has no field
   // for them. This test guards the second layer — if someone widens the
   // shipped Video shape, it fails.
@@ -451,8 +450,6 @@ describe("buildCourseJson", () => {
           order: "a1",
         },
       ],
-      clipMockupChapters: [{ name: "The bug", order: "a0V" }],
-      beats: [{ kind: "definition", title: "Closures", order: "a0" }],
       script: "INT. TERMINAL - DAY",
       setupInstructions: "- [ ] Open the terminal",
     };
@@ -476,8 +473,6 @@ describe("buildCourseJson", () => {
     const lesson = withResult.sections[0]!.lessons[0]!;
     if (lesson.type === "explainer") {
       expect(lesson.explainer).not.toHaveProperty("clipMockups");
-      expect(lesson.explainer).not.toHaveProperty("clipMockupChapters");
-      expect(lesson.explainer).not.toHaveProperty("beats");
       expect(lesson.explainer).not.toHaveProperty("script");
       expect(lesson.explainer).not.toHaveProperty("setupInstructions");
       expect(Object.keys(lesson.explainer).sort()).toEqual([
