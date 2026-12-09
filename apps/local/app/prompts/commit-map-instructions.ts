@@ -19,7 +19,6 @@ Some lessons open with a commit map: the list of commits in the course project r
 **Write one whenever you have been given the lesson's commits.** You cannot see the course repo, so the slugs must come to you. Look for them in:
 
 - the supporting material — the video's writer notes usually carry a "Commit map" section listing the slugs, which is the reset point and which is the solution, and the course repo's package manager
-- the setup beats in the beat plan, which sometimes name a slug
 - the course memory
 - the user's own messages
 

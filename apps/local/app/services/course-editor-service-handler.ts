@@ -11,7 +11,6 @@
 import { Effect } from "effect";
 import { CourseWriteService } from "@/services/course-write-service";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
 import {
   createCourseEditorService,
   type CourseEditorEvent,
@@ -26,7 +25,6 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
   function* (event: CourseEditorEvent) {
     const service = yield* CourseWriteService;
     const lessonSectionOps = yield* LessonSectionOperationsService;
-    const beatOps = yield* BeatOperationsService;
 
     switch (event.type) {
       // --- Section events ---
@@ -199,63 +197,6 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
             authoringStatus: event.status,
           },
           event.expectedRev
-        );
-        return { success: true };
-      }
-
-      // --- Beat events ---
-      case "create-beat": {
-        const beat = yield* beatOps.createBeat(
-          event.videoId,
-          event.kind,
-          event.beforeBeatId ?? null,
-          event.title?.trim() ?? ""
-        );
-        return { success: true, beatId: beat.id };
-      }
-
-      case "rename-beat": {
-        yield* beatOps.renameBeat(
-          event.beatId,
-          event.title.trim(),
-          event.expectedRev
-        );
-        return { success: true };
-      }
-
-      case "update-beat-description": {
-        yield* beatOps.setBeatDescription(
-          event.beatId,
-          event.description,
-          event.expectedRev
-        );
-        return { success: true };
-      }
-
-      case "set-beat-kind": {
-        yield* beatOps.setBeatKind(event.beatId, event.kind, event.expectedRev);
-        return { success: true };
-      }
-
-      case "set-beat-learning-goals": {
-        yield* beatOps.setBeatLearningGoals(
-          event.beatId,
-          event.learningGoalIds,
-          event.expectedRev
-        );
-        return { success: true };
-      }
-
-      case "delete-beat": {
-        yield* beatOps.deleteBeat(event.beatId);
-        return { success: true };
-      }
-
-      case "move-beat": {
-        yield* beatOps.moveBeat(
-          event.beatId,
-          event.targetVideoId,
-          event.beforeBeatId ?? null
         );
         return { success: true };
       }

@@ -193,11 +193,11 @@ export const DELETE_HELP = `Archive (soft-delete) a Clip.
 Sets 'archived: true'. Archived clips are filtered out of 'clip list'/'clip get' BY DEFAULT (pass
 --archived to either to see them again) and every other clip write (update/move/words) still
 treats an archived clip as not-found. The row still exists in the database (unlike 'file delete',
-which is a real unlink) — 'clip restore <id>' undoes this, unlike 'beat delete's one-way archive.
+which is a real unlink) — 'clip restore <id>' undoes this, unlike 'chapter delete's one-way archive.
 
 Immediately, no confirmation prompt (this is an agent-facing tool). Only its ClipWebLinks cascade
 on delete at the database level; nothing else references a Clip by foreign key, so deleting one
-does not orphan any Beat, Script, or Deliverable.
+does not orphan any Chapter, Script, or Deliverable.
 
 Examples:
   cvm clip delete clip_abc
@@ -208,7 +208,7 @@ export const RESTORE_HELP = `Restore an archived (soft-deleted) Clip back to act
 Sets 'archived: false'. Idempotent: restoring a clip that is already active is a harmless no-op
 success, not an error — only an id matching NO row at all (active or archived) is a not-found
 (exit 2). This is what makes a Clip's archive a REVIEW SURFACE rather than a one-way trapdoor like
-most other archived nouns ('beat delete' has no restore, for contrast): find a wrongly-deleted
+most other archived nouns ('chapter delete' has no restore, for contrast): find a wrongly-deleted
 clip with 'clip list --archived' / 'clip get --archived', then bring it back here.
 
 Immediately, no confirmation prompt (this is an agent-facing tool). Like every clip write it needs

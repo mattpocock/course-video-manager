@@ -550,7 +550,6 @@
         "apps/local/app/features/article-writer/use-screenshot-navigation.ts",
         "apps/local/app/features/article-writer/writer-engine.tsx",
         "apps/local/app/features/av-calibration/av-calibration-reducer.ts",
-        "apps/local/app/features/beats/beat-dnd.ts",
         "apps/local/app/features/course-view/course-editor-helpers.ts",
         "apps/local/app/features/course-view/course-view-components.tsx",
         "apps/local/app/features/course-view/section-card.tsx",

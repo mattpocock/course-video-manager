@@ -69,16 +69,12 @@ export const sectionHasUnfilmedVideo = (
 ): boolean => videos.some((video) => !video.filmed);
 
 export const computeLearningGoalWarnings = (input: {
-  learningGoalId: string;
   sectionHasUnfilmedVideo: boolean;
-  servers: readonly { learningGoalIds: readonly string[] }[];
-}): LearningGoalWarning[] => {
-  if (!input.sectionHasUnfilmedVideo) return [];
-  const isServed = input.servers.some((server) =>
-    server.learningGoalIds.includes(input.learningGoalId)
-  );
-  return isServed ? [] : [{ kind: "unserved" }];
-};
+  servingChapterIds: readonly string[];
+}): LearningGoalWarning[] =>
+  input.sectionHasUnfilmedVideo && input.servingChapterIds.length === 0
+    ? [{ kind: "unserved" }]
+    : [];
 
 export const planChapters = (
   video: {

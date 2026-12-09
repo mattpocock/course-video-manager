@@ -35,7 +35,6 @@ const baseOptions: TranscriptOptions = {
   includePriority: false,
   includeExerciseType: false,
   includeSectionDescription: false,
-  includeBeats: false,
 };
 
 describe("buildSectionTranscript", () => {

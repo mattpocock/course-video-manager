@@ -28,7 +28,6 @@ import { SuggestionsContextModal } from "./suggestions-context-modal";
 
 const SOURCE_LABELS: Record<suggestionsReducer.Source, string> = {
   animatic: "Animatic",
-  beats: "Beats",
   diagram: "Diagram",
   previousVideo: "Previous video",
 };

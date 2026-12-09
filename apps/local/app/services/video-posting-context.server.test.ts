@@ -12,7 +12,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
-import { BeatOperationsService } from "@/services/db-beat-operations.server";
+import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
@@ -37,7 +37,7 @@ type TestServices =
   | CommitOperationsService
   | LessonSectionOperationsService
   | LinkAuthOperationsService
-  | BeatOperationsService
+  | LearningGoalOperationsService
   | ClipMockupOperationsService
   | ClipMockupCommentOperationsService
   | DrizzleService
@@ -73,7 +73,7 @@ beforeAll(async () => {
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     LinkAuthOperationsService.Default,
-    BeatOperationsService.Default,
+    LearningGoalOperationsService.Default,
     ClipMockupOperationsService.Default,
     ClipMockupCommentOperationsService.Default,
     drizzleLayer,
@@ -326,27 +326,46 @@ describe("loadVideoPostingContext", () => {
 });
 
 describe("loadWriterContext", () => {
-  describe("beats", () => {
+  describe("chapterPlan", () => {
     it.effect(
-      "includes setup beats alongside other kinds — the Writer's context is author-facing",
+      "lists the Video's active Chapters in order, each with the titles of the Learning Goals it serves",
       () =>
         Effect.gen(function* () {
-          const video = yield* createStandaloneVideoWithClips("test-video", [
-            "text",
-          ]);
-
+          const { video, version } = yield* createLessonVideo();
           setupVideoDir(video.lineageId);
 
-          const beatOps = yield* BeatOperationsService;
-          yield* beatOps.createBeat(video.id, "setup");
-          yield* beatOps.createBeat(video.id, "definition");
+          yield* Effect.promise(async () => {
+            await testDb.insert(schema.learningGoals).values({
+              id: "goal-1",
+              commitId: version.id,
+              title: "Read a pipe",
+              order: 1,
+            });
+            await testDb.insert(schema.chapters).values([
+              { videoId: video.id, name: "Second", order: "a2" },
+              {
+                id: "chapter-first",
+                videoId: video.id,
+                name: "First",
+                order: "a1",
+              },
+            ]);
+            await testDb.insert(schema.chapters).values({
+              videoId: video.id,
+              name: "Gone",
+              order: "a3",
+              archived: true,
+            });
+            await testDb
+              .insert(schema.chapterLearningGoals)
+              .values({ chapterId: "chapter-first", learningGoalId: "goal-1" });
+          });
 
           const ctx = yield* loadWriterContext(video.id);
 
-          expect(ctx.beats).toHaveLength(2);
-          expect(ctx.beats.map((b) => b.kind).sort()).toEqual([
-            "definition",
-            "setup",
+          expect(ctx.chapterPlan).toEqual([
+            { name: "First", learningGoals: ["Read a pipe"] },
+            { name: "Second", learningGoals: [] },
           ]);
         }).pipe(Effect.provide(testLayer))
     );

@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { parseError } from "./errors";
 
 const RETIRED_NOUNS: Readonly<Record<string, string>> = {
+  beat: "Beats are gone: a Video is planned as its real Chapters (ADR 0065). Use 'cvm chapter add/update/move/delete' to plan them, 'cvm chapter link-goal'/'unlink-goal' for the Learning Goals each one serves, and 'cvm clip-mockup-comment add --chapter <id>' for a note on one.",
   "clip-mockup-chapter":
     "Clip Mockup Chapters are gone: a Clip Mockup now lives inside one of its Video's real Chapters (ADR 0065). Use 'cvm chapter' to add, rename, move or archive Chapters, 'cvm clip-mockup add --chapter <id>' to add Clip Mockups into one (a batch entry { \"chapter\": \"<title>\" } still opens a new one), and 'cvm clip-mockup move --chapter <id>' to move one there.",
   version:

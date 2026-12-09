@@ -96,7 +96,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 ### Concurrent edits
 
 **Rev**:
-A count of the saves a Section, Lesson, Video, Beat, Chapter, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
+A count of the saves a Section, Lesson, Video, Chapter, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
 _Avoid_: Version, Revision
 
 **Stale Write**:
@@ -165,7 +165,7 @@ _Avoid_: Sync Offset (alone), Offset, Mic Offset
 
 **Chapter**:
 A named divider in a Video that groups the Clips filmed under it and the Clip Mockups planned for it. Maps one to one to YouTube chapters.
-_Avoid_: Clip group, Divider, Marker, Section, Clip Mockup Chapter
+_Avoid_: Clip group, Divider, Marker, Section, Clip Mockup Chapter, Beat
 
 **Video Post**:
 A record of a **Video** being posted to an external platform: which platform, where, and when.
@@ -205,16 +205,6 @@ One thing an **Agent Session** showed on screen, such as a prompt or a reply, ti
 _Avoid_: Message, Event, Line
 
 ### Video planning
-
-**Beat**:
-_Deprecated_ (ADR 0062): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Beats stay readable.
-A single planning unit of a **Video**, classified by the job it does for the viewer. A Beat is what was planned; a **Chapter** groups what was shot.
-_Avoid_: Chapter, Segment, Section, Block, Unit
-
-**Beat Description**:
-_Deprecated_ (ADR 0062), with the **Beat**: plan a Course on the **Planning Diagram** and a Video's moments as **Clip Mockups** in its **Animatic**.
-A free-text planning note on a **Beat**: what the author is actually going to do or say there.
-_Avoid_: Notes, Summary, Body, Caption
 
 **Clip Mockup**:
 One still image and one spoken line planned for a moment of a **Chapter**, decided before filming.
@@ -263,12 +253,7 @@ A planning reminder: a **Chapter** serves a **Learning Goal** that is in no Less
 _Avoid_: Cross-Section error, Invalid link
 
 **Learning Goal Warning**:
-A planning reminder: a **Learning Goal** that no Chapter (nor, until the **Beat** goes, Beat) in its Section serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
-_Avoid_: Lint warning, Publish blocker
-
-**Beat Warning**:
-_Deprecated_ (ADR 0062), with the **Beat**: a Learning Goal's place in a Course is planned on the **Planning Diagram**, and a Video's moments in its **Animatic**.
-A planning reminder: a **Beat** that serves no **Learning Goal**. It never blocks a Publish.
+A planning reminder: a **Learning Goal** that no **Chapter** anywhere in its Course serves, raised only in a Section with at least one unfilmed Video. It never blocks a Publish.
 _Avoid_: Lint warning, Publish blocker
 
 ### Video export and hashing

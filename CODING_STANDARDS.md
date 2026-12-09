@@ -243,7 +243,7 @@ health red and how it recovers; a test cuts it. See
 ### Every entity is right-clickable
 
 Every entity the app renders — a Course, Section, Lesson, Video, Clip, Chapter,
-Beat, Pitch, Deliverable — answers a right-click with a context menu. An entity
+Pitch, Deliverable — answers a right-click with a context menu. An entity
 with actions and no right-click handler is an unfinished entity.
 
 The right-click menu and the entity's **Actions menu** (the `Actions` dropdown,
@@ -310,8 +310,8 @@ and Copy Link.
    flight, transcription unfinished).
 8. **Every item has an icon**, drawn by the primitive at one size. Show a
    `shortcut` wherever the action has one.
-9. **One level of submenu at most**, for a choice among siblings (a Beat kind,
-   a target Section), or to group related rare actions. Past about eight
+9. **One level of submenu at most**, for a choice among siblings (a target
+   Section), or to group related rare actions. Past about eight
    entries, keep the frequent actions at the top level and fold each group's
    rare ones into one submenu (`bundle`: "Open ▸", "Copy ▸"), inside that
    group's place in the order. A group of one is no group: a lone action stays

@@ -67,7 +67,6 @@ export function CopyTranscriptModal(
     includePriority: false,
     includeExerciseType: false,
     includeSectionDescription: false,
-    includeBeats: false,
   });
 
   const resolvedTranscripts = use(props.videoTranscripts);
@@ -331,25 +330,6 @@ export function CopyTranscriptModal(
               </Label>
               <span className="text-xs text-muted-foreground">
                 Clip text content
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="include-beats"
-                checked={options.includeBeats}
-                onCheckedChange={(checked) =>
-                  setOptions((o) => ({
-                    ...o,
-                    includeBeats: checked === true,
-                  }))
-                }
-              />
-              <Label htmlFor="include-beats" className="cursor-pointer">
-                Beats
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Video planning beats (kind, title, description)
               </span>
             </div>
 

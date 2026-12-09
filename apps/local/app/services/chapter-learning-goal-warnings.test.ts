@@ -45,19 +45,17 @@ describe("computeLearningGoalWarnings (the Learning Goal Warning)", () => {
   it("warns on a goal no Chapter serves, in a Section with an unfilmed Video", () => {
     expect(
       computeLearningGoalWarnings({
-        learningGoalId: "g1",
         sectionHasUnfilmedVideo: true,
-        servers: [{ learningGoalIds: ["g2"] }],
+        servingChapterIds: [],
       })
     ).toEqual([{ kind: "unserved" }]);
   });
 
-  it("does not warn once any Chapter in the Section serves the goal", () => {
+  it("does not warn once any Chapter in the Course serves the goal", () => {
     expect(
       computeLearningGoalWarnings({
-        learningGoalId: "g1",
         sectionHasUnfilmedVideo: true,
-        servers: [{ learningGoalIds: ["g2"] }, { learningGoalIds: ["g1"] }],
+        servingChapterIds: ["ch-elsewhere"],
       })
     ).toEqual([]);
   });
@@ -65,9 +63,8 @@ describe("computeLearningGoalWarnings (the Learning Goal Warning)", () => {
   it("never warns in a Section whose Videos are all filmed", () => {
     expect(
       computeLearningGoalWarnings({
-        learningGoalId: "g1",
         sectionHasUnfilmedVideo: false,
-        servers: [],
+        servingChapterIds: [],
       })
     ).toEqual([]);
   });

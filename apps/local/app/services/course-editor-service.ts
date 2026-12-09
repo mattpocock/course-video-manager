@@ -5,10 +5,8 @@
  * ClipService pattern. Discriminated union events, transport abstraction,
  * HTTP transport for production, direct transport for tests.
  *
- * Covers 4 section events + 13 lesson events + beat events.
+ * Covers 4 section events + 13 lesson events.
  */
-
-import type { BeatKind } from "@/features/beats/beat-kinds";
 
 // ============================================================================
 // Event Types
@@ -131,58 +129,6 @@ export type CourseEditorEvent =
       lessonId: string;
       status: "todo" | "done";
       expectedRev: number;
-    }
-  // --- Beat events ---
-  | {
-      type: "create-beat";
-      videoId: string;
-      kind: BeatKind;
-      /** Initial title for the new Beat. Absent/empty leaves it untitled. */
-      title?: string;
-      /**
-       * Insertion anchor: place the new Beat immediately before this one in
-       * the Video's plan. `null`/absent appends to the end.
-       */
-      beforeBeatId?: string | null;
-    }
-  | {
-      type: "rename-beat";
-      beatId: string;
-      title: string;
-      expectedRev: number;
-    }
-  | {
-      type: "update-beat-description";
-      beatId: string;
-      description: string;
-      expectedRev: number;
-    }
-  | {
-      type: "set-beat-kind";
-      beatId: string;
-      kind: BeatKind;
-      expectedRev: number;
-    }
-  | {
-      type: "set-beat-learning-goals";
-      beatId: string;
-      /** Replaces the Beat's full set of Learning Goal ids. */
-      learningGoalIds: string[];
-      expectedRev: number;
-    }
-  | {
-      type: "delete-beat";
-      beatId: string;
-    }
-  | {
-      type: "move-beat";
-      beatId: string;
-      targetVideoId: string;
-      /**
-       * Drop anchor: place the moved Beat immediately before this one in the
-       * target Video. `null`/absent appends to the target's end.
-       */
-      beforeBeatId?: string | null;
     };
 
 // ============================================================================
@@ -297,46 +243,6 @@ export interface CourseEditorService {
     lessonId: string,
     status: "todo" | "done",
     expectedRev: number
-  ): Promise<{ success: true }>;
-
-  // Beat operations
-  createBeat(
-    videoId: string,
-    kind: BeatKind,
-    title?: string,
-    beforeBeatId?: string | null
-  ): Promise<{ success: true; beatId: string }>;
-
-  renameBeat(
-    beatId: string,
-    title: string,
-    expectedRev: number
-  ): Promise<{ success: true }>;
-
-  setBeatDescription(
-    beatId: string,
-    description: string,
-    expectedRev: number
-  ): Promise<{ success: true }>;
-
-  setBeatKind(
-    beatId: string,
-    kind: BeatKind,
-    expectedRev: number
-  ): Promise<{ success: true }>;
-
-  setBeatLearningGoals(
-    beatId: string,
-    learningGoalIds: string[],
-    expectedRev: number
-  ): Promise<{ success: true }>;
-
-  deleteBeat(beatId: string): Promise<{ success: true }>;
-
-  moveBeat(
-    beatId: string,
-    targetVideoId: string,
-    beforeBeatId?: string | null
   ): Promise<{ success: true }>;
 }
 
@@ -518,69 +424,6 @@ export function createCourseEditorService(
         lessonId,
         status,
         expectedRev,
-      }) as Promise<{ success: true }>;
-    },
-
-    // --- Beat operations ---
-    async createBeat(videoId, kind, title = "", beforeBeatId = null) {
-      return send({
-        type: "create-beat",
-        videoId,
-        kind,
-        title,
-        beforeBeatId,
-      }) as Promise<{ success: true; beatId: string }>;
-    },
-
-    async renameBeat(beatId, title, expectedRev) {
-      return send({
-        type: "rename-beat",
-        beatId,
-        title,
-        expectedRev,
-      }) as Promise<{ success: true }>;
-    },
-
-    async setBeatDescription(beatId, description, expectedRev) {
-      return send({
-        type: "update-beat-description",
-        beatId,
-        description,
-        expectedRev,
-      }) as Promise<{ success: true }>;
-    },
-
-    async setBeatKind(beatId, kind, expectedRev) {
-      return send({
-        type: "set-beat-kind",
-        beatId,
-        kind,
-        expectedRev,
-      }) as Promise<{ success: true }>;
-    },
-
-    async setBeatLearningGoals(beatId, learningGoalIds, expectedRev) {
-      return send({
-        type: "set-beat-learning-goals",
-        beatId,
-        learningGoalIds,
-        expectedRev,
-      }) as Promise<{ success: true }>;
-    },
-
-    async deleteBeat(beatId) {
-      return send({
-        type: "delete-beat",
-        beatId,
-      }) as Promise<{ success: true }>;
-    },
-
-    async moveBeat(beatId, targetVideoId, beforeBeatId = null) {
-      return send({
-        type: "move-beat",
-        beatId,
-        targetVideoId,
-        beforeBeatId,
       }) as Promise<{ success: true }>;
     },
   };

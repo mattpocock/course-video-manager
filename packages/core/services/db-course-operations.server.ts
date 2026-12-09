@@ -12,7 +12,6 @@ import {
   sections,
   learningGoals,
   lessons,
-  beats,
   videos,
 } from "../db/schema.js";
 import {
@@ -41,23 +40,6 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
     try: fn,
     catch: (e) => new UnknownDBServiceError({ cause: e }),
   });
-};
-
-/**
- * Flatten a Beat row's `beatLearningGoals` join rows (as fetched by
- * {@link getCourseWithSlimClipsById}) into a plain `learningGoalIds` array —
- * the shape every downstream reader (the course view, Section Workbench)
- * consumes. Mirrors `withLearningGoalIds` in db-beat-operations.server.ts;
- * duplicated rather than shared because the two live on different query
- * shapes (this one is nested three levels deeper).
- */
-const flattenBeatLearningGoalIds = <
-  T extends { beatLearningGoals: { learningGoalId: string }[] },
->(
-  beat: T
-) => {
-  const { beatLearningGoals: joins, ...rest } = beat;
-  return { ...rest, learningGoalIds: joins.map((j) => j.learningGoalId) };
 };
 
 const createCourseOperations = (db: Database) => {
@@ -319,29 +301,6 @@ const createCourseOperations = (db: Database) => {
                               },
                             },
                             chapters: chapterPlanRelation,
-                            beats: {
-                              columns: {
-                                id: true,
-                                kind: true,
-                                title: true,
-                                description: true,
-                                order: true,
-                                videoId: true,
-                                rev: true,
-                              },
-                              orderBy: asc(beats.order),
-                              where: eq(beats.archived, false),
-                              with: {
-                                // The Learning Goal(s) this Beat serves — every
-                                // Beat is expected to serve at least one when
-                                // its Section has any (see
-                                // beat-learning-goal-warnings.ts). Flattened to
-                                // `learningGoalIds` below.
-                                beatLearningGoals: {
-                                  columns: { learningGoalId: true },
-                                },
-                              },
-                            },
                           },
                         },
                       },
@@ -403,7 +362,6 @@ const createCourseOperations = (db: Database) => {
                     ...clip,
                     recordingSession: withEvents(clip.recordingSession),
                   })),
-                  beats: video.beats.map(flattenBeatLearningGoalIds),
                   chapters: video.chapters.map(flattenChapterLearningGoalIds),
                 })),
               })),

@@ -39,7 +39,7 @@ function writerData(videoId: string) {
       videoTitle: video.title,
       courseStructure: null,
       links: [],
-      beats: [],
+      chapterPlan: [],
       script: "",
       animaticLines: [],
       diagramTexts: [],

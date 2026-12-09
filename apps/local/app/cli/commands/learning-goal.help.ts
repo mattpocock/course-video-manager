@@ -20,11 +20,9 @@ Read-mostly in the UI: the Section card lists its Lessons' Learning Goals,
 and the Planning Diagram edits them. The cvm CLI edits them too:
 create/update/move/delete, in addition to list/get.
 
-Beats are deprecated (ADR 0062; see 'cvm beat --help'). A goal's 'beatIds'
-below still reads the links older Beats made to it. Links are made from the
-Beat side ('cvm beat update --learning-goal'); the one exception is
-'update --unlink-beat', a targeted single-link removal for cleaning up a
-stale id left by a Beat that has already been deleted.
+Chapters serve Learning Goals. Links are made from the Chapter side
+('cvm chapter link-goal' / 'unlink-goal'); a goal's 'chapterIds' below reads
+them.
 
 A Learning Goal Dependency says one Learning Goal must be learned before
 another: the dependent depends on its prerequisite. Dependencies may cross
@@ -36,16 +34,15 @@ don't count anywhere until it is restored. 'cvm course graph' prints them all.
 Output fields: id, commitId (the owning Draft), lessonId (null for a
 goal with no Lesson), sectionId (derived from the Lesson; null with no
 Lesson), title, description, priority, order (one sort key across the
-Course), beatIds (the ACTIVE Beats currently serving this goal —
-a deleted Beat's id never lingers here; read-only here apart from
-'update --unlink-beat'), archived, createdAt. 'get' adds dependencies (the
+Course), chapterIds (the ACTIVE Chapters, of live Videos, serving this goal,
+wherever they sit in the Course; read-only here), archived, createdAt. 'get' adds dependencies (the
 ids of the live goals this one depends on).
 
 Verbs (flags come BEFORE the positional <id> — a flag after it exits 3):
   list   --course <id> [--lesson <id>]   A Course's (or one Lesson's) goals, ordered
   get    <id>...                        One or more Learning Goals by id
   create --course <id> [flags]          Create a Learning Goal, in a Lesson or none
-  update [flags] <id>                   Patch title/description/priority, or unlink one Beat
+  update [flags] <id>                   Patch title/description/priority
   move   [flags] <id>                   Reorder among the goals sharing its Lesson
   set-lesson [flags] <id>               Put it in a Lesson (--lesson), or none (--none)
   delete <id>                      Archive (delete) a Learning Goal
@@ -62,7 +59,6 @@ Examples:
   cvm learning-goal create --course crs_123 --title "Explain closures" --priority 1
   cvm learning-goal create --course crs_123 --lesson les_123 --title "Explain closures"
   cvm learning-goal update --description "..." lg_456
-  cvm learning-goal update --unlink-beat beat_789 lg_456
   cvm learning-goal move --after lg_789 lg_456
   cvm learning-goal set-lesson --lesson les_123 lg_456
   cvm learning-goal set-lesson --none lg_456
@@ -79,8 +75,8 @@ include them.
 
 By DEFAULT each line is the compact projection: id, priority (integer, lower
 sorts first), title, lessonId (null for a goal with no Lesson), sectionId
-(its Lesson's Section; null with no Lesson), beatIds (ACTIVE Beats currently
-serving this goal — a deleted Beat's id never lingers here). 'order' is
+(its Lesson's Section; null with no Lesson), chapterIds (the ACTIVE Chapters
+currently serving this goal). 'order' is
 omitted from this projection: the NDJSON stream is already sorted by it, so
 the field would only repeat each line's own position. Pass --full for the
 complete row, which adds order back plus description, commitId,
@@ -137,11 +133,10 @@ Examples:
   cvm learning-goal create --course crs_123 --lesson les_123 --title "Explain closures" --priority 1
   cvm learning-goal create --course crs_123 --title "Set up the repo" --before lg_456`;
 
-export const UPDATE_HELP = `Patch a single Learning Goal's content by id, and/or unlink one Beat from
-it. At least one of --title / --description / --priority / --unlink-beat is
-required (an update with none of them is an invalid-input error, exit 3).
+export const UPDATE_HELP = `Patch a single Learning Goal's content by id. At least one of --title /
+--description / --priority is required (an update with none of them is an invalid-input error, exit 3).
 
-update ONLY changes content (and optionally one link) — it never repositions
+update ONLY changes content — it never repositions
 the Learning Goal (use 'move' for that). Only the flags you pass change; the
 rest are left untouched. Renaming is just --title (also how a UI
 right-click-rename would route through, if ever added).
@@ -150,26 +145,16 @@ Flags:
   --title <text>          new short label.
   --description <text>    new free-text statement.
   --priority <n>           triage rank (integer; lower sorts first).
-  --unlink-beat <beatId>  remove that Beat's link to this Learning Goal.
 
---unlink-beat is a single-link removal, distinct from 'beat update
---learning-goal's full-replace-the-set semantics on the Beat side — it exists
-as a safety net for a Beat that has ALREADY been deleted, leaving a stale id
-in this Learning Goal's 'beatIds' with no way to remove it from the Beat side
-('beat update --learning-goal' requires an active Beat). Safe to call even if
-the Beat id no longer resolves to anything, and idempotent if the Beat was
-never linked (or the link was already removed) — neither is an error.
-Beats are deprecated (ADR 0062), so --unlink-beat prints one deprecation
-warning on stderr first; stdout and the exit code are unchanged.
+Links to Chapters are edited from the Chapter side: 'cvm chapter link-goal' /
+'unlink-goal'. --unlink-beat is retired with Beats and refuses (exit 3).
 
 Echoes the updated Learning Goal row. An unknown or already-deleted Learning
-Goal id is a not-found (exit 2); an unknown --unlink-beat id is a silent no-op,
-by design (see above). Flags must come BEFORE the <id> (a flag after it exits 3).
+Goal id is a not-found (exit 2). Flags must come BEFORE the <id> (a flag after it exits 3).
 
 Examples:
   cvm learning-goal update --title "Explain closures" lg_456
-  cvm learning-goal update --priority 1 --description "..." lg_456
-  cvm learning-goal update --unlink-beat beat_789 lg_456`;
+  cvm learning-goal update --priority 1 --description "..." lg_456`;
 
 export const MOVE_HELP = `Reorder a Learning Goal among the goals that share its Lesson (or, for a goal
 with no Lesson, among the goals with no Lesson). It never changes the goal's

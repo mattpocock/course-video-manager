@@ -206,7 +206,7 @@ function TabBody({
           onToggleSource={onToggleSource}
         />
       );
-    case "beats":
+    case "chapterPlan":
     case "script":
     case "animatic":
       return <PreviewTab source={source} onToggleSource={onToggleSource} />;
@@ -494,7 +494,7 @@ function FieldsTab({
   );
 }
 
-// ─── Preview tab (beats, script, comments) ─────────────────────────────────
+// ─── Preview tab (Chapter plan, script, comments) ─────────────────────────────────
 
 /** One read-only text source: a master toggle over a preview of the text. */
 function PreviewTab({
