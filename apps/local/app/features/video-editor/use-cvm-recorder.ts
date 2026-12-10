@@ -165,6 +165,7 @@ export const useRecorderEvents = (
 export const useCvmRecorder = (o: {
   /** The Video: a Short opens the recorder, and draws, in the Short layout. */
   video: { id: string; format: string };
+  filming: boolean;
   silenceLength: SilenceLength;
   clipDispatch: (action: ClipReducerAction) => void;
   /** A Take shows as an Optimistic Clip; its audio window closes. */
@@ -306,29 +307,33 @@ export const useCvmRecorder = (o: {
     });
   }, [o.silenceLength, dispatch]);
 
-  useStopRecordingOnLeave(following, (recordingSessionId) => {
-    let insertionPoint: InsertionPoint | null = null;
-    try {
-      insertionPoint = o.insertionPoint();
-    } catch (error) {
-      // Not lost: unplaced, the app server saves it after the Video's last item.
-      log.error("Could not say where the last take goes", error);
-    }
-    fetch(`/api/videos/${videoId}/recorder/stop`, {
-      method: "POST",
-      keepalive: true,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        insertionPoint && {
-          editorLeft: { recordingSessionId, insertionPoint },
-        }
-      ),
-    }).catch(() => {
-      // The next page's Attaching stops it.
-    });
-  });
+  useStopRecordingOnLeave(
+    following,
+    (recordingSessionId) => {
+      let insertionPoint: InsertionPoint | null = null;
+      try {
+        insertionPoint = o.insertionPoint();
+      } catch (error) {
+        // Not lost: unplaced, the app server saves it after the Video's last item.
+        log.error("Could not say where the last take goes", error);
+      }
+      fetch(`/api/videos/${videoId}/recorder/stop`, {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          insertionPoint && {
+            editorLeft: { recordingSessionId, insertionPoint },
+          }
+        ),
+      }).catch(() => {
+        // The next page's Attaching stops it.
+      });
+    },
+    o.filming
+  );
 
-  useRecorderEvents(videoId, true, holds, (message) => {
+  useRecorderEvents(videoId, o.filming, holds, (message) => {
     dispatch({ type: "recorder-message-heard", message });
   });
 

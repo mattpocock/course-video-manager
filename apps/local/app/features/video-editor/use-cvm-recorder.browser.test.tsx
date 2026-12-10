@@ -50,6 +50,7 @@ it("under StrictMode, still follows the recorder and runs each effect once", asy
   function Editor() {
     const recorder = useCvmRecorder({
       video: { id: "v1", format: "landscape" },
+      filming: true,
       silenceLength: "short",
       clipDispatch: (action) => clipActions.push(action.type),
       onNewClipOptimisticallyAdded: () => {},

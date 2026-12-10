@@ -11,17 +11,20 @@ import { useEffect, useRef } from "react";
  * recorder's fetch goes with `keepalive`): on a tab close that is best
  * effort, and the next page stops whatever is still going (Attaching,
  * `recorder-session-reducer.ts`). Window blur does not stop: a take is filmed
- * with focus elsewhere.
+ * with focus elsewhere. Only while `enabled` (the Filming toggle, #2949),
+ * which refuses to turn off while a Recording Session holds the recorder.
  */
 export const useStopRecordingOnLeave = (
   following: string | null,
-  leave: (recordingSessionId: string) => void
+  leave: (recordingSessionId: string) => void,
+  enabled: boolean
 ) => {
   const followingRef = useRef(following);
   followingRef.current = following;
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
+    if (!enabled) return;
     const onLeave = () => {
       const recordingSessionId = followingRef.current;
       if (recordingSessionId === null) return;
@@ -33,5 +36,5 @@ export const useStopRecordingOnLeave = (
       window.removeEventListener("pagehide", onLeave);
       onLeave();
     };
-  }, []);
+  }, [enabled]);
 };

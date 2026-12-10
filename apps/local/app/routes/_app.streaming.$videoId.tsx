@@ -66,7 +66,7 @@ const StreamingStudio = (props: Route.ComponentProps) => {
     }),
     [props.loaderData]
   );
-  const wiring = useVideoEditorWiring(loaderData);
+  const wiring = useVideoEditorWiring(loaderData, { filming: true });
   const { id, title, description } = props.loaderData.video;
   const { thumbnails } = props.loaderData;
   const newBroadcastVideo = useMemo(
