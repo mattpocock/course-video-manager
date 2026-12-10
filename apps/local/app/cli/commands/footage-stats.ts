@@ -1,9 +1,14 @@
-import { Command, Options } from "@effect/cli";
-import { Effect, Option } from "effect";
-import { LONDON_TIME_ZONE } from "@cvm/core/features/time/london-time";
+import { Command } from "@effect/cli";
+import { Effect } from "effect";
 import type { FootageRoleWindow } from "@cvm/core/services/db-footage-by-role.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { detail, emitObject, parseError } from "@/cli/helpers";
+import { detail, emitObject } from "@/cli/helpers";
+import {
+  statsDaysOption,
+  statsTimeZoneOption,
+  statsWindow,
+  toMinutes,
+} from "./stats-window";
 
 export const STATS_HELP = `Finished Minutes over the last N days and the N days before, split by
 Course Role, as one JSON object.
@@ -53,27 +58,6 @@ EXAMPLES
   cvm footage stats --days 7 --time-zone Europe/London
   cvm footage stats --days 30 | jq '.current.minutes.paid'`;
 
-const MAX_DAYS = 366;
-
-const days = Options.integer("days").pipe(
-  Options.withDescription(`The window length in days, 1-${MAX_DAYS}.`)
-);
-const timeZone = Options.text("time-zone").pipe(
-  Options.withDescription("An IANA time zone (default: Europe/London)."),
-  Options.optional
-);
-
-const isKnownTimeZone = (name: string) => {
-  try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: name });
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const toMinutes = (seconds: number) => Math.round(seconds / 6) / 10;
-
 const asMinutes = (window: FootageRoleWindow) => ({
   from: window.from,
   to: window.to,
@@ -87,24 +71,12 @@ const asMinutes = (window: FootageRoleWindow) => ({
 
 export const statsCmd = Command.make(
   "stats",
-  { days, timeZone },
-  ({ days, timeZone }) =>
+  { days: statsDaysOption, timeZone: statsTimeZoneOption },
+  (input) =>
     Effect.gen(function* () {
-      if (days < 1 || days > MAX_DAYS) {
-        return yield* parseError(
-          `--days must be a whole number from 1 to ${MAX_DAYS} (got ${days})`,
-          "footage"
-        );
-      }
-      const zone = Option.getOrElse(timeZone, () => LONDON_TIME_ZONE);
-      if (!isKnownTimeZone(zone)) {
-        return yield* parseError(
-          `unknown time zone "${zone}": pass an IANA name such as Europe/London`,
-          "footage"
-        );
-      }
+      const window = yield* statsWindow("footage", input);
       const svc = yield* CourseOperationsService;
-      const stats = yield* svc.getFootageByRole({ days, timeZone: zone });
+      const stats = yield* svc.getFootageByRole(window);
       yield* emitObject({
         days: stats.days,
         timeZone: stats.timeZone,

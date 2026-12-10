@@ -28,6 +28,7 @@ import {
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
 import { makeUpdateCourseRole } from "./db-course-role.server.js";
 import { makeGetFootageByRole } from "./db-footage-by-role.server.js";
+import { makeGetActiveTimeByActivity } from "./db-active-time.server.js";
 import { attachDerivedPaths } from "./path-projection.js";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import {
@@ -629,6 +630,7 @@ const createCourseOperations = (db: Database) => {
     updateCourseArchiveStatus,
     updateCourseRole: makeUpdateCourseRole(db),
     getFootageByRole: makeGetFootageByRole(db),
+    getActiveTimeByActivity: makeGetActiveTimeByActivity(db),
     deleteCourse,
     duplicateCourse,
   };

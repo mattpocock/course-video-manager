@@ -18,6 +18,7 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/api/course-editor")).toBe(true);
     expect(allowed("/api/courses/c1/rename-course")).toBe(true);
     expect(allowed("/api/global-search")).toBe(true);
+    expect(allowed("/api/active-time")).toBe(true);
     expect(allowed("/api/videos/delete")).toBe(true);
     expect(allowed("/api/videos/v1/script")).toBe(true);
     expect(allowed("/api/courses/c1/planning-goals")).toBe(true);

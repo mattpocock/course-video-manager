@@ -40,6 +40,7 @@ import { useEffect, useState } from "react";
 import { purgeLegacyDocumentStorage } from "@/features/article-writer/write-utils";
 import { removeRetiredStorage } from "@/lib/retired-storage";
 import { FeedbackModal } from "@/components/feedback-modal";
+import { useActiveTime } from "@/features/active-time/use-active-time";
 import { Loader2, MessageSquarePlus } from "lucide-react";
 import { slowRequestMiddleware } from "@/services/slow-request-log.server";
 import {
@@ -133,6 +134,7 @@ export default function App() {
   useEffect(purgeLegacyDocumentStorage, []);
   // And free the space taken by keys whose data moved to the database.
   useEffect(removeRetiredStorage, []);
+  useActiveTime();
   // The teleprompter window is pointed at a camera lens, and the pop-out chat
   // is a presenter view on a second screen, so no app chrome belongs on them.
   const { pathname } = useLocation();

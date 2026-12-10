@@ -255,6 +255,11 @@
       "file": "apps/local/app/packages/http/lib/http-request.ts",
       "count": 1,
       "reason": "The fetch owner, not a call of its own: every httpRequest use is counted in the file that makes it, so each caller still answers for its own call."
+    },
+    {
+      "file": "apps/local/app/features/active-time/use-active-time.ts",
+      "count": 1,
+      "reason": "Browser: POSTs the open and just-closed stretches of Active Time (spans and Activity only) to the app's own active-time route action, every 30 seconds while the author works and when a stretch closes. Small, idempotent and retried on the next send. Not outbound."
     }
   ]
 }

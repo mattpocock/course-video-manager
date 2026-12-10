@@ -530,6 +530,9 @@ describe("recorder ingest", () => {
       cameraFramesLost: 1,
       screenFramesLost: 3,
     });
+    expect((await readSession())?.stoppedAt?.getTime()).toBe(
+      1_760_000_000_000 + 30_000
+    );
     expect(ingest.messages.at(-1)).toMatchObject({
       type: "recording-stopped",
       framesLost: { camera: 1, screen: 3 },
@@ -565,7 +568,10 @@ describe("recorder ingest", () => {
       }
     );
 
-    expect((await readSession())?.status).toBe("crashed");
+    expect(await readSession()).toMatchObject({
+      status: "crashed",
+      stoppedAt: null,
+    });
     expect(
       (await savedClips(video.id)).map((c) => [
         c.sourceStartTime,

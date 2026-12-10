@@ -14,6 +14,7 @@ import { chatHighlightCommand } from "./commands/chat-highlight";
 import { learningGoalCommand } from "./commands/learning-goal";
 import { fileCommand } from "./commands/file";
 import { footageCommand } from "./commands/footage";
+import { activeTimeCommand } from "./commands/active-time";
 import { pitchCommand } from "./commands/pitch";
 import { deliverableCommand } from "./commands/deliverable";
 import { diagramCommand } from "./commands/diagram";
@@ -293,7 +294,12 @@ WRITES
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  pitch deliverable diagram
+  active-time pitch deliverable diagram
+
+  active-time stats --days <n>: Active Time (the stretches Matt works in the
+  CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
+  cut-off) per Activity (planning, animatic review, editing, filming, other)
+  for the last n days and the n before. Read-only; not local-only.
 
   chat-highlight list (--recording-session <id> | --video <id>): a Streamed
   Recording Session's Chat Highlights (id, shownAt/hiddenAt in seconds on its
@@ -329,6 +335,7 @@ export const rootCommand = Command.make("cvm").pipe(
     learningGoalCommand,
     fileCommand,
     footageCommand,
+    activeTimeCommand,
     pitchCommand,
     deliverableCommand,
     diagramCommand,
