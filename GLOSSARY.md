@@ -635,6 +635,16 @@ _Avoid_: Offline command, Machine command, Disabled command
 Which of the app's surfaces a machine runs. The **full** profile, the default, runs everything. The **planning** profile, for a machine with no footage, runs only Courses, their structure, **Learning Goals**, the **Planning Diagram** and **API Tokens**: it runs no **Sidecar** and no recording, and it needs no **Storage Root**.
 _Avoid_: Mode, Flavour, Environment
 
+### Time tracking
+
+**Active Time**:
+The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or an Animatic or Clip playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Only the spans and their Activity are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it. See ADR 0066.
+_Avoid_: Screen time, Session time, Tracked time, Work time
+
+**Activity**:
+What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **animatic review** (a Video's **Animatic**), **editing** (the video editor), **filming** (a **Recording Session**, the Streaming tab, an AV Calibration) or **other** (everything else). Where stretches overlap, each instant counts for the highest: filming, then editing, animatic review, planning, other.
+_Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle time is simply not Active Time)
+
 ### Background work
 
 **Job**:
