@@ -43,6 +43,7 @@ const PLANNING_SURFACES: readonly {
       "/courses/:id/changelog",
       "/archived-courses",
       "/api/course-editor",
+      "/api/active-time",
       "/api/courses/add-course",
       "/api/courses/:id/rename-course",
       "/api/courses/:id/update-memory",

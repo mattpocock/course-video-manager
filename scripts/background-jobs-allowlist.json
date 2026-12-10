@@ -107,6 +107,16 @@
   ],
   "network": [
     {
+      "file": "apps/local/app/features/active-time/use-active-time.ts",
+      "count": 1,
+      "reason": "Browser: POSTs the open and just-closed stretches of Active Time (spans and Activity only) to the app's own active-time route action, every 30 seconds while the author works and when a stretch closes. Small, idempotent and retried on the next send. Not outbound."
+    },
+    {
+      "file": "apps/local/app/features/jobs/use-jobs.ts",
+      "count": 4,
+      "reason": "Browser: the Upload Manager's Retry, Cancel, Dismiss and stage history, each a call to the app's own route by the href job-wire.ts names (/api/jobs/\u2026). Not outbound."
+    },
+    {
       "file": "apps/local/app/features/planning-diagram/planning-goal-database.ts",
       "count": 2,
       "reason": "Browser: POSTs one Planning Diagram goal edit, or one arrow between goal boxes, to the app's own planning-goals or planning-dependencies route action while the author is on the diagram, and answers its refusal. Not outbound."
@@ -115,6 +125,41 @@
       "file": "apps/local/app/features/planning-diagram/planning-persistence.ts",
       "count": 2,
       "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal; and POSTs the author's one-time import of the diagram this browser kept before the database did to the app's own planning-import route action when he confirms it. Not outbound."
+    },
+    {
+      "file": "apps/local/app/features/streaming/use-live-stream-reducer.ts",
+      "count": 1,
+      "reason": "Quick, and watched: the Streaming tab's Broadcast picker asks the app server for Matt's YouTube Broadcasts while he looks at the picker, before Go Live (#2451). Nothing is left to finish if he walks away."
+    },
+    {
+      "file": "apps/local/app/features/streaming/use-new-broadcast-reducer.ts",
+      "count": 1,
+      "reason": "Quick, and watched: New Broadcast (#2679) asks the app server to create a Broadcast while Matt waits on its form, which then shows how monetization and the bind went and picks it. A few small YouTube calls, before Go Live. The same one fetch sets a picked Broadcast's thumbnail (#2680) while Matt waits on its dialog."
+    },
+    {
+      "file": "apps/local/app/features/thumbnail-editor/use-recorder-still.ts",
+      "count": 1,
+      "reason": "Interactive: the thumbnail camera on a CVM recorder Video fetches one still (a JPEG) from the local recorder service when the author presses Capture, while the modal waits."
+    },
+    {
+      "file": "apps/local/app/features/video-editor/latest-frame.ts",
+      "count": 1,
+      "reason": "Live, not background work: the recorder's camera and screen previews, pulled a frame at a time from the local recorder service while the editor (or the thumbnail camera) shows them (#2144). It stops with the view, the opposite of a Job."
+    },
+    {
+      "file": "apps/local/app/lib/post-action.ts",
+      "count": 1,
+      "reason": "Browser: POSTs a form to the route action it is handed (a path on the app itself) while the author waits, for a modal's submit (useActionSubmit) and a confirmed save (postConfirmed), and rejects with the action's own error. Not outbound."
+    },
+    {
+      "file": "apps/local/app/lib/post-row-save.ts",
+      "count": 1,
+      "reason": "Browser: POSTs a save of one row, with the Rev its surface loaded, to the route action it is handed (a path on the app itself), and rejects with the action's own error or a Stale Write. Not outbound."
+    },
+    {
+      "file": "apps/local/app/packages/http/lib/http-request.ts",
+      "count": 1,
+      "reason": "The fetch owner, not a call of its own: every httpRequest use is counted in the file that makes it, so each caller still answers for its own call."
     },
     {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",
@@ -202,59 +247,19 @@
       "reason": "The author watches: the Article Writer's completions conversation, streamed to the person writing."
     },
     {
-      "file": "apps/local/app/services/youtube-upload-service.ts",
-      "count": 4,
-      "reason": "The posting path: the YouTube upload asks for SidecarContext and runs only as a posting Job, plus the read-only post check. Its thumbnails.set is one quick call, shared with the app server, which sets a Broadcast's thumbnail while Matt waits on the Streaming tab (#2680)."
-    },
-    {
-      "file": "apps/local/app/features/jobs/use-jobs.ts",
-      "count": 4,
-      "reason": "Browser: the Upload Manager's Retry, Cancel, Dismiss and stage history, each a call to the app's own route by the href job-wire.ts names (/api/jobs/…). Not outbound."
-    },
-    {
-      "file": "apps/local/app/lib/post-action.ts",
-      "count": 1,
-      "reason": "Browser: POSTs a form to the route action it is handed (a path on the app itself) while the author waits, for a modal's submit (useActionSubmit) and a confirmed save (postConfirmed), and rejects with the action's own error. Not outbound."
-    },
-    {
-      "file": "apps/local/app/lib/post-row-save.ts",
-      "count": 1,
-      "reason": "Browser: POSTs a save of one row, with the Rev its surface loaded, to the route action it is handed (a path on the app itself), and rejects with the action's own error or a Stale Write. Not outbound."
-    },
-    {
-      "file": "apps/local/app/features/thumbnail-editor/use-recorder-still.ts",
-      "count": 1,
-      "reason": "Interactive: the thumbnail camera on a CVM recorder Video fetches one still (a JPEG) from the local recorder service when the author presses Capture, while the modal waits."
-    },
-    {
-      "file": "apps/local/app/features/video-editor/latest-frame.ts",
-      "count": 1,
-      "reason": "Live, not background work: the recorder's camera and screen previews, pulled a frame at a time from the local recorder service while the editor (or the thumbnail camera) shows them (#2144). It stops with the view, the opposite of a Job."
-    },
-    {
-      "file": "apps/local/app/features/streaming/use-live-stream-reducer.ts",
-      "count": 1,
-      "reason": "Quick, and watched: the Streaming tab's Broadcast picker asks the app server for Matt's YouTube Broadcasts while he looks at the picker, before Go Live (#2451). Nothing is left to finish if he walks away."
-    },
-    {
-      "file": "apps/local/app/features/streaming/use-new-broadcast-reducer.ts",
-      "count": 1,
-      "reason": "Quick, and watched: New Broadcast (#2679) asks the app server to create a Broadcast while Matt waits on its form, which then shows how monetization and the bind went and picks it. A few small YouTube calls, before Go Live. The same one fetch sets a picked Broadcast's thumbnail (#2680) while Matt waits on its dialog."
-    },
-    {
       "file": "apps/local/app/services/youtube-live-service.ts",
       "count": 3,
       "reason": "Quick, and watched: the YouTube Live service lists Matt's Broadcasts for the picker he is looking at (#2451), two small reads. It also reads the picked Broadcast's live chat for the app server's Broadcast chat (#2453), one streamList connection held open from the pick to End Stream: chat belongs to the live stream, is never stored, and is worth nothing once the stream is over, so it must not wait on a Job. At Go Live (#2456) it finds the YouTube stream whose ingest name is the Stream Key and binds the picked Broadcast to it if needed: one or two small calls while Matt waits on Go Live."
     },
     {
+      "file": "apps/local/app/services/youtube-upload-service.ts",
+      "count": 4,
+      "reason": "The posting path: the YouTube upload asks for SidecarContext and runs only as a posting Job, plus the read-only post check. Its thumbnails.set is one quick call, shared with the app server, which sets a Broadcast's thumbnail while Matt waits on the Streaming tab (#2680)."
+    },
+    {
       "file": "packages/core/db/planetscale-backup.ts",
       "count": 1,
       "reason": "Not app code: the PlanetScale backup before a production migrate (#2653, #2655). Only the apps/remote build step and the break-glass `pnpm db:migrate:prod` call it, and both must wait for the backup before they migrate, so it cannot be a Job."
-    },
-    {
-      "file": "apps/local/app/packages/http/lib/http-request.ts",
-      "count": 1,
-      "reason": "The fetch owner, not a call of its own: every httpRequest use is counted in the file that makes it, so each caller still answers for its own call."
     }
   ]
 }
