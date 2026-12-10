@@ -77,6 +77,8 @@ export type VideoEditorProps = {
    * their own slice of it.
    */
   clipStore: ClipStore;
+  filming: boolean;
+  onFilmingChange: VideoEditorContextType["onFilmingChange"];
   cvmRecorder: VideoEditorContextType["cvmRecorder"];
   calibrationGate: VideoEditorContextType["calibrationGate"];
   videoTitle: string;
@@ -267,6 +269,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
     onPermanentlyRemoveArchived: props.onPermanentlyRemoveArchived,
     setChapterNamingModal,
     generateDefaultChapterName,
+    enabled: props.filming,
   });
 
   // Clipboard operations for transcript and YouTube chapters
@@ -343,7 +346,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
     hasAnimatic,
   });
 
-  const isTeleprompterConnected = useTeleprompterConnected();
+  const isTeleprompterConnected = useTeleprompterConnected(props.filming);
   const teleprompterView = useTeleprompterView();
 
   // Above the error-overlay early return, because these are hooks.
@@ -370,6 +373,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
     playingClipId:
       state.runningState === "playing" ? (state.currentClipId ?? null) : null,
     suggestion: suggestions.teleprompterSuggestion,
+    enabled: props.filming,
     onClipMarkClicked: (clipId) =>
       dispatch({
         type: "click-teleprompter-mark",
@@ -449,6 +453,8 @@ export const VideoEditor = (props: VideoEditorProps) => {
       setSilenceLength: props.onSilenceLengthChange,
       isRecordingActive: props.isRecordingActive,
       isTeleprompterConnected,
+      filming: props.filming,
+      onFilmingChange: props.onFilmingChange,
 
       // Callbacks
       onSetInsertionPoint: props.onSetInsertionPoint,
@@ -541,6 +547,8 @@ export const VideoEditor = (props: VideoEditorProps) => {
       props.onSilenceLengthChange,
       props.isRecordingActive,
       isTeleprompterConnected,
+      props.filming,
+      props.onFilmingChange,
       props.onSetInsertionPoint,
       props.onMoveClip,
       props.onTogglePauseForClip,

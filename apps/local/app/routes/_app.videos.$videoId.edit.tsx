@@ -3,6 +3,7 @@ import { VideoEditor } from "@/features/video-editor/video-editor";
 import { ChapterPlanContext } from "@/features/chapter-learning-goals/chapter-learning-goals-context";
 import { EditorLayout } from "@/features/video-editor/components/editor-layout";
 import { useVideoEditorWiring } from "@/features/video-editor/use-video-editor-wiring";
+import { useFilming } from "@/features/video-editor/filming-toggle";
 import {
   loadVideoEditor,
   type VideoEditorLoaderData,
@@ -59,7 +60,11 @@ export const ComponentInner = (props: Route.ComponentProps) => {
     };
   }, [parentData]);
 
-  const wiring = useVideoEditorWiring(props.loaderData);
+  const [filming, setFilming] = useFilming();
+  const wiring = useVideoEditorWiring(props.loaderData, {
+    filming,
+    onFilmingChange: setFilming,
+  });
 
   return (
     <ChapterPlanContext.Provider value={props.loaderData.chapterPlan}>
