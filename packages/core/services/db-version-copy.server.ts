@@ -30,7 +30,6 @@ import {
 import {
   clipChildrenWith,
   clipMockupsInCopiedChapters,
-  copiedChapterId,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -209,14 +208,16 @@ export const insertVideoChildren = (
       sourceVideo.clipMockups,
       chapterIds
     );
-    const clipMockupIds = newIdsFor(sourceClipMockups);
+    const clipMockupIds = newIdsFor(
+      sourceClipMockups.map(({ clipMockup }) => clipMockup)
+    );
     if (sourceClipMockups.length > 0) {
       yield* makeDbCall(() =>
         transaction.insert(clipMockups).values(
-          sourceClipMockups.map((clipMockup) => ({
+          sourceClipMockups.map(({ clipMockup, chapterId }) => ({
             id: clipMockupIds.get(clipMockup.id)!,
             videoId: newVideoId,
-            chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+            chapterId,
             line: clipMockup.line,
             imagePath: clipMockup.imagePath,
             ...copiedVoice(clipMockup),

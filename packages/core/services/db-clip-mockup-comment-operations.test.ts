@@ -54,14 +54,16 @@ const makeAnimatic = (commitState: DraftOrCommitState = "draft") =>
         originalFootagePath: "/footage/video",
       })
       .returning();
+    const chapterId = crypto.randomUUID();
     const [chapter] = await testDb
       .insert(schema.chapters)
-      .values({ videoId: video!.id, name: "Setup", order: "a0" })
+      .values({ id: chapterId, videoId: video!.id, name: "Setup", order: "a0" })
       .returning();
     const [clipMockup] = await testDb
       .insert(schema.clipMockups)
       .values({
         videoId: video!.id,
+        chapterId,
         line: "Here's the problem.",
         imagePath: "a.png",
         audioPath: "a.wav",

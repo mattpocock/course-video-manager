@@ -27,7 +27,6 @@ import {
 import {
   clipChildrenWith,
   clipMockupsInCopiedChapters,
-  copiedChapterId,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -315,12 +314,14 @@ export const makeDuplicateCourse = (db: Database) =>
             sourceVideo.clipMockups,
             chapterIds
           );
-          const clipMockupIds = newIdsFor(sourceClipMockups);
+          const clipMockupIds = newIdsFor(
+            sourceClipMockups.map(({ clipMockup }) => clipMockup)
+          );
           clipMockupValues.push(
-            ...sourceClipMockups.map((clipMockup) => ({
+            ...sourceClipMockups.map(({ clipMockup, chapterId }) => ({
               id: clipMockupIds.get(clipMockup.id)!,
               videoId: newVideoId,
-              chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+              chapterId,
               line: clipMockup.line,
               imagePath: clipMockup.imagePath,
               ...copiedVoice(clipMockup),

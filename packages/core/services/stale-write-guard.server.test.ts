@@ -59,21 +59,22 @@ const seed = () =>
         })
         .returning()
     );
+    const chapter = only(
+      await testDb
+        .insert(schema.chapters)
+        .values({ videoId: video.id, name: "Intro", order: "a0" })
+        .returning()
+    );
     const clipMockup = only(
       await testDb
         .insert(schema.clipMockups)
         .values({
           videoId: video.id,
+          chapterId: chapter.id,
           line: "Line",
           imagePath: "frame.png",
           order: "a0",
         })
-        .returning()
-    );
-    const chapter = only(
-      await testDb
-        .insert(schema.chapters)
-        .values({ videoId: video.id, name: "Intro", order: "a0" })
         .returning()
     );
     const pitch = only(

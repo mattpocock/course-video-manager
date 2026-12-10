@@ -244,10 +244,7 @@ describe("Chapter-based planning in a copy", () => {
     const copy = await planOf(copyId);
     expect(copy).toMatchObject({
       ...COPIED_PLAN,
-      clipMockups: [
-        { line: "In an archived Chapter", chapter: null },
-        { line: "In the Intro", chapter: "Intro" },
-      ],
+      clipMockups: [{ line: "In the Intro", chapter: "Intro" }],
     });
     expect([...copy.chapterIds].some((id) => source.chapterIds.has(id))).toBe(
       false
@@ -270,10 +267,7 @@ describe("Chapter-based planning in a copy", () => {
 
     expect(await planOf(copyId)).toMatchObject({
       chapters: [{ name: "Intro", goals: ["Goal"] }],
-      clipMockups: [
-        { line: "In an archived Chapter", chapter: null },
-        { line: "In the Intro", chapter: "Intro" },
-      ],
+      clipMockups: [{ line: "In the Intro", chapter: "Intro" }],
       comments: [{ body: "Film first", chapter: "Intro" }],
     });
   });

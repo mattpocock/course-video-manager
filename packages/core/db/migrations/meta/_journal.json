@@ -463,6 +463,13 @@
       "when": 1796832866487,
       "tag": "0065_course_role",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796891847881,
+      "tag": "0066_planning_contract",
+      "breakpoints": true
     }
   ]
 }

@@ -117,7 +117,7 @@ describe("commitDraft — what a Commit copies", () => {
       }))
     );
     await testDb.insert(schema.chapters).values([
-      { videoId, name: "Active", order: "a0" },
+      { id: "active", videoId, name: "Active", order: "a0" },
       { videoId, name: "Archived", order: "a1", archived: true },
     ]);
     // An Animatic inserted out of order: the clone keeps the source's order.
@@ -129,6 +129,7 @@ describe("commitDraft — what a Commit copies", () => {
         { line: "Cut line", order: "a5", archived: true },
       ].map((m) => ({
         videoId,
+        chapterId: "active",
         imagePath: `${m.line}.png`,
         audioPath: `${m.line}.wav`,
         durationSeconds: 1,
@@ -225,8 +226,13 @@ describe("getVersionWithSections — the publish read", () => {
         originalFootagePath: "/footage/v1",
       })
       .returning();
+    const videoId = video!.id;
+    await testDb
+      .insert(schema.chapters)
+      .values({ id: "intro", videoId, name: "Intro", order: "a0" });
     await testDb.insert(schema.clipMockups).values({
-      videoId: video!.id,
+      videoId,
+      chapterId: "intro",
       line: "And here is the bug.",
       imagePath: "frame-001.png",
       audioPath: "speech-001.wav",

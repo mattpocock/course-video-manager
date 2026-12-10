@@ -1200,10 +1200,9 @@ export const clipMockups = createTable(
     videoId: varchar("video_id", { length: 255 })
       .references(() => videos.id, { onDelete: "cascade" })
       .notNull(),
-    chapterId: varchar("chapter_id", { length: 255 }).references(
-      () => chapters.id,
-      { onDelete: "set null" }
-    ),
+    chapterId: varchar("chapter_id", { length: 255 })
+      .references(() => chapters.id)
+      .notNull(),
     // The spoken line. NOT NULL with no default on purpose: a Clip Mockup with
     // no line is not a thing, and there are no silent holds.
     line: text("line").notNull(),
@@ -1266,9 +1265,7 @@ export const clipMockups = createTable(
  *
  * EXACTLY ONE PARENT. `clipMockupId` and `chapterId` are both nullable and the
  * CHECK below demands that exactly one is set — two tables would double every
- * verb for a row that is otherwise identical. The database's own CHECK still
- * counts the retired third parent column until the contract migration drops
- * it; nothing writes that column.
+ * verb for a row that is otherwise identical.
  *
  * `videoId` is DENORMALISED from the parent, and only the service writes it —
  * never a caller. It is what the Draft guard and the one-query read per Video

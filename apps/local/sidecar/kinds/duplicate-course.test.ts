@@ -14,7 +14,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { seedDraft } from "@/test-utils/autofill-service-test-setup";
-import { clipMockups } from "@/db/schema";
+import { chapters, clipMockups } from "@/db/schema";
 import {
   COURSE_FILES_COPIED_EVENT,
   COURSE_ROWS_COPIED_EVENT,
@@ -89,9 +89,13 @@ beforeEach(async () => {
   fs.mkdirSync(files, { recursive: true });
   fs.writeFileSync(path.join(files, "t.png"), "thumbnail");
   fs.writeFileSync(path.join(filesDir, sourceLineageId, "notes.md"), "notes");
+  await testDb
+    .insert(chapters)
+    .values({ id: "intro", videoId, name: "Intro", order: "a0" });
   await testDb.insert(clipMockups).values([
     {
       videoId,
+      chapterId: "intro",
       line: "One",
       imagePath: "f1.png",
       audioPath: "s1.wav",
@@ -100,6 +104,7 @@ beforeEach(async () => {
     },
     {
       videoId,
+      chapterId: "intro",
       line: "Two",
       imagePath: "f2.png",
       audioPath: "s1.wav",
@@ -108,6 +113,7 @@ beforeEach(async () => {
     },
     {
       videoId,
+      chapterId: "intro",
       line: "Gone",
       imagePath: "archived.png",
       audioPath: "s1.wav",

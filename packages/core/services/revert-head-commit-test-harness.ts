@@ -117,14 +117,18 @@ export async function seedCourse() {
     { start: 1, end: 2, text: "there" },
   ]);
   await film(edited.id, "first take", []);
-  await testDb
-    .insert(schema.chapters)
-    .values({ videoId: untouched.id, name: "Intro", order: "a0" });
+  const chapter = only(
+    await testDb
+      .insert(schema.chapters)
+      .values({ videoId: untouched.id, name: "Intro", order: "a0" })
+      .returning()
+  );
   const mockup = only(
     await testDb
       .insert(schema.clipMockups)
       .values({
         videoId: untouched.id,
+        chapterId: chapter.id,
         line: "Hi",
         imagePath: "a.png",
         order: "a0",

@@ -402,16 +402,18 @@ describe("loadWriterContext", () => {
           setupVideoDir(video.lineageId);
 
           yield* Effect.promise(async () => {
-            const [chapter] = await testDb
-              .insert(schema.chapters)
-              .values({ videoId: video.id, name: "Setup", order: "a0" })
-              .returning();
+            await testDb.insert(schema.chapters).values({
+              id: "setup",
+              videoId: video.id,
+              name: "Setup",
+              order: "a0",
+            });
             const [, second] = await testDb
               .insert(schema.clipMockups)
               .values(
                 ["Hi.", "Here's the problem."].map((line, i) => ({
                   videoId: video.id,
-                  chapterId: chapter?.id,
+                  chapterId: "setup",
                   line,
                   imagePath: `${i}.png`,
                   audioPath: `${i}.wav`,
@@ -428,7 +430,7 @@ describe("loadWriterContext", () => {
               },
               {
                 videoId: video.id,
-                chapterId: chapter?.id,
+                chapterId: "setup",
                 body: "Name the repo.",
               },
             ]);

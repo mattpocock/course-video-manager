@@ -168,21 +168,15 @@ export const copyChapterLearningGoalValues = (
   });
 
 export const clipMockupsInCopiedChapters = <
-  R extends { readonly chapterId: string | null },
+  R extends { readonly chapterId: string },
 >(
   clipMockups: ReadonlyArray<R>,
   chapterIds: ReadonlyMap<string, string>
-): R[] =>
-  clipMockups.filter(
-    (clipMockup) =>
-      clipMockup.chapterId === null || chapterIds.has(clipMockup.chapterId)
-  );
-
-export const copiedChapterId = (
-  chapterId: string | null,
-  chapterIds: ReadonlyMap<string, string>
-): string | null =>
-  chapterId === null ? null : (chapterIds.get(chapterId) ?? null);
+): { clipMockup: R; chapterId: string }[] =>
+  clipMockups.flatMap((clipMockup) => {
+    const chapterId = chapterIds.get(clipMockup.chapterId);
+    return chapterId === undefined ? [] : [{ clipMockup, chapterId }];
+  });
 
 export const copyLearningGoalDependencyValues = async (
   db: Pick<Database, "select">,

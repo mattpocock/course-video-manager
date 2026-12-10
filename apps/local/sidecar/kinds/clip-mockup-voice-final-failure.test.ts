@@ -68,6 +68,14 @@ beforeEach(async () => {
     title: "video-1.mp4",
     originalFootagePath: "/footage/video-1",
   });
+  await testDb
+    .insert(schema.chapters)
+    .values({
+      id: "chapter-1",
+      videoId: "video-1",
+      name: "Intro",
+      order: "a0",
+    });
 });
 
 afterEach(() => {
@@ -120,6 +128,7 @@ const pendingOnLastAttempt = (line: string) =>
         .insert(schema.clipMockups)
         .values({
           videoId: "video-1",
+          chapterId: "chapter-1",
           line,
           imagePath: "0.png",
           voiceStatus: "pending",

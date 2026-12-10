@@ -49,20 +49,21 @@ beforeEach(async () => {
 });
 
 const seedParents = async (videoId: string) => {
+  const [chapter] = await testDb
+    .insert(schema.chapters)
+    .values({ id: `${videoId}-setup`, videoId, name: "Setup", order: "a0" })
+    .returning();
   const [clipMockup] = await testDb
     .insert(schema.clipMockups)
     .values({
       videoId,
+      chapterId: `${videoId}-setup`,
       line: "Here's the problem.",
       imagePath: "a.png",
       audioPath: "a.wav",
       durationSeconds: 1,
       order: "a1",
     })
-    .returning();
-  const [chapter] = await testDb
-    .insert(schema.chapters)
-    .values({ videoId, name: "Setup", order: "a0" })
     .returning();
   return { clipMockup: clipMockup!, chapter: chapter! };
 };

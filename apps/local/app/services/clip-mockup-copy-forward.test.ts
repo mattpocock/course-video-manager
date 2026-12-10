@@ -12,7 +12,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { clipMockups } from "@/db/schema";
+import { chapters, clipMockups } from "@/db/schema";
 import {
   clipMockupFileExists,
   readClipMockupFile,
@@ -113,9 +113,18 @@ const seed = async () => {
     ])
   );
 
+  await testDb
+    .insert(chapters)
+    .values({
+      id: "intro",
+      videoId: seeded.video.id,
+      name: "Intro",
+      order: "a0",
+    });
   await testDb.insert(clipMockups).values([
     {
       videoId: seeded.video.id,
+      chapterId: "intro",
       line: "First line",
       imagePath: "frame-001.png",
       audioPath: "speech-001.wav",
@@ -124,6 +133,7 @@ const seed = async () => {
     },
     {
       videoId: seeded.video.id,
+      chapterId: "intro",
       line: "Second line",
       imagePath: "frame-002.png",
       audioPath: "speech-002.wav",
@@ -132,6 +142,7 @@ const seed = async () => {
     },
     {
       videoId: seeded.video.id,
+      chapterId: "intro",
       line: "Archived line",
       imagePath: "frame-archived.png",
       audioPath: "speech-002.wav",

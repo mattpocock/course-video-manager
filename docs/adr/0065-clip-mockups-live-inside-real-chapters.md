@@ -28,7 +28,7 @@ ADR 0030 put Clip Mockup Chapters in the Clip Mockups' own order space, with no 
 
 A real Chapter is not that. It already has its own place on the timeline, among Clips, and it now carries Learning Goals and Comments. It can't also hold a place in the Clip Mockups' key space without two orderings fighting over one row. A parent key is the honest shape once the parent is a real noun.
 
-ADR 0030's best property survives: an organisational verb never destroys frames or speech. Archiving a Chapter moves its active Clip Mockups into the Chapter above, after that Chapter's own, or into the Chapter below if it was the first. Archiving a Video's only Chapter while it holds active Clip Mockups is refused. During the expand, `clip_mockup.chapter_id` is nullable and a deleted Chapter sets it to null, so no frame is ever lost by a cascade.
+ADR 0030's best property survives: an organisational verb never destroys frames or speech. Archiving a Chapter moves its active Clip Mockups into the Chapter above, after that Chapter's own, or into the Chapter below if it was the first. Archiving a Video's only Chapter while it holds active Clip Mockups is refused. During the expand, `clip_mockup.chapter_id` was nullable and a deleted Chapter set it to null, so no frame was ever lost by a cascade. The contract (0066, #2846) makes it required with no `ON DELETE` action: hard-deleting a Chapter that still holds Clip Mockups is refused, and deleting the Video takes both.
 
 ## Why Clip Mockup writes join the Draft guard
 
@@ -55,6 +55,8 @@ The `commit` copy path, Duplicate Video and Duplicate Course copy Chapters first
 The Script is not converted. It is a screenplay, not a checklist. It stays in `video.script` as the read-only **Old Script**, and the new **Setup Instructions** start empty.
 
 The schema changes in order, so the previous code keeps working while each deploys: an additive expand, then the Clip Mockup Chapter conversion, then the Beat conversion, and the destructive contract last. Converted rows are archived until the contract drops their tables.
+
+The contract homes what the conversions left without a Chapter before it makes the key required. An active Clip Mockup goes into its Video's first active Chapter, or a new "Intro" when there is none. An archived one goes into its Video's first Chapter, active ones first, and is deleted only on a Video with no Chapter at all. Comments still pinned to a Clip Mockup Chapter (all on archived dividers) are deleted. Copies of a Video, a Commit or a Course leave behind a Clip Mockup whose Chapter stays behind.
 
 ## Clear Animatic and the Publish gate
 

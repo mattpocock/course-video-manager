@@ -55,7 +55,7 @@ export const readAnimatic = Effect.fn("readAnimatic")(function* (
   return {
     chapters: chapterRows,
     clipMockups: mockupRows.map(({ clipMockup }) =>
-      clipMockup.chapterId !== null && live.has(clipMockup.chapterId)
+      live.has(clipMockup.chapterId)
         ? clipMockup
         : { ...clipMockup, chapterId: null }
     ),

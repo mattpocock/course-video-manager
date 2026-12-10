@@ -208,12 +208,15 @@ const resolveUpdateTargets = (entries: ReadonlyArray<UpdateEntry>) =>
     const svc = yield* ClipMockupOperationsService;
     const lists = new Map<
       string,
-      ReadonlyArray<
-        Effect.Effect.Success<ReturnType<typeof requireActiveClipMockup>>
-      >
+      Effect.Effect.Success<ReturnType<typeof svc.listClipMockupsByVideoId>>
     >();
 
-    const rows = [];
+    const rows: Array<
+      | Effect.Effect.Success<ReturnType<typeof requireActiveClipMockup>>
+      | Effect.Effect.Success<
+          ReturnType<typeof svc.listClipMockupsByVideoId>
+        >[number]
+    > = [];
     for (const [i, entry] of entries.entries()) {
       const n = i + 1;
       if (entry.target.kind === "id") {

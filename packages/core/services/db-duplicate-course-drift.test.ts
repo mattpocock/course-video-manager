@@ -304,12 +304,14 @@ describe("duplicateCourse — schema-drift guard", () => {
       .insert(schema.chapters)
       .values({
         videoId: video!.id,
+        id: "coverage-chapter",
         name: "Coverage Chapter",
         order: "m",
       })
       .returning();
     await testDb.insert(schema.clipMockups).values({
       videoId: video!.id,
+      chapterId: "coverage-chapter",
       line: "Coverage Clip Mockup line",
       imagePath: "frame-001.png",
       // A FAILED voice stays failed, error and all: a duplicate never

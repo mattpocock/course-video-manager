@@ -285,12 +285,16 @@ describe("copyVideoImpl — CVM-recorder Clips", () => {
 describe("copyVideoImpl — clip mockups", () => {
   it("copies clip mockups in order, excluding archived ones, with fresh order keys", async () => {
     const source = await createVideo({ title: "problem" });
+    await testDb
+      .insert(schema.chapters)
+      .values({ id: "intro", videoId: source.id, name: "Intro", order: "a0" });
 
     // Inserted out of `order` on purpose, and with one archived row: the copy
     // must follow `order` and drop the archived one.
     await testDb.insert(schema.clipMockups).values([
       {
         videoId: source.id,
+        chapterId: "intro",
         line: "Second line",
         imagePath: "frame-002.png",
         audioPath: "speech-002.wav",
@@ -299,6 +303,7 @@ describe("copyVideoImpl — clip mockups", () => {
       },
       {
         videoId: source.id,
+        chapterId: "intro",
         line: "First line",
         imagePath: "frame-001.png",
         audioPath: "speech-001.wav",
@@ -307,6 +312,7 @@ describe("copyVideoImpl — clip mockups", () => {
       },
       {
         videoId: source.id,
+        chapterId: "intro",
         line: "Archived line",
         imagePath: "frame-003.png",
         audioPath: "speech-003.wav",
@@ -360,18 +366,18 @@ describe("copyVideoImpl — clip mockups", () => {
 
   it("keeps each Clip Mockup in a copy of its Chapter when Clips stay behind, and copies no other Chapter", async () => {
     const source = await createVideo({ title: "problem" });
-    const [setup, fix, empty] = await testDb
+    const [, , empty] = await testDb
       .insert(schema.chapters)
       .values([
-        { videoId: source.id, name: "Setup", order: "a0" },
-        { videoId: source.id, name: "The fix", order: "a1" },
+        { id: "setup", videoId: source.id, name: "Setup", order: "a0" },
+        { id: "fix", videoId: source.id, name: "The fix", order: "a1" },
         { videoId: source.id, name: "Empty", order: "a2" },
       ])
       .returning();
     await testDb.insert(schema.clipMockups).values([
-      { ...mockup(source.id, "One"), chapterId: setup?.id, order: "a5" },
-      { ...mockup(source.id, "Two"), chapterId: fix?.id, order: "a1" },
-      { ...mockup(source.id, "Three"), chapterId: fix?.id, order: "a2" },
+      { ...mockup(source.id, "One"), chapterId: "setup", order: "a5" },
+      { ...mockup(source.id, "Two"), chapterId: "fix", order: "a1" },
+      { ...mockup(source.id, "Three"), chapterId: "fix", order: "a2" },
     ]);
     expect(empty?.name).toBe("Empty");
 

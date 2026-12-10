@@ -24,7 +24,7 @@ import type { Database } from "./drizzle-service.server.js";
 import { copyClipMockupCommentValues } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  copiedChapterId,
+  clipMockupsInCopiedChapters,
   copyChapterLearningGoalValues,
   copyClipsOntoVideo,
   insertInChunks,
@@ -232,17 +232,21 @@ export const copyVideoImpl = (
         // Clip Mockups always come along: a Video duplicate is a new take on
         // the same plan (#1646).
         const clipMockupIds = new Map<string, string>();
-        if (sourceClipMockups.length > 0) {
+        const copiedClipMockups = clipMockupsInCopiedChapters(
+          sourceClipMockups,
+          chapterIds
+        );
+        if (copiedClipMockups.length > 0) {
           let previousKey: string | null = null;
           await tx.insert(clipMockups).values(
-            sourceClipMockups.map((clipMockup) => {
+            copiedClipMockups.map(({ clipMockup, chapterId }) => {
               const id = crypto.randomUUID();
               previousKey = generateKeyBetween(previousKey, null);
               clipMockupIds.set(clipMockup.id, id);
               return {
                 id,
                 videoId: newVideo.id,
-                chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+                chapterId,
                 line: clipMockup.line,
                 imagePath: clipMockup.imagePath,
                 ...copiedVoice(clipMockup),

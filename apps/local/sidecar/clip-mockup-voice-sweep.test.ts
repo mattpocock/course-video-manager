@@ -58,11 +58,16 @@ describe("copying a Version's Clip Mockups", () => {
       { path: "01-intro", videos: [{}] },
     ]);
     const videoId = Object.values(videoIds)[0]!;
+    const chapterId = "intro";
+    await testDb
+      .insert(schema.chapters)
+      .values({ id: chapterId, videoId, name: "Intro", order: "a0" });
     const draftMockups = await testDb
       .insert(schema.clipMockups)
       .values([
         {
           videoId,
+          chapterId,
           line: "Voiced already.",
           imagePath: "a.png",
           audioPath: "speech-a.wav",
@@ -72,6 +77,7 @@ describe("copying a Version's Clip Mockups", () => {
         },
         {
           videoId,
+          chapterId,
           line: "Still being voiced.",
           imagePath: "b.png",
           voiceStatus: "pending",
@@ -79,6 +85,7 @@ describe("copying a Version's Clip Mockups", () => {
         },
         {
           videoId,
+          chapterId,
           line: "Gave up on.",
           imagePath: "c.png",
           voiceStatus: "failed",

@@ -120,6 +120,7 @@ async function createFullCourseStructure() {
   // Chapters: one active, one archived
   await testDb.insert(schema.chapters).values([
     {
+      id: "section-a",
       videoId: video!.id,
       name: "Section A",
       order: "a",
@@ -136,6 +137,7 @@ async function createFullCourseStructure() {
   await testDb.insert(schema.clipMockups).values([
     {
       videoId: video!.id,
+      chapterId: "section-a",
       line: "Second mockup line",
       imagePath: "frame-002.png",
       audioPath: "speech-002.wav",
@@ -144,6 +146,7 @@ async function createFullCourseStructure() {
     },
     {
       videoId: video!.id,
+      chapterId: "section-a",
       line: "First mockup line",
       imagePath: "frame-001.png",
       audioPath: "speech-001.wav",
@@ -152,6 +155,7 @@ async function createFullCourseStructure() {
     },
     {
       videoId: video!.id,
+      chapterId: "section-a",
       line: "Archived mockup line",
       imagePath: "frame-003.png",
       audioPath: "speech-003.wav",
