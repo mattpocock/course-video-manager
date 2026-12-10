@@ -14,7 +14,7 @@ import {
   listClipDiagramTexts,
   type ClipDiagramTextEntry,
 } from "@/lib/transcript-builder";
-import { sortByOrder } from "@/lib/sort-by-order";
+import { mergeTimeline } from "@cvm/core/lib/timeline";
 import type { ChapterPlanContextItem } from "@/features/article-writer/format-chapter-plan-context";
 import { deriveVideoRole, type VideoRole } from "./lesson-warnings";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
@@ -120,27 +120,7 @@ function computeChapterWordCounts(
   clips: readonly { order: string; text: string | null }[],
   chapters: readonly { id: string; order: string; name: string }[]
 ): SectionWithWordCount[] {
-  type ClipItem = { type: "clip"; order: string; text: string | null };
-  type ChapterItem = {
-    type: "chapter";
-    order: string;
-    id: string;
-    name: string;
-  };
-
-  const sortedItems = sortByOrder<ClipItem | ChapterItem>([
-    ...clips.map((clip): ClipItem => ({
-      type: "clip",
-      order: clip.order,
-      text: clip.text,
-    })),
-    ...chapters.map((ch): ChapterItem => ({
-      type: "chapter",
-      order: ch.order,
-      id: ch.id,
-      name: ch.name,
-    })),
-  ]);
+  const sortedItems = mergeTimeline({ clips, chapters });
 
   const sections: SectionWithWordCount[] = [];
   let currentSectionIndex = -1;
@@ -149,13 +129,14 @@ function computeChapterWordCounts(
     if (item.type === "chapter") {
       currentSectionIndex = sections.length;
       sections.push({
-        id: item.id,
-        name: item.name,
+        id: item.data.id,
+        name: item.data.name,
         order: item.order,
         wordCount: 0,
       });
-    } else if (item.text && currentSectionIndex >= 0) {
-      sections[currentSectionIndex]!.wordCount += item.text.split(/\s+/).length;
+    } else if (item.data.text && currentSectionIndex >= 0) {
+      sections[currentSectionIndex]!.wordCount +=
+        item.data.text.split(/\s+/).length;
     }
   }
 

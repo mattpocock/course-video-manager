@@ -3,15 +3,16 @@ import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import type { Database } from "@/services/drizzle-service.server";
+import type { TimelineKey } from "@cvm/core/lib/timeline";
 import type { ClipServiceEventOf } from "./clip-service";
 import {
   type LoggerAdapter,
   dbCall,
-  getOrderedItems,
+  getTimelineKeys,
   touchVideoUpdatedAt,
 } from "./clip-service-handler.helpers";
 
-type TimelineItems = Effect.Effect.Success<ReturnType<typeof getOrderedItems>>;
+type TimelineItems = readonly TimelineKey[];
 type Direction = ClipServiceEventOf<"reorder-clip">["direction"];
 
 /**
@@ -61,7 +62,7 @@ export const reorderClip = (
       throw new Error(`Clip not found: ${event.clipId}`);
     }
 
-    const allItems = yield* getOrderedItems(db, clip.videoId);
+    const allItems = yield* getTimelineKeys(db, clip.videoId);
 
     const itemIndex = allItems.findIndex(
       (item) => item.type === "clip" && item.id === event.clipId
@@ -104,7 +105,7 @@ export const reorderChapter = (
       throw new Error(`Chapter not found: ${event.chapterId}`);
     }
 
-    const allItems = yield* getOrderedItems(db, chapter.videoId);
+    const allItems = yield* getTimelineKeys(db, chapter.videoId);
 
     const itemIndex = allItems.findIndex(
       (item) => item.type === "chapter" && item.id === event.chapterId

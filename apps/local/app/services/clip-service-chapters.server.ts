@@ -5,15 +5,16 @@ import { bumpRev } from "@cvm/core/services/stale-write-guard.server";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import type { Database } from "@/services/drizzle-service.server";
+import type { TimelineKey } from "@cvm/core/lib/timeline";
 import type { ClipServiceEventOf } from "./clip-service";
 import {
   type LoggerAdapter,
   dbCall,
-  getOrderedItems,
+  getTimelineKeys,
   touchVideoUpdatedAt,
 } from "./clip-service-handler.helpers";
 
-type TimelineItems = Effect.Effect.Success<ReturnType<typeof getOrderedItems>>;
+type TimelineItems = readonly TimelineKey[];
 type InsertionPoint =
   ClipServiceEventOf<"create-chapter-at-insertion-point">["input"]["insertionPoint"];
 
@@ -119,7 +120,7 @@ export const createChapterAtInsertionPoint = (
 ) =>
   Effect.gen(function* () {
     const { videoId, name, insertionPoint } = event.input;
-    const allItems = yield* getOrderedItems(db, videoId);
+    const allItems = yield* getTimelineKeys(db, videoId);
     const bounds = boundsAtInsertionPoint(allItems, insertionPoint);
     return yield* insertChapterBetween(db, logger, {
       videoId,
@@ -136,7 +137,7 @@ export const createChapterAtPosition = (
   Effect.gen(function* () {
     const { videoId, name, position, targetItemId, targetItemType } =
       event.input;
-    const allItems = yield* getOrderedItems(db, videoId);
+    const allItems = yield* getTimelineKeys(db, videoId);
 
     const targetIndex = indexOrThrow(
       allItems.findIndex(

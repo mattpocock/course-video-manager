@@ -1,5 +1,5 @@
 import type { Database } from "./drizzle-service.server.js";
-import { clips, chapters } from "../db/schema.js";
+import { chapters } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { absorbChapterClipMockups } from "./db-animatic-absorb.server.js";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -9,10 +9,9 @@ import {
   requireDraftForChapter,
   requireDraftForVideo,
 } from "./draft-guard.server.js";
-import {
-  compareOrderStrings,
-  orderKeyBeforeItem,
-} from "../lib/sort-by-order.js";
+import { orderKeyBeforeItem } from "../lib/sort-by-order.js";
+import { timelineKeys } from "../lib/timeline.js";
+import { readTimeline } from "./db-timeline.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { createChapterLearningGoalOperationsUnwrapped } from "./db-chapter-learning-goal-operations.server.js";
 
@@ -27,8 +26,8 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
  * Chapter write/read operations. Split out of db-clip-operations.server.ts
  * purely to stay under the repo's per-file token budget: Chapters and Clips
  * share one fractional order space (see `app/cli/commands/clip.ts`
- * docstring), so every positioning op here still reads both tables to
- * compute a merged timeline view, but none of these functions call INTO the
+ * docstring), so every positioning op here reads the Timeline
+ * (`readTimeline`), but none of these functions call INTO the
  * Clip-specific ops, so the split has no behavioral seam. Merged back into
  * `ClipOperationsService`'s single surface by db-clip-operations.server.ts —
  * every existing caller keeps going through that one service.
@@ -84,29 +83,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       | { type: "after-chapter"; chapterId: string }
   ) {
     yield* requireDraftForVideo(db, videoId);
-    // Get all non-archived clips and chapters for this video, ordered
-    const allClips = yield* makeDbCall(() =>
-      db.query.clips.findMany({
-        where: and(eq(clips.videoId, videoId), eq(clips.archived, false)),
-        orderBy: asc(clips.order),
-      })
-    );
-
-    const allChapters = yield* makeDbCall(() =>
-      db.query.chapters.findMany({
-        where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
-        orderBy: asc(chapters.order),
-      })
-    );
-
-    // Combine and sort by order
-    const allItems = [
-      ...allClips.map((c) => ({ type: "clip" as const, ...c })),
-      ...allChapters.map((cs) => ({
-        type: "chapter" as const,
-        ...cs,
-      })),
-    ].sort((a, b) => compareOrderStrings(a.order, b.order));
+    const allItems = timelineKeys(yield* readTimeline(db, videoId));
 
     // Calculate order based on insertion point
     let prevOrder: string | null = null;
@@ -190,32 +167,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       targetItemType: "clip" | "chapter"
     ) {
       yield* requireDraftForVideo(db, videoId);
-      // Get all non-archived clips and chapters for this video, ordered
-      const allClips = yield* makeDbCall(() =>
-        db.query.clips.findMany({
-          where: and(eq(clips.videoId, videoId), eq(clips.archived, false)),
-          orderBy: asc(clips.order),
-        })
-      );
-
-      const allChapters = yield* makeDbCall(() =>
-        db.query.chapters.findMany({
-          where: and(
-            eq(chapters.videoId, videoId),
-            eq(chapters.archived, false)
-          ),
-          orderBy: asc(chapters.order),
-        })
-      );
-
-      // Combine and sort by order
-      const allItems = [
-        ...allClips.map((c) => ({ type: "clip" as const, ...c })),
-        ...allChapters.map((cs) => ({
-          type: "chapter" as const,
-          ...cs,
-        })),
-      ].sort((a, b) => compareOrderStrings(a.order, b.order));
+      const allItems = timelineKeys(yield* readTimeline(db, videoId));
 
       // Find the target item
       const targetIndex = allItems.findIndex(
@@ -370,35 +322,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       });
     }
 
-    // Get all non-archived clips and chapters for this video, ordered
-    const allClips = yield* makeDbCall(() =>
-      db.query.clips.findMany({
-        where: and(
-          eq(clips.videoId, chapter.videoId),
-          eq(clips.archived, false)
-        ),
-        orderBy: asc(clips.order),
-      })
-    );
-
-    const allChapters = yield* makeDbCall(() =>
-      db.query.chapters.findMany({
-        where: and(
-          eq(chapters.videoId, chapter.videoId),
-          eq(chapters.archived, false)
-        ),
-        orderBy: asc(chapters.order),
-      })
-    );
-
-    // Combine and sort by order
-    const allItems = [
-      ...allClips.map((c) => ({ type: "clip" as const, ...c })),
-      ...allChapters.map((cs) => ({
-        type: "chapter" as const,
-        ...cs,
-      })),
-    ].sort((a, b) => compareOrderStrings(a.order, b.order));
+    const allItems = timelineKeys(yield* readTimeline(db, chapter.videoId));
 
     const itemIndex = allItems.findIndex(
       (item) => item.type === "chapter" && item.id === chapterId
@@ -438,40 +362,8 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     return { success: true };
   });
 
-  /**
-   * Non-archived clips and chapters of a Video, merged and sorted by the shared
-   * fractional `order` key — the same view db-clip-operations.server.ts builds,
-   * assembled here too so `chapter add`/`chapter move` can position against both
-   * without reaching back into the Clip ops (which would re-couple the split).
-   */
-  const mergedTimeline = Effect.fn("mergedTimeline")(function* (
-    videoId: string
-  ) {
-    const allClips = yield* makeDbCall(() =>
-      db.query.clips.findMany({
-        where: and(eq(clips.videoId, videoId), eq(clips.archived, false)),
-        orderBy: asc(clips.order),
-      })
-    );
-    const allChapters = yield* makeDbCall(() =>
-      db.query.chapters.findMany({
-        where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
-        orderBy: asc(chapters.order),
-      })
-    );
-    return [
-      ...allClips.map((c) => ({
-        type: "clip" as const,
-        id: c.id,
-        order: c.order,
-      })),
-      ...allChapters.map((c) => ({
-        type: "chapter" as const,
-        id: c.id,
-        order: c.order,
-      })),
-    ].sort((a, b) => compareOrderStrings(a.order, b.order));
-  });
+  const mergedTimeline = (videoId: string) =>
+    readTimeline(db, videoId).pipe(Effect.map(timelineKeys));
 
   /**
    * Active chapters of a Video, in timeline order, each with the Learning

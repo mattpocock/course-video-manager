@@ -25,9 +25,9 @@ export const sortByOrder = <T extends { order: string }>(items: T[]): T[] => {
 
 /**
  * The fractional `order` key for a new-or-moved timeline item that should land
- * immediately BEFORE `beforeItemId` in `items` — an already merged-and-sorted
- * clip+chapter timeline (with the item being MOVED, if any, already filtered
- * out by the caller). `beforeItemId === null` means "append to the end".
+ * immediately BEFORE `beforeItemId` in `items` — the Timeline's keys
+ * (`timelineKeys(readTimeline(…))`, with the item being MOVED, if any, already
+ * filtered out by the caller). `beforeItemId === null` means "append to the end".
  *
  * Returns `null` (and only then) when `beforeItemId` is given but not present in
  * `items`, so the caller can raise its own noun-specific NotFoundError — a

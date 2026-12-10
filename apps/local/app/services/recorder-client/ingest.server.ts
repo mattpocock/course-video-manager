@@ -14,7 +14,7 @@ import { storageRootsConfig } from "@/services/storage-roots";
 import type { InsertionPoint } from "@/services/clip-service";
 import {
   dbCall,
-  getOrderedItems,
+  getTimelineKeys,
 } from "@/services/clip-service-handler.helpers";
 import { placeSpeechAsClips } from "@/services/clip-service-speech.server";
 import { speechToClipBounds } from "@/services/silence-detection";
@@ -74,7 +74,7 @@ const endOfVideo = Effect.fn("endOfVideo")(function* (
   db: Database,
   videoId: string
 ) {
-  const last = (yield* getOrderedItems(db, videoId)).at(-1);
+  const last = (yield* getTimelineKeys(db, videoId)).at(-1);
   if (!last) return { type: "start" } satisfies InsertionPoint;
   return last.type === "clip"
     ? ({ type: "after-clip", databaseClipId: last.id } satisfies InsertionPoint)
