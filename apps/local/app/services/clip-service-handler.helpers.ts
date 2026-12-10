@@ -4,7 +4,7 @@
 
 import { clips, chapters, videos } from "@/db/schema";
 import { compareOrderStrings } from "@/lib/sort-by-order";
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import type {
@@ -14,6 +14,8 @@ import type {
 import type { Database } from "@/services/drizzle-service.server";
 import { UnknownDBServiceError } from "@/services/db-service-errors";
 import { requireDraftForVideo } from "@/services/draft-guard.server";
+import { readTimeline } from "@/services/db-timeline.server";
+import { timelineKeys, type TimelineKey } from "@cvm/core/lib/timeline";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 import { createVideoFromSelectionImpl } from "@/services/db-video-from-selection.server";
 import type { LogEvent } from "./video-editor-logger-service";
@@ -46,37 +48,11 @@ export interface LoggerAdapter {
 export const noopLogger: LoggerAdapter = { log: () => {} };
 
 // ============================================================================
-// Helper: Get all items for a video sorted by order
+// Helper: The Timeline's keys
 // ============================================================================
 
-export const getOrderedItems = Effect.fn("getOrderedItems")(function* (
-  db: Database,
-  videoId: string
-) {
-  const allClips = yield* dbCall(() =>
-    db.query.clips.findMany({
-      where: and(eq(clips.videoId, videoId), eq(clips.archived, false)),
-      orderBy: asc(clips.order),
-    })
-  );
-
-  const allChapters = yield* dbCall(() =>
-    db.query.chapters.findMany({
-      where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
-      orderBy: asc(chapters.order),
-    })
-  );
-
-  const allItems = [
-    ...allClips.map((c) => ({ type: "clip" as const, ...c })),
-    ...allChapters.map((cs) => ({
-      type: "chapter" as const,
-      ...cs,
-    })),
-  ].sort((a, b) => compareOrderStrings(a.order, b.order));
-
-  return allItems;
-});
+export const getTimelineKeys = (db: Database, videoId: string) =>
+  readTimeline(db, videoId).pipe(Effect.map(timelineKeys));
 
 // ============================================================================
 // Helper: Touch video updatedAt timestamp
@@ -105,11 +81,7 @@ const ordersAroundInsertionPoint = Effect.fn("ordersAroundInsertionPoint")(
   function* (
     db: Database,
     videoId: string,
-    allItems: ReadonlyArray<{
-      type: "clip" | "chapter";
-      id: string;
-      order: string;
-    }>,
+    allItems: readonly TimelineKey[],
     insertionPoint: Extract<
       ClipServiceEvent,
       { type: "append-clips" }
@@ -161,7 +133,7 @@ export const appendClipsAtInsertionPoint = Effect.fn(
   input: Extract<ClipServiceEvent, { type: "append-clips" }>["input"]
 ) {
   const { videoId, insertionPoint, clips: inputClips } = input;
-  const allItems = yield* getOrderedItems(db, videoId);
+  const allItems = yield* getTimelineKeys(db, videoId);
 
   const { prevOrder, nextOrder } = yield* ordersAroundInsertionPoint(
     db,
@@ -285,7 +257,7 @@ export const createEffectClipAtPositionImpl = Effect.fn(
     profile,
     pauseType,
   } = input;
-  const allItems = yield* getOrderedItems(db, videoId);
+  const allItems = yield* getTimelineKeys(db, videoId);
 
   const targetIndex = allItems.findIndex(
     (item) => item.type === targetItemType && item.id === targetItemId
