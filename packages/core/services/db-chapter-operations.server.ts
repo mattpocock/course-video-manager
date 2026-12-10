@@ -1,7 +1,6 @@
 import type { Database } from "./drizzle-service.server.js";
 import { chapters } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
-import { absorbChapterClipMockups } from "./db-animatic-absorb.server.js";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
@@ -291,8 +290,8 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       });
     }
 
-    yield* absorbChapterClipMockups(db, chapterExists);
-
+    // Its Clip Mockups stay where they are, now under the Chapter above, as
+    // its Clips do (ADR 0066).
     yield* makeDbCall(() =>
       db
         .update(chapters)

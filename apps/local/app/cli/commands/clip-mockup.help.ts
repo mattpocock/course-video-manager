@@ -6,10 +6,11 @@
  */
 import { SHORT_ADD_HELP } from "./clip-mockup.short.help";
 export const HELP = `Clip Mockup — one still image and one spoken line: a single moment of a Video,
-decided before it is filmed, inside one of the Video's real Chapters. Played
-Chapter by Chapter, a Video's Clip Mockups are its ANIMATIC. Every Clip Mockup
-has an image AND a line. Chapters are 'cvm chapter'; Clips and Clip Mockups
-keep their own orders and meet at the Chapter.
+decided before it is filmed: a placeholder in the Video's timeline for the Clip
+that will be filmed in its place. Clips, Chapters and Clip Mockups share ONE
+order, and a Clip Mockup's Chapter is the Chapter above it (none above the
+first). A Video's Clip Mockups, in order, are its ANIMATIC. Every Clip Mockup
+has an image AND a line. Chapters are 'cvm chapter'.
 
 Verbs (flags come BEFORE any positional <id> — a flag after it exits 3):
   add     --video <id> --clip-mockups-json <file>  Add a run of moments into a Chapter
@@ -17,7 +18,7 @@ Verbs (flags come BEFORE any positional <id> — a flag after it exits 3):
   list    --video <id> [--with-chapters]           The Video's Animatic, in order
   get     <id…>                                    Read one or more back
   update  --clip-mockups-json <file>               Swap frames and/or lines
-  move    <id> | --video <id> --at <n>             Reorder within or between Chapters
+  move    <id> | --video <id> --at <n>             Reorder on the Video's timeline
   delete  <id…> | --video <id> --at <n>           Archive (delete) one or many
   capture <page.html>… [--sheet <sheet.png>] [--short]  Render pages to PNGs only — no row
 
@@ -133,18 +134,18 @@ Flags:
                              every moment — see A SHORT below.
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
-  --chapter <id>             the Chapter of this Video the run starts in; its
-                             Clip Mockups land at the END of that Chapter.
-                             Default: the Video's last Chapter, or a new
-                             "Intro" Chapter at its start when it has none. A
-                             Chapter of another Video is refused (exit 3).
+  --chapter <id>             the Chapter of this Video the run starts in; the
+                             run lands after that Chapter's last item (Clips
+                             included), before the next Chapter. Default: the
+                             end of the Video. A Chapter of another Video is
+                             refused (exit 3).
 
 Each entry is ONE of:
   { "say": "<line>", "html": "<page.html>" }   a moment, from a page you wrote
   { "say": "<line>", "image": "<frame.png>" }  a moment, from a ready-made PNG
-  { "chapter": "<title>" }                     a NEW real Chapter, opened right
-                                               after the current one; the
-                                               moments after it land in it
+  { "chapter": "<title>" }                     a NEW real Chapter, opened at
+                                               that point of the run; the
+                                               moments after it fall under it
 
   "say"     the spoken line. One line per Clip Mockup: it maps to the Clip it
             will become. Must not be empty. It is SPOKEN in the background,
@@ -221,9 +222,9 @@ export const LIST_HELP = `READS. List a Video's full, ordered Animatic as NDJSON
 object per line; an empty Animatic prints nothing and exits 0). Requires
 --video <videoId>.
 
-Rows come in Animatic order — playback order: the Video's Chapters in timeline
-order, each Chapter's Clip Mockups in their own order. Each row's chapterId
-names its Chapter. Each Clip Mockup row says
+Rows come in Animatic order — playback order: the Video's Chapters and Clip
+Mockups in timeline order (its Clips left out). Each row's chapterId names the
+Chapter above it, or is null above the first. Each Clip Mockup row says
 where its voice is (voiceStatus "pending" / "ready" / "failed", voiceError),
 and durationEstimated is true while its durationSeconds is a word-count guess. Archived (deleted) Clip
 Mockups are always excluded; there is no flag to include them.
@@ -323,11 +324,11 @@ different Videos. Requires --clip-mockups-json.
 Flags:
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
-  --chapter <id>             the Chapter of this Video the run starts in; its
-                             Clip Mockups land at the END of that Chapter.
-                             Default: the Video's last Chapter, or a new
-                             "Intro" Chapter at its start when it has none. A
-                             Chapter of another Video is refused (exit 3).
+  --chapter <id>             the Chapter of this Video the run starts in; the
+                             run lands after that Chapter's last item (Clips
+                             included), before the next Chapter. Default: the
+                             end of the Video. A Chapter of another Video is
+                             refused (exit 3).
   --expected-rev <n>         the 'rev' you last read, for a file of ONE
                              entry. Saved since? Stale Write: exit 8,
                              StaleWriteError, nothing written. Omitted: the

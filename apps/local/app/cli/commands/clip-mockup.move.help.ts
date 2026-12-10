@@ -1,15 +1,15 @@
 import { ADDRESSING_HELP } from "./clip-mockup.help";
 
-export const MOVE_HELP = `WRITES. Move a Clip Mockup within its Chapter, or into another Chapter of
-the same Video. Ordering only: no file on disk is read, written or moved, and
+export const MOVE_HELP = `WRITES. Move a Clip Mockup on its own Video's timeline; its Chapter is then
+the Chapter above its new place. Ordering only: no file on disk is read, written or moved, and
 the line, the frame and the duration are all untouched. Needs the Video to be
 in the Draft (exit 3 otherwise).
 
 Position it with ONE of:
-  --before <id>    immediately before that Clip Mockup, in its Chapter.
-  --after <id>     immediately after that Clip Mockup, in its Chapter.
-  --chapter <id>   at the END of that Chapter.
-  none             at the END of the Video's last Chapter.
+  --before <id>    immediately before that Clip Mockup.
+  --after <id>     immediately after that Clip Mockup, before whatever follows it.
+  --chapter <id>   after that Chapter's last item (Clips included).
+  none             at the END of the Video.
 Two of them together is invalid input (exit 3). An anchor id that is not an
 active Clip Mockup of this Video is a not-found (exit 2); a Chapter of another
 Video is refused (exit 3). Anchors are ids, not positions — read them off

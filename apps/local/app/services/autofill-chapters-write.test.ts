@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { and, asc, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { replaceVideoChapters } from "@/services/autofill-chapters-write.server";
+import { mergeTimeline } from "@cvm/core/lib/timeline";
 import {
   clipService,
   setupClipServiceTests,
@@ -27,28 +28,11 @@ const seedPlannedVideo = async () => {
     ])
     .returning();
   if (!clip || !first || !second) throw new Error("no seed");
+  expect(clip.order).toBe("a0");
   await testDb.insert(schema.clipMockups).values([
-    {
-      videoId: video.id,
-      chapterId: second.id,
-      line: "Three",
-      imagePath: "3.png",
-      order: "a0",
-    },
-    {
-      videoId: video.id,
-      chapterId: first.id,
-      line: "Two",
-      imagePath: "2.png",
-      order: "a1",
-    },
-    {
-      videoId: video.id,
-      chapterId: first.id,
-      line: "One",
-      imagePath: "1.png",
-      order: "a0",
-    },
+    { videoId: video.id, line: "Three", imagePath: "3.png", order: "a3" },
+    { videoId: video.id, line: "Two", imagePath: "2.png", order: "a1V" },
+    { videoId: video.id, line: "One", imagePath: "1.png", order: "a1" },
   ]);
   return { video, clip };
 };
@@ -63,17 +47,24 @@ const animaticOf = async (videoId: string) => {
   });
   const mockups = await testDb.query.clipMockups.findMany({
     where: eq(schema.clipMockups.videoId, videoId),
-    orderBy: asc(schema.clipMockups.order),
   });
-  const names = new Map(active.map((c) => [c.id, c.name]));
-  return {
-    chapters: active.map((c) => c.name),
-    clipMockups: mockups.map((m) => [m.line, names.get(m.chapterId ?? "")]),
-  };
+  let above: string | undefined;
+  const placed = mergeTimeline({
+    clips: [],
+    chapters: active,
+    clipMockups: mockups,
+  }).flatMap((item) => {
+    if (item.type === "chapter") {
+      above = item.data.name;
+      return [];
+    }
+    return [[item.data.line, above]];
+  });
+  return { chapters: active.map((c) => c.name), clipMockups: placed };
 };
 
 describe("replaceVideoChapters with Clip Mockups", () => {
-  it("moves the Video's Clip Mockups into the first new Chapter, in their old order", async () => {
+  it("leaves the Video's Clip Mockups where they are, under the new Chapter above them", async () => {
     const { video, clip } = await seedPlannedVideo();
 
     await replaceVideoChapters(testDb, {

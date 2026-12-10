@@ -12,6 +12,7 @@ import {
   requireDraftForVideo,
 } from "./draft-guard.server.js";
 import { orderKeyBeforeItem } from "../lib/sort-by-order.js";
+import type { TimelineKey } from "../lib/timeline.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -21,7 +22,6 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
 };
 
 type ClipRow = typeof clips.$inferSelect;
-type TimelineItem = { type: "clip" | "chapter"; id: string; order: string };
 
 /**
  * Moving a Clip — within its own Video (`moveClipToPosition`) or onto another
@@ -38,7 +38,7 @@ export const createClipMoveOperationsUnwrapped = (
     ) => Effect.Effect<ClipRow, NotFoundError | UnknownDBServiceError>;
     listTimelineOrder: (
       videoId: string
-    ) => Effect.Effect<ReadonlyArray<TimelineItem>, UnknownDBServiceError>;
+    ) => Effect.Effect<ReadonlyArray<TimelineKey>, UnknownDBServiceError>;
   }
 ) => {
   const { getClipById, listTimelineOrder } = deps;

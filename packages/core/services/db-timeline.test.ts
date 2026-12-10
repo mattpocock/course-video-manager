@@ -94,7 +94,9 @@ describe("readTimeline", () => {
           items.map((item) =>
             item.type === "clip"
               ? ["clip", item.data.id]
-              : ["chapter", item.data.name]
+              : item.type === "chapter"
+                ? ["chapter", item.data.name]
+                : ["clipMockup", item.data.line]
           )
         ).toEqual([
           ["clip", defined(first)],

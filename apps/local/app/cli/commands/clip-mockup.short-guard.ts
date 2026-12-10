@@ -109,15 +109,25 @@ export const requireMoveKeepsShortOrder = (
     if (!(yield* isShortVideo(row.videoId))) return;
     const svc = yield* ClipMockupOperationsService;
     const items = yield* svc.listAnimaticOrder(row.videoId);
-    const chapterAt = items.findIndex(
-      (item) =>
-        placement.type === "end-of-chapter" && item.id === placement.chapterId
-    );
-    const beforeId =
-      placement.type === "before"
-        ? placement.clipMockupId
-        : (items.find((item, i) => i > chapterAt && item.type === "chapter")
-            ?.id ?? null);
+    const rest = items.filter((item) => item.id !== row.id);
+    const indexOf = (id: string) => rest.findIndex((item) => item.id === id);
+    const beforeId = (() => {
+      switch (placement.type) {
+        case "before":
+          return placement.clipMockupId;
+        case "after":
+          return rest[indexOf(placement.clipMockupId) + 1]?.id ?? null;
+        case "end-of-chapter": {
+          const chapterAt = indexOf(placement.chapterId);
+          return (
+            rest.find((item, i) => i > chapterAt && item.type === "chapter")
+              ?.id ?? null
+          );
+        }
+        case "end":
+          return null;
+      }
+    })();
     yield* refuse(shortMoveProblem(items, row.id, beforeId));
   });
 

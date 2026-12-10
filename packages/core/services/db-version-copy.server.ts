@@ -29,8 +29,6 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  clipMockupsInCopiedChapters,
-  copiedChapterId,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -203,12 +201,9 @@ export const insertVideoChildren = (
       );
     }
 
-    // Clip Mockups copy with `order` verbatim, and
+    // Clip Mockups copy with shared `order` verbatim (ADR 0066), and
     // `imagePath` stays valid because the snapshot keeps lineageId.
-    const sourceClipMockups = clipMockupsInCopiedChapters(
-      sourceVideo.clipMockups,
-      chapterIds
-    );
+    const sourceClipMockups = sourceVideo.clipMockups;
     const clipMockupIds = newIdsFor(sourceClipMockups);
     if (sourceClipMockups.length > 0) {
       yield* makeDbCall(() =>
@@ -216,7 +211,7 @@ export const insertVideoChildren = (
           sourceClipMockups.map((clipMockup) => ({
             id: clipMockupIds.get(clipMockup.id)!,
             videoId: newVideoId,
-            chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+            chapterId: null,
             line: clipMockup.line,
             imagePath: clipMockup.imagePath,
             ...copiedVoice(clipMockup),

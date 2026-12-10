@@ -129,7 +129,7 @@ const moveChapterOption = entityIdOption("chapter", "chapter").pipe(
 
 const addChapterOption = entityIdOption("chapter", "chapter").pipe(
   Options.withDescription(
-    'The Chapter of this Video the batch starts in. Default: the Video\'s last Chapter, or a new "Intro" when it has none.'
+    "The Chapter of this Video the batch starts in: it lands after that Chapter's last item. Default: the end of the Video."
   ),
   Options.optional
 );

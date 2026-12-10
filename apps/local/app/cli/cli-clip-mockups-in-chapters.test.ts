@@ -279,14 +279,14 @@ describe("chapter delete", () => {
     expect(await animatic(s.lessonVideoId)).toEqual(["# Setup", "One", "Two"]);
   });
 
-  it("refuses to archive a Video's only Chapter while it holds Clip Mockups", async () => {
+  it("archives a Video's only Chapter, leaving its Clip Mockups unchaptered", async () => {
     const setup = await addChapter(s.lessonVideoId, "Setup");
     await add(s.lessonVideoId, [moment("One")], setup);
 
     const r = await run(["chapter", "delete", setup]);
 
-    expect(r.exitCode).toBe(3);
-    expect(await animatic(s.lessonVideoId)).toEqual(["# Setup", "One"]);
+    expect(r.exitCode).toBe(0);
+    expect(await animatic(s.lessonVideoId)).toEqual(["One"]);
   });
 });
 

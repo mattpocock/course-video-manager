@@ -12,7 +12,7 @@ import {
   createSection,
 } from "./path-uniqueness-test-helpers.js";
 import type { Database } from "./drizzle-service.server.js";
-import { sortByOrder } from "../lib/sort-by-order.js";
+import { mergeTimeline } from "../lib/timeline.js";
 import { Effect } from "effect";
 import {
   effectiveScenesOf,
@@ -78,12 +78,12 @@ async function animaticLabels(videoId: string) {
       and(eq(c.videoId, videoId), eq(c.archived, false)),
   });
 
-  return sortByOrder(chapters).flatMap((c) => [
-    `chapter:${c.name}`,
-    ...sortByOrder(mockups.filter((m) => m.chapterId === c.id)).map(
-      (m) => `mockup:${m.line}`
-    ),
-  ]);
+  return mergeTimeline({ clips: [], chapters, clipMockups: mockups }).map(
+    (item) =>
+      item.type === "chapter"
+        ? `chapter:${item.data.name}`
+        : `mockup:${item.data.line}`
+  );
 }
 
 describe("copyVideoImpl — renameOld", () => {
@@ -283,7 +283,7 @@ describe("copyVideoImpl — CVM-recorder Clips", () => {
 });
 
 describe("copyVideoImpl — clip mockups", () => {
-  it("copies clip mockups in order, excluding archived ones, with fresh order keys", async () => {
+  it("copies clip mockups in order, excluding archived ones, keeping their shared-space keys", async () => {
     const source = await createVideo({ title: "problem" });
 
     // Inserted out of `order` on purpose, and with one archived row: the copy
@@ -353,12 +353,12 @@ describe("copyVideoImpl — clip mockups", () => {
       },
     ]);
 
-    // This path regenerates order keys the way it does for clips and
-    // chapters — relative order survives, the literal keys do not.
-    expect(copied.map((m) => m.order)).not.toEqual(["a1", "a2"]);
+    // Clips, Chapters and Clip Mockups share one key space (ADR 0066): the
+    // copy keeps each key, so each keeps its place among the others.
+    expect(copied.map((m) => m.order)).toEqual(["a1", "a2"]);
   });
 
-  it("keeps each Clip Mockup in a copy of its Chapter when Clips stay behind, and copies no other Chapter", async () => {
+  it("keeps each Clip Mockup under a copy of the Chapter above it when Clips stay behind, and copies no other Chapter", async () => {
     const source = await createVideo({ title: "problem" });
     const [setup, fix, empty] = await testDb
       .insert(schema.chapters)
@@ -369,11 +369,15 @@ describe("copyVideoImpl — clip mockups", () => {
       ])
       .returning();
     await testDb.insert(schema.clipMockups).values([
-      { ...mockup(source.id, "One"), chapterId: setup?.id, order: "a5" },
-      { ...mockup(source.id, "Two"), chapterId: fix?.id, order: "a1" },
-      { ...mockup(source.id, "Three"), chapterId: fix?.id, order: "a2" },
+      { ...mockup(source.id, "One"), order: "a0V" },
+      { ...mockup(source.id, "Two"), order: "a1G" },
+      { ...mockup(source.id, "Three"), order: "a1V" },
     ]);
-    expect(empty?.name).toBe("Empty");
+    expect([setup?.name, fix?.name, empty?.name]).toEqual([
+      "Setup",
+      "The fix",
+      "Empty",
+    ]);
 
     const newVideoId = await run(
       copyVideoImpl(db(), {

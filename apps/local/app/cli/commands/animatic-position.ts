@@ -7,9 +7,10 @@ import { notFound, parseError } from "@/cli/helpers";
 
 /**
  * Resolve `clip-mockup move`'s `--before`, `--after` or `--chapter` into where
- * the Clip Mockup goes (ADR 0065). `--before X` lands it right before X, in
- * X's Chapter; `--after X` right after X, in X's Chapter; `--chapter C` at the
- * end of Chapter C; none of them, at the end of the Video's last Chapter.
+ * the Clip Mockup goes on its Video's timeline (ADR 0066). `--before X` lands
+ * it right before X; `--after X` right after X, before whatever follows X;
+ * `--chapter C` after Chapter C's last item; none of them, at the end of the
+ * Video.
  * `excludeId` is the row being moved, never its own anchor.
  */
 export const resolveClipMockupPlacement = (params: {
@@ -32,20 +33,8 @@ export const resolveClipMockupPlacement = (params: {
         "clipMockup"
       );
     }
-    const svc = yield* ClipMockupOperationsService;
-    const items = yield* svc.listAnimaticOrder(params.videoId);
     if (set.length === 0) {
-      const last = items.findLast((item) => item.type === "chapter");
-      if (last === undefined) {
-        return yield* parseError(
-          "this Video has no Chapter to move into: open one with 'cvm chapter add'",
-          "clipMockup"
-        );
-      }
-      const placement: ClipMockupPlacement = {
-        type: "end-of-chapter",
-        chapterId: last.id,
-      };
+      const placement: ClipMockupPlacement = { type: "end" };
       return placement;
     }
 
@@ -57,28 +46,22 @@ export const resolveClipMockupPlacement = (params: {
       return placement;
     }
 
-    const mockups = items.flatMap((item) =>
-      item.type === "clipMockup" && item.id !== params.excludeId ? [item] : []
-    );
+    const svc = yield* ClipMockupOperationsService;
+    const items = yield* svc.listAnimaticOrder(params.videoId);
     const anchor = Option.getOrElse(
       Option.orElse(params.before, () => params.after),
       () => ""
     );
-    const at = mockups.findIndex((item) => item.id === anchor);
-    const target = mockups[at];
+    const target = items.find(
+      (item) =>
+        item.type === "clipMockup" &&
+        item.id === anchor &&
+        item.id !== params.excludeId
+    );
     if (target === undefined) return yield* notFound("clipMockup", anchor);
-    const next = Option.isSome(params.before) ? target : mockups[at + 1];
-    if (next !== undefined && next.chapterId === target.chapterId) {
-      const placement: ClipMockupPlacement = {
-        type: "before",
-        clipMockupId: next.id,
-      };
-      return placement;
-    }
-    if (target.chapterId === null) return yield* notFound("clipMockup", anchor);
     const placement: ClipMockupPlacement = {
-      type: "end-of-chapter",
-      chapterId: target.chapterId,
+      type: Option.isSome(params.before) ? "before" : "after",
+      clipMockupId: target.id,
     };
     return placement;
   });

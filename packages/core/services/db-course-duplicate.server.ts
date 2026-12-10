@@ -26,8 +26,6 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  clipMockupsInCopiedChapters,
-  copiedChapterId,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -309,18 +307,15 @@ export const makeDuplicateCourse = (db: Database) =>
             }))
           );
 
-          // Clip Mockups copy with verbatim `order`, archived rows already
+          // Clip Mockups copy with verbatim shared `order`, archived rows already
           // filtered out by the read above.
-          const sourceClipMockups = clipMockupsInCopiedChapters(
-            sourceVideo.clipMockups,
-            chapterIds
-          );
+          const sourceClipMockups = sourceVideo.clipMockups;
           const clipMockupIds = newIdsFor(sourceClipMockups);
           clipMockupValues.push(
             ...sourceClipMockups.map((clipMockup) => ({
               id: clipMockupIds.get(clipMockup.id)!,
               videoId: newVideoId,
-              chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+              chapterId: null,
               line: clipMockup.line,
               imagePath: clipMockup.imagePath,
               ...copiedVoice(clipMockup),

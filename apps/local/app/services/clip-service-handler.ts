@@ -98,10 +98,13 @@ const dispatchClipServiceEvent = Effect.fn("dispatchClipServiceEvent")(
       case "get-timeline": {
         const allItems = yield* readTimeline(db, event.videoId);
 
-        const timeline: TimelineItem[] = allItems.map((item) =>
-          item.type === "clip"
-            ? { type: "clip", data: item.data }
-            : { type: "chapter", data: item.data }
+        const timeline: TimelineItem[] = allItems.flatMap(
+          (item): TimelineItem[] =>
+            item.type === "clip"
+              ? [{ type: "clip", data: item.data }]
+              : item.type === "chapter"
+                ? [{ type: "chapter", data: item.data }]
+                : []
         );
 
         return timeline;

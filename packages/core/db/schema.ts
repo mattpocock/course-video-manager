@@ -1225,10 +1225,10 @@ export const chapters = createTable(
 
 /**
  * Clip Mockup — one still image and one spoken line planned for a moment of a
- * Chapter, ordered among that Chapter's own Clip Mockups (ADR 0065).
+ * Video's timeline, keyed among its Clips and Chapters (ADR 0066).
  *
- * Played Chapter by Chapter, a Video's Clip Mockups are its Animatic — there is
- * no Animatic record, the name is for the playback and nothing else.
+ * A Video's Clip Mockups, in order, are its Animatic — there is no Animatic
+ * record, the name is for the playback and nothing else.
  *
  * Internal like `videos.script`: copied into version snapshots and
  * into a duplicated Video, but NEVER emitted into the shipped course.json.

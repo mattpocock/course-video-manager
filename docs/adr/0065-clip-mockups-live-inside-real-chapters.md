@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded in part by 0066-clip-mockups-are-placeholders-in-the-videos-timeline
 supersedes:
   - 0030-clip-mockup-chapters-share-the-clip-mockup-order-space
   - 0015-video-level-segment-planning
@@ -7,6 +7,8 @@ supersedes:
 ---
 
 # Clip Mockups live inside real Chapters
+
+> **Superseded in part** by [ADR 0066](0066-clip-mockups-are-placeholders-in-the-videos-timeline.md): Clip Mockups now share the Clip and Chapter key space, a Clip Mockup's Chapter is the one above it, and archiving a Chapter no longer moves its Clip Mockups. The Draft guard, Clear Animatic and the Publish gate below stand.
 
 Decided by Matt in the Planning redesign, spec #2837 (grilled 2026-12-03, edited 2026-12-04). It supersedes [ADR 0030](0030-clip-mockup-chapters-share-the-clip-mockup-order-space.md), [ADR 0015](0015-video-level-segment-planning.md) and [ADR 0017](0017-adopt-beat-as-planning-unit-name.md): their "a Beat and a Chapter never reconcile" is reversed.
 
