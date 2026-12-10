@@ -33,17 +33,21 @@ const stored = async () =>
   (await testDb.select().from(activeTimeSpans)).map((row) => ({
     id: row.id,
     activity: row.activity,
+    courseId: row.courseId,
+    videoId: row.videoId,
     startedAt: row.startedAt.getTime(),
     endedAt: row.endedAt.getTime(),
   }));
 
 describe("POST /api/active-time", () => {
-  it("stores each span on the server's clock, and only its span and Activity", async () => {
+  it("stores each span on the server's clock, with its Activity, and no Course or Video the database doesn't hold", async () => {
     const result = await post({
       spans: [
         {
           id: ID,
           activity: "planning",
+          courseId: "no-such-course",
+          videoId: "no-such-video",
           startedAgoMs: 60_000,
           endedAgoMs: 15_000,
         },
@@ -55,16 +59,20 @@ describe("POST /api/active-time", () => {
       {
         id: ID,
         activity: "planning",
+        courseId: null,
+        videoId: null,
         startedAt: NOW_MS - 60_000,
         endedAt: NOW_MS - 15_000,
       },
     ]);
   });
 
-  it("refuses a span that ends before it starts, an unknown Activity, a bad id or a body with extra content", async () => {
+  it("refuses a span that ends before it starts, an unknown Activity, a bad id, no Course or Video field, or a body with extra content", async () => {
     const span = {
       id: ID,
       activity: "planning",
+      courseId: null,
+      videoId: null,
       startedAgoMs: 60_000,
       endedAgoMs: 0,
     };
@@ -75,6 +83,8 @@ describe("POST /api/active-time", () => {
       { spans: [{ ...span, endedAgoMs: -1 }] },
       { spans: [{ ...span, startedAgoMs: 8 * 24 * 60 * 60_000 }] },
       { spans: [{ ...span, pathname: "/courses/c1" }] },
+      { spans: [{ ...span, courseId: undefined }] },
+      { spans: [{ ...span, videoId: "v".repeat(256) }] },
     ]) {
       const result = await post(payload);
       expect(result._tag, JSON.stringify(payload)).toBe("Left");

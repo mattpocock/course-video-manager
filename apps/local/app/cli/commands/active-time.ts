@@ -1,6 +1,9 @@
-import { Command } from "@effect/cli";
-import { Effect } from "effect";
-import type { ActiveTimeWindow } from "@cvm/core/services/db-active-time.server";
+import { Command, Options } from "@effect/cli";
+import { Effect, Option } from "effect";
+import type {
+  ActiveTimeWindow,
+  ActivitySeconds,
+} from "@cvm/core/services/db-active-time.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { detail, emitObject } from "@/cli/helpers";
 import {
@@ -11,18 +14,19 @@ import {
 } from "./stats-window";
 
 export const ACTIVE_TIME_HELP = `ACTIVE TIME is the stretches Matt works in the CVM, each labelled with one
-ACTIVITY. Read-only: 'cvm active-time stats' is its only verb.
+ACTIVITY and, where the page in focus was about one, its Course and Video.
+Read-only: 'cvm active-time stats' is its only verb.
 
-  cvm active-time stats --days <n> [--time-zone <IANA name>]
+  cvm active-time stats --days <n> [--time-zone <IANA name>] [--by course]
 
-Only the spans and their Activity are stored, never what was on screen: no
-Course, Video or Lesson, no title, no path. There is no backfill: UI time
-counts from the day it shipped.`;
+Only the spans, their Activity and the ids of their Course and Video are
+stored, never what was on screen: no title, no path. There is no backfill: UI
+time counts from the day it shipped.`;
 
 export const STATS_HELP = `Active Time over the last N days and the N days before, split by Activity,
-as one JSON object.
+as one JSON object; with --by course, split by Course too.
 
-  cvm active-time stats --days <n> [--time-zone <IANA name>]
+  cvm active-time stats --days <n> [--time-zone <IANA name>] [--by course]
 
 ACTIVE TIME is counted two ways:
   - while a CVM tab is visible and focused and Matt is interacting with it
@@ -37,17 +41,19 @@ ACTIVE TIME is counted two ways:
     hours.
 Overlapping stretches (two tabs, two machines, the editor during a Recording
 Session) count each instant once, for the Activity with the highest
-precedence: filming > editing > animatic review > planning > other.
+precedence: filming > diagramming > editing > animatic review > planning >
+other. So the Diagram Playground during a Recording Session is filming.
 
 ACTIVITIES. Each minute counts toward one of:
   filming         a Recording Session; the Streaming tab; AV Calibration
+  diagramming     the Diagram Playground
   editing         the video editor (a Video's Edit tab)
   animaticReview  a Video's Animatic tab
   planning        a Course's page, its Sections, its Planning Diagram, its
                   archived Lessons; Pitches
   other           everything else (the home page, Videos, Shorts, Storage,
                   Imported Footage, a Video's other tabs, Publish, Changelog,
-                  the Diagram Playground, API Tokens)
+                  API Tokens)
 Idle is not an Activity: idle time is simply not Active Time.
 
 WINDOWS are whole calendar days in the time zone, starting at local midnight,
@@ -56,18 +62,34 @@ days before it, 'previous' the n days before that. Each names its first and
 last day ('from', 'to', YYYY-MM-DD). A stretch across midnight is split
 between the two days.
 
+COURSES. A stretch is tied to the Course its page was about: a Course's pages
+name it; a Video's tabs and its Streaming tab name the Video, and the Video's
+Course (through its Lesson) is used; a Recording Session takes its Video's
+Course. A standalone or Pitch Video, the Diagram Playground (a Diagram
+belongs to no Course) and every other page tie to none. Where two stretches
+of the winning Activity overlap, the instant goes to the one with a Course.
+A Course is the Course itself, the same across its Draft and Commits.
+
 OPTIONS
   --days <n>            Required: the window length, a whole number 1-366.
   --time-zone <name>    An IANA time zone (default: Europe/London, the
                         CVM's UK time, whatever this machine's zone is).
+  --by course           Split each window by Course as well as Activity.
 
 OUTPUT
   { days, timeZone,
     current:  { from, to, minutes: { planning, animaticReview, editing,
-                                     filming, other, total } },
+                                     diagramming, filming, other, total } },
     previous: { from, to, minutes: { ... } } }
-  Minutes are rounded to one decimal place. 'total' is all Active Time in
-  the window, rounded once.
+  With --by course, each window instead holds:
+    { from, to, minutes: { ...as above },
+      courses: [ { courseId, name, role, minutes: { ...as above } } ],
+      unattributed: { minutes: { ...as above } } }
+  'courses' lists each Course with Active Time in the window, most first;
+  'role' is its Course Role (revenue, audience, internal, or unclassified
+  when it has none); 'unattributed' is the time tied to no Course.
+  Minutes are rounded to one decimal place. Each 'total' is all the Active
+  Time it covers, rounded once.
 
 Reads only the database, so it is NOT local-only: it works from any box with
 a token.
@@ -79,39 +101,57 @@ EXIT CODES
 EXAMPLES
   cvm active-time stats --days 7
   cvm active-time stats --days 30 --time-zone America/New_York
-  cvm active-time stats --days 7 | jq '.current.minutes.planning'`;
+  cvm active-time stats --days 7 | jq '.current.minutes.planning'
+  cvm active-time stats --days 30 --by course | jq '.current.courses[0]'`;
 
-const asMinutes = (window: ActiveTimeWindow) => {
-  const { seconds } = window;
-  return {
-    from: window.from,
-    to: window.to,
-    minutes: {
-      planning: toMinutes(seconds.planning),
-      animaticReview: toMinutes(seconds["animatic-review"]),
-      editing: toMinutes(seconds.editing),
-      filming: toMinutes(seconds.filming),
-      other: toMinutes(seconds.other),
-      total: toMinutes(
-        Object.values(seconds).reduce((sum, value) => sum + value, 0)
-      ),
-    },
-  };
-};
+const minutesOf = (seconds: ActivitySeconds) => ({
+  planning: toMinutes(seconds.planning),
+  animaticReview: toMinutes(seconds["animatic-review"]),
+  editing: toMinutes(seconds.editing),
+  diagramming: toMinutes(seconds.diagramming),
+  filming: toMinutes(seconds.filming),
+  other: toMinutes(seconds.other),
+  total: toMinutes(
+    Object.values(seconds).reduce((sum, value) => sum + value, 0)
+  ),
+});
+
+const asMinutes = (window: ActiveTimeWindow) => ({
+  from: window.from,
+  to: window.to,
+  minutes: minutesOf(window.seconds),
+});
+
+const asMinutesByCourse = (window: ActiveTimeWindow) => ({
+  ...asMinutes(window),
+  courses: window.courses.map((course) => ({
+    courseId: course.courseId,
+    name: course.name,
+    role: course.role ?? "unclassified",
+    minutes: minutesOf(course.seconds),
+  })),
+  unattributed: { minutes: minutesOf(window.unattributed) },
+});
+
+const byOption = Options.choice("by", ["course"]).pipe(
+  Options.withDescription("Split each window by Course as well."),
+  Options.optional
+);
 
 const statsCmd = Command.make(
   "stats",
-  { days: statsDaysOption, timeZone: statsTimeZoneOption },
+  { days: statsDaysOption, timeZone: statsTimeZoneOption, by: byOption },
   (input) =>
     Effect.gen(function* () {
       const window = yield* statsWindow("active-time", input);
       const svc = yield* CourseOperationsService;
       const stats = yield* svc.getActiveTimeByActivity(window);
+      const shape = Option.isSome(input.by) ? asMinutesByCourse : asMinutes;
       yield* emitObject({
         days: stats.days,
         timeZone: stats.timeZone,
-        current: asMinutes(stats.current),
-        previous: asMinutes(stats.previous),
+        current: shape(stats.current),
+        previous: shape(stats.previous),
       });
     })
 ).pipe(Command.withDescription(detail(STATS_HELP)));

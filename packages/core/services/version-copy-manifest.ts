@@ -52,6 +52,10 @@ const SHARED_FOOTAGE =
   "same Recording Session, as an OBS Clip keeps its Footage path, so the " +
   "copy draws the same picture.";
 
+const AS_IT_HAPPENED =
+  "An Active Time span records time Matt spent on one Video row, as it " +
+  "happened; a copy was never worked on, so it starts with none.";
+
 /** A Recording Session, its scene timeline and Chat Highlights: shared by every copy. */
 const RECORDING_SESSION_TABLES: Record<string, CopyDecision> = {
   recording_session: { notCopied: SHARED_FOOTAGE },
@@ -82,6 +86,7 @@ const VERSION_TABLES: Record<string, CopyDecision> = {
   video_post: { notCopied: NEVER_POSTED },
   writer_chat: { notCopied: OWN_WRITER_CHAT },
   posting_queue_entry: { notCopied: NEVER_QUEUED },
+  active_time_span: { notCopied: AS_IT_HAPPENED },
   ...RECORDING_SESSION_TABLES,
 };
 
@@ -124,6 +129,7 @@ const TIMELINE_TABLES: Record<string, CopyDecision> = {
   video_post: { notCopied: NEVER_POSTED },
   writer_chat: { notCopied: OWN_WRITER_CHAT },
   posting_queue_entry: { notCopied: NEVER_QUEUED },
+  active_time_span: { notCopied: AS_IT_HAPPENED },
   ...RECORDING_SESSION_TABLES,
 };
 
@@ -162,6 +168,7 @@ export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
       video_post: { notCopied: NEVER_POSTED },
       writer_chat: { notCopied: OWN_WRITER_CHAT },
       posting_queue_entry: { notCopied: NEVER_QUEUED },
+      active_time_span: { notCopied: AS_IT_HAPPENED },
       ...RECORDING_SESSION_TABLES,
     },
   },

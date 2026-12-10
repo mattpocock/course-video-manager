@@ -668,6 +668,13 @@ export const activeTimeSpans = createTable(
   {
     id: uuid("id").notNull().primaryKey(),
     activity: text("activity").$type<Activity>().notNull(),
+    courseId: varchar("course_id", { length: 255 }).references(
+      () => courses.id,
+      { onDelete: "set null" }
+    ),
+    videoId: varchar("video_id", { length: 255 }).references(() => videos.id, {
+      onDelete: "set null",
+    }),
     startedAt: timestamp("started_at", {
       mode: "date",
       withTimezone: true,
@@ -685,6 +692,8 @@ export const activeTimeSpans = createTable(
   },
   (table) => [
     index("active_time_span_started_at_idx").on(table.startedAt),
+    index("active_time_span_course_id_idx").on(table.courseId),
+    index("active_time_span_video_id_idx").on(table.videoId),
     check(
       "active_time_span_activity_valid",
       sql`${table.activity} IN (${sql.raw(ACTIVITIES_AS_SQL_LIST)})`

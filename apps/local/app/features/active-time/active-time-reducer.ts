@@ -4,20 +4,25 @@ import {
   type ActiveTimeSpanSend,
   type Activity,
 } from "@cvm/core/features/active-time/activity";
-import { activityOfPath } from "./activity-of-path";
+import {
+  activityOfPath,
+  NO_SUBJECT,
+  subjectOfPath,
+  type ActiveTimeSubject,
+} from "./activity-of-path";
 
 export const ACTIVE_TIME_HEARTBEAT_MS = 30_000;
 
 const MAX_UNSENT = 200;
 
-export interface ActiveTimeSpan {
+export interface ActiveTimeSpan extends ActiveTimeSubject {
   readonly id: string;
   readonly activity: Activity;
   readonly startedAt: number;
   readonly endedAt: number;
 }
 
-interface Stretch {
+interface Stretch extends ActiveTimeSubject {
   readonly id: string;
   readonly activity: Activity;
   readonly startedAt: number;
@@ -31,6 +36,7 @@ export namespace activeTimeReducer {
     attending: boolean;
     playing: boolean;
     activity: Activity | null;
+    subject: ActiveTimeSubject;
     open: Stretch | null;
     unsent: readonly ActiveTimeSpan[];
     idleWait: EffectEntity<State, Action> | null;
@@ -71,6 +77,8 @@ export const spansToSend = (
   flushed.spans.map((span) => ({
     id: span.id,
     activity: span.activity,
+    courseId: span.courseId,
+    videoId: span.videoId,
     startedAgoMs: Math.max(0, flushed.at - span.startedAt),
     endedAgoMs: Math.max(0, flushed.at - span.endedAt),
   }));
@@ -81,6 +89,7 @@ export const createInitialActiveTimeState = (pageId: string): State => ({
   attending: false,
   playing: false,
   activity: null,
+  subject: NO_SUBJECT,
   open: null,
   unsent: [],
   idleWait: null,
@@ -117,6 +126,8 @@ const flush = (
 const spanOf = (open: Stretch, endedAt: number): ActiveTimeSpan => ({
   id: open.id,
   activity: open.activity,
+  courseId: open.courseId,
+  videoId: open.videoId,
   startedAt: open.startedAt,
   endedAt: Math.max(open.startedAt, endedAt),
 });
@@ -136,6 +147,8 @@ const openStretch = (state: State, at: number, exec: Exec): State => {
     open: {
       id: stretchId(state.pageId, n),
       activity: state.activity,
+      courseId: state.subject.courseId,
+      videoId: state.subject.videoId,
       startedAt: at,
       lastInteractionAt: at,
     },
@@ -158,6 +171,33 @@ const closeAndFlush = (
   exec: Exec
 ) =>
   flush(close(state, closed.endedAt, exec), closed.at, closed.transport, exec);
+
+const samePlace = (
+  state: State,
+  activity: Activity | null,
+  subject: ActiveTimeSubject
+) =>
+  activity === state.activity &&
+  subject.courseId === state.subject.courseId &&
+  subject.videoId === state.subject.videoId;
+
+const moveTo = (
+  state: State,
+  pathname: string,
+  at: number,
+  exec: Exec
+): State => {
+  const activity = activityOfPath(pathname);
+  const subject = subjectOfPath(pathname);
+  if (samePlace(state, activity, subject)) return state;
+  const closed = closeAndFlush(
+    state,
+    { endedAt: at, at, transport: "fetch" },
+    exec
+  );
+  const moved = { ...closed, activity, subject };
+  return state.open ? openStretch(moved, at, exec) : moved;
+};
 
 export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
   state,
@@ -189,17 +229,8 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
       const changed = touch({ ...state, playing: action.playing }, action.at);
       return action.playing ? openStretch(changed, action.at, exec) : changed;
     }
-    case "route-changed": {
-      const activity = activityOfPath(action.pathname);
-      if (activity === state.activity) return state;
-      const closed = closeAndFlush(
-        state,
-        { endedAt: action.at, at: action.at, transport: "fetch" },
-        exec
-      );
-      const moved = { ...closed, activity };
-      return state.open ? openStretch(moved, action.at, exec) : moved;
-    }
+    case "route-changed":
+      return moveTo(state, action.pathname, action.at, exec);
     case "idle-elapsed": {
       if (!state.open) return state;
       if (state.playing) {

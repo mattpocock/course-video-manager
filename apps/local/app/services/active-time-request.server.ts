@@ -7,12 +7,15 @@ const MAX_AGO_MS = 7 * 24 * 60 * 60_000;
 const MAX_SPANS = 200;
 
 const AgoMs = Schema.Number.pipe(Schema.between(0, MAX_AGO_MS));
+const RowId = Schema.NullOr(Schema.String.pipe(Schema.maxLength(255)));
 
 const ActiveTimeRequest = Schema.Struct({
   spans: Schema.Array(
     Schema.Struct({
       id: Schema.UUID,
       activity: Schema.Literal(...ACTIVITIES_BY_PRECEDENCE),
+      courseId: RowId,
+      videoId: RowId,
       startedAgoMs: AgoMs,
       endedAgoMs: AgoMs,
     }).pipe(

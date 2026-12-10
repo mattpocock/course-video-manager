@@ -39,14 +39,27 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const worked = (activity: string, daysAgo: number, minutes: number) =>
+const worked = (
+  activity: string,
+  daysAgo: number,
+  minutes: number,
+  courseId: string | null = null
+) =>
   testDb.execute(sql`
     INSERT INTO "course-video-manager_active_time_span"
-      (id, activity, started_at, ended_at)
-    SELECT gen_random_uuid(), ${activity}, noon, noon + make_interval(mins => ${minutes}::int)
+      (id, activity, course_id, started_at, ended_at)
+    SELECT gen_random_uuid(), ${activity}, ${courseId}, noon, noon + make_interval(mins => ${minutes}::int)
     FROM (SELECT date_trunc('day', now()) - make_interval(days => ${daysAgo}::int)
                  + interval '12 hours' AS noon) AS day
   `);
+
+const course = async (id: string, name: string, role: string | null) => {
+  await testDb.execute(sql`
+    INSERT INTO "course-video-manager_course" (id, name, role)
+    VALUES (${id}, ${name}, ${role})
+  `);
+  return id;
+};
 
 interface Window {
   from: string;
@@ -66,6 +79,7 @@ describe("cvm active-time stats", () => {
     await worked("animatic-review", 2, 30);
     await worked("editing", 3, 12);
     await worked("other", 4, 3);
+    await worked("diagramming", 5, 6);
     await worked("planning", 40, 48);
 
     const result = await run([
@@ -88,9 +102,10 @@ describe("cvm active-time stats", () => {
           planning: 90,
           animaticReview: 30,
           editing: 12,
+          diagramming: 6,
           filming: 0,
           other: 3,
-          total: 135,
+          total: 141,
         },
       },
       previous: {
@@ -98,6 +113,7 @@ describe("cvm active-time stats", () => {
           planning: 48,
           animaticReview: 0,
           editing: 0,
+          diagramming: 0,
           filming: 0,
           other: 0,
           total: 48,
@@ -106,6 +122,86 @@ describe("cvm active-time stats", () => {
     });
     expect(stats.current.to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(stats.previous.from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("splits each window by Course with --by course, with its role, and the unattributed rest", async () => {
+    const paid = await course("course-paid", "Paid Course", "revenue");
+    const unset = await course("course-unset", "Unset Course", null);
+    await worked("planning", 1, 30, paid);
+    await worked("editing", 2, 12, paid);
+    await worked("planning", 3, 18, unset);
+    await worked("diagramming", 4, 6);
+    await worked("planning", 40, 9, unset);
+
+    const result = await run([
+      "active-time",
+      "stats",
+      "--days",
+      "30",
+      "--time-zone",
+      "UTC",
+      "--by",
+      "course",
+    ]);
+
+    expect(result.stderr).toBe("");
+    expect(result.exitCode).toBe(0);
+    const stats = one<
+      Stats & {
+        current: Window & {
+          courses: Array<{
+            courseId: string;
+            name: string;
+            role: string;
+            minutes: Record<string, number>;
+          }>;
+          unattributed: { minutes: Record<string, number> };
+        };
+        previous: Window & { courses: unknown[] };
+      }
+    >(result.stdout);
+    expect(stats.current.minutes.total).toBe(66);
+    expect(
+      stats.current.courses.map(({ courseId, name, role, minutes }) => ({
+        courseId,
+        name,
+        role,
+        planning: minutes.planning,
+        editing: minutes.editing,
+        total: minutes.total,
+      }))
+    ).toEqual([
+      {
+        courseId: paid,
+        name: "Paid Course",
+        role: "revenue",
+        planning: 30,
+        editing: 12,
+        total: 42,
+      },
+      {
+        courseId: unset,
+        name: "Unset Course",
+        role: "unclassified",
+        planning: 18,
+        editing: 0,
+        total: 18,
+      },
+    ]);
+    expect(stats.current.unattributed.minutes).toMatchObject({
+      diagramming: 6,
+      total: 6,
+    });
+    expect(stats.previous.courses).toMatchObject([
+      { courseId: unset, minutes: { planning: 9 } },
+    ]);
+  });
+
+  it("prints no Course split without --by course", async () => {
+    const stats = one<Record<string, Record<string, unknown>>>(
+      (await run(["active-time", "stats", "--days", "7"])).stdout
+    );
+    expect(stats.current).not.toHaveProperty("courses");
   });
 
   it("defaults to UK time, whatever this machine's zone", async () => {

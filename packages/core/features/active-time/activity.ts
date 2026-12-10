@@ -1,5 +1,6 @@
 export const ACTIVITIES_BY_PRECEDENCE = [
   "filming",
+  "diagramming",
   "editing",
   "animatic-review",
   "planning",
@@ -17,6 +18,8 @@ export const ACTIVITIES_AS_SQL_LIST = ACTIVITIES_BY_PRECEDENCE.map(
 export interface ActiveTimeSpanSend {
   readonly id: string;
   readonly activity: Activity;
+  readonly courseId: string | null;
+  readonly videoId: string | null;
   readonly startedAgoMs: number;
   readonly endedAgoMs: number;
 }

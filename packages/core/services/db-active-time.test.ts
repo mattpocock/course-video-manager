@@ -34,6 +34,8 @@ const record = (
   spans: ReadonlyArray<{
     id?: string;
     activity: Activity;
+    courseId?: string | null;
+    videoId?: string | null;
     startedAgoMs: number;
     endedAgoMs: number;
   }>
@@ -41,12 +43,58 @@ const record = (
   Effect.runPromise(
     recordActiveTimeSpans(testDb, {
       nowMs,
-      spans: spans.map((span) => ({ id: crypto.randomUUID(), ...span })),
+      spans: spans.map((span) => ({
+        id: crypto.randomUUID(),
+        courseId: null,
+        videoId: null,
+        ...span,
+      })),
     })
   );
 
-const span = (activity: Activity, fromMs: number, toMs: number) =>
-  record(toMs, [{ activity, startedAgoMs: toMs - fromMs, endedAgoMs: 0 }]);
+const span = (
+  activity: Activity,
+  fromMs: number,
+  toMs: number,
+  subject: { courseId?: string; videoId?: string } = {}
+) =>
+  record(toMs, [
+    { activity, startedAgoMs: toMs - fromMs, endedAgoMs: 0, ...subject },
+  ]);
+
+const seedCourse = async (
+  name: string,
+  role: "revenue" | "audience" | "internal" | null = null
+) => {
+  const [course] = await testDb
+    .insert(schema.courses)
+    .values({ name, role })
+    .returning();
+  if (!course) throw new Error("no course");
+  const [draft] = await testDb
+    .insert(schema.commits)
+    .values({ repoId: course.id, name: "Draft" })
+    .returning();
+  const [section] = await testDb
+    .insert(schema.sections)
+    .values({ commitId: draft?.id ?? "", order: 1 })
+    .returning();
+  const [lesson] = await testDb
+    .insert(schema.lessons)
+    .values({ sectionId: section?.id ?? "", order: 1 })
+    .returning();
+  const [video] = await testDb
+    .insert(schema.videos)
+    .values({ lessonId: lesson?.id, title: "V", originalFootagePath: "/f" })
+    .returning();
+  return { courseId: course.id, videoId: video?.id ?? "" };
+};
+
+const storedSubjects = async () =>
+  (await testDb.select().from(schema.activeTimeSpans)).map((row) => ({
+    courseId: row.courseId,
+    videoId: row.videoId,
+  }));
 
 const stats = (days: number, { nowMs = NOW_MS, timeZone = LONDON } = {}) =>
   Effect.runPromise(getActiveTimeByActivity(testDb, { nowMs, timeZone, days }));
@@ -55,6 +103,7 @@ const seconds = (
   values: Partial<Record<Activity, number>> = {}
 ): Record<Activity, number> => ({
   filming: 0,
+  diagramming: 0,
   editing: 0,
   "animatic-review": 0,
   planning: 0,
@@ -67,10 +116,12 @@ const recordingSession = async (session: {
   stoppedAtMs?: number;
   status: "recording" | "stopped" | "crashed";
   clipEnds?: ReadonlyArray<number>;
+  videoId?: string;
 }) => {
   const id = crypto.randomUUID();
   await testDb.insert(schema.recordingSessions).values({
     id,
+    videoId: session.videoId,
     cameraFilePath: "/c",
     screenFilePath: "/s",
     micFilePath: "/m",
@@ -127,6 +178,98 @@ describe("recording Active Time", () => {
   });
 });
 
+describe("tying Active Time to a Course", () => {
+  it("keeps the Course a page names, takes a Video's Course from the Video, and keeps no id the database doesn't hold", async () => {
+    const course = await seedCourse("Course A");
+    const [standalone] = await testDb
+      .insert(schema.videos)
+      .values({ title: "S", originalFootagePath: "/f" })
+      .returning();
+
+    const at = (minutes: number) => NOW_MS - minutes * MINUTE;
+    await span("planning", at(50), at(45), { courseId: course.courseId });
+    await span("editing", at(40), at(35), { videoId: course.videoId });
+    await span("editing", at(30), at(25), { videoId: standalone?.id ?? "" });
+    await span("planning", at(20), at(15), { courseId: "gone" });
+    await span("other", at(10), at(5), { videoId: "gone" });
+    await span("diagramming", at(4), at(3));
+
+    expect(await storedSubjects()).toEqual(
+      expect.arrayContaining([
+        { courseId: course.courseId, videoId: null },
+        { courseId: course.courseId, videoId: course.videoId },
+        { courseId: null, videoId: standalone?.id },
+        { courseId: null, videoId: null },
+      ])
+    );
+    expect(
+      (await storedSubjects()).filter(
+        (s) => s.courseId === null && s.videoId === null
+      )
+    ).toHaveLength(3);
+  });
+
+  it("splits each window by Course, with the Course's role, and what no Course claims separately", async () => {
+    const a = await seedCourse("Course A", "revenue");
+    const b = await seedCourse("Course B");
+    const at = (minutes: number) => london(2026, 12, 10, 10, minutes, 0);
+    await span("planning", at(0), at(20), { courseId: a.courseId });
+    await span("editing", at(20), at(30), { videoId: b.videoId });
+    await span("other", at(30), at(40));
+    await recordingSession({
+      startedAtMs: at(40),
+      stoppedAtMs: at(55),
+      status: "stopped",
+      videoId: a.videoId,
+    });
+    await span("diagramming", at(45), at(60));
+
+    const result = await stats(1);
+
+    expect(result.current.courses).toEqual([
+      {
+        courseId: a.courseId,
+        name: "Course A",
+        role: "revenue",
+        seconds: seconds({ planning: 20 * 60, filming: 15 * 60 }),
+      },
+      {
+        courseId: b.courseId,
+        name: "Course B",
+        role: null,
+        seconds: seconds({ editing: 10 * 60 }),
+      },
+    ]);
+    expect(result.current.unattributed).toEqual(
+      seconds({ other: 10 * 60, diagramming: 5 * 60 })
+    );
+    expect(result.current.seconds).toEqual(
+      seconds({
+        planning: 20 * 60,
+        editing: 10 * 60,
+        other: 10 * 60,
+        filming: 15 * 60,
+        diagramming: 5 * 60,
+      })
+    );
+    expect(result.previous.courses).toEqual([]);
+  });
+
+  it("gives an instant two stretches of the same Activity share to the one with a Course", async () => {
+    const a = await seedCourse("Course A");
+    const at = (minutes: number) => london(2026, 12, 10, 10, minutes, 0);
+    await span("planning", at(0), at(10));
+    await span("planning", at(5), at(10), { courseId: a.courseId });
+
+    const result = await stats(1);
+
+    expect(result.current.courses[0]?.seconds).toEqual(
+      seconds({ planning: 5 * 60 })
+    );
+    expect(result.current.unattributed).toEqual(seconds({ planning: 5 * 60 }));
+  });
+});
+
 describe("Active Time by Activity", () => {
   it("counts each instant of overlapping stretches once, for the Activity with the highest precedence", async () => {
     const at = (minutes: number) => london(2026, 12, 10, 10, minutes, 0);
@@ -134,18 +277,20 @@ describe("Active Time by Activity", () => {
     await span("planning", at(10), at(40));
     await span("animatic-review", at(20), at(30));
     await span("editing", at(25), at(35));
+    await span("diagramming", at(33), at(38));
     await recordingSession({
       startedAtMs: at(28),
-      stoppedAtMs: at(32),
+      stoppedAtMs: at(34),
       status: "stopped",
     });
 
     expect((await stats(1)).current.seconds).toEqual(
       seconds({
-        filming: 4 * 60,
-        editing: 6 * 60,
+        filming: 6 * 60,
+        diagramming: 4 * 60,
+        editing: 3 * 60,
         "animatic-review": 5 * 60,
-        planning: 15 * 60,
+        planning: 12 * 60,
         other: 30 * 60,
       })
     );
@@ -209,7 +354,7 @@ describe("Active Time by Activity", () => {
 
     const result = await stats(1, { nowMs });
 
-    expect(result.current).toEqual({
+    expect(result.current).toMatchObject({
       from: "2026-03-29",
       to: "2026-03-29",
       seconds: seconds({ other: 22.5 * 60 * 60 }),
@@ -241,7 +386,7 @@ describe("Active Time by Activity", () => {
 
     const result = await stats(7);
 
-    expect(result.current).toEqual({
+    expect(result.current).toMatchObject({
       from: "2026-12-04",
       to: "2026-12-10",
       seconds: seconds({ planning: 30 * 60 }),

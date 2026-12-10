@@ -287,10 +287,75 @@ describe("Active Time in a CVM tab", () => {
     expect(activityAt("/courses/c1/changelog")).toBe("other");
     expect(activityAt("/videos/v1/post")).toBe("other");
     expect(activityAt("/videos/v1/lesson")).toBe("other");
-    expect(activityAt("/diagram-playground/d1")).toBe("other");
+    expect(activityAt("/diagram-playground")).toBe("diagramming");
+    expect(activityAt("/diagram-playground/d1")).toBe("diagramming");
     expect(activityAt("/teleprompter")).toBeNull();
     expect(activityAt("/stream-chat")).toBeNull();
     expect(activityAt("/diagram-render")).toBeNull();
+  });
+
+  it("names the Course or Video each page is about, and nothing for the rest", () => {
+    const subjectAt = (path: string) => {
+      const t = tab(path);
+      t.interact();
+      t.advance(SECOND);
+      t.leave();
+      const [sent] = spansToSend(t.lastFlush());
+      return { courseId: sent?.courseId, videoId: sent?.videoId };
+    };
+
+    expect(subjectAt("/courses/c1")).toEqual({ courseId: "c1", videoId: null });
+    expect(subjectAt("/courses/c1/planning")).toEqual({
+      courseId: "c1",
+      videoId: null,
+    });
+    expect(subjectAt("/courses/c1/sections/s1")).toEqual({
+      courseId: "c1",
+      videoId: null,
+    });
+    expect(subjectAt("/videos/v1/edit")).toEqual({
+      courseId: null,
+      videoId: "v1",
+    });
+    expect(subjectAt("/videos/v1/animatic")).toEqual({
+      courseId: null,
+      videoId: "v1",
+    });
+    expect(subjectAt("/streaming/v1")).toEqual({
+      courseId: null,
+      videoId: "v1",
+    });
+    expect(subjectAt("/diagram-playground/d1")).toEqual({
+      courseId: null,
+      videoId: null,
+    });
+    expect(subjectAt("/pitches/p1")).toEqual({ courseId: null, videoId: null });
+    expect(subjectAt("/")).toEqual({ courseId: null, videoId: null });
+  });
+
+  it("closes the stretch on a move to another Course or Video within the same Activity", () => {
+    const t = tab("/courses/c1");
+    t.interact();
+    t.advance(MINUTE);
+    t.go("/courses/c2/planning");
+    const [first] = spansToSend(t.lastFlush());
+    expect(first).toMatchObject({
+      activity: "planning",
+      courseId: "c1",
+      startedAgoMs: MINUTE,
+      endedAgoMs: 0,
+    });
+    t.acknowledge(t.lastFlush());
+    t.advance(20 * SECOND);
+    t.leave();
+
+    const [second] = spansToSend(t.lastFlush());
+    expect(second).toMatchObject({
+      activity: "planning",
+      courseId: "c2",
+      startedAgoMs: 20 * SECOND,
+    });
+    expect(second?.id).not.toBe(first?.id);
   });
 
   it("sends what it holds by beacon when the page goes away", () => {

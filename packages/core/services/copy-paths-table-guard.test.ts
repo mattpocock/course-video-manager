@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
@@ -193,6 +193,14 @@ async function seedEveryTable() {
   await testDb
     .insert(schema.postingQueueEntries)
     .values({ videoId, order: "a0" });
+  await testDb.insert(schema.activeTimeSpans).values({
+    id: crypto.randomUUID(),
+    activity: "editing",
+    courseId: course?.id,
+    videoId,
+    startedAt: sql`now()`,
+    endedAt: sql`now()`,
+  });
   return { course: course!, version: version!, video: video! };
 }
 

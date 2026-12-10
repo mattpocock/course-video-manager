@@ -638,11 +638,11 @@ _Avoid_: Mode, Flavour, Environment
 ### Time tracking
 
 **Active Time**:
-The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or an Animatic or Clip playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Only the spans and their Activity are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it. See ADR 0066.
+The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or an Animatic or Clip playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Each stretch is tied to the **Course** it was about where there is one (a Course's pages; a Video's tabs, its Streaming tab and its Recording Sessions, through the Video's Lesson), and to the **Video** when there is one. Only the spans, their Activity and those two ids are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it, by Course with `--by course`. See ADR 0066.
 _Avoid_: Screen time, Session time, Tracked time, Work time
 
 **Activity**:
-What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **animatic review** (a Video's **Animatic**), **editing** (the video editor), **filming** (a **Recording Session**, the Streaming tab, an AV Calibration) or **other** (everything else). Where stretches overlap, each instant counts for the highest: filming, then editing, animatic review, planning, other.
+What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **animatic review** (a Video's **Animatic**), **editing** (the video editor), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the Streaming tab, an AV Calibration) or **other** (everything else). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
 _Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle time is simply not Active Time)
 
 ### Background work

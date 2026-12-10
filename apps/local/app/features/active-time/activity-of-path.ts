@@ -17,6 +17,8 @@ const ACTIVITY_BY_ROUTE: ReadonlyArray<readonly [string, Activity | null]> = [
   ["/streaming", "filming"],
   ["/streaming/:id", "filming"],
   ["/av-calibration", "filming"],
+  ["/diagram-playground", "diagramming"],
+  ["/diagram-playground/:id", "diagramming"],
 ];
 
 const segments = (pathname: string) =>
@@ -32,4 +34,21 @@ export const activityOfPath = (pathname: string): Activity | null => {
     matches(segments(route), path)
   );
   return found === undefined ? "other" : found[1];
+};
+
+export interface ActiveTimeSubject {
+  readonly courseId: string | null;
+  readonly videoId: string | null;
+}
+
+export const NO_SUBJECT: ActiveTimeSubject = { courseId: null, videoId: null };
+
+export const subjectOfPath = (pathname: string): ActiveTimeSubject => {
+  const [first, id] = segments(pathname);
+  if (id === undefined) return NO_SUBJECT;
+  if (first === "courses") return { courseId: id, videoId: null };
+  if (first === "videos" || first === "streaming") {
+    return { courseId: null, videoId: id };
+  }
+  return NO_SUBJECT;
 };

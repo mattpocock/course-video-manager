@@ -105,6 +105,8 @@ const overrides = (ctx: {
   // rows on a Chapter.
   "clip_mockup_comment.clipMockupId": (i) => (i % 2 === 0 ? undefined : null),
   "clip_mockup_comment.chapterId": (i) => (i % 2 === 1 ? undefined : null),
+  "active_time_span.activity": () => "editing",
+  "active_time_span.courseId": () => null,
 });
 
 let testDb: TestDb;

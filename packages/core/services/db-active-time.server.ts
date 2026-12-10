@@ -1,6 +1,16 @@
 import { sql, type SQL } from "drizzle-orm";
 import { Clock, Effect } from "effect";
-import { activeTimeSpans, clips, recordingSessions } from "../db/schema.js";
+import {
+  activeTimeSpans,
+  clips,
+  commits,
+  courses,
+  lessons,
+  recordingSessions,
+  sections,
+  videos,
+} from "../db/schema.js";
+import type { CourseRole } from "../features/courses/course-role.js";
 import {
   ACTIVITIES_AS_SQL_LIST,
   type ActiveTimeSpanSend,
@@ -10,16 +20,44 @@ import { makeDbCall as dbCall } from "./db-job-calls.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 
+export type ActivitySeconds = Readonly<Record<Activity, number>>;
+
+export interface ActiveTimeCourse {
+  readonly courseId: string;
+  readonly name: string;
+  readonly role: CourseRole | null;
+  readonly seconds: ActivitySeconds;
+}
+
 export interface ActiveTimeWindow {
   readonly from: string;
   readonly to: string;
-  readonly seconds: Readonly<Record<Activity, number>>;
+  readonly seconds: ActivitySeconds;
+  readonly courses: ReadonlyArray<ActiveTimeCourse>;
+  readonly unattributed: ActivitySeconds;
 }
 
 const RECORDING_SESSION_LONGEST = sql`interval '12 hours'`;
 
 const instant = (ms: number) =>
   sql`to_timestamp(${ms}::double precision / 1000)`;
+
+const courseOfVideo = (videoId: SQL) => sql`(
+  SELECT m.course_id FROM ${videos} v
+  JOIN ${lessons} l ON l.id = v.lesson_id
+  JOIN ${sections} s ON s.id = l.section_id
+  JOIN ${commits} m ON m.id = s.commit_id
+  WHERE v.id = ${videoId}
+)`;
+
+const emptySeconds = (): Record<Activity, number> => ({
+  filming: 0,
+  diagramming: 0,
+  editing: 0,
+  "animatic-review": 0,
+  planning: 0,
+  other: 0,
+});
 
 export const recordActiveTimeSpans = Effect.fn("recordActiveTimeSpans")(
   function* (
@@ -37,6 +75,11 @@ export const recordActiveTimeSpans = Effect.fn("recordActiveTimeSpans")(
           input.spans.map((span) => ({
             id: span.id,
             activity: span.activity,
+            courseId: sql`coalesce(
+              (SELECT c.id FROM ${courses} c WHERE c.id = ${span.courseId}),
+              ${courseOfVideo(sql`${span.videoId}`)}
+            )`,
+            videoId: sql`(SELECT v.id FROM ${videos} v WHERE v.id = ${span.videoId})`,
             startedAt: instant(input.nowMs - span.startedAgoMs),
             endedAt: instant(input.nowMs - span.endedAgoMs),
           }))
@@ -90,17 +133,24 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
           db.execute<{
             is_current: boolean;
             activity: Activity;
+            course_id: string | null;
+            course_name: string | null;
+            course_role: CourseRole | null;
             seconds: number | string;
           }>(sql`
             WITH stretches AS (
               SELECT ${activeTimeSpans.activity} AS activity,
+                     ${activeTimeSpans.courseId} AS course_id,
                      ${activeTimeSpans.startedAt} AS started_at,
                      ${activeTimeSpans.endedAt} AS ended_at
               FROM ${activeTimeSpans}
               WHERE ${activeTimeSpans.endedAt} > ${previousFrom}
                 AND ${activeTimeSpans.startedAt} < ${now}
               UNION ALL
-              SELECT 'filming', ${recordingSessions.startedAt}, ${sessionEnd}
+              SELECT 'filming',
+                     ${courseOfVideo(sql`${recordingSessions.videoId}`)},
+                     ${recordingSessions.startedAt},
+                     ${sessionEnd}
               FROM ${recordingSessions}
               WHERE ${recordingSessions.startedAt} < ${now}
                 AND ${recordingSessions.startedAt}
@@ -108,6 +158,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
             ),
             ranked AS (
               SELECT array_position(${activities}, activity) AS rank,
+                     course_id,
                      greatest(started_at, ${previousFrom}) AS started_at,
                      least(ended_at, ${now}) AS ended_at
               FROM stretches
@@ -125,18 +176,25 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
               FROM instants
             ),
             counted AS (
-              SELECT p.started_at, p.ended_at, min(c.rank) AS rank
+              SELECT p.started_at, p.ended_at, min(c.rank) AS rank,
+                     (array_agg(c.course_id ORDER BY c.rank, c.course_id IS NULL, c.course_id))[1]
+                       AS course_id
               FROM pieces p
               JOIN clipped c
                 ON c.started_at <= p.started_at AND c.ended_at >= p.ended_at
               WHERE p.ended_at IS NOT NULL
               GROUP BY p.started_at, p.ended_at
             )
-            SELECT started_at >= ${currentFrom} AS is_current,
-                   (${activities})[rank] AS activity,
-                   sum(extract(epoch FROM ended_at - started_at)) AS seconds
+            SELECT counted.started_at >= ${currentFrom} AS is_current,
+                   (${activities})[counted.rank] AS activity,
+                   counted.course_id,
+                   course.name AS course_name,
+                   course.role AS course_role,
+                   sum(extract(epoch FROM counted.ended_at - counted.started_at))
+                     AS seconds
             FROM counted
-            GROUP BY 1, 2
+            LEFT JOIN ${courses} course ON course.id = counted.course_id
+            GROUP BY 1, 2, 3, 4, 5
           `)
         ),
         dbCall(() =>
@@ -156,19 +214,41 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
       { concurrency: "unbounded" }
     );
 
-    const sumOf = (isCurrent: boolean) => {
-      const seconds = {
-        filming: 0,
-        editing: 0,
-        "animatic-review": 0,
-        planning: 0,
-        other: 0,
-      } satisfies Record<Activity, number>;
+    const windowOf = (isCurrent: boolean) => {
+      const seconds = emptySeconds();
+      const unattributed = emptySeconds();
+      const byCourse = new Map<
+        string,
+        Omit<ActiveTimeCourse, "seconds"> & {
+          seconds: Record<Activity, number>;
+        }
+      >();
       for (const row of totals.rows) {
-        if (row.is_current === isCurrent)
-          seconds[row.activity] += Number(row.seconds);
+        if (row.is_current !== isCurrent) continue;
+        const value = Number(row.seconds);
+        seconds[row.activity] += value;
+        if (row.course_id === null) {
+          unattributed[row.activity] += value;
+          continue;
+        }
+        const course = byCourse.get(row.course_id) ?? {
+          courseId: row.course_id,
+          name: row.course_name ?? "",
+          role: row.course_role,
+          seconds: emptySeconds(),
+        };
+        course.seconds[row.activity] += value;
+        byCourse.set(row.course_id, course);
       }
-      return seconds;
+      const total = (s: ActivitySeconds) =>
+        Object.values(s).reduce((sum, v) => sum + v, 0);
+      const courses = [...byCourse.values()].sort(
+        (a, b) =>
+          total(b.seconds) - total(a.seconds) ||
+          a.name.localeCompare(b.name) ||
+          a.courseId.localeCompare(b.courseId)
+      );
+      return { seconds, courses, unattributed };
     };
     const day = bounds.rows[0];
     if (day === undefined) {
@@ -180,11 +260,11 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
     return {
       days: input.days,
       timeZone: input.timeZone,
-      current: { from: day.current_from, to: day.today, seconds: sumOf(true) },
+      current: { from: day.current_from, to: day.today, ...windowOf(true) },
       previous: {
         from: day.previous_from,
         to: day.previous_to,
-        seconds: sumOf(false),
+        ...windowOf(false),
       },
     } satisfies {
       readonly days: number;

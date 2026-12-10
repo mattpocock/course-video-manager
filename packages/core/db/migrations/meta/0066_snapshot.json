@@ -4536,6 +4536,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "course_id": {
+          "name": "course_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "video_id": {
+          "name": "video_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "started_at": {
           "name": "started_at",
           "type": "timestamp with time zone",
@@ -4571,16 +4583,65 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "active_time_span_course_id_idx": {
+          "name": "active_time_span_course_id_idx",
+          "columns": [
+            {
+              "expression": "course_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "active_time_span_video_id_idx": {
+          "name": "active_time_span_video_id_idx",
+          "columns": [
+            {
+              "expression": "video_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "course-video-manager_active_time_span_course_id_course-video-manager_course_id_fk": {
+          "name": "course-video-manager_active_time_span_course_id_course-video-manager_course_id_fk",
+          "tableFrom": "course-video-manager_active_time_span",
+          "tableTo": "course-video-manager_course",
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "course-video-manager_active_time_span_video_id_course-video-manager_video_id_fk": {
+          "name": "course-video-manager_active_time_span_video_id_course-video-manager_video_id_fk",
+          "tableFrom": "course-video-manager_active_time_span",
+          "tableTo": "course-video-manager_video",
+          "columnsFrom": ["video_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "active_time_span_activity_valid": {
           "name": "active_time_span_activity_valid",
-          "value": "\"course-video-manager_active_time_span\".\"activity\" IN ('filming', 'editing', 'animatic-review', 'planning', 'other')"
+          "value": "\"course-video-manager_active_time_span\".\"activity\" IN ('filming', 'diagramming', 'editing', 'animatic-review', 'planning', 'other')"
         },
         "active_time_span_ends_after_start": {
           "name": "active_time_span_ends_after_start",
