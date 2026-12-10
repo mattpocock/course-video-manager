@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
   varchar,
 } from "drizzle-orm/pg-core";
 import { createTable } from "./table-creator.js";
@@ -22,6 +23,10 @@ import {
   type CourseRole,
 } from "../features/courses/course-role.js";
 import type { VideoFormat } from "../features/videos/video-format.js";
+import {
+  ACTIVITIES_BY_PRECEDENCE,
+  type Activity,
+} from "../features/active-time/activity.js";
 import type { TranscriptionStatus } from "../features/videos/transcription-status.js";
 import type { ClipMockupVoiceStatus } from "../features/clip-mockups/voice-status.js";
 import type { ClipOrigin } from "../features/videos/clip-origin.js";
@@ -612,6 +617,7 @@ export const recordingSessions = createTable(
     })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
+    stoppedAt: timestamp("stopped_at", { mode: "date", withTimezone: true }),
     /** The Silence Length fixed when recording started. */
     silenceLength: text("silence_length")
       .$type<"short" | "long">()
@@ -653,6 +659,39 @@ export const recordingSessions = createTable(
     check(
       "recording_session_format_valid",
       sql`${table.format} IN ('landscape', 'short')`
+    ),
+  ]
+);
+
+export const activeTimeSpans = createTable(
+  "active_time_span",
+  {
+    id: uuid("id").notNull().primaryKey(),
+    activity: text("activity").$type<Activity>().notNull(),
+    startedAt: timestamp("started_at", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+    endedAt: timestamp("ended_at", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+    createdAt: timestamp("created_at", {
+      mode: "date",
+      withTimezone: true,
+    })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("active_time_span_started_at_idx").on(table.startedAt),
+    check(
+      "active_time_span_activity_valid",
+      sql`${table.activity} IN (${sql.raw(ACTIVITIES_BY_PRECEDENCE.map((activity) => `'${activity}'`).join(", "))})`
+    ),
+    check(
+      "active_time_span_ends_after_start",
+      sql`${table.endedAt} >= ${table.startedAt}`
     ),
   ]
 );
