@@ -522,3 +522,36 @@ describe("archiving a Chapter", () => {
       }).pipe(Effect.provide(testLayer))
   );
 });
+
+describe("moving a Chapter", () => {
+  it.effect(
+    "carries its Clip Mockups, and lands past those opening its anchor",
+    () =>
+      Effect.gen(function* () {
+        const video = yield* makeVideo();
+        const a = yield* makeChapter(video.id, "A", "a0");
+        const b = yield* makeChapter(video.id, "B", "a1");
+        const ops = yield* ClipMockupOperationsService;
+        yield* ops.createClipMockups(video.id, [moment("a1")], a.id);
+        yield* ops.createClipMockups(video.id, [moment("b1")], b.id);
+        const clipOps = yield* ClipOperationsService;
+        const [b1] = (yield* ops.readAnimatic(video.id)).clipMockups.slice(1);
+
+        yield* clipOps.moveChapterToPosition(a.id, b1?.id ?? "");
+        expect(yield* timelineOf(video.id)).toEqual([
+          "chapter B",
+          "mockup b1",
+          "chapter A",
+          "mockup a1",
+        ]);
+
+        yield* clipOps.reorderChapter(a.id, "up");
+        expect(yield* timelineOf(video.id)).toEqual([
+          "chapter A",
+          "mockup a1",
+          "chapter B",
+          "mockup b1",
+        ]);
+      }).pipe(Effect.provide(testLayer))
+  );
+});

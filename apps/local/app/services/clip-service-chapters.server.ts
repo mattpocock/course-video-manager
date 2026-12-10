@@ -5,6 +5,7 @@ import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import type { Database } from "@/services/drizzle-service.server";
 import type { TimelineKey } from "@cvm/core/lib/timeline";
+import { chapterBoundsAfter } from "@cvm/core/lib/timeline-chapter-moves";
 import type { ClipServiceEventOf } from "./clip-service";
 import {
   type LoggerAdapter,
@@ -51,7 +52,7 @@ const boundsAtInsertionPoint = (
       (item) =>
         item.type === "clip" && item.id === insertionPoint.databaseClipId
     );
-    return boundsAfterIndex(
+    return chapterBoundsAfter(
       allItems,
       indexOrThrow(
         index,
@@ -63,7 +64,7 @@ const boundsAtInsertionPoint = (
     const index = allItems.findIndex(
       (item) => item.type === "chapter" && item.id === insertionPoint.chapterId
     );
-    return boundsAfterIndex(
+    return chapterBoundsAfter(
       allItems,
       indexOrThrow(
         index,
@@ -148,7 +149,7 @@ export const createChapterAtPosition = (
     const bounds =
       position === "before"
         ? boundsAfterIndex(allItems, targetIndex - 1)
-        : boundsAfterIndex(allItems, targetIndex);
+        : chapterBoundsAfter(allItems, targetIndex);
 
     return yield* insertChapterBetween(db, logger, {
       videoId,

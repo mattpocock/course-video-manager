@@ -111,7 +111,9 @@ export const MOVE_HELP = `Reposition a Chapter within its Video's timeline.
 
 Requires exactly one of --before / --after <id>, where <id> is another item on
 the SAME video (a Clip OR a Chapter, since they share one order space). Jumps
-straight to the position in one call. An unknown anchor, or a chapter that does
+straight to the position in one call. The Clip Mockups straight under the
+Chapter move with it, and it lands past any Clip Mockups that follow the
+--after item, so no Clip Mockup changes Chapter. An unknown anchor, or a chapter that does
 not exist / is archived, is a not-found (exit 2); passing both flags or neither
 is invalid input (exit 3). Needs the Video to be in the Draft.
 

@@ -1,4 +1,6 @@
 import { clips, chapters } from "@/db/schema";
+import { chapterStepped } from "@cvm/core/lib/timeline-chapter-moves";
+import { writeTimelineKeys } from "@cvm/core/services/db-timeline-rekey.server";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
@@ -106,21 +108,12 @@ export const reorderChapter = (
     }
 
     const allItems = yield* getTimelineKeys(db, chapter.videoId);
-
-    const itemIndex = allItems.findIndex(
-      (item) => item.type === "chapter" && item.id === event.chapterId
-    );
-    const newOrder = orderOneStepAlong(allItems, itemIndex, event.direction);
-    if (newOrder === null) {
+    const rekeyed = chapterStepped(allItems, event.chapterId, event.direction);
+    if (rekeyed === null) {
       return;
     }
 
-    yield* dbCall(() =>
-      db
-        .update(chapters)
-        .set({ order: newOrder })
-        .where(eq(chapters.id, event.chapterId))
-    );
+    yield* writeTimelineKeys(db, rekeyed);
 
     yield* touchVideoUpdatedAt(db, chapter.videoId);
 

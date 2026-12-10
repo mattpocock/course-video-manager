@@ -88,7 +88,6 @@
   "packages/core/lib/simple-diagram/lib/read.ts": 1,
   "packages/core/lib/simple-diagram/lib/validate.ts": 1,
   "packages/core/lib/simple-diagram/lib/write.ts": 2,
-  "packages/core/services/db-chapter-operations.server.ts": 1,
   "packages/core/services/db-job-enqueue.server.ts": 1,
   "packages/core/services/db-search-operations.server.ts": 1,
   "scripts/check-background-jobs-network.ts": 2,

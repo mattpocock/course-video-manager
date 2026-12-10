@@ -10,6 +10,12 @@ import {
 } from "./draft-guard.server.js";
 import { orderKeyBeforeItem } from "../lib/sort-by-order.js";
 import { timelineKeys } from "../lib/timeline.js";
+import {
+  chapterBoundsAfter,
+  chapterMovedBefore,
+  chapterStepped,
+} from "../lib/timeline-chapter-moves.js";
+import { writeTimelineKeys } from "./db-timeline-rekey.server.js";
 import { readTimeline } from "./db-timeline.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { createChapterLearningGoalOperationsUnwrapped } from "./db-chapter-learning-goal-operations.server.js";
@@ -107,11 +113,10 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         });
       }
 
-      const insertAfterItem = allItems[insertAfterClipIndex];
-      prevOrder = insertAfterItem?.order ?? null;
-
-      const nextItem = allItems[insertAfterClipIndex + 1];
-      nextOrder = nextItem?.order ?? null;
+      ({ prevOrder, nextOrder } = chapterBoundsAfter(
+        allItems,
+        insertAfterClipIndex
+      ));
     } else if (insertionPoint.type === "after-chapter") {
       // Insert after specific chapter
       const insertAfterSectionIndex = allItems.findIndex(
@@ -127,11 +132,10 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         });
       }
 
-      const insertAfterItem = allItems[insertAfterSectionIndex];
-      prevOrder = insertAfterItem?.order ?? null;
-
-      const nextItem = allItems[insertAfterSectionIndex + 1];
-      nextOrder = nextItem?.order ?? null;
+      ({ prevOrder, nextOrder } = chapterBoundsAfter(
+        allItems,
+        insertAfterSectionIndex
+      ));
     }
 
     const [order] = generateNKeysBetween(prevOrder, nextOrder, 1);
@@ -191,10 +195,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         const prevItem = allItems[targetIndex - 1];
         prevOrder = prevItem?.order ?? null;
       } else {
-        // Insert after target item
-        prevOrder = allItems[targetIndex]?.order ?? null;
-        const nextItem = allItems[targetIndex + 1];
-        nextOrder = nextItem?.order ?? null;
+        ({ prevOrder, nextOrder } = chapterBoundsAfter(allItems, targetIndex));
       }
 
       const [order] = generateNKeysBetween(prevOrder, nextOrder, 1);
@@ -322,41 +323,12 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     }
 
     const allItems = timelineKeys(yield* readTimeline(db, chapter.videoId));
-
-    const itemIndex = allItems.findIndex(
-      (item) => item.type === "chapter" && item.id === chapterId
-    );
-    const targetIndex = direction === "up" ? itemIndex - 1 : itemIndex + 1;
-
-    // Check boundaries
-    if (targetIndex < 0 || targetIndex >= allItems.length) {
+    const rekeyed = chapterStepped(allItems, chapterId, direction);
+    if (rekeyed === null) {
       return { success: false, reason: "boundary" };
     }
 
-    // Calculate new order
-    let newOrder: string;
-    if (direction === "up") {
-      const prevItem = allItems[targetIndex - 1];
-      const nextItem = allItems[targetIndex];
-      const prevOrder = prevItem?.order ?? null;
-      const nextOrder = nextItem!.order;
-      const [order] = generateNKeysBetween(prevOrder, nextOrder, 1);
-      newOrder = order!;
-    } else {
-      const prevItem = allItems[targetIndex];
-      const nextItem = allItems[targetIndex + 1];
-      const prevOrder = prevItem!.order;
-      const nextOrder = nextItem?.order ?? null;
-      const [order] = generateNKeysBetween(prevOrder, nextOrder, 1);
-      newOrder = order!;
-    }
-
-    yield* makeDbCall(() =>
-      db
-        .update(chapters)
-        .set({ order: newOrder })
-        .where(eq(chapters.id, chapterId))
-    );
+    yield* writeTimelineKeys(db, rekeyed);
 
     return { success: true };
   });
@@ -445,21 +417,17 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     yield* requireDraftForChapter(db, chapterId);
     const chapter = yield* getChapterById(chapterId);
 
-    const items = (yield* mergedTimeline(chapter.videoId)).filter(
-      (item) => item.id !== chapterId
-    );
+    const items = yield* mergedTimeline(chapter.videoId);
 
-    const order = orderKeyBeforeItem(items, beforeItemId);
-    if (order === null) {
+    const rekeyed = chapterMovedBefore(items, chapterId, beforeItemId);
+    if (rekeyed === null) {
       return yield* new NotFoundError({
         type: "moveChapterToPosition",
         params: { chapterId: beforeItemId },
       });
     }
 
-    yield* makeDbCall(() =>
-      db.update(chapters).set({ order }).where(eq(chapters.id, chapterId))
-    );
+    yield* writeTimelineKeys(db, rekeyed);
 
     return yield* getChapterById(chapterId);
   });
