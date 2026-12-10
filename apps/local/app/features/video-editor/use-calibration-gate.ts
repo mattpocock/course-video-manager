@@ -16,10 +16,14 @@ const TICK_MS = 30_000;
 /** Whether the CVM recorder may start now (ADR 0038). */
 export type CalibrationGate = CalibrationValidity;
 
-/** The gate, from the loader's calibration and the clock. */
+/**
+ * The gate, from the loader's calibration and the clock. The clock is read
+ * only while `enabled` (the Filming toggle, #2949).
+ */
 export const useCalibrationGate = (o: {
   lastPassed: LastPassedCalibration | null;
   checkedAtMs: number;
+  enabled: boolean;
 }): CalibrationGate => {
   const [state, dispatch] = useReducer(
     calibrationGateReducer,
@@ -28,11 +32,12 @@ export const useCalibrationGate = (o: {
   );
   // Bridges the clock in.
   useEffect(() => {
+    if (!o.enabled) return;
     const tick = () => dispatch({ type: "clock-ticked", nowMs: nowMs() });
     tick();
     const stopTick = every(TICK_MS, tick);
     return stopTick;
-  }, []);
+  }, [o.enabled]);
   // Bridges a revalidated loader in.
   useEffect(() => {
     dispatch({ type: "calibration-loaded", lastPassed: o.lastPassed });

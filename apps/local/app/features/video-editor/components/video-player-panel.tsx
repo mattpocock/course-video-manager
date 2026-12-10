@@ -123,6 +123,7 @@ export const VideoPlayerPanel = () => {
     VideoEditorContext,
     (ctx) => ctx.isTeleprompterConnected
   );
+  const filming = useContextSelector(VideoEditorContext, (ctx) => ctx.filming);
   const isDiagramPlaygroundOpen = usePopupOpen(diagramChannel);
   const items = useContextSelector(VideoEditorContext, (ctx) => ctx.items);
   const fsData = useContextSelector(VideoEditorContext, (ctx) => ctx.fsData);
@@ -236,15 +237,17 @@ export const VideoPlayerPanel = () => {
               allClipsHaveSilenceDetected={allClipsHaveSilenceDetected}
             />
             {/* Each launcher shows only while its popup is closed; an open
-                teleprompter shows its view switch instead. */}
-            {isTeleprompterOpen ? (
-              <TeleprompterViewChoice />
-            ) : (
-              <Button variant="secondary" onClick={menu.launch.teleprompter}>
-                <MonitorSpeaker className="w-4 h-4 mr-1" />
-                Teleprompter
-              </Button>
-            )}
+                teleprompter shows its view switch instead. The teleprompter
+                is filming machinery: none while Filming is off. */}
+            {filming &&
+              (isTeleprompterOpen ? (
+                <TeleprompterViewChoice />
+              ) : (
+                <Button variant="secondary" onClick={menu.launch.teleprompter}>
+                  <MonitorSpeaker className="w-4 h-4 mr-1" />
+                  Teleprompter
+                </Button>
+              ))}
             {!isDiagramPlaygroundOpen && (
               <Button
                 variant="secondary"

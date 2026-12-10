@@ -14,12 +14,14 @@ import type { BrowserLinkEvent } from "@/lib/clip-web-link";
  *
  * Non-browser messages on the hub (Stream Deck actions) are ignored. The socket
  * is best-effort: if the hub is down there is simply no capture, and the socket
- * is closed on unmount.
+ * is closed on unmount. Only while `enabled` (the Filming toggle, #2949).
  */
 export function useBrowserLinkCapture(
+  enabled: boolean,
   onEvent: (event: BrowserLinkEvent) => void
 ) {
   useEffect(() => {
+    if (!enabled) return;
     const socket = new WebSocket(STREAM_DECK_HUB_URL);
     socket.addEventListener("message", (event) => {
       let json: unknown;
@@ -35,7 +37,7 @@ export function useBrowserLinkCapture(
     return () => {
       socket.close();
     };
-    // The socket is opened once; `onEvent` is captured on mount. Callers pass a
+    // Opened once per enabling, capturing `onEvent` then: callers pass a
     // stable dispatch, so we intentionally do not re-subscribe on identity.
-  }, []);
+  }, [enabled]);
 }

@@ -273,6 +273,7 @@ function Host() {
   const clipEvent = () => clips.dispatch({ type: "clip-event" });
   const recorder = useCvmRecorder({
     video: { id: "v1", format: "landscape" },
+    filming: true,
     silenceLength: "short",
     clipDispatch: clipEvent,
     onNewClipOptimisticallyAdded: clipEvent,

@@ -98,6 +98,21 @@ const CameraProblem = () => {
  * does: no Silence Length, and a status only when something is wrong.
  */
 export const CvmRecorderControls = (props: { quiet?: boolean }) => {
+  const filming = useContextSelector(VideoEditorContext, (ctx) => ctx.filming);
+  if (!filming) return <FilmingOffNote />;
+  return <FilmingRecorderControls quiet={props.quiet} />;
+};
+
+const FilmingOffNote = () => (
+  <p
+    className="mt-2 text-center text-xs text-muted-foreground"
+    data-testid="cvm-recorder-filming-off"
+  >
+    Filming is off: no recorder, Stream Deck or teleprompter is connected.
+  </p>
+);
+
+const FilmingRecorderControls = (props: { quiet?: boolean }) => {
   const controls = useCvmRecorderControls();
   const gate = useContextSelector(
     VideoEditorContext,

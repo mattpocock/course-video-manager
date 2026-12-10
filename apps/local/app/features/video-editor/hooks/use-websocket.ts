@@ -13,7 +13,8 @@ import type { ChapterNamingModal } from "../types";
  * - add-chapter: Opens modal to create a new chapter
  * - clear-all-archived: Clears every Recording Session, as the panel button does
  *
- * The socket is opened once per mount and closed on unmount. The handlers are
+ * Only while `enabled` (the Filming toggle, #2949): the socket opens when it
+ * turns on and closes when it turns off or the editor unmounts. The handlers are
  * held in a ref rather than listed as effect deps: several of them are inline
  * arrows in the edit route, so a new identity every render. Listing them made
  * every re-render of that route close the socket and open a new one — and the
@@ -27,11 +28,14 @@ export function useWebSocket(params: {
   onPermanentlyRemoveArchived: (scope: "all") => void;
   setChapterNamingModal: (modal: ChapterNamingModal) => void;
   generateDefaultChapterName: () => string;
+  enabled: boolean;
 }) {
+  const { enabled } = params;
   const ref = useRef(params);
   ref.current = params;
 
   useEffect(() => {
+    if (!enabled) return;
     const socket = new WebSocket(STREAM_DECK_HUB_URL);
     socket.addEventListener("message", (event) => {
       // The hub rebroadcasts every client's messages (Stream Deck actions AND
@@ -62,5 +66,5 @@ export function useWebSocket(params: {
     return () => {
       socket.close();
     };
-  }, []);
+  }, [enabled]);
 }
