@@ -24,7 +24,7 @@ import {
 } from "../features/courses/course-role.js";
 import type { VideoFormat } from "../features/videos/video-format.js";
 import {
-  ACTIVITIES_BY_PRECEDENCE,
+  ACTIVITIES_AS_SQL_LIST,
   type Activity,
 } from "../features/active-time/activity.js";
 import type { TranscriptionStatus } from "../features/videos/transcription-status.js";
@@ -687,7 +687,7 @@ export const activeTimeSpans = createTable(
     index("active_time_span_started_at_idx").on(table.startedAt),
     check(
       "active_time_span_activity_valid",
-      sql`${table.activity} IN (${sql.raw(ACTIVITIES_BY_PRECEDENCE.map((activity) => `'${activity}'`).join(", "))})`
+      sql`${table.activity} IN (${sql.raw(ACTIVITIES_AS_SQL_LIST)})`
     ),
     check(
       "active_time_span_ends_after_start",

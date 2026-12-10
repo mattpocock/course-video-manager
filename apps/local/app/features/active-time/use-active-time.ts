@@ -72,7 +72,7 @@ export function useActiveTime() {
       flush: (_state, effect, dispatch) => {
         send(effect).then(
           () => dispatch({ type: "send-succeeded", spans: effect.spans }),
-          () => undefined
+          () => dispatch({ type: "send-failed" })
         );
       },
     }

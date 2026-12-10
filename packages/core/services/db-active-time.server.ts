@@ -2,18 +2,13 @@ import { sql, type SQL } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { activeTimeSpans, clips, recordingSessions } from "../db/schema.js";
 import {
-  ACTIVITIES_BY_PRECEDENCE,
+  ACTIVITIES_AS_SQL_LIST,
+  type ActiveTimeSpanSend,
   type Activity,
 } from "../features/active-time/activity.js";
+import { makeDbCall as dbCall } from "./db-job-calls.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
-
-export interface ActiveTimeSpanSend {
-  readonly id: string;
-  readonly activity: Activity;
-  readonly startedAgoMs: number;
-  readonly endedAgoMs: number;
-}
 
 export interface ActiveTimeWindow {
   readonly from: string;
@@ -25,12 +20,6 @@ const RECORDING_SESSION_LONGEST = sql`interval '12 hours'`;
 
 const instant = (ms: number) =>
   sql`to_timestamp(${ms}::double precision / 1000)`;
-
-const dbCall = <T>(fn: () => Promise<T>) =>
-  Effect.tryPromise({
-    try: fn,
-    catch: (cause) => new UnknownDBServiceError({ cause }),
-  });
 
 export const recordActiveTimeSpans = Effect.fn("recordActiveTimeSpans")(
   function* (
@@ -93,12 +82,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
       ),
       ${recordingSessions.startedAt} + ${RECORDING_SESSION_LONGEST}
     )`;
-    const precedence = sql.raw(
-      `CASE activity ${ACTIVITIES_BY_PRECEDENCE.map(
-        (name, i) =>
-          `WHEN '${name}' THEN ${ACTIVITIES_BY_PRECEDENCE.length - i}`
-      ).join(" ")} END`
-    );
+    const activities = sql.raw(`ARRAY[${ACTIVITIES_AS_SQL_LIST}]`);
 
     const [totals, bounds] = yield* Effect.all(
       [
@@ -123,7 +107,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
                   > ${previousFrom} - ${RECORDING_SESSION_LONGEST}
             ),
             ranked AS (
-              SELECT ${precedence} AS precedence,
+              SELECT array_position(${activities}, activity) AS rank,
                      greatest(started_at, ${previousFrom}) AS started_at,
                      least(ended_at, ${now}) AS ended_at
               FROM stretches
@@ -141,7 +125,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
               FROM instants
             ),
             counted AS (
-              SELECT p.started_at, p.ended_at, max(c.precedence) AS precedence
+              SELECT p.started_at, p.ended_at, min(c.rank) AS rank
               FROM pieces p
               JOIN clipped c
                 ON c.started_at <= p.started_at AND c.ended_at >= p.ended_at
@@ -149,12 +133,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
               GROUP BY p.started_at, p.ended_at
             )
             SELECT started_at >= ${currentFrom} AS is_current,
-                   (ARRAY[${sql.raw(
-                     [...ACTIVITIES_BY_PRECEDENCE]
-                       .reverse()
-                       .map((name) => `'${name}'`)
-                       .join(", ")
-                   )}])[precedence] AS activity,
+                   (${activities})[rank] AS activity,
                    sum(extract(epoch FROM ended_at - started_at)) AS seconds
             FROM counted
             GROUP BY 1, 2
@@ -178,13 +157,13 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
     );
 
     const sumOf = (isCurrent: boolean) => {
-      const seconds: Record<Activity, number> = {
+      const seconds = {
         filming: 0,
         editing: 0,
         "animatic-review": 0,
         planning: 0,
         other: 0,
-      };
+      } satisfies Record<Activity, number>;
       for (const row of totals.rows) {
         if (row.is_current === isCurrent)
           seconds[row.activity] += Number(row.seconds);

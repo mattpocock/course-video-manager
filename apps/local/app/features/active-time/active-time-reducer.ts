@@ -1,6 +1,7 @@
 import type { EffectEntity, EffectReducer } from "use-effect-reducer";
 import {
   ACTIVE_TIME_IDLE_MS,
+  type ActiveTimeSpanSend,
   type Activity,
 } from "@cvm/core/features/active-time/activity";
 import { activityOfPath } from "./activity-of-path";
@@ -8,13 +9,6 @@ import { activityOfPath } from "./activity-of-path";
 export const ACTIVE_TIME_HEARTBEAT_MS = 30_000;
 
 const MAX_UNSENT = 200;
-
-export interface ActiveTimeSpanSend {
-  readonly id: string;
-  readonly activity: Activity;
-  readonly startedAgoMs: number;
-  readonly endedAgoMs: number;
-}
 
 export interface ActiveTimeSpan {
   readonly id: string;
@@ -52,7 +46,8 @@ export namespace activeTimeReducer {
     | { type: "route-changed"; pathname: string; at: number }
     | { type: "idle-elapsed"; at: number }
     | { type: "heartbeat-elapsed"; at: number }
-    | { type: "send-succeeded"; spans: readonly ActiveTimeSpan[] };
+    | { type: "send-succeeded"; spans: readonly ActiveTimeSpan[] }
+    | { type: "send-failed" };
 
   export type Effect =
     | { type: "wait-for-idle"; ms: number }
@@ -111,24 +106,25 @@ const withUnsent = (state: State, span: ActiveTimeSpan): State => ({
 const flush = (
   state: State,
   at: number,
-  exec: Exec,
-  transport: "fetch" | "beacon" = "fetch"
+  transport: "fetch" | "beacon",
+  exec: Exec
 ): State => {
   if (state.unsent.length === 0) return state;
   exec({ type: "flush", at, transport, spans: state.unsent });
   return state;
 };
 
+const spanOf = (open: Stretch, endedAt: number): ActiveTimeSpan => ({
+  id: open.id,
+  activity: open.activity,
+  startedAt: open.startedAt,
+  endedAt: Math.max(open.startedAt, endedAt),
+});
+
 const close = (state: State, endedAt: number, exec: Exec): State => {
   if (!state.open) return state;
-  const { open } = state;
   const stopped = stopTimers({ ...state, open: null }, exec);
-  return withUnsent(stopped, {
-    id: open.id,
-    activity: open.activity,
-    startedAt: open.startedAt,
-    endedAt: Math.max(open.startedAt, endedAt),
-  });
+  return withUnsent(stopped, spanOf(state.open, endedAt));
 };
 
 const openStretch = (state: State, at: number, exec: Exec): State => {
@@ -156,8 +152,12 @@ const touch = (state: State, at: number): State =>
     ? { ...state, open: { ...state.open, lastInteractionAt: at } }
     : state;
 
-const closeAndFlush = (state: State, endedAt: number, at: number, exec: Exec) =>
-  flush(close(state, endedAt, exec), at, exec);
+const closeAndFlush = (
+  state: State,
+  closed: { endedAt: number; at: number; transport: "fetch" | "beacon" },
+  exec: Exec
+) =>
+  flush(close(state, closed.endedAt, exec), closed.at, closed.transport, exec);
 
 export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
   state,
@@ -172,16 +172,14 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
     case "window-left":
       return closeAndFlush(
         { ...state, attending: false },
-        action.at,
-        action.at,
+        { endedAt: action.at, at: action.at, transport: "fetch" },
         exec
       );
     case "page-hidden":
-      return flush(
-        close({ ...state, attending: false }, action.at, exec),
-        action.at,
-        exec,
-        "beacon"
+      return closeAndFlush(
+        { ...state, attending: false },
+        { endedAt: action.at, at: action.at, transport: "beacon" },
+        exec
       );
     case "interacted":
       if (state.open) return touch(state, action.at);
@@ -194,7 +192,11 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
     case "route-changed": {
       const activity = activityOfPath(action.pathname);
       if (activity === state.activity) return state;
-      const closed = closeAndFlush(state, action.at, action.at, exec);
+      const closed = closeAndFlush(
+        state,
+        { endedAt: action.at, at: action.at, transport: "fetch" },
+        exec
+      );
       const moved = { ...closed, activity };
       return state.open ? openStretch(moved, action.at, exec) : moved;
     }
@@ -210,8 +212,11 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
       if (idleFor >= ACTIVE_TIME_IDLE_MS) {
         return closeAndFlush(
           state,
-          state.open.lastInteractionAt,
-          action.at,
+          {
+            endedAt: state.open.lastInteractionAt,
+            at: action.at,
+            transport: "fetch",
+          },
           exec
         );
       }
@@ -225,16 +230,11 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
     }
     case "heartbeat-elapsed": {
       if (!state.open) return state;
-      const { open } = state;
-      const endedAt = state.playing ? action.at : open.lastInteractionAt;
+      const endedAt = state.playing ? action.at : state.open.lastInteractionAt;
       const sent = flush(
-        withUnsent(state, {
-          id: open.id,
-          activity: open.activity,
-          startedAt: open.startedAt,
-          endedAt,
-        }),
+        withUnsent(state, spanOf(state.open, endedAt)),
         action.at,
+        "fetch",
         exec
       );
       return {
@@ -245,6 +245,8 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
         }),
       };
     }
+    case "send-failed":
+      return state;
     case "send-succeeded": {
       const sentUpTo = new Map(
         action.spans.map((span) => [span.id, span.endedAt])
