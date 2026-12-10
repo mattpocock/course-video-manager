@@ -54,7 +54,7 @@ The `commit` copy path, Duplicate Video and Duplicate Course copy Chapters first
 
 The Script is not converted. It is a screenplay, not a checklist. It stays in `video.script` as the read-only **Old Script**, and the new **Setup Instructions** start empty.
 
-The schema changes in order, so the previous code keeps working while each deploys: an additive expand, then the Clip Mockup Chapter conversion, then the Beat conversion, and the destructive contract last. Converted rows are archived until the contract drops their tables.
+The schema changes in order, so the previous code keeps working while each deploys: an additive expand, then the Clip Mockup Chapter conversion, then the Beat conversion, and the destructive contract last, contract-first under [ADR 0026](0026-migrations-applied-by-hand.md). Converted rows are archived until the contract drops their tables.
 
 The contract homes what the conversions left without a Chapter before it makes the key required. An active Clip Mockup goes into its Video's first active Chapter, or a new "Intro" when there is none. An archived one goes into its Video's first Chapter, active ones first, and is deleted only on a Video with no Chapter at all. Comments still pinned to a Clip Mockup Chapter (all on archived dividers) are deleted. Copies of a Video, a Commit or a Course leave behind a Clip Mockup whose Chapter stays behind.
 

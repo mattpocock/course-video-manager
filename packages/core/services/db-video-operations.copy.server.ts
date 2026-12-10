@@ -24,7 +24,7 @@ import type { Database } from "./drizzle-service.server.js";
 import { copyClipMockupCommentValues } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  clipMockupsInCopiedChapters,
+  clipMockupsWithCopiedChapter,
   copyChapterLearningGoalValues,
   copyClipsOntoVideo,
   insertInChunks,
@@ -232,7 +232,7 @@ export const copyVideoImpl = (
         // Clip Mockups always come along: a Video duplicate is a new take on
         // the same plan (#1646).
         const clipMockupIds = new Map<string, string>();
-        const copiedClipMockups = clipMockupsInCopiedChapters(
+        const copiedClipMockups = clipMockupsWithCopiedChapter(
           sourceClipMockups,
           chapterIds
         );

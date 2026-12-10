@@ -29,7 +29,7 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  clipMockupsInCopiedChapters,
+  clipMockupsWithCopiedChapter,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -204,7 +204,7 @@ export const insertVideoChildren = (
 
     // Clip Mockups copy with `order` verbatim, and
     // `imagePath` stays valid because the snapshot keeps lineageId.
-    const sourceClipMockups = clipMockupsInCopiedChapters(
+    const sourceClipMockups = clipMockupsWithCopiedChapter(
       sourceVideo.clipMockups,
       chapterIds
     );

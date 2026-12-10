@@ -26,7 +26,7 @@ import {
 } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  clipMockupsInCopiedChapters,
+  clipMockupsWithCopiedChapter,
   copyChapterLearningGoalValues,
   copyClipChildren,
   copyLearningGoalDependencyValues,
@@ -310,7 +310,7 @@ export const makeDuplicateCourse = (db: Database) =>
 
           // Clip Mockups copy with verbatim `order`, archived rows already
           // filtered out by the read above.
-          const sourceClipMockups = clipMockupsInCopiedChapters(
+          const sourceClipMockups = clipMockupsWithCopiedChapter(
             sourceVideo.clipMockups,
             chapterIds
           );

@@ -206,16 +206,14 @@ const present = <
 const resolveUpdateTargets = (entries: ReadonlyArray<UpdateEntry>) =>
   Effect.gen(function* () {
     const svc = yield* ClipMockupOperationsService;
-    const lists = new Map<
-      string,
-      Effect.Effect.Success<ReturnType<typeof svc.listClipMockupsByVideoId>>
-    >();
+    type AnimaticRows = Effect.Effect.Success<
+      ReturnType<typeof svc.listClipMockupsByVideoId>
+    >;
+    const lists = new Map<string, AnimaticRows>();
 
     const rows: Array<
       | Effect.Effect.Success<ReturnType<typeof requireActiveClipMockup>>
-      | Effect.Effect.Success<
-          ReturnType<typeof svc.listClipMockupsByVideoId>
-        >[number]
+      | AnimaticRows[number]
     > = [];
     for (const [i, entry] of entries.entries()) {
       const n = i + 1;

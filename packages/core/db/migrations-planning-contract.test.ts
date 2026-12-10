@@ -42,7 +42,8 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
         ('archived-chapters', 'l', 'c', 'Archived Chapters only', '', NULL),
         ('orphaned', 'l', 'd', 'Orphaned', '', NULL),
         ('bare', 'l', 'e', 'No Chapter', '', NULL),
-        ('archived-only', 'l', 'f', 'Archived Clip Mockups only', '', NULL);
+        ('archived-only', 'l', 'f', 'Archived Clip Mockups only', '', NULL),
+        ('hidden', 'l', 'g', 'Archived Chapters, active Clip Mockup', '', NULL);
 
       INSERT INTO ${T("chapter")} (id, video_id, name, "order", archived) VALUES
         ('p-ch', 'planned', 'Setup', 'a0', false),
@@ -51,7 +52,8 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
         ('c-ch1', 'cleared', 'First', 'a1', false),
         ('ac-ch', 'archived-chapters', 'Gone', 'a0', true),
         ('o-ch2', 'orphaned', 'Second', 'a2', false),
-        ('o-ch1', 'orphaned', 'First', 'a1', false);
+        ('o-ch1', 'orphaned', 'First', 'a1', false),
+        ('h-old', 'hidden', 'Old', 'a0', true);
 
       INSERT INTO ${T("clip_mockup")} (id, video_id, chapter_id, line, image_path, "order", archived) VALUES
         ('p-m1', 'planned', 'p-ch', 'One', '1.png', 'a0', false),
@@ -60,7 +62,8 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
         ('o-m1', 'orphaned', NULL, 'Lost', 'l.png', 'a0', false),
         ('b-m1', 'bare', NULL, 'Lost', 'l.png', 'a0', false),
         ('b-gone', 'bare', NULL, 'Gone', 'g.png', 'a1', true),
-        ('x-gone', 'archived-only', NULL, 'Gone', 'g.png', 'a0', true);
+        ('x-gone', 'archived-only', NULL, 'Gone', 'g.png', 'a0', true),
+        ('h-m1', 'hidden', NULL, 'Lost', 'l.png', 'a0', false);
 
       INSERT INTO ${T("clip_mockup_chapter")} (id, video_id, name, "order", archived) VALUES
         ('divider', 'planned', 'Old divider', 'a1', true);
@@ -144,6 +147,13 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
         archived: true,
       },
       {
+        id: "h-m1",
+        video_id: "hidden",
+        chapter: "Intro",
+        chapter_archived: false,
+        archived: false,
+      },
+      {
         id: "o-m1",
         video_id: "orphaned",
         chapter: "First",
@@ -215,8 +225,20 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     ).toEqual([]);
   });
 
+  const constraints = async () =>
+    rows(
+      `SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
+       WHERE conname IN ('clip_mockup_comment_one_parent')
+          OR (conrelid = '${T("clip_mockup")}'::regclass AND contype = 'f')
+       ORDER BY conname`
+    );
+
   it("changes nothing when run again", async () => {
-    const before = { mockups: await mockups(), comments: await comments() };
+    const before = {
+      mockups: await mockups(),
+      comments: await comments(),
+      constraints: await constraints(),
+    };
     const statements = readFileSync(
       join(MIGRATIONS_FOLDER, `${TAG}.sql`),
       "utf-8"
@@ -224,8 +246,11 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     for (const statement of statements) {
       await exec(statement);
     }
-    expect({ mockups: await mockups(), comments: await comments() }).toEqual(
-      before
-    );
+    expect({
+      mockups: await mockups(),
+      comments: await comments(),
+      constraints: await constraints(),
+    }).toEqual(before);
+    expect(before.constraints).toHaveLength(3);
   });
 });

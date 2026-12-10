@@ -167,7 +167,7 @@ export const copyChapterLearningGoalValues = (
     return chapterId && learningGoalId ? [{ chapterId, learningGoalId }] : [];
   });
 
-export const clipMockupsInCopiedChapters = <
+export const clipMockupsWithCopiedChapter = <
   R extends { readonly chapterId: string },
 >(
   clipMockups: ReadonlyArray<R>,
