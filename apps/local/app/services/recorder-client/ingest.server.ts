@@ -5,7 +5,7 @@ import type {
   CvmRecorderMessage,
   PlacedTake,
 } from "@/features/video-editor/cvm-recorder-wire";
-import { asc, eq, inArray, or } from "drizzle-orm";
+import { asc, eq, inArray, or, sql } from "drizzle-orm";
 import { clipRecordingSessionRelation } from "@cvm/core/services/clip-recording-session-relation";
 import { Data, Effect } from "effect";
 import { sceneSegments } from "@/packages/scene-layout";
@@ -326,6 +326,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
           .update(recordingSessions)
           .set({
             status: "stopped",
+            stoppedAt: sql`${recordingSessions.startedAt} + make_interval(secs => ${event.fileTime}::double precision)`,
             cameraFramesLost: event.framesLost.camera,
             // Not measured yet (null): the column keeps its default 0.
             screenFramesLost: event.framesLost.screen ?? undefined,
