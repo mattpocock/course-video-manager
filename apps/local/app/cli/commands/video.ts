@@ -7,6 +7,7 @@ import {
 } from "../entity-id";
 import { Args, Command, Options } from "@effect/cli";
 import { Effect, Option } from "effect";
+import { mergeTimeline } from "@cvm/core/lib/timeline";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
@@ -83,20 +84,13 @@ const buildVideoTree = (
   depth: number,
   full: boolean
 ): TreeNode & { clipCount?: number; chapterCount?: number } => {
-  const children: TreeNode[] = [
-    ...video.clips.map((c) => ({
-      order: c.order,
-      node: full
-        ? { id: c.id, kind: "clip", name: c.text }
-        : { id: c.id, kind: "clip" },
-    })),
-    ...video.chapters.map((c) => ({
-      order: c.order,
-      node: { id: c.id, kind: "chapter", name: c.name },
-    })),
-  ]
-    .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
-    .map((x) => x.node);
+  const children: TreeNode[] = mergeTimeline(video).map((item) =>
+    item.type === "clip"
+      ? full
+        ? { id: item.data.id, kind: "clip", name: item.data.text }
+        : { id: item.data.id, kind: "clip" }
+      : { id: item.data.id, kind: "chapter", name: item.data.name }
+  );
 
   const node = full
     ? { id: video.id, kind: "video", name: video.title }

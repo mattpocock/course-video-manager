@@ -1,4 +1,4 @@
-import { sortByOrder } from "@/lib/sort-by-order";
+import { mergeTimeline } from "@cvm/core/lib/timeline";
 import { formatDuration } from "@/lib/format-duration";
 import { EXPORT_FRAME_EPSILON } from "@/packages/clip-source";
 import {
@@ -80,22 +80,12 @@ export const buildVideoChaptersFromRows = (
   chapters: { order: string; name: string }[]
 ): VideoChapter[] => {
   const secondsOf = exportedClipSecondsIn(clips);
-  const timeline = sortByOrder([
-    ...clips.map((clip) => ({
-      order: clip.order,
-      item: {
-        kind: "clip",
-        durationSeconds: secondsOf(clip),
-      } satisfies ChapterTimelineItem,
-    })),
-    ...chapters.map((chapter) => ({
-      order: chapter.order,
-      item: {
-        kind: "chapter",
-        name: chapter.name,
-      } satisfies ChapterTimelineItem,
-    })),
-  ]).map((entry): ChapterTimelineItem => entry.item);
+  const timeline = mergeTimeline({ clips, chapters }).map(
+    (entry): ChapterTimelineItem =>
+      entry.type === "clip"
+        ? { kind: "clip", durationSeconds: secondsOf(entry.data) }
+        : { kind: "chapter", name: entry.data.name }
+  );
 
   return buildVideoChapters(timeline);
 };

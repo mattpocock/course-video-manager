@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateNKeysBetween } from "fractional-indexing";
 import { chapters, clips, videos } from "../db/schema.js";
-import { sortByOrder } from "../lib/sort-by-order.js";
+import { mergeTimeline } from "../lib/timeline.js";
 import { clipChildrenWith, copyClipsOntoVideo } from "./copy-child-rows.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import type { Database } from "./drizzle-service.server.js";
@@ -98,18 +98,10 @@ export const createVideoFromSelectionImpl = Effect.fn(
         );
 
   // The selection keeps its timeline order, under fresh order keys.
-  const selected = sortByOrder([
-    ...selectedClips.map((clip) => ({
-      kind: "clip" as const,
-      order: clip.order,
-      clip,
-    })),
-    ...selectedChapters.map((chapter) => ({
-      kind: "chapter" as const,
-      order: chapter.order,
-      chapter,
-    })),
-  ]);
+  const selected = mergeTimeline({
+    clips: selectedClips,
+    chapters: selectedChapters,
+  });
   const orders = generateNKeysBetween(null, null, selected.length);
   const placed = selected.map((item, i) => ({ ...item, order: orders[i]! }));
 
@@ -117,8 +109,8 @@ export const createVideoFromSelectionImpl = Effect.fn(
     copyClipsOntoVideo(
       db,
       placed.flatMap((item) =>
-        item.kind === "clip"
-          ? [{ clip: item.clip, videoId: newVideo.id, order: item.order }]
+        item.type === "clip"
+          ? [{ clip: item.data, videoId: newVideo.id, order: item.order }]
           : []
       ),
       // Clip Origin: a copy leaves the originals live, so it is not new
@@ -127,11 +119,11 @@ export const createVideoFromSelectionImpl = Effect.fn(
     )
   );
   const chapterValues = placed.flatMap((item) =>
-    item.kind === "chapter"
+    item.type === "chapter"
       ? [
           {
             videoId: newVideo.id,
-            name: item.chapter.name,
+            name: item.data.name,
             order: item.order,
             archived: false,
           },

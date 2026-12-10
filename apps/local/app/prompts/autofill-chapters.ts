@@ -1,3 +1,5 @@
+import { mergeTimeline } from "@cvm/core/lib/timeline";
+
 export const autofillChaptersSystemPrompt = `You generate Chapters (YouTube-chapter-style segment markers) for a recorded video.
 
 You are given the video's clips in order. Each clip has an ID and a transcript.
@@ -36,21 +38,12 @@ export const buildChaptersUserMessage = (input: {
   clips: Array<{ id: string; order: string; text: string }>;
   existingSections: Array<{ order: string; name: string }>;
 }): string => {
-  const interleaved = [
-    ...input.clips.map((c) => ({
-      kind: "clip" as const,
-      order: c.order,
-      id: c.id,
-      text: c.text,
-    })),
-    ...input.existingSections.map((s) => ({
-      kind: "section" as const,
-      order: s.order,
-      name: s.name,
-    })),
-  ].sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
+  const interleaved = mergeTimeline({
+    clips: input.clips,
+    chapters: input.existingSections,
+  });
 
-  const firstClip = interleaved.find((it) => it.kind === "clip");
+  const firstClip = interleaved.find((it) => it.type === "clip");
 
   return [
     `Video has ${input.clips.length} clips and ${input.existingSections.length} existing Chapter(s).`,
@@ -58,11 +51,11 @@ export const buildChaptersUserMessage = (input: {
     "Timeline (existing sections shown as [[SECTION: name]] lines):",
     "",
     ...interleaved.map((it) =>
-      it.kind === "section"
-        ? `[[SECTION: ${it.name}]]`
-        : `clip ${it.id}: ${it.text}`
+      it.type === "chapter"
+        ? `[[SECTION: ${it.data.name}]]`
+        : `clip ${it.data.id}: ${it.data.text}`
     ),
     "",
-    `Propose the full replacement set of Chapters. The first clip is ${firstClip && firstClip.kind === "clip" ? firstClip.id : "(none)"} — one Chapter MUST start there.`,
+    `Propose the full replacement set of Chapters. The first clip is ${firstClip && firstClip.type === "clip" ? firstClip.data.id : "(none)"} — one Chapter MUST start there.`,
   ].join("\n");
 };

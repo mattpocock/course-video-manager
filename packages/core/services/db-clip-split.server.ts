@@ -3,7 +3,6 @@ import { Effect } from "effect";
 import { generateKeyBetween } from "fractional-indexing";
 import {
   agentSessionEntries,
-  chapters,
   clipLayers,
   clips,
   overlays,
@@ -15,6 +14,7 @@ import {
 } from "../features/videos/clip-split.js";
 import { layerSpecsFromRows } from "../features/videos/clip-layer.js";
 import { compareOrderStrings } from "../lib/sort-by-order.js";
+import { readTimeline } from "./db-timeline.server.js";
 import {
   clipLayersRelation,
   layerRowsFromSpecs,
@@ -184,22 +184,13 @@ export const createClipSplitOperationsUnwrapped = (db: Database) => {
 
   /** The order key of the first live Clip or Chapter after `order` in a Video. */
   const nextOrderAfter = (videoId: string, order: string) =>
-    makeDbCall(async () => {
-      const clipRows = await db.query.clips.findMany({
-        where: and(eq(clips.videoId, videoId), eq(clips.archived, false)),
-        columns: { order: true },
-      });
-      const chapterRows = await db.query.chapters.findMany({
-        where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
-        columns: { order: true },
-      });
-      return (
-        [...clipRows, ...chapterRows]
-          .map((row) => row.order)
-          .filter((other) => compareOrderStrings(other, order) > 0)
-          .sort(compareOrderStrings)[0] ?? null
-      );
-    });
+    readTimeline(db, videoId).pipe(
+      Effect.map(
+        (items) =>
+          items.find((item) => compareOrderStrings(item.order, order) > 0)
+            ?.order ?? null
+      )
+    );
 
   return { splitClip };
 };

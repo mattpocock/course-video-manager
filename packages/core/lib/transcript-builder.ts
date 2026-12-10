@@ -1,5 +1,6 @@
 import { extractSceneText } from "./extract-scene-text/index.js";
 import { sortByOrder } from "./sort-by-order.js";
+import { mergeTimeline } from "./timeline.js";
 import type {
   IndexedClip,
   IndexedClipRecordingSession,
@@ -139,18 +140,10 @@ export function buildWriterTranscript(props: {
   const enabledSectionIds = new Set(props.enabledSections ?? []);
   const allSectionsEnabled = enabledSectionIds.size === 0;
 
-  const sortedAllItems = sortByOrder([
-    ...props.clips.map((clip) => ({
-      type: "clip" as const,
-      order: clip.order,
-      clip,
-    })),
-    ...props.chapters.map((section) => ({
-      type: "chapter" as const,
-      order: section.order,
-      section,
-    })),
-  ]);
+  const sortedAllItems = mergeTimeline({
+    clips: props.clips,
+    chapters: props.chapters,
+  });
 
   // Clips carry sequential 1-based indices for AI screenshot placement.
   const transcriptParts: string[] = [];
@@ -169,19 +162,19 @@ export function buildWriterTranscript(props: {
       }
       currentParagraph = [];
       currentSectionEnabled =
-        allSectionsEnabled || enabledSectionIds.has(item.section.id);
+        allSectionsEnabled || enabledSectionIds.has(item.data.id);
     } else {
       clipIndex++;
-      if (item.clip.text && currentSectionEnabled) {
-        const onScreen = formatOnScreenLinks(item.clip.webLinks, seenUrls);
+      if (item.data.text && currentSectionEnabled) {
+        const onScreen = formatOnScreenLinks(item.data.webLinks, seenUrls);
         const diagram = props.includeDiagramText
           ? formatOnScreenDiagram(
-              toClipDiagramText(item.clip.diagramSnapshot),
+              toClipDiagramText(item.data.diagramSnapshot),
               shownDiagramText
             )
           : "";
         currentParagraph.push(
-          `[${clipIndex}] ${onScreen}${diagram}${item.clip.text}`
+          `[${clipIndex}] ${onScreen}${diagram}${item.data.text}`
         );
       }
     }
@@ -221,25 +214,26 @@ function toOrderedItems(
   clips: readonly ClipInput[],
   chapters: readonly ChapterInput[]
 ): OrderedItem[] {
-  return sortByOrder<OrderedItem>([
-    ...clips.map<OrderedItem>((clip) => ({
-      type: "clip",
-      order: clip.order,
-      text: clip.text,
-      sourceStartTime: clip.sourceStartTime,
-      sourceEndTime: clip.sourceEndTime,
-      videoFilename: clip.videoFilename,
-      webLinks: clip.webLinks,
-      recordingSession: clip.recordingSession,
-      sceneOverride: clip.sceneOverride,
-    })),
-    ...chapters.map<OrderedItem>((section) => ({
-      type: "section",
-      order: section.order,
-      id: section.id,
-      name: section.name,
-    })),
-  ]);
+  return mergeTimeline({ clips, chapters }).map((item): OrderedItem =>
+    item.type === "clip"
+      ? {
+          type: "clip",
+          order: item.order,
+          text: item.data.text,
+          sourceStartTime: item.data.sourceStartTime,
+          sourceEndTime: item.data.sourceEndTime,
+          videoFilename: item.data.videoFilename,
+          webLinks: item.data.webLinks,
+          recordingSession: item.data.recordingSession,
+          sceneOverride: item.data.sceneOverride,
+        }
+      : {
+          type: "section",
+          order: item.order,
+          id: item.data.id,
+          name: item.data.name,
+        }
+  );
 }
 
 export type ProjectionClipInput = {
@@ -256,28 +250,14 @@ export function toTranscriptItems(
   clips: readonly ProjectionClipInput[],
   chapters: readonly ProjectionChapterInput[]
 ): TranscriptItem[] {
-  const sorted = sortByOrder<
-    | { kind: "clip"; order: string; text: string | null }
-    | { kind: "section"; order: string; name: string }
-  >([
-    ...clips.map((c) => ({
-      kind: "clip" as const,
-      order: c.order,
-      text: c.text,
-    })),
-    ...chapters.map((s) => ({
-      kind: "section" as const,
-      order: s.order,
-      name: s.name,
-    })),
-  ]);
+  const sorted = mergeTimeline({ clips, chapters });
 
   const result: TranscriptItem[] = [];
   for (const item of sorted) {
-    if (item.kind === "section") {
-      result.push({ type: "section", name: item.name });
-    } else if (item.text) {
-      result.push({ type: "clip", text: item.text });
+    if (item.type === "chapter") {
+      result.push({ type: "section", name: item.data.name });
+    } else if (item.data.text) {
+      result.push({ type: "clip", text: item.data.text });
     }
   }
   return result;

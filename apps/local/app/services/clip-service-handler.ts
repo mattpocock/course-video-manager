@@ -35,7 +35,6 @@ import {
 import {
   type LoggerAdapter,
   noopLogger,
-  getOrderedItems,
   touchVideoUpdatedAt,
   appendClipsAtInsertionPoint,
   dbCall,
@@ -43,6 +42,7 @@ import {
   handleCreateVideoFromSelection,
 } from "./clip-service-handler.helpers";
 import type { Database } from "@/services/drizzle-service.server";
+import { readTimeline } from "@/services/db-timeline.server";
 import { withClipServiceWriteClosure } from "./draft-guard-clip-service.server";
 import { replaceVideoChapters } from "./autofill-chapters-write.server";
 import { toDate } from "@/packages/clock";
@@ -96,17 +96,13 @@ const dispatchClipServiceEvent = Effect.fn("dispatchClipServiceEvent")(
       }
 
       case "get-timeline": {
-        const allItems = yield* getOrderedItems(db, event.videoId);
+        const allItems = yield* readTimeline(db, event.videoId);
 
-        const timeline: TimelineItem[] = allItems.map((item) => {
-          if (item.type === "clip") {
-            const { type, ...clipData } = item;
-            return { type: "clip", data: clipData };
-          } else {
-            const { type, ...sectionData } = item;
-            return { type: "chapter", data: sectionData };
-          }
-        });
+        const timeline: TimelineItem[] = allItems.map((item) =>
+          item.type === "clip"
+            ? { type: "clip", data: item.data }
+            : { type: "chapter", data: item.data }
+        );
 
         return timeline;
       }

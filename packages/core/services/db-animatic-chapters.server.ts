@@ -1,14 +1,15 @@
 import type { Database } from "./drizzle-service.server.js";
-import { chapters, clips } from "../db/schema.js";
+import { chapters } from "../db/schema.js";
 import {
   AnimaticChapterRefusedError,
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { generateKeyBetween } from "fractional-indexing";
-import { compareOrderStrings } from "../lib/sort-by-order.js";
+import { timelineKeys } from "../lib/timeline.js";
+import { readTimeline } from "./db-timeline.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -16,32 +17,12 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (e) => new UnknownDBServiceError({ cause: e }),
   });
 
-const timeline = (db: Database, videoId: string) =>
-  Effect.gen(function* () {
-    const clipRows = yield* makeDbCall(() =>
-      db.query.clips.findMany({
-        columns: { id: true, order: true },
-        where: and(eq(clips.videoId, videoId), eq(clips.archived, false)),
-      })
-    );
-    const chapterRows = yield* makeDbCall(() =>
-      db.query.chapters.findMany({
-        columns: { id: true, order: true },
-        where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
-      })
-    );
-    return [
-      ...clipRows.map((c) => ({ ...c, type: "clip" as const })),
-      ...chapterRows.map((c) => ({ ...c, type: "chapter" as const })),
-    ].sort((a, b) => compareOrderStrings(a.order, b.order));
-  });
-
 export const chapterKeyAfter = Effect.fn("chapterKeyAfter")(function* (
   db: Database,
   videoId: string,
   afterChapterId: string | null
 ) {
-  const items = yield* timeline(db, videoId);
+  const items = timelineKeys(yield* readTimeline(db, videoId));
   if (afterChapterId === null) {
     return generateKeyBetween(null, items[0]?.order ?? null);
   }

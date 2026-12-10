@@ -21,7 +21,7 @@ import {
 import { toClipOverlay } from "@/features/video-editor/clip-overlay-row";
 import { listVideoFiles, videoFilesDirectory } from "@/services/video-files";
 import { existsOnStorage } from "@/packages/storage/server";
-import { sortByOrder } from "@/lib/sort-by-order";
+import { mergeTimeline } from "@cvm/core/lib/timeline";
 import { Effect } from "effect";
 import path from "node:path";
 
@@ -116,23 +116,11 @@ export const loadVideoEditor = (videoId: string) =>
       );
     }
 
-    const clipItems = video.clips.map((clip) => ({
-      type: "clip" as const,
-      order: clip.order,
-      data: clip,
-    }));
-
-    const chapterItems: Array<{
-      type: "chapter";
-      order: string;
-      data: DB.Chapter;
-    }> = (video.chapters as DB.Chapter[]).map((chapter) => ({
-      type: "chapter" as const,
-      order: chapter.order,
-      data: chapter,
-    }));
-
-    const sortedItems = sortByOrder([...clipItems, ...chapterItems]);
+    const chapterRows = video.chapters as DB.Chapter[];
+    const sortedItems = mergeTimeline({
+      clips: video.clips,
+      chapters: chapterRows,
+    });
 
     const planLesson = video.lesson;
     const chapterPlan = planLesson
@@ -144,7 +132,6 @@ export const loadVideoEditor = (videoId: string) =>
             ),
             planLesson.id
           );
-          const chapterRows = chapterItems.map((item) => item.data);
           const goalIdsByChapter = yield* clipOps.listChapterLearningGoalIds(
             chapterRows.map((chapter) => chapter.id)
           );
