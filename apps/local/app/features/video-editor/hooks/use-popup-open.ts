@@ -24,10 +24,12 @@ function subscribeToTick(onTick: () => void): () => void {
   return stopOnTick;
 }
 
-export function usePopupOpen(channel: Liveness): boolean {
+const neverChanges = (): (() => void) => () => {};
+
+export function usePopupOpen(channel: Liveness, enabled = true): boolean {
   return useSyncExternalStore(
-    subscribeToTick,
-    () => channel.isOpen(),
+    enabled ? subscribeToTick : neverChanges,
+    () => enabled && channel.isOpen(),
     () => false
   );
 }

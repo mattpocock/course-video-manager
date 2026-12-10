@@ -51,10 +51,11 @@ export type TeleprompterEditorInput = {
   suggestion: TeleprompterSuggestion | null;
   /** A dot on the glass was clicked: play its Clip, or pause it. */
   onClipMarkClicked: (clipId: string) => void;
+  enabled: boolean;
 };
 
 export function useTeleprompterEditorMode(input: TeleprompterEditorInput) {
-  const { videoId, capture, playingClipId } = input;
+  const { videoId, capture, playingClipId, enabled } = input;
   const suggestion = input.suggestion?.text ?? null;
   const suggestionId = input.suggestion?.id ?? null;
   const suggestionPreviousClips = input.suggestion?.previousClips ?? [];
@@ -93,14 +94,13 @@ export function useTeleprompterEditorMode(input: TeleprompterEditorInput) {
   const onClipMarkClickedRef = useRef(input.onClipMarkClicked);
   onClipMarkClickedRef.current = input.onClipMarkClicked;
 
-  useEffect(
-    () =>
-      enableTeleprompterEditorMode(
-        () => ref.current,
-        (clipId) => onClipMarkClickedRef.current(clipId)
-      ),
-    []
-  );
+  useEffect(() => {
+    if (!enabled) return;
+    return enableTeleprompterEditorMode(
+      () => ref.current,
+      (clipId) => onClipMarkClickedRef.current(clipId)
+    );
+  }, [enabled]);
 
   // A fresh array every render would push on every frame of a take, so the
   // dependency is the arrays' *content*, flattened to a string.
@@ -108,6 +108,7 @@ export function useTeleprompterEditorMode(input: TeleprompterEditorInput) {
   const markClipIdsKey = markClipIds.join(",");
   const previousClipsKey = JSON.stringify(suggestionPreviousClips);
   useEffect(() => {
+    if (!enabled) return;
     pushTeleprompterState({
       videoId,
       capture,
@@ -132,5 +133,6 @@ export function useTeleprompterEditorMode(input: TeleprompterEditorInput) {
     suggestion,
     suggestionId,
     previousClipsKey,
+    enabled,
   ]);
 }

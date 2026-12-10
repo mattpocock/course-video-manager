@@ -9,7 +9,7 @@ import {
   SendIcon,
   PlayIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { returnToVideoUrl } from "@/lib/new-short";
 import { useEditorVideoMenuRef } from "../editor-video-menu";
@@ -24,6 +24,7 @@ export const EditorCompactHeader = (props: {
   lessonId: string | null;
   /** True iff this Video has ≥1 Clip Mockup, so there is an Animatic to watch. */
   hasAnimatic: boolean;
+  controls?: ReactNode;
 }) => {
   const videoMenu = useEditorVideoMenuRef();
   // A Short made with the editor's New Short goes back to its Video.
@@ -65,6 +66,8 @@ export const EditorCompactHeader = (props: {
       </ContextMenu>
 
       <div className="flex-1" />
+
+      {props.controls}
 
       {/* Into the Animatic, beside the tab switcher. This is the ONLY way
           into the Animatic from the editor, so without it an author cannot

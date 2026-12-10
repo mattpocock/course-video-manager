@@ -5,6 +5,7 @@ import { EditorCompactHeader } from "./editor-compact-header";
 import { ClipTimeline } from "./clip-timeline";
 import { VideoPlayerPanel } from "./video-player-panel";
 import { PortraitStudioPanel } from "./portrait-studio-panel";
+import { FilmingToggle } from "./filming-toggle";
 
 /**
  * The edit route's layout: the compact header over three columns, the Clip
@@ -23,7 +24,12 @@ export const EditorLayout = (props: {
 
   return (
     <div className="flex flex-col h-full p-2 gap-2">
-      {props.navigation && <EditorCompactHeader {...props.navigation} />}
+      {props.navigation && (
+        <EditorCompactHeader
+          {...props.navigation}
+          controls={<FilmingToggle />}
+        />
+      )}
       <div className="flex flex-col lg:flex-row flex-1 min-h-0 gap-2">
         <ClipTimeline />
         {/* The Setup Instructions tab is always available, so the side slot always

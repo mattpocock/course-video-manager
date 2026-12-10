@@ -46,14 +46,26 @@ export type VideoEditorWiring = Omit<VideoEditorProps, "layout" | "replay">;
  * route that loads `loadVideoEditor`. Mount the caller with `key` set to the
  * Video's id: the reducers start from the first render's `loaderData`.
  *
+ * `filming` is the Filming toggle (#2949): off, none of the filming
+ * machinery mounts (the recorder event stream, browser-link capture, the
+ * calibration clock, stop-recording-on-leave, and in `VideoEditor` the Stream
+ * Deck socket and the teleprompter link). A route that offers the toggle
+ * passes `onFilmingChange`; one that always films (the Streaming tab) passes
+ * `filming: true` alone.
+ *
  * The clip reducer lives in a store (`hooks/effect-store.ts`). The wiring
  * subscribes only to the mic offset refusal it hands the recorder, so a clip
  * event re-renders what shows its change, not the route. `VideoEditor` and
  * its components read their slices of `clipStore`.
  */
 export const useVideoEditorWiring = (
-  loaderData: VideoEditorLoaderData
+  loaderData: VideoEditorLoaderData,
+  filmingToggle: {
+    filming: boolean;
+    onFilmingChange?: (filming: boolean) => void;
+  }
 ): VideoEditorWiring => {
+  const { filming } = filmingToggle;
   const navigate = useNavigate();
   const revalidator = useRevalidator();
 
@@ -98,7 +110,7 @@ export const useVideoEditorWiring = (
 
   // Feeds the Chrome extension's link-capture events into the clip reducer,
   // which keeps the pages shown while a clip records. Best-effort.
-  useBrowserLinkCapture((event) => {
+  useBrowserLinkCapture(filming, (event) => {
     dispatch({ type: "browser-event", event });
     if (event.type === "browser-focus") {
       if (event.focused) browserFocus.focus();
@@ -128,6 +140,7 @@ export const useVideoEditorWiring = (
 
   const { controls: cvmRecorder, capture: recorderCapture } = useCvmRecorder({
     video: loaderData.video,
+    filming,
     silenceLength,
     clipDispatch: dispatch,
     onNewClipOptimisticallyAdded,
@@ -146,6 +159,7 @@ export const useVideoEditorWiring = (
   const calibrationGate = useCalibrationGate({
     lastPassed: loaderData.lastPassedCalibration,
     checkedAtMs: loaderData.checkedAtMs,
+    enabled: filming,
   });
 
   const capture = captureProps(recorderCapture);
@@ -153,6 +167,8 @@ export const useVideoEditorWiring = (
   return {
     videoFormat: loaderData.video.format as "landscape" | "short",
     clipStore,
+    filming,
+    onFilmingChange: filmingToggle.onFilmingChange ?? null,
     onClipsRemoved: (clipIds) => {
       dispatch({ type: "clips-deleted", clipIds: clipIds });
     },

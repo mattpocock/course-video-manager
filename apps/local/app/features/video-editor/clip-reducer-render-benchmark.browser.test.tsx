@@ -316,7 +316,7 @@ function EditRoute(props: {
   layout?: () => ReactNode;
 }) {
   counted(HOST);
-  wiring = useVideoEditorWiring(props.loaderData);
+  wiring = useVideoEditorWiring(props.loaderData, { filming: true });
   return (
     <VideoEditor
       {...wiring}
