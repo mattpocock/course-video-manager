@@ -12,7 +12,7 @@ import {
 const TAG = "0066_planning_contract";
 const T = (name: string) => `"course-video-manager_${name}"`;
 
-describe(`${TAG} drops what the Planning redesign replaced`, () => {
+describe(`${TAG} requires a Clip Mockup's Chapter, and keeps what it replaces`, () => {
   let testDb: Awaited<ReturnType<typeof migrateUpTo>>;
   const exec = (query: string) => testDb.db.execute(sql.raw(query));
   const rows = async (query: string) => (await exec(query)).rows;
@@ -25,7 +25,7 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     );
   const comments = async () =>
     rows(
-      `SELECT id, clip_mockup_id, chapter_id FROM ${T("clip_mockup_comment")} ORDER BY id`
+      `SELECT id, clip_mockup_id, clip_mockup_chapter_id, chapter_id FROM ${T("clip_mockup_comment")} ORDER BY id`
     );
 
   beforeAll(async () => {
@@ -85,14 +85,14 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     await testDb.close();
   });
 
-  it("drops the Beat, Beat Learning Goal and Clip Mockup Chapter tables", async () => {
+  it("keeps the Beat, Beat Learning Goal and Clip Mockup Chapter tables and their rows", async () => {
     expect(
       await rows(
-        `SELECT to_regclass('public.${T("beat")}') AS beat,
-                to_regclass('public.${T("beat_learning_goal")}') AS links,
-                to_regclass('public.${T("clip_mockup_chapter")}') AS dividers`
+        `SELECT (SELECT count(*)::int FROM ${T("beat")}) AS beats,
+                (SELECT count(*)::int FROM ${T("beat_learning_goal")}) AS links,
+                (SELECT count(*)::int FROM ${T("clip_mockup_chapter")}) AS dividers`
       )
-    ).toEqual([{ beat: null, links: null, dividers: null }]);
+    ).toEqual([{ beats: 1, links: 1, dividers: 1 }]);
   });
 
   it("keeps the Old Script", async () => {
@@ -101,18 +101,105 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     ).toEqual([{ script: "An Old Script" }]);
   });
 
-  it("drops the comment's Clip Mockup Chapter key, and the comments that hung off one", async () => {
+  it("keeps the comment's Clip Mockup Chapter key and its comments, and removes only the comments of a removed Clip Mockup", async () => {
+    expect(await comments()).toEqual([
+      {
+        id: "on-chapter",
+        clip_mockup_id: null,
+        clip_mockup_chapter_id: null,
+        chapter_id: "p-ch",
+      },
+      {
+        id: "on-cleared",
+        clip_mockup_id: "c-gone",
+        clip_mockup_chapter_id: null,
+        chapter_id: null,
+      },
+      {
+        id: "on-divider",
+        clip_mockup_id: null,
+        clip_mockup_chapter_id: "divider",
+        chapter_id: null,
+      },
+      {
+        id: "on-mockup",
+        clip_mockup_id: "p-m1",
+        clip_mockup_chapter_id: null,
+        chapter_id: null,
+      },
+    ]);
+  });
+
+  it("copies every Clip Mockup it moves or removes, as it was, into the archive, and the removed ones' comments", async () => {
     expect(
       await rows(
-        `SELECT column_name FROM information_schema.columns
-         WHERE table_name = 'course-video-manager_clip_mockup_comment'
-           AND column_name = 'clip_mockup_chapter_id'`
+        `SELECT id, video_id, chapter_id, line, archived, reason
+         FROM ${T("clip_mockup_archive")} ORDER BY id`
       )
-    ).toEqual([]);
-    expect(await comments()).toEqual([
-      { id: "on-chapter", clip_mockup_id: null, chapter_id: "p-ch" },
-      { id: "on-cleared", clip_mockup_id: "c-gone", chapter_id: null },
-      { id: "on-mockup", clip_mockup_id: "p-m1", chapter_id: null },
+    ).toEqual([
+      {
+        id: "ac-gone",
+        video_id: "archived-chapters",
+        chapter_id: null,
+        line: "Gone",
+        archived: true,
+        reason: "moved",
+      },
+      {
+        id: "b-gone",
+        video_id: "bare",
+        chapter_id: null,
+        line: "Gone",
+        archived: true,
+        reason: "moved",
+      },
+      {
+        id: "b-m1",
+        video_id: "bare",
+        chapter_id: null,
+        line: "Lost",
+        archived: false,
+        reason: "moved",
+      },
+      {
+        id: "c-gone",
+        video_id: "cleared",
+        chapter_id: null,
+        line: "Gone",
+        archived: true,
+        reason: "moved",
+      },
+      {
+        id: "h-m1",
+        video_id: "hidden",
+        chapter_id: null,
+        line: "Lost",
+        archived: false,
+        reason: "moved",
+      },
+      {
+        id: "o-m1",
+        video_id: "orphaned",
+        chapter_id: null,
+        line: "Lost",
+        archived: false,
+        reason: "moved",
+      },
+      {
+        id: "x-gone",
+        video_id: "archived-only",
+        chapter_id: null,
+        line: "Gone",
+        archived: true,
+        reason: "removed",
+      },
+    ]);
+    expect(
+      await rows(
+        `SELECT id, clip_mockup_id, body FROM ${T("clip_mockup_comment_archive")} ORDER BY id`
+      )
+    ).toEqual([
+      { id: "on-dropped", clip_mockup_id: "x-gone", body: "Old note" },
     ]);
   });
 
@@ -184,16 +271,21 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     ).rejects.toThrow();
   });
 
-  it("narrows the one-parent check to a Clip Mockup or a Chapter", async () => {
-    const insert = (id: string, clipMockupId: string, chapterId: string) =>
+  it("keeps the three-parent check", async () => {
+    const insert = (
+      id: string,
+      clipMockupId: string,
+      dividerId: string,
+      chapterId: string
+    ) =>
       exec(
-        `INSERT INTO ${T("clip_mockup_comment")} (id, video_id, clip_mockup_id, chapter_id, body)
-         VALUES ('${id}', 'planned', ${clipMockupId}, ${chapterId}, 'x')`
+        `INSERT INTO ${T("clip_mockup_comment")} (id, video_id, clip_mockup_id, clip_mockup_chapter_id, chapter_id, body)
+         VALUES ('${id}', 'planned', ${clipMockupId}, ${dividerId}, ${chapterId}, 'x')`
       );
-    await expect(insert("both", "'p-m1'", "'p-ch'")).rejects.toThrow();
-    await expect(insert("neither", "NULL", "NULL")).rejects.toThrow();
-    await insert("mockup-only", "'p-m1'", "NULL");
-    await insert("chapter-only", "NULL", "'p-ch'");
+    await expect(insert("both", "'p-m1'", "NULL", "'p-ch'")).rejects.toThrow();
+    await expect(insert("neither", "NULL", "NULL", "NULL")).rejects.toThrow();
+    await insert("mockup-only", "'p-m1'", "NULL", "NULL");
+    await insert("chapter-only", "NULL", "NULL", "'p-ch'");
     await exec(
       `DELETE FROM ${T("clip_mockup_comment")} WHERE id IN ('mockup-only', 'chapter-only')`
     );
@@ -253,4 +345,33 @@ describe(`${TAG} drops what the Planning redesign replaced`, () => {
     }).toEqual(before);
     expect(before.constraints).toHaveLength(3);
   });
+
+  it("is undone by the restore SQL in its PR", async () => {
+    for (const statement of RESTORE_SQL_IN_PR_BODY.split(";").filter((x) =>
+      x.trim()
+    )) {
+      await exec(statement);
+    }
+    expect(
+      await rows(
+        `SELECT is_nullable FROM information_schema.columns
+         WHERE table_name = 'course-video-manager_clip_mockup' AND column_name = 'chapter_id'`
+      )
+    ).toEqual([{ is_nullable: "YES" }]);
+    const restored = await mockups();
+    expect(restored.filter((m) => m.chapter === null).map((m) => m.id)).toEqual(
+      ["ac-gone", "b-gone", "b-m1", "c-gone", "h-m1", "o-m1", "x-gone"]
+    );
+    expect(restored.map((m) => m.id)).toContain("p-m1");
+    expect((await comments()).map((c) => c.id)).toContain("on-dropped");
+  });
 });
+
+const RESTORE_SQL_IN_PR_BODY = `
+ALTER TABLE "course-video-manager_clip_mockup" ALTER COLUMN "chapter_id" DROP NOT NULL;
+ALTER TABLE "course-video-manager_clip_mockup" DROP CONSTRAINT "course-video-manager_clip_mockup_chapter_id_course-video-manager_chapter_id_fk";
+ALTER TABLE "course-video-manager_clip_mockup" ADD CONSTRAINT "course-video-manager_clip_mockup_chapter_id_course-video-manager_chapter_id_fk" FOREIGN KEY ("chapter_id") REFERENCES "public"."course-video-manager_chapter"("id") ON DELETE set null;
+UPDATE "course-video-manager_clip_mockup" m SET "chapter_id" = a."chapter_id" FROM "course-video-manager_clip_mockup_archive" a WHERE a."id" = m."id" AND a."reason" = 'moved';
+INSERT INTO "course-video-manager_clip_mockup" ("id", "video_id", "chapter_id", "line", "image_path", "audio_path", "duration_seconds", "voice_status", "voice_error", "order", "archived", "rev", "created_at") SELECT "id", "video_id", "chapter_id", "line", "image_path", "audio_path", "duration_seconds", "voice_status", "voice_error", "order", "archived", "rev", "created_at" FROM "course-video-manager_clip_mockup_archive" WHERE "reason" = 'removed' ON CONFLICT ("id") DO NOTHING;
+INSERT INTO "course-video-manager_clip_mockup_comment" ("id", "video_id", "clip_mockup_id", "clip_mockup_chapter_id", "chapter_id", "body", "created_at", "updated_at") SELECT "id", "video_id", "clip_mockup_id", "clip_mockup_chapter_id", "chapter_id", "body", "created_at", "updated_at" FROM "course-video-manager_clip_mockup_comment_archive" ON CONFLICT ("id") DO NOTHING;
+`;

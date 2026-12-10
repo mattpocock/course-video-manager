@@ -1265,7 +1265,10 @@ export const clipMockups = createTable(
  *
  * EXACTLY ONE PARENT. `clipMockupId` and `chapterId` are both nullable and the
  * CHECK below demands that exactly one is set — two tables would double every
- * verb for a row that is otherwise identical.
+ * verb for a row that is otherwise identical. The database's own CHECK still
+ * counts the retired third parent column: 0066 keeps it, so the Clip Mockup
+ * Chapter record survives until the later drop migration removes it. Nothing
+ * writes that column.
  *
  * `videoId` is DENORMALISED from the parent, and only the service writes it —
  * never a caller. It is what the Draft guard and the one-query read per Video
