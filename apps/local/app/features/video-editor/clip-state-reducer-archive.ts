@@ -63,7 +63,8 @@ export const handleDeleteLatestInsertedClip = (
     // Skip clips already marked for archive so repeated stream deck
     // presses continue deleting backwards through the timeline
     const lastClip = state.items.findLast(
-      (c) => !("shouldArchive" in c && c.shouldArchive)
+      (c) =>
+        c.type !== "clip-mockup" && !("shouldArchive" in c && c.shouldArchive)
     );
 
     if (!lastClip) {

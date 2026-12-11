@@ -2,6 +2,48 @@ import { describe, it, expect } from "vitest";
 import { authoringVideoWarnings, computeVideoWarnings } from "./video-warnings";
 
 describe("computeVideoWarnings", () => {
+  describe("Missing Chapters counts Clip Mockups", () => {
+    it("raises it when a Clip Mockup sits above every Chapter, though the first Clip is under one", () => {
+      expect(
+        computeVideoWarnings({
+          clips: [{ order: "a3", archived: false }],
+          chapters: [{ order: "a2", archived: false }],
+          clipMockups: [{ order: "a1", archived: false }],
+        })
+      ).toEqual([{ kind: "missingChapters" }]);
+    });
+
+    it("raises it on a Video of Clip Mockups alone with no Chapter", () => {
+      expect(
+        computeVideoWarnings({
+          clips: [],
+          chapters: [],
+          clipMockups: [{ order: "a1", archived: false }],
+        })
+      ).toEqual([{ kind: "missingChapters" }]);
+    });
+
+    it("does not raise it when a Chapter opens the Video above its Clip Mockups", () => {
+      expect(
+        computeVideoWarnings({
+          clips: [],
+          chapters: [{ order: "a1", archived: false }],
+          clipMockups: [{ order: "a2", archived: false }],
+        })
+      ).toEqual([]);
+    });
+
+    it("ignores archived Clip Mockups", () => {
+      expect(
+        computeVideoWarnings({
+          clips: [{ order: "a3", archived: false }],
+          chapters: [{ order: "a2", archived: false }],
+          clipMockups: [{ order: "a1", archived: true }],
+        })
+      ).toEqual([]);
+    });
+  });
+
   it("returns no warnings for a video with zero clips", () => {
     expect(computeVideoWarnings({ clips: [], chapters: [] })).toEqual([]);
   });

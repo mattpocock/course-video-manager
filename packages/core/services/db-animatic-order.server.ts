@@ -8,6 +8,7 @@ import {
   readTimeline,
   type TimelineChapter,
   type TimelineClipMockup,
+  type TimelineItem,
 } from "./db-timeline.server.js";
 
 export type AnimaticOrderItem =
@@ -25,11 +26,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (e) => new UnknownDBServiceError({ cause: e }),
   });
 
-export const readAnimatic = Effect.fn("readAnimatic")(function* (
-  db: Database,
-  videoId: string
-) {
-  const items = yield* readTimeline(db, videoId);
+export const projectAnimatic = (items: readonly TimelineItem[]) => {
   const chapterRows: TimelineChapter[] = [];
   const mockupRows: TimelineClipMockup[] = [];
   let chapterId: string | null = null;
@@ -42,6 +39,13 @@ export const readAnimatic = Effect.fn("readAnimatic")(function* (
     }
   }
   return { chapters: chapterRows, clipMockups: mockupRows };
+};
+
+export const readAnimatic = Effect.fn("readAnimatic")(function* (
+  db: Database,
+  videoId: string
+) {
+  return projectAnimatic(yield* readTimeline(db, videoId));
 });
 
 export const listAnimaticOrder = Effect.fn("listAnimaticOrder")(function* (

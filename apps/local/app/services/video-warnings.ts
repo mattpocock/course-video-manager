@@ -71,6 +71,7 @@ const firstLiveOrder = (entries: TimelineEntry[]): string | null => {
 export const computeVideoWarnings = (input: {
   clips: TimelineEntry[];
   chapters: TimelineEntry[];
+  clipMockups?: TimelineEntry[];
   /** Set when the video belongs to a lesson; only then are body/SEO required. */
   lessonId?: string | null;
   body?: string | null;
@@ -78,11 +79,14 @@ export const computeVideoWarnings = (input: {
 }): VideoWarning[] => {
   const warnings: VideoWarning[] = [];
 
-  const firstClipOrder = firstLiveOrder(input.clips);
-  if (firstClipOrder !== null) {
+  const firstItemOrder = firstLiveOrder([
+    ...input.clips,
+    ...(input.clipMockups ?? []),
+  ]);
+  if (firstItemOrder !== null) {
     const firstChapterOrder = firstLiveOrder(input.chapters);
     const opensWithChapter =
-      firstChapterOrder !== null && firstChapterOrder < firstClipOrder;
+      firstChapterOrder !== null && firstChapterOrder < firstItemOrder;
 
     if (!opensWithChapter) warnings.push({ kind: "missingChapters" });
   }

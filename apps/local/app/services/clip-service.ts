@@ -105,7 +105,8 @@ export type FrontendTimelineItem =
       databaseId: DatabaseId;
     }
   | { type: "chapter-optimistically-added"; frontendId: FrontendId }
-  | { type: "effect-clip-optimistically-added"; frontendId: FrontendId };
+  | { type: "effect-clip-optimistically-added"; frontendId: FrontendId }
+  | { type: "clip-mockup"; frontendId: FrontendId };
 
 /**
  * Converts a frontend insertion point to a database insertion point.

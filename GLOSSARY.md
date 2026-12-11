@@ -249,7 +249,7 @@ An authoring problem on a **Video**, worked out from its clips and chapters.
 _Avoid_: Lint warning, Lint error, Danger, Authoring issue
 
 **Missing Chapters**:
-The Video Warning raised when a **Video** with Clips has no **Chapter** before its first Clip.
+The Video Warning raised when a **Video**'s first **Clip** or **Clip Mockup** sits above every **Chapter**.
 _Avoid_: Missing Opening Chapter, No intro chapter
 
 **Chapter Warning**:

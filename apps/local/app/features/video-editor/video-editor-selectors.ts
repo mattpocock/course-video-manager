@@ -4,6 +4,7 @@ import type {
   ClipOnDatabase,
   ClipOptimisticallyAdded,
   Chapter,
+  ClipMockupOnTimeline,
   FrontendId,
   FrontendInsertionPoint,
   RecordingSession,
@@ -363,6 +364,7 @@ export const getChapterPercentComplete = (params: {
   for (const item of params.items.slice(titleIndex + 1)) {
     // The next title ends this Chapter.
     if (isChapter(item)) break;
+    if (item.type === "clip-mockup") continue;
     const duration = getClipDuration(item) ?? 0;
     total += duration;
     if (item.frontendId === params.currentClipId) {
@@ -434,6 +436,41 @@ export const getChapterForClip = (
 
 export const getHasSections = (items: TimelineItem[]): boolean => {
   return getChapters(items).length > 0;
+};
+
+export const getClipMockupPositions = (
+  items: readonly TimelineItem[]
+): Map<FrontendId, number> => {
+  const positions = new Map<FrontendId, number>();
+  for (const item of items) {
+    if (item.type === "clip-mockup") {
+      positions.set(item.frontendId, positions.size + 1);
+    }
+  }
+  return positions;
+};
+
+export const getVisibleTimelineItems = (
+  items: readonly TimelineItem[],
+  collapsed: Readonly<Record<string, boolean>>
+): TimelineItem[] => {
+  let folded = false;
+  return items.filter((item) => {
+    if (isChapter(item)) {
+      folded = collapsed[String(item.frontendId)] ?? false;
+      return true;
+    }
+    return !folded;
+  });
+};
+
+export const getSelectedClipMockup = (
+  items: readonly TimelineItem[],
+  selectedClipsSet: ReadonlySet<FrontendId>
+): ClipMockupOnTimeline | undefined => {
+  const selectedId = Array.from(selectedClipsSet).pop();
+  const selected = items.find((item) => item.frontendId === selectedId);
+  return selected?.type === "clip-mockup" ? selected : undefined;
 };
 
 export const getBackButtonUrl = (
@@ -521,16 +558,17 @@ export const getSteerAnchors = (
   insertionAnchor: string | null;
   previousItems: Record<string, string | null>;
 } => {
+  const filmed = items.filter((item) => item.type !== "clip-mockup");
   const previousItems: Record<string, string | null> = {};
-  items.forEach((item, i) => {
+  filmed.forEach((item, i) => {
     if (isClip(item))
-      previousItems[item.frontendId] = items[i - 1]?.frontendId ?? null;
+      previousItems[item.frontendId] = filmed[i - 1]?.frontendId ?? null;
   });
   const insertionAnchor =
     insertionPoint.type === "start"
       ? null
       : insertionPoint.type === "end"
-        ? (items.at(-1)?.frontendId ?? null)
+        ? (filmed.at(-1)?.frontendId ?? null)
         : insertionPoint.type === "after-clip"
           ? insertionPoint.frontendClipId
           : insertionPoint.frontendChapterId;
