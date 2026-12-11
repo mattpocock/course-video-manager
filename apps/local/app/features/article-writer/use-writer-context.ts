@@ -30,7 +30,6 @@ export function toWriterContext(data: WriterContextData): WriterContext {
     videoTitle: data.videoTitle,
     chapterPlan: data.chapterPlan,
     videoRole: data.videoRole,
-    animaticLines: data.animaticLines,
     diagramTexts: data.diagramTexts,
   };
 }

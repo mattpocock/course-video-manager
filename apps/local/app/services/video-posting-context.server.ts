@@ -17,8 +17,7 @@ import {
 import { mergeTimeline } from "@cvm/core/lib/timeline";
 import type { ChapterPlanContextItem } from "@/features/article-writer/format-chapter-plan-context";
 import { deriveVideoRole, type VideoRole } from "./lesson-warnings";
-import type { AnimaticLine } from "@/features/animatic/animatic-lines";
-import { loadAnimaticLines } from "@/services/animatic-lines.server";
+import { loadWriterStreamMockups } from "@/services/writer-stream.server";
 import { listVideoFiles, videoFilesDirectory } from "@/services/video-files";
 import { projectVersionPaths } from "@/services/path-projection";
 import type {
@@ -200,12 +199,6 @@ export interface WriterContextData {
   /** The Video's active Chapters in order, each with the Learning Goals it serves. */
   chapterPlan: ChapterPlanContextItem[];
   /**
-   * The video's Animatic read as lines, in Animatic order: every Clip Mockup
-   * line and Chapter, each carrying its Clip Mockup Comments.
-   * Empty when the video has no Clip Mockups.
-   */
-  animaticLines: AnimaticLine[];
-  /**
    * The text of the diagram each clip pins, annotated where it changes — what
    * the writer's transcript carries when diagram text is switched on.
    */
@@ -226,19 +219,20 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
   const clipOps = yield* ClipOperationsService;
   const goalOps = yield* LearningGoalOperationsService;
 
-  const [video, globalLinks, plans, animaticLines] = yield* Effect.all(
+  const [video, globalLinks, plans, stream] = yield* Effect.all(
     [
       videoOps.getVideoWithClipsById(videoId),
       linkAuthOps.getLinks(),
       clipOps.listVideoChapterPlans([videoId]),
-      loadAnimaticLines(videoId),
+      loadWriterStreamMockups(videoId),
     ],
     { concurrency: "unbounded" }
   );
 
   const { indexedClips, transcript, wordCount, sections } = buildTranscript(
     video.clips,
-    video.chapters
+    stream.withChapterComments(video.chapters),
+    stream.clipMockups
   );
 
   const diagramTexts = listClipDiagramTexts(video.clips);
@@ -278,7 +272,6 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
       courseStructure: null,
       links: globalLinks,
       chapterPlan,
-      animaticLines,
       diagramTexts,
       quizIds: [],
       videoRole,
@@ -323,7 +316,6 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     courseStructure,
     links: globalLinks,
     chapterPlan,
-    animaticLines,
     diagramTexts,
     quizIds,
     videoRole,
