@@ -50,6 +50,8 @@ const NOT_CARRIED: Record<string, string> = {
   "video.updatedAt": "a copy is a new row",
   "chapter.createdAt": "a copy is a new row",
   "clip_mockup.createdAt": "a copy is a new row",
+  "clip_mockup.chapterId":
+    "unread since ADR 0066 (a Clip Mockup's Chapter is the one above it); copies leave it NULL until #2846 drops it",
   "thumbnail.createdAt": "a copy is a new row",
   "thumbnail.diagramSources":
     "records the original as a source (db-thumbnail-diagram-copy.test.ts)",

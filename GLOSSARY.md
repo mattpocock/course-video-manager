@@ -215,7 +215,7 @@ _Avoid_: Message, Event, Line
 ### Video planning
 
 **Clip Mockup**:
-One still image and one spoken line planned for a moment of a **Chapter**, decided before filming.
+One still image and one spoken line planned for a moment of a **Video**, decided before filming: a placeholder in the Video's timeline for the **Clip** to be filmed in its place. It shares one order with the Video's Clips and **Chapters**, and its Chapter is the one above it.
 _Avoid_: Clip, Beat, Storyboard, Frame, Mockup (unqualified), Slide, Shot
 
 **Animatic**:

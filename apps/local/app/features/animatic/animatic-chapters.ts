@@ -9,7 +9,7 @@ import { ANIMATIC_FPS, type AnimaticSegment } from "./animatic-timeline";
  * same numbers with Chapters as without them. This module only decides which
  * rows sit under which title, and what the title says about them.
  *
- * Each Clip Mockup names its Chapter (ADR 0065), so membership is read off
+ * Each Clip Mockup names the Chapter above it (ADR 0066), so membership is read off
  * `chapterId`, and the rows of a Chapter keep the order they arrive in.
  */
 

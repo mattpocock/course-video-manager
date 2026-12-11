@@ -7,35 +7,12 @@ import {
 } from "./db-service-errors.js";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { generateKeyBetween } from "fractional-indexing";
-import { timelineKeys } from "../lib/timeline.js";
-import { readTimeline } from "./db-timeline.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
     try: fn,
     catch: (e) => new UnknownDBServiceError({ cause: e }),
   });
-
-export const chapterKeyAfter = Effect.fn("chapterKeyAfter")(function* (
-  db: Database,
-  videoId: string,
-  afterChapterId: string | null
-) {
-  const items = timelineKeys(yield* readTimeline(db, videoId));
-  if (afterChapterId === null) {
-    return generateKeyBetween(null, items[0]?.order ?? null);
-  }
-  const at = items.findIndex((item) => item.id === afterChapterId);
-  const nextChapter = items.findIndex(
-    (item, i) => i > at && item.type === "chapter"
-  );
-  const end = nextChapter === -1 ? items.length : nextChapter;
-  return generateKeyBetween(
-    items[end - 1]?.order ?? null,
-    items[end]?.order ?? null
-  );
-});
 
 export const insertChapter = Effect.fn("insertChapter")(function* (
   db: Database,

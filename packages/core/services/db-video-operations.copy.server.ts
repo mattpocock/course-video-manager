@@ -17,14 +17,13 @@ import {
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { nextRev } from "./stale-write-guard.server.js";
-import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
+import { mergeTimeline } from "../lib/timeline.js";
 import { Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
 import type { Database } from "./drizzle-service.server.js";
 import { copyClipMockupCommentValues } from "./clip-mockup-comment-copy.js";
 import {
   clipChildrenWith,
-  copiedChapterId,
   copyChapterLearningGoalValues,
   copyClipsOntoVideo,
   insertInChunks,
@@ -161,17 +160,12 @@ export const copyVideoImpl = (
 
           // Web Links, Transcript Words and Overlays are timed from the
           // Clip's own start, which a copy keeps, so they travel verbatim.
-          const clipOrders = generateNKeysBetween(
-            null,
-            null,
-            sourceClips.length
-          );
           await copyClipsOntoVideo(
             tx,
-            sourceClips.map((clip, i) => ({
+            sourceClips.map((clip) => ({
               clip,
               videoId: newVideo.id,
-              order: clipOrders[i]!,
+              order: clip.order,
             })),
             // Duplicate Video: the source keeps its Clips (Clip Origin).
             { origin: "copy" }
@@ -185,35 +179,38 @@ export const copyVideoImpl = (
           ),
           orderBy: asc(clipMockups.order),
         });
-        const holdingClipMockups = new Set(
-          sourceClipMockups.map((clipMockup) => clipMockup.chapterId)
+        const activeChapters = await tx.query.chapters.findMany({
+          where: and(
+            eq(chapters.videoId, sourceVideoId),
+            eq(chapters.archived, false)
+          ),
+          orderBy: asc(chapters.order),
+          with: { chapterLearningGoals: true },
+        });
+        const holdingClipMockups = new Set<string>();
+        let above: string | null = null;
+        for (const item of mergeTimeline({
+          clips: [],
+          chapters: activeChapters,
+          clipMockups: sourceClipMockups,
+        })) {
+          if (item.type === "chapter") above = item.data.id;
+          else if (above !== null) holdingClipMockups.add(above);
+        }
+        const sourceChapters = activeChapters.filter(
+          (chapter) => copyClips || holdingClipMockups.has(chapter.id)
         );
-        const sourceChapters = (
-          await tx.query.chapters.findMany({
-            where: and(
-              eq(chapters.videoId, sourceVideoId),
-              eq(chapters.archived, false)
-            ),
-            orderBy: asc(chapters.order),
-            with: { chapterLearningGoals: true },
-          })
-        ).filter((chapter) => copyClips || holdingClipMockups.has(chapter.id));
 
         if (sourceChapters.length > 0) {
-          const chapterOrders = generateNKeysBetween(
-            null,
-            null,
-            sourceChapters.length
-          );
           await tx.insert(chapters).values(
-            sourceChapters.map((chapter, i) => {
+            sourceChapters.map((chapter) => {
               const id = crypto.randomUUID();
               chapterIds.set(chapter.id, id);
               return {
                 id,
                 videoId: newVideo.id,
                 name: chapter.name,
-                order: chapterOrders[i]!,
+                order: chapter.order,
                 archived: false,
               };
             })
@@ -233,20 +230,18 @@ export const copyVideoImpl = (
         // the same plan (#1646).
         const clipMockupIds = new Map<string, string>();
         if (sourceClipMockups.length > 0) {
-          let previousKey: string | null = null;
           await tx.insert(clipMockups).values(
             sourceClipMockups.map((clipMockup) => {
               const id = crypto.randomUUID();
-              previousKey = generateKeyBetween(previousKey, null);
               clipMockupIds.set(clipMockup.id, id);
               return {
                 id,
                 videoId: newVideo.id,
-                chapterId: copiedChapterId(clipMockup.chapterId, chapterIds),
+                chapterId: null,
                 line: clipMockup.line,
                 imagePath: clipMockup.imagePath,
                 ...copiedVoice(clipMockup),
-                order: previousKey,
+                order: clipMockup.order,
               };
             })
           );

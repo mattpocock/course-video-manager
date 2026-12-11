@@ -11,6 +11,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { mergeTimeline } from "../lib/timeline.js";
 
 let testDb: TestDb;
 let commitLayer: Layer.Layer<CommitOperationsService>;
@@ -96,24 +97,37 @@ async function seedPlannedVideo() {
   await testDb.insert(schema.clipMockups).values([
     {
       videoId: video.id,
-      chapterId: intro.id,
       line: "In the Intro",
       imagePath: "a.png",
-      order: "a0",
+      order: "a0V",
     },
     {
       videoId: video.id,
-      chapterId: dropped.id,
-      line: "In an archived Chapter",
+      line: "After an archived Chapter",
       imagePath: "b.png",
-      order: "a1",
+      order: "a1V",
     },
   ]);
   await testDb
     .insert(schema.clipMockupComments)
     .values({ videoId: video.id, chapterId: intro.id, body: "Film first" });
+  expect(dropped.archived).toBe(true);
   return { course, video };
 }
+
+const chapterAbove = (
+  chapters: ReadonlyArray<{ id: string; name: string; order: string }>,
+  clipMockups: ReadonlyArray<{ line: string; order: string }>
+) => {
+  let above: string | null = null;
+  return mergeTimeline({ clips: [], chapters, clipMockups }).flatMap((item) => {
+    if (item.type === "chapter") {
+      above = item.data.name;
+      return [];
+    }
+    return [{ line: item.data.line, chapter: above }];
+  });
+};
 
 const planOf = async (videoId: string) => {
   const chapters = await testDb.query.chapters.findMany({
@@ -149,12 +163,10 @@ const planOf = async (videoId: string) => {
           (link) => link.learningGoal.title
         ),
       })),
-    clipMockups: clipMockups
-      .map((clipMockup) => ({
-        line: clipMockup.line,
-        chapter: chapterName(clipMockup.chapterId),
-      }))
-      .sort((a, b) => a.line.localeCompare(b.line)),
+    clipMockups: chapterAbove(
+      chapters.filter((chapter) => !chapter.archived),
+      clipMockups
+    ).sort((a, b) => a.line.localeCompare(b.line)),
     comments: comments.map((comment) => ({
       body: comment.body,
       chapter: chapterName(comment.chapterId),
@@ -171,7 +183,10 @@ const planOf = async (videoId: string) => {
 const COPIED_PLAN = {
   setupInstructions: "- [ ] Open the editor",
   chapters: [{ name: "Intro", rev: 0, goals: ["Goal"] }],
-  clipMockups: [{ line: "In the Intro", chapter: "Intro" }],
+  clipMockups: [
+    { line: "After an archived Chapter", chapter: "Intro" },
+    { line: "In the Intro", chapter: "Intro" },
+  ],
   comments: [{ body: "Film first", chapter: "Intro" }],
 };
 
@@ -242,13 +257,7 @@ describe("Chapter-based planning in a copy", () => {
 
     const source = await planOf(video.id);
     const copy = await planOf(copyId);
-    expect(copy).toMatchObject({
-      ...COPIED_PLAN,
-      clipMockups: [
-        { line: "In an archived Chapter", chapter: null },
-        { line: "In the Intro", chapter: "Intro" },
-      ],
-    });
+    expect(copy).toMatchObject(COPIED_PLAN);
     expect([...copy.chapterIds].some((id) => source.chapterIds.has(id))).toBe(
       false
     );
@@ -270,10 +279,7 @@ describe("Chapter-based planning in a copy", () => {
 
     expect(await planOf(copyId)).toMatchObject({
       chapters: [{ name: "Intro", goals: ["Goal"] }],
-      clipMockups: [
-        { line: "In an archived Chapter", chapter: null },
-        { line: "In the Intro", chapter: "Intro" },
-      ],
+      clipMockups: COPIED_PLAN.clipMockups,
       comments: [{ body: "Film first", chapter: "Intro" }],
     });
   });

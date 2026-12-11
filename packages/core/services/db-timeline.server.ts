@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { chapters, clips } from "../db/schema.js";
+import { chapters, clipMockups, clips } from "../db/schema.js";
 import { mergeTimeline, type TimelineEntry } from "../lib/timeline.js";
 import type { Database } from "./drizzle-service.server.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
@@ -8,7 +8,13 @@ import { UnknownDBServiceError } from "./db-service-errors.js";
 export type TimelineClip = typeof clips.$inferSelect;
 export type TimelineChapter = typeof chapters.$inferSelect;
 
-export type TimelineItem = TimelineEntry<TimelineClip, TimelineChapter>;
+export type TimelineClipMockup = typeof clipMockups.$inferSelect;
+
+export type TimelineItem = TimelineEntry<
+  TimelineClip,
+  TimelineChapter,
+  TimelineClipMockup
+>;
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -30,5 +36,18 @@ export const readTimeline = Effect.fn("readTimeline")(function* (
       where: and(eq(chapters.videoId, videoId), eq(chapters.archived, false)),
     })
   );
-  return mergeTimeline({ clips: clipRows, chapters: chapterRows });
+  const clipMockupRows = yield* makeDbCall(() =>
+    db.query.clipMockups.findMany({
+      where: and(
+        eq(clipMockups.videoId, videoId),
+        eq(clipMockups.archived, false)
+      ),
+      orderBy: asc(clipMockups.id),
+    })
+  );
+  return mergeTimeline({
+    clips: clipRows,
+    chapters: chapterRows,
+    clipMockups: clipMockupRows,
+  });
 });

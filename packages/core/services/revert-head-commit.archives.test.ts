@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { eq } from "drizzle-orm";
 import { ClipOperationsService } from "./db-clip-operations.server.js";
 import * as schema from "../db/schema.js";
+import { mergeTimeline } from "../lib/timeline.js";
 import {
   run,
   only,
@@ -168,11 +169,6 @@ describe("revertHeadCommit keeps what it replaces", () => {
 
   it("puts a rewritten Video's Clip Mockups back in their Chapter", async () => {
     const seed = await seedCourse();
-    const chapter = only(await chapterIdsOf(seed.untouched.id));
-    await testDb
-      .update(schema.clipMockups)
-      .set({ chapterId: chapter })
-      .where(eq(schema.clipMockups.videoId, seed.untouched.id));
     await commit(seed.course.id, "v1");
     await testDb
       .update(schema.clipMockups)
@@ -182,29 +178,31 @@ describe("revertHeadCommit keeps what it replaces", () => {
 
     await run(revert({ courseId: seed.course.id }));
 
-    const chapters = new Map(
-      (
-        await testDb.query.chapters.findMany({
-          where: (c, { eq }) => eq(c.videoId, seed.untouched.id),
-        })
-      ).map((c) => [c.id, c])
-    );
-    const live = (
-      await testDb.query.clipMockups.findMany({
-        where: (m, { and, eq }) =>
-          and(eq(m.videoId, seed.untouched.id), eq(m.archived, false)),
-      })
-    ).map((m) => {
-      const holder = chapters.get(m.chapterId ?? "");
-      return [m.line, holder?.name, holder?.archived];
+    const activeChapters = await testDb.query.chapters.findMany({
+      where: (c, { and, eq }) =>
+        and(eq(c.videoId, seed.untouched.id), eq(c.archived, false)),
+    });
+    const liveMockups = await testDb.query.clipMockups.findMany({
+      where: (m, { and, eq }) =>
+        and(eq(m.videoId, seed.untouched.id), eq(m.archived, false)),
+    });
+    let above: string | undefined;
+    const live = mergeTimeline({
+      clips: [],
+      chapters: activeChapters,
+      clipMockups: liveMockups,
+    }).flatMap((item) => {
+      if (item.type === "chapter") {
+        above = item.data.name;
+        return [];
+      }
+      return [[item.data.line, above, false]];
     });
     expect(live).toEqual([["Hi", "Intro", false]]);
     const archived = await testDb.query.clipMockups.findMany({
       where: (m, { and, eq }) =>
         and(eq(m.videoId, seed.untouched.id), eq(m.archived, true)),
     });
-    expect(archived.map((m) => [m.line, m.chapterId])).toEqual([
-      ["Hello", chapter],
-    ]);
+    expect(archived.map((m) => m.line)).toEqual(["Hello"]);
   });
 });

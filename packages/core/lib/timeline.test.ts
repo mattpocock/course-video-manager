@@ -54,6 +54,42 @@ describe("mergeTimeline", () => {
   });
 });
 
+describe("mergeTimeline with Clip Mockups", () => {
+  it("interleaves Clip Mockups with Clips and Chapters in the one key space", () => {
+    const items = mergeTimeline({
+      clips: [{ id: "c1", order: "a1" }],
+      chapters: [{ id: "h1", order: "a0" }],
+      clipMockups: [
+        { id: "m2", order: "a2" },
+        { id: "m0", order: "Zz" },
+        { id: "m1", order: "a0V" },
+      ],
+    });
+
+    expect(items.map((item) => [item.type, item.data.id])).toEqual([
+      ["clipMockup", "m0"],
+      ["chapter", "h1"],
+      ["clipMockup", "m1"],
+      ["clip", "c1"],
+      ["clipMockup", "m2"],
+    ]);
+  });
+
+  it("puts a Clip Mockup after a Clip or Chapter that shares its key", () => {
+    const items = mergeTimeline({
+      clips: [{ id: "clip", order: "a0" }],
+      chapters: [{ id: "chapter", order: "a0" }],
+      clipMockups: [{ id: "mockup", order: "a0" }],
+    });
+
+    expect(items.map((item) => item.type)).toEqual([
+      "clip",
+      "chapter",
+      "clipMockup",
+    ]);
+  });
+});
+
 describe("timelineKeys", () => {
   it("projects each item to its kind, id and order", () => {
     const keys = timelineKeys(
@@ -67,5 +103,17 @@ describe("timelineKeys", () => {
       { type: "chapter", id: "h1", order: "a0" },
       { type: "clip", id: "c1", order: "a1" },
     ]);
+  });
+
+  it("keys Clip Mockups as their own kind", () => {
+    expect(
+      timelineKeys(
+        mergeTimeline({
+          clips: [],
+          chapters: [],
+          clipMockups: [{ id: "m1", order: "a0", line: "Hi" }],
+        })
+      )
+    ).toEqual([{ type: "clipMockup", id: "m1", order: "a0" }]);
   });
 });

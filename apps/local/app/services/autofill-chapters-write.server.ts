@@ -1,7 +1,7 @@
 import { chapters, clipMockups, clips, videos } from "@/db/schema";
 import type { Database } from "@/services/drizzle-service.server";
 import type { AutofillChapterProposal } from "@/services/text-generation-service";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { generateNKeysBetween } from "fractional-indexing";
 import { now } from "@/packages/clock";
 
@@ -18,22 +18,20 @@ export type WrittenChapter = typeof chapters.$inferSelect & {
  * the proposals are inserted in timeline order, each positioned immediately
  * before the Clip it names. Proposals naming a Clip this Video does not have —
  * or naming one twice — are dropped: an id the model invented must never reach
- * the timeline. The Video's active Clip Mockups move into the first new
- * Chapter, in their old order; with no valid proposal and Clip Mockups to keep,
- * the Chapters are left as they are.
+ * the timeline. The Video's Clip Mockups stay where they are, under whichever
+ * new Chapter now sits above them (ADR 0066); with no valid proposal and Clip
+ * Mockups to keep, the Chapters are left as they are.
  *
  * Takes a `Database` rather than reaching for one, so a caller can hand it a
  * transaction handle and commit this alongside its own writes.
  */
-const activeClipMockupsInOrder = (db: Database, videoId: string) =>
+const activeClipMockups = (db: Database, videoId: string) =>
   db
     .select({ id: clipMockups.id })
     .from(clipMockups)
-    .leftJoin(chapters, eq(chapters.id, clipMockups.chapterId))
     .where(
       and(eq(clipMockups.videoId, videoId), eq(clipMockups.archived, false))
-    )
-    .orderBy(sql`${chapters.order} NULLS FIRST`, asc(clipMockups.order));
+    );
 
 export const replaceVideoChapters = async (
   db: Database,
@@ -63,7 +61,7 @@ export const replaceVideoChapters = async (
     }))
     .sort((a, b) => a.clipIndex - b.clipIndex);
 
-  const mockups = await activeClipMockupsInOrder(db, videoId);
+  const mockups = await activeClipMockups(db, videoId);
   if (validated.length === 0 && mockups.length > 0) return [];
 
   await db
@@ -88,19 +86,6 @@ export const replaceVideoChapters = async (
 
     if (!row) throw new Error("Failed to insert Chapter");
     written.push({ ...row, beforeClipId: proposal.beforeClipId });
-  }
-
-  const home = written[0];
-  if (home) {
-    const keys = generateNKeysBetween(null, null, mockups.length);
-    for (const [i, mockup] of mockups.entries()) {
-      const order = keys[i];
-      if (order === undefined) throw new Error("Failed to key a Clip Mockup");
-      await db
-        .update(clipMockups)
-        .set({ chapterId: home.id, order })
-        .where(eq(clipMockups.id, mockup.id));
-    }
   }
 
   await db

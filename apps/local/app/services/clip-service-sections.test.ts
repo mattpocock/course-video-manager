@@ -183,7 +183,7 @@ describe("ClipService", () => {
       expect(timeline).toHaveLength(0);
     });
 
-    it("hands its Clip Mockups to the Chapter above", async () => {
+    it("leaves its Clip Mockups where they are, writing nothing to them", async () => {
       const video = await clipService.createVideo("test-video.mp4");
       const first = await clipService.createChapterAtInsertionPoint({
         videoId: video.id,
@@ -197,22 +197,23 @@ describe("ClipService", () => {
         insertionPoint: afterSection(first.id),
         items: await getItems(clipService, video.id),
       });
-      await testDb.insert(schema.clipMockups).values([
-        {
-          videoId: video.id,
-          chapterId: first.id,
-          line: "One",
-          imagePath: "1.png",
-          order: "a0",
-        },
-        {
-          videoId: video.id,
-          chapterId: second.id,
-          line: "Two",
-          imagePath: "2.png",
-          order: "a0",
-        },
-      ]);
+      const before = await testDb
+        .insert(schema.clipMockups)
+        .values([
+          {
+            videoId: video.id,
+            line: "One",
+            imagePath: "1.png",
+            order: `${first.order}V`,
+          },
+          {
+            videoId: video.id,
+            line: "Two",
+            imagePath: "2.png",
+            order: `${second.order}V`,
+          },
+        ])
+        .returning();
 
       await clipService.archiveChapters([second.id]);
 
@@ -220,10 +221,7 @@ describe("ClipService", () => {
         where: eq(schema.clipMockups.videoId, video.id),
         orderBy: asc(schema.clipMockups.order),
       });
-      expect(rows.map((m) => [m.line, m.chapterId])).toEqual([
-        ["One", first.id],
-        ["Two", first.id],
-      ]);
+      expect(rows).toEqual(before);
     });
   });
 
