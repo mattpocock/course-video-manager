@@ -156,12 +156,20 @@ export const getSelectedClipId = (
   return Array.from(selectedClipsSet)[0];
 };
 
+const getNextClipOnTimeline = (
+  items: readonly TimelineItem[],
+  currentClipId: FrontendId | undefined
+): Clip | undefined => {
+  const index = items.findIndex((item) => item.frontendId === currentClipId);
+  return items.slice(index + 1).find(isClip);
+};
+
 export const getClipsToAggressivelyPreload = (
   currentClipId: FrontendId | undefined,
-  clips: Clip[],
+  items: readonly TimelineItem[],
   selectedClipsSet: Set<FrontendId>
 ): FrontendId[] => {
-  const nextClip = getNextClip(clips, currentClipId);
+  const nextClip = getNextClipOnTimeline(items, currentClipId);
   const selectedClipId = getSelectedClipId(selectedClipsSet);
 
   return [currentClipId, nextClip?.frontendId, selectedClipId].filter(
@@ -463,6 +471,23 @@ export const getVisibleTimelineItems = (
     return !folded;
   });
 };
+
+export const getCurrentClipMockup = (
+  items: readonly TimelineItem[],
+  currentClipId: FrontendId | undefined
+): { mockup: ClipMockupOnTimeline; position: number } | undefined => {
+  if (currentClipId === undefined) return undefined;
+  let position = 0;
+  for (const item of items) {
+    if (item.type !== "clip-mockup") continue;
+    position++;
+    if (item.frontendId === currentClipId) return { mockup: item, position };
+  }
+  return undefined;
+};
+
+export const getHasPlayableItems = (items: readonly TimelineItem[]): boolean =>
+  items.some((item) => item.type === "clip-mockup" || isClip(item));
 
 export const getSelectedClipMockup = (
   items: readonly TimelineItem[],

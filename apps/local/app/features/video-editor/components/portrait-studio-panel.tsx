@@ -14,7 +14,11 @@ import {
   withChatCardFaceAreas,
 } from "../overlay-preview";
 import { clipFaceAreas, clipSource } from "@/packages/clip-source";
-import { getShowScrubSlider as getShowScrubSliderSelector } from "../video-editor-selectors";
+import {
+  getHasPlayableItems,
+  getShowScrubSlider as getShowScrubSliderSelector,
+} from "../video-editor-selectors";
+import { ClipMockupPlayer } from "./clip-mockup-player";
 import { formatDuration } from "@/lib/format-duration";
 import { ListPlusIcon, VideoOffIcon } from "lucide-react";
 import { useContextSelector } from "use-context-selector";
@@ -49,6 +53,9 @@ export const PortraitStudioPanel = () => {
     (ctx) => ctx.clipsToAggressivelyPreload
   );
   const clips = useContextSelector(VideoEditorContext, (ctx) => ctx.clips);
+  const hasPlayableItems = useContextSelector(VideoEditorContext, (ctx) =>
+    getHasPlayableItems(ctx.items)
+  );
   const clipIdsPreloaded = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.clipIdsPreloaded
@@ -145,7 +152,7 @@ export const PortraitStudioPanel = () => {
           and the empty state all take the full height. */}
       <div className="flex-1 min-h-0 flex gap-3">
         <div className="flex-1 min-w-0 min-h-0 flex items-center justify-center relative">
-          {!hasLivePreview && clips.length === 0 ? (
+          {!hasLivePreview && !hasPlayableItems ? (
             <div className="h-full aspect-[9/16] bg-card rounded-lg flex flex-col items-center justify-center gap-3">
               <VideoOffIcon className="size-10 text-muted-foreground" />
               <p className="text-muted-foreground text-sm text-center px-4">
@@ -162,6 +169,7 @@ export const PortraitStudioPanel = () => {
                 )}
               >
                 <ClipFramePreviewOverlay overlaysByClipId={shortOverlays} />
+                <ClipMockupPlayer />
                 <PreloadableClipManager
                   clipsToAggressivelyPreload={clipsToAggressivelyPreload}
                   clips={clips

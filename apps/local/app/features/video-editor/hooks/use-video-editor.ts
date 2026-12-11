@@ -42,7 +42,10 @@ export const useVideoEditor = (props: {
   >(
     makeVideoEditorReducer(
       props.items.map((item) => item.frontendId),
-      props.clips.map((clip) => clip.frontendId)
+      props.clips.map((clip) => clip.frontendId),
+      props.items.flatMap((item) =>
+        item.type === "clip-mockup" ? [item.frontendId] : []
+      )
     ),
     {
       showLastFrameOfVideo: true,
@@ -92,7 +95,12 @@ export const useVideoEditor = (props: {
 
   // The Clips live in the route's clip-state reducer; report each change so
   // this reducer can let go of a Clip that has left the timeline.
-  const clipIdsKey = props.clips.map((clip) => clip.frontendId).join("\n");
+  const clipIdsKey = [
+    ...props.clips.map((clip) => clip.frontendId),
+    ...props.items.flatMap((item) =>
+      item.type === "clip-mockup" ? [item.frontendId] : []
+    ),
+  ].join("\n");
   useEffect(() => {
     dispatch({
       type: "timeline-clips-changed",
