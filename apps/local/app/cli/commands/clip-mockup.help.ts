@@ -13,9 +13,9 @@ first). A Video's Clip Mockups, in order, are its ANIMATIC. Every Clip Mockup
 has an image AND a line. Chapters are 'cvm chapter'.
 
 Verbs (flags come BEFORE any positional <id> — a flag after it exits 3):
-  add     --video <id> --clip-mockups-json <file>  Add a run of moments into a Chapter
-          [--chapter <id>]
-  list    --video <id> [--with-chapters]           The Video's Animatic, in order
+  add     --video <id> --clip-mockups-json <file>  Add a run of moments to the timeline
+          [--before <id> | --after <id> | --chapter <id>]
+  list    --video <id> [--with-chapters]           The Video's Animatic, and where each sits
   get     <id…>                                    Read one or more back
   update  --clip-mockups-json <file>               Swap frames and/or lines
   move    <id> | --video <id> --at <n>             Reorder on the Video's timeline
@@ -25,7 +25,7 @@ Verbs (flags come BEFORE any positional <id> — a flag after it exits 3):
 THE BATCH FILE. 'add' and 'update' take one input, --clip-mockups-json <file>
 (or "-" for STDIN): a JSON array, one entry per Clip Mockup, e.g.
   [{ "say": "Here's the problem.", "html": "01.html" }, { "chapter": "The fix" }]
-File order is Animatic order; paths are relative to the file; the whole file
+File order is timeline order; paths are relative to the file; the whole file
 is checked first and lands together or not at all. Entry keys are in
 'clip-mockup add --help' and 'clip-mockup update --help'.
 
@@ -53,8 +53,14 @@ A failed voice is retried by 'update' on that Clip Mockup (any change, or the
 same "say" again). Do not wait for voices before you report: give the run
 time and say how many are still pending.
 
+PLACING. 'add' and 'move' place against any item of the Video's timeline:
+--before <id> or --after <id> a Clip, a Chapter or a Clip Mockup, or
+--chapter <id> (after that Chapter's last item, Clips included). With none of
+them, the end of the Video. They are mutually exclusive (exit 3).
+
 An 'update' entry, 'move' and 'delete' address a Clip Mockup by id or by
-Video + position (counting from 1, as 'list' and the player show it).
+Video + position: the --at number counts Clip Mockups ONLY, from 1 in timeline
+order, as 'list' and the player show it, so filming a Clip never renumbers one.
 'delete' takes MANY bare ids in one call — pass them all at once rather than
 calling it once per Clip Mockup.
 
@@ -116,16 +122,19 @@ Examples:
  */
 export const ADDRESSING_HELP = `Addressing — pick ONE of:
   <id>                        the Clip Mockup id, as printed by 'list'/'get'.
-  --video <id> --at <n>       the Clip Mockup at POSITION n of that Video's
-                              Animatic, counting from 1, in exactly the order
-                              'list' and the player show. This is the number
-                              the author reads off the screen.
+  --video <id> --at <n>       the nth active Clip Mockup of that Video, in
+                              timeline order, counting from 1 and counting
+                              Clip Mockups ONLY (never a Clip or a Chapter),
+                              exactly as 'list' and the player number them.
+                              This is the number the author reads off the
+                              screen.
 Both at once is invalid input (exit 3), as is --at without --video, --video
 beside a bare <id>, and a position outside the list — that last one says how
 many Clip Mockups the Video actually has.`;
 
 export const ADD_HELP = `WRITES. Add a run of Clip Mockups — and, if you like, new Chapters for them —
-to a Video's Animatic, in the order the file gives them. Requires --video and
+to a Video's timeline, among its Clips and Chapters, in the order the file
+gives them. Requires --video and
 --clip-mockups-json. Needs the Video to be in the Draft (exit 3 otherwise).
 
 Flags:
@@ -134,18 +143,29 @@ Flags:
                              every moment — see A SHORT below.
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
-  --chapter <id>             the Chapter of this Video the run starts in; the
-                             run lands after that Chapter's last item (Clips
-                             included), before the next Chapter. Default: the
-                             end of the Video. A Chapter of another Video is
-                             refused (exit 3).
+Where the run lands — ONE of (two together is invalid input, exit 3):
+  --before <id>              right before this Clip, Chapter or Clip Mockup
+                             of the Video. Before a Chapter is the end of the
+                             Chapter above it.
+  --after <id>               right after this Clip, Chapter or Clip Mockup,
+                             before whatever follows it. After a Chapter is
+                             the start of that Chapter, above its Clips.
+  --chapter <id>             after that Chapter's last item (Clips included),
+                             before the next Chapter. A Chapter of another
+                             Video is refused (exit 3).
+  none                       the end of the Video.
+An anchor that is not on this Video's timeline (unknown, archived, or another
+Video's) is a not-found (exit 2), and nothing is written. Anchor ids come
+from 'list' (Clip Mockups, Chapters) and 'cvm clip list' (Clips).
 
 Each entry is ONE of:
   { "say": "<line>", "html": "<page.html>" }   a moment, from a page you wrote
   { "say": "<line>", "image": "<frame.png>" }  a moment, from a ready-made PNG
   { "chapter": "<title>" }                     a NEW real Chapter, opened at
                                                that point of the run; the
-                                               moments after it fall under it
+                                               moments after it, and any
+                                               Clips after the run, fall
+                                               under it
 
   "say"     the spoken line. One line per Clip Mockup: it maps to the Clip it
             will become. Must not be empty. It is SPOKEN in the background,
@@ -218,61 +238,6 @@ Example — frames/clip-mockups.json:
   cvm clip-mockup add --video vid_123 --clip-mockups-json frames/clip-mockups.json
   cvm clip-mockup add --video vid_123 --clip-mockups-json frames/clip-mockups.json | jq -r .id`;
 
-export const LIST_HELP = `READS. List a Video's full, ordered Animatic as NDJSON (one compact JSON
-object per line; an empty Animatic prints nothing and exits 0). Requires
---video <videoId>.
-
-Rows come in Animatic order — playback order: the Video's Chapters and Clip
-Mockups in timeline order (its Clips left out). Each row's chapterId names the
-Chapter above it, or is null above the first. Each Clip Mockup row says
-where its voice is (voiceStatus "pending" / "ready" / "failed", voiceError),
-and durationEstimated is true while its durationSeconds is a word-count guess. Archived (deleted) Clip
-Mockups are always excluded; there is no flag to include them.
-
-The line's POSITION in this stream, counted from 1, is how the author addresses
-one in conversation ("number 14 is too dense") — pass it straight back as
-'--video <id> --at 14' to 'update', 'move' or 'delete'. So read this stream top
-to bottom rather than by id.
-
-An unknown or archived --video is a not-found (exit 2).
-
-Flags:
-  --with-chapters  also print the Video's Chapters, each just above the Clip
-                   Mockups inside it, and add two fields to EVERY row:
-
-                   'type'      'clipMockup' or 'chapter'. The
-                               discriminator: a reader never has to guess which
-                               kind of row it holds, because the two shapes
-                               differ (a Chapter has a 'name', no 'line', no
-                               frame and no duration).
-                   'position'  the '--at' number, 1..N over the CLIP MOCKUPS
-                               ONLY, and null on a Chapter.
-
-                   READ 'position' — NEVER COUNT THE LINES. Chapter rows sit in
-                   this stream, so a line count runs ahead of the real position
-                   and gives the wrong '--at' number for every Clip Mockup
-                   below the first Chapter. That wrong number is what you would
-                   pass to 'update', 'move' or 'delete', and what you would say
-                   back to the author. The field makes the mistake impossible.
-
-Every Clip Mockup row carries imagePath / audioPath (relative to
-clip-mockups/{lineageId}/ on a Storage Root) and imageFile / audioFile — the same files as
-ABSOLUTE paths, so you can open a frame without knowing where the store is.
-
-Without --with-chapters the stream is Clip Mockups only, with no 'type' or
-'position' field. So every pipeline written against it keeps working,
-including the run-time sum below. A run time with voices still pending is
-partly a guess: count them with the last example.
-
-Examples:
-  cvm clip-mockup list --video vid_123
-  cvm clip-mockup list --video vid_123 | jq -r .line
-  cvm clip-mockup list --video vid_123 | jq -s length
-  cvm clip-mockup list --video vid_123 | jq -s 'map(.durationSeconds) | add'
-  cvm clip-mockup list --video vid_123 | jq -s 'map(select(.voiceStatus != "ready")) | length'
-  cvm clip-mockup list --video vid_123 --with-chapters
-  cvm clip-mockup list --video vid_123 --with-chapters | jq -r '"\\(.position // "--") \\(.line // .name)"'`;
-
 export const GET_HELP = `READS. Read one or more Clip Mockups back by id. Variadic: pass as many ids
 as you like.
 
@@ -324,11 +289,6 @@ different Videos. Requires --clip-mockups-json.
 Flags:
   --clip-mockups-json <path> a JSON array of entries; "-" reads STDIN. Paths
                              in it are relative to the file.
-  --chapter <id>             the Chapter of this Video the run starts in; the
-                             run lands after that Chapter's last item (Clips
-                             included), before the next Chapter. Default: the
-                             end of the Video. A Chapter of another Video is
-                             refused (exit 3).
   --expected-rev <n>         the 'rev' you last read, for a file of ONE
                              entry. Saved since? Stale Write: exit 8,
                              StaleWriteError, nothing written. Omitted: the
@@ -337,8 +297,8 @@ Flags:
 Each entry names ONE Clip Mockup, and at least one change:
   "id"             the Clip Mockup id, as printed by 'list'/'get'; OR
   "video" + "at"   the Clip Mockup at POSITION "at" of that Video's Animatic,
-                   counting from 1 — the number the author reads off the
-                   screen. Every position is counted in the list as it is
+                   counting Clip Mockups only, from 1 in timeline order —
+                   the number the author reads off the screen. Every position is counted in the list as it is
                    BEFORE this call, so one entry never shifts another.
   "say"            the new spoken line. Must not be empty. New words are new
                    speech: the old voice is dropped in the same write and the

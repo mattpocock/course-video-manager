@@ -217,6 +217,39 @@ describe("cvm clip-mockup on a Short", () => {
     expect(failureOf(onLandscape).message).toContain("this Video is Landscape");
   });
 
+  it("a placed add lands Code after the Camera moment, and is refused above it", async () => {
+    const [camera, codeA] = await seedShort();
+    const cameraId = camera?.id ?? "";
+
+    const above = await run([
+      ...addArgv(short.id, [
+        { say: "Too early.", scene: "code", html: page("c.html") },
+      ]),
+      "--before",
+      cameraId,
+    ]);
+    expect(above.exitCode).toBe(3);
+    expect(failureOf(above).message).toContain(
+      "above this Short's Camera moment"
+    );
+
+    const between = await run([
+      ...addArgv(short.id, [
+        { say: "In between.", scene: "code", html: page("d.html") },
+      ]),
+      "--after",
+      cameraId,
+    ]);
+    expect(between.exitCode, between.stderr).toBe(0);
+    const rows = await list(short.id);
+    expect(rows.slice(0, 3).map((m) => m.id)).toEqual([
+      cameraId,
+      rows[1]?.id,
+      codeA?.id,
+    ]);
+    expect(rows[1]?.line).toBe("In between.");
+  });
+
   it("move and delete keep the Camera moment first", async () => {
     const [camera, codeA, codeB] = await seedShort();
 

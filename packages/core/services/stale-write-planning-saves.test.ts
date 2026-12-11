@@ -210,7 +210,7 @@ describe("Clip Mockup moves and archive", () => {
           { type: "clipMockup", line: "One", imagePath: "a.png" },
           { type: "clipMockup", line: "Two", imagePath: "b.png" },
         ],
-        null
+        { type: "end" }
       );
       if (first === undefined || second === undefined) {
         throw new Error("expected two rows");
@@ -218,7 +218,7 @@ describe("Clip Mockup moves and archive", () => {
 
       yield* svc.moveClipMockup(second.id, {
         type: "before",
-        clipMockupId: first.id,
+        itemId: first.id,
       });
       expect(yield* clipMockupRow(second.id)).toMatchObject({ rev: 0 });
 

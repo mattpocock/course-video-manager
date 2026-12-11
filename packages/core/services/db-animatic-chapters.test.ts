@@ -142,9 +142,17 @@ describe("creating Clip Mockups into Chapters", () => {
         const first = yield* makeChapter(video.id, "First", "a0");
         yield* makeChapter(video.id, "Second", "a1");
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("Late")], null);
-        yield* ops.createClipMockups(video.id, [moment("One")], first.id);
-        yield* ops.createClipMockups(video.id, [moment("Two")], first.id);
+        yield* ops.createClipMockups(video.id, [moment("Late")], {
+          type: "end",
+        });
+        yield* ops.createClipMockups(video.id, [moment("One")], {
+          type: "end-of-chapter",
+          chapterId: first.id,
+        });
+        yield* ops.createClipMockups(video.id, [moment("Two")], {
+          type: "end-of-chapter",
+          chapterId: first.id,
+        });
 
         expect(yield* animaticOf(video.id)).toEqual({
           chapters: ["First", "Second"],
@@ -159,7 +167,9 @@ describe("creating Clip Mockups into Chapters", () => {
       Effect.gen(function* () {
         const video = yield* makeVideo();
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("One")], null);
+        yield* ops.createClipMockups(video.id, [moment("One")], {
+          type: "end",
+        });
 
         expect(yield* animaticOf(video.id)).toEqual({
           chapters: [],
@@ -185,12 +195,13 @@ describe("creating Clip Mockups into Chapters", () => {
         yield* makeChapter(video.id, "Second", "a5");
         const c2 = yield* addClip(video.id);
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("End")], null);
-        yield* ops.createClipMockups(
-          video.id,
-          [moment("One"), moment("Two")],
-          first.id
-        );
+        yield* ops.createClipMockups(video.id, [moment("End")], {
+          type: "end",
+        });
+        yield* ops.createClipMockups(video.id, [moment("One"), moment("Two")], {
+          type: "end-of-chapter",
+          chapterId: first.id,
+        });
 
         expect(yield* timelineOf(video.id)).toEqual([
           "chapter First",
@@ -216,7 +227,7 @@ describe("creating Clip Mockups into Chapters", () => {
         const created = yield* ops.createClipMockups(
           video.id,
           [moment("One"), { type: "chapter", name: "Middle" }, moment("Two")],
-          first.id
+          { type: "end-of-chapter", chapterId: first.id }
         );
 
         expect(created.map((r) => r.type)).toEqual([
@@ -239,7 +250,10 @@ describe("creating Clip Mockups into Chapters", () => {
       const ops = yield* ClipMockupOperationsService;
 
       const error = yield* Effect.flip(
-        ops.createClipMockups(video.id, [moment("One")], foreign.id)
+        ops.createClipMockups(video.id, [moment("One")], {
+          type: "end-of-chapter",
+          chapterId: foreign.id,
+        })
       );
 
       expect(error._tag).toBe("AnimaticChapterRefusedError");
@@ -253,7 +267,7 @@ describe("creating Clip Mockups into Chapters", () => {
       const ops = yield* ClipMockupOperationsService;
 
       const error = yield* Effect.flip(
-        ops.createClipMockups(video.id, [moment("One")], null)
+        ops.createClipMockups(video.id, [moment("One")], { type: "end" })
       );
 
       expect(error._tag).toBe("NotDraftError");
@@ -271,12 +285,14 @@ describe("the Animatic order", () => {
         yield* makeChapter(video.id, "Empty", "a1");
         const c = yield* makeChapter(video.id, "C", "a2");
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("Three")], c.id);
-        yield* ops.createClipMockups(
-          video.id,
-          [moment("One"), moment("Two")],
-          a.id
-        );
+        yield* ops.createClipMockups(video.id, [moment("Three")], {
+          type: "end-of-chapter",
+          chapterId: c.id,
+        });
+        yield* ops.createClipMockups(video.id, [moment("One"), moment("Two")], {
+          type: "end-of-chapter",
+          chapterId: a.id,
+        });
 
         const order = yield* ops.listAnimaticOrder(video.id);
         expect(order.map((i) => i.type)).toEqual([
@@ -302,11 +318,14 @@ describe("the Animatic order", () => {
         const a = yield* makeChapter(video.id, "A", "a1");
         const clip = yield* addClip(video.id);
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("One")], a.id);
+        yield* ops.createClipMockups(video.id, [moment("One")], {
+          type: "end-of-chapter",
+          chapterId: a.id,
+        });
         yield* ops.createClipMockups(
           video.id,
           [{ type: "chapter", name: "B" }, moment("Two")],
-          null
+          { type: "end" }
         );
         const clips = yield* ClipOperationsService;
         const late = yield* addClip(video.id);
@@ -340,9 +359,9 @@ describe("the Animatic order", () => {
     Effect.gen(function* () {
       const video = yield* makeVideo();
       const ops = yield* ClipMockupOperationsService;
-      yield* ops.createClipMockups(video.id, [moment("Hook")], null);
+      yield* ops.createClipMockups(video.id, [moment("Hook")], { type: "end" });
       yield* makeChapter(video.id, "Later", "a5");
-      yield* ops.createClipMockups(video.id, [moment("Body")], null);
+      yield* ops.createClipMockups(video.id, [moment("Body")], { type: "end" });
 
       expect(yield* animaticOf(video.id)).toEqual({
         chapters: ["Later"],
@@ -367,18 +386,18 @@ describe("moving a Clip Mockup", () => {
       const [one, two] = yield* ops.createClipMockups(
         video.id,
         [moment("One"), moment("Two")],
-        a.id
+        { type: "end-of-chapter", chapterId: a.id }
       );
       const [three] = yield* ops.createClipMockups(
         video.id,
         [moment("Three")],
-        b.id
+        { type: "end-of-chapter", chapterId: b.id }
       );
       if (!one || !two || !three) throw new Error("expected three rows");
 
       yield* ops.moveClipMockup(two.id, {
         type: "before",
-        clipMockupId: one.id,
+        itemId: one.id,
       });
       expect((yield* animaticOf(video.id)).lines).toEqual([
         "A: Two",
@@ -388,7 +407,7 @@ describe("moving a Clip Mockup", () => {
 
       yield* ops.moveClipMockup(one.id, {
         type: "before",
-        clipMockupId: three.id,
+        itemId: three.id,
       });
       yield* ops.moveClipMockup(two.id, {
         type: "end-of-chapter",
@@ -409,17 +428,13 @@ describe("moving a Clip Mockup", () => {
         const video = yield* makeVideo();
         const a = yield* makeChapter(video.id, "A", "a0");
         const ops = yield* ClipMockupOperationsService;
-        const [one] = yield* ops.createClipMockups(
-          video.id,
-          [moment("One")],
-          null
-        );
+        const [one] = yield* ops.createClipMockups(video.id, [moment("One")], {
+          type: "end",
+        });
         const clip = yield* addClip(video.id);
-        const [two] = yield* ops.createClipMockups(
-          video.id,
-          [moment("Two")],
-          null
-        );
+        const [two] = yield* ops.createClipMockups(video.id, [moment("Two")], {
+          type: "end",
+        });
         if (!one || !two) throw new Error("expected two rows");
 
         yield* ops.moveClipMockup(one.id, {
@@ -435,7 +450,7 @@ describe("moving a Clip Mockup", () => {
 
         yield* ops.moveClipMockup(one.id, {
           type: "before",
-          clipMockupId: two.id,
+          itemId: two.id,
         });
         expect(yield* timelineOf(video.id)).toEqual([
           "chapter A",
@@ -452,11 +467,9 @@ describe("moving a Clip Mockup", () => {
       const other = yield* makeVideo();
       const foreign = yield* makeChapter(other.id, "Foreign", "a0");
       const ops = yield* ClipMockupOperationsService;
-      const [one] = yield* ops.createClipMockups(
-        video.id,
-        [moment("One")],
-        null
-      );
+      const [one] = yield* ops.createClipMockups(video.id, [moment("One")], {
+        type: "end",
+      });
       if (!one) throw new Error("expected a row");
 
       const error = yield* Effect.flip(
@@ -480,11 +493,14 @@ describe("archiving a Chapter", () => {
         const a = yield* makeChapter(video.id, "A", "a0");
         const b = yield* makeChapter(video.id, "B", "a1");
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("One")], a.id);
+        yield* ops.createClipMockups(video.id, [moment("One")], {
+          type: "end-of-chapter",
+          chapterId: a.id,
+        });
         yield* ops.createClipMockups(
           video.id,
           [moment("Two"), moment("Three")],
-          b.id
+          { type: "end-of-chapter", chapterId: b.id }
         );
         const keysBefore = (yield* ops.listAnimaticOrder(video.id)).flatMap(
           (i) => (i.type === "clipMockup" ? [i.order] : [])
@@ -511,7 +527,10 @@ describe("archiving a Chapter", () => {
         const video = yield* makeVideo();
         const only = yield* makeChapter(video.id, "Only", "a0");
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("One")], only.id);
+        yield* ops.createClipMockups(video.id, [moment("One")], {
+          type: "end-of-chapter",
+          chapterId: only.id,
+        });
 
         yield* (yield* ClipOperationsService).archiveChapter(only.id);
 
@@ -532,8 +551,14 @@ describe("moving a Chapter", () => {
         const a = yield* makeChapter(video.id, "A", "a0");
         const b = yield* makeChapter(video.id, "B", "a1");
         const ops = yield* ClipMockupOperationsService;
-        yield* ops.createClipMockups(video.id, [moment("a1")], a.id);
-        yield* ops.createClipMockups(video.id, [moment("b1")], b.id);
+        yield* ops.createClipMockups(video.id, [moment("a1")], {
+          type: "end-of-chapter",
+          chapterId: a.id,
+        });
+        yield* ops.createClipMockups(video.id, [moment("b1")], {
+          type: "end-of-chapter",
+          chapterId: b.id,
+        });
         const clipOps = yield* ClipOperationsService;
         const [b1] = (yield* ops.readAnimatic(video.id)).clipMockups.slice(1);
 

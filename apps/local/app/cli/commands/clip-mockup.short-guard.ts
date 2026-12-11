@@ -3,12 +3,15 @@ import {
   ClipMockupOperationsService,
   type ClipMockupPlacement,
 } from "@/services/db-clip-mockup-operations.server";
+import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { placementIndexIn } from "@cvm/core/lib/clip-mockup-placement";
 import type { ShortScene } from "@/services/short-clip-mockup-frame";
 import { notFound, parseError, type ParseError } from "@/cli/helpers";
 import type { FrameSource, FrameSpec } from "./clip-mockup.batch";
 import {
   landscapeAddProblem,
+  shortAddAboveCameraProblem,
   shortAddProblem,
   shortDeleteProblem,
   shortMoveProblem,
@@ -47,9 +50,23 @@ export const shortOrderOf = (videoId: string) =>
     return (yield* svc.listClipMockupsByVideoId(videoId)).map((r) => r.id);
   });
 
+const timelineAt = (
+  videoId: string,
+  placement: ClipMockupPlacement,
+  excludeId?: string
+) =>
+  Effect.gen(function* () {
+    const items = yield* (yield* ClipOperationsService).listTimelineOrder(
+      videoId
+    );
+    const rest = items.filter((item) => item.id !== excludeId);
+    return { items, rest, at: placementIndexIn(rest, placement) };
+  });
+
 /**
  * `add`: what each moment's frame is made from, once the order is checked. A
- * Short's moments are appended after its existing Clip Mockups.
+ * Short's moments land where `placement` puts them, after the Clip Mockups
+ * above that point; a run above its Camera moment is refused.
  */
 export const addFrameSpecs = (
   video: { readonly id: string; readonly format: string },
@@ -57,7 +74,8 @@ export const addFrameSpecs = (
     readonly entry: number;
     readonly scene: ShortScene | undefined;
     readonly frame: FrameSource | undefined;
-  }>
+  }>,
+  placement: ClipMockupPlacement
 ) =>
   Effect.gen(function* () {
     if (video.format !== "short") {
@@ -67,8 +85,14 @@ export const addFrameSpecs = (
         source: m.frame!,
       }));
     }
-    const existing = (yield* shortOrderOf(video.id)).length;
-    yield* refuse(shortAddProblem(existing, moments));
+    const { rest, at } = yield* timelineAt(video.id, placement);
+    const isMockup = (item: { readonly type: string }) =>
+      item.type === "clipMockup";
+    const above = rest.slice(0, Math.max(at, 0)).filter(isMockup).length;
+    yield* refuse(
+      shortAddAboveCameraProblem(above, rest.filter(isMockup).length) ??
+        shortAddProblem(above, moments)
+    );
     return moments.map((m): FrameSpec =>
       m.scene === "camera"
         ? { format: "short", scene: "camera" }
@@ -107,27 +131,12 @@ export const requireMoveKeepsShortOrder = (
 ) =>
   Effect.gen(function* () {
     if (!(yield* isShortVideo(row.videoId))) return;
-    const svc = yield* ClipMockupOperationsService;
-    const items = yield* svc.listAnimaticOrder(row.videoId);
-    const rest = items.filter((item) => item.id !== row.id);
-    const indexOf = (id: string) => rest.findIndex((item) => item.id === id);
-    const beforeId = (() => {
-      switch (placement.type) {
-        case "before":
-          return placement.clipMockupId;
-        case "after":
-          return rest[indexOf(placement.clipMockupId) + 1]?.id ?? null;
-        case "end-of-chapter": {
-          const chapterAt = indexOf(placement.chapterId);
-          return (
-            rest.find((item, i) => i > chapterAt && item.type === "chapter")
-              ?.id ?? null
-          );
-        }
-        case "end":
-          return null;
-      }
-    })();
+    const { items, rest, at } = yield* timelineAt(
+      row.videoId,
+      placement,
+      row.id
+    );
+    const beforeId = at === -1 ? null : (rest[at]?.id ?? null);
     yield* refuse(shortMoveProblem(items, row.id, beforeId));
   });
 

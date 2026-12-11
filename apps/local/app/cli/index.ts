@@ -191,8 +191,9 @@ WRITES
     chapter add/update/move/delete   author a Video's Chapters (dividers that
             link-goal/unlink-goal    group its Clips and the Clip Mockups
                                      planned for it, and the Learning Goals
-                                     each one serves; archiving one moves its
-                                     Clip Mockups into the Chapter above)
+                                     each one serves; archiving one leaves
+                                     its Clips and Clip Mockups under the
+                                     Chapter above)
     overlay add/update/delete        place a Definition Card, Bullet Panel
                                      or (Shorts only) Chat Card or Call to
                                      Action on top of the footage, anchored
@@ -203,14 +204,17 @@ WRITES
     clip-mockup
             add/update/move/delete   author a Video's Animatic: one still image
                                      and one spoken line per moment, decided
-                                     before filming, inside a real Chapter
-                                     ('add --chapter <id>', 'move --chapter
-                                     <id>'; LOCAL-ONLY; Landscape only; never
-                                     published; needs the Draft).
+                                     before filming, each a placeholder on
+                                     the Video's timeline among its Clips
+                                     and Chapters ('add'/'move' --before or
+                                     --after any Clip, Chapter or Clip
+                                     Mockup id, or --chapter <id>; LOCAL-ONLY;
+                                     never published; needs the Draft).
                                      update/move/delete
                                      take a bare <id> OR --video <id> --at <n>,
                                      the 1-based position the author reads off
-                                     'list' and the player; 'delete' takes
+                                     'list' and the player, counting Clip
+                                     Mockups only; 'delete' takes
                                      MANY ids in one call. 'capture' renders
                                      pages to PNGs and writes no row
     clip-mockup-comment

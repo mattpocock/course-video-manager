@@ -9,16 +9,16 @@ import {
   lockAnimatic,
   readAnimatic,
 } from "./db-animatic-order.server.js";
-import {
-  insertChapter,
-  requireChapterOfVideo,
-} from "./db-animatic-chapters.server.js";
+import { insertChapter } from "./db-animatic-chapters.server.js";
 import {
   chapterAboveIndex,
   chapterAboveKey,
-  endOfChapter,
   timelineKeys,
 } from "../lib/timeline.js";
+import {
+  placementIndex,
+  type ClipMockupPlacement,
+} from "./db-clip-mockup-placement.server.js";
 import { readTimeline } from "./db-timeline.server.js";
 import { requireDraftForVideo } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
@@ -43,8 +43,8 @@ import {
  * a box that has none. Copying the PNG in, resolving the directory and
  * refusing a path that escapes it all live in `apps/local`, which is where the
  * machine is. What this service guarantees is the ordering — fractional-index
- * keys, so a Clip Mockup can be repositioned by `--before`/`--after`
- * anchoring.
+ * keys, so a Clip Mockup can be placed `--before`/`--after` any item of its
+ * Video's timeline.
  *
  * A CLIP MOCKUP IS A PLACEHOLDER IN ITS VIDEO'S TIMELINE (ADR 0066), keyed
  * among its Clips and Chapters under `lockAnimatic`, so two writers on one
@@ -81,14 +81,7 @@ export type ClipMockupBatchEntry =
     }
   | { readonly type: "chapter"; readonly name: string };
 
-/**
- * Where `moveClipMockup` puts a Clip Mockup on its Video's timeline.
- */
-export type ClipMockupPlacement =
-  | { readonly type: "before"; readonly clipMockupId: string }
-  | { readonly type: "after"; readonly clipMockupId: string }
-  | { readonly type: "end-of-chapter"; readonly chapterId: string }
-  | { readonly type: "end" };
+export type { ClipMockupPlacement } from "./db-clip-mockup-placement.server.js";
 
 /** One `updateClipMockups` edit. Anything left out is left as it is. */
 export interface ClipMockupEdit {
@@ -277,10 +270,9 @@ const createClipMockupOperations = (db: Database) => {
 
   /**
    * Add a run of rows to a Video's timeline, in the order given, in ONE
-   * transaction: all of them, or none. The run lands at the end of the Video
-   * when `startChapterId` is `null`, or right after the last item (Clips
-   * included) of Chapter `startChapterId`, before the next Chapter. A
-   * `chapter` entry opens a new real Chapter at that point in the run, so the
+   * transaction: all of them, or none. The run lands where `placement` says:
+   * before or after any item of the Video's timeline (a Clip, a Chapter or a
+   * Clip Mockup), after a Chapter's last item, or at the end. A `chapter` entry opens a new real Chapter at that point in the run, so the
    * Clip Mockups after it fall under it. Each Clip Mockup is born with its
    * voice `pending`, and its `clip-mockup-voice` Job is queued in the same
    * transaction.
@@ -288,18 +280,12 @@ const createClipMockupOperations = (db: Database) => {
   const createClipMockups = Effect.fn("createClipMockups")(function* (
     videoId: string,
     entries: ReadonlyArray<ClipMockupBatchEntry>,
-    startChapterId: string | null
+    placement: ClipMockupPlacement
   ) {
     yield* requireDraftForVideo(db, videoId);
     yield* lockAnimatic(db, videoId);
     const items = timelineKeys(yield* readTimeline(db, videoId));
-    const at =
-      startChapterId === null
-        ? items.length
-        : endOfChapter(
-            items,
-            (yield* requireChapterOfVideo(db, videoId, startChapterId)).id
-          );
+    const at = yield* placementIndex(db, videoId, items, placement);
     const keys = generateNKeysBetween(
       items[at - 1]?.order ?? null,
       items[at]?.order ?? null,
@@ -424,28 +410,7 @@ const createClipMockupOperations = (db: Database) => {
     const items = timelineKeys(yield* readTimeline(db, row.videoId)).filter(
       (item) => item.id !== id
     );
-    const anchorAt = (anchorId: string) =>
-      items.findIndex(
-        (item) => item.type === "clipMockup" && item.id === anchorId
-      );
-    let at: number;
-    if (placement.type === "end") {
-      at = items.length;
-    } else if (placement.type === "end-of-chapter") {
-      at = endOfChapter(
-        items,
-        (yield* requireChapterOfVideo(db, row.videoId, placement.chapterId)).id
-      );
-    } else {
-      const anchor = anchorAt(placement.clipMockupId);
-      if (anchor === -1) {
-        return yield* new NotFoundError({
-          type: "clipMockup",
-          params: { id: placement.clipMockupId },
-        });
-      }
-      at = placement.type === "before" ? anchor : anchor + 1;
-    }
+    const at = yield* placementIndex(db, row.videoId, items, placement);
     const order = generateKeyBetween(
       items[at - 1]?.order ?? null,
       items[at]?.order ?? null
