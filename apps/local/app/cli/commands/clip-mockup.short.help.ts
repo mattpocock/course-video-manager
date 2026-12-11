@@ -21,7 +21,9 @@ is Code. So the first 'add' to a Short starts with ONE "scene": "camera"
 entry, and every later entry, in that file or any later one, is "code". A
 missing "scene", a Code moment first, a second Camera, or a picture on a
 Camera moment is invalid input (exit 3), naming the entry, before anything is
-captured. ('move' and 'delete' keep the Camera moment first, too.)
+captured. A run placed with --before, --after or --chapter is Code like any
+later entry, and one that would land above the Camera moment is refused.
+('move' and 'delete' keep the Camera moment first, too.)
 The square is small and seen on a phone: one idea per frame, big type, and
 DIAGRAMS over walls of code — boxes and arrows, a type drawn as a shape, a
 before/after split, a highlighted line or two of real code. Be inventive:

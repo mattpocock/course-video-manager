@@ -60,7 +60,7 @@ const voiceReady = (id: string) =>
 /** Create one Clip Mockup and hand back its row. */
 const createOne = (videoId: string, line: string, imagePath: string) =>
   Effect.flatMap(ClipMockupOperationsService, (ops) =>
-    ops.createClipMockups(videoId, [moment(line, imagePath)], null)
+    ops.createClipMockups(videoId, [moment(line, imagePath)], { type: "end" })
   ).pipe(
     Effect.map(([row]) => {
       if (row?.type !== "clipMockup") throw new Error("expected a Clip Mockup");
@@ -80,7 +80,7 @@ describe("createClipMockups", () => {
           moment("Here's the problem.", "a.png"),
           moment("And here's the fix.", "b.png"),
         ],
-        null
+        { type: "end" }
       );
 
       const first = created[0]!;
@@ -108,12 +108,12 @@ describe("createClipMockups", () => {
       const one = yield* ops.createClipMockups(
         "video-1",
         [moment("One", "a.png"), moment("Two", "b.png")],
-        null
+        { type: "end" }
       );
       const two = yield* ops.createClipMockups(
         "video-1",
         [moment("Three", "c.png")],
-        null
+        { type: "end" }
       );
 
       const rows = yield* ops.listClipMockupsByVideoId("video-1");
@@ -136,7 +136,7 @@ describe("createClipMockups", () => {
             { type: "chapter", name: "The fix" },
             moment("After", "b.png"),
           ],
-          null
+          { type: "end" }
         );
 
         expect(created.map((r) => r.type)).toEqual([
