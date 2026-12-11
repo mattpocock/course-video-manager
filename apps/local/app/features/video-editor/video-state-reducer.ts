@@ -435,7 +435,7 @@ const plainClickClip = (
     });
   }
 
-  if (state.selectedClipsSet.has(clipId)) {
+  if (state.selectedClipsSet.has(clipId) && clipIds.includes(clipId)) {
     return preloadSelectedClips(clipIds, {
       ...state,
       currentClipId: clipId,

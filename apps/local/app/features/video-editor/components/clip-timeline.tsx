@@ -9,8 +9,23 @@ import { useContextSelector } from "use-context-selector";
 import { VideoEditorContext } from "../video-editor-context";
 import { Button } from "@/components/ui/button";
 import { ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react";
-import type { FrontendId } from "../clip-state-reducer";
-import { getChapters } from "../video-editor-selectors";
+import type { FrontendId, TimelineItem } from "../clip-state-reducer";
+import {
+  getChapters,
+  getClipMockupPositions,
+  getVisibleTimelineItems,
+} from "../video-editor-selectors";
+import { ClipMockupItem } from "./clip-mockup-item";
+
+const edgeInsertionOf = (
+  insertionPointType: string,
+  endAnchorIndex: number | "top"
+): "top" | "bottom" | null => {
+  if (insertionPointType === "start") return "top";
+  if (insertionPointType !== "end") return null;
+  if (endAnchorIndex === "top") return "top";
+  return endAnchorIndex === -1 ? "bottom" : null;
+};
 
 export const ClipTimeline = () => {
   const items = useContextSelector(VideoEditorContext, (ctx) => ctx.items);
@@ -54,6 +69,19 @@ export const ClipTimeline = () => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const chapters = useMemo(() => getChapters(items), [items]);
+  const visibleItems = useMemo(
+    () => getVisibleTimelineItems(items, collapsed),
+    [items, collapsed]
+  );
+  const clipMockupPositions = useMemo(
+    () => getClipMockupPositions(items),
+    [items]
+  );
+  const endAnchorIndex = useMemo((): number | "top" => {
+    if (items.at(-1)?.type !== "clip-mockup") return -1;
+    const at = items.findLastIndex((item) => item.type !== "clip-mockup");
+    return at === -1 ? "top" : at;
+  }, [items]);
   const chapterIds = useMemo(
     () => chapters.map((ch) => ch.frontendId),
     [chapters]
@@ -98,11 +126,29 @@ export const ClipTimeline = () => {
         (i) =>
           i.type !== "optimistically-added" &&
           i.type !== "effect-clip-optimistically-added" &&
-          i.type !== "chapter-optimistically-added"
+          i.type !== "chapter-optimistically-added" &&
+          i.type !== "clip-mockup"
       );
 
     return lastNonOptimistic?.frontendId ?? null;
   }, [insertionPoint, items, allItems]);
+
+  const edgeInsertion = edgeInsertionOf(insertionPoint.type, endAnchorIndex);
+
+  const showsInsertionAfter = (item: TimelineItem, itemIndex: number) =>
+    (insertionPoint.type === "end" && itemIndex === endAnchorIndex) ||
+    visualAnchorId === item.frontendId ||
+    (insertionPoint.type === "after-clip" &&
+      insertionPoint.frontendClipId === item.frontendId &&
+      !isChapter(item));
+
+  const computedPropsOf = (frontendId: FrontendId) => {
+    const computedProps = clipComputedProps.get(frontendId);
+    return {
+      timecode: computedProps?.timecode ?? "",
+      nextLevenshtein: computedProps?.nextLevenshtein ?? 0,
+    };
+  };
 
   return (
     <div className="lg:flex-1 flex gap-2 h-full order-2 lg:order-1 overflow-y-auto">
@@ -144,91 +190,87 @@ export const ClipTimeline = () => {
                 </Button>
               </div>
             )}
-            {insertionPoint.type === "start" && <InsertionPointWithSession />}
-            {(() => {
-              let currentChapterId: FrontendId | undefined;
-              return items.map((item, itemIndex) => {
-                const isFirstItem = itemIndex === 0;
-                const isLastItem = itemIndex === items.length - 1;
+            {edgeInsertion === "top" && <InsertionPointWithSession />}
+            {visibleItems.map((item) => {
+              const itemIndex = items.indexOf(item);
+              const isFirstItem = itemIndex === 0;
+              const isLastItem = itemIndex === items.length - 1;
+              const insertionAfter = showsInsertionAfter(item, itemIndex);
 
-                if (isChapter(item)) {
-                  currentChapterId = item.frontendId;
-                  return (
-                    <div key={item.frontendId}>
-                      <ChapterItem
-                        chapter={item}
-                        isFirstItem={isFirstItem}
-                        isLastItem={isLastItem}
-                        isCollapsed={
-                          collapsed[item.frontendId as string] ?? false
-                        }
-                        onToggleCollapse={() =>
-                          toggleCollapsed(item.frontendId)
-                        }
-                        onEditChapter={() => {
-                          onEditChapter(item.frontendId, item.name);
-                        }}
-                        onAddChapterBefore={() => {
-                          onAddChapterBefore(
-                            item.frontendId,
-                            generateDefaultChapterName()
-                          );
-                        }}
-                        onAddChapterAfter={() => {
-                          onAddChapterAfter(
-                            item.frontendId,
-                            generateDefaultChapterName()
-                          );
-                        }}
-                      />
-                      {visualAnchorId === item.frontendId && (
-                        <InsertionPointWithSession />
-                      )}
-                    </div>
-                  );
-                }
-
-                const isChapterCollapsed =
-                  currentChapterId !== undefined &&
-                  (collapsed[currentChapterId as string] ?? false);
-                if (isChapterCollapsed) return null;
-
-                const clip = item;
-                const computedProps = clipComputedProps.get(clip.frontendId);
-                const timecode = computedProps?.timecode ?? "";
-                const nextLevenshtein = computedProps?.nextLevenshtein ?? 0;
-
+              if (item.type === "clip-mockup") {
                 return (
-                  <div key={clip.frontendId}>
-                    <ClipItem
-                      clip={clip}
+                  <div key={item.frontendId}>
+                    <ClipMockupItem
+                      clipMockup={item}
+                      position={clipMockupPositions.get(item.frontendId) ?? 0}
+                    />
+                  </div>
+                );
+              }
+
+              if (isChapter(item)) {
+                return (
+                  <div key={item.frontendId}>
+                    <ChapterItem
+                      chapter={item}
                       isFirstItem={isFirstItem}
                       isLastItem={isLastItem}
-                      timecode={timecode}
-                      nextLevenshtein={nextLevenshtein}
+                      isCollapsed={
+                        collapsed[item.frontendId as string] ?? false
+                      }
+                      onToggleCollapse={() => toggleCollapsed(item.frontendId)}
+                      onEditChapter={() => {
+                        onEditChapter(item.frontendId, item.name);
+                      }}
                       onAddChapterBefore={() => {
                         onAddChapterBefore(
-                          clip.frontendId,
+                          item.frontendId,
                           generateDefaultChapterName()
                         );
                       }}
                       onAddChapterAfter={() => {
                         onAddChapterAfter(
-                          clip.frontendId,
+                          item.frontendId,
                           generateDefaultChapterName()
                         );
                       }}
                     />
-                    {clip.pauseType === "long" && <PauseIndicator />}
-                    {((insertionPoint.type === "after-clip" &&
-                      insertionPoint.frontendClipId === clip.frontendId) ||
-                      visualAnchorId === clip.frontendId) && (
-                      <InsertionPointWithSession />
-                    )}
+                    {insertionAfter && <InsertionPointWithSession />}
                   </div>
                 );
-              });
-            })()}
+              }
+
+              const clip = item;
+              const { timecode, nextLevenshtein } = computedPropsOf(
+                clip.frontendId
+              );
+
+              return (
+                <div key={clip.frontendId}>
+                  <ClipItem
+                    clip={clip}
+                    isFirstItem={isFirstItem}
+                    isLastItem={isLastItem}
+                    timecode={timecode}
+                    nextLevenshtein={nextLevenshtein}
+                    onAddChapterBefore={() => {
+                      onAddChapterBefore(
+                        clip.frontendId,
+                        generateDefaultChapterName()
+                      );
+                    }}
+                    onAddChapterAfter={() => {
+                      onAddChapterAfter(
+                        clip.frontendId,
+                        generateDefaultChapterName()
+                      );
+                    }}
+                  />
+                  {clip.pauseType === "long" && <PauseIndicator />}
+                  {insertionAfter && <InsertionPointWithSession />}
+                </div>
+              );
+            })}
 
             {insertionPoint.type === "after-clip" &&
               !items.some(
@@ -236,7 +278,7 @@ export const ClipTimeline = () => {
               ) &&
               visualAnchorId === null && <InsertionPointWithSession />}
 
-            {insertionPoint.type === "end" && <InsertionPointWithSession />}
+            {edgeInsertion === "bottom" && <InsertionPointWithSession />}
           </>
         )}
 

@@ -9,6 +9,7 @@ import type { ClipRecordingSession } from "@/packages/clip-source";
 import type { Scene } from "@/packages/scene-layout";
 import type { MicEq } from "@cvm/core/features/videos/recorder";
 import type { ClipLayerRow } from "@cvm/core/features/videos/clip-layer";
+import type { ClipMockupVoiceStatus } from "@cvm/core/features/clip-mockups/voice-status";
 
 /**
  * The schema is typed in terms of `DatabaseId`, so it is declared in
@@ -191,7 +192,17 @@ export type ChapterOptimisticallyAdded = {
 
 export type Chapter = ChapterOnDatabase | ChapterOptimisticallyAdded;
 
-export type TimelineItem = Clip | Chapter;
+export type ClipMockupOnTimeline = {
+  type: "clip-mockup";
+  frontendId: FrontendId;
+  clipMockupId: string;
+  line: string;
+  imageUrl: string;
+  voiceStatus: ClipMockupVoiceStatus;
+  voiceError: string | null;
+};
+
+export type TimelineItem = Clip | Chapter | ClipMockupOnTimeline;
 
 export type EditorError = {
   message: string;

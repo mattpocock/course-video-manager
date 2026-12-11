@@ -8,7 +8,11 @@ import type {
   TimelineItem,
 } from "./clip-state-reducer.types";
 import { createFrontendId } from "./clip-state-reducer.types";
-import { insertAtPoint } from "./insert-at-point";
+import {
+  chapterIndexAfter,
+  insertAtPoint,
+  insertionPointAfterIndex,
+} from "./insert-at-point";
 
 type ChapterAction = Extract<
   ClipReducerAction,
@@ -100,7 +104,7 @@ const handleAddChapterAt = (
   const targetItem = state.items.find(
     (item) => item.frontendId === action.itemId
   );
-  if (!targetItem) {
+  if (!targetItem || targetItem.type === "clip-mockup") {
     return state;
   }
 
@@ -116,20 +120,15 @@ const handleAddChapterAt = (
     insertionOrder: state.insertionOrder + 1,
   };
 
-  let newItems: TimelineItem[];
-  if (action.position === "before") {
-    newItems = [
-      ...state.items.slice(0, targetIndex),
-      newChapter,
-      ...state.items.slice(targetIndex),
-    ];
-  } else {
-    newItems = [
-      ...state.items.slice(0, targetIndex + 1),
-      newChapter,
-      ...state.items.slice(targetIndex + 1),
-    ];
-  }
+  const at =
+    action.position === "before"
+      ? targetIndex
+      : chapterIndexAfter(state.items, targetIndex);
+  const newItems: TimelineItem[] = [
+    ...state.items.slice(0, at),
+    newChapter,
+    ...state.items.slice(at),
+  ];
 
   if (
     targetItem.type === "on-database" ||
@@ -161,25 +160,7 @@ const handleAddChapterAt = (
         };
       }
     } else {
-      if (targetIndex === 0) {
-        insertionPoint = { type: "start" };
-      } else {
-        const prevItem = state.items[targetIndex - 1]!;
-        if (
-          prevItem.type === "on-database" ||
-          prevItem.type === "optimistically-added"
-        ) {
-          insertionPoint = {
-            type: "after-clip",
-            frontendClipId: prevItem.frontendId,
-          };
-        } else {
-          insertionPoint = {
-            type: "after-chapter",
-            frontendChapterId: prevItem.frontendId,
-          };
-        }
-      }
+      insertionPoint = insertionPointAfterIndex(state.items, targetIndex - 1);
     }
     exec({
       type: "create-chapter",
