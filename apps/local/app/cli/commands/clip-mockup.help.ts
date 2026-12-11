@@ -264,10 +264,11 @@ Animatic and can never be listed or addressed again (there is no restore verb).
 The PNG on disk is deliberately LEFT ALONE. The row is the state; an orphan
 frame in the Clip Mockup directory costs nothing and is never served.
 
-On a SHORT, the Camera moment (Clip Mockup 1) is deleted last: while any Code
-moment would still follow it, deleting it is invalid input (exit 3), because
-the next one would open the Short. Delete it in the same call as every Code
-moment left, or change its line with 'update' instead.
+On a SHORT, the Camera Clip Mockup goes once a filmed Clip sits before the
+Code moments: the Clip is the Camera moment now. Until then, deleting it is
+invalid input (exit 3), because the next Code moment would open the Short.
+Film the hook, delete it in the same call as every Code moment left, or change
+its line with 'update' instead.
 
 Immediate — there is no confirmation prompt (this is an agent-facing tool).
 Echoes the now-archived row ({ ..., archived: true }) for one id; for several,
