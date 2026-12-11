@@ -12,6 +12,10 @@ export const ClipMockupItem = (props: {
   const isSelected = useContextSelector(VideoEditorContext, (ctx) =>
     ctx.selectedClipsSet.has(clipMockup.frontendId)
   );
+  const isCurrent = useContextSelector(
+    VideoEditorContext,
+    (ctx) => ctx.currentClipId === clipMockup.frontendId
+  );
   const dispatch = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.dispatch
@@ -24,7 +28,8 @@ export const ClipMockupItem = (props: {
       data-clip-mockup-position={position}
       className={cn(
         "rounded-md text-left relative overflow-hidden allow-keydown flex w-full border border-dashed border-muted-foreground/40 bg-transparent",
-        isSelected && "outline-2 outline-ring bg-muted/60"
+        isSelected && "outline-2 outline-ring bg-muted/60",
+        isCurrent && "bg-blue-100 dark:bg-blue-900"
       )}
       onClick={(e) => {
         dispatch({

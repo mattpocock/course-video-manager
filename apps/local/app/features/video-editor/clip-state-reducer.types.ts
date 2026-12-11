@@ -200,6 +200,10 @@ export type ClipMockupOnTimeline = {
   imageUrl: string;
   voiceStatus: ClipMockupVoiceStatus;
   voiceError: string | null;
+  durationSeconds: number | null;
+  audioUrl: string | null;
+  speechStartSeconds: number;
+  imageMissing: boolean;
 };
 
 export type TimelineItem = Clip | Chapter | ClipMockupOnTimeline;

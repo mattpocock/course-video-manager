@@ -13,6 +13,9 @@ import {
   getChapterPercentComplete,
   getClipMockupPositions,
   getClips,
+  getClipsToAggressivelyPreload,
+  getCurrentClipMockup,
+  getHasPlayableItems,
   getSelectedClipMockup,
   getSteerAnchors,
   getTimelineItems,
@@ -49,6 +52,10 @@ const mockup = (frontendId: string): ClipMockupOnTimeline => ({
   imageUrl: `/api/clip-mockups/db-${frontendId}/image`,
   voiceStatus: "ready",
   voiceError: null,
+  durationSeconds: 3,
+  audioUrl: `/api/clip-mockups/db-${frontendId}/audio`,
+  speechStartSeconds: 0,
+  imageMissing: false,
 });
 
 const frontendIds = (items: readonly TimelineItem[]) =>
@@ -141,6 +148,26 @@ describe("Clip Mockups in the editor's selectors", () => {
         getSelectedClipMockup(timeline, new Set([id("m1"), id("c1")]))
       ).toBeUndefined();
     });
+  });
+
+  it("the Clip Mockup playing is the current one, with its number", () => {
+    expect(getCurrentClipMockup(timeline, id("m1"))).toMatchObject({
+      mockup: { frontendId: "m1" },
+      position: 2,
+    });
+    expect(getCurrentClipMockup(timeline, id("c1"))).toBeUndefined();
+    expect(getCurrentClipMockup(timeline, undefined)).toBeUndefined();
+  });
+
+  it("while a Clip Mockup plays, the Clip after it is the one readied to play next", () => {
+    expect(
+      getClipsToAggressivelyPreload(id("m1"), timeline, new Set())
+    ).toEqual([id("m1"), id("c2")]);
+  });
+
+  it("a Video of Clip Mockups alone still has something to play", () => {
+    expect(getHasPlayableItems([chapter("A"), mockup("m1")])).toBe(true);
+    expect(getHasPlayableItems([chapter("A")])).toBe(false);
   });
 
   it("a Steer never anchors on a Clip Mockup", () => {

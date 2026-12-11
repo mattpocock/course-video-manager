@@ -218,7 +218,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
 
   const clipsToAggressivelyPreload = getClipsToAggressivelyPreload(
     state.currentClipId,
-    clips,
+    timelineItems,
     state.selectedClipsSet
   );
 

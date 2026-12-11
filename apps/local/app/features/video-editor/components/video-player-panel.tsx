@@ -19,7 +19,9 @@ import {
   getHasSections as getHasSectionsSelector,
   getShowScrubSlider as getShowScrubSliderSelector,
   getSelectedClipMockup,
+  getHasPlayableItems,
 } from "../video-editor-selectors";
+import { ClipMockupPlayer } from "./clip-mockup-player";
 import { MonitorSpeaker, VideoOffIcon, Workflow } from "lucide-react";
 import { diagramChannel } from "@/lib/diagram-protocol";
 import { usePopupOpen } from "../hooks/use-popup-open";
@@ -143,6 +145,7 @@ export const VideoPlayerPanel = () => {
     [items, selectedClipsSet]
   );
   const hasSections = getHasSectionsSelector(items);
+  const hasPlayableItems = getHasPlayableItems(items);
 
   const showScrubSlider = getShowScrubSliderSelector(
     currentClip?.type,
@@ -164,15 +167,17 @@ export const VideoPlayerPanel = () => {
           <VideoPlayerStatusStrip />
 
           <div className="relative">
-            {selectedClipMockup && runningState === "paused" && (
-              <img
-                src={selectedClipMockup.imageUrl}
-                alt={`The frame of Clip Mockup: ${selectedClipMockup.line}`}
-                data-testid="clip-mockup-frame-preview"
-                className="absolute inset-0 z-40 h-full w-full rounded-lg bg-black object-contain"
-              />
-            )}
-            {!hasLivePreview && clips.length === 0 ? (
+            {selectedClipMockup &&
+              runningState === "paused" &&
+              selectedClipMockup.frontendId !== currentClipId && (
+                <img
+                  src={selectedClipMockup.imageUrl}
+                  alt={`The frame of Clip Mockup: ${selectedClipMockup.line}`}
+                  data-testid="clip-mockup-frame-preview"
+                  className="absolute inset-0 z-40 h-full w-full rounded-lg bg-black object-contain"
+                />
+              )}
+            {!hasLivePreview && !hasPlayableItems ? (
               <div className="w-full aspect-[16/9] bg-card rounded-lg flex flex-col items-center justify-center gap-3">
                 <VideoOffIcon className="size-10 text-muted-foreground" />
                 <p className="text-muted-foreground text-sm text-center px-4">
@@ -194,6 +199,7 @@ export const VideoPlayerPanel = () => {
                     <ClipFramePreviewOverlay
                       overlaysByClipId={overlaysByClipId}
                     />
+                    <ClipMockupPlayer />
                     <PreloadableClipManager
                       clipsToAggressivelyPreload={clipsToAggressivelyPreload}
                       clips={clips
