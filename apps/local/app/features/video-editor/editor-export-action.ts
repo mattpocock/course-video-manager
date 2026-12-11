@@ -13,7 +13,7 @@ export const editorExportAction = (
   const blocker = animaticExportBlocker(
     clipMockups.map((mockup) => ({
       voiceStatus: mockup.voiceStatus,
-      imageMissing: false,
+      imageMissing: mockup.imageMissing,
       audioMissing: false,
     }))
   );
