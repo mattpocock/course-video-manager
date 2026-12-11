@@ -7,6 +7,10 @@ import {
   toChapterGoalOption,
 } from "@/services/chapter-learning-goal-warnings";
 import { animaticLinesOfTimeline } from "@/services/animatic-lines.server";
+import {
+  readAnimaticClipMockupFiles,
+  type AnimaticRowFiles,
+} from "@/services/animatic-clip-mockup-files.server";
 import { lastPassedCalibrationNow } from "@/services/av-calibration.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
@@ -102,6 +106,21 @@ export const loadVideoEditor = (videoId: string) =>
     const timeline = yield* readTimeline(yield* DrizzleService, videoId);
 
     const animatic = yield* animaticLinesOfTimeline(videoId, timeline);
+
+    const timelineClipMockups = timeline.flatMap((item) =>
+      item.type === "clipMockup" ? [item.data] : []
+    );
+    const clipMockupFileRows = yield* readAnimaticClipMockupFiles(
+      video.lineageId,
+      timelineClipMockups
+    );
+    const clipMockupFiles: Record<string, AnimaticRowFiles> =
+      Object.fromEntries(
+        timelineClipMockups.flatMap((row, index) => {
+          const files = clipMockupFileRows[index];
+          return files ? [[row.id, files] as const] : [];
+        })
+      );
 
     // Overlays anchored to this Video's Clips, for the in-editor overlay
     // preview (a read — the Overlay itself is authored only via `cvm
@@ -235,6 +254,7 @@ export const loadVideoEditor = (videoId: string) =>
       fsData,
       referenceCandidates,
       animatic,
+      clipMockupFiles,
       chapterPlan,
       overlays,
       footageNotFound,

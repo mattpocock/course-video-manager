@@ -41,6 +41,10 @@ const mockup = (frontendId: string): ClipMockupOnTimeline => ({
   imageUrl: `/api/clip-mockups/db-${frontendId}/image`,
   voiceStatus: "ready",
   voiceError: null,
+  durationSeconds: 3,
+  audioUrl: `/api/clip-mockups/db-${frontendId}/audio`,
+  speechStartSeconds: 0,
+  imageMissing: false,
 });
 
 const stateWith = (

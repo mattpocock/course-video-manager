@@ -20,38 +20,7 @@ const createInitialState = (
   ...overrides,
 });
 
-const brandFrontendId = <T extends FrontendId>(s: string): T => s as T;
-
 describe("videoStateReducer", () => {
-  it("a Clip Mockup on the timeline is selected by a click, and a second click plays nothing", () => {
-    const clip = brandFrontendId("clip-1");
-    const mockup = brandFrontendId("mockup-1");
-    const tester = new ReducerTester(
-      makeVideoEditorReducer([clip, mockup], [clip]),
-      createInitialState({ currentClipId: clip })
-    );
-
-    const click = {
-      type: "click-clip",
-      clipId: mockup,
-      ctrlKey: false,
-      shiftKey: false,
-    } as const;
-    tester.send(click);
-    expect(tester.getState()).toMatchObject({
-      selectedClipsSet: new Set([mockup]),
-      currentClipId: clip,
-      runningState: "paused",
-    });
-
-    tester.send(click);
-    expect(tester.getState()).toMatchObject({
-      selectedClipsSet: new Set([mockup]),
-      currentClipId: clip,
-      runningState: "paused",
-    });
-  });
-
   it("a Clip Mockup clicked mid-Take stops the editor and the Take, and the Animatic player owns the keys until it is dismissed", () => {
     const clip = "clip-1" as FrontendId;
     const tester = new ReducerTester(

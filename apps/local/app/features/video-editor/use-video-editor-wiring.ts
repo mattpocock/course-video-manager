@@ -32,7 +32,10 @@ import {
 } from "@/services/clip-service";
 import type { VideoEditorLoaderData } from "@/services/video-editor-loader.server";
 import { log } from "@/packages/log";
-import { clipMockupFrameUrl } from "@/features/clip-mockups/clip-mockup-frame-url";
+import {
+  clipMockupAudioUrl,
+  clipMockupFrameUrl,
+} from "@/features/clip-mockups/clip-mockup-frame-url";
 import { nowMs } from "@/packages/clock";
 
 const clipService = createHttpClipService();
@@ -411,6 +414,7 @@ const initialClipState = (
         } satisfies ClipOnDatabase;
       } else if (item.type === "clipMockup") {
         const clipMockup = item.data;
+        const files = loaderData.clipMockupFiles[clipMockup.id];
         return {
           type: "clip-mockup",
           frontendId: createFrontendId(),
@@ -419,6 +423,13 @@ const initialClipState = (
           imageUrl: clipMockupFrameUrl(clipMockup.id),
           voiceStatus: clipMockup.voiceStatus,
           voiceError: clipMockup.voiceError,
+          durationSeconds: clipMockup.durationSeconds,
+          audioUrl:
+            files && !files.audioMissing
+              ? clipMockupAudioUrl(clipMockup.id)
+              : null,
+          speechStartSeconds: files?.speechStartSeconds ?? 0,
+          imageMissing: files?.imageMissing ?? false,
         } satisfies ClipMockupOnTimeline;
       } else {
         const chapter = item.data;

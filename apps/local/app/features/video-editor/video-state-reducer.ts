@@ -9,6 +9,13 @@ import {
   type AnimaticEffect,
   type AnimaticOwner,
 } from "./video-state-reducer-animatic";
+import {
+  clipFinished,
+  firstPlayableAfter,
+  makePlaybackTimeline,
+  preloadFor,
+  type PlaybackTimeline as Timeline,
+} from "./video-state-reducer-playback";
 
 export type RunningState = "playing" | "paused";
 
@@ -205,14 +212,6 @@ type Exec = Parameters<
 >[2];
 type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>;
 
-/** The timeline the reducer was made for. */
-interface Timeline {
-  /** All timeline item IDs (clips + chapters), in order. */
-  itemIds: FrontendId[];
-  /** Only the clip IDs, in order. */
-  clipIds: FrontendId[];
-}
-
 const flipRunningState = (runningState: RunningState): RunningState =>
   runningState === "playing" ? "paused" : "playing";
 
@@ -220,27 +219,13 @@ const flipRunningState = (runningState: RunningState): RunningState =>
 const lastSelected = (state: State): FrontendId | undefined =>
   Array.from(state.selectedClipsSet).pop();
 
-/** The first clip after `index` in the timeline, if any. */
-const firstClipAfter = (
-  { itemIds, clipIds }: Timeline,
-  index: number
-): FrontendId | undefined => {
-  const clipIdsSet = new Set(clipIds);
-  for (let i = index + 1; i < itemIds.length; i++) {
-    if (clipIdsSet.has(itemIds[i]!)) {
-      return itemIds[i];
-    }
-  }
-  return undefined;
-};
-
-/** Start playing `clipId` from its start, selecting only it. */
+/** Start playing `clipId` (a Clip or a Clip Mockup) from its start, selecting only it. */
 const playClip = (
-  { clipIds }: Timeline,
+  timeline: Timeline,
   state: State,
   clipId: FrontendId
 ): State =>
-  preloadSelectedClips(clipIds, {
+  preloadFor(timeline, {
     ...state,
     currentClipId: clipId,
     runningState: "playing",
@@ -282,7 +267,7 @@ const pressReturnOnChapter = (
   if (chapterIndex === -1) {
     return state;
   }
-  const firstClipAfterSection = firstClipAfter(timeline, chapterIndex);
+  const firstClipAfterSection = firstPlayableAfter(timeline, chapterIndex);
   if (!firstClipAfterSection) {
     // No clip after this section
     return state;
@@ -303,8 +288,8 @@ const pressReturn = (timeline: Timeline, state: State): State => {
   }
   const mostRecentItemId = lastSelected(state)!;
 
-  // Check if the selected item is a chapter (not in clipIds)
-  if (!timeline.clipIds.includes(mostRecentItemId)) {
+  // A Chapter: neither a Clip nor a Clip Mockup.
+  if (!timeline.playableIds.includes(mostRecentItemId)) {
     return pressReturnOnChapter(timeline, state, mostRecentItemId);
   }
 
@@ -357,7 +342,7 @@ const playFromChapter = (
     return state;
   }
 
-  const firstClipAfterSection = firstClipAfter(timeline, chapterIndex);
+  const firstClipAfterSection = firstPlayableAfter(timeline, chapterIndex);
   if (!firstClipAfterSection) {
     // No clip after this section, just select the chapter
     return {
@@ -424,10 +409,11 @@ const shiftClickClip = (
 
 /** A plain click selects the clip, or plays it if it is the only one selected. */
 const plainClickClip = (
-  { clipIds }: Timeline,
+  timeline: Timeline,
   state: State,
   clipId: FrontendId
 ): State => {
+  const { clipIds } = timeline;
   if (state.selectedClipsSet.size > 1) {
     return preloadSelectedClips(clipIds, {
       ...state,
@@ -435,8 +421,11 @@ const plainClickClip = (
     });
   }
 
-  if (state.selectedClipsSet.has(clipId) && clipIds.includes(clipId)) {
-    return preloadSelectedClips(clipIds, {
+  if (
+    state.selectedClipsSet.has(clipId) &&
+    timeline.playableIds.includes(clipId)
+  ) {
+    return preloadFor(timeline, {
       ...state,
       currentClipId: clipId,
       runningState: "playing",
@@ -512,30 +501,6 @@ const pressDelete = (
       ? newSelectedClipId!
       : state.currentClipId,
   });
-};
-
-const clipFinished = ({ clipIds }: Timeline, state: State): State => {
-  const currentClipIndex = clipIds.findIndex(
-    (clipId) => clipId === state.currentClipId
-  );
-  if (currentClipIndex === -1) {
-    return state;
-  }
-
-  const nextClip = clipIds[currentClipIndex + 1];
-  if (!nextClip) {
-    return { ...state, runningState: "paused", scrubSeekTime: undefined };
-  }
-  return {
-    ...state,
-    currentClipId: nextClip,
-    clipIdsPreloaded: preloadedAround(
-      clipIds,
-      nextClip,
-      state.selectedClipsSet
-    ),
-    scrubSeekTime: undefined,
-  };
 };
 
 /** Arrow keys move the selection one item back (-1) or forward (+1). */
@@ -645,23 +610,25 @@ const execForLastSelected = (
 /**
  * Creates the video editor reducer.
  *
- * @param itemIds - All timeline item IDs (clips + chapters) for navigation (arrow keys, Home/End)
- * @param clipIds - Only clip IDs (subset of itemIds) for video playback operations
- *                  (preloading, clip-finished) since chapters have no video
+ * @param itemIds - All timeline item IDs (clips, Clip Mockups and chapters) for navigation (arrow keys, Home/End)
+ * @param clipIds - Only clip IDs (subset of itemIds): what has video to preload,
+ *                  delete and re-transcribe
+ * @param clipMockupIds - The Clip Mockups (subset of itemIds), which playback
+ *                  walks along with the Clips
  */
-export const makeVideoEditorReducer =
-  (
-    itemIds: FrontendId[],
-    clipIds: FrontendId[]
-  ): EffectReducer<
-    videoStateReducer.State,
-    videoStateReducer.Action,
-    videoStateReducer.Effect
-  > =>
-  (state, action, exec) => {
+export const makeVideoEditorReducer = (
+  itemIds: FrontendId[],
+  clipIds: FrontendId[],
+  clipMockupIds: FrontendId[] = []
+): EffectReducer<
+  videoStateReducer.State,
+  videoStateReducer.Action,
+  videoStateReducer.Effect
+> => {
+  const timeline = makePlaybackTimeline(itemIds, clipIds, clipMockupIds);
+  return (state, action, exec) => {
     if (isKeyOwnedByAnimatic(state, action)) return state;
     if (isDroppedWithoutReplay(state, action)) return state;
-    const timeline: Timeline = { itemIds, clipIds };
     switch (action.type) {
       case "click-animatic-clip-mockup":
       case "dismiss-animatic":
@@ -761,3 +728,4 @@ export const makeVideoEditorReducer =
     }
     action satisfies never;
   };
+};
