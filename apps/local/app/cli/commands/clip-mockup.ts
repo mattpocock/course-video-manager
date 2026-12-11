@@ -418,7 +418,7 @@ const updateCmd = Command.make(
       // Both halves land under each row's parent Video's lineageId. The rows
       // may come from several Videos: a round of notes is one file.
       const lineageOf = new Map<string, string>();
-      // A Short's Clip Mockup ids in order: its positions decide its scenes.
+      // A Short's moment ids in timeline order: their positions decide scenes.
       const shortOrder = new Map<string, ReadonlyArray<string>>();
       const svc = yield* ClipMockupOperationsService;
       for (const row of rows) {

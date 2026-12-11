@@ -1,8 +1,5 @@
 import { Effect } from "effect";
-import {
-  ClipMockupOperationsService,
-  type ClipMockupPlacement,
-} from "@/services/db-clip-mockup-operations.server";
+import { type ClipMockupPlacement } from "@/services/db-clip-mockup-operations.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { placementIndexIn } from "@cvm/core/lib/clip-mockup-placement";
@@ -11,6 +8,7 @@ import { notFound, parseError, type ParseError } from "@/cli/helpers";
 import type { FrameSource, FrameSpec } from "./clip-mockup.batch";
 import {
   landscapeAddProblem,
+  momentsOf,
   shortAddAboveCameraProblem,
   shortAddProblem,
   shortDeleteProblem,
@@ -43,12 +41,18 @@ const isShortVideo = (videoId: string) =>
     return row.format === "short";
   });
 
-/** A Short's Clip Mockup ids, in order: their positions are their scenes. */
-export const shortOrderOf = (videoId: string) =>
+/**
+ * A Short's moments — its Clips and Clip Mockups, Chapters aside — in
+ * timeline order: their positions are their scenes.
+ */
+const shortMomentsOf = (videoId: string) =>
   Effect.gen(function* () {
-    const svc = yield* ClipMockupOperationsService;
-    return (yield* svc.listClipMockupsByVideoId(videoId)).map((r) => r.id);
+    const svc = yield* ClipOperationsService;
+    return momentsOf(yield* svc.listTimelineOrder(videoId));
   });
+
+export const shortOrderOf = (videoId: string) =>
+  Effect.map(shortMomentsOf(videoId), (moments) => moments.map((m) => m.id));
 
 const timelineAt = (
   videoId: string,
@@ -65,8 +69,9 @@ const timelineAt = (
 
 /**
  * `add`: what each moment's frame is made from, once the order is checked. A
- * Short's moments land where `placement` puts them, after the Clip Mockups
- * above that point; a run above its Camera moment is refused.
+ * Short's moments land where `placement` puts them, after the moments (Clips
+ * and Clip Mockups) above that point; a run above its Camera moment is
+ * refused.
  */
 export const addFrameSpecs = (
   video: { readonly id: string; readonly format: string },
@@ -86,12 +91,16 @@ export const addFrameSpecs = (
       }));
     }
     const { rest, at } = yield* timelineAt(video.id, placement);
-    const isMockup = (item: { readonly type: string }) =>
-      item.type === "clipMockup";
-    const above = rest.slice(0, Math.max(at, 0)).filter(isMockup).length;
+    const above = momentsOf(rest.slice(0, Math.max(at, 0)));
     yield* refuse(
-      shortAddAboveCameraProblem(above, rest.filter(isMockup).length) ??
-        shortAddProblem(above, moments)
+      shortAddAboveCameraProblem(above.length, momentsOf(rest).length) ??
+        shortAddProblem(
+          {
+            moments: above.length,
+            mockups: above.filter((m) => m.type === "clipMockup").length,
+          },
+          moments
+        )
     );
     return moments.map((m): FrameSpec =>
       m.scene === "camera"
@@ -102,7 +111,7 @@ export const addFrameSpecs = (
 
 /**
  * `update`: the frame a new picture makes for the Clip Mockup with this id —
- * a Code frame on a Short (`order` is its Clip Mockup ids), refused on its
+ * a Code frame on a Short (`shortOrder` is its moment ids), refused on its
  * Camera moment.
  */
 export const updateFrameSpec = (params: {
@@ -124,7 +133,7 @@ export const updateFrameSpec = (params: {
     return { format: "short", scene: "code", source: params.source };
   });
 
-/** `move`: a Short's Camera moment stays first. */
+/** `move`: a Short's first moment stays its Camera moment. */
 export const requireMoveKeepsShortOrder = (
   row: { readonly id: string; readonly videoId: string },
   placement: ClipMockupPlacement
@@ -142,8 +151,8 @@ export const requireMoveKeepsShortOrder = (
 
 /**
  * `delete`, of one Clip Mockup or many, from one Video or several: a Short's
- * Camera moment goes last — in the same call as every Code moment left, or
- * after them. Each Video's format is read once.
+ * Camera Clip Mockup goes once a Clip sits before the Code moments, or with
+ * every Code moment left. Each Video's format is read once.
  */
 export const requireDeleteKeepsShortOrder = (
   rows: ReadonlyArray<{ readonly id: string; readonly videoId: string }>
@@ -155,7 +164,7 @@ export const requireDeleteKeepsShortOrder = (
         if (!(yield* isShortVideo(videoId))) return;
         yield* refuse(
           shortDeleteProblem(
-            yield* shortOrderOf(videoId),
+            yield* shortMomentsOf(videoId),
             group.map((r) => r.id)
           )
         );
