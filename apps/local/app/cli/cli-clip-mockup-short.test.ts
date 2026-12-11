@@ -7,6 +7,8 @@ import * as schema from "@/db/schema";
 import { buildProgram } from "@/cli/main";
 import { makeTestCliOutput } from "@/cli/output";
 import { FrameCaptureService } from "@/services/frame-capture-service";
+import { ClipOperationsService } from "@/services/db-clip-operations.server";
+import { DrizzleService } from "@/services/drizzle-service.server";
 import {
   createTestDb,
   truncateAllTables,
@@ -125,6 +127,30 @@ const list = async (videoId: string) =>
   ndjson(
     (await run(["clip-mockup", "list", "--video", videoId])).stdout
   ) as Mockup[];
+
+const film = (videoId: string, beforeItemId: string | null) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const clip = yield* (yield* ClipOperationsService).createClip({
+        videoId,
+        videoFilename: "x.mp4",
+        sourceStartTime: 0,
+        sourceEndTime: 1,
+        text: "The hook, filmed.",
+        transcriptWords: [],
+        beforeItemId,
+      });
+      return clip.id;
+    }).pipe(
+      Effect.provide(
+        ClipOperationsService.Default.pipe(
+          Layer.provide(
+            Layer.succeed(DrizzleService, DrizzleService.make(testDb))
+          )
+        )
+      )
+    )
+  );
 
 /** A Short with its Camera moment and two Code moments. */
 const seedShort = async () => {
@@ -317,5 +343,87 @@ describe("cvm clip-mockup on a Short", () => {
     );
     expect(camera.exitCode).toBe(3);
     expect(failureOf(camera).message).toContain("its Camera moment");
+  });
+
+  it("a filmed Clip before the Code moments lets the Camera Mockup go", async () => {
+    const [camera = "", codeA = "", codeB = ""] = (await seedShort()).map(
+      (m) => m.id
+    );
+    await film(short.id, codeA);
+
+    const del = await run(["clip-mockup", "delete", camera]);
+    expect(del.exitCode, del.stderr).toBe(0);
+    expect((await list(short.id)).map((m) => m.id)).toEqual([codeA, codeB]);
+  });
+
+  it("a filmed Clip above the Camera Mockup lets it go too", async () => {
+    const [camera = "", codeA = ""] = (await seedShort()).map((m) => m.id);
+    await film(short.id, camera);
+
+    const del = await run(["clip-mockup", "delete", camera]);
+    expect(del.exitCode, del.stderr).toBe(0);
+    expect((await list(short.id))[0]?.id).toBe(codeA);
+  });
+
+  it("with a filmed Clip first, a Code moment may not go above it, and a Camera is a second one", async () => {
+    const [camera = "", codeA = "", codeB = ""] = (await seedShort()).map(
+      (m) => m.id
+    );
+    const clipId = await film(short.id, codeA);
+    expect((await run(["clip-mockup", "delete", camera])).exitCode).toBe(0);
+
+    const codeFirst = await run([
+      "clip-mockup",
+      "move",
+      "--before",
+      clipId,
+      codeB,
+    ]);
+    expect(codeFirst.exitCode).toBe(3);
+    expect(failureOf(codeFirst).message).toContain(
+      "before this Short's Camera moment"
+    );
+
+    const addAbove = await run([
+      ...addArgv(short.id, [
+        { say: "Too early.", scene: "code", html: page("c.html") },
+      ]),
+      "--before",
+      clipId,
+    ]);
+    expect(addAbove.exitCode).toBe(3);
+    expect(failureOf(addAbove).message).toContain(
+      "above this Short's Camera moment"
+    );
+
+    const secondCamera = await run(
+      addArgv(short.id, [{ say: "Hello again.", scene: "camera" }])
+    );
+    expect(secondCamera.exitCode).toBe(3);
+    expect(failureOf(secondCamera).message).toContain(
+      'must be "scene": "code"'
+    );
+
+    const code = await run(
+      addArgv(short.id, [{ say: "More.", scene: "code", html: page("e.html") }])
+    );
+    expect(code.exitCode, code.stderr).toBe(0);
+
+    const redraw = await run(
+      updateArgv([{ video: short.id, at: 1, html: page("a2.html") }])
+    );
+    expect(redraw.exitCode, redraw.stderr).toBe(0);
+  });
+
+  it("on a Short with no Clip Mockups, a filmed Clip opens it and every add is Code", async () => {
+    await film(short.id, null);
+    const camera = await run(
+      addArgv(short.id, [{ say: "Hi.", scene: "camera" }])
+    );
+    expect(camera.exitCode).toBe(3);
+    const code = await run(
+      addArgv(short.id, [{ say: "Look.", scene: "code", html: page("f.html") }])
+    );
+    expect(code.exitCode, code.stderr).toBe(0);
   });
 });

@@ -6,6 +6,7 @@ import {
   formatProseTranscript,
   toDiffArray,
   toTranscriptItems,
+  toTimelineTranscriptItems,
 } from "./transcript-builder.js";
 import type { ClipInput, ChapterInput } from "./transcript-builder.js";
 
@@ -328,6 +329,133 @@ describe("buildWriterTranscript", () => {
       buildWriterTranscript({ clips, chapters: [], includeDiagramText: false })
     ).toBe(
       "[1] Here is the loop. [2] It calls tools. [3] Now with memory. [4] No diagram here. [5] Blank diagram."
+    );
+  });
+});
+
+describe("buildWriterTranscript with Clip Mockups (one timeline stream)", () => {
+  const chapters = [
+    { id: "ch-setup", order: "a0" },
+    { id: "ch-fix", order: "a5" },
+  ];
+
+  it("an unfilmed Video reads as its Mockup lines, in timeline order, split at Chapters", () => {
+    expect(
+      buildWriterTranscript({
+        clips: [],
+        chapters,
+        clipMockups: [
+          { order: "a1", line: "Open the repo." },
+          { order: "a2", line: "Run the tests." },
+          { order: "a6", line: "Fix the bug." },
+        ],
+      })
+    ).toBe("Open the repo. Run the tests.\n\nFix the bug.");
+  });
+
+  it("a part-filmed Video interleaves Clip text and Mockup lines; only Clips are numbered", () => {
+    expect(
+      buildWriterTranscript({
+        clips: [
+          { order: "a1", text: "I opened the repo." },
+          { order: "a6", text: "Here's the bug." },
+        ],
+        chapters,
+        clipMockups: [
+          { order: "a2", line: "Run the tests." },
+          { order: "a7", line: "Fix it." },
+        ],
+      })
+    ).toBe(
+      "[1] I opened the repo. Run the tests.\n\n[2] Here's the bug. Fix it."
+    );
+  });
+
+  it("a fully filmed Video reads exactly as it did with no Mockups", () => {
+    const clips = [
+      { order: "a1", text: "One." },
+      { order: "a6", text: "Two." },
+    ];
+    expect(buildWriterTranscript({ clips, chapters, clipMockups: [] })).toBe(
+      buildWriterTranscript({ clips, chapters })
+    );
+    expect(buildWriterTranscript({ clips, chapters })).toBe(
+      "[1] One.\n\n[2] Two."
+    );
+  });
+
+  it("files each Clip Mockup Comment under its Mockup or Chapter", () => {
+    expect(
+      buildWriterTranscript({
+        clips: [{ order: "a1", text: "Filmed." }],
+        chapters: [
+          { id: "ch-setup", order: "a0" },
+          { id: "ch-fix", order: "a5", comments: ["Keep this short."] },
+        ],
+        clipMockups: [
+          { order: "a6", line: "Fix it.", comments: ["Show the diff."] },
+        ],
+      })
+    ).toBe(
+      "[1] Filmed.\n\n«comment: Keep this short.» Fix it. «comment: Show the diff.»"
+    );
+  });
+
+  it("trims Mockup lines with their Chapter when sections are picked", () => {
+    expect(
+      buildWriterTranscript({
+        clips: [{ order: "a1", text: "Kept." }],
+        chapters,
+        clipMockups: [
+          { order: "a2", line: "Also kept." },
+          { order: "a6", line: "Dropped." },
+        ],
+        enabledSections: ["ch-setup"],
+      })
+    ).toBe("[1] Kept. Also kept.");
+  });
+});
+
+describe("buildTranscript with Clip Mockups", () => {
+  it("puts Mockup lines in place, keeps clip indices for Clips only, and counts the lines' words per Chapter", () => {
+    const result = buildTranscript(
+      [makeClip("a1", "Filmed words here."), makeClip("a3", "More filmed.")],
+      [makeSection("s1", "a0", "Setup")],
+      [{ order: "a2", line: "Planned line." }]
+    );
+
+    expect(result.transcript).toBe(
+      "## Setup\n\n[1] Filmed words here. Planned line. [2] More filmed."
+    );
+    expect(result.indexedClips.map((c) => [c.index, c.text])).toEqual([
+      [1, "Filmed words here."],
+      [2, "More filmed."],
+    ]);
+    expect(result.sections[0]?.wordCount).toBe(7);
+  });
+});
+
+describe("toTimelineTranscriptItems", () => {
+  it("adds each Mockup's line, in timeline order, as an item of its own kind", () => {
+    const items = toTimelineTranscriptItems(
+      [
+        { order: "a1", text: "Filmed." },
+        { order: "a3", text: null },
+      ],
+      [{ order: "a0", name: "Setup" }],
+      [
+        { order: "a2", line: "Planned." },
+        { order: "a4", line: "Last." },
+      ]
+    );
+    expect(items).toEqual([
+      { type: "section", name: "Setup" },
+      { type: "clip", text: "Filmed." },
+      { type: "clipMockup", line: "Planned." },
+      { type: "clipMockup", line: "Last." },
+    ]);
+    expect(formatProseTranscript(items)).toBe(
+      "## Setup\n\nFilmed. Planned. Last."
     );
   });
 });

@@ -29,8 +29,10 @@ import {
 } from "@/features/videos/video-format";
 import {
   formatProseTranscript,
+  toTimelineTranscriptItems,
   toTranscriptItems,
 } from "@/lib/transcript-builder";
+import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
   VIDEO_HELP,
   LIST_HELP,
@@ -202,17 +204,31 @@ const treeCmd = Command.make(
 
 const transcriptId = draftIdArg("video");
 
+const withClipMockupsOption = Options.boolean("with-clip-mockups").pipe(
+  Options.withDescription(
+    "Add each active Clip Mockup's line, in timeline order, as a 'clipMockup' item."
+  )
+);
+
 const transcriptCmd = Command.make(
   "transcript",
-  { id: transcriptId },
-  ({ id: ref }) =>
+  { id: transcriptId, withClipMockups: withClipMockupsOption },
+  ({ id: ref, withClipMockups }) =>
     Effect.gen(function* () {
       const id = yield* ref;
       const video = yield* fetchVideoWithClips(id);
       if (video === undefined) {
         return yield* notFound("video", id);
       }
-      const items = toTranscriptItems(video.clips, video.chapters);
+      const items = withClipMockups
+        ? toTimelineTranscriptItems(
+            video.clips,
+            video.chapters,
+            yield* Effect.flatMap(ClipMockupOperationsService, (svc) =>
+              svc.listClipMockupsByVideoId(video.id)
+            )
+          )
+        : toTranscriptItems(video.clips, video.chapters);
       const transcript = formatProseTranscript(items);
       const wordCount = transcript ? transcript.split(/\s+/).length : 0;
       yield* emitObject({

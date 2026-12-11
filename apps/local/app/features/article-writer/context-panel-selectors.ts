@@ -8,7 +8,6 @@ import type { contextPanelReducer } from "./context-panel-reducer";
 export interface PromptTexts {
   memory: string | undefined;
   chapterPlan: string | undefined;
-  animatic: string | undefined;
 }
 
 export type PageField = { id: string; label: string; value: string };
@@ -22,7 +21,6 @@ export interface ContextSourcesInput {
   courseStructure: unknown | null;
   pageFields: PageField[];
   chapterPlanText: string;
-  animaticText: string;
   diagramText: string;
 }
 
@@ -68,7 +66,7 @@ export function selectContextSources(
   const transcriptHead = {
     key: "transcript",
     label: "Transcript",
-    note: "clips.text, split by chapter — deselect chapters to trim it",
+    note: "clips.text and Clip Mockup lines in timeline order, split by chapter — deselect chapters to trim it",
   };
 
   // 1. Transcript
@@ -188,25 +186,6 @@ export function selectContextSources(
     );
   }
 
-  // 5b. Animatic (only if the video has Clip Mockups)
-  if (input.animaticText.length > 0) {
-    result.push(
-      atomicSource(
-        {
-          key: "animatic",
-          label: "Animatic",
-          note: "the Clip Mockup lines under their chapters, with the author's comments (text only, no stills)",
-        },
-        {
-          id: "animatic",
-          label: "Animatic",
-          text: input.animaticText,
-          on: state.animaticEnabled,
-        }
-      )
-    );
-  }
-
   // 5. Course structure (only if present)
   if (input.courseStructure !== null) {
     result.push(
@@ -248,13 +227,13 @@ export function selectContextSources(
   return result;
 }
 
-/** What the completion routes are sent for memory, Chapter plan and animatic. */
+/** What the completion routes are sent for memory and Chapter plan. */
 export function selectPromptTexts(
   state: Pick<
     contextPanelReducer.State,
-    "memoryEnabled" | "memoryText" | "chapterPlanEnabled" | "animaticEnabled"
+    "memoryEnabled" | "memoryText" | "chapterPlanEnabled"
   >,
-  texts: { chapterPlanText: string; animaticText: string }
+  texts: { chapterPlanText: string }
 ): PromptTexts {
   return {
     memory:
@@ -262,10 +241,6 @@ export function selectPromptTexts(
     chapterPlan:
       state.chapterPlanEnabled && texts.chapterPlanText
         ? texts.chapterPlanText
-        : undefined,
-    animatic:
-      state.animaticEnabled && texts.animaticText
-        ? texts.animaticText
         : undefined,
   };
 }

@@ -1,8 +1,8 @@
 /**
  * A Video's Animatic READ AS LINES rather than watched: each Chapter, then the
  * spoken line of every Clip Mockup inside it, one clip at a time (ADR 0065).
- * Shared by the Video Editor's Animatic tab, the teleprompter and the Article
- * Writer, so they read the same list in the same order. EMPTY when there is
+ * Shared by the Video Editor's Animatic tab, the teleprompter and Suggestions,
+ * so they read the same list in the same order. EMPTY when there is
  * no Clip Mockup: a Chapter alone says nothing, so an empty list is how each
  * surface knows to hide. Every row carries the bodies of its Clip Mockup
  * Comments, oldest first.

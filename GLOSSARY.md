@@ -195,7 +195,7 @@ A web page that was on screen while a **Clip** was recorded.
 _Avoid_: Link, Clip URL
 
 **Transcript**:
-The ordered text of a **Video**: its **Clips** and **Chapters** together, in timeline order.
+The ordered text of a **Video**: its **Clips** and **Chapters** together, in timeline order. Filmed words only: a **Clip Mockup**'s line is not part of it. `cvm video transcript --with-clip-mockups` adds each active Clip Mockup's line in its timeline place, and the Article Writer reads that same one stream.
 _Avoid_: Clip text, Joined clips, Caption
 
 **Video File**:

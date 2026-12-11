@@ -183,10 +183,19 @@ Output is one JSON object:
 where 'transcript' is the rendered prose string and 'items' is the structured
 sequence of { type:"section", name } / { type:"clip", text } entries.
 
+The Transcript is FILMED WORDS ONLY: Clip Mockups are left out by default.
+
+  --with-clip-mockups  Read the planned Video in one call. Each active Clip
+                       Mockup's line joins 'items' in its timeline place as
+                       { type:"clipMockup", line }, and joins the prose
+                       'transcript' (and 'wordCount') in that place, unmarked.
+                       Clips and Chapters are unchanged. Flags go before the id.
+
 Examples:
   cvm video transcript <id>
   cvm video transcript <id> | jq -r '.transcript'
-  cvm video transcript <id> | jq '.wordCount'`;
+  cvm video transcript <id> | jq '.wordCount'
+  cvm video transcript --with-clip-mockups <id> | jq -r '.transcript'`;
 
 export const CREATE_HELP = `Create a Video. Requires --name <n> (the video's name / title).
 

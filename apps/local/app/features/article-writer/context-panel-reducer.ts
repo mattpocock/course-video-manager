@@ -13,14 +13,13 @@ export namespace contextPanelReducer {
    * routes start from the defaults every time and never store them.
    */
   export type RememberedToggle =
-    "courseStructure" | "memory" | "chapterPlan" | "animatic" | "diagramText";
+    "courseStructure" | "memory" | "chapterPlan" | "diagramText";
 
   /** What the Article Writer has stored; `null` on the posting routes. */
   export interface Remembered {
     courseStructure: boolean;
     memory: boolean;
     chapterPlan: boolean;
-    animatic: boolean;
     diagramText: boolean;
     disabledLinks: Set<string>;
   }
@@ -39,7 +38,6 @@ export namespace contextPanelReducer {
     includeCourseStructure: boolean;
     memoryEnabled: boolean;
     chapterPlanEnabled: boolean;
-    animaticEnabled: boolean;
     diagramTextEnabled: boolean;
     /**
      * Links default to on, so this tracks the ones switched off: a link added
@@ -117,8 +115,6 @@ export const createInitialContextPanelState = (input: {
     includeCourseStructure: remembered?.courseStructure ?? false,
     memoryEnabled: remembered?.memory ?? false,
     chapterPlanEnabled: remembered?.chapterPlan ?? false,
-    // The pre-filming plan plus the author's own Clip Mockup Comments.
-    animaticEnabled: remembered?.animatic ?? true,
     // Diagram-heavy videos say little that the diagram doesn't show.
     diagramTextEnabled: remembered?.diagramText ?? true,
     disabledLinks: remembered?.disabledLinks ?? new Set(),
@@ -136,7 +132,6 @@ const REMEMBERED_FIELD = {
   courseStructure: "includeCourseStructure",
   memory: "memoryEnabled",
   chapterPlan: "chapterPlanEnabled",
-  animatic: "animaticEnabled",
   diagramText: "diagramTextEnabled",
 } as const satisfies Record<
   contextPanelReducer.RememberedToggle,

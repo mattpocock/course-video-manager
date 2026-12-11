@@ -1,5 +1,6 @@
 import { loadOtherVideosQuizIds } from "@/services/course-quiz-ids.server";
 import { buildWriterTranscript } from "@/lib/transcript-builder";
+import { loadWriterStreamMockups } from "@/services/writer-stream.server";
 import { isImageFilePath } from "@/lib/image-file-path";
 import { generateArticlePrompt } from "@/prompts/generate-article";
 import { generateArticlePlanPrompt } from "@/prompts/generate-article-plan";
@@ -19,7 +20,6 @@ import { generateScopingDiscussionPrompt } from "@/prompts/generate-scoping-disc
 import { generateScopingDocumentPrompt } from "@/prompts/generate-scoping-document";
 import type { GlobalLink } from "@/prompts/link-instructions";
 import { getChapterPlanSection } from "@/prompts/chapter-plan-instructions";
-import { getAnimaticSection } from "@/prompts/animatic-instructions";
 import { CACHE_BREAKPOINT_1H } from "./prompt-cache";
 import { repairToolPartsForModel } from "./writer-message-repair";
 import {
@@ -67,7 +67,6 @@ export const createTextWritingAgent = (props: {
   aiHeroUrl?: string;
   memory?: string;
   chapterPlan?: string;
-  animatic?: string;
 }) => {
   const links = props.links ?? [];
   const systemPrompt = (() => {
@@ -221,11 +220,7 @@ export const createTextWritingAgent = (props: {
 
   return new Agent({
     model: props.model,
-    instructions:
-      systemPrompt +
-      memorySection +
-      chapterPlanSection +
-      getAnimaticSection(props.animatic ?? "", props.transcript),
+    instructions: systemPrompt + memorySection + chapterPlanSection,
   });
 };
 
@@ -343,12 +338,17 @@ export const acquireTextWritingContext = Effect.fn("acquireVideoContext")(
     const includeTranscript = props.includeTranscript ?? true;
 
     const transcript = includeTranscript
-      ? buildWriterTranscript({
-          clips: video.clips,
-          chapters: video.chapters,
-          enabledSections: props.enabledSections,
-          includeDiagramText: props.includeDiagramText,
-        })
+      ? yield* loadWriterStreamMockups(props.videoId).pipe(
+          Effect.map(({ clipMockups, withChapterComments }) =>
+            buildWriterTranscript({
+              clips: video.clips,
+              chapters: withChapterComments(video.chapters),
+              clipMockups,
+              enabledSections: props.enabledSections,
+              includeDiagramText: props.includeDiagramText,
+            })
+          )
+        )
       : "";
 
     // The same chapter list the published course.json carries.

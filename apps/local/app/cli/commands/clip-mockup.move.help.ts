@@ -20,9 +20,11 @@ positions — read Clip Mockup and Chapter ids off 'list --with-chapters'
 (its timelinePosition shows where the Clips fall), and Clip ids off
 'cvm clip list --video <id>'.
 
-On a SHORT, the Camera moment stays first: moving it, or moving a Code moment
-above it, is invalid input (exit 3). Code moments reorder among themselves
-freely.
+On a SHORT, the first moment on the timeline (Clip or Clip Mockup) is its
+Camera moment: moving a Code moment above it, or moving the Camera Clip Mockup
+so a Code moment opens the Short, is invalid input (exit 3). Once a filmed
+Clip opens the Short, every Clip Mockup is Code. Code moments reorder among
+themselves freely.
 
 Moving does not renumber anything the author has to track: 'list' and the
 player re-read the new order, so the positions simply are what they now show.

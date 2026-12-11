@@ -1,7 +1,7 @@
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 
 /**
- * A Video's Animatic as the writer reads it: every Clip Mockup's spoken line
+ * A Video's Animatic as Suggestions read it: every Clip Mockup's spoken line
  * under the Chapter it sits in, with the author's Clip Mockup
  * Comments filed under the line or divider each one is about.
  *

@@ -16,14 +16,18 @@ You never draw the whole frame, and you cannot break the layout. Two scenes:
       1080x1080 viewport — it is drawn at exactly that size, in a frame of its
       own; an image is fitted into the square. Preview it with
       'cvm clip-mockup capture --short <page.html>'.
-THE ORDER IS FIXED: Clip Mockup 1 is the Camera moment, and every one after it
-is Code. So the first 'add' to a Short starts with ONE "scene": "camera"
-entry, and every later entry, in that file or any later one, is "code". A
-missing "scene", a Code moment first, a second Camera, or a picture on a
-Camera moment is invalid input (exit 3), naming the entry, before anything is
-captured. A run placed with --before, --after or --chapter is Code like any
-later entry, and one that would land above the Camera moment is refused.
-('move' and 'delete' keep the Camera moment first, too.)
+THE ORDER IS FIXED: the Short's first timeline item (Clip or Clip Mockup,
+Chapters aside) is the Camera moment, and every Clip Mockup after it is Code.
+So the first 'add' to an empty Short starts with ONE "scene": "camera" entry,
+and every later entry, in that file or any later one, is "code". Once the
+hook is filmed, a Clip opening the Short IS its Camera moment: every entry
+added after it is "code". A missing "scene", a Code moment first, a second
+Camera, or a picture on a Camera moment is invalid input (exit 3), naming the
+entry, before anything is captured. A run placed with --before, --after or
+--chapter is Code like any later entry, and one that would land above the
+Camera moment is refused. ('move' and 'delete' keep a Camera moment first,
+too; the Camera Clip Mockup may be deleted once a Clip sits before the Code
+moments.)
 The square is small and seen on a phone: one idea per frame, big type, and
 DIAGRAMS over walls of code — boxes and arrows, a type drawn as a shape, a
 before/after split, a highlighted line or two of real code. Be inventive:
