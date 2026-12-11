@@ -18,6 +18,7 @@ import {
   getChapters as getChaptersSelector,
   getHasSections as getHasSectionsSelector,
   getShowScrubSlider as getShowScrubSliderSelector,
+  getSelectedClipMockup,
 } from "../video-editor-selectors";
 import { MonitorSpeaker, VideoOffIcon, Workflow } from "lucide-react";
 import { diagramChannel } from "@/lib/diagram-protocol";
@@ -137,6 +138,10 @@ export const VideoPlayerPanel = () => {
   );
 
   const chapters = useMemo(() => getChaptersSelector(items), [items]);
+  const selectedClipMockup = useMemo(
+    () => getSelectedClipMockup(items, selectedClipsSet),
+    [items, selectedClipsSet]
+  );
   const hasSections = getHasSectionsSelector(items);
 
   const showScrubSlider = getShowScrubSliderSelector(
@@ -158,58 +163,68 @@ export const VideoPlayerPanel = () => {
         <div className="">
           <VideoPlayerStatusStrip />
 
-          {!hasLivePreview && clips.length === 0 ? (
-            <div className="w-full aspect-[16/9] bg-card rounded-lg flex flex-col items-center justify-center gap-3">
-              <VideoOffIcon className="size-10 text-muted-foreground" />
-              <p className="text-muted-foreground text-sm text-center px-4">
-                No clips yet. This Video records with the CVM recorder.
-              </p>
-            </div>
-          ) : (
-            <>
-              <LivePreviewFrame />
-              {/* The player, with the current Clip's Layers listed beside
-                  it, as in the Portrait Studio. */}
-              <div className={cn("flex gap-3", !showVideoPlayer && "hidden")}>
-                <div
-                  // overflow-hidden is what makes a Clip Zoom read as a
-                  // crop rather than as an oversized video: the zoomed
-                  // <video> is scaled past its box and clipped back to frame.
-                  className="flex-1 min-w-0 aspect-[16/9] overflow-hidden relative"
-                >
-                  <ClipFramePreviewOverlay
-                    overlaysByClipId={overlaysByClipId}
-                  />
-                  <PreloadableClipManager
-                    clipsToAggressivelyPreload={clipsToAggressivelyPreload}
-                    clips={clips
-                      .filter((clip) => clipIdsPreloaded.has(clip.frontendId))
-                      .filter((clip) => clip.type === "on-database")}
-                    finalClipId={clips[clips.length - 1]?.frontendId}
-                    state={runningState}
-                    currentClipId={currentClipId}
-                    currentClipProfile={currentClipProfile}
-                    videoFormat={videoFormat}
-                    onClipFinished={onClipFinished}
-                    onUpdateCurrentTime={onUpdateCurrentTime}
-                    playbackRate={playbackRate}
-                    scrubSeekTime={scrubSeekTime}
-                    overlaysByClipId={overlaysByClipId}
-                    footageNotFound={footageNotFound}
-                    previewGainDb={previewGainDb}
-                  />
-                </div>
-                {clips.length > 0 && (
-                  // As tall as the player: the list scrolls inside it.
-                  <div className="relative w-64 shrink-0">
-                    <div className="absolute inset-0">
-                      <ClipLayersList />
-                    </div>
-                  </div>
-                )}
+          <div className="relative">
+            {selectedClipMockup && runningState === "paused" && (
+              <img
+                src={selectedClipMockup.imageUrl}
+                alt={`The frame of Clip Mockup: ${selectedClipMockup.line}`}
+                data-testid="clip-mockup-frame-preview"
+                className="absolute inset-0 z-40 h-full w-full rounded-lg bg-black object-contain"
+              />
+            )}
+            {!hasLivePreview && clips.length === 0 ? (
+              <div className="w-full aspect-[16/9] bg-card rounded-lg flex flex-col items-center justify-center gap-3">
+                <VideoOffIcon className="size-10 text-muted-foreground" />
+                <p className="text-muted-foreground text-sm text-center px-4">
+                  No clips yet. This Video records with the CVM recorder.
+                </p>
               </div>
-            </>
-          )}
+            ) : (
+              <>
+                <LivePreviewFrame />
+                {/* The player, with the current Clip's Layers listed beside
+                  it, as in the Portrait Studio. */}
+                <div className={cn("flex gap-3", !showVideoPlayer && "hidden")}>
+                  <div
+                    // overflow-hidden is what makes a Clip Zoom read as a
+                    // crop rather than as an oversized video: the zoomed
+                    // <video> is scaled past its box and clipped back to frame.
+                    className="flex-1 min-w-0 aspect-[16/9] overflow-hidden relative"
+                  >
+                    <ClipFramePreviewOverlay
+                      overlaysByClipId={overlaysByClipId}
+                    />
+                    <PreloadableClipManager
+                      clipsToAggressivelyPreload={clipsToAggressivelyPreload}
+                      clips={clips
+                        .filter((clip) => clipIdsPreloaded.has(clip.frontendId))
+                        .filter((clip) => clip.type === "on-database")}
+                      finalClipId={clips[clips.length - 1]?.frontendId}
+                      state={runningState}
+                      currentClipId={currentClipId}
+                      currentClipProfile={currentClipProfile}
+                      videoFormat={videoFormat}
+                      onClipFinished={onClipFinished}
+                      onUpdateCurrentTime={onUpdateCurrentTime}
+                      playbackRate={playbackRate}
+                      scrubSeekTime={scrubSeekTime}
+                      overlaysByClipId={overlaysByClipId}
+                      footageNotFound={footageNotFound}
+                      previewGainDb={previewGainDb}
+                    />
+                  </div>
+                  {clips.length > 0 && (
+                    // As tall as the player: the list scrolls inside it.
+                    <div className="relative w-64 shrink-0">
+                      <div className="absolute inset-0">
+                        <ClipLayersList />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
 
           <CvmRecorderControls />
 

@@ -91,6 +91,7 @@ export const archiveClips = (
     item: TimelineItem | undefined
   ): item is TimelineItem => {
     if (item === undefined) return false;
+    if (item.type === "clip-mockup") return false;
     if ("shouldArchive" in item && item.shouldArchive) return false;
     return true;
   };

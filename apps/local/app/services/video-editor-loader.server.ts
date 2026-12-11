@@ -6,7 +6,7 @@ import {
   planChapters,
   toChapterGoalOption,
 } from "@/services/chapter-learning-goal-warnings";
-import { loadAnimaticLines } from "@/services/animatic-lines.server";
+import { animaticLinesOfTimeline } from "@/services/animatic-lines.server";
 import { lastPassedCalibrationNow } from "@/services/av-calibration.server";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
@@ -21,7 +21,13 @@ import {
 import { toClipOverlay } from "@/features/video-editor/clip-overlay-row";
 import { listVideoFiles, videoFilesDirectory } from "@/services/video-files";
 import { existsOnStorage } from "@/packages/storage/server";
-import { mergeTimeline } from "@cvm/core/lib/timeline";
+import {
+  readTimeline,
+  type TimelineClipMockup,
+  type TimelineItem,
+} from "@/services/db-timeline.server";
+import type { TimelineEntry } from "@cvm/core/lib/timeline";
+import { DrizzleService } from "@/services/drizzle-service.server";
 import { Effect } from "effect";
 import path from "node:path";
 
@@ -51,6 +57,31 @@ const loadVideoEditorFsData = (opts: { lineageId: string }) =>
     return { hasExplainerFolder, standaloneFiles, files };
   });
 
+const timelineWithRows = <
+  C extends { id: string; order: string },
+  Ch extends { id: string; order: string },
+>(
+  timeline: readonly TimelineItem[],
+  clips: readonly C[],
+  chapters: readonly Ch[]
+) => {
+  const clipById = new Map(clips.map((clip) => [clip.id, clip]));
+  const chapterById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+  return timeline.flatMap(
+    (item): TimelineEntry<C, Ch, TimelineClipMockup>[] => {
+      if (item.type === "clipMockup") return [item];
+      if (item.type === "chapter") {
+        const chapter = chapterById.get(item.data.id);
+        return chapter
+          ? [{ type: "chapter", order: item.order, data: chapter }]
+          : [];
+      }
+      const clip = clipById.get(item.data.id);
+      return clip ? [{ type: "clip", order: item.order, data: clip }] : [];
+    }
+  );
+};
+
 /**
  * Everything the video editor's wiring (`useVideoEditorWiring`) needs for one
  * Video. The edit route loads it, and so may any other route that mounts the
@@ -68,8 +99,9 @@ export const loadVideoEditor = (videoId: string) =>
     const jobEventCursor = yield* jobOps.latestJobEventId();
     const video = yield* videoOps.getVideoWithClipsById(videoId);
 
-    // For the side panel's read-only Animatic tab.
-    const animatic = yield* loadAnimaticLines(videoId);
+    const timeline = yield* readTimeline(yield* DrizzleService, videoId);
+
+    const animatic = yield* animaticLinesOfTimeline(videoId, timeline);
 
     // Overlays anchored to this Video's Clips, for the in-editor overlay
     // preview (a read — the Overlay itself is authored only via `cvm
@@ -117,10 +149,7 @@ export const loadVideoEditor = (videoId: string) =>
     }
 
     const chapterRows = video.chapters as DB.Chapter[];
-    const sortedItems = mergeTimeline({
-      clips: video.clips,
-      chapters: chapterRows,
-    });
+    const sortedItems = timelineWithRows(timeline, video.clips, chapterRows);
 
     const planLesson = video.lesson;
     const chapterPlan = planLesson

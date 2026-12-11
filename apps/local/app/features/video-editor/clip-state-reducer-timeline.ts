@@ -3,12 +3,16 @@ import type { clipStateReducer } from "./clip-state-reducer";
 import type {
   ClipOnDatabase,
   ClipOptimisticallyAdded,
-  FrontendInsertionPoint,
 } from "./clip-state-reducer.types";
+import { insertionPointAfterIndex } from "./insert-at-point";
 import { canZoomClip, type ClipZoomType } from "@/features/videos/clip-zoom";
 import { isTranscriptionPending } from "@/features/videos/transcription-status";
 import { effectiveClipScene } from "@cvm/core/features/videos/effective-scene";
 import { now } from "@/packages/clock";
+import { chapterStepped } from "@cvm/core/lib/timeline-chapter-moves";
+import { compareOrderStrings } from "@cvm/core/lib/sort-by-order";
+import type { TimelineKey } from "@cvm/core/lib/timeline";
+import { generateNKeysBetween } from "fractional-indexing";
 
 type State = clipStateReducer.State;
 type Action = clipStateReducer.Action;
@@ -23,30 +27,10 @@ type Clip = ClipOnDatabase | ClipOptimisticallyAdded;
 const isClip = (item: Item | undefined): item is Clip =>
   item?.type === "on-database" || item?.type === "optimistically-added";
 
-/** The insertion point just after this item, whichever kind it is. */
-const insertionPointAfter = (item: Item): FrontendInsertionPoint =>
-  isClip(item)
-    ? { type: "after-clip", frontendClipId: item.frontendId }
-    : { type: "after-chapter", frontendChapterId: item.frontendId };
-
 export const handleSetInsertionPointAfter = (
   state: State,
   action: ActionOf<"set-insertion-point-after">
 ): State => {
-  const item = state.items.find((c) => c.frontendId === action.clipId);
-  if (!item) {
-    return state;
-  }
-
-  return { ...state, insertionPoint: insertionPointAfter(item) };
-};
-
-export const handleSetInsertionPointBefore = (
-  state: State,
-  action: ActionOf<"set-insertion-point-before">
-): State => {
-  // If inserting before, we need to find the previous item's frontendId
-  // to use as insertAfterId, OR use INSERTION_POINT_START if this is first item
   const itemIndex = state.items.findIndex(
     (c) => c.frontendId === action.clipId
   );
@@ -54,16 +38,27 @@ export const handleSetInsertionPointBefore = (
     return state;
   }
 
-  if (itemIndex === 0) {
-    return { ...state, insertionPoint: { type: "start" } };
+  return {
+    ...state,
+    insertionPoint: insertionPointAfterIndex(state.items, itemIndex),
+  };
+};
+
+export const handleSetInsertionPointBefore = (
+  state: State,
+  action: ActionOf<"set-insertion-point-before">
+): State => {
+  const itemIndex = state.items.findIndex(
+    (c) => c.frontendId === action.clipId
+  );
+  if (itemIndex === -1) {
+    return state;
   }
 
-  const previousItem = state.items[itemIndex - 1];
-  if (!previousItem) {
-    throw new Error("Previous item not found when inserting before");
-  }
-
-  return { ...state, insertionPoint: insertionPointAfter(previousItem) };
+  return {
+    ...state,
+    insertionPoint: insertionPointAfterIndex(state.items, itemIndex - 1),
+  };
 };
 
 /** Flip a Clip's pause, writing it through when the Clip is saved. */
@@ -202,6 +197,58 @@ const execReorder = (
   }
 };
 
+const timelineKeyType = (item: Item): TimelineKey["type"] => {
+  if (item.type === "clip-mockup") return "clipMockup";
+  if (
+    item.type === "chapter-on-database" ||
+    item.type === "chapter-optimistically-added"
+  ) {
+    return "chapter";
+  }
+  return "clip";
+};
+
+const itemsWithChapterStepped = (
+  items: readonly Item[],
+  chapterId: Item["frontendId"],
+  direction: ActionOf<"move-clip">["direction"]
+): Item[] | null => {
+  const orders = generateNKeysBetween(null, null, items.length);
+  const keyed = items.flatMap((item, i) => {
+    const order = orders[i];
+    return order === undefined ? [] : [{ item, order }];
+  });
+  const keys: TimelineKey[] = keyed.map(({ item, order }) => ({
+    type: timelineKeyType(item),
+    id: item.frontendId,
+    order,
+  }));
+  const rekeyed = chapterStepped(keys, chapterId, direction);
+  if (rekeyed === null) return null;
+  const orderById = new Map(rekeyed.map((key) => [key.id, key.order]));
+  return keyed
+    .map(({ item, order }) => ({
+      item,
+      order: orderById.get(item.frontendId) ?? order,
+    }))
+    .toSorted((a, b) => compareOrderStrings(a.order, b.order))
+    .map(({ item }) => item);
+};
+
+const itemsWithOneSwapped = (
+  items: readonly Item[],
+  index: number,
+  direction: ActionOf<"move-clip">["direction"]
+): Item[] | null => {
+  const targetIndex = direction === "up" ? index - 1 : index + 1;
+  const item = items[index];
+  const target = items[targetIndex];
+  if (item === undefined || target === undefined) return null;
+  return items.map((each, i) =>
+    i === index ? target : i === targetIndex ? item : each
+  );
+};
+
 export const handleMoveClip = (
   state: State,
   action: ActionOf<"move-clip">,
@@ -210,23 +257,19 @@ export const handleMoveClip = (
   const clipIndex = state.items.findIndex(
     (c) => c.frontendId === action.clipId
   );
-
-  if (clipIndex === -1) {
+  const item = state.items[clipIndex];
+  if (item === undefined || item.type === "clip-mockup") {
     return state;
   }
 
-  const item = state.items[clipIndex]!;
-  const targetIndex = action.direction === "up" ? clipIndex - 1 : clipIndex + 1;
-
-  // Check boundaries
-  if (targetIndex < 0 || targetIndex >= state.items.length) {
+  const newItems =
+    item.type === "chapter-on-database" ||
+    item.type === "chapter-optimistically-added"
+      ? itemsWithChapterStepped(state.items, item.frontendId, action.direction)
+      : itemsWithOneSwapped(state.items, clipIndex, action.direction);
+  if (newItems === null) {
     return state;
   }
-
-  // Swap items in the array
-  const newItems = [...state.items];
-  newItems[clipIndex] = newItems[targetIndex]!;
-  newItems[targetIndex] = item;
 
   execReorder(item, action.direction, exec);
 

@@ -3,6 +3,7 @@ import { useNavigate, useRevalidator } from "react-router";
 import type {
   ClipOnDatabase,
   ChapterOnDatabase,
+  ClipMockupOnTimeline,
   DatabaseId,
   TimelineItem,
 } from "./clip-state-reducer";
@@ -31,6 +32,7 @@ import {
 } from "@/services/clip-service";
 import type { VideoEditorLoaderData } from "@/services/video-editor-loader.server";
 import { log } from "@/packages/log";
+import { clipMockupFrameUrl } from "@/features/clip-mockups/clip-mockup-frame-url";
 import { nowMs } from "@/packages/clock";
 
 const clipService = createHttpClipService();
@@ -407,6 +409,17 @@ const initialClipState = (
           diagramName: clip.diagramSnapshot?.diagram?.name ?? null,
           webLinks: (clip.webLinks ?? []) as ClipOnDatabase["webLinks"],
         } satisfies ClipOnDatabase;
+      } else if (item.type === "clipMockup") {
+        const clipMockup = item.data;
+        return {
+          type: "clip-mockup",
+          frontendId: createFrontendId(),
+          clipMockupId: clipMockup.id,
+          line: clipMockup.line,
+          imageUrl: clipMockupFrameUrl(clipMockup.id),
+          voiceStatus: clipMockup.voiceStatus,
+          voiceError: clipMockup.voiceError,
+        } satisfies ClipMockupOnTimeline;
       } else {
         const chapter = item.data;
         return {
