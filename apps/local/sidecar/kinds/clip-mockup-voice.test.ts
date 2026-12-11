@@ -116,7 +116,7 @@ const addPending = (...lines: string[]) =>
           line,
           imagePath: `${i}.png`,
         })),
-        null
+        { type: "end" }
       )
     ).pipe(
       Effect.map((rows) => rows.map((r) => r.id)),

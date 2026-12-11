@@ -33,7 +33,7 @@ import {
   requireLocalMachine,
 } from "@/cli/local-only";
 import { resolveClipMockupPlacement } from "./animatic-position";
-import { listAnimaticRows } from "./animatic-rows";
+import { listAnimaticRows, listClipMockupRows } from "./animatic-rows";
 import {
   produceFrames,
   readAddEntries,
@@ -59,11 +59,11 @@ import { nudgeVoiceJob, withVoiceDuration } from "./clip-mockup.voice";
 import {
   HELP,
   ADD_HELP,
-  LIST_HELP,
   GET_HELP,
   UPDATE_HELP,
   DELETE_HELP,
 } from "./clip-mockup.help";
+import { LIST_HELP } from "./clip-mockup.list.help";
 import { MOVE_HELP } from "./clip-mockup.move.help";
 
 // ---------------------------------------------------------------------------
@@ -106,30 +106,25 @@ const atOption = Options.integer("at").pipe(
   Options.optional
 );
 
-const beforeOption = entityIdOption("before", "clip-mockup").pipe(
+const TIMELINE_ITEM = ["clip-mockup", "clip", "chapter"] as const;
+
+const beforeOption = entityIdOption("before", TIMELINE_ITEM).pipe(
   Options.withDescription(
-    "Place immediately before this Clip Mockup id, in its Chapter (one of --before, --after, --chapter)."
+    "Place immediately before this Clip, Chapter or Clip Mockup of the Video (one of --before, --after, --chapter)."
   ),
   Options.optional
 );
 
-const afterOption = entityIdOption("after", "clip-mockup").pipe(
+const afterOption = entityIdOption("after", TIMELINE_ITEM).pipe(
   Options.withDescription(
-    "Place immediately after this Clip Mockup id, in its Chapter (one of --before, --after, --chapter)."
+    "Place immediately after this Clip, Chapter or Clip Mockup of the Video (one of --before, --after, --chapter)."
   ),
   Options.optional
 );
 
-const moveChapterOption = entityIdOption("chapter", "chapter").pipe(
+const chapterOption = entityIdOption("chapter", "chapter").pipe(
   Options.withDescription(
-    "Place at the end of this Chapter of the same Video (one of --before, --after, --chapter)."
-  ),
-  Options.optional
-);
-
-const addChapterOption = entityIdOption("chapter", "chapter").pipe(
-  Options.withDescription(
-    "The Chapter of this Video the batch starts in: it lands after that Chapter's last item. Default: the end of the Video."
+    "Place after this Chapter's last item, Clips included (one of --before, --after, --chapter). Default, with none of them: the end of the Video."
   ),
   Options.optional
 );
@@ -262,9 +257,11 @@ const addCmd = Command.make(
   {
     video: videoOption,
     file: clipMockupsJsonOption,
-    chapter: addChapterOption,
+    before: beforeOption,
+    after: afterOption,
+    chapter: chapterOption,
   },
-  ({ video: videoRef, file, chapter }) =>
+  ({ video: videoRef, file, before, after, chapter }) =>
     Effect.gen(function* () {
       yield* requireLocalFrameStore;
       const video = yield* videoRef;
@@ -274,6 +271,13 @@ const addCmd = Command.make(
 
       const row = yield* requireActiveVideo(video);
       const svc = yield* ClipMockupOperationsService;
+      const placement = yield* resolveClipMockupPlacement({
+        verb: "add",
+        videoId: row.id,
+        before,
+        after,
+        chapter,
+      });
 
       const moments = entries.flatMap((e, i) =>
         e.type === "clipMockup" ? [{ ...e, entry: i + 1 }] : []
@@ -281,7 +285,7 @@ const addCmd = Command.make(
 
       // A Short's frames are composed by CVM, and its Animatic has an order:
       // one Camera moment, then Code. Checked before anything is captured.
-      const specs = yield* addFrameSpecs(row, moments);
+      const specs = yield* addFrameSpecs(row, moments, placement);
 
       // Only the frames are made here. The VOICE is not waited for: the rows
       // are written `pending` and one `clip-mockup-voice` Job, run by this
@@ -309,11 +313,7 @@ const addCmd = Command.make(
 
       // The same request queues the rows' voice Job; the Sidecar is only
       // asked to look now.
-      const created = yield* svc.createClipMockups(
-        row.id,
-        batch,
-        Option.getOrNull(chapter)
-      );
+      const created = yield* svc.createClipMockups(row.id, batch, placement);
       yield* nudgeVoiceJob(
         created.flatMap((r) => (r.type === "clipMockup" ? [r] : []))
       );
@@ -345,8 +345,7 @@ const listCmd = Command.make(
         );
         return;
       }
-      const svc = yield* ClipMockupOperationsService;
-      const rows = yield* svc.listClipMockupsByVideoId(row.id);
+      const rows = yield* listClipMockupRows(row.id);
       yield* emitNdjson(rows.map((r) => present(row.lineageId, r)));
     })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
@@ -494,7 +493,7 @@ const moveCmd = Command.make(
     at: atOption,
     before: beforeOption,
     after: afterOption,
-    chapter: moveChapterOption,
+    chapter: chapterOption,
   },
   ({ id, video: videoRef, at, before, after, chapter }) =>
     Effect.gen(function* () {
@@ -502,6 +501,7 @@ const moveCmd = Command.make(
       const video = Option.fromNullable(yield* optionalDraftId(videoRef));
       const row = yield* resolveTargetClipMockup({ id, video, at });
       const placement = yield* resolveClipMockupPlacement({
+        verb: "move",
         videoId: row.videoId,
         before,
         after,

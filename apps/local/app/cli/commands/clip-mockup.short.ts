@@ -23,8 +23,8 @@ const SHORT_ORDER =
   "a Short's Animatic opens with ONE Camera moment, and every Clip Mockup after it is Code";
 
 /**
- * `add`: the moments of the file, in file order, appended after the Short's
- * `existing` Clip Mockups. Each must name the scene its new position needs.
+ * `add`: the moments of the file, in file order, landing after `existing` of
+ * the Short's Clip Mockups. Each must name the scene its new position needs.
  */
 export const shortAddProblem = (
   existing: number,
@@ -47,6 +47,14 @@ export const shortAddProblem = (
   }
   return undefined;
 };
+
+export const shortAddAboveCameraProblem = (
+  above: number,
+  existing: number
+): string | undefined =>
+  above === 0 && existing > 0
+    ? `the run would land above this Short's Camera moment (${SHORT_ORDER}); place it after the Camera moment`
+    : undefined;
 
 /** `add` on a Landscape Video: the scenes are a Short's. */
 export const landscapeAddProblem = (
@@ -74,7 +82,7 @@ export const shortUpdateProblem = (
     : undefined;
 
 /**
- * `move`: the Animatic as it is (Clip Mockups and Chapters, in order), the
+ * `move`: the timeline as it is (Clips, Chapters and Clip Mockups), the
  * row being moved, and the row it will go before (`null`: the end). Refused
  * when a different Clip Mockup would open the Short.
  */

@@ -5,7 +5,9 @@ import {
 } from "@cvm/core/features/clip-mockups/voice-status";
 import { estimateSpokenSeconds } from "@cvm/core/features/clip-mockups/estimate-spoken-seconds";
 import { JOB_KIND_SPECS } from "../../../sidecar/job-specs";
-import { ADD_HELP, HELP, LIST_HELP, UPDATE_HELP } from "./clip-mockup.help";
+import { ADD_HELP, HELP, UPDATE_HELP } from "./clip-mockup.help";
+import { LIST_HELP } from "./clip-mockup.list.help";
+import { MOVE_HELP } from "./clip-mockup.move.help";
 import { withVoiceDuration } from "./clip-mockup.voice";
 
 // ===========================================================================
@@ -67,5 +69,25 @@ describe("cvm clip-mockup --help on the voice", () => {
   it("tells an agent how to re-queue a failed voice", () => {
     expect(HELP).toMatch(/failed voice is retried by 'update'/i);
     expect(UPDATE_HELP).toMatch(/FAILED[\s\S]*queued again/);
+  });
+});
+
+describe("cvm clip-mockup --help on the shared timeline", () => {
+  it("teaches placing against a Clip, a Chapter or a Clip Mockup, one flag at a time", () => {
+    for (const help of [HELP, ADD_HELP, MOVE_HELP]) {
+      expect(help).toMatch(/--before/);
+      expect(help).toMatch(/--after/);
+      expect(help).toMatch(/Clip, (a )?Chapter or (a )?Clip Mockup/);
+    }
+    expect(ADD_HELP).toMatch(/two together is invalid input, exit 3/i);
+    expect(MOVE_HELP).toMatch(/Two of them together is invalid input/);
+  });
+
+  it("says --at counts Clip Mockups only, and list gives each row its timelinePosition", () => {
+    expect(HELP).toMatch(/counts Clip Mockups ONLY/);
+    expect(LIST_HELP).toContain("timelinePosition");
+    for (const help of [HELP, ADD_HELP, MOVE_HELP, LIST_HELP]) {
+      expect(help).not.toMatch(/into a Chapter|in its Chapter/);
+    }
   });
 });
