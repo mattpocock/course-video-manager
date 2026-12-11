@@ -68,7 +68,6 @@ const chatSchema = Schema.Struct({
     { default: () => [] }
   ),
   chapterPlan: Schema.optional(Schema.String),
-  animatic: Schema.optional(Schema.String),
 });
 
 /** The model call that starts the Document Writer's stream rejected. */
@@ -184,7 +183,6 @@ export const action = makeAction({
         courseStructure: courseStructureText,
         memory: parsed.memory,
         chapterPlan: parsed.chapterPlan,
-        animatic: parsed.animatic,
       });
 
       const result = yield* Effect.tryPromise({

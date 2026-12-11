@@ -124,16 +124,37 @@ export interface WriterTranscriptClip {
   diagramSnapshot?: TranscriptDiagramSnapshot | null;
 }
 
+export interface TranscriptClipMockup {
+  order: string;
+  line: string;
+  comments?: readonly string[];
+}
+
+export interface WriterTranscriptChapter {
+  id: string;
+  order: string;
+  comments?: readonly string[];
+}
+
+const commentMarkers = (comments: readonly string[] | undefined): string[] =>
+  (comments ?? []).map((body) => `«comment: ${body.split("\n").join(" ")}»`);
+
+const mockupText = (mockup: TranscriptClipMockup): string =>
+  [mockup.line, ...commentMarkers(mockup.comments)].join(" ");
+
 /**
- * The transcript the writing agents are prompted with: every clip's text
- * behind its `[N]` marker, with its on-screen annotations, in paragraphs split
- * at the chapters. `enabledSections` trims it to those chapters (empty means
+ * The transcript the writing agents are prompted with: ONE stream in timeline
+ * order. Every clip's text sits behind its `[N]` marker, with its on-screen
+ * annotations; every active Clip Mockup's line sits where its Clip will go,
+ * unnumbered and unmarked, so `[N]` keeps counting Clips only (the writer's
+ * ChooseScreenshot clipIndex). Paragraphs split at the chapters. `enabledSections` trims it to those chapters (empty means
  * all of them); `includeDiagramText` adds the text of the diagram each clip
  * pins, right next to the clip it was on screen for.
  */
 export function buildWriterTranscript(props: {
   clips: readonly WriterTranscriptClip[];
-  chapters: readonly { id: string; order: string }[];
+  chapters: readonly WriterTranscriptChapter[];
+  clipMockups?: readonly TranscriptClipMockup[];
   enabledSections?: readonly string[];
   includeDiagramText?: boolean;
 }): string {
@@ -143,6 +164,7 @@ export function buildWriterTranscript(props: {
   const sortedAllItems = mergeTimeline({
     clips: props.clips,
     chapters: props.chapters,
+    clipMockups: props.clipMockups ?? [],
   });
 
   // Clips carry sequential 1-based indices for AI screenshot placement.
@@ -160,9 +182,11 @@ export function buildWriterTranscript(props: {
       if (currentParagraph.length > 0 && currentSectionEnabled) {
         transcriptParts.push(currentParagraph.join(" "));
       }
-      currentParagraph = [];
+      currentParagraph = commentMarkers(item.data.comments);
       currentSectionEnabled =
         allSectionsEnabled || enabledSectionIds.has(item.data.id);
+    } else if (item.type === "clipMockup") {
+      currentParagraph.push(mockupText(item.data));
     } else {
       clipIndex++;
       if (item.data.text && currentSectionEnabled) {
@@ -191,6 +215,7 @@ export interface ChapterInput {
   id: string;
   order: string;
   name: string;
+  comments?: readonly string[];
 }
 
 export type TranscriptItem =
@@ -208,31 +233,43 @@ type OrderedItem =
       recordingSession?: IndexedClipRecordingSession | null;
       sceneOverride?: RecordingSessionScene | null;
     }
-  | { type: "section"; order: string; id: string; name: string };
+  | {
+      type: "section";
+      order: string;
+      id: string;
+      name: string;
+      comments?: readonly string[];
+    }
+  | { type: "clipMockup"; order: string; data: TranscriptClipMockup };
 
 function toOrderedItems(
   clips: readonly ClipInput[],
-  chapters: readonly ChapterInput[]
+  chapters: readonly ChapterInput[],
+  clipMockups: readonly TranscriptClipMockup[]
 ): OrderedItem[] {
-  return mergeTimeline({ clips, chapters }).map((item): OrderedItem =>
-    item.type === "clip"
-      ? {
-          type: "clip",
-          order: item.order,
-          text: item.data.text,
-          sourceStartTime: item.data.sourceStartTime,
-          sourceEndTime: item.data.sourceEndTime,
-          videoFilename: item.data.videoFilename,
-          webLinks: item.data.webLinks,
-          recordingSession: item.data.recordingSession,
-          sceneOverride: item.data.sceneOverride,
-        }
-      : {
-          type: "section",
-          order: item.order,
-          id: item.data.id,
-          name: item.data.name,
-        }
+  return mergeTimeline({ clips, chapters, clipMockups }).map(
+    (item): OrderedItem =>
+      item.type === "clipMockup"
+        ? { type: "clipMockup", order: item.order, data: item.data }
+        : item.type === "clip"
+          ? {
+              type: "clip",
+              order: item.order,
+              text: item.data.text,
+              sourceStartTime: item.data.sourceStartTime,
+              sourceEndTime: item.data.sourceEndTime,
+              videoFilename: item.data.videoFilename,
+              webLinks: item.data.webLinks,
+              recordingSession: item.data.recordingSession,
+              sceneOverride: item.data.sceneOverride,
+            }
+          : {
+              type: "section",
+              order: item.order,
+              id: item.data.id,
+              name: item.data.name,
+              comments: item.data.comments,
+            }
   );
 }
 
@@ -263,8 +300,29 @@ export function toTranscriptItems(
   return result;
 }
 
+export type TimelineTranscriptItem =
+  TranscriptItem | { type: "clipMockup"; line: string };
+
+export function toTimelineTranscriptItems(
+  clips: readonly ProjectionClipInput[],
+  chapters: readonly ProjectionChapterInput[],
+  clipMockups: readonly { order: string; line: string }[]
+): TimelineTranscriptItem[] {
+  const result: TimelineTranscriptItem[] = [];
+  for (const item of mergeTimeline({ clips, chapters, clipMockups })) {
+    if (item.type === "chapter") {
+      result.push({ type: "section", name: item.data.name });
+    } else if (item.type === "clipMockup") {
+      result.push({ type: "clipMockup", line: item.data.line });
+    } else if (item.data.text) {
+      result.push({ type: "clip", text: item.data.text });
+    }
+  }
+  return result;
+}
+
 export function formatProseTranscript(
-  items: readonly TranscriptItem[]
+  items: readonly TimelineTranscriptItem[]
 ): string {
   const parts: string[] = [];
   let currentParagraph: string[] = [];
@@ -276,7 +334,7 @@ export function formatProseTranscript(
       }
       parts.push(`## ${item.name}`);
     } else {
-      currentParagraph.push(item.text);
+      currentParagraph.push(item.type === "clip" ? item.text : item.line);
     }
   }
   if (currentParagraph.length > 0) {
@@ -293,14 +351,15 @@ export function toDiffArray(items: readonly TranscriptItem[]): string[] {
 
 export function buildTranscript(
   clips: readonly ClipInput[],
-  chapters: readonly ChapterInput[]
+  chapters: readonly ChapterInput[],
+  clipMockups: readonly TranscriptClipMockup[] = []
 ): {
   indexedClips: IndexedClip[];
   transcript: string;
   wordCount: number;
   sections: SectionWithWordCount[];
 } {
-  const sortedItems = toOrderedItems(clips, chapters);
+  const sortedItems = toOrderedItems(clips, chapters, clipMockups);
 
   const indexedClips: IndexedClip[] = [];
   const transcriptParts: string[] = [];
@@ -308,7 +367,11 @@ export function buildTranscript(
   let clipIndex = 0;
 
   const sections: SectionWithWordCount[] = [];
-  let currentSectionIndex = -1;
+  let currentSection: SectionWithWordCount | undefined;
+  const addToParagraph = (text: string) => {
+    currentParagraph.push(text);
+    if (currentSection) currentSection.wordCount += text.split(/\s+/).length;
+  };
 
   // URLs already annotated earlier in the transcript. A given page is only
   // called out on its first appearance so the writer cites it once.
@@ -321,13 +384,16 @@ export function buildTranscript(
         currentParagraph = [];
       }
       transcriptParts.push(`## ${item.name}`);
-      currentSectionIndex = sections.length;
-      sections.push({
+      currentSection = {
         id: item.id,
         name: item.name,
         order: item.order,
         wordCount: 0,
-      });
+      };
+      sections.push(currentSection);
+      commentMarkers(item.comments).forEach(addToParagraph);
+    } else if (item.type === "clipMockup") {
+      addToParagraph(mockupText(item.data));
     } else {
       clipIndex++;
       indexedClips.push({
@@ -345,9 +411,8 @@ export function buildTranscript(
       if (item.text) {
         const onScreen = formatOnScreenLinks(item.webLinks, seenUrls);
         currentParagraph.push(`[${clipIndex}] ${onScreen}${item.text}`);
-        if (currentSectionIndex >= 0) {
-          sections[currentSectionIndex]!.wordCount +=
-            item.text.split(/\s+/).length;
+        if (currentSection) {
+          currentSection.wordCount += item.text.split(/\s+/).length;
         }
       }
     }

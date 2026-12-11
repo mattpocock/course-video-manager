@@ -207,7 +207,6 @@ function TabBody({
         />
       );
     case "chapterPlan":
-    case "animatic":
       return <PreviewTab source={source} onToggleSource={onToggleSource} />;
     case "courseStructure":
       return (
@@ -493,7 +492,7 @@ function FieldsTab({
   );
 }
 
-// ─── Preview tab (Chapter plan, Animatic, comments) ─────────────────────────────────
+// ─── Preview tab (Chapter plan) ─────────────────────────────────
 
 /** One read-only text source: a master toggle over a preview of the text. */
 function PreviewTab({

@@ -391,39 +391,42 @@ describe("loadWriterContext", () => {
     );
   });
 
-  describe("animaticLines", () => {
+  describe("transcript", () => {
     it.effect(
-      "holds every Animatic line in Animatic order, each with its comments",
+      "is one stream in timeline order: Clip text behind [N], Mockup lines in place, comments filed under them",
       () =>
         Effect.gen(function* () {
           const video = yield* createStandaloneVideoWithClips("test-video", [
-            "text",
+            "Filmed words.",
           ]);
           setupVideoDir(video.lineageId);
 
           yield* Effect.promise(async () => {
+            const [clip] = await testDb.query.clips.findMany({
+              where: (t, { eq }) => eq(t.videoId, video.id),
+            });
             const [chapter] = await testDb
               .insert(schema.chapters)
-              .values({ videoId: video.id, name: "Setup", order: "a0" })
+              .values({ videoId: video.id, name: "Setup", order: "Z0" })
               .returning();
-            const [, second] = await testDb
+            const [, after] = await testDb
               .insert(schema.clipMockups)
               .values(
-                ["Hi.", "Here's the problem."].map((line, i) => ({
+                [
+                  { line: "Planned first.", order: "Z5" },
+                  { line: "Planned after.", order: `${clip?.order}V` },
+                ].map((m, i) => ({
                   videoId: video.id,
-                  chapterId: chapter?.id,
-                  line,
+                  line: m.line,
                   imagePath: `${i}.png`,
-                  audioPath: `${i}.wav`,
-                  durationSeconds: 1,
-                  order: `a${i + 1}`,
+                  order: m.order,
                 }))
               )
               .returning();
             await testDb.insert(schema.clipMockupComments).values([
               {
                 videoId: video.id,
-                clipMockupId: second!.id,
+                clipMockupId: after?.id ?? "",
                 body: "Stress this.",
               },
               {
@@ -436,31 +439,13 @@ describe("loadWriterContext", () => {
 
           const ctx = yield* loadWriterContext(video.id);
 
-          expect(
-            ctx.animaticLines.map((line) =>
-              line.type === "chapter"
-                ? [line.name, line.comments]
-                : [line.position, line.line, line.comments]
-            )
-          ).toEqual([
-            ["Setup", ["Name the repo."]],
-            [1, "Hi.", []],
-            [2, "Here's the problem.", ["Stress this."]],
+          expect(ctx.transcript).toBe(
+            "## Setup\n\n«comment: Name the repo.» Planned first. [1] Filmed words. Planned after. «comment: Stress this.»"
+          );
+          expect(ctx.indexedClips.map((c) => [c.index, c.text])).toEqual([
+            [1, "Filmed words."],
           ]);
         }).pipe(Effect.provide(testLayer))
-    );
-
-    it.effect("is empty when the Video has no Clip Mockups", () =>
-      Effect.gen(function* () {
-        const video = yield* createStandaloneVideoWithClips("test-video", [
-          "text",
-        ]);
-        setupVideoDir(video.lineageId);
-
-        const ctx = yield* loadWriterContext(video.id);
-
-        expect(ctx.animaticLines).toEqual([]);
-      }).pipe(Effect.provide(testLayer))
     );
   });
 

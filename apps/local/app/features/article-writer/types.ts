@@ -10,7 +10,6 @@ import type {
 } from "@cvm/core/lib/transcript-types";
 import type { ChapterPlanContextItem } from "./format-chapter-plan-context";
 import type { VideoRole } from "@/services/lesson-warnings";
-import type { AnimaticLine } from "@/features/animatic/animatic-lines";
 import type { ClipDiagramTextEntry } from "@/lib/transcript-builder";
 
 export type DocumentAgentTools = {
@@ -82,8 +81,6 @@ export interface WriterContext {
   isStandalone: boolean;
   videoTitle: string;
   chapterPlan: ChapterPlanContextItem[];
-  /** The video's Animatic as lines, comments attached. Empty when it has none. */
-  animaticLines: readonly AnimaticLine[];
   /** The text of the diagram each clip pins, where it changes. Empty when none. */
   diagramTexts: readonly ClipDiagramTextEntry[];
   /** Quiz ids owned by other videos in this course — none of them are free. */

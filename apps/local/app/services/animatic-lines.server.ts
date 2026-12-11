@@ -8,7 +8,7 @@ import type { TimelineItem } from "@/services/db-timeline.server";
 /**
  * A Video's Animatic read as lines — its Chapters, the Clip Mockups inside
  * them and their comments, from the one shared Animatic read — for the Video
- * Editor's Animatic tab, the teleprompter and the Article Writer.
+ * Editor's Animatic tab and the teleprompter.
  */
 export const loadAnimaticLines = (videoId: string) =>
   Effect.gen(function* () {

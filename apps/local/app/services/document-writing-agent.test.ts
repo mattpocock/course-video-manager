@@ -67,17 +67,6 @@ describe("buildDocumentWritingSystemMessage", () => {
     expect(message.content).toContain("UNIQUE_MEMORY_MARKER");
   });
 
-  // The Animatic and its comments change between writing sessions, not
-  // within one, so they ride inside the 1h breakpoint like the Chapter plan.
-  it("includes the Animatic in the cached block", () => {
-    const message = buildDocumentWritingSystemMessage(
-      baseContext({ animatic: 'Mockup 1: "UNIQUE_ANIMATIC_MARKER"' })
-    );
-
-    expect(message.content).toContain("UNIQUE_ANIMATIC_MARKER");
-    expect(message.providerOptions).toEqual(CACHE_BREAKPOINT_1H);
-  });
-
   it("reads the Video's Chapters, with their Learning Goals, as context", () => {
     const message = buildDocumentWritingSystemMessage(
       baseContext({

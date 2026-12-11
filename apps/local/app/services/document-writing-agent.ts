@@ -4,7 +4,6 @@ import { generateNewsletterPrompt } from "@/prompts/generate-newsletter";
 import { generateSeoDescriptionPrompt } from "@/prompts/generate-seo-description";
 import type { GlobalLink } from "@/prompts/link-instructions";
 import { getChapterPlanSection } from "@/prompts/chapter-plan-instructions";
-import { getAnimaticSection } from "@/prompts/animatic-instructions";
 import {
   ToolLoopAgent as Agent,
   tool,
@@ -125,8 +124,6 @@ export type DocumentWritingContext = {
   memory?: string;
   /** Pre-formatted Chapter plan: the Video's Chapters with their Learning Goals. */
   chapterPlan?: string;
-  /** Pre-formatted Animatic: Clip Mockup lines, chapters and comments. */
-  animatic?: string;
 };
 
 /**
@@ -233,19 +230,10 @@ After calling a tool, you may add a brief conversational message explaining what
 
   const chapterPlanSection = getChapterPlanSection(props.chapterPlan ?? "");
 
-  const animaticSection = getAnimaticSection(
-    props.animatic ?? "",
-    props.transcript
-  );
-
   return {
     role: "system",
     content:
-      basePrompt +
-      documentInstructions +
-      chapterPlanSection +
-      animaticSection +
-      memorySection,
+      basePrompt + documentInstructions + chapterPlanSection + memorySection,
     providerOptions: CACHE_BREAKPOINT_1H,
   };
 };

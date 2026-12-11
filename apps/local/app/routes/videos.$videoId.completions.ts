@@ -71,7 +71,6 @@ const chatSchema = Schema.Struct({
   aiHeroUrl: Schema.optional(Schema.String),
   memory: Schema.optional(Schema.String),
   chapterPlan: Schema.optional(Schema.String),
-  animatic: Schema.optional(Schema.String),
 });
 
 export const action = makeAction({
@@ -147,7 +146,6 @@ export const action = makeAction({
         aiHeroUrl: parsed.aiHeroUrl,
         memory: parsed.memory,
         chapterPlan: parsed.chapterPlan,
-        animatic: parsed.animatic,
       });
 
       const result = yield* Effect.tryPromise(() =>

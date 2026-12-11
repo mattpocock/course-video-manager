@@ -6,7 +6,6 @@ import type { SourceView } from "./inline-context-strip";
 import { parseStringSet, readStored } from "@/hooks/use-local-storage";
 import { LINKS_DISABLED_STORAGE_KEY } from "./write-utils";
 import { formatChapterPlanContext } from "./format-chapter-plan-context";
-import { formatAnimaticContext } from "./format-animatic-context";
 import type { contextPanelReducer } from "./context-panel-reducer";
 import {
   REMEMBERED_TOGGLE_STORAGE_KEYS,
@@ -40,7 +39,7 @@ export interface ContextModel {
   memoryText: string;
   setMemoryText: (text: string) => void;
 
-  // What the completion routes are sent for memory, Chapter plan and animatic
+  // What the completion routes are sent for memory and Chapter plan
   promptTexts: PromptTexts;
 
   // Links (read from context, mutation via callbacks on the host)
@@ -63,7 +62,6 @@ const readRemembered = (): contextPanelReducer.Remembered => {
     courseStructure: readToggle("courseStructure", false),
     memory: readToggle("memory", false),
     chapterPlan: readToggle("chapterPlan", false),
-    animatic: readToggle("animatic", true),
     diagramText: readToggle("diagramText", true),
     disabledLinks: parseStringSet(
       readStored(LINKS_DISABLED_STORAGE_KEY) ?? "[]"
@@ -90,10 +88,6 @@ export function useContextModel(
     () => formatChapterPlanContext(context.chapterPlan),
     [context.chapterPlan]
   );
-  const animaticText = useMemo(
-    () => formatAnimaticContext(context.animaticLines),
-    [context.animaticLines]
-  );
   const diagramText = useMemo(
     () =>
       context.diagramTexts
@@ -112,7 +106,6 @@ export function useContextModel(
         courseStructure: context.courseStructure,
         pageFields,
         chapterPlanText,
-        animaticText,
         diagramText,
       }),
     [
@@ -124,7 +117,6 @@ export function useContextModel(
       context.courseStructure,
       pageFields,
       chapterPlanText,
-      animaticText,
       diagramText,
     ]
   );
@@ -186,7 +178,6 @@ export function useContextModel(
   );
 
   const { memoryEnabled, memoryText, chapterPlanEnabled } = state;
-  const { animaticEnabled } = state;
   const promptTexts = useMemo(
     () =>
       selectPromptTexts(
@@ -194,18 +185,10 @@ export function useContextModel(
           memoryEnabled,
           memoryText,
           chapterPlanEnabled,
-          animaticEnabled,
         },
-        { chapterPlanText, animaticText }
+        { chapterPlanText }
       ),
-    [
-      memoryEnabled,
-      memoryText,
-      chapterPlanEnabled,
-      animaticEnabled,
-      chapterPlanText,
-      animaticText,
-    ]
+    [memoryEnabled, memoryText, chapterPlanEnabled, chapterPlanText]
   );
 
   return {

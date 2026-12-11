@@ -14,5 +14,7 @@ Some clips are annotated with a «on screen: …» marker directly after their [
 
 Some clips are annotated with a «diagram "Name": …» marker directly after their [N] index. This is the text written on the diagram that was on screen during that clip, flattened into one line — use it to understand what the diagram showed and to get its labels right. It is not narration, so never quote it as words said on camera. A diagram's text is repeated only when it changes.
 
+Some lines are followed by a «comment: …» marker, and some paragraphs open with one. It is the author's own note about the line before it, or about that chapter. It is not narration, so never quote it as words said on camera.
+
 `;
 };
