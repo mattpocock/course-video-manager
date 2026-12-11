@@ -1,15 +1,16 @@
 import type { ClipMockupVoiceStatus } from "@cvm/core/features/clip-mockups/voice-status";
 
 /**
- * Whether a Video's Animatic can be exported to a finished file, and if not,
- * why — one answer for the Animatic page's Export button (disabled, with this
- * as its reason) and for the `export-animatic` Job (which refuses with it).
+ * Whether a Video's Clip Mockups let it be exported, and if not, why — one
+ * answer for the editor's Export menu item (disabled, with this as its
+ * reason) and for the `export` Job (which refuses with it,
+ * `exportClipMockupBlocker`).
  *
- * An Animatic export is the Animatic AS IT WILL PLAY ONCE IT IS DONE: every
- * frame on disk and every line voiced. A Clip Mockup still timed by its word
- * count, or drawn as a "frame missing" card, would bake a guess into a file
- * that is then kept as if it were the real thing, so the export waits for
- * them instead.
+ * A Video's one Export renders each Clip Mockup AS IT WILL PLAY ONCE IT IS
+ * DONE: its frame on disk and its line voiced. A Clip Mockup still timed by
+ * its word count, or drawn as a "frame missing" card, would bake a guess
+ * into a file that is then kept as if it were the real thing, so the Export
+ * waits for them instead.
  */
 export interface AnimaticExportCandidate {
   readonly voiceStatus: ClipMockupVoiceStatus;

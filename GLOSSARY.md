@@ -267,7 +267,7 @@ _Avoid_: Lint warning, Publish blocker
 ### Video export and hashing
 
 **Export Hash**:
-A fingerprint of everything that decides how a Video is rendered. When it changes, the Video needs a new export.
+A fingerprint of everything that decides how a Video is rendered, its **Clip Mockups** included. When it changes, the Video needs a new export.
 _Avoid_: Content hash, Video hash
 
 **Short Export Hash**:
@@ -275,12 +275,8 @@ The **Export Hash** of a Short, widened to cover its captions.
 _Avoid_: Caption hash, Vertical hash
 
 **Exported Video**:
-A rendered video file for a Video's current **Export Hash**, checked to be full length.
-_Avoid_: Finished video, Output video
-
-**Exported Animatic**:
-An **Animatic** rendered to a single video file. It is never published.
-_Avoid_: Animatic video, Rendered Animatic
+A rendered video file for a Video's current **Export Hash**, checked to be full length. A Video has one, in whatever state it is in: its filmed **Clips** and its **Clip Mockups** in timeline order, each Clip Mockup as its frame held for its voice. It can't be made while any Clip Mockup is unvoiced.
+_Avoid_: Finished video, Output video, Exported Animatic (retired: there is one Export)
 
 **Unexported Video**:
 A **Video** with no **Exported Video** for its current **Export Hash**.

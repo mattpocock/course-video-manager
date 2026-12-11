@@ -19,6 +19,18 @@ import {
 import type { RenderedOverlay } from "./overlay-compositing";
 import { removeBestEffort } from "@/services/remove-best-effort";
 import type { ClipComposite, Layer } from "@/packages/clip-source";
+import type { ClipMockupSegment } from "./clip-segment-args";
+
+export type ExportRenderClip = {
+  readonly kind?: "clip";
+  readonly inputVideo: string;
+  readonly startTime: number;
+  readonly duration: number;
+  readonly pauseType: PauseType;
+  readonly zoomType: string;
+  readonly composite: ClipComposite | null;
+  readonly layers: readonly Layer[];
+};
 
 /**
  * The ffmpeg passes that turn one Video's Clips into a finished file: the
@@ -42,20 +54,7 @@ export const makeVideoExportPasses = (deps: {
   const exportVideoClips = Effect.fn("exportVideoClips")(function* (opts: {
     videoId: string;
     format: VideoFormat;
-    clips: {
-      inputVideo: string;
-      startTime: number;
-      duration: number;
-      pauseType: PauseType;
-      zoomType: string;
-      /**
-       * A CVM-recorder Clip's composite over its whole output range (long
-       * Pause included), or null for a Clip cut from one Footage file.
-       */
-      composite: ClipComposite | null;
-      /** Its Layers: an untouched Clip renders as it always did. */
-      layers: readonly Layer[];
-    }[];
+    clips: readonly (ExportRenderClip | ClipMockupSegment)[];
     onStageChange?: (
       stage: "concatenating-clips" | "normalizing-audio"
     ) => void;
@@ -94,20 +93,25 @@ export const makeVideoExportPasses = (deps: {
       onLog: logCliOutput("concat"),
     };
     const dimensions = VIDEO_FORMAT_DIMENSIONS[opts.format];
-    const concatenatedPath = needsClipSegments(opts.clips)
-      ? yield* ffmpegEncode.concatenateClipSegments(
-          opts.clips.map((clip) => ({
-            ...clip,
-            duration: clipExportDurationInSeconds(clip),
-          })),
-          dimensions,
-          concatExtras
-        )
-      : yield* ffmpegEncode.createAndConcatenateVideoClipsSinglePass(
-          opts.clips.map(({ composite: _, layers: _l, ...clip }) => clip),
-          dimensions,
-          concatExtras
-        );
+    const filmedOnly = opts.clips.filter(
+      (segment): segment is ExportRenderClip => segment.kind !== "clipMockup"
+    );
+    const concatenatedPath =
+      filmedOnly.length < opts.clips.length || needsClipSegments(filmedOnly)
+        ? yield* ffmpegEncode.concatenateClipSegments(
+            opts.clips.map((segment) =>
+              segment.kind === "clipMockup"
+                ? segment
+                : { ...segment, duration: clipExportDurationInSeconds(segment) }
+            ),
+            dimensions,
+            concatExtras
+          )
+        : yield* ffmpegEncode.createAndConcatenateVideoClipsSinglePass(
+            filmedOnly.map(({ composite: _, layers: _l, ...clip }) => clip),
+            dimensions,
+            concatExtras
+          );
 
     // Normalize audio
     opts.onStageChange?.("normalizing-audio");

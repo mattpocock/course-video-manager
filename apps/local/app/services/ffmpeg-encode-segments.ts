@@ -10,11 +10,11 @@ import {
   type FfmpegLogInfo,
 } from "./ffmpeg-error";
 import {
-  clipSegmentArgs,
   concatList,
   concatSegmentsArgs,
+  exportSegmentArgs,
   SEGMENT_EXTENSION,
-  type SegmentClip,
+  type ExportSegment,
 } from "./clip-segment-args";
 import { nowMs } from "@/packages/clock";
 
@@ -28,7 +28,8 @@ type RunEncodeOptions = {
 
 /**
  * The segmented export's encode: each Clip rendered on its own (a CVM-recorder
- * Clip as its composite), one after another, then the segments joined by
+ * Clip as its composite, a Clip Mockup as its held frame and voice), one
+ * after another, then the segments joined by
  * stream copy into one file — never one filter graph across Clips (see
  * `clip-segment-args.ts`). Built by `FFmpegEncodeService` over its own
  * `runEncode`, so each segment takes an encode slot and falls back to
@@ -42,7 +43,7 @@ export const makeConcatenateClipSegments = <E, R>(deps: {
   runEncode: (opts: RunEncodeOptions) => Effect.Effect<void, E, R>;
 }) =>
   Effect.fn("concatenateClipSegments")(function* (
-    clips: readonly SegmentClip[],
+    clips: readonly ExportSegment[],
     dimensions: { width: number; height: number },
     extras: {
       onProgress?: (percent: number) => void;
@@ -77,7 +78,7 @@ export const makeConcatenateClipSegments = <E, R>(deps: {
         );
         const before = done;
         yield* runEncode({
-          args: clipSegmentArgs(clip, dimensions, segmentFile),
+          args: exportSegmentArgs(clip, dimensions, segmentFile),
           totalDurationSeconds: clip.duration,
           onProgress: (percent) =>
             extras.onProgress?.(
@@ -89,9 +90,11 @@ export const makeConcatenateClipSegments = <E, R>(deps: {
               )
             ),
           onLog: extras.onLog,
-          errorPrefix: `Failed to render Clip ${index + 1} of ${clips.length}`,
+          errorPrefix:
+            clip.kind === "clipMockup"
+              ? `Failed to render the Clip Mockup at ${index + 1} of ${clips.length}`
+              : `Failed to render Clip ${index + 1} of ${clips.length}`,
         }).pipe(
-          // Every input of this pass is this one Clip's.
           Effect.mapError((error) =>
             error instanceof FfmpegInputCutShortError
               ? withClipIndex(error, index)

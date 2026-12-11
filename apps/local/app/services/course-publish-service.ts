@@ -75,8 +75,6 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
       const reads = yield* makeCoursePublishReads;
       const { validatePublishability } = reads;
       const storageRoots = yield* storageRootsConfig;
-      // Export GC judges Exported Animatics by their Clip Mockups. Closed
-      // over here, so no caller of this service inherits the requirement.
       const clipMockupOps = yield* ClipMockupOperationsService;
       const collectGarbage = (courseId: string) =>
         garbageCollect(courseId).pipe(
@@ -88,6 +86,7 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
       // callers of this service don't inherit them.
       const exportContext = yield* Effect.context<
         | VideoOperationsService
+        | ClipMockupOperationsService
         | VideoExportService
         | VideoEditorLoggerService
         | OverlayRenderCacheService

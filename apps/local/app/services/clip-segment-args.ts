@@ -44,6 +44,7 @@ import { BITEXACT_ARGS, LANDSCAPE_VIDEO_ENCODE_ARGS } from "./ffmpeg-error";
 
 /** One Clip as a segmented export renders it. */
 export type SegmentClip = {
+  readonly kind?: "clip";
   /** The Footage file and start an OBS Clip is cut from (a composite reads its own). */
   readonly inputVideo: string;
   readonly startTime: number;
@@ -110,6 +111,65 @@ export const clipSegmentArgs = (
     ...inputs,
     "-filter_complex",
     graph,
+    "-map",
+    "[outv]",
+    "-map",
+    "[outa]",
+    ...LANDSCAPE_VIDEO_ENCODE_ARGS,
+    ...BT709_ARGS,
+    ...SEGMENT_AUDIO_ARGS,
+    "-video_track_timescale",
+    String(FPS * 256),
+    "-t",
+    String(duration),
+    ...BITEXACT_ARGS,
+    outputFile,
+  ];
+};
+
+export type ClipMockupSegment = {
+  readonly kind: "clipMockup";
+  readonly imageFile: string;
+  readonly audioFile: string;
+  readonly speechStartSeconds: number;
+  readonly duration: number;
+};
+
+export type ExportSegment = SegmentClip | ClipMockupSegment;
+
+export const exportSegmentArgs = (
+  segment: ExportSegment,
+  dims: Dimensions,
+  outputFile: string
+): string[] =>
+  segment.kind === "clipMockup"
+    ? clipMockupSegmentArgs(segment, dims, outputFile)
+    : clipSegmentArgs(segment, dims, outputFile);
+
+export const clipMockupSegmentArgs = (
+  segment: ClipMockupSegment,
+  dims: Dimensions,
+  outputFile: string
+): string[] => {
+  const duration = wholeExportFrameSeconds(segment.duration);
+  const frames = exportFrameCount(duration);
+  const { width, height } = dims;
+  return [
+    "-y",
+    "-hide_banner",
+    "-framerate",
+    String(FPS),
+    "-i",
+    segment.imageFile,
+    "-i",
+    segment.audioFile,
+    "-filter_complex",
+    [
+      `[0:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,` +
+        `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p,` +
+        `tpad=stop=${frames - 1}:stop_mode=clone,setpts=N/(${FPS}*TB)[outv]`,
+      `[1:a]atrim=start=${segment.speechStartSeconds},asetpts=PTS-STARTPTS,${audioTail(duration)}[outa]`,
+    ].join(";"),
     "-map",
     "[outv]",
     "-map",

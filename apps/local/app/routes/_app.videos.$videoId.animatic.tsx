@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { useFocusRevalidate } from "@/hooks/use-focus-revalidate";
-import { useUploadActions } from "@/features/upload-manager/upload-context";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
@@ -198,7 +197,6 @@ const loadCourseAround = (videoId: string) =>
 export default function AnimaticRoute({ loaderData }: Route.ComponentProps) {
   const { video, mockups, neighbours, chapters, comments, sectionRunTime } =
     loaderData;
-  const { startAnimaticExport } = useUploadActions();
   const navigate = useNavigate();
 
   // Arrived by a walk from another Animatic (`animatic-course-walk.ts`): open
@@ -255,9 +253,6 @@ export default function AnimaticRoute({ loaderData }: Route.ComponentProps) {
             void navigate(`/videos/${videoId}/animatic`, { state });
           },
         }}
-        onExport={() =>
-          startAnimaticExport(video.id, `${video.title} (Animatic)`)
-        }
       />
     </AnimaticCommentsProvider>
   );

@@ -107,8 +107,10 @@ const gc = (videos: ReturnType<typeof courseVideo>[]) => {
       Effect.provide(
         Layer.mergeAll(
           versionOps,
-          // No Exported Animatic on these disks, so GC never reads one.
-          Layer.succeed(ClipMockupOperationsService, {} as never),
+          // These Videos hold no Clip Mockups.
+          Layer.succeed(ClipMockupOperationsService, {
+            listExportClipMockupRowsByVideoIds: () => Effect.succeed([]),
+          } as never),
           NodeContext.layer,
           Layer.setConfigProvider(
             ConfigProvider.fromMap(

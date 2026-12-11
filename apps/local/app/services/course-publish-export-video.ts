@@ -3,8 +3,10 @@ import { Cause, Effect } from "effect";
 import { FileSystem } from "@effect/platform";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { VideoExportService } from "./video-export-service";
+import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
-  computeExportHash,
+  computeVideoExportHash,
+  exportClipMockupsOf,
   exportFilename,
   toExportClips,
 } from "./export-hash";
@@ -23,11 +25,14 @@ import {
   ensureExportDuration,
   sidecarPath,
 } from "./export-sha256-sidecar";
+import { isExportUnacceptablyShort } from "./export-duration-check";
 import {
-  expectedExportDurationInSeconds,
-  isExportUnacceptablyShort,
-  paddedClipDurationsInSeconds,
-} from "./export-duration-check";
+  exportClipMockupBlocker,
+  planExportTimeline,
+} from "./export-timeline-plan";
+import { clipMockupRenderSegment } from "./clip-mockup-render-segments";
+import type { ClipMockupSegment } from "./clip-segment-args";
+import type { ExportRenderClip } from "./video-export-passes";
 import { resolveVideoFormat } from "@/features/videos/video-format";
 import { OverlayRenderCacheService } from "./overlay-render-cache.server";
 import {
@@ -54,6 +59,12 @@ export type ExportStage = "concatenating-clips" | "normalizing-audio";
  * export step, from "is it already there and sound?" to the digest written
  * beside the finished file.
  *
+ * A Video has ONE Export, whatever state it is in: its Clips and its Clip
+ * Mockups in their shared timeline order, each Clip Mockup as its frame held
+ * for its voice (`planExportTimeline`). It refuses, before anything else,
+ * while any Clip Mockup is unvoiced, naming it by number; a frame missing
+ * from every Storage Root fails it the same way before any encode.
+ *
  * It lives apart from `CoursePublishService` because it is the one part of a
  * Publish that touches ffmpeg and the finished-videos directory, and because
  * the Overlay compositing pass has to slot into it.
@@ -76,6 +87,7 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
       STORAGE_FOLDERS.finishedVideos
     );
     const videoOps = yield* VideoOperationsService;
+    const clipMockupOps = yield* ClipMockupOperationsService;
     const videoExport = yield* VideoExportService;
     const overlayRenderCache = yield* OverlayRenderCacheService;
     const videoEditorLogger = yield* VideoEditorLoggerService;
@@ -153,12 +165,29 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
         : { kind: "standalone" };
       const namespace = courseId ?? videoId;
 
-      const exportClips = toExportClips(video.clips);
-      const hash = computeExportHash(exportClips, video.format, roots);
+      const clipMockups =
+        yield* clipMockupOps.listClipMockupsByVideoId(videoId);
+      const clipMockupBlocker = exportClipMockupBlocker(clipMockups);
+      if (clipMockupBlocker !== null) {
+        return yield* new ExportError({
+          message: `Video "${video.title}" cannot be exported yet: ${clipMockupBlocker}`,
+        });
+      }
+
+      const hash = computeVideoExportHash({
+        clips: toExportClips(video.clips),
+        format: video.format,
+        storageRoots: roots,
+        clipMockups: exportClipMockupsOf(
+          video.lineageId,
+          video.clips,
+          clipMockups
+        ),
+      });
       if (!hash) {
         return yield* Effect.fail(
           new ExportError({
-            message: "Video has no clips to export",
+            message: "Video has no Clips or Clip Mockups to export",
           })
         );
       }
@@ -169,12 +198,8 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
       const existingPath = yield* locateExportedVideo(roots, filename);
       const targetPath = path.join(FINISHED_VIDEOS_DIRECTORY, filename);
 
-      // What the Clips ask for, and what the renderer is told to make: one
-      // list of padded durations, used for both, so the file asked for and
-      // the file checked for cannot differ.
-      const clipDurations = paddedClipDurationsInSeconds(video.clips);
-      const expectedDurationInSeconds =
-        expectedExportDurationInSeconds(clipDurations);
+      const plan = planExportTimeline(video.clips, clipMockups);
+      const { clipDurations, expectedDurationInSeconds } = plan;
 
       // An export already at its address is skipped, but only after it has
       // answered for its duration. An export truncated before this check
@@ -211,10 +236,31 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
       // fails the export with "Footage not found (E: offline?)". Looked up
       // only once a sound export has not been found above: an export whose
       // Footage is on an unplugged drive still ships.
-      const renderClips = yield* exportRenderClips(video.clips, {
-        videoFormat: resolveVideoFormat(video.format),
-        storageRoots: roots,
-        clipDurations,
+      const segments = yield* Effect.gen(function* () {
+        const renderClips = yield* exportRenderClips(video.clips, {
+          videoFormat: resolveVideoFormat(video.format),
+          storageRoots: roots,
+          clipDurations,
+        });
+        return yield* Effect.forEach(plan.items, (item) =>
+          Effect.gen(function* () {
+            if (item.kind === "clip") {
+              const clip: ExportRenderClip = renderClips[item.clipIndex]!;
+              return clip;
+            }
+            const mockup: ClipMockupSegment = yield* clipMockupRenderSegment(
+              video.lineageId,
+              {
+                imagePath: item.clipMockup.imagePath,
+                audioPath: item.clipMockup.audioPath,
+                position: item.position,
+                holdSeconds: item.duration.duration,
+              },
+              roots
+            );
+            return mockup;
+          })
+        );
       }).pipe(
         Effect.mapError(
           (error) => new ExportError({ message: error.message, cause: error })
@@ -222,11 +268,11 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
       );
 
       // Where every Overlay on this Video lands on the flattened timeline. The
-      // Clips are in playback order with the archived ones already gone, so a
-      // Clip's start is the sum of what the Clips before it contribute.
       const placedOverlays = placeOverlaysOnTimeline(
-        video.clips,
-        clipDurations
+        plan.items.map((item) =>
+          item.kind === "clip" ? item.clip : { overlays: [] }
+        ),
+        plan.items.map((item) => item.duration)
       );
 
       if (shortExportPath !== null) {
@@ -240,7 +286,7 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
         .exportVideoClips({
           videoId,
           format: resolveVideoFormat(video.format),
-          clips: renderClips,
+          clips: segments,
           onStageChange: (next) => {
             stage = next;
             onStage?.(next);
@@ -253,13 +299,16 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
           // one Clip gone). Say which Clip, so the log points at it rather
           // than at a whole Video that is merely "short".
           Effect.catchTag("FfmpegInputCutShortError", (error) => {
-            const clip =
+            const item =
               error.clipIndex === undefined
                 ? undefined
-                : video.clips[error.clipIndex];
-            const which = clip
-              ? `Clip ${error.clipIndex! + 1} of ${video.clips.length} (clip ${clip.id}, ${error.inputPath ?? clip.videoFilename} from ${clip.sourceStartTime.toFixed(2)}s to ${clip.sourceEndTime.toFixed(2)}s)`
-              : `input #${error.inputIndex}${error.inputPath ? ` (${error.inputPath})` : ""}`;
+                : plan.items[error.clipIndex];
+            const which =
+              item?.kind === "clip"
+                ? `Clip ${item.clipIndex + 1} of ${video.clips.length} (clip ${item.clip.id}, ${error.inputPath ?? item.clip.videoFilename} from ${item.clip.sourceStartTime.toFixed(2)}s to ${item.clip.sourceEndTime.toFixed(2)}s)`
+                : item?.kind === "clipMockup"
+                  ? `Clip Mockup ${item.position}${error.inputPath ? ` (${error.inputPath})` : ""}`
+                  : `input #${error.inputIndex}${error.inputPath ? ` (${error.inputPath})` : ""}`;
             return Effect.fail(
               new ExportError({
                 message: `Export for video "${video.title}" (${videoId}) is missing the end of ${which}: ffmpeg stopped reading it early ("${error.reason}") but exited 0`,
@@ -288,7 +337,7 @@ export const exportVideoToItsAddress = Effect.fn("exportVideoToItsAddress")(
         yield* removeQuietly(videoIdPath);
         return yield* Effect.fail(
           new ExportError({
-            message: `Export for video "${video.title}" (${videoId}) is short: its clips ask for ${expectedDurationInSeconds.toFixed(1)}s but the file is ${rendered.durationInSeconds.toFixed(1)}s`,
+            message: `Export for video "${video.title}" (${videoId}) is short: its timeline asks for ${expectedDurationInSeconds.toFixed(1)}s but the file is ${rendered.durationInSeconds.toFixed(1)}s`,
           })
         );
       }

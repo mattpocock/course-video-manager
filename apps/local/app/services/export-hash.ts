@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import path from "node:path";
+import { compareOrderStrings } from "@cvm/core/lib/sort-by-order";
 import { resolveVideoFormat } from "@/features/videos/video-format";
 import {
   clipSource,
@@ -244,10 +245,98 @@ export const computeExportHash = (
   clips: ExportClip[],
   format: string | null | undefined,
   storageRoots: readonly string[]
-): string | null => {
-  if (clips.length === 0) return null;
+): string | null =>
+  computeVideoExportHash({
+    clips,
+    format,
+    storageRoots,
+    clipMockups: NO_CLIP_MOCKUPS,
+  });
 
-  const videoFormat = resolveVideoFormat(format);
+/**
+ * Bump to re-render every Export holding a Clip Mockup (and only those): how
+ * a Clip Mockup's segment is drawn (`clipMockupSegmentArgs`) changed — its
+ * picture fit, its voice's onset or padding. The Export Version Key still
+ * re-renders them as well.
+ */
+export const CLIP_MOCKUP_RENDER_VERSION = 1;
+
+export type ExportClipMockup = {
+  readonly afterClips: number;
+  /** The frame, relative to the Video's Clip Mockup directory. */
+  readonly imagePath: string;
+  /** The voice WAV, named by a hash of its line, voice and model. */
+  readonly audioPath: string | null;
+  /** Measured seconds of speech; null while the voice is not ready. */
+  readonly durationSeconds: number | null;
+};
+
+/**
+ * A Video's active Clip Mockups as its export address sees them: in timeline
+ * order, each placed among the Clips, with the `lineageId` their file names
+ * are relative to.
+ */
+export type ExportClipMockups = {
+  readonly lineageId: string;
+  readonly placed: readonly ExportClipMockup[];
+};
+
+export const NO_CLIP_MOCKUPS: ExportClipMockups = { lineageId: "", placed: [] };
+
+export const exportClipMockupsOf = (
+  lineageId: string,
+  clips: ReadonlyArray<{ readonly order: string }>,
+  clipMockups: ReadonlyArray<{
+    readonly order: string;
+    readonly imagePath: string;
+    readonly audioPath: string | null;
+    readonly durationSeconds: number | null;
+  }>
+): ExportClipMockups => ({
+  lineageId,
+  placed: [...clipMockups]
+    .sort((a, b) => compareOrderStrings(a.order, b.order))
+    .map((mockup) => ({
+      afterClips: clips.filter(
+        (clip) => compareOrderStrings(clip.order, mockup.order) < 0
+      ).length,
+      imagePath: mockup.imagePath,
+      audioPath: mockup.audioPath,
+      durationSeconds: mockup.durationSeconds,
+    })),
+});
+
+/**
+ * The Export Hash of a Video's one Export: its Clips (see
+ * {@link computeExportHash}) and its Clip Mockups together. `null` for a Video
+ * with neither.
+ *
+ * A Video with no Clip Mockups hashes EXACTLY as {@link computeExportHash}
+ * always has: the Clip Mockups join the payload only when there is one, so
+ * no Exported Video goes stale.
+ *
+ * A Clip Mockup is addressed by where it sits among the Clips, its two file
+ * NAMES and its measured length, never by reading the files. Both names
+ * already change with their content: a new frame is always stored under a
+ * fresh random name (`newFrameFilename`), and a WAV is named by a hash of the
+ * line, voice and model. The Video's `lineageId` is in it because those names
+ * are relative to the lineage's own Clip Mockup directory.
+ *
+ * Callers that only ever see a Published Video (Publish, course.json, the
+ * Storage buckets) use {@link computeExportHash}: a Video holding a Clip
+ * Mockup cannot be Published.
+ */
+export const computeVideoExportHash = (input: {
+  readonly clips: ExportClip[];
+  readonly format: string | null | undefined;
+  readonly storageRoots: readonly string[];
+  readonly clipMockups: ExportClipMockups;
+}): string | null => {
+  const { clips, storageRoots } = input;
+  const { placed } = input.clipMockups;
+  if (clips.length === 0 && placed.length === 0) return null;
+
+  const videoFormat = resolveVideoFormat(input.format);
   const payload = {
     v: EXPORT_VERSION,
     fmt: videoFormat,
@@ -255,9 +344,6 @@ export const computeExportHash = (
       const source = clipSource(c, { videoFormat });
       return {
         ...rootRelativeHashFields(clipSourceHashFields(source), storageRoots),
-        // A single file on a Short covers the frame, centre-cropped (it was
-        // stretched before #2575): `cv` re-addresses it. Landscape, and every
-        // CVM-recorder Clip, is untouched.
         ...(source.kind === "footage" && videoFormat === "short"
           ? { cv: 1 }
           : {}),
@@ -268,6 +354,20 @@ export const computeExportHash = (
         ...(c.overlays.length === 0 ? {} : { o: toOverlayPayload(c.overlays) }),
       };
     }),
+    ...(placed.length === 0
+      ? {}
+      : {
+          m: {
+            mv: CLIP_MOCKUP_RENDER_VERSION,
+            l: input.clipMockups.lineageId,
+            s: placed.map((m) => ({
+              p: m.afterClips,
+              i: m.imagePath,
+              a: m.audioPath,
+              d: m.durationSeconds,
+            })),
+          },
+        }),
   };
 
   return crypto
@@ -276,83 +376,6 @@ export const computeExportHash = (
     .digest("hex")
     .slice(0, 32);
 };
-
-/**
- * Bump to re-render every Exported Animatic (and only those): the frame
- * timing, gap, picture fit or audio handling of `animatic-encode-args.ts`
- * changed. The Export Version Key still re-renders them as well.
- */
-export const ANIMATIC_EXPORT_VERSION = 1;
-
-/** One Clip Mockup as the Exported Animatic's address sees it. */
-export type AnimaticExportClipMockup = {
-  /** The frame, relative to the Video's Clip Mockup directory. */
-  readonly imagePath: string;
-  /** The voice WAV, named by a hash of its line, voice and model. */
-  readonly audioPath: string | null;
-  /** Measured seconds of speech; null while the voice is not ready. */
-  readonly durationSeconds: number | null;
-};
-
-/**
- * The Export Hash of a Video's ANIMATIC: everything that decides how it
- * renders, under the same rules as {@link computeExportHash} — the Export
- * Version Key, the format, and the inputs in playback order — so it is
- * skipped when it is already there and re-rendered when anything changes.
- *
- * A Clip Mockup is addressed by its two file NAMES and its measured length,
- * never by reading the files. Both names already change with their content:
- * a new frame is always stored under a fresh random name
- * (`newFrameFilename`), and a WAV is named by a hash of the line, voice and
- * model. The Video's `lineageId` is in it because those names are relative
- * to the lineage's own Clip Mockup directory.
- *
- * `k: "animatic"` keeps it apart from every Clips export address, so no
- * Video's Animatic can ever collide with an Exported Video. `null` for a
- * Video with no Clip Mockups.
- */
-export const computeAnimaticExportHash = (input: {
-  readonly lineageId: string;
-  readonly format: string | null | undefined;
-  readonly clipMockups: readonly AnimaticExportClipMockup[];
-}): string | null => {
-  if (input.clipMockups.length === 0) return null;
-
-  const payload = {
-    v: EXPORT_VERSION,
-    k: "animatic",
-    av: ANIMATIC_EXPORT_VERSION,
-    fmt: resolveVideoFormat(input.format),
-    l: input.lineageId,
-    m: input.clipMockups.map((m) => ({
-      i: m.imagePath,
-      a: m.audioPath,
-      d: m.durationSeconds,
-    })),
-  };
-
-  return crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload))
-    .digest("hex")
-    .slice(0, 32);
-};
-
-/**
- * What an Exported Animatic's name ends in. Still an `.mp4`, so it plays when
- * double-clicked; the `.animatic` before it is what tells it apart from the
- * Video's own export beside it in `finished-videos/`.
- */
-export const ANIMATIC_EXPORT_SUFFIX = ".animatic.mp4";
-
-/**
- * The filename of an Exported Animatic: `{courseId}-{hash}.animatic.mp4`,
- * namespaced exactly as {@link exportFilename} is.
- */
-export const animaticExportFilename = (
-  namespace: string,
-  hash: string
-): string => `${namespace}-${hash}${ANIMATIC_EXPORT_SUFFIX}`;
 
 /**
  * Build the filename for a content-addressed export: `{courseId}-{hash}.mp4`

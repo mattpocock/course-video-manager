@@ -86,6 +86,7 @@ export type FakeRenderRun = {
   runNumber: number;
   /** Each Clip's composite as the renderer was asked for it (null: OBS). */
   composites: ReadonlyArray<ClipComposite | null>;
+  segments: Parameters<VideoExportService["exportVideoClips"]>[0]["clips"];
   /**
    * The total duration this Video's Clips ask for, in seconds — what an honest
    * encode would produce, including the final-clip padding.
@@ -437,10 +438,14 @@ export const setupPublishableCourse = async (opts?: {
           videoId,
           exportedVideoId: exportedAs.get(videoId) ?? videoId,
           runNumber,
-          composites: exportOpts.clips.map((clip) => clip.composite),
-          requestedDurationInSeconds: (
-            exportOpts.clips as Array<{ duration: number }>
-          ).reduce((total, clip) => total + clip.duration, 0),
+          composites: exportOpts.clips.flatMap((segment) =>
+            segment.kind === "clipMockup" ? [] : [segment.composite]
+          ),
+          segments: exportOpts.clips,
+          requestedDurationInSeconds: exportOpts.clips.reduce(
+            (total, segment) => total + segment.duration,
+            0
+          ),
         };
 
         const outputPath = path.join(finishedVideosDir, `${videoId}.mp4`);
@@ -510,7 +515,6 @@ export const setupPublishableCourse = async (opts?: {
     VideoOperationsService.Default,
     CommitOperationsService.Default,
     LinkAuthOperationsService.Default,
-    // Export GC reads Clip Mockups to judge an Exported Animatic.
     ClipMockupOperationsService.Default,
     mockVideoProcessing,
     overlayRenderCache.layer,

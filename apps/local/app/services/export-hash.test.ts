@@ -4,10 +4,9 @@ import { FileSystem } from "@effect/platform";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
-  animaticExportFilename,
-  computeAnimaticExportHash,
   computeExportHash,
-  type AnimaticExportClipMockup,
+  computeVideoExportHash,
+  exportClipMockupsOf,
   type ExportClip,
   type ExportOverlay,
 } from "@/services/export-hash";
@@ -323,7 +322,12 @@ describe("export-hash", () => {
       versions: Array<{
         id: string;
         clips: ExportClip[];
-        clipMockups?: AnimaticExportClipMockup[];
+        clipMockups?: Array<{
+          order: string;
+          imagePath: string;
+          audioPath: string | null;
+          durationSeconds: number | null;
+        }>;
       }>;
       filesOnDisk: string[];
     }) => {
@@ -389,7 +393,7 @@ describe("export-hash", () => {
         layer: Layer.mergeAll(
           dbLayer,
           Layer.succeed(ClipMockupOperationsService, {
-            listAnimaticExportRowsByVideoIds: (videoIds: readonly string[]) =>
+            listExportClipMockupRowsByVideoIds: (videoIds: readonly string[]) =>
               Effect.succeed(
                 opts.versions.flatMap((v) =>
                   videoIds.includes(`vid-${v.id}`)
@@ -572,33 +576,39 @@ describe("export-hash", () => {
       ]);
     });
 
-    it("keeps an Exported Animatic a Version still addresses, and collects a stale one", async () => {
+    it("keeps the Export of a Video holding Clip Mockups, and collects what it replaced", async () => {
       const clips = [
-        makeClip({
-          videoFilename: "rec.mp4",
-          sourceStartTime: 0,
-          sourceEndTime: 10,
-        }),
+        {
+          ...makeClip({
+            videoFilename: "rec.mp4",
+            sourceStartTime: 0,
+            sourceEndTime: 10,
+          }),
+          order: "a0",
+        },
       ];
       const clipMockups = [
-        { imagePath: "a.png", audioPath: "a.wav", durationSeconds: 2 },
+        {
+          order: "a1",
+          imagePath: "a.png",
+          audioPath: "a.wav",
+          durationSeconds: 2,
+        },
       ];
-      const hash = computeExportHash(clips, "landscape", [])!;
-      const animaticHash = computeAnimaticExportHash({
-        lineageId: "lineage-1",
+      const hash = computeVideoExportHash({
+        clips,
         format: undefined,
-        clipMockups,
+        storageRoots: ["/output"],
+        clipMockups: exportClipMockupsOf("lineage-1", clips, clipMockups),
       })!;
-      const staleHash = "deadbeef12345678901234567890abcd";
+      const clipsOnlyHash = computeExportHash(clips, "landscape", [])!;
 
       const { layer, removedFiles } = makeGCLayer({
         versions: [{ id: "v1", clips, clipMockups }],
         filesOnDisk: [
           `course-1-${hash}.mp4`,
-          animaticExportFilename("course-1", animaticHash),
-          animaticExportFilename("course-1", staleHash),
-          // A Clips export's hash under the Animatic's name is still stale.
-          animaticExportFilename("course-1", hash),
+          `course-1-${clipsOnlyHash}.mp4`,
+          `course-1-${hash}.animatic.mp4`,
         ],
       });
 
@@ -607,56 +617,9 @@ describe("export-hash", () => {
       );
 
       expect(removedFiles.sort()).toEqual([
+        `/output/finished-videos/course-1-${clipsOnlyHash}.mp4`,
         `/output/finished-videos/course-1-${hash}.animatic.mp4`,
-        `/output/finished-videos/course-1-${staleHash}.animatic.mp4`,
       ]);
-    });
-  });
-
-  describe("computeAnimaticExportHash", () => {
-    const mockups: AnimaticExportClipMockup[] = [
-      { imagePath: "a.png", audioPath: "a.wav", durationSeconds: 2 },
-      { imagePath: "b.png", audioPath: "b.wav", durationSeconds: 3.5 },
-    ];
-    const hashOf = (
-      overrides: Partial<Parameters<typeof computeAnimaticExportHash>[0]>
-    ) =>
-      computeAnimaticExportHash({
-        lineageId: "lineage-1",
-        format: "landscape",
-        clipMockups: mockups,
-        ...overrides,
-      });
-
-    it("is null for an Animatic with no Clip Mockups", () => {
-      expect(hashOf({ clipMockups: [] })).toBeNull();
-    });
-
-    it("moves with every input that changes the render, and with nothing else", () => {
-      const base = hashOf({});
-      expect(hashOf({})).toBe(base);
-      for (const changed of [
-        hashOf({ format: "short" }),
-        hashOf({ lineageId: "lineage-2" }),
-        hashOf({ clipMockups: [mockups[1]!, mockups[0]!] }),
-        hashOf({
-          clipMockups: [{ ...mockups[0]!, imagePath: "c.png" }, mockups[1]!],
-        }),
-        hashOf({
-          clipMockups: [{ ...mockups[0]!, audioPath: "c.wav" }, mockups[1]!],
-        }),
-        hashOf({
-          clipMockups: [{ ...mockups[0]!, durationSeconds: 2.1 }, mockups[1]!],
-        }),
-      ]) {
-        expect(changed).not.toBe(base);
-      }
-    });
-
-    it("is named as an Animatic beside the Video's own export", () => {
-      expect(animaticExportFilename("course-1", "abc")).toBe(
-        "course-1-abc.animatic.mp4"
-      );
     });
   });
 });

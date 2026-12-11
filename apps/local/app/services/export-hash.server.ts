@@ -4,9 +4,8 @@ import { FileSystem } from "@effect/platform";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import {
-  ANIMATIC_EXPORT_SUFFIX,
-  computeAnimaticExportHash,
-  computeExportHash,
+  computeVideoExportHash,
+  exportClipMockupsOf,
   toExportClips,
 } from "@/services/export-hash";
 import { SIDECAR_SUFFIX } from "@/services/export-sha256-sidecar";
@@ -32,10 +31,10 @@ import { exportHashRenameRecorded } from "@/services/export-hash-rename";
  * no current Video computes — so a GC in that window would delete every
  * export. See `apps/local/scripts/storage-rename-exports.ts`.
  *
- * An Exported Animatic (`{courseId}-{hash}.animatic.mp4`) is collected by
- * the same rule against the Animatic Export Hashes of the same Videos. Their
- * Clip Mockups are read only when there is an Exported Animatic on disk to
- * judge, so a Course that never exported one costs no extra query.
+ * A Video's Export covers its Clip Mockups too (`computeVideoExportHash`),
+ * so each Video's active Clip Mockups are read, one query per Version. A file
+ * left behind by the retired Animatic export (`{courseId}-{hash}.animatic.mp4`)
+ * names no Export Hash, so it is collected like any other stale export.
  *
  * Returns the list of deleted file paths.
  */
@@ -54,67 +53,48 @@ export const garbageCollect = (courseId: string) =>
 
     const prefix = `${courseId}-`;
     const listed = yield* listFinishedVideosDirectories(roots);
-    const hasExportedAnimatic = listed.some(({ files }) =>
-      files.some(
-        (file) =>
-          file.startsWith(prefix) && file.endsWith(ANIMATIC_EXPORT_SUFFIX)
-      )
-    );
+    const clipMockupOps = yield* ClipMockupOperationsService;
 
     const versionsMeta = yield* versionOps.getDraftAndCommits(courseId);
     const allValidHashes = new Set<string>();
-    const validAnimaticHashes = new Set<string>();
 
     for (const meta of versionsMeta) {
       const version = yield* versionOps.getVersionWithSections(meta.id);
       const videos = version.sections.flatMap((section) =>
         section.lessons.flatMap((lesson) => lesson.videos)
       );
-      for (const video of videos) {
-        const hash = computeExportHash(
-          toExportClips(video.clips),
-          video.format,
-          roots
+      const clipMockupRows =
+        yield* clipMockupOps.listExportClipMockupRowsByVideoIds(
+          videos.map((video) => video.id)
         );
-        if (hash) allValidHashes.add(hash);
-      }
-      if (!hasExportedAnimatic) continue;
-      const clipMockupOps = yield* ClipMockupOperationsService;
-      const rows = yield* clipMockupOps.listAnimaticExportRowsByVideoIds(
-        videos.map((video) => video.id)
-      );
       for (const video of videos) {
-        const hash = computeAnimaticExportHash({
-          lineageId: video.lineageId,
+        const hash = computeVideoExportHash({
+          clips: toExportClips(video.clips),
           format: video.format,
-          clipMockups: rows.filter((row) => row.videoId === video.id),
+          storageRoots: roots,
+          clipMockups: exportClipMockupsOf(
+            video.lineageId,
+            video.clips,
+            clipMockupRows.filter((row) => row.videoId === video.id)
+          ),
         });
-        if (hash) validAnimaticHashes.add(hash);
+        if (hash) allValidHashes.add(hash);
       }
     }
 
     // An export and its digest sidecar share one Export Hash and one fate: the
     // sidecar describes only that file, so it is stale exactly when that file
-    // is. Listed longest-first so `.mp4.sha256` is stripped before `.mp4`,
-    // and `.animatic.mp4` before `.mp4`.
-    const suffixes = [
-      {
-        suffix: `${ANIMATIC_EXPORT_SUFFIX}${SIDECAR_SUFFIX}`,
-        valid: validAnimaticHashes,
-      },
-      { suffix: ANIMATIC_EXPORT_SUFFIX, valid: validAnimaticHashes },
-      { suffix: `.mp4${SIDECAR_SUFFIX}`, valid: allValidHashes },
-      { suffix: ".mp4", valid: allValidHashes },
-    ];
+    // is. Listed longest-first so `.mp4.sha256` is stripped before `.mp4`.
+    const suffixes = [`.mp4${SIDECAR_SUFFIX}`, ".mp4"];
 
     const deleted: string[] = [];
     for (const { dir, files } of listed) {
       for (const file of files) {
         if (!file.startsWith(prefix)) continue;
-        const match = suffixes.find((s) => file.endsWith(s.suffix));
-        if (!match) continue;
-        const hash = file.slice(prefix.length, -match.suffix.length);
-        if (match.valid.has(hash)) continue;
+        const suffix = suffixes.find((s) => file.endsWith(s));
+        if (!suffix) continue;
+        const hash = file.slice(prefix.length, -suffix.length);
+        if (allValidHashes.has(hash)) continue;
         const filePath = yield* assertUnderFinishedVideos(
           roots,
           path.join(dir, file)

@@ -220,16 +220,17 @@ const createClipMockupOperations = (db: Database) => {
     );
 
   /**
-   * What addresses each Video's Exported Animatic — its Clip Mockups' two
-   * file names and measured length, in Animatic order — across several
-   * Videos in one read. The export garbage collector asks it for a whole
-   * Draft or Commit at once.
+   * What each Video's Export Hash reads of its active Clip Mockups — their
+   * timeline keys, two file names and measured length, in timeline order —
+   * across several Videos in one read. The export garbage collector asks it
+   * for a whole Draft or Commit at once.
    */
-  const listAnimaticExportRowsByVideoIds = (videoIds: readonly string[]) =>
+  const listExportClipMockupRowsByVideoIds = (videoIds: readonly string[]) =>
     videoIds.length === 0
       ? Effect.succeed(
           [] as {
             videoId: string;
+            order: string;
             imagePath: string;
             audioPath: string | null;
             durationSeconds: number | null;
@@ -239,6 +240,7 @@ const createClipMockupOperations = (db: Database) => {
           db
             .select({
               videoId: clipMockups.videoId,
+              order: clipMockups.order,
               imagePath: clipMockups.imagePath,
               audioPath: clipMockups.audioPath,
               durationSeconds: clipMockups.durationSeconds,
@@ -538,7 +540,7 @@ const createClipMockupOperations = (db: Database) => {
     listClipMockupDurationsByVideoIds,
     listVideoIdsWithClipMockups,
     countActiveClipMockupsByVideoIds,
-    listAnimaticExportRowsByVideoIds,
+    listExportClipMockupRowsByVideoIds,
     getClipMockupById: requireClipMockup,
     getClipMockupsByIds,
     createClipMockups,

@@ -482,19 +482,26 @@ describe.skipIf(!hasFfmpeg)(
 );
 
 /**
- * A Video's Animatic, encoded through `FFmpegEncodeService.encodeAnimatic`:
- * two stills of different sizes, each held for its segment, each with its
- * voice from its onset and silence to the end of the segment.
+ * A part-filmed Video's one Export: a Clip, then two Clip Mockups, each held
+ * for its segment with its voice from its onset and silence to its end — two
+ * stills of different sizes, so the second is fitted with bars.
  */
-describe.skipIf(!hasFfmpeg)("encoding an Animatic", () => {
+describe.skipIf(!hasFfmpeg)("exporting a Video with Clip Mockups", () => {
   const dir = path.join(
     os.tmpdir(),
-    `animatic-export-${process.pid}-${nowMs()}`
+    `clip-mockup-export-${process.pid}-${nowMs()}`
   );
   let output: string;
+  let commands: string[];
 
   beforeAll(async () => {
     fs.mkdirSync(dir, { recursive: true });
+    lavfi(
+      dir,
+      "filmed.mkv",
+      "color=c=lime:s=320x180:r=60:d=2[out0];sine=f=440:r=48000:d=2[out1]",
+      ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac"]
+    );
     const still = ["-frames:v", "1"];
     lavfi(dir, "one.png", "color=c=red:s=640x360", still);
     // Square, so it is fitted inside the 16:9 frame with bars.
@@ -504,59 +511,67 @@ describe.skipIf(!hasFfmpeg)("encoding an Animatic", () => {
     lavfi(dir, "one.wav", "sine=f=440:r=24000:d=1.2", wav);
     lavfi(dir, "two.wav", "sine=f=660:r=24000:d=0.8", wav);
 
-    output = await Effect.runPromise(
-      Effect.gen(function* () {
-        const encode = yield* FFmpegEncodeService;
-        return yield* encode.encodeAnimatic(
-          [
-            {
-              imageFile: path.join(dir, "one.png"),
-              audioFile: path.join(dir, "one.wav"),
-              speechStartSeconds: 0.2,
-              durationInFrames: 45,
-            },
-            {
-              imageFile: path.join(dir, "two.png"),
-              audioFile: path.join(dir, "two.wav"),
-              speechStartSeconds: 0,
-              durationInFrames: 30,
-            },
-          ],
-          { width: 1920, height: 1080 },
-          { onLog: () => {} }
-        );
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            FFmpegEncodeService.Default.pipe(Layer.provide(idleGpuGate)),
-            NodeContext.layer,
-            SidecarContextTest
-          )
-        )
-      )
-    );
+    const result = await exportClips(dir, [
+      {
+        inputVideo: path.join(dir, "filmed.mkv"),
+        startTime: 0,
+        duration: 1,
+        pauseType: "none",
+        zoomType: "none",
+        composite: null,
+        layers: clipLayers(
+          clipSource({
+            videoFilename: path.join(dir, "filmed.mkv"),
+            sourceStartTime: 0,
+            sourceEndTime: 1,
+            recordingSessionId: null,
+            recordingSession: null,
+          })
+        ),
+      },
+      {
+        kind: "clipMockup",
+        imageFile: path.join(dir, "one.png"),
+        audioFile: path.join(dir, "one.wav"),
+        speechStartSeconds: 0.2,
+        duration: 1.5,
+      },
+      {
+        kind: "clipMockup",
+        imageFile: path.join(dir, "two.png"),
+        audioFile: path.join(dir, "two.wav"),
+        speechStartSeconds: 0,
+        duration: 1,
+      },
+    ]);
+    output = result.output;
+    commands = result.commands;
   }, 120_000);
 
-  afterAll(() => {
-    fs.rmSync(dir, { recursive: true, force: true });
-    if (output) fs.rmSync(output, { force: true });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("renders the Clip and each Clip Mockup as a segment of its own", () => {
+    const segments = commands.filter(
+      (c) => c.startsWith("[export:concat]") && c.includes("-filter_complex")
+    );
+    expect(segments).toHaveLength(3);
   });
 
-  it("holds each frame for its segment, fitted to the format's frame", () => {
-    const { streams, format } = probe(output);
+  it("holds each frame for its segment, after the Clip, fitted to the format's frame", () => {
+    const { streams } = probe(output);
     const video = streams.find((s) => s.codec_type === "video")!;
     expect([video.width, video.height]).toEqual([1920, 1080]);
-    expect(Number(format.duration)).toBeCloseTo(2.5, 1);
-    // Red for the first 1.5 s, then the square blue one, barred in black.
-    expect(pixel(output, 0.7, 960, 540)[0]).toBeGreaterThan(200);
-    expect(pixel(output, 2.0, 960, 540)[2]).toBeGreaterThan(200);
-    expect(Math.max(...pixel(output, 2.0, 100, 540))).toBeLessThan(30);
+    expect(Number(video.duration)).toBeCloseTo(3.5, 2);
+    expect(pixel(output, 0.5, 960, 540)[1]).toBeGreaterThan(200);
+    expect(pixel(output, 1.7, 960, 540)[0]).toBeGreaterThan(200);
+    expect(pixel(output, 3.0, 960, 540)[2]).toBeGreaterThan(200);
+    expect(Math.max(...pixel(output, 3.0, 100, 540))).toBeLessThan(30);
   });
 
-  it("carries the voice as 48 kHz stereo, as long as the picture", () => {
+  it("carries the voices as 48 kHz stereo, as long as the picture", () => {
     const audio = probe(output).streams.find((s) => s.codec_type === "audio")!;
     expect(Number(audio.sample_rate)).toBe(48000);
     expect(Number(audio.channels)).toBe(2);
-    expect(Number(audio.duration)).toBeCloseTo(2.5, 1);
+    expect(Math.abs(Number(audio.duration) - 3.5)).toBeLessThan(0.15);
   });
 });

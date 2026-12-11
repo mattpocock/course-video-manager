@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { buildAnimaticEncodeArgs } from "./animatic-encode-args";
 import { buildClipConcatArgs } from "./clip-concat-args";
 
 /**
@@ -53,23 +52,6 @@ describe("many-input encodes decode each input on two threads", () => {
     expect(inputsOpenedOnTwoThreads(args)).toEqual({
       inputs: 3,
       onTwoThreads: 3,
-    });
-  });
-
-  it("the Animatic, a frame and a voice per Clip Mockup", () => {
-    const args = buildAnimaticEncodeArgs({
-      segments: [1, 2].map((n) => ({
-        imageFile: `/mockups/${n}.png`,
-        audioFile: `/mockups/${n}.wav`,
-        speechStartSeconds: 0.1,
-        durationInFrames: 60,
-      })),
-      dimensions: { width: 1920, height: 1080 },
-      outputFile: "/tmp/animatic.mp4",
-    });
-    expect(inputsOpenedOnTwoThreads(args)).toEqual({
-      inputs: 4,
-      onTwoThreads: 4,
     });
   });
 });

@@ -6,6 +6,8 @@ import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operation
 import type { ClipSourceColumns } from "@/packages/clip-source";
 import {
   computeExportHash,
+  computeVideoExportHash,
+  exportClipMockupsOf,
   exportFilename,
   type ExportOverlay,
   toExportClips,
@@ -48,8 +50,40 @@ export type VideoForExport = {
  */
 export const makeCoursePublishReads = Effect.gen(function* () {
   const videoOps = yield* VideoOperationsService;
+  const clipMockupOps = yield* ClipMockupOperationsService;
   const effectFs = yield* FileSystem.FileSystem;
   const storageRoots = yield* storageRootsConfig;
+
+  const exportAddressOf = Effect.fn("exportAddressOf")(function* (
+    videoOrId: string | VideoForExport
+  ) {
+    if (typeof videoOrId !== "string") {
+      return {
+        hash: computeExportHash(
+          toExportClips(videoOrId.clips),
+          videoOrId.format,
+          storageRoots
+        ),
+        namespace: videoOrId.lesson?.section.commit.repo.id ?? videoOrId.id,
+      };
+    }
+    const video = yield* videoOps.getVideoWithClipsById(videoOrId);
+    const clipMockups =
+      yield* clipMockupOps.listClipMockupsByVideoId(videoOrId);
+    return {
+      hash: computeVideoExportHash({
+        clips: toExportClips(video.clips),
+        format: video.format,
+        storageRoots,
+        clipMockups: exportClipMockupsOf(
+          video.lineageId,
+          video.clips,
+          clipMockups
+        ),
+      }),
+      namespace: video.lesson?.section.commit.repo.id ?? video.id,
+    };
+  });
 
   /**
    * Where a Video's Exported Video is: on whichever Storage Root has it, or —
@@ -58,20 +92,8 @@ export const makeCoursePublishReads = Effect.gen(function* () {
   const resolveExportPath = Effect.fn("resolveExportPath")(function* (
     videoOrId: string | VideoForExport
   ) {
-    const video =
-      typeof videoOrId === "string"
-        ? yield* videoOps.getVideoWithClipsById(videoOrId)
-        : videoOrId;
-    if (video.clips.length === 0) return null;
-
-    const hash = computeExportHash(
-      toExportClips(video.clips),
-      video.format,
-      storageRoots
-    );
+    const { hash, namespace } = yield* exportAddressOf(videoOrId);
     if (!hash) return null;
-
-    const namespace = video.lesson?.section.commit.repo.id ?? video.id;
     return yield* locateExportedVideo(
       storageRoots,
       exportFilename(namespace, hash)

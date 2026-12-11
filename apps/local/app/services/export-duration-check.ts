@@ -102,16 +102,23 @@ const toPauseType = (rawPauseType: string | null): PauseType =>
  */
 export const paddedClipDurationsInSeconds = (
   clips: readonly SourceClipDuration[]
-): ExportClipDuration[] => {
-  const wholeFrames = rowsRenderClipByClip(clips);
-  return clips.map((clip, index, array) =>
+): ExportClipDuration[] =>
+  askedClipDurationsInSeconds(clips, {
+    renderClipByClip: rowsRenderClipByClip(clips),
+    padLastClip: true,
+  });
+
+export const askedClipDurationsInSeconds = (
+  clips: readonly SourceClipDuration[],
+  opts: { readonly renderClipByClip: boolean; readonly padLastClip: boolean }
+): ExportClipDuration[] =>
+  clips.map((clip, index, array) =>
     askedDuration(
       clip,
-      index === array.length - 1 ? FINAL_VIDEO_PADDING : 0,
-      wholeFrames
+      opts.padLastClip && index === array.length - 1 ? FINAL_VIDEO_PADDING : 0,
+      opts.renderClipByClip
     )
   );
-};
 
 export const exportedClipSecondsIn = (
   clips: readonly SourceClipDuration[]

@@ -6,6 +6,7 @@ import { NodeContext } from "@effect/platform-node";
 import { truncateAllTables } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
+import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { FFmpegCommandsService } from "@/services/ffmpeg-commands";
 import { FFmpegEncodeService } from "@/services/ffmpeg-encode-commands";
@@ -187,6 +188,7 @@ const exportLandscape = (videoId: string) => {
       Effect.provide(
         Layer.mergeAll(
           VideoOperationsService.Default.pipe(Layer.provide(db)),
+          ClipMockupOperationsService.Default.pipe(Layer.provide(db)),
           VideoExportService.DefaultWithoutDependencies.pipe(
             Layer.provide(
               Layer.mergeAll(

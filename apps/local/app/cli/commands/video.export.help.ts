@@ -11,6 +11,14 @@ line says so on STDERR). A failed attempt is retried, up to 3 attempts in all.
 A Video whose Exported Video is already there for its current Export Hash
 finishes at once, with nothing rendered again.
 
+A Video has ONE Export, in whatever state it is in: its filmed Clips and its
+Clip Mockups in their shared timeline order, each Clip Mockup as its frame
+held for its voice. A part-filmed Video exports as it stands. The Export is
+refused (an "ExportError" naming the Clip Mockups by number) while any Clip
+Mockup has no voice yet or its voice failed, and fails before any encode
+when a Clip Mockup's frame is on no Storage Root. Publish still refuses a
+Video holding any Clip Mockup.
+
 A Video has at most one live Export: while one is queued or running (from the
 button, a Batch export or an earlier 'cvm video export'), asking again, here
 or in the app, follows that Job instead of starting another.

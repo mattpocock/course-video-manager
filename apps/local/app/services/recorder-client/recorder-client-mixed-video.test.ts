@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { VideoExportService } from "@/services/video-export-service";
@@ -40,8 +41,10 @@ import {
 
 setupClipServiceTests();
 
+const testDbLayer = () => Layer.succeed(DrizzleService, testDb as never);
+
 const videoOps = () => {
-  const db = Layer.succeed(DrizzleService, testDb as never);
+  const db = testDbLayer();
   return VideoOperationsService.Default.pipe(
     Layer.provide(CourseOperationsService.Default.pipe(Layer.provide(db))),
     Layer.provide(db)
@@ -117,6 +120,9 @@ describe("a Video mixing OBS and CVM-recorder Clips", () => {
         Effect.provide(
           Layer.mergeAll(
             videoOps(),
+            ClipMockupOperationsService.Default.pipe(
+              Layer.provide(testDbLayer())
+            ),
             exporter.layer,
             createFakeOverlayRenderCache().layer,
             createFakeVideoEditorLogger().layer,

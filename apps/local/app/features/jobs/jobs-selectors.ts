@@ -200,9 +200,7 @@ export const jobUploadEntry = (
         renderVerticalStage: status === "success" ? null : stage,
       };
     }
-    // An Animatic export reports the export's own stage, and is drawn as one.
-    case "export":
-    case "export-animatic": {
+    case "export": {
       const stage =
         job.stage !== null && isExportStage(job.stage) ? job.stage : null;
       const status = uploadStatusOf(job);
