@@ -13,6 +13,7 @@ import { useContextSelector } from "use-context-selector";
 import { VideoEditorContext } from "../video-editor-context";
 import type { SessionPanelData } from "../video-editor-selectors";
 import type {
+  ClipMockupOnTimeline,
   ClipOptimisticallyAdded,
   ClipOnDatabase,
 } from "../clip-state-reducer";
@@ -185,6 +186,29 @@ const ArchivedClipRow = ({
   );
 };
 
+const ArchivedClipMockupRow = ({
+  clipMockup,
+  onRestore,
+}: {
+  clipMockup: ClipMockupOnTimeline;
+  onRestore: () => void;
+}) => (
+  <div className="flex items-center gap-3 px-3 py-2 rounded text-sm bg-red-50 dark:bg-red-950/10">
+    <ArchiveIcon className="size-3.5 text-red-400/50 shrink-0" />
+    <span className="flex-1 line-through italic text-muted-foreground">
+      {clipMockup.line}
+    </span>
+    <span className="text-[10px] text-muted-foreground/70">Clip Mockup</span>
+    <button
+      onClick={onRestore}
+      className="text-muted-foreground hover:text-green-400 p-1 rounded hover:bg-muted/50 transition-colors"
+      title="Restore Clip Mockup"
+    >
+      <Undo2Icon className="size-3.5" />
+    </button>
+  </div>
+);
+
 /**
  * Renders a single session panel with header, pending clips, and archived sub-section.
  */
@@ -211,7 +235,9 @@ export const SessionPanel = ({ panel }: { panel: SessionPanelData }) => {
   const focusIndicator =
     FOCUS_INDICATORS[selectFocusIndicator(sessionState) ?? "none"];
 
-  const hasArchived = panel.archivedClips.length > 0;
+  const archivedCount =
+    panel.archivedClips.length + panel.archivedClipMockups.length;
+  const hasArchived = archivedCount > 0;
 
   return (
     <div
@@ -281,7 +307,7 @@ export const SessionPanel = ({ panel }: { panel: SessionPanelData }) => {
         <div className="border-t border-border/50">
           <div className="px-4 py-2 bg-red-50 dark:bg-red-950/20 flex items-center justify-between">
             <span className="text-xs text-red-600 dark:text-red-300/70">
-              {panel.archivedClips.length} to clear
+              {archivedCount} to clear
             </span>
             <button
               onClick={() => onPermanentlyRemoveArchived(panel.sessionId)}
@@ -296,6 +322,13 @@ export const SessionPanel = ({ panel }: { panel: SessionPanelData }) => {
                 key={clip.frontendId}
                 clip={clip}
                 onRestore={() => onRestoreClip(clip.frontendId)}
+              />
+            ))}
+            {panel.archivedClipMockups.map((clipMockup) => (
+              <ArchivedClipMockupRow
+                key={clipMockup.frontendId}
+                clipMockup={clipMockup}
+                onRestore={() => onRestoreClip(clipMockup.frontendId)}
               />
             ))}
           </div>

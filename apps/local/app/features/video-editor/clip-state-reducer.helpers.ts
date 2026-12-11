@@ -23,9 +23,11 @@ export const archiveClips = (
   insertionPoint: FrontendInsertionPoint;
   clipsToArchive: Set<DatabaseId>;
   chaptersToArchive: Set<DatabaseId>;
+  clipMockupsToArchive: Set<string>;
 } => {
   const clipsToArchive = new Set<DatabaseId>();
   const chaptersToArchive = new Set<DatabaseId>();
+  const clipMockupsToArchive = new Set<string>();
 
   let archiveClipMode: ArchiveClipMode;
 
@@ -84,6 +86,9 @@ export const archiveClips = (
     } else if (itemToReplace.type === "chapter-on-database") {
       chaptersToArchive.add(itemToReplace.databaseId);
       items[index] = undefined;
+    } else if (!itemToReplace.shouldArchive) {
+      clipMockupsToArchive.add(itemToReplace.clipMockupId);
+      items[index] = { ...itemToReplace, shouldArchive: true };
     }
   }
 
@@ -131,6 +136,7 @@ export const archiveClips = (
       insertionPoint: newInsertionPoint,
       clipsToArchive,
       chaptersToArchive,
+      clipMockupsToArchive,
     };
   }
 
@@ -176,6 +182,7 @@ export const archiveClips = (
       insertionPoint: newInsertionPoint,
       clipsToArchive,
       chaptersToArchive,
+      clipMockupsToArchive,
     };
   }
 
@@ -184,5 +191,6 @@ export const archiveClips = (
     insertionPoint: insertionPoint,
     clipsToArchive: clipsToArchive,
     chaptersToArchive: chaptersToArchive,
+    clipMockupsToArchive,
   };
 };

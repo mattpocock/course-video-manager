@@ -19,8 +19,13 @@ type PermanentlyRemoveArchived = Extract<
 
 /** Archive these items, firing the archive effects for whatever it marked. */
 const archiveAndExec = (state: State, ids: FrontendId[], exec: Exec): State => {
-  const { items, clipsToArchive, chaptersToArchive, insertionPoint } =
-    archiveClips(state.items, ids, state.insertionPoint);
+  const {
+    items,
+    clipsToArchive,
+    chaptersToArchive,
+    clipMockupsToArchive,
+    insertionPoint,
+  } = archiveClips(state.items, ids, state.insertionPoint);
 
   if (clipsToArchive.size > 0) {
     exec({ type: "archive-clips", clipIds: Array.from(clipsToArchive) });
@@ -29,6 +34,12 @@ const archiveAndExec = (state: State, ids: FrontendId[], exec: Exec): State => {
     exec({
       type: "archive-chapters",
       chapterIds: Array.from(chaptersToArchive),
+    });
+  }
+  if (clipMockupsToArchive.size > 0) {
+    exec({
+      type: "archive-clip-mockups",
+      clipMockupIds: Array.from(clipMockupsToArchive),
     });
   }
   return { ...state, items, insertionPoint };
@@ -112,7 +123,11 @@ const isRemovableFromSession = (
     }
     return item.sessionId === sessionId;
   }
-  return false;
+  return (
+    isDeletedClipsPanel &&
+    item.type === "clip-mockup" &&
+    item.shouldArchive === true
+  );
 };
 
 export const handlePermanentlyRemoveArchived = (
@@ -135,7 +150,10 @@ const isRemovable = (item: Item): boolean => {
   ) {
     return true;
   }
-  if (item.type === "on-database" && item.shouldArchive) {
+  if (
+    (item.type === "on-database" || item.type === "clip-mockup") &&
+    item.shouldArchive
+  ) {
     return true;
   }
   return false;

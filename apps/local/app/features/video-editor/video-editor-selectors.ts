@@ -31,6 +31,7 @@ export const getTimelineItems = (items: TimelineItem[]): TimelineItem[] => {
     if (item.type === "chapter-optimistically-added" && item.shouldArchive) {
       return false;
     }
+    if (item.type === "clip-mockup" && item.shouldArchive) return false;
     return true;
   });
 };
@@ -44,6 +45,7 @@ export type SessionPanelData = {
   startedAt: number;
   pendingClips: ClipOptimisticallyAdded[];
   archivedClips: (ClipOptimisticallyAdded | ClipOnDatabase)[];
+  archivedClipMockups: ClipMockupOnTimeline[];
   label?: string;
 };
 
@@ -104,11 +106,16 @@ export const getSessionPanels = (
       archivedClips: (archivedBySession.get(session.id) ?? []).sort(
         newestFirst
       ),
+      archivedClipMockups: [],
     }))
     .sort((a, b) => b.displayNumber - a.displayNumber);
 
-  const deletedClips = archivedBySession.get(DELETED_CLIPS_SESSION_ID);
-  if (deletedClips && deletedClips.length > 0) {
+  const deletedClips = archivedBySession.get(DELETED_CLIPS_SESSION_ID) ?? [];
+  const deletedClipMockups = items.filter(
+    (item): item is ClipMockupOnTimeline =>
+      item.type === "clip-mockup" && item.shouldArchive === true
+  );
+  if (deletedClips.length > 0 || deletedClipMockups.length > 0) {
     panels.unshift({
       sessionId: DELETED_CLIPS_SESSION_ID,
       displayNumber: 0,
@@ -116,6 +123,7 @@ export const getSessionPanels = (
       startedAt: 0,
       pendingClips: [],
       archivedClips: deletedClips.sort(newestFirst),
+      archivedClipMockups: deletedClipMockups,
       label: "Deleted clips",
     });
   }
@@ -129,7 +137,11 @@ export const getSessionPanels = (
  * clear-all-sessions button has nothing to do and is hidden.
  */
 export const countClipsToClear = (panels: SessionPanelData[]): number =>
-  panels.reduce((total, panel) => total + panel.archivedClips.length, 0);
+  panels.reduce(
+    (total, panel) =>
+      total + panel.archivedClips.length + panel.archivedClipMockups.length,
+    0
+  );
 
 export const getClips = (items: TimelineItem[]): Clip[] => {
   return items.filter(isClip);

@@ -61,6 +61,15 @@ export type LogEvent =
       direction: "up" | "down";
     }
   | {
+      type: "clip-mockups-archived" | "clip-mockups-unarchived";
+      clipMockupIds: string[];
+    }
+  | {
+      type: "clip-mockup-reordered";
+      clipMockupId: string;
+      direction: "up" | "down";
+    }
+  | {
       type: "chapter-created";
       sectionId: string;
       name: string;

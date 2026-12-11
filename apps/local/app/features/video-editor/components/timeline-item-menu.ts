@@ -18,7 +18,7 @@ export interface TimelineItemActions {
   /** Sets where the next recording lands. */
   onInsert?: (position: Position) => void;
   /** Opens the dialog that names the new Chapter. */
-  onAddChapter: (position: Position) => void;
+  onAddChapter?: (position: Position) => void;
   /** Present while Clips are selected: opens the Create Video dialog. */
   onCreateVideoFromSelection?: () => void;
   move?: {
@@ -35,7 +35,8 @@ export interface TimelineItemActions {
 export function timelineItemMenuGroups(
   actions: TimelineItemActions
 ): Required<Pick<ActionMenuGroups, "edit" | "create" | "move" | "danger">> {
-  const { onRename, onInsert, onCreateVideoFromSelection, move } = actions;
+  const { onRename, onInsert, onAddChapter, onCreateVideoFromSelection, move } =
+    actions;
   return {
     edit: [
       onRename && {
@@ -54,15 +55,15 @@ export function timelineItemMenuGroups(
         icon: ChevronRightIcon,
         onSelect: () => onInsert("after"),
       },
-      {
+      onAddChapter && {
         ...STANDARD_ACTIONS.add,
         label: "Add Chapter Before",
-        onSelect: () => actions.onAddChapter("before"),
+        onSelect: () => onAddChapter("before"),
       },
-      {
+      onAddChapter && {
         ...STANDARD_ACTIONS.add,
         label: "Add Chapter After",
-        onSelect: () => actions.onAddChapter("after"),
+        onSelect: () => onAddChapter("after"),
       },
       onCreateVideoFromSelection && {
         label: "Create Video from Selection",

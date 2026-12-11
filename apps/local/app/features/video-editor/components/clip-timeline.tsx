@@ -203,6 +203,8 @@ export const ClipTimeline = () => {
                     <ClipMockupItem
                       clipMockup={item}
                       position={clipMockupPositions.get(item.frontendId) ?? 0}
+                      isFirstItem={isFirstItem}
+                      isLastItem={isLastItem}
                     />
                   </div>
                 );

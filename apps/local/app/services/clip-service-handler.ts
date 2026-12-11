@@ -27,6 +27,11 @@ import {
   archiveChapters,
 } from "./clip-service-chapters.server";
 import { reorderClip, reorderChapter } from "./clip-service-reorder.server";
+import {
+  archiveClipMockupsFromEditor,
+  reorderClipMockup,
+  unarchiveClipMockupsFromEditor,
+} from "./clip-service-clip-mockups.server";
 import { updateSceneOverride } from "./clip-service-scene-override.server";
 import {
   updateMicEq,
@@ -166,6 +171,15 @@ const dispatchClipServiceEvent = Effect.fn("dispatchClipServiceEvent")(
 
       case "reorder-clip":
         return yield* reorderClip(db, logger, event);
+
+      case "archive-clip-mockups":
+        return yield* archiveClipMockupsFromEditor(db, logger, event);
+
+      case "unarchive-clip-mockups":
+        return yield* unarchiveClipMockupsFromEditor(db, logger, event);
+
+      case "reorder-clip-mockup":
+        return yield* reorderClipMockup(db, logger, event);
 
       case "create-chapter-at-insertion-point":
         return yield* createChapterAtInsertionPoint(db, logger, event);

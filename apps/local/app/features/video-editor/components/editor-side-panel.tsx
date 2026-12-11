@@ -22,11 +22,6 @@ import type { SuggestionsTab } from "../hooks/use-suggestions";
  * always renders. The tab strip always shows so the UI stays structurally
  * stable as tabs appear. Suggestions, like Setup Instructions,
  * is always available: it works from whichever sources the video has.
- *
- * The Animatic tab is READ-ONLY, and must stay so. An earlier, editable
- * Mockups tab was deleted (#1724): a drag there could move a Clip Mockup into
- * another Chapter without the author seeing it. Clip Mockups are authored with `cvm
- * clip-mockup` and watched on the Animatic page.
  */
 export function EditorSidePanel(props: {
   activeTab: SidePanelTab;

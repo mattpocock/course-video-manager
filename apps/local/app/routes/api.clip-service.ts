@@ -19,6 +19,7 @@ export const action = makeAction({
     // A mic offset change on a Recording Session a Commit shares.
     MicOffsetSharedWithFrozenVersionError: 409,
     StaleWriteError: 409,
+    ClipMockupShortOrderError: 409,
   },
   effect: ({ payload }) =>
     Effect.gen(function* () {

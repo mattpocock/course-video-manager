@@ -249,6 +249,26 @@ const itemsWithOneSwapped = (
   );
 };
 
+const isOnServerTimeline = (item: Item): boolean =>
+  (item.type === "on-database" || item.type === "clip-mockup"
+    ? !item.shouldArchive
+    : false) || item.type === "chapter-on-database";
+
+const itemsWithClipMockupStepped = (
+  items: readonly Item[],
+  index: number,
+  direction: ActionOf<"move-clip">["direction"]
+): Item[] | null => {
+  const item = items[index];
+  const target =
+    direction === "up"
+      ? items.slice(0, index).findLastIndex(isOnServerTimeline)
+      : items.findIndex((each, i) => i > index && isOnServerTimeline(each));
+  if (item === undefined || target === -1) return null;
+  const rest = items.filter((_, i) => i !== index);
+  return [...rest.slice(0, target), item, ...rest.slice(target)];
+};
+
 export const handleMoveClip = (
   state: State,
   action: ActionOf<"move-clip">,
@@ -258,8 +278,23 @@ export const handleMoveClip = (
     (c) => c.frontendId === action.clipId
   );
   const item = state.items[clipIndex];
-  if (item === undefined || item.type === "clip-mockup") {
+  if (item === undefined) {
     return state;
+  }
+
+  if (item.type === "clip-mockup") {
+    const stepped = itemsWithClipMockupStepped(
+      state.items,
+      clipIndex,
+      action.direction
+    );
+    if (stepped === null || item.shouldArchive) return state;
+    exec({
+      type: "reorder-clip-mockup",
+      clipMockupId: item.clipMockupId,
+      direction: action.direction,
+    });
+    return { ...state, items: stepped };
   }
 
   const newItems =

@@ -68,6 +68,50 @@ export function createEditEffectHandlers(
         });
       });
     },
+    "archive-clip-mockups": (_state, effect, dispatch) => {
+      clipService
+        .archiveClipMockups(effect.clipMockupIds)
+        .then(revalidate, (error) => {
+          dispatch({
+            type: "clip-mockups-write-failed",
+            effectType: "archive-clip-mockups",
+            clipMockupIds: effect.clipMockupIds,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Failed to delete the Clip Mockup",
+          });
+        });
+    },
+    "unarchive-clip-mockups": (_state, effect, dispatch) => {
+      clipService
+        .unarchiveClipMockups(effect.clipMockupIds)
+        .then(revalidate, (error) => {
+          dispatch({
+            type: "clip-mockups-write-failed",
+            effectType: "unarchive-clip-mockups",
+            clipMockupIds: effect.clipMockupIds,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Failed to restore the Clip Mockup",
+          });
+        });
+    },
+    "reorder-clip-mockup": (_state, effect, dispatch) => {
+      clipService
+        .reorderClipMockup(effect.clipMockupId, effect.direction)
+        .then(revalidate, (error) => {
+          dispatch({
+            type: "effect-failed",
+            effectType: "reorder-clip-mockup",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Failed to move the Clip Mockup",
+          });
+        });
+    },
     "transcribe-clips": (_state, effect) => {
       // The Sidecar runs it as a Job; its Job Events bring each Clip back
       // (`use-clip-transcription-jobs.ts`), even to a tab opened later.

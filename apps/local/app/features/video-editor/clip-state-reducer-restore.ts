@@ -1,5 +1,6 @@
 import type { clipStateReducer } from "./clip-state-reducer";
 import type {
+  ClipMockupOnTimeline,
   ClipOnDatabase,
   ClipOptimisticallyAdded,
 } from "./clip-state-reducer.types";
@@ -10,6 +11,24 @@ type ClipRestoreFailed = Extract<
   clipStateReducer.Action,
   { type: "clip-restore-failed" }
 >;
+type ClipMockupsWriteFailed = Extract<
+  clipStateReducer.Action,
+  { type: "clip-mockups-write-failed" }
+>;
+
+const restoreClipMockup = (
+  state: clipStateReducer.State,
+  item: ClipMockupOnTimeline,
+  exec: Parameters<typeof clipStateReducer>[2]
+): clipStateReducer.State => {
+  if (!item.shouldArchive) return state;
+  exec({ type: "unarchive-clip-mockups", clipMockupIds: [item.clipMockupId] });
+  const { shouldArchive: _, ...restored } = item;
+  return {
+    ...state,
+    items: state.items.map((each) => (each === item ? restored : each)),
+  };
+};
 
 /**
  * Restore an archived Clip, optimistically. Any Clip restores, whichever
@@ -21,6 +40,10 @@ export const handleRestoreClip = (
   exec: Parameters<typeof clipStateReducer>[2]
 ): clipStateReducer.State => {
   const item = state.items.find((c) => c.frontendId === action.clipId);
+
+  if (item?.type === "clip-mockup") {
+    return restoreClipMockup(state, item, exec);
+  }
 
   if (
     !item ||
@@ -68,6 +91,31 @@ export const handleClipRestoreFailed = (
     error: {
       message: action.message,
       effectType: "unarchive-clips",
+      timestamp: nowMs(),
+    },
+  };
+};
+
+export const handleClipMockupsWriteFailed = (
+  state: clipStateReducer.State,
+  action: ClipMockupsWriteFailed
+): clipStateReducer.State => {
+  const failed = new Set(action.clipMockupIds);
+  const archived = action.effectType === "unarchive-clip-mockups";
+  const items = state.items.map((item) => {
+    if (item.type !== "clip-mockup" || !failed.has(item.clipMockupId)) {
+      return item;
+    }
+    const { shouldArchive: _, ...active } = item;
+    return archived ? { ...active, shouldArchive: true } : active;
+  });
+
+  return {
+    ...state,
+    items,
+    error: {
+      message: action.message,
+      effectType: action.effectType,
       timestamp: nowMs(),
     },
   };

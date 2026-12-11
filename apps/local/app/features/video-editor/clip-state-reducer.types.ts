@@ -204,6 +204,7 @@ export type ClipMockupOnTimeline = {
   audioUrl: string | null;
   speechStartSeconds: number;
   imageMissing: boolean;
+  shouldArchive?: boolean;
 };
 
 export type TimelineItem = Clip | Chapter | ClipMockupOnTimeline;
@@ -467,6 +468,12 @@ export type ClipReducerAction =
       message: string;
     }
   | {
+      type: "clip-mockups-write-failed";
+      effectType: "archive-clip-mockups" | "unarchive-clip-mockups";
+      clipMockupIds: string[];
+      message: string;
+    }
+  | {
       type: "permanently-remove-archived";
       sessionId: SessionId;
     }
@@ -627,6 +634,15 @@ export type ClipReducerEffect =
   | {
       type: "unarchive-clips";
       clipIds: DatabaseId[];
+    }
+  | {
+      type: "archive-clip-mockups" | "unarchive-clip-mockups";
+      clipMockupIds: string[];
+    }
+  | {
+      type: "reorder-clip-mockup";
+      clipMockupId: string;
+      direction: "up" | "down";
     }
   | {
       /**

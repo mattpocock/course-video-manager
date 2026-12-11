@@ -138,6 +138,10 @@ export const requireDraftForClipServiceEvent = Effect.fn(
       return yield* requireDraftForChapter(db, event.chapterId);
     case "archive-chapters":
       return yield* requireDraftForChapters(db, event.chapterIds);
+    case "archive-clip-mockups":
+    case "unarchive-clip-mockups":
+    case "reorder-clip-mockup":
+      return;
     // A read, a Video created standalone, and the mic EQ (a setting, not
     // any one Version's content) have no owning Version to guard.
     case "get-timeline":
@@ -188,6 +192,9 @@ export const withClipServiceWriteClosure = <A, E>(
     case "update-chapter":
     case "reorder-chapter":
     case "archive-chapters":
+    case "archive-clip-mockups":
+    case "unarchive-clip-mockups":
+    case "reorder-clip-mockup":
       return withDbTransaction(db, (tx) =>
         Effect.gen(function* () {
           yield* requireDraftForClipServiceEvent(tx, event);

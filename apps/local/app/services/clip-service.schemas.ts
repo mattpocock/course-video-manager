@@ -189,6 +189,19 @@ export const ClipServiceEventSchema = Schema.Union(
     direction: ReorderDirectionSchema,
   }),
   Schema.Struct({
+    type: Schema.Literal("archive-clip-mockups"),
+    clipMockupIds: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("unarchive-clip-mockups"),
+    clipMockupIds: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("reorder-clip-mockup"),
+    clipMockupId: Schema.String,
+    direction: ReorderDirectionSchema,
+  }),
+  Schema.Struct({
     type: Schema.Literal("create-chapter-at-insertion-point"),
     input: CreateChapterAtInsertionPointInputSchema,
   }),

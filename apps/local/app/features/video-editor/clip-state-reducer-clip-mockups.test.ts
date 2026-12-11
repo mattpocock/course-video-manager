@@ -222,18 +222,6 @@ describe("Clip Mockups on the editor's timeline", () => {
 
       expect(ids(tester.getState())).toEqual(["A", "c1", "c2"]);
     });
-
-    it("a Clip Mockup does not move from the editor", () => {
-      const tester = new ReducerTester(
-        clipStateReducer,
-        stateWith([clip("c1"), mockup("m1")])
-      );
-
-      tester.send({ type: "move-clip", clipId: id("m1"), direction: "up" });
-
-      expect(ids(tester.getState())).toEqual(["c1", "m1"]);
-      expect(tester.getEffects()).toEqual([]);
-    });
   });
 
   describe("adding, as the server places it", () => {

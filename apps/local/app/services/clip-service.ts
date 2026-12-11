@@ -382,6 +382,13 @@ export interface ClipService {
   updateMicEq(micEq: MicEq): Promise<void>;
   reorderClip(clipId: string, direction: ReorderDirection): Promise<void>;
 
+  archiveClipMockups(clipMockupIds: string[]): Promise<void>;
+  unarchiveClipMockups(clipMockupIds: string[]): Promise<void>;
+  reorderClipMockup(
+    clipMockupId: string,
+    direction: ReorderDirection
+  ): Promise<void>;
+
   // Chapter operations
   createChapterAtInsertionPoint(
     input: CreateChapterAtInsertionPointInput
@@ -438,6 +445,13 @@ export type ClipServiceEvent =
   | { type: "update-mic-offset"; clipId: string; micOffsetMs: number }
   | { type: "update-mic-eq"; micEq: MicEq }
   | { type: "reorder-clip"; clipId: string; direction: ReorderDirection }
+  | { type: "archive-clip-mockups"; clipMockupIds: string[] }
+  | { type: "unarchive-clip-mockups"; clipMockupIds: string[] }
+  | {
+      type: "reorder-clip-mockup";
+      clipMockupId: string;
+      direction: ReorderDirection;
+    }
   | {
       type: "create-chapter-at-insertion-point";
       input: InternalCreateChapterAtInsertionPointInput;
@@ -569,6 +583,18 @@ export function createClipService(send: ClipServiceTransport): ClipService {
 
     async reorderClip(clipId, direction) {
       await send({ type: "reorder-clip", clipId, direction });
+    },
+
+    async archiveClipMockups(clipMockupIds) {
+      await send({ type: "archive-clip-mockups", clipMockupIds });
+    },
+
+    async unarchiveClipMockups(clipMockupIds) {
+      await send({ type: "unarchive-clip-mockups", clipMockupIds });
+    },
+
+    async reorderClipMockup(clipMockupId, direction) {
+      await send({ type: "reorder-clip-mockup", clipMockupId, direction });
     },
 
     async createChapterAtInsertionPoint(input) {

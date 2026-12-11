@@ -117,7 +117,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
   });
 };
 
-const createClipMockupOperations = (db: Database) => {
+export const createClipMockupOperations = (db: Database) => {
   /** Non-archived Clip Mockups of a Video, in Animatic order. */
   const listClipMockupsByVideoId = (videoId: string) =>
     readAnimatic(db, videoId).pipe(Effect.map((a) => a.clipMockups));
