@@ -14,17 +14,16 @@ import {
   withChatCardFaceAreas,
 } from "../overlay-preview";
 import { clipFaceAreas, clipSource } from "@/packages/clip-source";
-import {
-  getHasPlayableItems,
-  getShowScrubSlider as getShowScrubSliderSelector,
-} from "../video-editor-selectors";
+import { getHasPlayableItems } from "../video-editor-selectors";
 import { SectionReviewBar } from "../section-review/section-review-bar";
 import { ClipMockupPlayer } from "./clip-mockup-player";
+import { PlayerStage } from "./player-stage";
+import { audibleVolume, usePlayerVolume } from "../player-volume";
 import { formatDuration } from "@/lib/format-duration";
 import { ListPlusIcon, VideoOffIcon } from "lucide-react";
 import { useContextSelector } from "use-context-selector";
 import { VideoEditorContext } from "../video-editor-context";
-import { useState, useCallback, useMemo, type ChangeEvent } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { ShortsPostingModal } from "@/features/video-posting/shorts-posting-modal";
 import { useCvmRecorderSelector } from "@/features/video-editor/use-cvm-recorder-selector";
 
@@ -45,6 +44,7 @@ export const PortraitStudioPanel = () => {
     VideoEditorContext,
     (ctx) => ctx.totalDuration
   );
+  const [volume, onVolume] = usePlayerVolume();
   const showVideoPlayer = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.showVideoPlayer
@@ -77,10 +77,6 @@ export const PortraitStudioPanel = () => {
     VideoEditorContext,
     (ctx) => ctx.videoFormat
   );
-  const currentClip = useContextSelector(
-    VideoEditorContext,
-    (ctx) => ctx.currentClip
-  );
   const scrubSeekTime = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.scrubSeekTime
@@ -88,10 +84,6 @@ export const PortraitStudioPanel = () => {
   const playheadRestarts = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.playheadRestarts
-  );
-  const dispatch = useContextSelector(
-    VideoEditorContext,
-    (ctx) => ctx.dispatch
   );
   const onClipFinished = useContextSelector(
     VideoEditorContext,
@@ -146,11 +138,6 @@ export const PortraitStudioPanel = () => {
 
   const menu = useEditorVideoMenu({ postShort: openPostingModal });
 
-  const showScrubSlider = getShowScrubSliderSelector(
-    currentClip?.type,
-    showVideoPlayer
-  );
-
   return (
     <div className="lg:flex-1 relative order-1 lg:order-2 h-full min-h-0 flex flex-col">
       {/* 9:16, as tall as the panel allows: the live frame, the Clip player
@@ -167,14 +154,17 @@ export const PortraitStudioPanel = () => {
           ) : (
             <div className="h-full w-full flex flex-col items-center max-h-full">
               <LivePreviewFrame />
-              <div
+              <PlayerStage
+                videoFormat="short"
+                volume={volume}
+                onVolume={onVolume}
                 className={cn(
-                  "flex-1 min-h-0 aspect-[9/16] relative",
+                  "flex-1 min-h-0 w-full",
                   !showVideoPlayer && "hidden"
                 )}
               >
                 <ClipFramePreviewOverlay overlaysByClipId={shortOverlays} />
-                <ClipMockupPlayer />
+                <ClipMockupPlayer volume={audibleVolume(volume)} />
                 <PreloadableClipManager
                   clipsToAggressivelyPreload={clipsToAggressivelyPreload}
                   clips={clips
@@ -193,25 +183,9 @@ export const PortraitStudioPanel = () => {
                   overlaysByClipId={shortOverlays}
                   footageNotFound={footageNotFound}
                   previewGainDb={previewGainDb}
+                  volume={audibleVolume(volume)}
                 />
-              </div>
-
-              {showScrubSlider && currentClip?.type === "on-database" && (
-                <input
-                  type="range"
-                  className="scrub-slider mt-2 w-full max-w-xs shrink-0"
-                  min={currentClip.sourceStartTime}
-                  max={currentClip.sourceEndTime}
-                  step={0.01}
-                  value={scrubSeekTime ?? currentClip.sourceStartTime}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                    dispatch({
-                      type: "scrub-to-time",
-                      time: parseFloat(e.target.value),
-                    });
-                  }}
-                />
-              )}
+              </PlayerStage>
             </div>
           )}
         </div>

@@ -1,7 +1,9 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
+import { CLIP_MOCKUP_GAP_SECONDS } from "@/features/animatic/animatic-timeline";
 import type {
   ChapterOnDatabase,
+  Clip,
   ClipMockupOnTimeline,
   ClipOnDatabase,
   DatabaseId,
@@ -9,8 +11,12 @@ import type {
   TimelineItem,
 } from "./clip-state-reducer";
 import {
-  getChapterForClip,
   getChapterPercentComplete,
+  getItemPercentComplete,
+  getScrubRange,
+} from "./playback-progress";
+import {
+  getChapterForClip,
   getClipMockupAfterInsertionPoint,
   getClipMockupPositions,
   getClips,
@@ -128,15 +134,72 @@ describe("Clip Mockups in the editor's selectors", () => {
     });
   });
 
-  it("a folded Chapter's bar counts only its Clips' time", () => {
-    expect(
+  describe("playback progress", () => {
+    const heldSeconds = 4;
+    const held = (frontendId: string) => ({
+      ...mockup(frontendId),
+      durationSeconds: heldSeconds - CLIP_MOCKUP_GAP_SECONDS,
+    });
+    const folded = (
+      items: TimelineItem[],
+      currentClipId: string,
+      currentTimeInClip: number
+    ) =>
       getChapterPercentComplete({
-        items: [chapter("A"), clip("c1", 4), mockup("m1"), clip("c2", 4)],
+        items,
         chapterId: id("A"),
-        currentClipId: id("c2"),
-        currentTimeInClip: 2,
-      })
-    ).toBe(0.75);
+        currentClipId: id(currentClipId),
+        currentTimeInClip,
+      });
+
+    it("a Clip Mockup's row fills over the whole time its frame is held", () => {
+      expect(getItemPercentComplete(held("m1"), 1)).toBeCloseTo(0.25, 2);
+      expect(getItemPercentComplete(held("m1"), 9)).toBe(1);
+    });
+
+    it("a Clip Mockup with no voice yet fills over its estimate", () => {
+      const unvoiced = { ...mockup("m1"), durationSeconds: null };
+      const halfway = getItemPercentComplete(unvoiced, 0.5);
+      expect(halfway).toBeGreaterThan(0);
+      expect(halfway).toBeLessThan(1);
+    });
+
+    it("a folded Chapter of Clip Mockups fills across all of them", () => {
+      const items = [chapter("A"), held("m1"), held("m2"), chapter("B")];
+      expect(folded(items, "m1", 2)).toBeCloseTo(0.25, 2);
+      expect(folded(items, "m2", 2)).toBeCloseTo(0.75, 2);
+    });
+
+    it("a folded Chapter counts its Clips and its Clip Mockups together", () => {
+      const items = [chapter("A"), clip("c1", 4), held("m1"), clip("c2", 8)];
+      expect(folded(items, "c2", 4)).toBeCloseTo(0.75, 2);
+    });
+  });
+
+  describe("the scrub slider", () => {
+    it("runs over a Clip's own span of its Footage", () => {
+      const filmed = { ...clip("c1"), sourceStartTime: 10, sourceEndTime: 14 };
+      expect(getScrubRange(filmed)).toEqual({ start: 10, end: 14 });
+    });
+
+    it("stops short of a Clip Mockup's last frame, which would end it", () => {
+      const range = getScrubRange({ ...mockup("m1"), durationSeconds: 3 });
+      const lastFrame = Math.round((3 + CLIP_MOCKUP_GAP_SECONDS) * 30) - 1;
+      expect(range?.start).toBe(0);
+      expect(Math.round((range?.end ?? 0) * 30)).toBe(lastFrame - 1);
+    });
+
+    it("is none with nothing playable on screen", () => {
+      expect(getScrubRange(undefined)).toBeNull();
+      expect(
+        getScrubRange(
+          fromPartial<Clip>({
+            type: "optimistically-added",
+            frontendId: id("take"),
+          })
+        )
+      ).toBeNull();
+    });
   });
 
   describe("the selected Clip Mockup", () => {

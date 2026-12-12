@@ -12,7 +12,7 @@ import {
   useTimelineItemCommentMenu,
 } from "../section-review/timeline-item-comments";
 import { timelineItemMenuGroups } from "./timeline-item-menu";
-import { getChapterPercentComplete } from "../video-editor-selectors";
+import { getChapterPercentComplete } from "../playback-progress";
 import { useChapterPlan } from "@/features/chapter-learning-goals/chapter-learning-goals-context";
 import { ChapterLearningGoalsPicker } from "@/features/chapter-learning-goals/chapter-learning-goals-picker";
 

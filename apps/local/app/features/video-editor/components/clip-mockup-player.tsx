@@ -17,7 +17,7 @@ import { VideoEditorContext } from "../video-editor-context";
 
 const UPCOMING_FRAMES_TO_PRELOAD = 2;
 
-export const ClipMockupPlayer = () => {
+export const ClipMockupPlayer = (props: { volume: number }) => {
   const items = useContextSelector(VideoEditorContext, (ctx) => ctx.items);
   const currentClipId = useContextSelector(
     VideoEditorContext,
@@ -53,6 +53,7 @@ export const ClipMockupPlayer = () => {
         <ClipMockupStage
           key={`${current.mockup.frontendId}:${playheadRestarts}`}
           {...current}
+          volume={props.volume}
         />
       )}
     </>
@@ -62,6 +63,7 @@ export const ClipMockupPlayer = () => {
 const ClipMockupStage = (props: {
   mockup: Parameters<typeof clipMockupPlayback>[0];
   position: number;
+  volume: number;
 }) => {
   const videoFormat = useContextSelector(
     VideoEditorContext,
@@ -82,6 +84,10 @@ const ClipMockupStage = (props: {
   const onUpdateCurrentTime = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.onUpdateCurrentTime
+  );
+  const scrubSeekTime = useContextSelector(
+    VideoEditorContext,
+    (ctx) => ctx.scrubSeekTime
   );
   const { showSubtitles, style: subtitleStyle } = usePlayerSubtitles();
   const playerRef = useRef<PlayerRef>(null);
@@ -111,10 +117,10 @@ const ClipMockupStage = (props: {
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
-    const onTimeUpdate = (event: { detail: { frame: number } }) =>
+    const onFrameUpdate = (event: { detail: { frame: number } }) =>
       onUpdateCurrentTime(event.detail.frame / ANIMATIC_FPS);
-    player.addEventListener("timeupdate", onTimeUpdate);
-    return () => player.removeEventListener("timeupdate", onTimeUpdate);
+    player.addEventListener("frameupdate", onFrameUpdate);
+    return () => player.removeEventListener("frameupdate", onFrameUpdate);
   }, [onUpdateCurrentTime]);
 
   useEffect(() => {
@@ -123,6 +129,17 @@ const ClipMockupStage = (props: {
     if (runningState === "playing") player.play();
     else player.pause();
   }, [runningState]);
+
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player || scrubSeekTime === undefined) return;
+    player.pause();
+    player.seekTo(Math.round(scrubSeekTime * ANIMATIC_FPS));
+  }, [scrubSeekTime]);
+
+  useEffect(() => {
+    playerRef.current?.setVolume(props.volume);
+  }, [props.volume]);
 
   return (
     <div
@@ -139,6 +156,7 @@ const ClipMockupStage = (props: {
         compositionHeight={playback.compositionHeight}
         style={{ width: "100%", height: "100%" }}
         playbackRate={playbackRate}
+        volumePersistenceKey="video-editor:clip-mockup-volume"
         loop={false}
         moveToBeginningWhenEnded={false}
         autoPlay={runningState === "playing"}
