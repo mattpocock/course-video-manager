@@ -14,6 +14,7 @@ export const ChapterDivider = React.forwardRef<
       isCollapsed,
       onToggleCollapse,
       percentComplete,
+      runTime,
       onClick,
       className,
       ...rest
@@ -61,7 +62,12 @@ export const ChapterDivider = React.forwardRef<
         )}
         <div className="relative z-10 border-t-2 border-border flex-1" />
         <span className="relative z-10 text-sm font-medium text-foreground whitespace-nowrap">
-          {name}
+          {name}{" "}
+          {runTime !== undefined && (
+            <span className="ml-1 text-xs font-normal font-mono tabular-nums text-muted-foreground">
+              {runTime}
+            </span>
+          )}
         </span>
         <div className="relative z-10 border-t-2 border-border flex-1" />
       </button>

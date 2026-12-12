@@ -13,6 +13,7 @@ import type {
 } from "./clip-state-reducer";
 import { anchorIdOf } from "@/services/clip-service";
 import { calculateTextSimilarity, isClip, isChapter } from "./clip-utils";
+import { itemSeconds } from "./run-times";
 import type { ClipComputedProps } from "./types";
 
 export const DANGEROUS_TEXT_SIMILARITY_THRESHOLD = 40;
@@ -190,15 +191,6 @@ export const getClipsToAggressivelyPreload = (
   ) as FrontendId[];
 };
 
-export const getTotalDuration = (clips: Clip[]): number => {
-  return clips.reduce((acc, clip) => {
-    if (clip.type === "on-database") {
-      return acc + (clip.sourceEndTime - clip.sourceStartTime);
-    }
-    return acc;
-  }, 0);
-};
-
 export const getShowVideoPlayer = (
   runningState: "playing" | "paused",
   hasLiveMediaStream: boolean
@@ -312,29 +304,32 @@ export const getRetranscribableClipIds = (clips: Clip[]): FrontendId[] => {
     .map((clip) => clip.frontendId);
 };
 
-export const getClipComputedProps = (clips: Clip[]): ClipComputedProps => {
+export const getClipComputedProps = (
+  items: readonly TimelineItem[]
+): ClipComputedProps => {
   let timecode = 0;
   const map: ClipComputedProps = new Map();
 
-  clips.forEach((clip, index) => {
-    if (clip.type === "optimistically-added") {
-      map.set(clip.frontendId, { timecode: "", nextLevenshtein: 0 });
+  items.forEach((item, index) => {
+    if (isChapter(item)) return;
+    if (item.type === "optimistically-added") {
+      map.set(item.frontendId, { timecode: "", nextLevenshtein: 0 });
       return;
     }
 
-    const nextClip = clips[index + 1];
-
+    const nextClip = isClip(item)
+      ? items.slice(index + 1).find(isClip)
+      : undefined;
     const nextLevenshtein =
-      nextClip?.type === "on-database" && nextClip?.text
-        ? calculateTextSimilarity(clip.text, nextClip.text)
+      isClip(item) && nextClip?.type === "on-database" && nextClip.text
+        ? calculateTextSimilarity(item.text, nextClip.text)
         : 0;
 
-    const timecodeString = formatDuration(timecode);
-
-    const duration = clip.sourceEndTime - clip.sourceStartTime;
-    timecode += duration;
-
-    map.set(clip.frontendId, { timecode: timecodeString, nextLevenshtein });
+    map.set(item.frontendId, {
+      timecode: formatDuration(timecode),
+      nextLevenshtein,
+    });
+    timecode += itemSeconds(item);
   });
 
   return map;

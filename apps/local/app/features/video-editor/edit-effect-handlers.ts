@@ -45,6 +45,12 @@ export function createEditEffectHandlers(
     startClipTranscription,
   } = deps;
 
+  const clipMockupsWritten =
+    (dispatch: (event: ClipReducerAction) => void) => () => {
+      dispatch({ type: "clip-mockups-written" });
+      revalidate();
+    };
+
   return {
     "archive-clips": (_state, effect, dispatch) => {
       clipService.archiveClips(effect.clipIds).catch((error) => {
@@ -71,7 +77,7 @@ export function createEditEffectHandlers(
     "archive-clip-mockups": (_state, effect, dispatch) => {
       clipService
         .archiveClipMockups(effect.clipMockupIds)
-        .then(revalidate, (error) => {
+        .then(clipMockupsWritten(dispatch), (error) => {
           dispatch({
             type: "clip-mockups-write-failed",
             effectType: "archive-clip-mockups",
@@ -86,7 +92,7 @@ export function createEditEffectHandlers(
     "unarchive-clip-mockups": (_state, effect, dispatch) => {
       clipService
         .unarchiveClipMockups(effect.clipMockupIds)
-        .then(revalidate, (error) => {
+        .then(clipMockupsWritten(dispatch), (error) => {
           dispatch({
             type: "clip-mockups-write-failed",
             effectType: "unarchive-clip-mockups",
@@ -101,10 +107,9 @@ export function createEditEffectHandlers(
     "reorder-clip-mockup": (_state, effect, dispatch) => {
       clipService
         .reorderClipMockup(effect.clipMockupId, effect.direction)
-        .then(revalidate, (error) => {
+        .then(clipMockupsWritten(dispatch), (error) => {
           dispatch({
-            type: "effect-failed",
-            effectType: "reorder-clip-mockup",
+            type: "clip-mockup-move-failed",
             message:
               error instanceof Error
                 ? error.message

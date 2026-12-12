@@ -43,5 +43,6 @@ export type ChapterDividerProps = {
    * passes it: an expanded one's Clips draw their own.
    */
   percentComplete?: number | null;
+  runTime?: string;
   onClick: (e: React.MouseEvent) => void;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>;

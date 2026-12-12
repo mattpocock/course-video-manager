@@ -1,6 +1,6 @@
 import { useRevalidator } from "react-router";
 import { toast } from "@/components/ui/toast";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { every } from "@/packages/clock";
 
 interface UseFocusRevalidateOptions {
@@ -13,6 +13,7 @@ interface UseFocusRevalidateOptions {
    * Optional interval in ms for periodic revalidation
    */
   intervalMs?: number;
+  isStale?: () => Promise<boolean>;
 }
 
 /**
@@ -20,8 +21,11 @@ interface UseFocusRevalidateOptions {
  * Optionally supports periodic revalidation via interval.
  */
 export function useFocusRevalidate(options: UseFocusRevalidateOptions = {}) {
-  const { enabled = true, intervalMs } = options;
+  const { enabled = true, intervalMs, isStale } = options;
   const revalidator = useRevalidator();
+  const latestIsStale = useRef(isStale);
+  latestIsStale.current = isStale;
+  const checking = useRef(false);
 
   useEffect(() => {
     if (!enabled) {
@@ -30,10 +34,24 @@ export function useFocusRevalidate(options: UseFocusRevalidateOptions = {}) {
 
     const abortController = new AbortController();
 
-    const revalidate = () => {
+    const revalidateNow = () =>
       revalidator.revalidate().catch(() => {
         toast.error("Failed to refresh the page");
       });
+
+    const revalidate = () => {
+      const check = latestIsStale.current;
+      if (!check) {
+        void revalidateNow();
+        return;
+      }
+      if (checking.current) return;
+      checking.current = true;
+      void check()
+        .then((stale) => (stale ? revalidateNow() : undefined))
+        .finally(() => {
+          checking.current = false;
+        });
     };
 
     document.addEventListener(

@@ -19,6 +19,7 @@ import {
   getChapterForClip,
   getClipMockupAfterInsertionPoint,
   getClipMockupPositions,
+  getClipComputedProps,
   getClips,
   getShownItemAbove,
   getClipTranscriptsBeforeInsertionPoint,
@@ -31,6 +32,7 @@ import {
   getTimelineItems,
   getVisibleTimelineItems,
 } from "./video-editor-selectors";
+import { getChapterRunTime, getTotalDuration } from "./run-times";
 
 const brand = <T extends string>(s: string): T => s as T;
 const id = (s: string) => brand<FrontendId>(s);
@@ -333,5 +335,63 @@ describe("Clip Mockups in the editor's selectors", () => {
         undefined
       );
     });
+  });
+});
+
+describe("run times over Clips and Clip Mockups", () => {
+  const unvoiced: ClipMockupOnTimeline = {
+    ...mockup("m2"),
+    voiceStatus: "pending",
+    durationSeconds: null,
+    line: "word ".repeat(50).trim(),
+  };
+
+  it("plans an all-Mockup Video: each voice and the gap after it", () => {
+    const items = [mockup("m1"), mockup("m3")];
+
+    expect(getTotalDuration(items)).toBeCloseTo(6.13, 1);
+  });
+
+  it("times a line with no voice yet by its words", () => {
+    expect(getTotalDuration([unvoiced])).toBeGreaterThan(10);
+  });
+
+  it("starts each item where the ones above it end", () => {
+    const props = getClipComputedProps([
+      chapter("ch"),
+      mockup("m1"),
+      clip("c1", 60),
+      mockup("m3"),
+    ]);
+
+    expect(props.get(id("m1"))?.timecode).toBe("0:00");
+    expect(props.get(id("c1"))?.timecode).toBe("0:03");
+    expect(props.get(id("m3"))?.timecode).toBe("1:03");
+  });
+
+  it("compares a Clip with the next Clip, across a Clip Mockup", () => {
+    const props = getClipComputedProps([
+      { ...clip("c1"), text: "hello world" },
+      mockup("m1"),
+      { ...clip("c2"), text: "hello world" },
+    ]);
+
+    expect(props.get(id("c1"))?.nextLevenshtein).toBe(100);
+  });
+
+  it("adds up a Chapter's own items, up to the next Chapter", () => {
+    const items = [
+      clip("c0", 100),
+      chapter("one"),
+      clip("c1", 10),
+      mockup("m1"),
+      chapter("two"),
+      chapter("three"),
+      clip("c2", 7),
+    ];
+
+    expect(getChapterRunTime(items, id("one"))).toBeCloseTo(13.07, 1);
+    expect(getChapterRunTime(items, id("two"))).toBe(0);
+    expect(getChapterRunTime(items, id("three"))).toBe(7);
   });
 });

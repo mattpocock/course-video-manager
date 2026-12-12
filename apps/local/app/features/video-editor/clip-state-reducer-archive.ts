@@ -1,6 +1,7 @@
 import type { clipStateReducer } from "./clip-state-reducer";
 import type { FrontendId } from "./clip-state-reducer.types";
 import { archiveClips } from "./clip-state-reducer.helpers";
+import { withClipMockupWriteBegun } from "./clip-state-reducer-clip-mockups-read";
 import { anchorIdOf } from "@/services/clip-service";
 import { DELETED_CLIPS_SESSION_ID } from "./video-editor-selectors";
 
@@ -40,7 +41,10 @@ const archiveAndExec = (state: State, ids: FrontendId[], exec: Exec): State => {
       clipMockupIds: Array.from(clipMockupsToArchive),
     });
   }
-  return { ...state, items, insertionPoint };
+  const archived = { ...state, items, insertionPoint };
+  return clipMockupsToArchive.size > 0
+    ? withClipMockupWriteBegun(archived)
+    : archived;
 };
 
 export const handleClipsDeleted = (

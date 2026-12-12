@@ -4,6 +4,10 @@ import type {
   ClipOnDatabase,
   ClipOptimisticallyAdded,
 } from "./clip-state-reducer.types";
+import {
+  withClipMockupWriteBegun,
+  withClipMockupWriteEnded,
+} from "./clip-state-reducer-clip-mockups-read";
 import { nowMs } from "@/packages/clock";
 
 type RestoreClip = Extract<clipStateReducer.Action, { type: "restore-clip" }>;
@@ -15,6 +19,10 @@ type ClipMockupsWriteFailed = Extract<
   clipStateReducer.Action,
   { type: "clip-mockups-write-failed" }
 >;
+type ClipMockupMoveFailed = Extract<
+  clipStateReducer.Action,
+  { type: "clip-mockup-move-failed" }
+>;
 
 const restoreClipMockup = (
   state: clipStateReducer.State,
@@ -24,10 +32,10 @@ const restoreClipMockup = (
   if (!item.shouldArchive) return state;
   exec({ type: "unarchive-clip-mockups", clipMockupIds: [item.clipMockupId] });
   const { shouldArchive: _, ...restored } = item;
-  return {
+  return withClipMockupWriteBegun({
     ...state,
     items: state.items.map((each) => (each === item ? restored : each)),
-  };
+  });
 };
 
 /**
@@ -110,7 +118,7 @@ export const handleClipMockupsWriteFailed = (
     return archived ? { ...active, shouldArchive: true } : active;
   });
 
-  return {
+  return withClipMockupWriteEnded({
     ...state,
     items,
     error: {
@@ -118,5 +126,18 @@ export const handleClipMockupsWriteFailed = (
       effectType: action.effectType,
       timestamp: nowMs(),
     },
-  };
+  });
 };
+
+export const handleClipMockupMoveFailed = (
+  state: clipStateReducer.State,
+  action: ClipMockupMoveFailed
+): clipStateReducer.State =>
+  withClipMockupWriteEnded({
+    ...state,
+    error: {
+      message: action.message,
+      effectType: "reorder-clip-mockup",
+      timestamp: nowMs(),
+    },
+  });

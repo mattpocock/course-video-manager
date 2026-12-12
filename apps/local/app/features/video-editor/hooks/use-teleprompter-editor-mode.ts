@@ -36,8 +36,8 @@ import type {
 import { getInsertionAnchorId } from "../insertion-anchor";
 import { useSessionClipMarks } from "../session-clip-marks";
 import { useLatestSessionTranscript } from "../session-latest-transcript";
-import { getTimelineItems, getTotalDuration } from "../video-editor-selectors";
-import { isClip } from "../clip-utils";
+import { getTotalDuration } from "../run-times";
+import { getTimelineItems } from "../video-editor-selectors";
 import type { TeleprompterSuggestion } from "../suggestions-reducer";
 
 export type TeleprompterEditorInput = {
@@ -76,10 +76,10 @@ export function useTeleprompterEditorMode(input: TeleprompterEditorInput) {
     input.sessions
   );
 
-  // The same length the editor shows under its player: the same items, the
-  // same filter and the same sum as `clips` / `totalDuration` in video-editor.tsx.
+  // The same length the editor shows under its player: the same items and the
+  // same sum as `totalDuration` in video-editor.tsx.
   const videoLengthSeconds = useMemo(
-    () => getTotalDuration(getTimelineItems(input.items).filter(isClip)),
+    () => getTotalDuration(getTimelineItems(input.items)),
     [input.items]
   );
   const insertionAnchorId = useMemo(

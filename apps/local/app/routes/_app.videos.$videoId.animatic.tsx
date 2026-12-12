@@ -77,8 +77,11 @@ export const loader = makeLoader({
         voiceStatus: row.voiceStatus,
         voiceError: row.voiceError,
         chapterId: row.chapterId,
-        imageUrl: clipMockupFrameUrl(row.id),
-        audioUrl: clipMockupAudioUrl(row.id),
+        imageUrl: clipMockupFrameUrl(row.id, row.imagePath),
+        audioUrl:
+          row.audioPath === null
+            ? null
+            : clipMockupAudioUrl(row.id, row.audioPath),
         ...files[index]!,
       }));
 

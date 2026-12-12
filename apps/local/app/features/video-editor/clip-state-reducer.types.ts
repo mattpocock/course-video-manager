@@ -320,6 +320,7 @@ export type ClipReducerState = {
    * from each `browser-event` is accumulated into that clip's `pendingWebLinks`.
    */
   recordingClipFrontendId?: FrontendId | null;
+  clipMockupWritesPending?: number;
 };
 
 export type ClipReducerAction =
@@ -469,6 +470,17 @@ export type ClipReducerAction =
       /** Restoring these Clips failed on the server (`unarchive-clips`). */
       type: "clip-restore-failed";
       clipIds: DatabaseId[];
+      message: string;
+    }
+  | {
+      type: "clip-mockups-read";
+      items: readonly TimelineItem[];
+    }
+  | {
+      type: "clip-mockups-written";
+    }
+  | {
+      type: "clip-mockup-move-failed";
       message: string;
     }
   | {

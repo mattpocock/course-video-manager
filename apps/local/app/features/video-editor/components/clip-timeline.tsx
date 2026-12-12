@@ -190,6 +190,7 @@ export const ClipTimeline = () => {
                     <ClipMockupItem
                       clipMockup={item}
                       position={clipMockupPositions.get(item.frontendId) ?? 0}
+                      timecode={computedPropsOf(item.frontendId).timecode}
                       isFirstItem={isFirstItem}
                       isLastItem={isLastItem}
                       onAddChapter={(position) =>

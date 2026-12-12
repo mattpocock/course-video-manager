@@ -1,25 +1,12 @@
-import {
-  ANIMATIC_FPS,
-  clipMockupSpeechSeconds,
-  segmentFrames,
-} from "@/features/animatic/animatic-timeline";
+import { ANIMATIC_FPS } from "@/features/animatic/animatic-timeline";
 import type {
   Clip,
   ClipMockupOnTimeline,
   FrontendId,
   TimelineItem,
 } from "./clip-state-reducer";
-import { isChapter } from "./clip-utils";
+import { getChapterRunTime, getTotalDuration, itemSeconds } from "./run-times";
 import { getChapterForClip } from "./video-editor-selectors";
-
-const clipMockupFrames = (mockup: ClipMockupOnTimeline): number =>
-  segmentFrames(clipMockupSpeechSeconds(mockup)).durationInFrames;
-
-const getItemDuration = (item: Clip | ClipMockupOnTimeline): number | null => {
-  if (item.type === "clip-mockup") return clipMockupFrames(item) / ANIMATIC_FPS;
-  if (item.type !== "on-database") return null;
-  return item.sourceEndTime - item.sourceStartTime;
-};
 
 export interface ScrubRange {
   start: number;
@@ -30,19 +17,22 @@ export const getScrubRange = (
   item: Clip | ClipMockupOnTimeline | undefined
 ): ScrubRange | null => {
   if (item?.type === "clip-mockup") {
-    const framesBeforeLast = clipMockupFrames(item) - 2;
-    return { start: 0, end: Math.max(0, framesBeforeLast) / ANIMATIC_FPS };
+    const frameBeforeLast = itemSeconds(item) - 2 / ANIMATIC_FPS;
+    return { start: 0, end: Math.max(0, frameBeforeLast) };
   }
   if (item?.type !== "on-database") return null;
   return { start: item.sourceStartTime, end: item.sourceEndTime };
 };
 
+const fractionOf = (elapsed: number, total: number): number =>
+  Math.min(1, Math.max(0, elapsed / total));
+
 export const getItemPercentComplete = (
   item: Clip | ClipMockupOnTimeline,
   currentTimeInClip: number
 ): number => {
-  const duration = getItemDuration(item);
-  return duration ? Math.min(1, currentTimeInClip / duration) : 0;
+  const seconds = itemSeconds(item);
+  return seconds > 0 ? fractionOf(currentTimeInClip, seconds) : 0;
 };
 
 export const getChapterPercentComplete = (params: {
@@ -51,30 +41,20 @@ export const getChapterPercentComplete = (params: {
   currentClipId: FrontendId | undefined;
   currentTimeInClip: number;
 }): number | null => {
-  if (!params.currentClipId) return null;
-  const playing = getChapterForClip(params.items, params.currentClipId);
-  if (playing?.frontendId !== params.chapterId) return null;
+  const { items, chapterId, currentClipId } = params;
+  if (!currentClipId) return null;
+  const playing = getChapterForClip(items, currentClipId);
+  if (playing?.frontendId !== chapterId) return null;
 
-  const titleIndex = params.items.findIndex(
-    (item) => item.frontendId === params.chapterId
-  );
-  if (titleIndex === -1) return null;
+  const indexOf = (id: FrontendId) =>
+    items.findIndex((item) => item.frontendId === id);
+  const current = items[indexOf(currentClipId)];
+  const total = getChapterRunTime(items, chapterId);
+  if (!current || total <= 0) return null;
 
-  let total = 0;
-  let elapsed = 0;
-  let reachedCurrent = false;
-  for (const item of params.items.slice(titleIndex + 1)) {
-    if (isChapter(item)) break;
-    const duration = getItemDuration(item) ?? 0;
-    total += duration;
-    if (item.frontendId === params.currentClipId) {
-      elapsed += Math.min(duration, params.currentTimeInClip);
-      reachedCurrent = true;
-    } else if (!reachedCurrent) {
-      elapsed += duration;
-    }
-  }
-
-  if (total <= 0) return null;
-  return Math.min(1, Math.max(0, elapsed / total));
+  const played = items.slice(indexOf(chapterId) + 1, indexOf(currentClipId));
+  const elapsed =
+    getTotalDuration(played) +
+    Math.min(itemSeconds(current), params.currentTimeInClip);
+  return fractionOf(elapsed, total);
 };

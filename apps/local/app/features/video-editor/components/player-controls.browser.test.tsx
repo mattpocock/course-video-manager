@@ -51,6 +51,8 @@ const clipMockup = (id: string, line: string) =>
     data: {
       id,
       line,
+      imagePath: `${id}.png`,
+      audioPath: `${id}.wav`,
       voiceStatus: "ready",
       voiceError: null,
       durationSeconds: VOICE_SECONDS,
@@ -149,7 +151,7 @@ beforeEach(async () => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
   vi.stubGlobal("fetch", async (url: string) =>
-    url.endsWith("/audio") ? new Response(silentWav()) : new Response("{}")
+    /\/audio(\?|$)/.test(url) ? new Response(silentWav()) : new Response("{}")
   );
   voicesReady = 0;
   const createObjectURL = URL.createObjectURL.bind(URL);

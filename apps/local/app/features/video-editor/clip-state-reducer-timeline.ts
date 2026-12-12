@@ -4,6 +4,7 @@ import type {
   ClipOnDatabase,
   ClipOptimisticallyAdded,
 } from "./clip-state-reducer.types";
+import { withClipMockupWriteBegun } from "./clip-state-reducer-clip-mockups-read";
 import { insertionPointAfterIndex } from "./insert-at-point";
 import { canZoomClip, type ClipZoomType } from "@/features/videos/clip-zoom";
 import { isTranscriptionPending } from "@/features/videos/transcription-status";
@@ -296,7 +297,7 @@ export const handleMoveClip = (
       clipMockupId: item.clipMockupId,
       direction: action.direction,
     });
-    return { ...state, items: stepped };
+    return withClipMockupWriteBegun({ ...state, items: stepped });
   }
 
   const newItems =

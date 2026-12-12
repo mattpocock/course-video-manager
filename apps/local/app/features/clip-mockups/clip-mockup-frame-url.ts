@@ -7,11 +7,17 @@
  * briefly written twice; these two lines are what keeps them from being NAMED
  * twice.
  */
-export function clipMockupFrameUrl(clipMockupId: string): string {
-  return `/api/clip-mockups/${clipMockupId}/image`;
+export function clipMockupFrameUrl(
+  clipMockupId: string,
+  imagePath: string
+): string {
+  return `/api/clip-mockups/${clipMockupId}/image?v=${encodeURIComponent(imagePath)}`;
 }
 
 /** The spoken line's WAV. Range-served, so the Animatic's scrub bar can seek. */
-export function clipMockupAudioUrl(clipMockupId: string): string {
-  return `/api/clip-mockups/${clipMockupId}/audio`;
+export function clipMockupAudioUrl(
+  clipMockupId: string,
+  audioPath: string
+): string {
+  return `/api/clip-mockups/${clipMockupId}/audio?v=${encodeURIComponent(audioPath)}`;
 }

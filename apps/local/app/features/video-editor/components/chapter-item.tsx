@@ -1,6 +1,7 @@
 import { deepLinkAnchor } from "@/features/entity-links/use-deep-link-focus";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EntityMenuContent } from "@/features/action-menu/action-menu";
+import { formatDuration } from "@/lib/format-duration";
 import type { Chapter } from "../clip-state-reducer";
 import { ChapterDivider } from "./chapter-divider";
 import { InsertionPointWithSession } from "./insertion-point-with-session";
@@ -13,6 +14,7 @@ import {
 } from "../section-review/timeline-item-comments";
 import { timelineItemMenuGroups } from "./timeline-item-menu";
 import { getChapterPercentComplete } from "../playback-progress";
+import { getChapterRunTime } from "../run-times";
 import { useChapterPlan } from "@/features/chapter-learning-goals/chapter-learning-goals-context";
 import { ChapterLearningGoalsPicker } from "@/features/chapter-learning-goals/chapter-learning-goals-picker";
 
@@ -79,6 +81,9 @@ export const ChapterItem = (props: {
               isCollapsed={props.isCollapsed}
               onToggleCollapse={props.onToggleCollapse}
               percentComplete={percentComplete}
+              runTime={formatDuration(
+                getChapterRunTime(items, props.chapter.frontendId)
+              )}
               onClick={(e) => {
                 // If already selected and clicked again (without modifiers),
                 // play from the next clip after this section

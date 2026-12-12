@@ -34,6 +34,7 @@ import {
 } from "@/hooks/use-local-storage";
 import type { DatabaseId, FrontendId, SessionId } from "./clip-state-reducer";
 import { isClip } from "./clip-utils";
+import { getTotalDuration } from "./run-times";
 import { type FrontendSpeechDetectorState } from "./speech-detector-reducer";
 import type { SilenceLength } from "@/silence-detection-constants";
 import {
@@ -47,7 +48,6 @@ import type { ClipOverlay } from "./overlay-preview";
 import { useOverlaysByClipId } from "./overlay-spill";
 import {
   getClipsToAggressivelyPreload,
-  getTotalDuration,
   getShowVideoPlayer,
   getShowLiveStream,
   getShowLastFrame,
@@ -281,7 +281,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
     youtubeChapters,
   } = useClipboardOperations(timelineItems);
 
-  const totalDuration = getTotalDuration(clips);
+  const totalDuration = getTotalDuration(timelineItems);
 
   const hasLivePreview = useSelector(
     props.cvmRecorder.store,
@@ -305,7 +305,10 @@ export const VideoEditor = (props: VideoEditorProps) => {
 
   const allClipsHaveText = getAllClipsHaveText(clips);
 
-  const clipComputedProps = useMemo(() => getClipComputedProps(clips), [clips]);
+  const clipComputedProps = useMemo(
+    () => getClipComputedProps(timelineItems),
+    [timelineItems]
+  );
 
   const areAnyClipsDangerous = getAreAnyClipsDangerous(clips);
 

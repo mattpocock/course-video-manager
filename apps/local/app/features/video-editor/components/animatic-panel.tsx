@@ -1,7 +1,6 @@
 import { useContextSelector } from "use-context-selector";
 import { cn } from "@/lib/utils";
 import type { AnimaticLine } from "@/features/animatic/animatic-lines";
-import { clipMockupFrameUrl } from "@/features/clip-mockups/clip-mockup-frame-url";
 import {
   VIDEO_FORMAT_DIMENSIONS,
   type VideoFormat,
@@ -57,6 +56,14 @@ export function AnimaticPanel(props: { lines: AnimaticLine[] }) {
   const takeRecording = useCvmRecorderSelector(canStop);
   const format = useContextSelector(VideoEditorContext, (c) => c.videoFormat);
   const frame = VIDEO_FORMAT_DIMENSIONS[format];
+  const items = useContextSelector(VideoEditorContext, (c) => c.items);
+  const frameUrls = new Map(
+    items.flatMap((item) =>
+      item.type === "clip-mockup"
+        ? [[item.clipMockupId, item.imageUrl] as const]
+        : []
+    )
+  );
 
   return (
     <div className="overflow-y-auto flex-1 px-3 py-2">
@@ -89,7 +96,7 @@ export function AnimaticPanel(props: { lines: AnimaticLine[] }) {
               {line.position}
             </span>
             <img
-              src={clipMockupFrameUrl(line.id)}
+              src={frameUrls.get(line.id)}
               alt=""
               loading="lazy"
               className={cn(

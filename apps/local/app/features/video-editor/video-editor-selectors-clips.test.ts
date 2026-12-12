@@ -12,7 +12,6 @@ import type {
 import {
   getNextClip,
   getClipsToAggressivelyPreload,
-  getTotalDuration,
   getShowVideoPlayer,
   getShowLiveStream,
   getDatabaseClipBeforeInsertionPoint,
@@ -21,6 +20,7 @@ import {
   getClipTranscriptsBeforeInsertionPoint,
   getSteerAnchors,
 } from "./video-editor-selectors";
+import { getTotalDuration } from "./run-times";
 import { now } from "@/packages/clock";
 
 // ---------------------------------------------------------------------------

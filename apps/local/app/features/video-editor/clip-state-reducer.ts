@@ -26,9 +26,14 @@ import {
 } from "./clip-state-reducer-mic-settings";
 import {
   handleClipRestoreFailed,
+  handleClipMockupMoveFailed,
   handleClipMockupsWriteFailed,
   handleRestoreClip,
 } from "./clip-state-reducer-restore";
+import {
+  handleClipMockupsRead,
+  withClipMockupWriteEnded,
+} from "./clip-state-reducer-clip-mockups-read";
 import {
   handleClipsDeleted,
   handleDeleteLatestInsertedClip,
@@ -120,6 +125,12 @@ export const clipStateReducer: EffectReducer<
       return handleRestoreClip(state, action, exec);
     case "clip-restore-failed":
       return handleClipRestoreFailed(state, action);
+    case "clip-mockups-read":
+      return handleClipMockupsRead(state, action);
+    case "clip-mockups-written":
+      return withClipMockupWriteEnded(state);
+    case "clip-mockup-move-failed":
+      return handleClipMockupMoveFailed(state, action);
     case "clip-mockups-write-failed":
       return handleClipMockupsWriteFailed(state, action);
     case "permanently-remove-archived":

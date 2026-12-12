@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useNavigate, useRevalidator } from "react-router";
 import type {
   ClipOnDatabase,
@@ -18,11 +18,16 @@ import { captureProps } from "./recorder-capture";
 import { createEditEffectHandlers } from "./edit-effect-handlers";
 import type { TakeSaver } from "./take-saver";
 import { saveClipDiagramPin } from "./save-clip-diagram-pin";
+import {
+  CLIP_MOCKUPS_POLL_MS,
+  haveClipMockupsChanged,
+} from "./clip-mockups-poll";
 import { useClipTranscriptionJobs } from "./use-clip-transcription-jobs";
 import type { ClipStore } from "./use-clip-state-selector";
 import { useBrowserLinkCapture } from "./hooks/use-browser-link-capture";
 import type { VideoEditorProps } from "./video-editor";
 import { useUploadActions } from "@/features/upload-manager/upload-context";
+import { useFocusRevalidate } from "@/hooks/use-focus-revalidate";
 import { useEffectStore, useSelector } from "@/hooks/effect-store";
 import { getActiveDiagramId } from "@/lib/diagram-window";
 import { browserFocus, diagramFocus } from "@/lib/focus-tracker";
@@ -111,6 +116,10 @@ export const useVideoEditorWiring = (
 
   useClipTranscriptionJobs(loaderData.video.id, dispatch);
 
+  useEffect(() => {
+    dispatch({ type: "clip-mockups-read", items: loadedItems(loaderData) });
+  }, [loaderData, dispatch]);
+
   const [silenceLength, setSilenceLength] = useSilenceLength();
 
   // Feeds the Chrome extension's link-capture events into the clip reducer,
@@ -168,6 +177,16 @@ export const useVideoEditorWiring = (
   });
 
   const capture = captureProps(recorderCapture);
+
+  useFocusRevalidate({
+    enabled: !capture.isRecordingActive,
+    intervalMs: CLIP_MOCKUPS_POLL_MS,
+    isStale: () =>
+      haveClipMockupsChanged(
+        loaderData.video.id,
+        loaderData.clipMockupsSignature
+      ),
+  });
 
   return {
     videoFormat: loaderData.video.format as "landscape" | "short",
@@ -392,58 +411,59 @@ export const useVideoEditorWiring = (
   };
 };
 
+const loadedItems = (loaderData: VideoEditorLoaderData): TimelineItem[] =>
+  loaderData.items.map((item): TimelineItem => {
+    if (item.type === "clip") {
+      const clip = item.data;
+      return {
+        ...clip,
+        type: "on-database",
+        frontendId: createFrontendId(),
+        databaseId: clip.id as DatabaseId,
+        insertionOrder: null,
+        pauseType: clip.pauseType as PauseType,
+        zoomType: resolveClipZoomType(clip.zoomType),
+        diagramSnapshotId: clip.diagramSnapshotId ?? null,
+        diagramName: clip.diagramSnapshot?.diagram?.name ?? null,
+        webLinks: (clip.webLinks ?? []) as ClipOnDatabase["webLinks"],
+      } satisfies ClipOnDatabase;
+    } else if (item.type === "clipMockup") {
+      const clipMockup = item.data;
+      const files = loaderData.clipMockupFiles[clipMockup.id];
+      return {
+        type: "clip-mockup",
+        frontendId: createFrontendId(),
+        clipMockupId: clipMockup.id,
+        line: clipMockup.line,
+        imageUrl: clipMockupFrameUrl(clipMockup.id, clipMockup.imagePath),
+        voiceStatus: clipMockup.voiceStatus,
+        voiceError: clipMockup.voiceError,
+        durationSeconds: clipMockup.durationSeconds,
+        audioUrl:
+          files && !files.audioMissing && clipMockup.audioPath !== null
+            ? clipMockupAudioUrl(clipMockup.id, clipMockup.audioPath)
+            : null,
+        speechStartSeconds: files?.speechStartSeconds ?? 0,
+        imageMissing: files?.imageMissing ?? false,
+      } satisfies ClipMockupOnTimeline;
+    } else {
+      const chapter = item.data;
+      return {
+        type: "chapter-on-database",
+        frontendId: createFrontendId(),
+        databaseId: chapter.id,
+        name: chapter.name,
+        rev: chapter.rev,
+        insertionOrder: null,
+      } satisfies ChapterOnDatabase;
+    }
+  });
+
 /** The clip reducer's state as the editor opens, from the loader's. */
 const initialClipState = (
   loaderData: VideoEditorLoaderData
 ): clipStateReducer.State => {
-  const initialItems: TimelineItem[] = loaderData.items.map(
-    (item): TimelineItem => {
-      if (item.type === "clip") {
-        const clip = item.data;
-        return {
-          ...clip,
-          type: "on-database",
-          frontendId: createFrontendId(),
-          databaseId: clip.id as DatabaseId,
-          insertionOrder: null,
-          pauseType: clip.pauseType as PauseType,
-          zoomType: resolveClipZoomType(clip.zoomType),
-          diagramSnapshotId: clip.diagramSnapshotId ?? null,
-          diagramName: clip.diagramSnapshot?.diagram?.name ?? null,
-          webLinks: (clip.webLinks ?? []) as ClipOnDatabase["webLinks"],
-        } satisfies ClipOnDatabase;
-      } else if (item.type === "clipMockup") {
-        const clipMockup = item.data;
-        const files = loaderData.clipMockupFiles[clipMockup.id];
-        return {
-          type: "clip-mockup",
-          frontendId: createFrontendId(),
-          clipMockupId: clipMockup.id,
-          line: clipMockup.line,
-          imageUrl: clipMockupFrameUrl(clipMockup.id),
-          voiceStatus: clipMockup.voiceStatus,
-          voiceError: clipMockup.voiceError,
-          durationSeconds: clipMockup.durationSeconds,
-          audioUrl:
-            files && !files.audioMissing
-              ? clipMockupAudioUrl(clipMockup.id)
-              : null,
-          speechStartSeconds: files?.speechStartSeconds ?? 0,
-          imageMissing: files?.imageMissing ?? false,
-        } satisfies ClipMockupOnTimeline;
-      } else {
-        const chapter = item.data;
-        return {
-          type: "chapter-on-database",
-          frontendId: createFrontendId(),
-          databaseId: chapter.id,
-          name: chapter.name,
-          rev: chapter.rev,
-          insertionOrder: null,
-        } satisfies ChapterOnDatabase;
-      }
-    }
-  );
+  const initialItems = loadedItems(loaderData);
 
   return {
     items: initialItems,
