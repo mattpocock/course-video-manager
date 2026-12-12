@@ -38,7 +38,7 @@ export const PlayerControls = (props: {
       className={cn(
         "flex w-full shrink-0 items-center gap-3",
         isFullscreen
-          ? "absolute inset-x-0 bottom-0 z-50 bg-black/70 px-4 py-3 text-white transition-opacity"
+          ? "absolute inset-x-0 bottom-0 z-50 bg-black/70 px-4 py-3 text-white transition-opacity [--border:rgb(255_255_255/0.4)] [--foreground:white] [--ring:white]"
           : "mt-2",
         isFullscreen &&
           !isPaused &&
@@ -62,7 +62,7 @@ export const PlayerControls = (props: {
           <Volume2 className="size-5" />
         )}
       </button>
-      <div className="w-20 shrink-0">
+      <div className="flex w-20 shrink-0 items-center">
         <input
           type="range"
           aria-label="Volume"
