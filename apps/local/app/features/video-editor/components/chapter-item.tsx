@@ -13,8 +13,8 @@ import {
   useTimelineItemCommentMenu,
 } from "../section-review/timeline-item-comments";
 import { timelineItemMenuGroups } from "./timeline-item-menu";
+import { getChapterPercentComplete } from "../playback-progress";
 import { getChapterRunTime } from "../run-times";
-import { getChapterPercentComplete } from "../video-editor-selectors";
 import { useChapterPlan } from "@/features/chapter-learning-goals/chapter-learning-goals-context";
 import { ChapterLearningGoalsPicker } from "@/features/chapter-learning-goals/chapter-learning-goals-picker";
 

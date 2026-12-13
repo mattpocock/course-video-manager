@@ -69,6 +69,7 @@ export const PreloadableClip = (props: {
   footageNotFound: FootageNotFound | undefined;
   /** The gain (dB) its sound is played at (`preview-gain.ts`). */
   gainDb: number;
+  volume: number;
 }) => {
   const ref = useRef<HTMLVideoElement>(null);
   // The overlay preview's own clip-relative playhead (`overlayTime`) mirrors
@@ -138,6 +139,10 @@ export const PreloadableClip = (props: {
     }
     ref.current.playbackRate = props.playbackRate;
   }, [props.playbackRate, ref.current]);
+
+  useEffect(() => {
+    if (ref.current) ref.current.volume = props.volume;
+  }, [props.volume]);
 
   useEffect(() => {
     if (!ref.current || props.hidden || props.scrubSeekTime === undefined) {
@@ -380,6 +385,7 @@ export const PreloadableClipManager = (props: {
    * for its file (`clipPreviewGainDb`).
    */
   previewGainDb: Record<string, number>;
+  volume: number;
 }) => {
   return (
     <div className="">
@@ -434,6 +440,7 @@ export const PreloadableClipManager = (props: {
                   clipSource(clip, { videoFormat: props.videoFormat })
                 )
               )}
+              volume={props.volume}
               scrubSeekTime={
                 isCurrentlyPlaying ? props.scrubSeekTime : undefined
               }

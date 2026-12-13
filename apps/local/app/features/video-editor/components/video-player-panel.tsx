@@ -17,12 +17,13 @@ import { landscapeOverlaysByClipId } from "../overlay-preview";
 import {
   getChapters as getChaptersSelector,
   getHasSections as getHasSectionsSelector,
-  getShowScrubSlider as getShowScrubSliderSelector,
   getSelectedClipMockup,
   getHasPlayableItems,
 } from "../video-editor-selectors";
 import { SectionReviewBar } from "../section-review/section-review-bar";
 import { ClipMockupPlayer } from "./clip-mockup-player";
+import { PlayerStage } from "./player-stage";
+import { audibleVolume, usePlayerVolume } from "../player-volume";
 import { MonitorSpeaker, VideoOffIcon, Workflow } from "lucide-react";
 import { diagramChannel } from "@/lib/diagram-protocol";
 import { usePopupOpen } from "../hooks/use-popup-open";
@@ -30,7 +31,7 @@ import { useShownFilming } from "../hooks/use-shown-filming";
 import { useEditorVideoMenu } from "../editor-video-menu";
 import { useContextSelector } from "use-context-selector";
 import { VideoEditorContext } from "../video-editor-context";
-import { Suspense, useState, useMemo, type ChangeEvent } from "react";
+import { Suspense, useState, useMemo } from "react";
 import { useCvmRecorderSelector } from "@/features/video-editor/use-cvm-recorder-selector";
 
 export const VideoPlayerPanel = () => {
@@ -40,6 +41,7 @@ export const VideoPlayerPanel = () => {
   );
   const [isLessonBodyWriterOpen, setIsLessonBodyWriterOpen] = useState(false);
   const [isSeoDescriptionOpen, setIsSeoDescriptionOpen] = useState(false);
+  const [volume, onVolume] = usePlayerVolume();
   const showVideoPlayer = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.showVideoPlayer
@@ -86,10 +88,6 @@ export const VideoPlayerPanel = () => {
   const videoFormat = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.videoFormat
-  );
-  const currentClip = useContextSelector(
-    VideoEditorContext,
-    (ctx) => ctx.currentClip
   );
   const scrubSeekTime = useContextSelector(
     VideoEditorContext,
@@ -153,11 +151,6 @@ export const VideoPlayerPanel = () => {
   const hasSections = getHasSectionsSelector(items);
   const hasPlayableItems = getHasPlayableItems(items);
 
-  const showScrubSlider = getShowScrubSliderSelector(
-    currentClip?.type,
-    showVideoPlayer
-  );
-
   const menu = useEditorVideoMenu({
     editLessonBody: lessonId
       ? () => setIsLessonBodyWriterOpen(true)
@@ -166,6 +159,16 @@ export const VideoPlayerPanel = () => {
       ? () => setIsSeoDescriptionOpen(true)
       : undefined,
   });
+  const selectedFrame = selectedClipMockup &&
+    runningState === "paused" &&
+    selectedClipMockup.frontendId !== currentClipId && (
+      <img
+        src={selectedClipMockup.imageUrl}
+        alt={`The frame of Clip Mockup: ${selectedClipMockup.line}`}
+        data-testid="clip-mockup-frame-preview"
+        className="absolute inset-0 z-40 h-full w-full rounded-lg bg-black object-contain"
+      />
+    );
   return (
     <>
       <div className="lg:flex-1 relative order-1 lg:order-2 overflow-y-auto h-full">
@@ -173,16 +176,7 @@ export const VideoPlayerPanel = () => {
           <VideoPlayerStatusStrip />
 
           <div className="relative">
-            {selectedClipMockup &&
-              runningState === "paused" &&
-              selectedClipMockup.frontendId !== currentClipId && (
-                <img
-                  src={selectedClipMockup.imageUrl}
-                  alt={`The frame of Clip Mockup: ${selectedClipMockup.line}`}
-                  data-testid="clip-mockup-frame-preview"
-                  className="absolute inset-0 z-40 h-full w-full rounded-lg bg-black object-contain"
-                />
-              )}
+            {!showVideoPlayer && selectedFrame}
             {!hasLivePreview && !hasPlayableItems ? (
               <div className="w-full aspect-[16/9] bg-card rounded-lg flex flex-col items-center justify-center gap-3">
                 <VideoOffIcon className="size-10 text-muted-foreground" />
@@ -196,16 +190,17 @@ export const VideoPlayerPanel = () => {
                 {/* The player, with the current Clip's Layers listed beside
                   it, as in the Portrait Studio. */}
                 <div className={cn("flex gap-3", !showVideoPlayer && "hidden")}>
-                  <div
-                    // overflow-hidden is what makes a Clip Zoom read as a
-                    // crop rather than as an oversized video: the zoomed
-                    // <video> is scaled past its box and clipped back to frame.
-                    className="flex-1 min-w-0 aspect-[16/9] overflow-hidden relative"
+                  <PlayerStage
+                    videoFormat="landscape"
+                    volume={volume}
+                    onVolume={onVolume}
+                    className="flex-1 min-w-0"
                   >
+                    {showVideoPlayer && selectedFrame}
                     <ClipFramePreviewOverlay
                       overlaysByClipId={overlaysByClipId}
                     />
-                    <ClipMockupPlayer />
+                    <ClipMockupPlayer volume={audibleVolume(volume)} />
                     <PreloadableClipManager
                       clipsToAggressivelyPreload={clipsToAggressivelyPreload}
                       clips={clips
@@ -224,8 +219,9 @@ export const VideoPlayerPanel = () => {
                       overlaysByClipId={overlaysByClipId}
                       footageNotFound={footageNotFound}
                       previewGainDb={previewGainDb}
+                      volume={audibleVolume(volume)}
                     />
-                  </div>
+                  </PlayerStage>
                   {clips.length > 0 && (
                     // As tall as the player: the list scrolls inside it.
                     <div className="relative w-64 shrink-0">
@@ -241,23 +237,6 @@ export const VideoPlayerPanel = () => {
 
           <SectionReviewBar />
           <CvmRecorderControls />
-
-          {showScrubSlider && currentClip?.type === "on-database" && (
-            <input
-              type="range"
-              className="scrub-slider mt-2"
-              min={currentClip.sourceStartTime}
-              max={currentClip.sourceEndTime}
-              step={0.01}
-              value={scrubSeekTime ?? currentClip.sourceStartTime}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                dispatch({
-                  type: "scrub-to-time",
-                  time: parseFloat(e.target.value),
-                });
-              }}
-            />
-          )}
 
           <div className="flex gap-2 mt-4">
             <ActionsDropdown

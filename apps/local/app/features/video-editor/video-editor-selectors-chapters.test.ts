@@ -5,10 +5,8 @@ import type {
   FrontendId,
   TimelineItem,
 } from "./clip-state-reducer";
-import {
-  getChapterForClip,
-  getChapterPercentComplete,
-} from "./video-editor-selectors";
+import { getChapterPercentComplete } from "./playback-progress";
+import { getChapterForClip } from "./video-editor-selectors";
 import { now } from "@/packages/clock";
 
 const makeClip = (

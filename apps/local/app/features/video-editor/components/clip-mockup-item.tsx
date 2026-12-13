@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useContextSelector } from "use-context-selector";
 import type { ClipMockupOnTimeline } from "../clip-state-reducer";
 import { VideoEditorContext } from "../video-editor-context";
+import { getItemPercentComplete } from "../playback-progress";
 import {
   TimelineItemComments,
   useTimelineItemCommentMenu,
@@ -29,6 +30,11 @@ export const ClipMockupItem = (props: {
   const isCurrent = useContextSelector(
     VideoEditorContext,
     (ctx) => ctx.currentClipId === clipMockup.frontendId
+  );
+  const percentComplete = useContextSelector(VideoEditorContext, (ctx) =>
+    ctx.currentClipId === clipMockup.frontendId
+      ? getItemPercentComplete(clipMockup, ctx.currentTimeInClip)
+      : 0
   );
   const dispatch = useContextSelector(
     VideoEditorContext,
@@ -68,11 +74,19 @@ export const ClipMockupItem = (props: {
                 {position}
               </div>
             </div>
-            <div className="flex-1 flex flex-col min-w-0 p-3">
-              <span className="text-sm leading-6 italic text-muted-foreground whitespace-pre-wrap">
+            <div className="relative flex-1 flex flex-col min-w-0 p-3">
+              {isCurrent && (
+                <div
+                  aria-hidden
+                  data-testid="clip-mockup-progress"
+                  className="absolute top-0 left-0 h-full z-0 bg-blue-300/50 dark:bg-blue-700 rounded"
+                  style={{ width: `${percentComplete * 100}%` }}
+                />
+              )}
+              <span className="relative z-10 text-sm leading-6 italic text-muted-foreground whitespace-pre-wrap">
                 {clipMockup.line}
               </span>
-              <span className="mt-1 text-[11px] font-mono text-muted-foreground">
+              <span className="relative z-10 mt-1 text-[11px] font-mono text-muted-foreground">
                 <span className="tabular-nums">{props.timecode}</span> · Clip
                 Mockup
                 {clipMockup.voiceStatus === "pending" && (

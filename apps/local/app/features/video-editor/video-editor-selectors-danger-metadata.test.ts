@@ -6,11 +6,11 @@ import type {
   FrontendId,
   SessionId,
 } from "./clip-state-reducer";
+import { getItemPercentComplete } from "./playback-progress";
 import {
   DANGEROUS_TEXT_SIMILARITY_THRESHOLD,
   getClipComputedProps,
   getAreAnyClipsDangerous,
-  getClipPercentComplete,
   getIsClipPortrait,
   getIsClipDangerous,
   getLastTranscribedClipId,
@@ -139,14 +139,14 @@ describe("getAreAnyClipsDangerous", () => {
 // Per-clip selectors
 // ---------------------------------------------------------------------------
 
-describe("getClipPercentComplete", () => {
+describe("getItemPercentComplete", () => {
   it("returns fraction of duration", () => {
     const clip = makeClipOnDatabase({
       frontendId: id("a"),
       sourceStartTime: 0,
       sourceEndTime: 10,
     });
-    expect(getClipPercentComplete(clip, 5)).toBe(0.5);
+    expect(getItemPercentComplete(clip, 5)).toBe(0.5);
   });
 });
 

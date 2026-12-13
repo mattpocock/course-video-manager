@@ -21,9 +21,9 @@ import {
 import type { Clip } from "../clip-state-reducer";
 import { VideoEditorContext } from "../video-editor-context";
 import { useContextSelector } from "use-context-selector";
+import { getItemPercentComplete } from "../playback-progress";
 import {
   DANGEROUS_TEXT_SIMILARITY_THRESHOLD,
-  getClipPercentComplete,
   getIsClipPortrait,
 } from "../video-editor-selectors";
 import { DiagramThumbnail } from "@/features/diagrams/diagram-thumbnail";
@@ -104,7 +104,7 @@ export const ClipItem = (props: ClipItemProps) => {
     (state) => clip.type === "on-database" && holdsStillsOf(state, clip)
   );
   const round = useCvmRecorderSelector(stillRound);
-  const percentComplete = getClipPercentComplete(clip, currentTimeInClip);
+  const percentComplete = getItemPercentComplete(clip, currentTimeInClip);
   const transcriptionStatus =
     clip.type === "on-database" ? clip.transcriptionStatus : null;
   const isBeingTranscribed =

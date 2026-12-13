@@ -3116,7 +3116,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/features/video-editor/components/video-player-panel.tsx": {
-    "local(no-comments)": 7
+    "local(no-comments)": 4
   },
   "apps/local/app/features/video-editor/components/video-player-status-strip.tsx": {
     "local(no-comments)": 1
@@ -3491,7 +3491,7 @@
     "typescript(no-unsafe-assignment)": 2
   },
   "apps/local/app/features/video-editor/video-editor-selectors.ts": {
-    "local(no-comments)": 25,
+    "local(no-comments)": 23,
     "local(no-unsafe-as)": 3,
     "typescript(no-non-null-assertion)": 2
   },
