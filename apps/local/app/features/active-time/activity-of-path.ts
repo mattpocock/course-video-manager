@@ -1,5 +1,7 @@
 import type { Activity } from "@cvm/core/features/active-time/activity";
 
+const VIDEO_EDITOR = "/videos/:id/edit";
+
 const ACTIVITY_BY_ROUTE: ReadonlyArray<readonly [string, Activity | null]> = [
   ["/teleprompter", null],
   ["/stream-chat", null],
@@ -12,7 +14,6 @@ const ACTIVITY_BY_ROUTE: ReadonlyArray<readonly [string, Activity | null]> = [
   ["/courses/:id/archived-lessons", "planning"],
   ["/pitches", "planning"],
   ["/pitches/:id", "planning"],
-  ["/videos/:id/edit", "editing"],
   ["/streaming", "filming"],
   ["/streaming/:id", "filming"],
   ["/av-calibration", "filming"],
@@ -27,8 +28,14 @@ const matches = (pattern: readonly string[], path: readonly string[]) =>
   pattern.length === path.length &&
   pattern.every((segment, i) => segment.startsWith(":") || segment === path[i]);
 
-export const activityOfPath = (pathname: string): Activity | null => {
+export const activityOfPath = (
+  pathname: string,
+  filming: boolean
+): Activity | null => {
   const path = segments(pathname);
+  if (matches(segments(VIDEO_EDITOR), path)) {
+    return filming ? "filming" : "video-review";
+  }
   const found = ACTIVITY_BY_ROUTE.find(([route]) =>
     matches(segments(route), path)
   );

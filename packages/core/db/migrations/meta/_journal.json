@@ -477,6 +477,13 @@
       "when": 1796906947671,
       "tag": "0067_clip_mockups_shared_order",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797250226588,
+      "tag": "0068_video_review_activity",
+      "breakpoints": true
     }
   ]
 }

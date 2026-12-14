@@ -54,6 +54,7 @@ const emptySeconds = (): Record<Activity, number> => ({
   filming: 0,
   diagramming: 0,
   editing: 0,
+  "video-review": 0,
   "animatic-review": 0,
   planning: 0,
   other: 0,

@@ -80,6 +80,7 @@ describe("cvm active-time stats", () => {
     await worked("editing", 3, 12);
     await worked("other", 4, 3);
     await worked("diagramming", 5, 6);
+    await worked("video-review", 6, 7);
     await worked("planning", 40, 48);
 
     const result = await run([
@@ -100,17 +101,19 @@ describe("cvm active-time stats", () => {
       current: {
         minutes: {
           planning: 90,
+          videoReview: 7,
           animaticReview: 30,
           editing: 12,
           diagramming: 6,
           filming: 0,
           other: 3,
-          total: 141,
+          total: 148,
         },
       },
       previous: {
         minutes: {
           planning: 48,
+          videoReview: 0,
           animaticReview: 0,
           editing: 0,
           diagramming: 0,

@@ -2,6 +2,7 @@ export const ACTIVITIES_BY_PRECEDENCE = [
   "filming",
   "diagramming",
   "editing",
+  "video-review",
   "animatic-review",
   "planning",
   "other",

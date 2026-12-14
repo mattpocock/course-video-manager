@@ -105,6 +105,7 @@ const seconds = (
   filming: 0,
   diagramming: 0,
   editing: 0,
+  "video-review": 0,
   "animatic-review": 0,
   planning: 0,
   other: 0,
@@ -276,6 +277,7 @@ describe("Active Time by Activity", () => {
     await span("other", at(0), at(60));
     await span("planning", at(10), at(40));
     await span("animatic-review", at(20), at(30));
+    await span("video-review", at(17), at(22));
     await span("editing", at(25), at(35));
     await span("diagramming", at(33), at(38));
     await recordingSession({
@@ -289,8 +291,9 @@ describe("Active Time by Activity", () => {
         filming: 6 * 60,
         diagramming: 4 * 60,
         editing: 3 * 60,
-        "animatic-review": 5 * 60,
-        planning: 12 * 60,
+        "video-review": 5 * 60,
+        "animatic-review": 3 * 60,
+        planning: 9 * 60,
         other: 30 * 60,
       })
     );

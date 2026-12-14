@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import {
+  FILMING_CHANGED_EVENT,
+  readFilming,
+} from "@/features/video-editor/filming-toggle";
 import { useEffectStore } from "@/hooks/effect-store";
 import { after, nowMs } from "@/packages/clock";
 import { httpRequest } from "@/packages/http";
@@ -82,6 +86,19 @@ export function useActiveTime() {
   useEffect(() => {
     dispatch({ type: "route-changed", pathname, at: nowMs() });
   }, [dispatch, pathname]);
+
+  useEffect(() => {
+    const filmingChanged = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      if (typeof event.detail !== "boolean") return;
+      dispatch({ type: "filming-changed", filming: event.detail, at: nowMs() });
+    };
+    window.addEventListener(FILMING_CHANGED_EVENT, filmingChanged);
+    const filmingAtLoad = readFilming();
+    dispatch({ type: "filming-changed", filming: filmingAtLoad, at: nowMs() });
+    return () =>
+      window.removeEventListener(FILMING_CHANGED_EVENT, filmingChanged);
+  }, [dispatch]);
 
   useEffect(() => {
     let lastInteraction = -Infinity;

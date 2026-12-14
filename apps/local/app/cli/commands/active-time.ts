@@ -30,8 +30,8 @@ as one JSON object; with --by course, split by Course too.
 
 ACTIVE TIME is counted two ways:
   - while a CVM tab is visible and focused and Matt is interacting with it
-    (a key, a click, a scroll, the pointer moving, or an Animatic or Clip
-    playing). The idle cut-off is strict: 2 minutes with no interaction ends
+    (a key, a click, a scroll, the pointer moving, or a Clip or Clip
+    Mockup playing). The idle cut-off is strict: 2 minutes with no interaction ends
     the stretch at his last interaction, and the idle gap counts nothing.
     Leaving the tab or hiding it ends the stretch at once. The teleprompter
     and other popups never count.
@@ -41,14 +41,19 @@ ACTIVE TIME is counted two ways:
     hours.
 Overlapping stretches (two tabs, two machines, the editor during a Recording
 Session) count each instant once, for the Activity with the highest
-precedence: filming > diagramming > editing > animatic review > planning >
-other. So the Diagram Playground during a Recording Session is filming.
+precedence: filming > diagramming > editing > video review > animatic
+review > planning > other. So the Diagram Playground during a Recording Session is filming.
 
 ACTIVITIES. Each minute counts toward one of:
-  filming         a Recording Session; the Streaming tab; AV Calibration
+  filming         a Recording Session; the video editor with Filming on;
+                  the Streaming tab; AV Calibration
   diagramming     the Diagram Playground
-  editing         the video editor (a Video's Edit tab)
-  animaticReview  a Video's Animatic (Clip Mockups watched in the editor)
+  videoReview     the video editor (a Video's Edit tab) with Filming off;
+                  with Filming on it is filming
+  editing         older spans only: the video editor before the Filming
+                  toggle. Nothing records it now
+  animaticReview  older spans only: a Video's Animatic page, now gone.
+                  Nothing records it now
   planning        a Course's page, its Sections, its Planning Diagram, its
                   archived Lessons; Pitches
   other           everything else (the home page, Videos, Shorts, Storage,
@@ -78,8 +83,9 @@ OPTIONS
 
 OUTPUT
   { days, timeZone,
-    current:  { from, to, minutes: { planning, animaticReview, editing,
-                                     diagramming, filming, other, total } },
+    current:  { from, to, minutes: { planning, videoReview, animaticReview,
+                                     editing, diagramming, filming, other,
+                                     total } },
     previous: { from, to, minutes: { ... } } }
   With --by course, each window instead holds:
     { from, to, minutes: { ...as above },
@@ -106,6 +112,7 @@ EXAMPLES
 
 const minutesOf = (seconds: ActivitySeconds) => ({
   planning: toMinutes(seconds.planning),
+  videoReview: toMinutes(seconds["video-review"]),
   animaticReview: toMinutes(seconds["animatic-review"]),
   editing: toMinutes(seconds.editing),
   diagramming: toMinutes(seconds.diagramming),
