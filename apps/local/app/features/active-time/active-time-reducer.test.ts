@@ -70,6 +70,8 @@ const tab = (pathname = "/courses/c1") => {
       send({ type: "playback-changed", playing, at: at() }),
     go: (path: string) =>
       send({ type: "route-changed", pathname: path, at: at() }),
+    film: (filming: boolean) =>
+      send({ type: "filming-changed", filming, at: at() }),
     acknowledge: (flush: Flush) =>
       send({ type: "send-succeeded", spans: flush.spans }),
     flushes,
@@ -205,7 +207,7 @@ describe("Active Time in a CVM tab", () => {
 
     expect(t.sentAgo()).toEqual([
       {
-        activity: "editing",
+        activity: "animatic-review",
         startedAgoMs: 12 * MINUTE,
         endedAgoMs: 2 * MINUTE,
       },
@@ -223,7 +225,7 @@ describe("Active Time in a CVM tab", () => {
     t.leave();
 
     expect(t.sentAgo()).toEqual([
-      { activity: "editing", startedAgoMs: MINUTE, endedAgoMs: 0 },
+      { activity: "animatic-review", startedAgoMs: MINUTE, endedAgoMs: 0 },
     ]);
   });
 
@@ -264,6 +266,74 @@ describe("Active Time in a CVM tab", () => {
     ]);
   });
 
+  it("counts the video editor as animatic review with Filming off, and as filming with it on", () => {
+    const off = tab("/videos/v1/edit");
+    off.interact();
+    off.advance(MINUTE);
+    off.leave();
+    expect(off.sentAgo()).toEqual([
+      { activity: "animatic-review", startedAgoMs: MINUTE, endedAgoMs: 0 },
+    ]);
+
+    const on = tab("/videos/v1/edit");
+    on.film(true);
+    on.interact();
+    on.advance(MINUTE);
+    on.leave();
+    expect(on.sentAgo()).toEqual([
+      { activity: "filming", startedAgoMs: MINUTE, endedAgoMs: 0 },
+    ]);
+  });
+
+  it("splits the stretch where Filming is flipped, each side under its own Activity and id", () => {
+    const t = tab("/videos/v1/edit");
+    t.interact();
+    t.advance(MINUTE);
+    t.film(true);
+    const [review] = spansToSend(t.lastFlush());
+    expect(review).toMatchObject({
+      activity: "animatic-review",
+      videoId: "v1",
+      startedAgoMs: MINUTE,
+      endedAgoMs: 0,
+    });
+    t.acknowledge(t.lastFlush());
+
+    t.advance(30 * SECOND);
+    t.film(false);
+    const [filming] = spansToSend(t.lastFlush());
+    expect(filming).toMatchObject({
+      activity: "filming",
+      videoId: "v1",
+      startedAgoMs: 30 * SECOND,
+      endedAgoMs: 0,
+    });
+    expect(filming?.id).not.toBe(review?.id);
+    t.acknowledge(t.lastFlush());
+
+    t.advance(10 * SECOND);
+    t.leave();
+    expect(t.sentAgo()).toEqual([
+      { activity: "animatic-review", startedAgoMs: 10 * SECOND, endedAgoMs: 0 },
+    ]);
+  });
+
+  it("leaves a stretch on any other page alone when Filming is flipped", () => {
+    const t = tab("/courses/c1");
+    t.interact();
+    t.advance(MINUTE);
+    t.film(true);
+    t.interact();
+    t.advance(MINUTE);
+    t.interact();
+    t.leave();
+    expect(t.sentAgo()).toEqual([
+      { activity: "planning", startedAgoMs: 2 * MINUTE, endedAgoMs: 0 },
+    ]);
+    const ids = new Set(t.flushes.flatMap((f) => f.spans.map((s) => s.id)));
+    expect(ids.size).toBe(1);
+  });
+
   it("names each page's Activity", () => {
     const activityAt = (path: string) => {
       const t = tab(path);
@@ -278,7 +348,7 @@ describe("Active Time in a CVM tab", () => {
     expect(activityAt("/courses/c1/archived-lessons")).toBe("planning");
     expect(activityAt("/pitches")).toBe("planning");
     expect(activityAt("/pitches/p1")).toBe("planning");
-    expect(activityAt("/videos/v1/edit")).toBe("editing");
+    expect(activityAt("/videos/v1/edit")).toBe("animatic-review");
     expect(activityAt("/streaming/v1")).toBe("filming");
     expect(activityAt("/av-calibration")).toBe("filming");
     expect(activityAt("/")).toBe("other");

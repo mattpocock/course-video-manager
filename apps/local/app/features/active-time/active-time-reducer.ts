@@ -35,6 +35,8 @@ export namespace activeTimeReducer {
     stretchesOpened: number;
     attending: boolean;
     playing: boolean;
+    filming: boolean;
+    pathname: string | null;
     activity: Activity | null;
     subject: ActiveTimeSubject;
     open: Stretch | null;
@@ -50,6 +52,7 @@ export namespace activeTimeReducer {
     | { type: "interacted"; at: number }
     | { type: "playback-changed"; playing: boolean; at: number }
     | { type: "route-changed"; pathname: string; at: number }
+    | { type: "filming-changed"; filming: boolean; at: number }
     | { type: "idle-elapsed"; at: number }
     | { type: "heartbeat-elapsed"; at: number }
     | { type: "send-succeeded"; spans: readonly ActiveTimeSpan[] }
@@ -88,6 +91,8 @@ export const createInitialActiveTimeState = (pageId: string): State => ({
   stretchesOpened: 0,
   attending: false,
   playing: false,
+  filming: false,
+  pathname: null,
   activity: null,
   subject: NO_SUBJECT,
   open: null,
@@ -183,15 +188,16 @@ const samePlace = (
 
 const moveTo = (
   state: State,
-  pathname: string,
+  where: { pathname: string; filming: boolean },
   at: number,
   exec: Exec
 ): State => {
-  const activity = activityOfPath(pathname);
-  const subject = subjectOfPath(pathname);
-  if (samePlace(state, activity, subject)) return state;
+  const placed = { ...state, ...where };
+  const activity = activityOfPath(where.pathname, where.filming);
+  const subject = subjectOfPath(where.pathname);
+  if (samePlace(placed, activity, subject)) return placed;
   const closed = closeAndFlush(
-    state,
+    placed,
     { endedAt: at, at, transport: "fetch" },
     exec
   );
@@ -230,7 +236,20 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
       return action.playing ? openStretch(changed, action.at, exec) : changed;
     }
     case "route-changed":
-      return moveTo(state, action.pathname, action.at, exec);
+      return moveTo(
+        state,
+        { pathname: action.pathname, filming: state.filming },
+        action.at,
+        exec
+      );
+    case "filming-changed":
+      if (state.pathname === null) return { ...state, filming: action.filming };
+      return moveTo(
+        state,
+        { pathname: state.pathname, filming: action.filming },
+        action.at,
+        exec
+      );
     case "idle-elapsed": {
       if (!state.open) return state;
       if (state.playing) {

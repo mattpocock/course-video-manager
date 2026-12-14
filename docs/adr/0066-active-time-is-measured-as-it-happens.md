@@ -4,7 +4,7 @@ status: accepted
 
 # Active Time is measured as it happens, and filming comes from Recording Sessions
 
-Decided in spec #2940 (Matt on cookout #personal, 2026-12-09), with **Editing** split out as its own Activity on 2026-12-10, and **Diagramming** added and each stretch tied to its Course the same day.
+Decided in spec #2940 (Matt on cookout #personal, 2026-12-09), with **Editing** split out as its own Activity on 2026-12-10, and **Diagramming** added and each stretch tied to its Course the same day. Since #2959 the video editor's Activity follows its Filming toggle: animatic review with it off, filming with it on (the Animatic page is gone).
 
 The CVM could say how much Footage was filmed (**Finished Minutes**) but nothing about the time spent producing it, and that time can't be worked out after the fact: the planning tables keep only their current state, and their timestamps are rewritten in bulk. So **Active Time** is measured directly, as it happens, and nothing is backfilled.
 
