@@ -257,7 +257,7 @@ const isOnServerTimeline = (item: Item): boolean =>
     ? !item.shouldArchive
     : false) || item.type === "chapter-on-database";
 
-const itemsWithClipMockupStepped = (
+export const itemsWithClipMockupStepped = (
   items: readonly Item[],
   index: number,
   direction: ActionOf<"move-clip">["direction"]

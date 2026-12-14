@@ -8,6 +8,7 @@ import {
   withClipMockupWriteBegun,
   withClipMockupWriteEnded,
 } from "./clip-state-reducer-clip-mockups-read";
+import { itemsWithClipMockupStepped } from "./clip-state-reducer-timeline";
 import { nowMs } from "@/packages/clock";
 
 type RestoreClip = Extract<clipStateReducer.Action, { type: "restore-clip" }>;
@@ -23,6 +24,24 @@ type ClipMockupMoveFailed = Extract<
   clipStateReducer.Action,
   { type: "clip-mockup-move-failed" }
 >;
+
+export const withWriteFailure = (
+  state: clipStateReducer.State,
+  failure: { effectType: string; message: string; refused: boolean }
+): clipStateReducer.State =>
+  failure.refused
+    ? {
+        ...state,
+        refusal: { message: failure.message, timestamp: nowMs() },
+      }
+    : {
+        ...state,
+        error: {
+          message: failure.message,
+          effectType: failure.effectType,
+          timestamp: nowMs(),
+        },
+      };
 
 const restoreClipMockup = (
   state: clipStateReducer.State,
@@ -93,15 +112,14 @@ export const handleClipRestoreFailed = (
       : item
   );
 
-  return {
-    ...state,
-    items,
-    error: {
-      message: action.message,
+  return withWriteFailure(
+    { ...state, items },
+    {
       effectType: "unarchive-clips",
-      timestamp: nowMs(),
-    },
-  };
+      message: action.message,
+      refused: action.refused,
+    }
+  );
 };
 
 export const handleClipMockupsWriteFailed = (
@@ -118,26 +136,35 @@ export const handleClipMockupsWriteFailed = (
     return archived ? { ...active, shouldArchive: true } : active;
   });
 
-  return withClipMockupWriteEnded({
-    ...state,
-    items,
-    error: {
-      message: action.message,
-      effectType: action.effectType,
-      timestamp: nowMs(),
-    },
-  });
+  return withClipMockupWriteEnded(
+    withWriteFailure({ ...state, items }, action)
+  );
 };
 
 export const handleClipMockupMoveFailed = (
   state: clipStateReducer.State,
   action: ClipMockupMoveFailed
-): clipStateReducer.State =>
-  withClipMockupWriteEnded({
-    ...state,
-    error: {
-      message: action.message,
-      effectType: "reorder-clip-mockup",
-      timestamp: nowMs(),
-    },
-  });
+): clipStateReducer.State => {
+  const index = state.items.findIndex(
+    (item) =>
+      item.type === "clip-mockup" && item.clipMockupId === action.clipMockupId
+  );
+  const steppedBack =
+    index === -1
+      ? null
+      : itemsWithClipMockupStepped(
+          state.items,
+          index,
+          action.direction === "up" ? "down" : "up"
+        );
+  return withClipMockupWriteEnded(
+    withWriteFailure(
+      { ...state, items: steppedBack ?? state.items },
+      {
+        effectType: "reorder-clip-mockup",
+        message: action.message,
+        refused: action.refused,
+      }
+    )
+  );
+};

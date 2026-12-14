@@ -9,7 +9,7 @@ import {
   INSERTION_POINT_ID,
   RECORDING_SESSION_PANELS_ID,
 } from "@/features/video-editor/constants";
-import type { ClipService } from "@/services/clip-service";
+import { ClipServiceRefusal, type ClipService } from "@/services/clip-service";
 import type { EffectsMap } from "use-effect-reducer";
 import { diagramChannel } from "@/lib/diagram-protocol";
 import { takesSavedInto, type TakeSaver } from "./take-saver";
@@ -31,6 +31,11 @@ export interface EditEffectHandlersDeps {
     clipIds: readonly DatabaseId[]
   ) => void;
 }
+
+const failureOf = (error: unknown, fallback: string) => ({
+  message: error instanceof Error ? error.message : fallback,
+  refused: error instanceof ClipServiceRefusal,
+});
 
 export function createEditEffectHandlers(
   deps: EditEffectHandlersDeps
@@ -67,10 +72,7 @@ export function createEditEffectHandlers(
         dispatch({
           type: "clip-restore-failed",
           clipIds: effect.clipIds,
-          message:
-            error instanceof Error
-              ? error.message
-              : "Failed to unarchive clips",
+          ...failureOf(error, "Failed to unarchive clips"),
         });
       });
     },
@@ -82,10 +84,7 @@ export function createEditEffectHandlers(
             type: "clip-mockups-write-failed",
             effectType: "archive-clip-mockups",
             clipMockupIds: effect.clipMockupIds,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Failed to delete the Clip Mockup",
+            ...failureOf(error, "Failed to delete the Clip Mockup"),
           });
         });
     },
@@ -97,10 +96,7 @@ export function createEditEffectHandlers(
             type: "clip-mockups-write-failed",
             effectType: "unarchive-clip-mockups",
             clipMockupIds: effect.clipMockupIds,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Failed to restore the Clip Mockup",
+            ...failureOf(error, "Failed to restore the Clip Mockup"),
           });
         });
     },
@@ -110,10 +106,9 @@ export function createEditEffectHandlers(
         .then(clipMockupsWritten(dispatch), (error) => {
           dispatch({
             type: "clip-mockup-move-failed",
-            message:
-              error instanceof Error
-                ? error.message
-                : "Failed to move the Clip Mockup",
+            clipMockupId: effect.clipMockupId,
+            direction: effect.direction,
+            ...failureOf(error, "Failed to move the Clip Mockup"),
           });
         });
     },

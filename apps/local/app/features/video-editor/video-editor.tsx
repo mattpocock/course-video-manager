@@ -4,6 +4,7 @@ import type { FootageNotFound } from "@/services/clip-source-files.server";
 import { EditorVideoMenuProvider } from "./editor-video-menu";
 import { EditorModals } from "./components/editor-modals";
 import { ErrorOverlay } from "./components/error-overlay";
+import { toast } from "@/components/ui/toast";
 import { type ReferenceCandidate } from "./components/reference-panel";
 import { EditorSidePanel } from "./components/editor-side-panel";
 import { useSuggestions } from "./hooks/use-suggestions";
@@ -182,6 +183,11 @@ export const VideoEditor = (props: VideoEditorProps) => {
   );
   const insertionPoint = useSelector(props.clipStore, (s) => s.insertionPoint);
   const error = useSelector(props.clipStore, (s) => s.error);
+  const refusal = useSelector(props.clipStore, (s) => s.refusal);
+
+  useEffect(() => {
+    if (refusal) toast.error(refusal.message);
+  }, [refusal]);
 
   // Filter items for the main timeline (excludes optimistic clips and archived items)
   const timelineItems = useMemo(() => getTimelineItems(items), [items]);

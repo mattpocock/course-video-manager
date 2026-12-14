@@ -112,7 +112,7 @@ describe("deleting a Clip Mockup in the editor", () => {
     expect(countClipsToClear(panels)).toBe(1);
   });
 
-  it("puts it back, and says why, when the server refuses the delete", () => {
+  it("puts it back, and takes the editor down, when the delete fails", () => {
     const tester = testerWith([mockup("camera"), mockup("code")]);
     tester.send({ type: "clips-deleted", clipIds: [id("camera")] });
 
@@ -121,6 +121,7 @@ describe("deleting a Clip Mockup in the editor", () => {
       effectType: "archive-clip-mockups",
       clipMockupIds: ["db-camera"],
       message: "Clip Mockup db-camera is this Short's Camera moment",
+      refused: false,
     });
 
     expect(onTimeline(tester.getState())).toEqual(["camera", "code"]);
@@ -128,6 +129,66 @@ describe("deleting a Clip Mockup in the editor", () => {
       message: "Clip Mockup db-camera is this Short's Camera moment",
       effectType: "archive-clip-mockups",
     });
+  });
+});
+
+describe("a write the server refuses by a domain rule", () => {
+  it("puts a refused delete back and says why, keeping the editor open", () => {
+    const tester = testerWith([mockup("camera"), mockup("code")]);
+    tester.send({ type: "clips-deleted", clipIds: [id("camera")] });
+
+    tester.send({
+      type: "clip-mockups-write-failed",
+      effectType: "archive-clip-mockups",
+      clipMockupIds: ["db-camera"],
+      message: "Clip Mockup db-camera is this Short's Camera moment",
+      refused: true,
+    });
+
+    expect(onTimeline(tester.getState())).toEqual(["camera", "code"]);
+    expect(tester.getState().error).toBeNull();
+    expect(tester.getState().refusal).toMatchObject({
+      message: "Clip Mockup db-camera is this Short's Camera moment",
+    });
+  });
+
+  it("steps a refused move back to where it was", () => {
+    const tester = testerWith([mockup("camera"), clip("c1"), mockup("code")]);
+    tester.send({ type: "move-clip", clipId: id("code"), direction: "up" });
+    expect(ids(tester.getState().items)).toEqual(["camera", "code", "c1"]);
+
+    tester.send({
+      type: "clip-mockup-move-failed",
+      clipMockupId: "db-code",
+      direction: "up",
+      message: "would put a Code moment before this Short's Camera moment",
+      refused: true,
+    });
+
+    expect(ids(tester.getState().items)).toEqual(["camera", "c1", "code"]);
+    expect(tester.getState().error).toBeNull();
+    expect(tester.getState().refusal).toMatchObject({
+      message: "would put a Code moment before this Short's Camera moment",
+    });
+  });
+
+  it("still takes the editor down for a failure that is not a refusal", () => {
+    const tester = testerWith([clip("c1"), mockup("m1")]);
+    tester.send({ type: "move-clip", clipId: id("m1"), direction: "up" });
+
+    tester.send({
+      type: "clip-mockup-move-failed",
+      clipMockupId: "db-m1",
+      direction: "up",
+      message: "ClipService request failed: 500",
+      refused: false,
+    });
+
+    expect(tester.getState().error).toMatchObject({
+      message: "ClipService request failed: 500",
+      effectType: "reorder-clip-mockup",
+    });
+    expect(tester.getState().refusal).toBeUndefined();
   });
 });
 
@@ -156,6 +217,7 @@ describe("undoing a Clip Mockup delete", () => {
       effectType: "unarchive-clip-mockups",
       clipMockupIds: ["db-m1"],
       message: "Failed to restore",
+      refused: false,
     });
 
     expect(onTimeline(tester.getState())).toEqual(["c1"]);

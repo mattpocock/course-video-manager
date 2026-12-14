@@ -624,6 +624,12 @@ export function createClipService(send: ClipServiceTransport): ClipService {
 // HTTP Transport Factory (for frontend)
 // ============================================================================
 
+export class ClipServiceRefusal extends Error {
+  override readonly name = "ClipServiceRefusal";
+}
+
+export const CLIP_SERVICE_REFUSAL_STATUS = 422;
+
 /**
  * Creates a ClipService that sends events to the /api/clip-service route.
  * This is the transport used in production by the frontend.
@@ -645,6 +651,9 @@ export function createHttpClipService(): ClipService {
       // verbatim so the error overlay reads as guidance, not a status dump.
       if (response.status === 409) {
         throw new Error(parse409Message(text));
+      }
+      if (response.status === CLIP_SERVICE_REFUSAL_STATUS) {
+        throw new ClipServiceRefusal(parse409Message(text));
       }
       throw new Error(`ClipService request failed: ${response.status} ${text}`);
     }
