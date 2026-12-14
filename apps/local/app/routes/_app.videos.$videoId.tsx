@@ -13,7 +13,6 @@ import { getBackButtonUrl } from "@/features/video-editor/video-editor-selectors
 import { cn } from "@/lib/utils";
 import { postSubTabs } from "@/features/video-posting/post-sub-tabs";
 import { type VideoFormat } from "@/features/videos/video-format";
-import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
@@ -22,7 +21,6 @@ import {
   ChevronRightIcon,
   VideoIcon,
   SendIcon,
-  PlayIcon,
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -41,16 +39,7 @@ export const loader = makeLoader({
     Effect.gen(function* () {
       const videoId = params.videoId!;
       const videoOps = yield* VideoOperationsService;
-      const clipMockupOps = yield* ClipMockupOperationsService;
       const video = yield* videoOps.getVideoWithLessonById(videoId);
-
-      // The editor's compact header offers the Animatic only when there is
-      // something to watch, so the count comes down with every tab of the
-      // Video. The rows themselves stay behind the Animatic route: sixty frame
-      // paths are of no use to a header.
-      const clipMockupCount = (yield* clipMockupOps.listClipMockupsByVideoId(
-        videoId
-      )).length;
 
       const [nextVideoId, previousVideoId] = yield* Effect.all([
         videoOps.getNextVideoId(video),
@@ -78,7 +67,6 @@ export const loader = makeLoader({
           previousVideoId,
           videoCount: 1,
           hasExplainerFolder: false,
-          clipMockupCount,
         };
       }
 
@@ -99,14 +87,12 @@ export const loader = makeLoader({
         previousVideoId,
         videoCount: lesson.videos.length,
         hasExplainerFolder: false,
-        clipMockupCount,
       };
     }),
 });
 
 type Tab =
   | "edit"
-  | "animatic"
   | "lesson"
   | "post"
   | "social"
@@ -171,21 +157,19 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
   );
 
   // Determine active tab from current path
-  const activeTab: Tab = location.pathname.endsWith("/animatic")
-    ? "animatic"
-    : location.pathname.endsWith("/lesson")
-      ? "lesson"
-      : location.pathname.endsWith("/post")
-        ? "post"
-        : location.pathname.endsWith("/social")
-          ? "social"
-          : location.pathname.endsWith("/ai-hero")
-            ? "ai-hero"
-            : location.pathname.endsWith("/skills-changelog")
-              ? "skills-changelog"
-              : location.pathname.endsWith("/newsletter")
-                ? "newsletter"
-                : "edit";
+  const activeTab: Tab = location.pathname.endsWith("/lesson")
+    ? "lesson"
+    : location.pathname.endsWith("/post")
+      ? "post"
+      : location.pathname.endsWith("/social")
+        ? "social"
+        : location.pathname.endsWith("/ai-hero")
+          ? "ai-hero"
+          : location.pathname.endsWith("/skills-changelog")
+            ? "skills-changelog"
+            : location.pathname.endsWith("/newsletter")
+              ? "newsletter"
+              : "edit";
 
   const backButtonUrl = getBackButtonUrl(repoId, lessonId, format);
 
@@ -275,26 +259,6 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
               </div>
 
               <div className="flex items-center gap-4">
-                {/* Into the Animatic, which is now a page of this Video like any
-                  other: a `Link`, in this tab, beside the tab switcher. Shown
-                  for every Landscape Video — a Short has no Animatic, but a
-                  Video with no Clip Mockups yet has an empty state that says
-                  how they are authored, which is worth reaching. */}
-                {videoFormat !== "short" && (
-                  <Link
-                    to={`/videos/${videoId}/animatic`}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors",
-                      activeTab === "animatic"
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                    )}
-                  >
-                    <PlayIcon className="size-4" />
-                    Animatic
-                  </Link>
-                )}
-
                 {/* Top-level tab switcher (hidden for short-format videos) */}
                 {videoFormat !== "short" && (
                   <div className="flex gap-1">

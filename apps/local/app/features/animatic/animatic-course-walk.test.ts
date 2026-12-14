@@ -3,37 +3,9 @@ import {
   NO_ANIMATIC_NEIGHBOURS,
   animaticNeighbours,
   readAnimaticStartIntent,
-  resolveAnimaticStep,
+  resolveCourseStep,
   type AnimaticNeighbours,
 } from "./animatic-course-walk";
-import {
-  ANIMATIC_FPS,
-  buildAnimaticTimeline,
-  type AnimaticClipMockup,
-} from "./animatic-timeline";
-
-const mockup = (position: number): AnimaticClipMockup => ({
-  id: `cm_${position}`,
-  line: `Line ${position}.`,
-  position,
-  durationSeconds: 3,
-  chapterId: null,
-  imageUrl: `/api/clip-mockups/cm_${position}/image`,
-  audioUrl: `/api/clip-mockups/cm_${position}/audio`,
-  imageMissing: false,
-  audioMissing: false,
-  speechStartSeconds: 0,
-  voiceStatus: "ready",
-  voiceError: null,
-});
-
-const segments = buildAnimaticTimeline([
-  mockup(1),
-  mockup(2),
-  mockup(3),
-]).segments;
-const second = segments[1]!.startFrame;
-const third = segments[2]!.startFrame;
 
 const neighbours: AnimaticNeighbours = {
   previousVideoId: "prev",
@@ -46,54 +18,56 @@ const neighbours: AnimaticNeighbours = {
 const press = (
   level: "clip-mockup" | "section",
   delta: -1 | 1,
-  frame: number,
+  at: { index: number; secondsIn: number },
   around: AnimaticNeighbours = neighbours
-) => resolveAnimaticStep({ level, delta, segments, frame, neighbours: around });
+) => resolveCourseStep({ level, delta, ...at, count: 3, neighbours: around });
 
 describe("LEFT and RIGHT", () => {
-  it("step between Clip Mockups, keeping play state", () => {
-    expect(press("clip-mockup", 1, second + 5)).toEqual({
-      type: "seek",
-      frame: third,
+  it("step between items, keeping play state", () => {
+    expect(press("clip-mockup", 1, { index: 1, secondsIn: 4 })).toEqual({
+      type: "item",
+      index: 2,
       playback: "keep",
     });
-    expect(press("clip-mockup", -1, second + 5)).toEqual({
-      type: "seek",
-      frame: 0,
+    expect(press("clip-mockup", -1, { index: 1, secondsIn: 4 })).toEqual({
+      type: "item",
+      index: 0,
       playback: "keep",
     });
   });
 
-  it("RIGHT off the last Clip Mockup opens the next Video from the top", () => {
-    expect(press("clip-mockup", 1, third + 5)).toEqual({
+  it("RIGHT off the last item opens the next Video from the top", () => {
+    expect(press("clip-mockup", 1, { index: 2, secondsIn: 7 })).toEqual({
       type: "open",
       videoId: "next",
       start: "first",
     });
   });
 
-  it("LEFT in the first second goes to the previous Video's last Clip Mockup, and restarts after it", () => {
-    expect(press("clip-mockup", -1, ANIMATIC_FPS - 1)).toEqual({
+  it("LEFT in the first second goes to the previous Video's end, and restarts after it", () => {
+    expect(press("clip-mockup", -1, { index: 0, secondsIn: 0.9 })).toEqual({
       type: "open",
       videoId: "prev",
       start: "last",
     });
-    expect(press("clip-mockup", -1, ANIMATIC_FPS)).toEqual({
-      type: "seek",
-      frame: 0,
+    expect(press("clip-mockup", -1, { index: 0, secondsIn: 1 })).toEqual({
+      type: "item",
+      index: 0,
       playback: "keep",
     });
   });
 
   it("hold at either end of the Course", () => {
-    expect(press("clip-mockup", 1, third, NO_ANIMATIC_NEIGHBOURS)).toBeNull();
-    expect(press("clip-mockup", -1, 0, NO_ANIMATIC_NEIGHBOURS)).toBeNull();
+    const end = { index: 2, secondsIn: 7 };
+    const start = { index: 0, secondsIn: 0 };
+    expect(press("clip-mockup", 1, end, NO_ANIMATIC_NEIGHBOURS)).toBeNull();
+    expect(press("clip-mockup", -1, start, NO_ANIMATIC_NEIGHBOURS)).toBeNull();
   });
 });
 
 describe("CTRL+LEFT and CTRL+RIGHT", () => {
   it("CTRL+RIGHT opens the next Section's first Animatic", () => {
-    expect(press("section", 1, second)).toEqual({
+    expect(press("section", 1, { index: 1, secondsIn: 4 })).toEqual({
       type: "open",
       videoId: "next-section",
       start: "first",
@@ -101,18 +75,18 @@ describe("CTRL+LEFT and CTRL+RIGHT", () => {
   });
 
   it("CTRL+LEFT goes back to the Section's start, and only from there to the previous Section", () => {
-    // Later in the Section: back to its first Animatic.
-    expect(
-      press("section", -1, 0, { ...neighbours, sectionStartVideoId: "start" })
-    ).toEqual({ type: "open", videoId: "start", start: "first" });
-    // On the Section's first Video, past its first second: restart it.
-    expect(press("section", -1, second)).toEqual({
-      type: "seek",
-      frame: 0,
+    const later = { ...neighbours, sectionStartVideoId: "start" };
+    expect(press("section", -1, { index: 0, secondsIn: 0 }, later)).toEqual({
+      type: "open",
+      videoId: "start",
+      start: "first",
+    });
+    expect(press("section", -1, { index: 1, secondsIn: 4 })).toEqual({
+      type: "item",
+      index: 0,
       playback: "play",
     });
-    // At the very start: the previous Section.
-    expect(press("section", -1, 0)).toEqual({
+    expect(press("section", -1, { index: 0, secondsIn: 0 })).toEqual({
       type: "open",
       videoId: "prev-section",
       start: "first",

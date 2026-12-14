@@ -13,32 +13,15 @@ const props = {
 };
 
 describe("EditorCompactHeader", () => {
-  it("opens the Animatic from the editor header when the Video has Clip Mockups", () => {
-    const html = renderInRouter(
-      <EditorCompactHeader {...props} hasAnimatic={true} />
-    );
+  it("links to no Animatic page: the Animatic is watched here", () => {
+    const html = renderInRouter(<EditorCompactHeader {...props} />);
 
-    // This is the only way into the Animatic from the editor. Without it an
-    // author in the editor cannot see that an Animatic exists at all.
-    expect(html).toContain('href="/videos/v1/animatic"');
-    expect(html).toContain("Animatic");
-
-    // In THIS tab. A second tab left the author with two editors of the same
-    // Video open, and the Animatic is a page of the Video like any other.
-    expect(html).not.toContain('target="_blank"');
-  });
-
-  it("offers nothing to watch when the Video has no Clip Mockups", () => {
-    const html = renderInRouter(
-      <EditorCompactHeader {...props} hasAnimatic={false} />
-    );
-
-    expect(html).not.toContain("/videos/v1/animatic");
+    expect(html).not.toContain("/animatic");
   });
 
   it("goes back to the Video a Short was created from, surviving a reload", () => {
     const html = renderInRouter(
-      <EditorCompactHeader {...props} hasAnimatic={false} />,
+      <EditorCompactHeader {...props} />,
       "/?returnTo=video-1"
     );
 
@@ -47,9 +30,7 @@ describe("EditorCompactHeader", () => {
   });
 
   it("goes to its usual back target without one", () => {
-    const html = renderInRouter(
-      <EditorCompactHeader {...props} hasAnimatic={false} />
-    );
+    const html = renderInRouter(<EditorCompactHeader {...props} />);
 
     expect(html).toContain('href="/courses/c1"');
   });

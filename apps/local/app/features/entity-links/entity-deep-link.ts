@@ -131,10 +131,9 @@ export function entityPath(entity: EntityRef): string {
       return `/videos/${enc(entity.id)}/edit${query(placePairs(entity.inLesson))}`;
     case "clip":
     case "chapter":
-      return `/videos/${enc(entity.videoId)}/edit${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "clip-mockup":
     case "clip-mockup-comment":
-      return `/videos/${enc(entity.videoId)}/animatic${childQuery(entity.type, entity.id, entity.inLesson)}`;
+      return `/videos/${enc(entity.videoId)}/edit${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "thumbnail":
       return `/videos/${enc(entity.videoId)}/thumbnails${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "pitch":

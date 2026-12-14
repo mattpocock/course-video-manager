@@ -6,10 +6,14 @@ One Video's Clips on a timeline, with its Setup Instructions and overlays.
 
 - **Clip list** — one `First frame <timestamp> <transcript text>` button per
   Clip, in order.
-- **SETUP INSTRUCTIONS / ANIMATIC / SUGGESTIONS / REFERENCE tabs** — switch
-  the middle panel. Setup Instructions shows any Old Script read-only under
-  them. Animatic shows only when the Video has Clip Mockups, Reference only
-  when a reference Video is picked.
+- **Clip Mockups** — the Animatic: one row per Clip Mockup, in place among the
+  Clips and Chapters. One click selects a row, a second plays it. A copied
+  `?clip-mockup=` or `?clip-mockup-comment=` link selects its row (a Comment
+  link also opens its thread); an old `/videos/<id>/animatic` link redirects
+  here with that selection.
+- **SETUP INSTRUCTIONS / SUGGESTIONS / REFERENCE tabs** — switch the middle
+  panel. Setup Instructions shows any Old Script read-only under them.
+  Reference shows only when a reference Video is picked.
 - **Edit / Open in writer** — the editing surfaces for the Video's body.
 - **Playhead** — a `slider` carrying the current time in seconds.
 - **Actions menu** and **Post** — Actions holds the destructive verbs; Post

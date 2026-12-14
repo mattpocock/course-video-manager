@@ -7,7 +7,9 @@ import type {
   TimelineItem,
 } from "../clip-state-reducer";
 import { useDeepLinkFocus } from "@/features/entity-links/use-deep-link-focus";
+import { useCommentsByParent } from "@/features/animatic/animatic-comments";
 import { editorDeepLinkCandidates } from "../deep-link-candidates";
+import { useSectionReview } from "../section-review/section-review-context";
 import {
   useOpenSectionReview,
   useSectionReviewState,
@@ -34,8 +36,6 @@ export const useVideoEditor = (props: {
     title: string,
     mode: "copy" | "move"
   ) => void;
-  /** The editor's Stop for a recording Take (the CVM recorder's). */
-  onStopRecording: () => void;
   /** Whether the layout plays Clips back (`videoStateReducer.State.replay`). */
   replay: boolean;
 }) => {
@@ -67,7 +67,6 @@ export const useVideoEditor = (props: {
       ),
       playbackRate: 1,
       scrubSeekTime: undefined,
-      animatic: null,
       replay: props.replay,
     },
     {
@@ -94,9 +93,6 @@ export const useVideoEditor = (props: {
           effect.mode
         );
       },
-      "stop-recording": () => {
-        props.onStopRecording();
-      },
       ...review.effects,
     }
   );
@@ -119,15 +115,24 @@ export const useVideoEditor = (props: {
     });
   }, [clipIdsKey, dispatch]);
 
-  // A copied `?clip=` / `?chapter=` link selects its item once it loads.
+  // A copied link selects its item once it loads. A Comment's link waits for
+  // the Comments, then opens its thread on the item it was left on.
+  const sectionReview = useSectionReview();
+  const commentsByParent = useCommentsByParent();
   useDeepLinkFocus({
-    types: ["clip", "chapter"],
-    candidates: editorDeepLinkCandidates(props.allItems),
-    onFocus: (candidate) =>
+    types: sectionReview?.commentsLoaded
+      ? ["clip", "chapter", "clip-mockup", "clip-mockup-comment"]
+      : ["clip", "chapter", "clip-mockup"],
+    candidates: editorDeepLinkCandidates(props.allItems, commentsByParent),
+    onFocus: (candidate) => {
       dispatch({
         type: "deep-link-target-found",
         itemId: candidate.key as FrontendId,
-      }),
+      });
+      if (candidate.type === "clip-mockup-comment" && candidate.anchor) {
+        sectionReview?.onCommentsOpenOn(candidate.anchor);
+      }
+    },
   });
 
   return {

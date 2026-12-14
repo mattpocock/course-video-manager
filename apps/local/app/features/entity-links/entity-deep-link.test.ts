@@ -34,11 +34,11 @@ const cases: [EntityRef, string][] = [
   ],
   [
     { type: "clip-mockup", id: "m1", videoId: "v1" },
-    "/videos/v1/animatic?clip-mockup=m1",
+    "/videos/v1/edit?clip-mockup=m1",
   ],
   [
     { type: "clip-mockup-comment", id: "cm1", videoId: "v1" },
-    "/videos/v1/animatic?clip-mockup-comment=cm1",
+    "/videos/v1/edit?clip-mockup-comment=cm1",
   ],
   [
     { type: "thumbnail", id: "t1", videoId: "v1" },
@@ -65,11 +65,11 @@ const placedCases: [EntityRef, string][] = [
   ],
   [
     { type: "clip-mockup", id: "m1", videoId: "v1", inLesson },
-    `/videos/v1/animatic?${PLACE}&clip-mockup=m1`,
+    `/videos/v1/edit?${PLACE}&clip-mockup=m1`,
   ],
   [
     { type: "clip-mockup-comment", id: "cm1", videoId: "v1", inLesson },
-    `/videos/v1/animatic?${PLACE}&clip-mockup-comment=cm1`,
+    `/videos/v1/edit?${PLACE}&clip-mockup-comment=cm1`,
   ],
   [
     { type: "thumbnail", id: "t1", videoId: "v1", inLesson },
@@ -120,6 +120,12 @@ describe("parseEntityRef", () => {
     expect(
       parseEntityRef(`${ORIGIN}/videos/v1/edit?course=c1&clip=k1`)
     ).toEqual({ type: "clip", id: "k1", videoId: "v1" });
+  });
+
+  it("still reads a link copied from the old Animatic page", () => {
+    expect(
+      parseEntityRef(`${ORIGIN}/videos/v1/animatic?clip-mockup-comment=cm1`)
+    ).toEqual({ type: "clip-mockup-comment", id: "cm1", videoId: "v1" });
   });
 
   it.each(cases)("reads %o back from its unplaced link", (entity) => {

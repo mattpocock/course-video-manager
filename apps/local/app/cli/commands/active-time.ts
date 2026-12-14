@@ -48,7 +48,7 @@ ACTIVITIES. Each minute counts toward one of:
   filming         a Recording Session; the Streaming tab; AV Calibration
   diagramming     the Diagram Playground
   editing         the video editor (a Video's Edit tab)
-  animaticReview  a Video's Animatic tab
+  animaticReview  a Video's Animatic (Clip Mockups watched in the editor)
   planning        a Course's page, its Sections, its Planning Diagram, its
                   archived Lessons; Pitches
   other           everything else (the home page, Videos, Shorts, Storage,

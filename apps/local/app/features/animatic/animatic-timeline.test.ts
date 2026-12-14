@@ -3,19 +3,19 @@ import {
   ANIMATIC_FPS,
   CLIP_MOCKUP_GAP_SECONDS,
   UNVOICED_HOLD_SECONDS,
-  buildAnimaticTimeline,
-  formatAnimaticRunTime,
+  clipMockupSpeechSeconds,
+  segmentFrames,
   segmentIndexAtFrame,
   type AnimaticClipMockup,
+  type AnimaticSegment,
 } from "./animatic-timeline";
 import { animaticExportBlocker } from "./animatic-export";
 import { AUTO_EDITED_END_PADDING_SECONDS } from "@/silence-detection-constants";
 import { estimateSpokenSeconds } from "@cvm/core/features/clip-mockups/estimate-spoken-seconds";
 
 /**
- * The clock the whole player runs on: the run time the page prints, the frame
- * the scrub bar lands on and the frame "jump to number 14" seeks to are all
- * these numbers. It is pure arithmetic over rows, so it is tested straight —
+ * The clock the whole player runs on: the run times the editor prints and the
+ * frames the player plays are all these numbers. It is pure arithmetic over rows, so it is tested straight —
  * no Remotion, no jsdom.
  */
 
@@ -47,94 +47,49 @@ describe("the Animatic's gap", () => {
   });
 });
 
-describe("buildAnimaticTimeline", () => {
-  it("lays Clip Mockups end to end, each holding for its own line", () => {
-    const timeline = buildAnimaticTimeline([mockup(1, 2), mockup(2, 3)]);
-
-    expect(timeline.segments.map((s) => s.startFrame)).toEqual([
-      0,
-      Math.round(2 * ANIMATIC_FPS) + GAP_FRAMES,
-    ]);
-    expect(timeline.segments.map((s) => s.speechInFrames)).toEqual([
-      Math.round(2 * ANIMATIC_FPS),
-      Math.round(3 * ANIMATIC_FPS),
-    ]);
+describe("segmentFrames", () => {
+  it("holds a Clip Mockup for its own line, then the gap", () => {
+    expect(segmentFrames(2)).toEqual({
+      speechInFrames: Math.round(2 * ANIMATIC_FPS),
+      durationInFrames: Math.round(2 * ANIMATIC_FPS) + GAP_FRAMES,
+    });
   });
 
-  it("puts the gap after every Clip Mockup, including the last", () => {
-    const timeline = buildAnimaticTimeline([mockup(1, 2)]);
-
-    expect(timeline.segments[0]!.durationInFrames).toBe(
-      timeline.segments[0]!.speechInFrames + GAP_FRAMES
-    );
-    expect(timeline.durationInFrames).toBe(
-      timeline.segments[0]!.durationInFrames
-    );
+  it("never gives a segment zero frames", () => {
+    expect(segmentFrames(0).speechInFrames).toBe(1);
   });
+});
 
-  it("starts each segment at the exact sum of the ones before it, so a seek never drifts", () => {
-    const timeline = buildAnimaticTimeline([
-      mockup(1, 1.37),
-      mockup(2, 4.02),
-      mockup(3, 0.51),
-    ]);
-
-    let running = 0;
-    for (const segment of timeline.segments) {
-      expect(segment.startFrame).toBe(running);
-      running += segment.durationInFrames;
-    }
-    expect(timeline.durationInFrames).toBe(running);
-  });
-
-  it("sums the run time off the unrounded floats", () => {
-    const timeline = buildAnimaticTimeline([mockup(1, 1.37), mockup(2, 4.02)]);
-
-    expect(timeline.totalSeconds).toBeCloseTo(
-      1.37 + 4.02 + 2 * CLIP_MOCKUP_GAP_SECONDS,
-      10
-    );
+describe("clipMockupSpeechSeconds", () => {
+  it("is the measured speech once the voice is ready", () => {
+    expect(clipMockupSpeechSeconds(mockup(1, 1.37))).toBe(1.37);
   });
 
   it("holds a Clip Mockup whose voice is pending for the CLI's word-count guess", () => {
     const line = "One two three four five six seven eight.";
-    const timeline = buildAnimaticTimeline([
-      mockup(1, null, { line, voiceStatus: "pending" }),
-    ]);
-
-    expect(timeline.segments[0]!.speechInFrames).toBe(
-      Math.round(estimateSpokenSeconds(line) * ANIMATIC_FPS)
-    );
+    expect(
+      clipMockupSpeechSeconds(mockup(1, null, { line, voiceStatus: "pending" }))
+    ).toBe(estimateSpokenSeconds(line));
   });
 
   it("holds an unvoiced Clip Mockup with no words instead of flashing it past", () => {
-    const timeline = buildAnimaticTimeline([
-      mockup(1, null, { line: " ", voiceStatus: "failed" }),
-    ]);
-
-    expect(timeline.segments[0]!.speechInFrames).toBe(
-      Math.round(UNVOICED_HOLD_SECONDS * ANIMATIC_FPS)
-    );
-  });
-
-  it("never gives a segment zero frames", () => {
-    const timeline = buildAnimaticTimeline([mockup(1, 0)]);
-
-    expect(timeline.segments[0]!.speechInFrames).toBe(1);
-  });
-
-  it("never reports zero frames overall — Remotion refuses that", () => {
-    expect(buildAnimaticTimeline([]).durationInFrames).toBe(1);
-    expect(buildAnimaticTimeline([]).totalSeconds).toBe(0);
+    expect(
+      clipMockupSpeechSeconds(
+        mockup(1, null, { line: " ", voiceStatus: "failed" })
+      )
+    ).toBe(UNVOICED_HOLD_SECONDS);
   });
 });
 
 describe("segmentIndexAtFrame", () => {
-  const segments = buildAnimaticTimeline([
-    mockup(1, 2),
-    mockup(2, 2),
-    mockup(3, 2),
-  ]).segments;
+  const segments: AnimaticSegment[] = [1, 2, 3].map((position, i) => {
+    const frames = segmentFrames(2);
+    return {
+      mockup: mockup(position, 2),
+      startFrame: i * frames.durationInFrames,
+      ...frames,
+    };
+  });
 
   it("reports the segment the playhead sits in", () => {
     expect(segmentIndexAtFrame(segments, 0)).toBe(0);
@@ -149,25 +104,6 @@ describe("segmentIndexAtFrame", () => {
 
   it("is -1 only for an empty timeline", () => {
     expect(segmentIndexAtFrame([], 0)).toBe(-1);
-  });
-});
-
-describe("formatAnimaticRunTime", () => {
-  it("prints the bare run time once every voice is measured", () => {
-    const timeline = buildAnimaticTimeline([mockup(1, 60)]);
-    expect(formatAnimaticRunTime(timeline)).toBe("1:00");
-  });
-
-  it("marks the run time a guess and counts the voices still to come", () => {
-    const timeline = buildAnimaticTimeline([
-      mockup(1, 60),
-      mockup(2, null, { voiceStatus: "pending" }),
-      mockup(3, null, { voiceStatus: "pending" }),
-      mockup(4, null, { voiceStatus: "failed", voiceError: "daemon down" }),
-    ]);
-    expect(formatAnimaticRunTime(timeline)).toMatch(
-      /^~1:0\d \(2 voices pending, 1 failed\)$/
-    );
   });
 });
 

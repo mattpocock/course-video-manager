@@ -41,6 +41,7 @@ export interface ReviewSubtitles {
 interface SectionReview {
   filming: boolean;
   hydrated: boolean;
+  commentsLoaded: boolean;
   neighbours: AnimaticNeighbours;
   sectionAround: AnimaticSectionRunTime | null;
   start: AnimaticStart | null;
@@ -111,6 +112,7 @@ export const SectionReviewProvider = (props: {
     (): SectionReview => ({
       filming: props.filming,
       hydrated,
+      commentsLoaded: data !== null,
       neighbours: data?.neighbours ?? NO_ANIMATIC_NEIGHBOURS,
       sectionAround: data?.sectionAround ?? null,
       start,

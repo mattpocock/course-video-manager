@@ -201,8 +201,8 @@ export function locateClipMockupFile(
  * Every file in a Video's Clip Mockup directory, across ALL Storage Roots,
  * as the relative paths a row stores — one directory listing per root.
  *
- * FOR THE ANIMATIC PAGE, which asks "is this file there?" of every frame and
- * every WAV on every two-second poll. Asked one file at a time
+ * FOR THE EDITOR'S CLIP MOCKUPS, which ask "is this file there?" of every
+ * frame and every WAV each time they are read. Asked one file at a time
  * ({@link clipMockupFileExists}) that is a realpath, an exists per root and a
  * stat for EACH file, synchronously, and on Matt's drvfs Storage Roots every
  * one of them is a round trip to Windows: sixty Clip Mockups took longer than
@@ -310,7 +310,7 @@ export function newFrameFilename(sourcePath: string): string {
  * archived Clip Mockup's frame out of it: an archived row is never copied, so
  * its files are never asked for. A path the source directory does not have is
  * skipped rather than failing the duplicate — the row was already broken, and
- * the Animatic page reports it as missing on both Videos alike.
+ * the editor reports it as missing on both Videos alike.
  */
 export const copyClipMockupFiles = (
   sourceLineageId: string,

@@ -342,14 +342,13 @@ component falls back to the revalidated loader data.
 
 ## Keyboard shortcuts
 
-### The Animatic page answers the Video page's keys
+### Section review keeps the Video page's keys
 
-Every Video page shortcut (`use-keyboard-shortcuts.ts`) is ported to the
-Animatic page wherever it has a meaning there, with the same meaning — except
-ARROW LEFT/RIGHT, which step the playhead (in the Video page too, in Section
-review). A shortcut
-added to the Video page gets the same decision at that moment. A new keyboard
-surface uses `app/hooks/should-ignore-keyboard-shortcut.ts` rather than its own
+The Animatic is watched in the Video page (`use-keyboard-shortcuts.ts`), so its
+keys keep their meaning there with Filming off — except ARROW LEFT/RIGHT, which
+step the playhead in Section review. A shortcut added to the Video page gets
+that decision at that moment. A new keyboard surface uses
+`app/hooks/should-ignore-keyboard-shortcut.ts` rather than its own
 input/Monaco/dialog test. Detail:
 [`docs/KEYBOARD_SHORTCUTS.md`](./docs/KEYBOARD_SHORTCUTS.md).
 
