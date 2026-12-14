@@ -144,12 +144,7 @@ const CurrentClipMockupComments = () => {
 
 const SubtitlesKey = (props: { subtitles: ReviewSubtitles }) => {
   const { showSubtitles, onShowSubtitles } = props.subtitles;
-  const animaticIsOpen = useContextSelector(
-    VideoEditorContext,
-    (ctx) => ctx.animatic !== null
-  );
   useEffect(() => {
-    if (animaticIsOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (shouldIgnoreKeyboardShortcut(e)) return;
       if (e.key !== "c" || e.ctrlKey || e.metaKey) return;
@@ -157,6 +152,6 @@ const SubtitlesKey = (props: { subtitles: ReviewSubtitles }) => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [animaticIsOpen, showSubtitles, onShowSubtitles]);
+  }, [showSubtitles, onShowSubtitles]);
   return null;
 };

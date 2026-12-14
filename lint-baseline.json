@@ -1030,21 +1030,6 @@
   "apps/local/app/features/animatic/animatic-broken-files.tsx": {
     "local(no-comments)": 2
   },
-  "apps/local/app/features/animatic/animatic-chapter-divider.tsx": {
-    "local(no-comments)": 13
-  },
-  "apps/local/app/features/animatic/animatic-chapters.test.ts": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/animatic/animatic-chapters.ts": {
-    "local(no-comments)": 16
-  },
-  "apps/local/app/features/animatic/animatic-collapse.test.ts": {
-    "local(no-comments)": 3
-  },
-  "apps/local/app/features/animatic/animatic-collapse.ts": {
-    "local(no-comments)": 6
-  },
   "apps/local/app/features/animatic/animatic-comment-edit-reducer.ts": {
     "local(no-comments)": 3
   },
@@ -1066,14 +1051,7 @@
   },
   "apps/local/app/features/animatic/animatic-course-walk.ts": {
     "local(no-comments)": 11,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/features/animatic/animatic-empty-state.tsx": {
-    "local(no-comments)": 1
-  },
-  "apps/local/app/features/animatic/animatic-export-button.tsx": {
-    "local(no-comments)": 1
+    "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/animatic/animatic-export.ts": {
     "local(no-comments)": 5,
@@ -1082,46 +1060,17 @@
   "apps/local/app/features/animatic/animatic-lines.ts": {
     "local(no-comments)": 5
   },
-  "apps/local/app/features/animatic/animatic-mockup-row.tsx": {
-    "local(no-comments)": 10
-  },
   "apps/local/app/features/animatic/animatic-playback-rate.test.ts": {
     "local(no-comments)": 2
   },
   "apps/local/app/features/animatic/animatic-playback-rate.ts": {
     "local(no-comments)": 4
   },
-  "apps/local/app/features/animatic/animatic-player.tsx": {
-    "local(no-comments)": 57,
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/features/animatic/animatic-progress.test.ts": {
-    "local(no-comments)": 4,
-    "typescript(no-non-null-assertion)": 7
-  },
-  "apps/local/app/features/animatic/animatic-progress.ts": {
-    "local(no-comments)": 8
-  },
-  "apps/local/app/features/animatic/animatic-revalidation.ts": {
-    "local(no-comments)": 6
-  },
-  "apps/local/app/features/animatic/animatic-section-clock-badge.tsx": {
-    "local(no-comments)": 2
-  },
   "apps/local/app/features/animatic/animatic-section-clock.test.ts": {
     "local(no-comments)": 1
   },
   "apps/local/app/features/animatic/animatic-section-clock.ts": {
     "local(no-comments)": 13
-  },
-  "apps/local/app/features/animatic/animatic-selection.test.ts": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/animatic/animatic-selection.ts": {
-    "local(no-comments)": 8
-  },
-  "apps/local/app/features/animatic/animatic-stage-player.tsx": {
-    "local(no-comments)": 10
   },
   "apps/local/app/features/animatic/animatic-subtitles-menu.tsx": {
     "local(no-comments)": 1
@@ -1142,23 +1091,8 @@
     "local(no-comments)": 27,
     "typescript(no-non-null-assertion)": 1
   },
-  "apps/local/app/features/animatic/animatic-transport.test.ts": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/animatic/animatic-transport.ts": {
-    "local(no-comments)": 6
-  },
   "apps/local/app/features/animatic/use-animatic-comment-reducers.ts": {
     "local(no-comments)": 8
-  },
-  "apps/local/app/features/animatic/use-animatic-deep-link.ts": {
-    "local(no-comments)": 1
-  },
-  "apps/local/app/features/animatic/use-animatic-shortcuts.ts": {
-    "local(no-comments)": 17
-  },
-  "apps/local/app/features/animatic/use-selection-in-sight.ts": {
-    "local(no-comments)": 1
   },
   "apps/local/app/features/article-writer/apply-button.tsx": {
     "local(no-comments)": 2
@@ -1217,10 +1151,10 @@
     "local(no-comments)": 2
   },
   "apps/local/app/features/article-writer/context-panel-reducer.ts": {
-    "local(no-comments)": 24
+    "local(no-comments)": 23
   },
   "apps/local/app/features/article-writer/context-panel-selectors.ts": {
-    "local(no-comments)": 15
+    "local(no-comments)": 14
   },
   "apps/local/app/features/article-writer/context-view.tsx": {
     "local(no-comments)": 19
@@ -1378,7 +1312,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/features/article-writer/types.ts": {
-    "local(no-comments)": 11
+    "local(no-comments)": 10
   },
   "apps/local/app/features/article-writer/use-apply-document.ts": {
     "local(no-comments)": 1
@@ -2253,7 +2187,7 @@
     "local(no-comments)": 66
   },
   "apps/local/app/features/jobs/jobs-selectors.ts": {
-    "local(no-comments)": 32
+    "local(no-comments)": 31
   },
   "apps/local/app/features/jobs/jobs-settled.ts": {
     "local(no-comments)": 3
@@ -2726,7 +2660,7 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/upload-manager/upload-context.tsx": {
-    "local(no-comments)": 40,
+    "local(no-comments)": 39,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/features/upload-manager/upload-entry.ts": {
@@ -2819,15 +2753,12 @@
     "typescript(no-non-null-assertion)": 12
   },
   "apps/local/app/features/video-editor/clip-state-reducer-archive.ts": {
-    "local(no-comments)": 4
+    "local(no-comments)": 3
   },
   "apps/local/app/features/video-editor/clip-state-reducer-chapters.test.ts": {
     "local(no-comments)": 38,
     "local(no-unsafe-as)": 34,
     "typescript(no-non-null-assertion)": 10
-  },
-  "apps/local/app/features/video-editor/clip-state-reducer-chapters.ts": {
-    "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/video-editor/clip-state-reducer-clear-all-sessions.test.ts": {
     "local(no-comments)": 4,
@@ -2917,8 +2848,7 @@
     "typescript(no-unsafe-member-access)": 10
   },
   "apps/local/app/features/video-editor/clip-state-reducer-timeline.ts": {
-    "local(no-comments)": 17,
-    "typescript(no-non-null-assertion)": 2
+    "local(no-comments)": 12
   },
   "apps/local/app/features/video-editor/clip-state-reducer-transcription-jobs.test.ts": {
     "local(no-comments)": 17,
@@ -2946,7 +2876,7 @@
     "typescript(no-unsafe-member-access)": 5
   },
   "apps/local/app/features/video-editor/clip-state-reducer.helpers.ts": {
-    "local(no-comments)": 5,
+    "local(no-comments)": 1,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/video-editor/clip-state-reducer.types.ts": {
@@ -2961,12 +2891,6 @@
   },
   "apps/local/app/features/video-editor/components/actions-dropdown.tsx": {
     "local(no-comments)": 2
-  },
-  "apps/local/app/features/video-editor/components/animatic-overlay.tsx": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/video-editor/components/animatic-panel.tsx": {
-    "local(no-comments)": 10
   },
   "apps/local/app/features/video-editor/components/autofill-chapters-modal.tsx": {
     "local(no-comments)": 1,
@@ -3013,7 +2937,7 @@
   },
   "apps/local/app/features/video-editor/components/clip-timeline.tsx": {
     "local(no-comments)": 6,
-    "local(no-unsafe-as)": 6
+    "local(no-unsafe-as)": 5
   },
   "apps/local/app/features/video-editor/components/composite-playback.tsx": {
     "local(no-comments)": 6
@@ -3034,11 +2958,8 @@
   "apps/local/app/features/video-editor/components/edit-clip-transcript-modal.tsx": {
     "local(no-comments)": 2
   },
-  "apps/local/app/features/video-editor/components/editor-compact-header.test.tsx": {
-    "local(no-comments)": 4
-  },
   "apps/local/app/features/video-editor/components/editor-compact-header.tsx": {
-    "local(no-comments)": 5
+    "local(no-comments)": 3
   },
   "apps/local/app/features/video-editor/components/editor-layout.tsx": {
     "local(no-comments)": 3
@@ -3047,7 +2968,7 @@
     "local(no-comments)": 7
   },
   "apps/local/app/features/video-editor/components/editor-side-panel.tsx": {
-    "local(no-comments)": 6
+    "local(no-comments)": 5
   },
   "apps/local/app/features/video-editor/components/error-overlay.tsx": {
     "local(no-comments)": 1
@@ -3261,7 +3182,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "apps/local/app/features/video-editor/insert-at-point.ts": {
-    "local(no-comments)": 2,
+    "local(no-comments)": 1,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/video-editor/latest-frame.browser.test.tsx": {
@@ -3456,7 +3377,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/features/video-editor/video-editor-context.tsx": {
-    "local(no-comments)": 23,
+    "local(no-comments)": 22,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/video-editor/video-editor-selectors-chapters.test.ts": {
@@ -3499,16 +3420,13 @@
     "local(no-comments)": 30,
     "local(no-unsafe-as)": 1
   },
-  "apps/local/app/features/video-editor/video-state-reducer-animatic.ts": {
-    "local(no-comments)": 9
-  },
   "apps/local/app/features/video-editor/video-state-reducer.test.ts": {
-    "local(no-comments)": 13,
-    "local(no-unsafe-as)": 36
+    "local(no-comments)": 12,
+    "local(no-unsafe-as)": 35
   },
   "apps/local/app/features/video-editor/video-state-reducer.ts": {
-    "local(no-comments)": 43,
-    "typescript(no-non-null-assertion)": 4
+    "local(no-comments)": 38,
+    "typescript(no-non-null-assertion)": 3
   },
   "apps/local/app/features/video-menu/video-dialogs.tsx": {
     "local(no-comments)": 3
@@ -4101,7 +4019,7 @@
     "local(no-comments)": 5
   },
   "apps/local/app/packages/storage/lib/purge-exports.server.ts": {
-    "local(no-comments)": 21,
+    "local(no-comments)": 20,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/packages/storage/lib/purge-wire.ts": {
@@ -4245,9 +4163,6 @@
   "apps/local/app/packages/storage/unused.ts": {
     "local(no-comments)": 9
   },
-  "apps/local/app/prompts/animatic-instructions.ts": {
-    "local(no-comments)": 1
-  },
   "apps/local/app/prompts/autofill-description.ts": {
     "local(no-comments)": 1
   },
@@ -4370,11 +4285,6 @@
     "typescript(no-floating-promises)": 2,
     "typescript(no-non-null-assertion)": 2
   },
-  "apps/local/app/routes/_app.videos.$videoId.animatic.tsx": {
-    "local(no-comments)": 36,
-    "local(no-unsafe-as)": 2,
-    "typescript(no-non-null-assertion)": 2
-  },
   "apps/local/app/routes/_app.videos.$videoId.edit.tsx": {
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
@@ -4419,7 +4329,7 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/_app.videos.$videoId.tsx": {
-    "local(no-comments)": 20,
+    "local(no-comments)": 15,
     "local(no-unsafe-as)": 2,
     "typescript(no-misused-promises)": 2,
     "typescript(no-non-null-assertion)": 1
@@ -4987,16 +4897,6 @@
     "local(no-comments)": 9,
     "typescript(no-non-null-assertion)": 5
   },
-  "apps/local/app/services/animatic-encode-args.ts": {
-    "local(no-comments)": 7
-  },
-  "apps/local/app/services/animatic-export-service.ts": {
-    "local(no-comments)": 10,
-    "typescript(no-non-null-assertion)": 3
-  },
-  "apps/local/app/services/animatic-lines.server.ts": {
-    "local(no-comments)": 1
-  },
   "apps/local/app/services/article-writer-model.ts": {
     "local(no-comments)": 3
   },
@@ -5214,7 +5114,7 @@
   "apps/local/app/services/clip-service-handler.helpers.ts": {
     "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 37,
-    "typescript(no-non-null-assertion)": 4
+    "typescript(no-non-null-assertion)": 3
   },
   "apps/local/app/services/clip-service-handler.ts": {
     "local(no-comments)": 5
@@ -5300,9 +5200,8 @@
   },
   "apps/local/app/services/clip-service.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 74,
-    "local(no-unsafe-as)": 9,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 72,
+    "local(no-unsafe-as)": 9
   },
   "apps/local/app/services/clip-source-files.server.ts": {
     "local(no-comments)": 7,
@@ -5463,7 +5362,7 @@
     "local(no-comments)": 65
   },
   "apps/local/app/services/course-publish-export-video.ts": {
-    "local(no-comments)": 70,
+    "local(no-comments)": 65,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/services/course-publish-lesson-statuses.ts": {
@@ -5584,8 +5483,8 @@
   },
   "apps/local/app/services/course-publish-service-test-setup.ts": {
     "local(fs-writes)": 3,
-    "local(no-comments)": 44,
-    "local(no-unsafe-as)": 3,
+    "local(no-comments)": 43,
+    "local(no-unsafe-as)": 2,
     "typescript(no-explicit-any)": 4,
     "typescript(no-non-null-assertion)": 7,
     "typescript(no-unsafe-argument)": 3
@@ -5604,7 +5503,7 @@
     "local(no-comments)": 9
   },
   "apps/local/app/services/course-publish-service.ts": {
-    "local(no-comments)": 101,
+    "local(no-comments)": 99,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/services/course-publish-ship-video.ts": {
@@ -5626,11 +5525,11 @@
     "local(no-comments)": 6
   },
   "apps/local/app/services/document-writing-agent.test.ts": {
-    "local(no-comments)": 17,
+    "local(no-comments)": 15,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/services/document-writing-agent.ts": {
-    "local(no-comments)": 16
+    "local(no-comments)": 15
   },
   "apps/local/app/services/draft-guard-clip-service.server.ts": {
     "local(no-comments)": 13
@@ -5696,17 +5595,17 @@
     "local(no-comments)": 11
   },
   "apps/local/app/services/export-hash.server.ts": {
-    "local(no-comments)": 5
+    "local(no-comments)": 4
   },
   "apps/local/app/services/export-hash.test.ts": {
-    "local(no-comments)": 31,
+    "local(no-comments)": 30,
     "local(no-unsafe-as)": 3,
     "typescript(no-explicit-any)": 2,
-    "typescript(no-non-null-assertion)": 16,
+    "typescript(no-non-null-assertion)": 8,
     "typescript(no-unsafe-argument)": 2
   },
   "apps/local/app/services/export-hash.ts": {
-    "local(no-comments)": 50
+    "local(no-comments)": 45
   },
   "apps/local/app/services/export-render-clips.ts": {
     "local(no-comments)": 3,
@@ -5733,10 +5632,10 @@
   },
   "apps/local/app/services/ffmpeg-encode-commands.ts": {
     "eslint(no-restricted-globals)": 2,
-    "local(no-comments)": 31
+    "local(no-comments)": 29
   },
   "apps/local/app/services/ffmpeg-encode-segments.ts": {
-    "local(no-comments)": 6
+    "local(no-comments)": 5
   },
   "apps/local/app/services/ffmpeg-encode-slots.test.ts": {
     "eslint(no-restricted-properties)": 3,
@@ -6367,7 +6266,7 @@
   },
   "apps/local/app/services/video-editor-loader.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 27,
+    "local(no-comments)": 26,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/services/video-editor-logger-service.ts": {
@@ -6376,13 +6275,13 @@
     "local(no-comments)": 10
   },
   "apps/local/app/services/video-export-composite.ffmpeg.test.ts": {
-    "local(fs-writes)": 7,
-    "local(no-comments)": 25,
+    "local(fs-writes)": 6,
+    "local(no-comments)": 24,
     "typescript(no-non-null-assertion)": 23
   },
   "apps/local/app/services/video-export-passes.ts": {
     "local(fs-writes)": 2,
-    "local(no-comments)": 33
+    "local(no-comments)": 31
   },
   "apps/local/app/services/video-export-service.ts": {
     "local(no-comments)": 2
@@ -6403,11 +6302,11 @@
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 28,
+    "typescript(no-non-null-assertion)": 27,
     "typescript(no-unsafe-argument)": 1
   },
   "apps/local/app/services/video-posting-context.server.ts": {
-    "local(no-comments)": 7,
+    "local(no-comments)": 6,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },
@@ -7222,14 +7121,14 @@
     "local(no-comments)": 7
   },
   "apps/local/sidecar/job-params.ts": {
-    "local(no-comments)": 33
+    "local(no-comments)": 32
   },
   "apps/local/sidecar/job-specs.test.ts": {
     "local(no-comments)": 3,
     "local(no-unsafe-as)": 1
   },
   "apps/local/sidecar/job-specs.ts": {
-    "local(no-comments)": 30,
+    "local(no-comments)": 28,
     "local(no-unsafe-as)": 10,
     "typescript(no-non-null-assertion)": 2
   },
@@ -7293,9 +7192,6 @@
   },
   "apps/local/sidecar/kinds/duplicate-course.ts": {
     "local(no-comments)": 4
-  },
-  "apps/local/sidecar/kinds/export-animatic.ts": {
-    "local(no-comments)": 2
   },
   "apps/local/sidecar/kinds/export.ts": {
     "local(no-comments)": 4
@@ -7501,7 +7397,7 @@
     "typescript(no-unsafe-assignment)": 1
   },
   "apps/local/sidecar/retry-policy.ts": {
-    "local(no-comments)": 26
+    "local(no-comments)": 25
   },
   "apps/local/sidecar/run-sidecar.test.ts": {
     "eslint(no-restricted-properties)": 1,
@@ -8105,8 +8001,7 @@
     "typescript(no-non-null-assertion)": 7
   },
   "packages/core/lib/transcript-builder.ts": {
-    "local(no-comments)": 12,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 12
   },
   "packages/core/lib/transcript-types.ts": {
     "local(no-comments)": 7
@@ -8191,8 +8086,8 @@
     "typescript(no-non-null-assertion)": 5
   },
   "packages/core/services/db-chapter-operations.server.ts": {
-    "local(no-comments)": 23,
-    "typescript(no-non-null-assertion)": 6
+    "local(no-comments)": 15,
+    "typescript(no-non-null-assertion)": 2
   },
   "packages/core/services/db-clip-layers.server.ts": {
     "local(no-comments)": 7
@@ -8215,7 +8110,7 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-clip-mockup-operations.server.ts": {
-    "local(no-comments)": 26,
+    "local(no-comments)": 25,
     "local(no-unsafe-as)": 5,
     "typescript(no-non-null-assertion)": 1
   },
@@ -8242,7 +8137,7 @@
   },
   "packages/core/services/db-clip-operations.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 27,
+    "local(no-comments)": 22,
     "typescript(no-non-null-assertion)": 8
   },
   "packages/core/services/db-clip-retime.server.ts": {
@@ -8774,8 +8669,7 @@
   },
   "packages/core/services/db-video-operations.copy.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 21,
-    "typescript(no-non-null-assertion)": 2
+    "local(no-comments)": 21
   },
   "packages/core/services/db-video-operations.copy.test.ts": {
     "local(no-comments)": 9,

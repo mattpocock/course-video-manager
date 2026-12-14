@@ -10,14 +10,7 @@ import {
   type SectionReviewAction,
   type SectionReviewEffect,
 } from "./section-review/video-state-reducer-review";
-import {
-  isDroppedWithoutReplay,
-  isKeyOwnedByAnimatic,
-  reduceAnimatic,
-  type AnimaticAction,
-  type AnimaticEffect,
-  type AnimaticOwner,
-} from "./video-state-reducer-animatic";
+import { isDroppedWithoutReplay } from "./video-state-reducer-replay";
 import {
   clipFinished,
   firstPlayableAfter,
@@ -46,8 +39,6 @@ export namespace videoStateReducer {
      * in the source footage. Used for frame-by-frame scrubbing.
      */
     scrubSeekTime: number | undefined;
-    /** The Animatic player open over the editor, owning the keys. */
-    animatic: AnimaticOwner;
     /**
      * Whether this layout plays Clips back. The Streaming tab's does not: no
      * key or teleprompter mark plays a Clip or edits the timeline there.
@@ -56,7 +47,6 @@ export namespace videoStateReducer {
   }
 
   export type Effect =
-    | AnimaticEffect
     | SectionReviewEffect
     | {
         type: "archive-clips";
@@ -88,7 +78,6 @@ export namespace videoStateReducer {
       };
 
   export type Action =
-    | AnimaticAction
     | SectionReviewAction
     | {
         type: "press-pause";
@@ -643,12 +632,8 @@ export const makeVideoEditorReducer = (
 > => {
   const timeline = makePlaybackTimeline(itemIds, clipIds, clipMockupIds);
   return (state, action, exec) => {
-    if (isKeyOwnedByAnimatic(state, action)) return state;
     if (isDroppedWithoutReplay(state, action)) return state;
     switch (action.type) {
-      case "click-animatic-clip-mockup":
-      case "dismiss-animatic":
-        return reduceAnimatic(state, action, exec);
       case "toggle-last-frame-of-video":
         return {
           ...state,

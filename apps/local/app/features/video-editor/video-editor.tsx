@@ -63,7 +63,7 @@ import {
 
 /** The parts of the editor a layout places. */
 export type VideoEditorLayoutParts = {
-  /** The Setup Instructions, Reference, Animatic and Suggestions tabs. */
+  /** The Setup Instructions, Reference and Suggestions tabs. */
   sidePanel: ReactNode;
 };
 
@@ -212,7 +212,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
     onToggleZoomForClip: props.onToggleZoomForClip,
     onMoveClip: props.onMoveClip,
     onCreateVideoFromSelection: props.onCreateVideoFromSelection,
-    onStopRecording: props.cvmRecorder.onStop,
     replay: props.replay,
   });
 
@@ -342,12 +341,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
       : null;
 
   const hasReference = activeReference !== null;
-  const hasAnimatic = props.animatic.length > 0;
-  const activeTab = resolveSidePanelTab({
-    persistedTab,
-    hasReference,
-    hasAnimatic,
-  });
+  const activeTab = resolveSidePanelTab({ persistedTab, hasReference });
 
   const isTeleprompterConnected = useTeleprompterConnected(props.filming);
   const teleprompterView = useTeleprompterView();
@@ -407,7 +401,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
       playbackRate: state.playbackRate,
       showLastFrameOfVideo: state.showLastFrameOfVideo,
       scrubSeekTime: state.scrubSeekTime,
-      animatic: state.animatic,
       playheadRestarts: state.playheadRestarts,
       dispatch,
 
@@ -606,7 +599,6 @@ export const VideoEditor = (props: VideoEditorProps) => {
     <EditorSidePanel
       activeTab={activeTab}
       hasReference={hasReference}
-      animatic={props.animatic}
       onTabChange={setPersistedTab}
       videoId={props.videoId}
       suggestions={suggestions}

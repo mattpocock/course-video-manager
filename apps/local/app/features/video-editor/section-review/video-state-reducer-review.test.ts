@@ -38,7 +38,6 @@ const state = (
   playbackRate: 1,
   showLastFrameOfVideo: false,
   scrubSeekTime: undefined,
-  animatic: null,
   replay: true,
   ...overrides,
 });

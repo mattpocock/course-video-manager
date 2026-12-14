@@ -1,9 +1,3 @@
-import {
-  ANIMATIC_FPS,
-  segmentIndexAtFrame,
-  type AnimaticSegment,
-} from "./animatic-timeline";
-
 /**
  * LEFT and RIGHT, and CTRL+LEFT and CTRL+RIGHT, walked off the edge of one
  * Animatic into the Course around it (#2414).
@@ -99,45 +93,6 @@ export function animaticNeighbours(props: {
       watchable.slice(sectionIndex + 1).find((ids) => ids.length > 0)
     ),
   };
-}
-
-/**
- * What one press does. `seek` stays on this Animatic: `keep` holds whatever
- * the Player was doing (a step), `play` starts it (a jump to a start). `open`
- * is a route change to another Video's Animatic, which opens at `start` and
- * plays.
- */
-export type AnimaticStep =
-  | { type: "seek"; frame: number; playback: "keep" | "play" }
-  | { type: "open"; videoId: string; start: AnimaticStart }
-  | null;
-
-/**
- * Resolve a press of LEFT/RIGHT (`level: "clip-mockup"`) or CTRL+LEFT/RIGHT
- * (`level: "section"`) against where the playhead is. `frame` is the Player's
- * own current frame, not the highlighted row, which lags a frame behind.
- */
-export function resolveAnimaticStep(props: {
-  level: "clip-mockup" | "section";
-  delta: -1 | 1;
-  segments: ReadonlyArray<AnimaticSegment>;
-  frame: number;
-  neighbours: AnimaticNeighbours;
-}): AnimaticStep {
-  const { segments, frame, level, delta, neighbours } = props;
-  const step = resolveCourseStep({
-    level,
-    delta,
-    index: segmentIndexAtFrame(segments, frame),
-    count: segments.length,
-    secondsIn: frame / ANIMATIC_FPS,
-    neighbours,
-  });
-  if (step?.type !== "item") return step;
-  const segment = segments[step.index];
-  return segment
-    ? { type: "seek", frame: segment.startFrame, playback: step.playback }
-    : null;
 }
 
 export type CourseStep =

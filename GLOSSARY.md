@@ -219,7 +219,7 @@ One still image and one spoken line planned for a moment of a **Video**, decided
 _Avoid_: Clip, Beat, Storyboard, Frame, Mockup (unqualified), Slide, Shot
 
 **Animatic**:
-A **Video**'s **Clip Mockups** played **Chapter** by Chapter as a timed preview, or read as lines. It is a way of viewing them, not a record of its own.
+A **Video** watched in the video editor with its **Clip Mockups** in place among its **Clips** and **Chapters**: a timed preview of the Video before it is filmed. It is a way of viewing them, not a record or a page of its own.
 _Avoid_: Preview, Mock video, Rough cut, Storyboard
 
 **Clear Animatic**:

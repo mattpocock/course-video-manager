@@ -196,8 +196,8 @@ describe("Active Time in a CVM tab", () => {
     expect(t.flushes).toHaveLength(2);
   });
 
-  it("counts an Animatic or a Clip playing as interaction, however long, and idles from where it stopped", () => {
-    const t = tab("/videos/v1/animatic");
+  it("counts a Clip or a Clip Mockup playing as interaction, however long, and idles from where it stopped", () => {
+    const t = tab("/videos/v1/edit");
     t.play(true);
     t.advance(10 * MINUTE);
     t.play(false);
@@ -205,7 +205,7 @@ describe("Active Time in a CVM tab", () => {
 
     expect(t.sentAgo()).toEqual([
       {
-        activity: "animatic-review",
+        activity: "editing",
         startedAgoMs: 12 * MINUTE,
         endedAgoMs: 2 * MINUTE,
       },
@@ -236,7 +236,7 @@ describe("Active Time in a CVM tab", () => {
     t.advance(MINUTE);
     t.interact();
 
-    t.go("/videos/v1/animatic");
+    t.go("/diagram-playground");
     expect(t.sentAgo()).toEqual([
       { activity: "planning", startedAgoMs: 2 * MINUTE, endedAgoMs: 0 },
     ]);
@@ -245,7 +245,7 @@ describe("Active Time in a CVM tab", () => {
     t.interact();
     t.go("/videos/v1/edit");
     expect(t.sentAgo()).toEqual([
-      { activity: "animatic-review", startedAgoMs: 30 * SECOND, endedAgoMs: 0 },
+      { activity: "diagramming", startedAgoMs: 30 * SECOND, endedAgoMs: 0 },
     ]);
     t.acknowledge(t.lastFlush());
     t.advance(10 * SECOND);
@@ -278,7 +278,6 @@ describe("Active Time in a CVM tab", () => {
     expect(activityAt("/courses/c1/archived-lessons")).toBe("planning");
     expect(activityAt("/pitches")).toBe("planning");
     expect(activityAt("/pitches/p1")).toBe("planning");
-    expect(activityAt("/videos/v1/animatic")).toBe("animatic-review");
     expect(activityAt("/videos/v1/edit")).toBe("editing");
     expect(activityAt("/streaming/v1")).toBe("filming");
     expect(activityAt("/av-calibration")).toBe("filming");
@@ -314,10 +313,6 @@ describe("Active Time in a CVM tab", () => {
       videoId: null,
     });
     expect(subjectAt("/videos/v1/edit")).toEqual({
-      courseId: null,
-      videoId: "v1",
-    });
-    expect(subjectAt("/videos/v1/animatic")).toEqual({
       courseId: null,
       videoId: "v1",
     });

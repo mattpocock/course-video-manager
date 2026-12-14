@@ -1,23 +1,20 @@
 import { cn } from "@/lib/utils";
 import type { SidePanelTab } from "../side-panel-tab";
-import type { AnimaticLine } from "@/features/animatic/animatic-lines";
-import { AnimaticPanel } from "./animatic-panel";
 import { ReferencePanel, type ReferenceCandidate } from "./reference-panel";
 import { SetupInstructionsPanel } from "./setup-instructions-panel";
 import { SuggestionsPanel } from "./suggestions-panel";
 import type { SuggestionsTab } from "../hooks/use-suggestions";
 
 /**
- * The editor's middle 40ch slot as a tabbed container holding four mutually
+ * The editor's middle 40ch slot as a tabbed container holding three mutually
  * exclusive panels that share the space: **Setup Instructions** (the checklist
  * of things to do before filming, with any Old Script read-only under it),
- * **Animatic** (its Clip Mockups read as lines), **Suggestions** (the
+ * **Suggestions** (the
  * next line, guided by a Steer and streamed onto the teleprompter while the tab
  * is open) and **Reference** (the sibling-video reader). Landscape and Short
  * editors share this panel. "Reference" stays reserved for the sibling reader.
  *
- * The Animatic tab is available iff the video has ≥1 Clip Mockup, and the
- * Reference tab iff a reference video is selected; the Setup Instructions tab
+ * The Reference tab is available iff a reference video is selected; the Setup Instructions tab
  * is ALWAYS available (you write them there, empty or not), so this panel
  * always renders. The tab strip always shows so the UI stays structurally
  * stable as tabs appear. Suggestions, like Setup Instructions,
@@ -27,9 +24,6 @@ export function EditorSidePanel(props: {
   activeTab: SidePanelTab;
   hasReference: boolean;
   onTabChange: (tab: SidePanelTab) => void;
-
-  // Animatic tab — empty when the Video has no Clip Mockups
-  animatic: AnimaticLine[];
 
   // Setup Instructions tab
   videoId: string;
@@ -67,14 +61,6 @@ export function EditorSidePanel(props: {
         >
           Setup Instructions
         </TabButton>
-        {props.animatic.length > 0 && (
-          <TabButton
-            active={props.activeTab === "animatic"}
-            onClick={() => props.onTabChange("animatic")}
-          >
-            Animatic
-          </TabButton>
-        )}
         <TabButton
           active={props.activeTab === "suggestions"}
           onClick={() => props.onTabChange("suggestions")}
@@ -107,8 +93,6 @@ export function EditorSidePanel(props: {
           onContextDismiss={props.suggestions.onContextDismiss}
           onFilesPicked={props.suggestions.onFilesPicked}
         />
-      ) : props.activeTab === "animatic" ? (
-        <AnimaticPanel lines={props.animatic} />
       ) : props.referenceVideoId ? (
         <ReferencePanel
           className="flex-1 min-h-0"
