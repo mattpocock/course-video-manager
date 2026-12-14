@@ -302,8 +302,9 @@ NOUNS
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
-  cut-off) per Activity (planning, animatic review, editing, filming, other)
-  for the last n days and the n before. Read-only; not local-only.
+  cut-off) per Activity (planning, video review, diagramming, filming, other,
+  and on older spans animatic review and editing) for the last n days and the
+  n before. Read-only; not local-only.
 
   chat-highlight list (--recording-session <id> | --video <id>): a Streamed
   Recording Session's Chat Highlights (id, shownAt/hiddenAt in seconds on its

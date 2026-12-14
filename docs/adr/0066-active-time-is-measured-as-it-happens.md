@@ -4,7 +4,7 @@ status: accepted
 
 # Active Time is measured as it happens, and filming comes from Recording Sessions
 
-Decided in spec #2940 (Matt on cookout #personal, 2026-12-09), with **Editing** split out as its own Activity on 2026-12-10, and **Diagramming** added and each stretch tied to its Course the same day. Since #2959 the video editor's Activity follows its Filming toggle: animatic review with it off, filming with it on (the Animatic page is gone).
+Decided in spec #2940 (Matt on cookout #personal, 2026-12-09), with **Editing** split out as its own Activity on 2026-12-10, and **Diagramming** added and each stretch tied to its Course the same day. Since #2959 (Matt on cookout #cvm, 2026-12-14) the video editor's Activity follows its Filming toggle: **video review** with it off, filming with it on. Video review takes animatic review's place in the precedence, just above it. Animatic review (the Animatic page, now gone) and editing stay on the spans that carry them, and nothing records them any more (migration 0068 only widens the CHECK).
 
 The CVM could say how much Footage was filmed (**Finished Minutes**) but nothing about the time spent producing it, and that time can't be worked out after the fact: the planning tables keep only their current state, and their timestamps are rewritten in bulk. So **Active Time** is measured directly, as it happens, and nothing is backfilled.
 
@@ -13,7 +13,7 @@ The CVM could say how much Footage was filmed (**Finished Minutes**) but nothing
 - **UI stretches** (`active_time_span`). The browser counts while a CVM tab is visible, focused and interacted with (an input, or a media element playing), and labels each stretch with the Activity of its route and the Course or Video its URL names. The idle cut-off is strict: after 2 minutes with no interaction the stretch ends at the last interaction, and the gap counts nothing. Losing focus ends it at once. The route-to-Activity table is one list, `features/active-time/activity-of-path.ts`; the popups (teleprompter, pop-out chat, diagram render) map to no Activity and never count.
 - **Recording Sessions**, as filming, from start to stop. Matt films with another window focused and without touching the CVM, so UI focus would cut filming into fragments. A Recording Session is already an exact server-side record of it.
 
-`getActiveTimeByActivity` unions the two, cuts them at the window bounds, and counts each instant once, for the highest Activity covering it: filming, then diagramming, editing, animatic review, planning, other (`ACTIVITIES_BY_PRECEDENCE`). Diagramming (the Diagram Playground focused) ranks just under filming, and filming outranks it, because Matt draws in the Playground while he films: during a Recording Session that time is filming. Editing ranks next because it is the filming workflow's other half; the rest of the order only matters when two machines or two tabs overlap.
+`getActiveTimeByActivity` unions the two, cuts them at the window bounds, and counts each instant once, for the highest Activity covering it: filming, then diagramming, editing, video review, animatic review, planning, other (`ACTIVITIES_BY_PRECEDENCE`). Diagramming (the Diagram Playground focused) ranks just under filming, and filming outranks it, because Matt draws in the Playground while he films: during a Recording Session that time is filming. Editing ranks next because it is the filming workflow's other half; the rest of the order only matters when two machines or two tabs overlap.
 
 ## Each stretch names its Course
 

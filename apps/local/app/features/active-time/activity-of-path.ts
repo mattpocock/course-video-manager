@@ -34,7 +34,7 @@ export const activityOfPath = (
 ): Activity | null => {
   const path = segments(pathname);
   if (matches(segments(VIDEO_EDITOR), path)) {
-    return filming ? "filming" : "animatic-review";
+    return filming ? "filming" : "video-review";
   }
   const found = ACTIVITY_BY_ROUTE.find(([route]) =>
     matches(segments(route), path)

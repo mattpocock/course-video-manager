@@ -638,7 +638,7 @@ The stretches Matt is working in the CVM, each labelled with one **Activity**: w
 _Avoid_: Screen time, Session time, Tracked time, Work time
 
 **Activity**:
-What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **animatic review** (the video editor with Filming off), **editing** (kept for spans recorded before the Filming toggle; no page records it now), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the video editor with Filming on, the Streaming tab, an AV Calibration) or **other** (everything else). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
+What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **video review** (the video editor with Filming off), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the video editor with Filming on, the Streaming tab, an AV Calibration) or **other** (everything else). Two more are found only on older spans, and nothing records them now: **animatic review** (the Animatic page, now gone) and **editing** (the video editor before its Filming toggle). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, video review, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
 _Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle time is simply not Active Time)
 
 ### Background work

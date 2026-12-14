@@ -207,7 +207,7 @@ describe("Active Time in a CVM tab", () => {
 
     expect(t.sentAgo()).toEqual([
       {
-        activity: "animatic-review",
+        activity: "video-review",
         startedAgoMs: 12 * MINUTE,
         endedAgoMs: 2 * MINUTE,
       },
@@ -225,7 +225,7 @@ describe("Active Time in a CVM tab", () => {
     t.leave();
 
     expect(t.sentAgo()).toEqual([
-      { activity: "animatic-review", startedAgoMs: MINUTE, endedAgoMs: 0 },
+      { activity: "video-review", startedAgoMs: MINUTE, endedAgoMs: 0 },
     ]);
   });
 
@@ -266,13 +266,13 @@ describe("Active Time in a CVM tab", () => {
     ]);
   });
 
-  it("counts the video editor as animatic review with Filming off, and as filming with it on", () => {
+  it("counts the video editor as video review with Filming off, and as filming with it on", () => {
     const off = tab("/videos/v1/edit");
     off.interact();
     off.advance(MINUTE);
     off.leave();
     expect(off.sentAgo()).toEqual([
-      { activity: "animatic-review", startedAgoMs: MINUTE, endedAgoMs: 0 },
+      { activity: "video-review", startedAgoMs: MINUTE, endedAgoMs: 0 },
     ]);
 
     const on = tab("/videos/v1/edit");
@@ -292,7 +292,7 @@ describe("Active Time in a CVM tab", () => {
     t.film(true);
     const [review] = spansToSend(t.lastFlush());
     expect(review).toMatchObject({
-      activity: "animatic-review",
+      activity: "video-review",
       videoId: "v1",
       startedAgoMs: MINUTE,
       endedAgoMs: 0,
@@ -314,7 +314,7 @@ describe("Active Time in a CVM tab", () => {
     t.advance(10 * SECOND);
     t.leave();
     expect(t.sentAgo()).toEqual([
-      { activity: "animatic-review", startedAgoMs: 10 * SECOND, endedAgoMs: 0 },
+      { activity: "video-review", startedAgoMs: 10 * SECOND, endedAgoMs: 0 },
     ]);
   });
 
@@ -348,7 +348,7 @@ describe("Active Time in a CVM tab", () => {
     expect(activityAt("/courses/c1/archived-lessons")).toBe("planning");
     expect(activityAt("/pitches")).toBe("planning");
     expect(activityAt("/pitches/p1")).toBe("planning");
-    expect(activityAt("/videos/v1/edit")).toBe("animatic-review");
+    expect(activityAt("/videos/v1/edit")).toBe("video-review");
     expect(activityAt("/streaming/v1")).toBe("filming");
     expect(activityAt("/av-calibration")).toBe("filming");
     expect(activityAt("/")).toBe("other");
