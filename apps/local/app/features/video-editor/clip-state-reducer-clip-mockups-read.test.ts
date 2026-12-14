@@ -325,9 +325,16 @@ describe("a read that crosses the author's own edit", () => {
       type: "clip-mockups-write-failed",
       effectType: "archive-clip-mockups",
       clipMockupIds: ["db-m1"],
-      message: "refused",
+      message: "failed",
+      refused: false,
     },
-    { type: "clip-mockup-move-failed", message: "refused" },
+    {
+      type: "clip-mockup-move-failed",
+      clipMockupId: "db-m1",
+      direction: "down",
+      message: "failed",
+      refused: false,
+    },
   ])("reads again after $type", (failure) => {
     const tester = testerWith(items);
     tester.send(
@@ -340,6 +347,6 @@ describe("a read that crosses the author's own edit", () => {
     tester.send(read(items));
 
     expect(names(tester.getState())).toEqual(["m1", "m2"]);
-    expect(tester.getState().error).toMatchObject({ message: "refused" });
+    expect(tester.getState().error).toMatchObject({ message: "failed" });
   });
 });

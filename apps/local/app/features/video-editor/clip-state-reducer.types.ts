@@ -219,6 +219,8 @@ export type EditorError = {
   timestamp: number;
 };
 
+export type EditorRefusal = { message: string; timestamp: number };
+
 export type MicOffsetRefusal = { clipId: FrontendId; message: string };
 
 export type SessionId = Brand<string, "SessionId">;
@@ -266,6 +268,7 @@ export type ClipReducerState = {
    * The editor should display an error overlay and require a page refresh.
    */
   error: EditorError | null;
+  refusal?: EditorRefusal;
   /**
    * Recording sessions. Each session groups optimistic clips created during
    * a single recording. Session numbering resets on page reload.
@@ -471,6 +474,7 @@ export type ClipReducerAction =
       type: "clip-restore-failed";
       clipIds: DatabaseId[];
       message: string;
+      refused: boolean;
     }
   | {
       type: "clip-mockups-read";
@@ -481,13 +485,17 @@ export type ClipReducerAction =
     }
   | {
       type: "clip-mockup-move-failed";
+      clipMockupId: string;
+      direction: "up" | "down";
       message: string;
+      refused: boolean;
     }
   | {
       type: "clip-mockups-write-failed";
       effectType: "archive-clip-mockups" | "unarchive-clip-mockups";
       clipMockupIds: string[];
       message: string;
+      refused: boolean;
     }
   | {
       type: "permanently-remove-archived";
