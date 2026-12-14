@@ -8,8 +8,9 @@ import {
 } from "./animatic-subtitles";
 import {
   ANIMATIC_FPS,
-  buildAnimaticTimeline,
+  segmentFrames,
   type AnimaticClipMockup,
+  type AnimaticSegment,
 } from "./animatic-timeline";
 
 /**
@@ -17,23 +18,23 @@ import {
  * the Shorts renderer would cut the line into, laid over its speech.
  */
 
-const segmentFor = (line: string, durationSeconds: number) =>
-  buildAnimaticTimeline([
-    {
-      id: "cm_1",
-      line,
-      position: 1,
-      durationSeconds,
-      chapterId: null,
-      imageUrl: "/api/clip-mockups/cm_1/image",
-      audioUrl: "/api/clip-mockups/cm_1/audio",
-      imageMissing: false,
-      audioMissing: false,
-      speechStartSeconds: 0,
-      voiceStatus: "ready",
-      voiceError: null,
-    } satisfies AnimaticClipMockup,
-  ]).segments[0]!;
+const segmentFor = (line: string, durationSeconds: number): AnimaticSegment => {
+  const mockup: AnimaticClipMockup = {
+    id: "cm_1",
+    line,
+    position: 1,
+    durationSeconds,
+    chapterId: null,
+    imageUrl: "/api/clip-mockups/cm_1/image",
+    audioUrl: "/api/clip-mockups/cm_1/audio",
+    imageMissing: false,
+    audioMissing: false,
+    speechStartSeconds: 0,
+    voiceStatus: "ready",
+    voiceError: null,
+  };
+  return { mockup, startFrame: 0, ...segmentFrames(durationSeconds) };
+};
 
 describe("subtitleCuesForSegment", () => {
   it("shows a short line whole, from the first frame to the end of the gap", () => {

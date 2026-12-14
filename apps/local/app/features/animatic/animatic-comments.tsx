@@ -4,7 +4,6 @@ import {
   useContext,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 import { useParams } from "react-router";
@@ -32,7 +31,7 @@ import {
 } from "./use-animatic-comment-reducers";
 
 /**
- * Clip Mockup Comments in the Animatic's sidebar — the author's notes on one
+ * Clip Mockup Comments on the editor's timeline — the author's notes on one
  * moment or one Chapter.
  *
  * LIKE A COMMENT IN A GOOGLE DOC. A row or a divider with comments carries an
@@ -40,14 +39,12 @@ import {
  * only. Either opens the thread in a popover, where a comment is added, edited
  * and deleted. A comment has no author: the CVM has no users.
  *
- * RIGHT-CLICK IS A SECOND DOOR. Anywhere the Animatic shows a Clip Mockup —
- * its sidebar row, its frame on the stage — `AnimaticCommentContextMenu`
- * answers a right-click with a menu whose item opens that same thread.
+ * RIGHT-CLICK IS A SECOND DOOR. A timeline item's menu carries
+ * `commentMenuItems`, whose item opens that same thread.
  *
- * KEPT APART FROM THE ROWS. The page hands comments down through
+ * KEPT APART FROM THE ROWS. Section review hands comments down through
  * `AnimaticCommentsProvider`, never folded into the Clip Mockups or Chapters,
- * so a new comment can never change the rows `useStableMockups` holds and so
- * can never remount the Player mid-watch.
+ * so a new comment can never change the timeline's items.
  */
 
 export interface AnimaticComment {
@@ -108,80 +105,12 @@ export const commentMenuItems = (count: number, onComment: () => void) =>
     ],
   }) satisfies ActionMenuGroups;
 
-/**
- * A right-click menu over anything that shows a Clip Mockup. Its one item
- * opens the Clip Mockup's comment thread, which the caller holds open through
- * `AnimaticCommentThread`'s `open` and `onOpenChange`.
- */
-export function AnimaticCommentContextMenu(props: {
-  readonly target: AnimaticCommentTarget;
-  readonly onComment: () => void;
-  /** Called as the menu opens and closes — the stage pauses the Player here. */
-  readonly onOpenChange?: (open: boolean) => void;
-  /** No menu at all — the browser's own answers the right-click. */
-  readonly disabled?: boolean;
-  readonly children: ReactNode;
-}) {
-  const comments = useCommentsOn(props.target);
-  const videoId = useVideoIdParam();
-  return (
-    <ContextMenu onOpenChange={props.onOpenChange}>
-      <ContextMenuTrigger asChild disabled={props.disabled}>
-        {props.children}
-      </ContextMenuTrigger>
-      {/* Focus stays where the item sends it: handed back to the trigger, it
-          lands outside the thread as the thread opens, and closes it again. */}
-      <EntityMenuContent
-        menu="context"
-        onCloseAutoFocus={(e) => e.preventDefault()}
-        entity={{ type: props.target.type, id: props.target.id, videoId }}
-        groups={commentMenuItems(comments.length, props.onComment)}
-      />
-    </ContextMenu>
-  );
-}
-
-/** Every Animatic surface renders under `/videos/:videoId/animatic`. */
 function useVideoIdParam(): string {
   const { videoId } = useParams();
   if (!videoId) {
     throw new Error("Animatic comments render only under /videos/:videoId");
   }
   return videoId;
-}
-
-/**
- * The stage's comment thread, opened by its own button or by a right-click on
- * the frame. Both PAUSE the Player first, so the comment lands on the frame
- * that was on screen. With no Clip Mockup on screen the menu is disabled, not
- * removed, so the Player it wraps is never remounted.
- */
-export function useStageComments(props: {
-  readonly activeMockupId: string | undefined;
-  readonly pause: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const target: AnimaticCommentTarget = {
-    type: "clip-mockup",
-    id: props.activeMockupId ?? "",
-  };
-  return {
-    menu: {
-      target,
-      disabled: !props.activeMockupId,
-      onOpenChange: (menuOpen: boolean) => {
-        if (menuOpen) props.pause();
-      },
-      onComment: () => setOpen(true),
-    },
-    thread: {
-      variant: "stage",
-      target,
-      onOpen: props.pause,
-      open,
-      onOpenChange: setOpen,
-    },
-  } as const;
 }
 
 /**
@@ -194,8 +123,9 @@ export function useStageComments(props: {
  * is on screen. THE TARGET IS FROZEN WHILE THE THREAD IS OPEN, so a comment
  * typed as the Animatic plays on still lands on the moment it was opened on.
  *
- * Pass `open` and `onOpenChange` to open it from outside its own button, as
- * `AnimaticCommentContextMenu` does. `onOpen` is for the button alone.
+ * Pass `open` and `onOpenChange` to open it from outside its own button, as a
+ * timeline item's menu and a copied Comment link do. `onOpen` is for the
+ * button alone.
  */
 export function AnimaticCommentThread(props: {
   readonly target: AnimaticCommentTarget;

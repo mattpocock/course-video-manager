@@ -170,7 +170,7 @@ const duplicateVideo = (sourceVideoId: string) =>
     })
   );
 
-/** The Animatic page's own missing-file check, per row. */
+/** The editor's own missing-file check, per row. */
 const animaticReport = (lineageId: string, videoId: string) =>
   run(
     Effect.gen(function* () {

@@ -4,11 +4,7 @@ import {
   sectionClockAt,
   sectionRunTime,
 } from "./animatic-section-clock";
-import {
-  ANIMATIC_FPS,
-  buildAnimaticTimeline,
-  type AnimaticClipMockup,
-} from "./animatic-timeline";
+import { ANIMATIC_FPS, segmentFrames } from "./animatic-timeline";
 
 /**
  * The Section clock is how long the author still has to sit through a
@@ -24,22 +20,10 @@ const video = (id: string, title: string, durationsSeconds: number[]) => ({
 });
 
 const framesOf = (durations: number[]) =>
-  buildAnimaticTimeline(
-    durations.map((durationSeconds, i): AnimaticClipMockup => ({
-      id: `cm_${i}`,
-      line: "",
-      position: i + 1,
-      chapterId: null,
-      durationSeconds,
-      imageUrl: "",
-      audioUrl: null,
-      imageMissing: false,
-      audioMissing: false,
-      speechStartSeconds: 0,
-      voiceStatus: "ready",
-      voiceError: null,
-    }))
-  ).durationInFrames;
+  durations.reduce(
+    (frames, seconds) => frames + segmentFrames(seconds).durationInFrames,
+    0
+  );
 
 describe("sectionRunTime", () => {
   it("counts the same frames the player plays for each Animatic", () => {

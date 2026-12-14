@@ -12,7 +12,7 @@ export interface AnimaticFileRow {
   readonly audioPath: string | null;
 }
 
-/** What the Animatic page needs to know about one row's files. */
+/** What the editor's Clip Mockups need to know about one row's files. */
 export interface AnimaticRowFiles {
   readonly imageMissing: boolean;
   /** The row names no WAV yet, or names one that is not on disk. */

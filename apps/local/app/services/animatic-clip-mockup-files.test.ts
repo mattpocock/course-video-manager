@@ -9,7 +9,7 @@ import { pcmToWav } from "./clip-mockup-speech-service";
 import { readEnv } from "@/packages/env";
 
 // ===========================================================================
-// The Animatic page's file check, against TWO Storage Roots.
+// The editor's Clip Mockup file check, against TWO Storage Roots.
 //
 // It answers from one directory listing per root instead of a stat per file
 // (#2337), so these pin that the answer is still the same one the per-file

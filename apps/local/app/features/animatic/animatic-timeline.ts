@@ -1,7 +1,6 @@
 import { AUTO_EDITED_END_PADDING_SECONDS } from "@/silence-detection-constants";
 import { estimateSpokenSeconds } from "@cvm/core/features/clip-mockups/estimate-spoken-seconds";
 import type { ClipMockupVoiceStatus } from "@cvm/core/features/clip-mockups/voice-status";
-import { formatDuration } from "@/lib/format-duration";
 
 /**
  * The Animatic's clock.
@@ -9,8 +8,7 @@ import { formatDuration } from "@/lib/format-duration";
  * An Animatic is a Video's Clip Mockups played end to end: each frame held for
  * exactly as long as its line takes to say, then a short gap, then the next.
  * Everything here is arithmetic over the rows — no React, no Remotion — so the
- * run time the page prints, the frame the scrub bar lands on and the frame a
- * "jump to number 14" seeks to are all the same numbers.
+ * editor's run times, the Section clock and the player count the same frames.
  */
 
 /**
@@ -76,7 +74,7 @@ export function clipMockupSpeechSeconds(mockup: {
   return estimate > 0 ? estimate : UNVOICED_HOLD_SECONDS;
 }
 
-/** One Clip Mockup as the Animatic page needs it. */
+/** One Clip Mockup as the Animatic plays it. */
 export interface AnimaticClipMockup {
   readonly id: string;
   readonly line: string;
@@ -84,8 +82,7 @@ export interface AnimaticClipMockup {
   readonly position: number;
   /**
    * The Chapter it sits in, or `null` for one an older app wrote without a
-   * Chapter. The clock ignores it; the sidebar groups by it (see
-   * `animatic-chapters.ts`).
+   * Chapter. The clock ignores it.
    */
   readonly chapterId: string | null;
   /** Measured seconds of speech, or `null` while the voice is not `ready`. */
@@ -120,18 +117,6 @@ export interface AnimaticSegment {
   readonly durationInFrames: number;
 }
 
-export interface AnimaticTimeline {
-  readonly segments: readonly AnimaticSegment[];
-  /** The whole Animatic, in frames. Never zero — Remotion refuses that. */
-  readonly durationInFrames: number;
-  /** The whole Animatic in seconds, summed off the floats, never rounded. */
-  readonly totalSeconds: number;
-  /** Clip Mockups timed by the word-count guess: voice not made yet. */
-  readonly voicesPending: number;
-  /** Clip Mockups timed by the word-count guess: voice gave up. */
-  readonly voicesFailed: number;
-}
-
 /**
  * The frames one Clip Mockup occupies: its speech, rounded, and then the gap.
  * The ONE place this rounding happens, so the Animatic's own clock and the
@@ -147,54 +132,6 @@ export function segmentFrames(speechSeconds: number): {
     durationInFrames:
       speechInFrames + Math.round(CLIP_MOCKUP_GAP_SECONDS * ANIMATIC_FPS),
   };
-}
-
-/**
- * Lay the Clip Mockups out end to end. Frame counts are rounded per segment
- * and then accumulated, so a segment's start is always the exact sum of the
- * segments before it and the seek target can never drift off the boundary.
- */
-export function buildAnimaticTimeline(
-  mockups: readonly AnimaticClipMockup[]
-): AnimaticTimeline {
-  const segments: AnimaticSegment[] = [];
-  let startFrame = 0;
-  let totalSeconds = 0;
-  let voicesPending = 0;
-  let voicesFailed = 0;
-
-  for (const mockup of mockups) {
-    const speechSeconds = clipMockupSpeechSeconds(mockup);
-    const { speechInFrames, durationInFrames } = segmentFrames(speechSeconds);
-    if (mockup.voiceStatus === "pending") voicesPending++;
-    if (mockup.voiceStatus === "failed") voicesFailed++;
-
-    segments.push({ mockup, startFrame, speechInFrames, durationInFrames });
-    startFrame += durationInFrames;
-    totalSeconds += speechSeconds + CLIP_MOCKUP_GAP_SECONDS;
-  }
-
-  return {
-    segments,
-    durationInFrames: Math.max(1, startFrame),
-    totalSeconds,
-    voicesPending,
-    voicesFailed,
-  };
-}
-
-/**
- * The run time as the page prints it: `2:10` once every voice is measured,
- * `~2:10 (3 voices pending)` while any line is still timed by its words.
- */
-export function formatAnimaticRunTime(timeline: AnimaticTimeline): string {
-  const notes = [
-    timeline.voicesPending > 0 &&
-      `${timeline.voicesPending} voice${timeline.voicesPending === 1 ? "" : "s"} pending`,
-    timeline.voicesFailed > 0 && `${timeline.voicesFailed} failed`,
-  ].filter((note): note is string => note !== false);
-  const runTime = formatDuration(timeline.totalSeconds);
-  return notes.length === 0 ? runTime : `~${runTime} (${notes.join(", ")})`;
 }
 
 /** The index of the segment the playhead sits in, or `-1` for an empty timeline. */

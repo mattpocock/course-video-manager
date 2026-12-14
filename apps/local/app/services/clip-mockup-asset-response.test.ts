@@ -12,8 +12,8 @@ import { STORAGE_ROOTS_ENV_KEY } from "./storage-roots";
 import { readEnv } from "@/packages/env";
 
 /**
- * The Animatic route itself is view code over a loader and has no test seam of
- * its own (#1649 says so). THIS does: the route that hands a Clip Mockup's
+ * The editor's Clip Mockup player is view code and has no test seam of its own
+ * (#1649 says so). THIS does: the route that hands a Clip Mockup's
  * frame and its speech to the browser is the first thing in this app to serve
  * `audio/*`, and an audio response whose Range headers are subtly wrong does
  * not fail loudly — it silently refuses to seek, which looks like a player

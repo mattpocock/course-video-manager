@@ -1040,17 +1040,16 @@
     "local(no-comments)": 7
   },
   "apps/local/app/features/animatic/animatic-comments.tsx": {
-    "local(no-comments)": 17
+    "local(no-comments)": 11
   },
   "apps/local/app/features/animatic/animatic-composition.tsx": {
     "local(no-comments)": 19
   },
   "apps/local/app/features/animatic/animatic-course-walk.test.ts": {
-    "local(no-comments)": 5,
-    "typescript(no-non-null-assertion)": 2
+    "local(no-comments)": 2
   },
   "apps/local/app/features/animatic/animatic-course-walk.ts": {
-    "local(no-comments)": 11,
+    "local(no-comments)": 9,
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/animatic/animatic-export.ts": {
@@ -1077,7 +1076,7 @@
   },
   "apps/local/app/features/animatic/animatic-subtitles.test.ts": {
     "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 7
+    "typescript(no-non-null-assertion)": 6
   },
   "apps/local/app/features/animatic/animatic-subtitles.ts": {
     "local(no-comments)": 15,
@@ -1085,10 +1084,10 @@
   },
   "apps/local/app/features/animatic/animatic-timeline.test.ts": {
     "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 9
+    "typescript(no-non-null-assertion)": 3
   },
   "apps/local/app/features/animatic/animatic-timeline.ts": {
-    "local(no-comments)": 27,
+    "local(no-comments)": 21,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/animatic/use-animatic-comment-reducers.ts": {
