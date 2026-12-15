@@ -4,6 +4,7 @@ import {
   clipLayers,
   clips,
   recordingSessions,
+  thumbnails,
   videos as videosTable,
 } from "@cvm/core/db/schema";
 import { listVideosForExportHash } from "@cvm/core/services/db-export-hash-videos.server";
@@ -26,12 +27,23 @@ export class StorageOwnershipLoadError extends Data.TaggedError(
   readonly cause?: unknown;
 }> {}
 
+const everyFilePathInThumbnailLayers = (layers: unknown): string[] => {
+  if (Array.isArray(layers))
+    return layers.flatMap(everyFilePathInThumbnailLayers);
+  if (typeof layers !== "object" || layers === null) return [];
+  return Object.entries(layers).flatMap(([key, value]) =>
+    key === "filePath" && typeof value === "string" && value !== ""
+      ? [value]
+      : everyFilePathInThumbnailLayers(value)
+  );
+};
+
 /**
  * What the database says owns each file: every Course, every Video (in any
  * Version, archived or not) with the names of its current Exported Video,
  * and every Footage path any Clip (archived ones too: they can come back), any
- * Footage Layer (on any Clip, for the same reason) or Recording Session uses.
- * Read-only.
+ * Footage Layer (on any Clip, for the same reason) or Recording Session uses,
+ * and every image any Thumbnail row names. Read-only.
  *
  * A Recording Session no Clip points at uses its files only while it is
  * still recording, or for 7 days after it started (#2157): after that, with
@@ -57,6 +69,7 @@ export const loadStorageOwnership = (
         calibrationRows,
         originalRows,
         layerRows,
+        thumbnailRows,
       ] = await Promise.all([
         db.query.courses.findMany({ columns: { id: true, name: true } }),
         listVideosForExportHash(db),
@@ -93,6 +106,9 @@ export const loadStorageOwnership = (
           .from(clipLayers)
           .innerJoin(clips, eq(clipLayers.clipId, clips.id))
           .where(isNotNull(clipLayers.footagePath)),
+        db
+          .select({ filePath: thumbnails.filePath, layers: thumbnails.layers })
+          .from(thumbnails),
       ]);
 
       const footageUses: StorageOwnershipInput["footageUses"][number][] = [];
@@ -151,6 +167,10 @@ export const loadStorageOwnership = (
           ),
           ...originalRows.map((v) => v.original).filter((p) => p !== ""),
         ],
+        thumbnailImages: thumbnailRows.flatMap((t) => [
+          ...(t.filePath ? [t.filePath] : []),
+          ...everyFilePathInThumbnailLayers(t.layers),
+        ]),
       };
       return assignStorageBuckets(input, roots);
     },

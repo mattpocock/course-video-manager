@@ -104,8 +104,8 @@ export const STORAGE_BUCKET_FILES_MESSAGE_TYPES = [
 
 /**
  * The only Storage Buckets the Storage page can delete: their files are
- * rebuilt on demand (the Overlay Render Cache, export scratch) or are no
- * Video's current Exported Video. Raw Footage is never deleted outright
+ * rebuilt on demand (the Overlay Render Cache, export scratch), are no
+ * Video's current Exported Video, or are unused Thumbnail images. Raw Footage is never deleted outright
  * (Unused Footage has its own delete, #2423), and Clip Mockups are
  * only viewed and moved (ADR 0041).
  */
@@ -113,6 +113,7 @@ export const DELETABLE_STORAGE_BUCKETS = [
   "overlay-render-cache",
   "export-scratch",
   "orphaned-exports",
+  "unused-thumbnail-images",
 ] as const satisfies readonly StorageBucket["kind"][];
 
 export type DeletableStorageBucketId =
