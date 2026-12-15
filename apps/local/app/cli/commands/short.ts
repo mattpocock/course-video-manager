@@ -13,6 +13,7 @@ import { draftIdArg } from "../entity-id";
 import { enqueueJob, JOB_KIND_SPECS } from "../../../sidecar/job-specs";
 import { withFootageJobs } from "./footage-jobs";
 import { waitForShortRender } from "./short-render-wait";
+import { jobLogPath } from "./follow-job";
 import { HELP, RENDER_HELP } from "./short.help";
 import { createCmd } from "./short-create";
 import { postCmd, queueCmd } from "./short-post";
@@ -70,7 +71,7 @@ const renderCmd = Command.make(
             jobId: job.id,
             status: "queued",
             videoId,
-            log: `.data/logs/jobs/${job.id}.jsonl`,
+            log: jobLogPath(job.id),
           });
         }
 

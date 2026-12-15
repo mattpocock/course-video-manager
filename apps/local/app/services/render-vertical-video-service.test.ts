@@ -50,15 +50,25 @@ describe("RenderVerticalVideoService", () => {
    * subprocess: `overlays` collects the props each render hands it, which is
    * where the subtitles end up.
    */
-  function buildTestLayer(overlays: OverlayProps[] = []) {
+  function buildTestLayer(
+    overlays: OverlayProps[] = [],
+    opts: {
+      fps?: number;
+      singlePassCalls?: ReadonlyArray<{ duration: number }>[];
+    } = {}
+  ) {
     const dbLayer = Layer.succeed(DrizzleService, testDb as any);
 
     const fakeFfmpeg = Layer.succeed(FFmpegCommandsService, {
-      getFPS: () => Effect.succeed(10),
+      getFPS: () => Effect.succeed(opts.fps ?? 10),
     } as any);
     const fakeEncode = Layer.succeed(FFmpegEncodeService, {
-      createAndConcatenateVideoClipsSinglePass: () =>
-        Effect.succeed("/tmp/fake-concatenated.mp4"),
+      createAndConcatenateVideoClipsSinglePass: (
+        clips: ReadonlyArray<{ duration: number }>
+      ) => {
+        opts.singlePassCalls?.push(clips);
+        return Effect.succeed("/tmp/fake-concatenated.mp4");
+      },
       normalizeAudio: () => Effect.succeed("/tmp/fake-normalized.mp4"),
       // The composite is the pass that writes the Short's file.
       compositeOverlay: (_c: string, _o: string, output: string) =>
@@ -223,6 +233,40 @@ describe("RenderVerticalVideoService", () => {
           text: "Hi there.",
         });
       }).pipe(Effect.provide(buildTestLayer(overlays)));
+    }
+  );
+
+  it.effect(
+    "cuts each Clip to whole 60 fps frames and places the subtitles on that timeline, not on the exact spans (#2807)",
+    () => {
+      const overlays: OverlayProps[] = [];
+      const singlePassCalls: ReadonlyArray<{ duration: number }>[] = [];
+      return Effect.gen(function* () {
+        const { videoId } = yield* seedShort(
+          Array.from({ length: 9 }, (_, i) => ({
+            text: `Line ${i}.`,
+            seconds: 1.005,
+          }))
+        );
+        const service = yield* RenderVerticalVideoService;
+        yield* service.renderVerticalVideo({ videoId });
+
+        const clipOf1005MsCutAs61Frames = 61 / 60;
+        const cut = singlePassCalls.at(0) ?? [];
+        expect(cut).toHaveLength(9);
+        for (const clip of cut)
+          expect(clip.duration).toBeCloseTo(clipOf1005MsCutAs61Frames, 9);
+        const overlay = overlays.at(0);
+        expect(overlay?.durationInFrames).toBe(9 * 61);
+        const lastLineAtFrame488Not482 = 8 * 61;
+        expect(overlay?.subtitles.at(-1)).toEqual({
+          startFrame: lastLineAtFrame488Not482,
+          endFrame: 9 * 61,
+          text: "Line 8.",
+        });
+      }).pipe(
+        Effect.provide(buildTestLayer(overlays, { fps: 60, singlePassCalls }))
+      );
     }
   );
 

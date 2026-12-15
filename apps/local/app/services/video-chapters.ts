@@ -2,7 +2,7 @@ import { mergeTimeline } from "@cvm/core/lib/timeline";
 import { formatDuration } from "@/lib/format-duration";
 import { EXPORT_FRAME_EPSILON } from "@/packages/clip-source";
 import {
-  exportedClipSecondsIn,
+  exportedClipSeconds,
   type SourceClipDuration,
 } from "@/services/export-duration-check";
 
@@ -16,8 +16,8 @@ import {
  *
  * - A Chapter starts at the floored sum of what the Clips above it add to the
  *   EXPORTED video: each Clip's span of source, plus the long Pause the export
- *   appends to a Clip whose Pause Type is "long", in whole frames on a Video
- *   exported Clip by Clip ({@link exportedClipSecondsIn}). So a
+ *   appends to a Clip whose Pause Type is "long", in whole export frames
+ *   ({@link exportedClipSeconds}). So a
  *   timestamp lands where its Chapter is in the exported file.
  * - A Chapter with no Clip time below it (the next Chapter, or the end of the
  *   Video, starts at the same second) is dropped.
@@ -33,7 +33,7 @@ export type VideoChapter = {
 /**
  * One item of a Video's timeline, in timeline order. A Clip's
  * `durationSeconds` is what it adds to the exported video: build them with
- * {@link exportedClipSecondsIn}.
+ * {@link exportedClipSeconds}.
  */
 export type ChapterTimelineItem =
   { kind: "clip"; durationSeconds: number } | { kind: "chapter"; name: string };
@@ -79,11 +79,10 @@ export const buildVideoChaptersFromRows = (
   clips: (SourceClipDuration & { order: string })[],
   chapters: { order: string; name: string }[]
 ): VideoChapter[] => {
-  const secondsOf = exportedClipSecondsIn(clips);
   const timeline = mergeTimeline({ clips, chapters }).map(
     (entry): ChapterTimelineItem =>
       entry.type === "clip"
-        ? { kind: "clip", durationSeconds: secondsOf(entry.data) }
+        ? { kind: "clip", durationSeconds: exportedClipSeconds(entry.data) }
         : { kind: "chapter", name: entry.data.name }
   );
 

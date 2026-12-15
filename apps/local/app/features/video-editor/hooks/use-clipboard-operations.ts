@@ -5,7 +5,7 @@ import {
   type ChapterTimelineItem,
 } from "@/services/video-chapters";
 import {
-  exportedClipSecondsIn,
+  exportedClipSeconds,
   type SourceClipDuration,
 } from "@/services/export-duration-check";
 import { isClip, isChapter } from "../clip-utils";
@@ -75,14 +75,6 @@ export const useClipboardOperations = (items: TimelineItem[]) => {
   // The same chapter list the published course.json carries, in the
   // YouTube "0:00 Chapter Name" form.
   const youtubeChapters = useMemo(() => {
-    const secondsOf = exportedClipSecondsIn(
-      items
-        .filter(
-          (item): item is ClipOnDatabase =>
-            isClip(item) && item.type === "on-database"
-        )
-        .map(asSourceClipDuration)
-    );
     const timeline = items
       .map((item): ChapterTimelineItem | null => {
         if (isChapter(item)) {
@@ -90,7 +82,7 @@ export const useClipboardOperations = (items: TimelineItem[]) => {
         } else if (isClip(item) && item.type === "on-database") {
           return {
             kind: "clip",
-            durationSeconds: secondsOf(asSourceClipDuration(item)),
+            durationSeconds: exportedClipSeconds(asSourceClipDuration(item)),
           };
         }
         return null;
