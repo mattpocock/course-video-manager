@@ -32,16 +32,16 @@ export const youtubeJobKind = definePostingJobKind({
   params: JOB_PARAMS["youtube"],
   run: (params, ctx) =>
     Effect.gen(function* () {
-      const thumbnail = yield* Effect.gen(function* () {
-        const thumbnails = yield* ThumbnailOperationsService;
-        return yield* thumbnails.getThumbnailById(params.thumbnailId);
-      }).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null)));
       // An archived Thumbnail is a deleted one: it is never uploaded.
-      if (
-        !thumbnail?.filePath ||
-        thumbnail.videoId !== params.videoId ||
-        thumbnail.archivedAt
-      ) {
+      const thumbnail = yield* Effect.flatMap(
+        ThumbnailOperationsService,
+        (thumbnails) =>
+          thumbnails.getThumbnailToUpload({
+            videoId: params.videoId,
+            thumbnailId: params.thumbnailId,
+          })
+      );
+      if (!thumbnail?.filePath) {
         return yield* new PostNotStartedError({
           message: "A thumbnail must be selected before uploading",
         });

@@ -104,6 +104,32 @@ const createThumbnailOperations = (db: Database) => {
     return thumbnail;
   });
 
+  const getThumbnailToUpload = Effect.fn("getThumbnailToUpload")(
+    function* (input: {
+      readonly videoId: string;
+      readonly thumbnailId: string;
+    }) {
+      const named = yield* makeDbCall(() =>
+        db.query.thumbnails.findFirst({
+          where: and(
+            eq(thumbnails.id, input.thumbnailId),
+            eq(thumbnails.videoId, input.videoId)
+          ),
+        })
+      );
+      if (!named || named.archivedAt === null) return named;
+      return yield* makeDbCall(() =>
+        db.query.thumbnails.findFirst({
+          where: and(
+            eq(thumbnails.videoId, input.videoId),
+            eq(thumbnails.lineageId, named.lineageId),
+            isNull(thumbnails.archivedAt)
+          ),
+        })
+      );
+    }
+  );
+
   /**
    * Writes `set(existing)` to one Thumbnail: the row locked, and the Draft
    * guard run, in the write's own transaction. NotFoundError if missing.
@@ -267,6 +293,7 @@ const createThumbnailOperations = (db: Database) => {
     searchThumbnailDiagrams,
     createThumbnail,
     getThumbnailById,
+    getThumbnailToUpload,
     updateThumbnail,
     recordThumbnailDiagramSources,
     archiveThumbnail,

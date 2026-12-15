@@ -310,8 +310,8 @@ describe("drizzle migrations", () => {
   it(
     "0028 backfills each Clip's Transcription status from what it already had",
     async () => {
-      // Migrate to just before 0028, seed the Clips, then run the real folder
-      // for 0028.
+      // Migrate to just before 0028, seed the Clips, then run 0028 alone: its
+      // Clips point at no Video, which 0070's rewrite of every Clip refuses.
       const { close, db } = await migrateUpTo("0028_clip_transcription_status");
 
       // Clip rows only: the Video they point at is beside the point here.
@@ -327,7 +327,7 @@ describe("drizzle migrations", () => {
       `);
       await db.execute(sql`SET session_replication_role = DEFAULT`);
 
-      await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+      await migrateThrough(db, "0028_clip_transcription_status");
 
       const rows = await db.execute<{ id: string; status: string }>(
         sql`SELECT id, transcription_status AS status FROM "course-video-manager_clip" ORDER BY "order"`

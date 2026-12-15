@@ -50,7 +50,7 @@ A Course's one **Branch**, named `main`. It keeps the author's Draft, and its he
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
-What makes a **Section**, **Lesson**, **Video** or **Learning Goal** "the same one" across Commits and the **Draft**, even though each has its own copy. A **Revert** moves each **Planning Diagram** goal box onto the restored Learning Goal of the same Lineage.
+What makes a **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** or **Thumbnail** "the same one" across Commits and the **Draft**, even though each has its own copy. A Commit and a **Revert** keep it; every other copy (Duplicate Course, a copied Video, a split) makes a new one. A Revert moves each **Planning Diagram** goal box onto the restored Learning Goal of the same Lineage, and a YouTube upload queued before it sends the restored Thumbnail of the same Lineage.
 _Avoid_: Stable id, Original id
 
 **Publish**:

@@ -406,6 +406,9 @@ export const clips = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
+    lineageId: varchar("lineage_id", { length: 255 })
+      .notNull()
+      .default(sql`gen_random_uuid()::text`),
     videoId: varchar("video_id", { length: 255 })
       .references(() => videos.id, { onDelete: "cascade" })
       .notNull(),
@@ -1205,6 +1208,9 @@ export const chapters = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
+    lineageId: varchar("lineage_id", { length: 255 })
+      .notNull()
+      .default(sql`gen_random_uuid()::text`),
     videoId: varchar("video_id", { length: 255 })
       .references(() => videos.id, { onDelete: "cascade" })
       .notNull(),
@@ -1248,6 +1254,9 @@ export const clipMockups = createTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
+    lineageId: varchar("lineage_id", { length: 255 })
+      .notNull()
+      .default(sql`gen_random_uuid()::text`),
     videoId: varchar("video_id", { length: 255 })
       .references(() => videos.id, { onDelete: "cascade" })
       .notNull(),
@@ -1841,6 +1850,9 @@ export const thumbnails = createTable("thumbnail", {
     .notNull()
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
+  lineageId: varchar("lineage_id", { length: 255 })
+    .notNull()
+    .default(sql`gen_random_uuid()::text`),
   videoId: varchar("video_id", { length: 255 })
     .references(() => videos.id, { onDelete: "cascade" })
     .notNull(),

@@ -119,7 +119,7 @@ describe("duplicateCourse — schema-drift guard", () => {
       ],
       // Clip Origin: a duplicated Course is a user-made copy, so its Clips
       // are stamped `copy` (asserted below), not carried.
-      notCopied: ["id", "videoId", "origin"],
+      notCopied: ["id", "lineageId", "videoId", "origin"],
     },
     // A Landscape Clip's Layers, a Footage Layer here: every column carries
     // over, so the copy draws the same picture (#2604 story 11).
@@ -148,7 +148,7 @@ describe("duplicateCourse — schema-drift guard", () => {
     chapter: {
       table: schema.chapters,
       copied: ["name", "order"],
-      notCopied: ["rev", "id", "videoId", "archived", "createdAt"],
+      notCopied: ["rev", "id", "lineageId", "videoId", "archived", "createdAt"],
     },
     clipMockup: {
       table: schema.clipMockups,
@@ -161,7 +161,15 @@ describe("duplicateCourse — schema-drift guard", () => {
         "voiceError",
         "order",
       ],
-      notCopied: ["rev", "id", "videoId", "chapterId", "archived", "createdAt"],
+      notCopied: [
+        "rev",
+        "id",
+        "lineageId",
+        "videoId",
+        "chapterId",
+        "archived",
+        "createdAt",
+      ],
     },
     clipMockupComment: {
       table: schema.clipMockupComments,
@@ -179,6 +187,7 @@ describe("duplicateCourse — schema-drift guard", () => {
       ],
       notCopied: [
         "id",
+        "lineageId",
         "videoId",
         "archivedAt",
         "createdAt",

@@ -221,6 +221,10 @@ const DUPLICATE_NOT_CARRIED: Record<string, string> = {
     "a duplicated Course is new work, with new lineages",
   "video.lineageId":
     "a duplicated Video is a new Video (db-duplicate-course.test.ts)",
+  "clip.lineageId": "a duplicated Course is new work, with new lineages",
+  "chapter.lineageId": "a duplicated Course is new work, with new lineages",
+  "clip_mockup.lineageId": "a duplicated Course is new work, with new lineages",
+  "thumbnail.lineageId": "a duplicated Course is new work, with new lineages",
   "video.youtubeDraftTitle":
     "a YouTube Draft is for posting the source's Video, not its copy",
   "video.youtubeDraftDescription":
