@@ -21,6 +21,7 @@ import {
 } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -427,7 +428,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     return yield* makeDbCall(() =>
       db
         .update(sections)
-        .set({ archivedAt: new Date() })
+        .set({ archivedAt: now() })
         .where(eq(sections.id, sectionId))
     );
   });

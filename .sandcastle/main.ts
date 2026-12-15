@@ -1,5 +1,6 @@
 import * as sandcastle from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
+import { log } from "./log";
 
 /**
  * A sandbox runs the test suite against the host's test Postgres (ADR 0046):
@@ -18,7 +19,7 @@ const MAX_ITERATIONS = 10;
 const MAX_PARALLEL = 4;
 
 for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
-  console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
+  log.info(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
   // Phase 1: Plan — orchestrator agent analyzes issues and picks parallelizable work
   const plan = await sandcastle.run({
@@ -40,15 +41,13 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   };
 
   if (issues.length === 0) {
-    console.log("No issues to work on. Exiting.");
+    log.info("No issues to work on. Exiting.");
     break;
   }
 
-  console.log(
-    `Planning complete. ${issues.length} issue(s) to work in parallel:`
-  );
+  log.info(`Planning complete. ${issues.length} issue(s) to work in parallel:`);
   for (const issue of issues) {
-    console.log(`  #${issue.number}: ${issue.title} → ${issue.branch}`);
+    log.info(`  #${issue.number}: ${issue.title} → ${issue.branch}`);
   }
 
   // Phase 2: Execute + Review — implement then review each branch, max 4 in parallel
@@ -117,7 +116,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
 
   for (const [i, outcome] of settled.entries()) {
     if (outcome.status === "rejected") {
-      console.error(
+      log.error(
         `  ✗ #${issues[i].number} (${issues[i].branch}) failed: ${outcome.reason}`
       );
     }
@@ -141,15 +140,15 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
 
   const completedBranches = completedIssues.map((i) => i.branch);
 
-  console.log(
+  log.info(
     `\nExecution complete. ${completedBranches.length} branch(es) with commits:`
   );
   for (const branch of completedBranches) {
-    console.log(`  ${branch}`);
+    log.info(`  ${branch}`);
   }
 
   if (completedBranches.length === 0) {
-    console.log("No commits produced. Nothing to merge.");
+    log.info("No commits produced. Nothing to merge.");
     continue;
   }
 
@@ -168,7 +167,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     },
   });
 
-  console.log("\nBranches merged.");
+  log.info("\nBranches merged.");
 }
 
-console.log("\nAll done.");
+log.info("\nAll done.");

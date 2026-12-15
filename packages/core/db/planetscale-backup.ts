@@ -1,3 +1,5 @@
+import { delay, nowMs } from "../features/time/clock.js";
+
 /**
  * Backup first, then migrate: the only way production is migrated — by the
  * `apps/remote` production build (`migrate-on-deploy.ts`, #2655) and by the
@@ -153,7 +155,7 @@ export interface BackupThenMigrateOptions {
   readonly migrate: () => Promise<void>;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => delay(ms);
 
 const waitUntilReady = async (
   opts: BackupThenMigrateOptions,
@@ -161,10 +163,10 @@ const waitUntilReady = async (
   created: BackupResponse
 ): Promise<void> => {
   const url = `${backupsUrl(opts.apiBase, opts.target)}/${encodeURIComponent(created.id)}`;
-  const deadline = Date.now() + opts.timeoutMs;
+  const deadline = nowMs() + opts.timeoutMs;
   let backup = created;
   while (!isReady(backup)) {
-    if (Date.now() >= deadline) {
+    if (nowMs() >= deadline) {
       throw new BackupFirstMigrateError(
         `Backup ${created.id} was still '${backup.state}' after ${Math.round(opts.timeoutMs / 1000)}s.`
       );

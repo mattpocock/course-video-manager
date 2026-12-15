@@ -7,10 +7,12 @@ import { parseDiffLines } from "../review/parse-diff-lines";
 import { ImplementPrOutput } from "./implement-pr-output";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithExtraction } from "../run-with-extraction";
+import { log } from "../log";
+import { readEnv, requiredEnv } from "../env";
 
-const PR_NUMBER = required("PR_NUMBER");
-const BRANCH = required("BRANCH");
-const OUTPUT_DIR = process.env.OUTPUT_DIR ?? "/tmp";
+const PR_NUMBER = requiredEnv("PR_NUMBER");
+const BRANCH = requiredEnv("BRANCH");
+const OUTPUT_DIR = readEnv("OUTPUT_DIR") ?? "/tmp";
 
 const PrView = z.object({
   title: z.string(),
@@ -77,7 +79,7 @@ query($owner:String!,$repo:String!,$number:Int!) {
   }
 }`;
 
-const [owner, repo] = required("GH_REPO").split("/");
+const [owner, repo] = requiredEnv("GH_REPO").split("/");
 const threadsJson = execFileSync(
   "gh",
   [
@@ -161,7 +163,7 @@ const result = await runWithExtraction({
   name: `implement-pr-${PR_NUMBER}`,
   agent: sandcastle.claudeCode("claude-opus-5", {
     env: {
-      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+      CLAUDE_CODE_OAUTH_TOKEN: requiredEnv("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   }),
   sandbox: noSandbox(),
@@ -201,13 +203,13 @@ const diffLines = parseDiffLines(safeSh("git diff main...HEAD"));
 const validInlineComments = result.output.newInlineComments.filter((c) => {
   const fileLines = diffLines.get(c.path);
   if (!fileLines) {
-    console.warn(
+    log.warn(
       `Dropping inline comment for ${c.path}:${c.line} — file not in diff.`
     );
     return false;
   }
   if (!fileLines.has(c.line)) {
-    console.warn(
+    log.warn(
       `Dropping inline comment for ${c.path}:${c.line} — line not in diff hunks.`
     );
     return false;
@@ -220,7 +222,7 @@ const validReplyIds = new Set(
 );
 const validThreadReplies = result.output.threadReplies.filter((r) => {
   if (!validReplyIds.has(r.commentId)) {
-    console.warn(
+    log.warn(
       `Dropping reply for commentId=${r.commentId} — not in fetched threads.`
     );
     return false;
@@ -257,11 +259,11 @@ fs.writeFileSync(
   commitsThisRun > 0 ? "true" : "false"
 );
 
-console.log(`\nImplement-PR complete.`);
-console.log(`  commits this run: ${commitsThisRun}`);
-console.log(`  thread replies: ${validThreadReplies.length}`);
-console.log(`  new inline comments: ${validInlineComments.length}`);
-console.log(`  top-level comments: ${result.output.topLevelComments.length}`);
+log.info(`\nImplement-PR complete.`);
+log.info(`  commits this run: ${commitsThisRun}`);
+log.info(`  thread replies: ${validThreadReplies.length}`);
+log.info(`  new inline comments: ${validInlineComments.length}`);
+log.info(`  top-level comments: ${result.output.topLevelComments.length}`);
 
 function sh(cmd: string): string {
   return execSync(cmd, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -275,17 +277,8 @@ function safeSh(cmd: string): string {
   }
 }
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    console.error(`Missing required env var: ${name}`);
-    process.exit(1);
-  }
-  return value;
-}
-
 function fail(message: string): never {
-  console.error(`\nFAILED: ${message}`);
+  log.error(`\nFAILED: ${message}`);
   fs.writeFileSync(path.join(OUTPUT_DIR, "failure_reason.txt"), message);
   process.exit(1);
 }

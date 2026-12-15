@@ -5,6 +5,7 @@ import {
   SLOT_PATTERNS,
   type SlotScheduleEntry,
 } from "./slot-schedule.js";
+import { toDate } from "../time/clock.js";
 
 /**
  * The Slot Schedule, as a pure function: given `now`, the Posting Queue's
@@ -14,7 +15,7 @@ import {
  * 2026-11-03 is a Tuesday; 2026-10-30 a Friday; 2026-10-31/11-01 the weekend.
  */
 
-const at = (iso: string) => new Date(iso).getTime();
+const at = (iso: string) => toDate(iso).getTime();
 
 let seq = 0;
 const entry = (
@@ -45,7 +46,7 @@ const postedAt = (slot: string) =>
     endedAt: at(slot) + 60_000,
   });
 
-const iso = (ms: number) => new Date(ms).toISOString();
+const iso = (ms: number) => toDate(ms).toISOString();
 
 const project = (now: number, entries: SlotScheduleEntry[]) =>
   projectPostingQueue({ now, entries, patterns: SLOT_PATTERNS }).map((p) =>

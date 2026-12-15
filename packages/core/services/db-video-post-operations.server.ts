@@ -3,6 +3,7 @@ import { videoPosts } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Effect } from "effect";
+import { now } from "../features/time/clock.js";
 
 export type VideoPostPlatform = "youtube-shorts" | "buffer";
 
@@ -75,7 +76,7 @@ const createVideoPostOperations = (db: Database) => {
     const results = yield* makeDbCall(() =>
       db
         .update(videoPosts)
-        .set({ postedAt: new Date() })
+        .set({ postedAt: now() })
         .where(eq(videoPosts.id, id))
         .returning()
     );

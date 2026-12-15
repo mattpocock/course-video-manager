@@ -5,11 +5,13 @@ import { z } from "zod";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithExtraction } from "../run-with-extraction";
+import { log } from "../log";
+import { readEnv, requiredEnv } from "../env";
 
-const PR_NUMBER = required("PR_NUMBER");
-const BRANCH = required("BRANCH");
-const BASE_REF = required("BASE_REF");
-const OUTPUT_DIR = process.env.OUTPUT_DIR ?? "/tmp";
+const PR_NUMBER = requiredEnv("PR_NUMBER");
+const BRANCH = requiredEnv("BRANCH");
+const BASE_REF = requiredEnv("BASE_REF");
+const OUTPUT_DIR = readEnv("OUTPUT_DIR") ?? "/tmp";
 
 execFileSync("git", ["fetch", "origin", BASE_REF], { stdio: "inherit" });
 
@@ -22,7 +24,7 @@ if (mergeBase === baseSha) {
     `\`agent:update-branch\`: branch is already up to date with \`origin/${BASE_REF}\`. No merge needed.`
   );
   writeNoPush();
-  console.log("Already up to date — nothing to do.");
+  log.info("Already up to date — nothing to do.");
   process.exit(0);
 }
 
@@ -33,11 +35,11 @@ if (mergeResult.status === "clean") {
     `\`agent:update-branch\`: merged \`origin/${BASE_REF}\` (\`${baseSha.slice(0, 7)}\`) into \`${BRANCH}\` cleanly — no conflicts.`
   );
   writePush();
-  console.log("Clean merge — wrapper will push.");
+  log.info("Clean merge — wrapper will push.");
   process.exit(0);
 }
 
-console.log(
+log.info(
   `Merge produced conflicts in ${mergeResult.conflicts.length} file(s) — invoking agent.`
 );
 
@@ -49,7 +51,7 @@ const result = await runWithExtraction({
   name: `update-branch-pr-${PR_NUMBER}`,
   agent: sandcastle.claudeCode("claude-opus-5", {
     env: {
-      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+      CLAUDE_CODE_OAUTH_TOKEN: requiredEnv("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   }),
   sandbox: noSandbox(),
@@ -82,11 +84,10 @@ if (unresolved) {
 
 writeComment(result.output.comment);
 writePush();
-console.log(`Agent resolved conflicts. Wrapper will push ${postSha}.`);
+log.info(`Agent resolved conflicts. Wrapper will push ${postSha}.`);
 
 function tryMerge():
-  | { status: "clean" }
-  | { status: "conflict"; conflicts: string[] } {
+  { status: "clean" } | { status: "conflict"; conflicts: string[] } {
   try {
     execFileSync("git", ["merge", `origin/${BASE_REF}`, "--no-edit"], {
       stdio: "inherit",
@@ -120,17 +121,8 @@ function sh(cmd: string): string {
   return execSync(cmd, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    console.error(`Missing required env var: ${name}`);
-    process.exit(1);
-  }
-  return value;
-}
-
 function fail(message: string): never {
-  console.error(`\nFAILED: ${message}`);
+  log.error(`\nFAILED: ${message}`);
   fs.writeFileSync(path.join(OUTPUT_DIR, "failure_reason.txt"), message);
   process.exit(1);
 }
