@@ -193,6 +193,7 @@ function readBaseline(root: string): Baseline {
 
 interface Base {
   baseline: Baseline | undefined;
+  at: string;
   renames: Map<string, string>;
 }
 
@@ -207,14 +208,10 @@ function readBase(root: string): Base {
     console.warn(
       `lint-ratchet: ${BASE_REF} is missing; renames are not followed and the baseline is not compared with it.`
     );
-    return { baseline: undefined, renames };
+    return { baseline: undefined, at: BASE_REF, renames };
   }
-  const diff = gitOrFail(root, [
-    "diff",
-    "--name-status",
-    "-M",
-    forkPoint(root),
-  ]);
+  const fork = forkPoint(root);
+  const diff = gitOrFail(root, ["diff", "--name-status", "-M", fork]);
   for (const line of diff.split("\n")) {
     const [status, from, to] = line.split("\t");
     if (status?.startsWith("R") && from && to) renames.set(to, from);
@@ -222,18 +219,19 @@ function readBase(root: string): Base {
   const listed = gitOrFail(root, [
     "ls-tree",
     "--name-only",
-    BASE_REF,
+    fork,
     "--",
     BASELINE_PATH,
   ]);
+  const at = gitOrFail(root, ["rev-parse", "--short", fork]).trim();
   const baseline =
     listed.trim() === ""
       ? {}
       : parseBaseline(
-          gitOrFail(root, ["show", `${BASE_REF}:${BASELINE_PATH}`]),
-          `${BASE_REF}:${BASELINE_PATH}`
+          gitOrFail(root, ["show", `${fork}:${BASELINE_PATH}`]),
+          `${BASELINE_PATH} at ${at}`
         );
-  return { baseline, renames };
+  return { baseline, at, renames };
 }
 
 function forkPoint(root: string): string {
@@ -373,7 +371,9 @@ function write(root: string, args: Args, baseline: Baseline) {
 
 function check(root: string, args: Args, baseline: Baseline) {
   const files = args.files.map((f) => toRepoPath(root, f));
-  const lintable = files.filter((f) => LINTABLE.test(f));
+  const lintable = files.filter(
+    (f) => LINTABLE.test(f) && existsSync(path.join(root, f))
+  );
   if (files.length > 0 && lintable.length === 0) return;
   requireCoreBuild(root, lintable);
   const base = readBase(root);
@@ -402,11 +402,11 @@ function check(root: string, args: Args, baseline: Baseline) {
     });
     if (raised.length > 0) {
       console.error(
-        `\nlint-ratchet: ${BASELINE_PATH} raises counts compared with ${BASE_REF}. The baseline only shrinks; an entry may be added only for a rule ${BASE_REF} has no entries for (--introduce).\n`
+        `\nlint-ratchet: ${BASELINE_PATH} raises counts compared with ${BASELINE_PATH} at ${base.at}, where this branch left ${BASE_REF}. The baseline only shrinks; an entry may be added only for a rule that base has no entries for (--introduce).\n`
       );
       for (const r of raised) {
         console.error(
-          `  ${r.file}  ${r.rule}: ${r.count}, ${BASE_REF} has ${r.allowed}`
+          `  ${r.file}  ${r.rule}: ${r.count}, base has ${r.allowed}`
         );
       }
       console.error("");
