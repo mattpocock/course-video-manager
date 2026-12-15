@@ -424,38 +424,6 @@ describe("the sidecar", () => {
   );
 
   it.live(
-    "puts a Job it was running back in the queue at the same attempt when it is stopped on purpose",
-    () =>
-      Effect.gen(function* () {
-        const { stop, fiber } = yield* startSidecar(JOB_KINDS);
-        const job = yield* enqueue(JOB_KINDS, "noop", { durationMs: 60_000 });
-        yield* waitForJob(job.id, (j) => j.status === "running");
-
-        yield* Deferred.succeed(stop, "SIGTERM");
-        yield* Fiber.join(fiber);
-
-        const ops = yield* JobOperationsService;
-        // A restart (tsx watch after an edit, Ctrl-C) is not the Job failing.
-        expect(yield* ops.getJob(job.id)).toMatchObject({
-          status: "queued",
-          attempt: 1,
-        });
-        const events = yield* ops.listJobEvents(job.id);
-        expect(events.at(-1)).toMatchObject({
-          type: "requeued",
-          data: { attempt: 1 },
-        });
-
-        // The next sidecar runs it from where the queue left it.
-        const next = yield* startSidecar(JOB_KINDS, "second");
-        yield* waitForJob(job.id, (j) => j.status === "running");
-        yield* Deferred.succeed(next.stop, "test over");
-        yield* Fiber.join(next.fiber);
-        expect(yield* ops.getJob(job.id)).toMatchObject({ attempt: 1 });
-      }).pipe(Effect.provide(layer()))
-  );
-
-  it.live(
     "streams Job Events to a subscriber: a snapshot of what is running, then each event as it happens",
     () =>
       Effect.gen(function* () {
@@ -594,6 +562,7 @@ describe("the sidecar", () => {
     () =>
       Effect.gen(function* () {
         const lost: string[] = [];
+        const kindHeardOfTheLostRun = yield* Deferred.make<void>();
         const kinds = {
           tidy: defineJobKind({
             lane: "default",
@@ -603,7 +572,11 @@ describe("the sidecar", () => {
             afterLostRun: (job) =>
               Effect.sync(() => {
                 lost.push(job.id);
-              }),
+              }).pipe(
+                Effect.zipRight(
+                  Deferred.succeed(kindHeardOfTheLostRun, undefined)
+                )
+              ),
           }),
         } as const;
         const ops = yield* JobOperationsService;
@@ -621,6 +594,7 @@ describe("the sidecar", () => {
         expect(yield* waitForJob(dead.id, finished)).toMatchObject({
           status: "interrupted",
         });
+        yield* Deferred.await(kindHeardOfTheLostRun);
         expect(lost).toEqual([dead.id]);
 
         // A run stopped on purpose goes back to the queue: nothing was lost.
