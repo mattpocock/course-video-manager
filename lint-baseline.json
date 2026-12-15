@@ -612,7 +612,7 @@
   },
   "apps/local/app/cli/commands/course-publish-wait.ts": {
     "local(no-comments)": 11,
-    "local(no-unsafe-as)": 5
+    "local(no-unsafe-as)": 4
   },
   "apps/local/app/cli/commands/course-publish.test.ts": {
     "local(no-comments)": 11
@@ -687,8 +687,7 @@
     "local(no-comments)": 1
   },
   "apps/local/app/cli/commands/footage-transcribe-wait.ts": {
-    "local(no-comments)": 8,
-    "local(no-unsafe-as)": 2
+    "local(no-comments)": 6
   },
   "apps/local/app/cli/commands/footage.help.ts": {
     "local(no-comments)": 1
@@ -774,8 +773,7 @@
     "local(no-comments)": 6
   },
   "apps/local/app/cli/commands/short-render-wait.ts": {
-    "local(no-comments)": 5,
-    "local(no-unsafe-as)": 2
+    "local(no-comments)": 4
   },
   "apps/local/app/cli/commands/short.help.ts": {
     "local(no-comments)": 1
@@ -6681,6 +6679,7 @@
     "typescript(no-non-null-assertion)": 7
   },
   "apps/local/recorder-service/recorder-service.ts": {
+    "eslint(no-restricted-globals)": 12,
     "local(no-comments)": 39,
     "local(no-unsafe-as)": 1,
     "unicorn(no-useless-spread)": 2
@@ -6767,7 +6766,7 @@
     "typescript(no-unsafe-assignment)": 1
   },
   "apps/local/recorder-service/test-utils/fake-windows.ts": {
-    "eslint(no-restricted-globals)": 5,
+    "eslint(no-restricted-globals)": 6,
     "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 60,
     "typescript(no-non-null-assertion)": 1
