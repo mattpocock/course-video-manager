@@ -24,7 +24,7 @@ import type { JobContext } from "../job-kind";
 import { JOB_KIND_SPECS, enqueueJob } from "../job-specs";
 import { removeLocalImagesJobKind, uploadImagesJobKind } from "./upload-images";
 import { readEnv } from "@/packages/env";
-import { delay } from "@/packages/clock";
+import { delay, nowMs } from "@/packages/clock";
 
 let testDb: TestDb;
 let dbLayer: Layer.Layer<VideoOperationsService | JobOperationsService>;
@@ -311,5 +311,43 @@ describe("an upload-images Job interrupted mid-batch and run again", () => {
     expect(imageUploadsOf(await eventsOf(second.id))).toEqual(
       imageUploadsOf(await eventsOf(first.id))
     );
+  });
+});
+
+describe("whether a file changed since its upload, whatever the clocks say", () => {
+  const CLOCK_GAP_MS = 60 * 60 * 1000;
+  const setMtime = (name: string, ms: number) =>
+    fs.utimesSync(path.join(folder, name), ms / 1000, ms / 1000);
+  const runToEnd = async (body: string) => {
+    const job = await enqueue("upload-images", { videoId, body });
+    await Effect.runPromise(Fiber.join(startUploadRun(job.id, body).fiber));
+    return job;
+  };
+
+  it("reuses the URL of an unchanged file whose mtime is after the upload's `at` (this machine's clock ahead of the database's, #2791)", async () => {
+    writeImages("a.png");
+    setMtime("a.png", nowMs() + CLOCK_GAP_MS);
+    await runToEnd("![a](a.png)");
+    const second = await runToEnd("![a](a.png)");
+
+    expect(completed).toEqual(["a.png"]);
+    expect(imageUploadsOf(await eventsOf(second.id))).toEqual([
+      {
+        ref: "a.png",
+        filePath: path.join(folder, "a.png"),
+        url: "https://res.cloudinary.com/test/a.png",
+      },
+    ]);
+  });
+
+  it("uploads again a file edited after its upload whose mtime is before the upload's `at` (this machine's clock behind the database's)", async () => {
+    writeImages("a.png");
+    setMtime("a.png", nowMs() - 2 * CLOCK_GAP_MS);
+    await runToEnd("![a](a.png)");
+    fs.writeFileSync(path.join(folder, "a.png"), "a, edited");
+    setMtime("a.png", nowMs() - CLOCK_GAP_MS);
+    await runToEnd("![a](a.png)");
+
+    expect(completed).toEqual(["a.png", "a.png"]);
   });
 });

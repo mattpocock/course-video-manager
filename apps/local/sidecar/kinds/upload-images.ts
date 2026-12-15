@@ -1,5 +1,5 @@
 import path from "node:path";
-import { Effect, Option } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { FileSystem } from "@effect/platform";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
@@ -31,10 +31,24 @@ const recordedEventsForVideo = (videoId: string) =>
 const recordedForVideo = (videoId: string) =>
   Effect.map(recordedEventsForVideo(videoId), imageUploadsOf);
 
+const mtimeMsOrNoneIfGone = (fs: FileSystem.FileSystem, filePath: string) =>
+  fs.stat(filePath).pipe(
+    Effect.map((info) => Option.map(info.mtime, (d) => d.getTime())),
+    Effect.orElseSucceed(() => Option.none<number>())
+  );
+
+const legacyEventPredatesEdit = (mtimeMs: number, recordedAt: Date) =>
+  mtimeMs <= recordedAt.getTime();
+
+const mtimeMsWhenUploaded = (data: unknown) =>
+  Schema.decodeUnknownOption(Schema.Struct({ fileMtimeMs: Schema.Number }))(
+    data
+  ).pipe(Option.map((d) => d.fileMtimeMs));
+
 /**
  * The URLs earlier Jobs recorded for this Video, by file, that still stand
- * for it: the file is gone (uploaded, then removed), or it has not changed
- * since the upload was recorded. A file edited since then is uploaded again.
+ * for it: the file is gone (uploaded, then removed), or its mtime is the one
+ * recorded when it went up. A file edited since then is uploaded again.
  */
 const reusableForVideo = (videoId: string) =>
   Effect.gen(function* () {
@@ -43,17 +57,31 @@ const reusableForVideo = (videoId: string) =>
     for (const event of yield* recordedEventsForVideo(videoId)) {
       const [upload] = imageUploadsOf([event]);
       if (!upload) continue;
-      const mtime = yield* fs.stat(upload.filePath).pipe(
-        Effect.map((info) => info.mtime),
-        Effect.orElseSucceed(() => Option.none<Date>())
-      );
-      if (Option.isSome(mtime) && mtime.value > event.at) {
-        reusable.delete(upload.filePath);
-        continue;
-      }
-      reusable.set(upload.filePath, upload.url);
+      const now = yield* mtimeMsOrNoneIfGone(fs, upload.filePath);
+      const unchanged = Option.match(now, {
+        onNone: () => true,
+        onSome: (mtime) =>
+          Option.match(mtimeMsWhenUploaded(event.data), {
+            onSome: (recorded) => mtime === recorded,
+            onNone: () => legacyEventPredatesEdit(mtime, event.at),
+          }),
+      });
+      if (unchanged) reusable.set(upload.filePath, upload.url);
+      else reusable.delete(upload.filePath);
     }
     return reusable;
+  });
+
+const mtimesBeforeUpload = (body: string, baseDir: string) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const mtimes = new Map<string, Option.Option<number>>();
+    for (const ref of localImageRefs(body)) {
+      const filePath = path.isAbsolute(ref) ? ref : path.resolve(baseDir, ref);
+      if (!mtimes.has(filePath))
+        mtimes.set(filePath, yield* mtimeMsOrNoneIfGone(fs, filePath));
+    }
+    return mtimes;
   });
 
 const videoFolder = (videoId: string) =>
@@ -88,6 +116,8 @@ export const uploadImagesJobKind = defineJobKind({
       const recorded = imageUploadsOf(yield* ops.listJobEvents(ctx.jobId));
       const recordedEarlier = yield* reusableForVideo(params.videoId);
       const baseDir = yield* videoFolder(params.videoId);
+      const fs = yield* FileSystem.FileSystem;
+      const mtimes = yield* mtimesBeforeUpload(params.body, baseDir);
       const total = localImageRefs(params.body).length;
       let done = recorded.length;
       yield* Effect.logInfo("upload-images: started", {
@@ -104,23 +134,27 @@ export const uploadImagesJobKind = defineJobKind({
           // may act on an upload that was not recorded. `progress` then wakes
           // the feed, so the tab hears it now.
           record: (image) =>
-            ops
-              .appendJobEvent({
+            Effect.gen(function* () {
+              const fileMtimeMs = Option.getOrNull(
+                mtimes.get(image.filePath) ??
+                  (yield* mtimeMsOrNoneIfGone(fs, image.filePath))
+              );
+              yield* ops.appendJobEvent({
                 jobId: ctx.jobId,
                 type: IMAGE_UPLOADED_EVENT,
-                data: { ...image },
-              })
-              .pipe(
-                Effect.zipRight(
-                  Effect.suspend(() => {
-                    done++;
-                    return ctx.emit("progress", {
-                      stage: "uploading",
-                      percent: Math.round((done / Math.max(total, 1)) * 100),
-                    });
-                  })
-                )
-              ),
+                data: { ...image, fileMtimeMs },
+              });
+            }).pipe(
+              Effect.zipRight(
+                Effect.suspend(() => {
+                  done++;
+                  return ctx.emit("progress", {
+                    stage: "uploading",
+                    percent: Math.round((done / Math.max(total, 1)) * 100),
+                  });
+                })
+              )
+            ),
         }
       );
       yield* Effect.logInfo("upload-images: done", { uploaded });
