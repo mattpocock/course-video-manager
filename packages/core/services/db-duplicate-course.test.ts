@@ -15,6 +15,7 @@ import {
   recordingSessionRowCounts,
   seedCvmRecorderClip,
 } from "../test-utils/cvm-recorder-clip.js";
+import { now } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CourseOperationsService>;
@@ -63,7 +64,7 @@ async function createFullCourseStructure() {
     commitId: version!.id,
     title: "02-archived",
     order: 2,
-    archivedAt: new Date(),
+    archivedAt: now(),
   });
 
   const [lesson] = await testDb

@@ -9,6 +9,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { now } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<VideoOperationsService>;
@@ -64,7 +65,7 @@ const buildCourse = async (
         commitId: version!.id,
         title: `S${s.order}`,
         order: s.order,
-        archivedAt: s.archived ? new Date() : null,
+        archivedAt: s.archived ? now() : null,
       })
       .returning();
     for (const l of s.lessons) {

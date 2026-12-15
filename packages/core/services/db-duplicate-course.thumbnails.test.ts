@@ -8,6 +8,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { now } from "../features/time/clock.js";
 
 /**
  * Where a duplicated Course's Thumbnails POINT.
@@ -142,7 +143,7 @@ describe("duplicateCourse — where a copied Thumbnail points", () => {
       videoId: video.id,
       layers: { backgroundPhoto: null, diagram: null, cutout: null },
       filePath: `/video-files/${video.lineageId}/thumbnail-02.png`,
-      archivedAt: new Date(),
+      archivedAt: now(),
     });
 
     const result = await duplicate(course.id);

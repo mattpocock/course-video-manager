@@ -23,6 +23,7 @@
  * this file stays deployable. On a box with no git (Vercel, `apps/remote`) the
  * probe says "no", and the guard is a no-op.
  */
+import { readEnv } from "../features/env/read-env.js";
 
 /**
  * The host a connection string points at — never the credentials. `""` for a
@@ -51,6 +52,11 @@ export interface ConnectionEnv {
   readonly PGHOST?: string | undefined;
   readonly PGOPTIONS?: string | undefined;
 }
+
+export const readConnectionEnv = (): ConnectionEnv => ({
+  PGHOST: readEnv("PGHOST"),
+  PGOPTIONS: readEnv("PGOPTIONS"),
+});
 
 /**
  * The host node-postgres will actually dial: the URL's hostname, else its

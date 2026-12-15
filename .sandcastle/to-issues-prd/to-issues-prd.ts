@@ -4,10 +4,12 @@ import { z } from "zod";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithRetry } from "../run-with-retry";
+import { log } from "../log";
+import { requiredEnv } from "../env";
 
-const PRD_NUMBER = required("PRD_NUMBER");
-const PRD_TITLE = required("PRD_TITLE");
-const GH_REPO = required("GH_REPO");
+const PRD_NUMBER = requiredEnv("PRD_NUMBER");
+const PRD_TITLE = requiredEnv("PRD_TITLE");
+const GH_REPO = requiredEnv("GH_REPO");
 
 const Slice = z.object({
   title: z.string().min(1).max(200),
@@ -23,7 +25,7 @@ const result = await runWithRetry({
   name: `to-issues-prd-#${PRD_NUMBER}`,
   agent: sandcastle.claudeCode("claude-opus-5", {
     env: {
-      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+      CLAUDE_CODE_OAUTH_TOKEN: requiredEnv("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   }),
   sandbox: noSandbox(),
@@ -60,10 +62,10 @@ for (let i = 0; i < slices.length; i++) {
       { encoding: "utf8" }
     ).trim();
   } catch (err) {
-    console.error(
+    log.error(
       `Failed to create sub-issue at position ${position} ("${slice.title}").`
     );
-    console.error(
+    log.error(
       `Created so far: ${createdNumbers.map((n) => `#${n}`).join(", ") || "(none)"}`
     );
     throw err;
@@ -71,7 +73,7 @@ for (let i = 0; i < slices.length; i++) {
 
   const urlMatch = createOutput.match(/\/issues\/(\d+)\s*$/);
   if (!urlMatch) {
-    console.error(
+    log.error(
       `Could not parse issue number from \`gh issue create\` output: ${createOutput}`
     );
     process.exit(1);
@@ -98,12 +100,12 @@ for (let i = 0; i < slices.length; i++) {
     { encoding: "utf8" }
   );
 
-  console.log(
+  log.info(
     `  [${position}/${slices.length}] created #${subIssueNumber} — ${slice.title}`
   );
 }
 
-console.log(
+log.info(
   `\nAttached ${createdNumbers.length} sub-issue(s) to PRD #${PRD_NUMBER}.`
 );
 
@@ -125,13 +127,4 @@ ${opts.whatToBuild}
 
 ${criteria}
 `;
-}
-
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    console.error(`Missing required env var: ${name}`);
-    process.exit(1);
-  }
-  return value;
 }

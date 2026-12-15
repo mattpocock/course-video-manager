@@ -1,3 +1,4 @@
+import { currentEnv } from "./features/env/read-env.js";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,7 +28,7 @@ describe("isInsideGitWorktree — against real git", () => {
   let root: string;
   // Hermetic: no GIT_DIR or the like leaking in from a calling hook.
   const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))
+    Object.entries(currentEnv()).filter(([key]) => !key.startsWith("GIT_"))
   );
   const git = (cwd: string, ...args: string[]) =>
     execFileSync("git", args, { cwd, env, stdio: "ignore" });

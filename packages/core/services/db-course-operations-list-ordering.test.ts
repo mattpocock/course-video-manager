@@ -9,6 +9,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CourseOperationsService>;
@@ -53,21 +54,21 @@ describe("course list ordering", () => {
         insertCourse({
           name: "Middle",
           slug: "middle",
-          createdAt: new Date("2020-01-01T00:00:00Z"),
+          createdAt: toDate("2020-01-01T00:00:00Z"),
         })
       );
       const newest = yield* Effect.promise(() =>
         insertCourse({
           name: "Newest",
           slug: "newest",
-          createdAt: new Date("2030-01-01T00:00:00Z"),
+          createdAt: toDate("2030-01-01T00:00:00Z"),
         })
       );
       const oldest = yield* Effect.promise(() =>
         insertCourse({
           name: "Oldest",
           slug: "oldest",
-          createdAt: new Date("2010-01-01T00:00:00Z"),
+          createdAt: toDate("2010-01-01T00:00:00Z"),
         })
       );
 
@@ -90,7 +91,7 @@ describe("course list ordering", () => {
           insertCourse({
             name: "Older archived",
             slug: "older-archived",
-            createdAt: new Date("2010-01-01T00:00:00Z"),
+            createdAt: toDate("2010-01-01T00:00:00Z"),
             archived: true,
           })
         );
@@ -98,7 +99,7 @@ describe("course list ordering", () => {
           insertCourse({
             name: "Newer archived",
             slug: "newer-archived",
-            createdAt: new Date("2030-01-01T00:00:00Z"),
+            createdAt: toDate("2030-01-01T00:00:00Z"),
             archived: true,
           })
         );

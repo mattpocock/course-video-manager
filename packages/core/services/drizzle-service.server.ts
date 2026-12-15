@@ -7,12 +7,14 @@ import { resolveDatabaseUrl } from "../db/database-url.js";
 import {
   formatConnectionRefusal,
   judgeConnection,
+  readConnectionEnv,
 } from "../db/connection-guard.js";
 import { sqlStatementLogger } from "../db/sql-statement-log.js";
 import { makePatient, type DbPatience } from "../db/connection-patience.js";
 
 export type { DbPatience };
 import { countSqlStatement } from "../db/sql-statement-tally.js";
+import { log } from "../features/log/log.js";
 import { Context, Effect, Layer } from "effect";
 
 export type DrizzleDB = NodePgDatabase<typeof schema>;
@@ -68,7 +70,7 @@ export const makeConnectionPool = (
     ...(opts.Client ? { Client: opts.Client } : {}),
   });
   pool.on("error", (error) => {
-    console.error(
+    log.error(
       `[db] a pooled connection dropped (${error.message}); the next query opens a new one`
     );
   });
@@ -81,7 +83,7 @@ export const makeConnectionPool = (
   // query, and the pool throws the broken connection away when it is released.
   pool.on("connect", (client) => {
     client.on("error", (error) => {
-      console.error(
+      log.error(
         `[db] a connection in use dropped (${error.message}); its query fails and the pool replaces it`
       );
     });
@@ -104,7 +106,7 @@ const makeDrizzle = (patience?: DbPatience) =>
     const probe = yield* GitWorktreeProbe;
     const verdict = judgeConnection({
       url,
-      env: process.env,
+      env: readConnectionEnv(),
       insideGitWorktree: probe.insideGitWorktree,
     });
     if (!verdict.allowed) {

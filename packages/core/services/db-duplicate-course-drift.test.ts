@@ -9,6 +9,7 @@ import {
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
 import { eq, getTableColumns } from "drizzle-orm";
+import { toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CourseOperationsService>;
@@ -271,14 +272,14 @@ describe("duplicateCourse — schema-drift guard", () => {
         sourceEndTime: 9.5,
         order: "m",
         text: "clip text",
-        transcribedAt: new Date("2026-01-01T00:00:00.000Z"),
+        transcribedAt: toDate("2026-01-01T00:00:00.000Z"),
         transcriptionStatus: "failed",
         scene: "scene-1",
         profile: "profile-1",
         pauseType: "intro",
         diagramSnapshotId: snapshot!.id,
         archived: true,
-        createdAt: new Date("2025-12-31T00:00:00.000Z"),
+        createdAt: toDate("2025-12-31T00:00:00.000Z"),
       })
       .returning();
     await testDb.insert(schema.clipLayers).values({
@@ -324,8 +325,8 @@ describe("duplicateCourse — schema-drift guard", () => {
       videoId: video!.id,
       chapterId: coverageChapter!.id,
       body: "Coverage Clip Mockup Comment",
-      createdAt: new Date("2026-01-01T00:00:00Z"),
-      updatedAt: new Date("2026-01-02T00:00:00Z"),
+      createdAt: toDate("2026-01-01T00:00:00Z"),
+      updatedAt: toDate("2026-01-02T00:00:00Z"),
     });
     await testDb.insert(schema.thumbnails).values({
       videoId: video!.id,

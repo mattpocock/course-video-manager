@@ -31,6 +31,7 @@ import { createPostingQueueChanges } from "./db-posting-queue-changes.server.js"
 import { requireDraftForVideo } from "./draft-guard.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { toDate } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -73,7 +74,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** A Post Now request as stored: on a Queued entry's `claimedAt`. */
 const postNowDate = (at: number | undefined) =>
-  at === undefined ? null : new Date(at);
+  at === undefined ? null : toDate(at);
 
 export const toScheduleEntry = (
   row: typeof postingQueueEntries.$inferSelect
@@ -104,7 +105,7 @@ export const selectScheduleRows = (db: Database, now: number) =>
           isNull(postingQueueEntries.endedAt),
           gt(
             postingQueueEntries.endedAt,
-            new Date(now - (SLOT_SCHEDULE_HISTORY_DAYS + 1) * DAY_MS)
+            toDate(now - (SLOT_SCHEDULE_HISTORY_DAYS + 1) * DAY_MS)
           )
         )
       )
@@ -278,7 +279,7 @@ export const createPostingQueueOperations = (db: Database) => {
         title: video.title,
         verdict: reason === null ? "queued" : "refused",
         reason,
-        slot: slot === undefined ? null : new Date(slot).toISOString(),
+        slot: slot === undefined ? null : toDate(slot).toISOString(),
       };
     });
 
@@ -306,7 +307,7 @@ export const createPostingQueueOperations = (db: Database) => {
             tx.insert(postingQueueEntries).values(
               newEntries.map((e) => ({
                 ...e,
-                queuedAt: new Date(input.now),
+                queuedAt: toDate(input.now),
                 state: "queued" as const,
                 claimedAt: postNowDate(postNowAt.get(e.videoId)),
               }))
@@ -400,7 +401,7 @@ export const createPostingQueueOperations = (db: Database) => {
       videoId: r.videoId,
       title: titleOf(r.videoId),
       state: r.state,
-      slot: slot === null ? null : new Date(slot).toISOString(),
+      slot: slot === null ? null : toDate(slot).toISOString(),
       lastFailureReason: r.lastFailureReason,
     });
 

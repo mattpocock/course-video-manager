@@ -8,6 +8,7 @@ import {
   tablesBelow,
 } from "../services/version-copy-manifest.js";
 import type { TestDb } from "./test-db.js";
+import { toDate } from "../features/time/clock.js";
 
 /**
  * The machinery behind the schema-generated round-trip tests of the copy
@@ -50,7 +51,7 @@ const generateValue = (
     case "PgBoolean":
       return column.default !== true;
     case "PgTimestamp":
-      return new Date(Date.UTC(2001, 0, 1 + i));
+      return toDate(Date.UTC(2001, 0, 1 + i));
     case "PgJsonb":
       return [{ tag }];
     case "PgArray":

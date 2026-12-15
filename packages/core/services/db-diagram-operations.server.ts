@@ -31,6 +31,7 @@ import {
 import { listDiagramSummariesIn } from "./db-diagram-summaries.server.js";
 import { lockDiagram } from "./lock-diagram.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -345,7 +346,7 @@ const createDiagramOperations = (
     const results = yield* makeDbCall(() =>
       db
         .update(diagrams)
-        .set({ ...fields, updatedAt: new Date() })
+        .set({ ...fields, updatedAt: now() })
         .where(eq(diagrams.id, id))
         .returning()
     );
@@ -397,7 +398,7 @@ const createDiagramOperations = (
 
         const [diagram] = await tx
           .update(diagrams)
-          .set({ headScene, searchText, updatedAt: new Date() })
+          .set({ headScene, searchText, updatedAt: now() })
           .where(eq(diagrams.id, id))
           .returning();
         return diagram
@@ -655,7 +656,7 @@ const createDiagramOperations = (
         .set({
           headScene: snapshot.scene,
           searchText,
-          updatedAt: new Date(),
+          updatedAt: now(),
         })
         .where(eq(diagrams.id, diagramId))
         .returning()
