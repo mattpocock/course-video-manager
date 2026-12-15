@@ -175,6 +175,11 @@
         ]
       }
     ],
+    // no-restricted-imports does not see a type written as import("pkg"),
+    // so this applies its bans to those types: it reads the bans above and
+    // every override's re-list from this file, so an owner override lifts
+    // both at once. An entry with allowTypeImports lets the type through.
+    "local/import-type-bans": ["error", { "config": ".oxlintrc.json" }],
     // CODING STANDARD: "Global APIs have one owner". Each raw global is
     // banned here, and each message names its owner. Each owner's override at
     // the bottom re-lists every ban but its own, because an override replaces

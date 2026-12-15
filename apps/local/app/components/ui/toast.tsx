@@ -19,7 +19,9 @@ import { cn } from "@/lib/utils";
  * `no-restricted-imports` in `.oxlintrc.json` holds that line.
  */
 
-type Title = Parameters<typeof sonnerToast>[0];
+export type SonnerToast = typeof sonnerToast;
+
+type Title = Parameters<SonnerToast>[0];
 type Show = (message: Title, data?: ExternalToast) => string | number;
 
 interface ToastTextProps {
