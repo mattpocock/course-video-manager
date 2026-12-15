@@ -6,7 +6,7 @@ import {
   type ChapterTimelineItem,
 } from "./video-chapters";
 import {
-  exportedClipSecondsIn,
+  exportedClipSeconds,
   LONG_PAUSE_DURATION_IN_SECONDS,
 } from "./export-duration-check";
 import { obsClipRow, recorderClipRow } from "@/test-utils/source-clip-rows";
@@ -155,14 +155,15 @@ describe("buildVideoChaptersFromRows", () => {
   });
 });
 
-describe("exportedClipSecondsIn", () => {
+describe("exportedClipSeconds", () => {
   it("is the source span, plus the long Pause for a long-Pause Clip", () => {
     const span = { ...obsClipRow(10), sourceStartTime: 3 };
     const plain = { ...span, pauseType: "none" };
     const paused = { ...span, pauseType: "long" };
-    const secondsOf = exportedClipSecondsIn([plain, paused]);
-    expect(secondsOf(plain)).toBe(7);
-    expect(secondsOf(paused)).toBeCloseTo(7 + LONG_PAUSE_DURATION_IN_SECONDS);
+    expect(exportedClipSeconds(plain)).toBe(7);
+    expect(exportedClipSeconds(paused)).toBeCloseTo(
+      7 + LONG_PAUSE_DURATION_IN_SECONDS
+    );
   });
 });
 

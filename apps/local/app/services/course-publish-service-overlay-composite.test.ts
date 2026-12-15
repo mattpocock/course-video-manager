@@ -157,7 +157,12 @@ describe("Definition Cards in a course export", () => {
     const placed = compositeRuns[0]!.overlays[0]!;
     expect(placed.startInSeconds).toBe(9);
     // Two Clips of 10s, plus the final-video padding on the last one.
-    expect(placed.endInSeconds).toBeCloseTo(20.42, 5);
+    const tenSecondsOf600Frames = 600 / 60;
+    const tenPointFourTwoRoundedUpTo626Frames = 626 / 60;
+    expect(placed.endInSeconds).toBeCloseTo(
+      tenSecondsOf600Frames + tenPointFourTwoRoundedUpTo626Frames,
+      9
+    );
     // What is SHOWN is cut; what is RENDERED is not, so the cached render is
     // the same file wherever else this card appears.
     expect(cardRenderRequests[0]!.content.durationInSeconds).toBe(600);
