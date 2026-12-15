@@ -109,6 +109,7 @@ describe("splitClip", () => {
           text: "The quick,",
           pauseType: "none",
         });
+        expect(right.lineageId).not.toBe(left.lineageId);
         expect(right).toMatchObject({
           videoId: video.id,
           videoFilename: "take.mp4",

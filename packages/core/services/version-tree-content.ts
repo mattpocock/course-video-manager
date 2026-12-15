@@ -8,6 +8,7 @@ import type {
 type TreeSection = VersionTree[number];
 
 const IGNORED_KEYS = new Set([
+  "lineageId",
   "rev",
   "createdAt",
   "updatedAt",

@@ -50,6 +50,10 @@ const NOT_CARRIED: Record<string, string> = {
   "chapter.order": "re-keyed, as clip.order",
   "clip_mockup.order": "re-keyed, as clip.order",
   "chapter.rev": "a copy is a new row: its Rev starts at 0",
+  "clip.lineageId": "a copy is a new Clip, with a new lineage",
+  "chapter.lineageId": "a copy is a new Chapter, with a new lineage",
+  "clip_mockup.lineageId": "a copy is a new Clip Mockup, with a new lineage",
+  "thumbnail.lineageId": "a copy is a new Thumbnail, with a new lineage",
   "clip_mockup.rev": "a copy is a new row: its Rev starts at 0",
   "clip.origin":
     "every Video-level copy is a user-made copy, stamped `copy` (tested apart)",

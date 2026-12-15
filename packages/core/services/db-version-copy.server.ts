@@ -140,6 +140,7 @@ export const insertVideoChildren = (
         transaction.insert(clips).values(
           sourceClips.map((clip) => ({
             id: clipIds.get(clip.id)!,
+            lineageId: clip.lineageId,
             videoId: newVideoId,
             videoFilename: clip.videoFilename,
             sourceStartTime: clip.sourceStartTime,
@@ -190,6 +191,7 @@ export const insertVideoChildren = (
               : [
                   {
                     id,
+                    lineageId: chapter.lineageId,
                     videoId: newVideoId,
                     name: chapter.name,
                     order: chapter.order,
@@ -210,6 +212,7 @@ export const insertVideoChildren = (
         transaction.insert(clipMockups).values(
           sourceClipMockups.map((clipMockup) => ({
             id: clipMockupIds.get(clipMockup.id)!,
+            lineageId: clipMockup.lineageId,
             videoId: newVideoId,
             chapterId: null,
             line: clipMockup.line,
@@ -239,6 +242,7 @@ export const insertVideoChildren = (
       yield* makeDbCall(() =>
         transaction.insert(thumbnails).values(
           sourceVideo.thumbnails.map((thumbnail) => ({
+            lineageId: thumbnail.lineageId,
             videoId: newVideoId,
             layers: thumbnail.layers,
             filePath: thumbnail.filePath,

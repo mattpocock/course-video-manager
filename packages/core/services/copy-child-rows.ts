@@ -268,6 +268,11 @@ export const copyClipChildren = async (
  * `keepsArchived` in version-copy-manifest.ts) and `createdAt`, when the take
  * was filmed, which the footage stats date it by.
  *
+ * Every copy here is a new Clip, so it gets a fresh `lineageId` (Lineage in
+ * GLOSSARY.md): a split's second half, a copied Video's, a Short's. Only a
+ * Commit and a Revert keep a Clip's lineage, and they copy through
+ * `insertVideoChildren` instead.
+ *
  * The one column the caller decides is `origin` (Clip Origin): `"copy"` for a
  * user-made copy, whose original stays where it was, so the copy is not new
  * filming; `"keep"` to carry the original's, for a move (Create video from
@@ -294,6 +299,7 @@ export const copyClipsOntoVideo = async (
     placements.map(({ clip, videoId, order }) => {
       const {
         id,
+        lineageId: _lineageId,
         webLinks: _webLinks,
         transcriptWords: _transcriptWords,
         overlays: _overlays,

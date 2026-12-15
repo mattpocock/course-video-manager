@@ -82,6 +82,7 @@ const NOUN_TABLES = {
     ],
     exempt: [
       "id",
+      "lineageId",
       "videoId",
       "chapterId",
       "order",
@@ -93,7 +94,15 @@ const NOUN_TABLES = {
   chapters: {
     table: schema.chapters,
     bumps: ["name"],
-    exempt: ["id", "videoId", "order", "archived", "rev", "createdAt"],
+    exempt: [
+      "id",
+      "lineageId",
+      "videoId",
+      "order",
+      "archived",
+      "rev",
+      "createdAt",
+    ],
   },
   pitches: {
     table: schema.pitches,
