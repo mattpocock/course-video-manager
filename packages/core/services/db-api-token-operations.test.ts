@@ -9,6 +9,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<ApiTokenOperationsService>;
@@ -100,7 +101,7 @@ describe("authenticate", () => {
       const svc = yield* ApiTokenOperationsService;
       const minted = yield* svc.mint({
         name: "stale",
-        expiresAt: new Date(Date.now() - DAY_MS),
+        expiresAt: toDate(Date.now() - DAY_MS),
       });
 
       expect(yield* svc.authenticate(minted.secret)).toBeNull();
@@ -172,11 +173,11 @@ describe("list", () => {
       const svc = yield* ApiTokenOperationsService;
       const older = yield* svc.mint({
         name: "older",
-        createdAt: new Date("2024-01-01T00:00:00Z"),
+        createdAt: toDate("2024-01-01T00:00:00Z"),
       });
       const newer = yield* svc.mint({
         name: "newer",
-        createdAt: new Date("2025-01-01T00:00:00Z"),
+        createdAt: toDate("2025-01-01T00:00:00Z"),
       });
 
       const listed = yield* svc.list();

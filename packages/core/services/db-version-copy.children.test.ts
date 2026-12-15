@@ -8,6 +8,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CommitOperationsService>;
@@ -110,7 +111,7 @@ async function draftWithChildren() {
     clipId: clip!.id,
     url: "https://example.com/docs",
     title: "Docs",
-    capturedAt: new Date("2026-01-01T00:00:00Z"),
+    capturedAt: toDate("2026-01-01T00:00:00Z"),
   });
   await testDb.insert(schema.clipTranscriptWords).values([
     { clipId: clip!.id, start: 0.1, end: 0.4, text: "hello" },
@@ -194,7 +195,7 @@ describe("Commit — the Commit keeps every child row", () => {
         clipId: newClip.id,
         url: "https://example.com/docs",
         title: "Docs",
-        capturedAt: new Date("2026-01-01T00:00:00Z"),
+        capturedAt: toDate("2026-01-01T00:00:00Z"),
       },
     ]);
     expect(

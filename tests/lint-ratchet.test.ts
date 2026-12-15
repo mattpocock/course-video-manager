@@ -128,6 +128,14 @@ function ratchet(dir: string, args: string[] = [], env: { CI?: string } = {}) {
   };
 }
 
+function leaveBehind(dir: string, change: () => void) {
+  git(dir, "switch", "-q", "-c", "upstream");
+  change();
+  commit(dir, "main moves on");
+  git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(dir, "switch", "-q", "main");
+}
+
 describe("check mode", () => {
   it("passes when every count is at its baseline", () => {
     const dir = makeRepo({
@@ -210,6 +218,15 @@ describe("check mode", () => {
     expect(result.output).toContain(`b.ts  ${DEBUGGER}: 1, baseline 0`);
     expect(result.output).not.toContain("a.ts");
     expect(ratchet(dir, ["notes.md"])).toMatchObject({ status: 0 });
+  });
+
+  it("passes a file argument that is missing from the working tree", () => {
+    const dir = makeRepo({
+      files: { "a.ts": debuggers(1) },
+      baseline: { "a.ts": { [DEBUGGER]: 1 } },
+    });
+    rmSync(path.join(dir, "a.ts"));
+    expect(ratchet(dir, ["a.ts", "never.ts"])).toMatchObject({ status: 0 });
   });
 
   it("passes staged files that the config ignores", () => {
@@ -338,7 +355,7 @@ describe("the baseline compared with origin/main", () => {
     writeBaseline(dir, { "a.ts": { [DEBUGGER]: 2 } });
     const result = ratchet(dir);
     expect(result.status).toBe(1);
-    expect(result.output).toContain(`a.ts  ${DEBUGGER}: 2, origin/main has 1`);
+    expect(result.output).toContain(`a.ts  ${DEBUGGER}: 2, base has 1`);
   });
 
   it("fails a hand-added entry for a rule origin/main already ratchets", () => {
@@ -350,9 +367,7 @@ describe("the baseline compared with origin/main", () => {
       "a.ts": { [DEBUGGER]: 1 },
       "b.ts": { [DEBUGGER]: 1 },
     });
-    expect(ratchet(dir).output).toContain(
-      `b.ts  ${DEBUGGER}: 1, origin/main has 0`
-    );
+    expect(ratchet(dir).output).toContain(`b.ts  ${DEBUGGER}: 1, base has 0`);
   });
 
   it("passes an introduction, a rule origin/main has no entries for", () => {
@@ -378,6 +393,32 @@ describe("the baseline compared with origin/main", () => {
     commit(dir, "branch renames");
     expect(ratchet(dir, [], { CI: "true" })).toMatchObject({ status: 0 });
   });
+  it("passes a branch main left behind by deleting a baselined file, naming the commit it compared with, and still fails a rise", () => {
+    const dir = makeRepo({
+      files: { "gone.ts": debuggers(1), "kept.ts": debuggers(1) },
+      baseline: { "gone.ts": { [DEBUGGER]: 1 }, "kept.ts": { [DEBUGGER]: 1 } },
+    });
+    const forkedAt = git(dir, "rev-parse", "--short", "HEAD").trim();
+    leaveBehind(dir, () => {
+      git(dir, "rm", "-q", "gone.ts");
+      writeBaseline(dir, { "kept.ts": { [DEBUGGER]: 1 } });
+    });
+    expect(ratchet(dir, [], { CI: "true" })).toMatchObject({ status: 0 });
+    write(dir, "kept.ts", debuggers(2));
+    expect(ratchet(dir, ["kept.ts"]).output).toContain(
+      `kept.ts  ${DEBUGGER}: 2, baseline 1`
+    );
+    writeBaseline(dir, {
+      "gone.ts": { [DEBUGGER]: 1 },
+      "kept.ts": { [DEBUGGER]: 2 },
+    });
+    const result = ratchet(dir);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(`lint-baseline.json at ${forkedAt}`);
+    expect(result.output).toContain(`kept.ts  ${DEBUGGER}: 2, base has 1`);
+    expect(result.output).not.toContain("gone.ts");
+  });
+
   it("follows a rename in a shallow CI checkout, where there is no merge base", () => {
     const source = makeRepo({
       files: { "a.ts": debuggers(2) },

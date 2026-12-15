@@ -4,8 +4,10 @@ import { z } from "zod";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithExtraction } from "../run-with-extraction";
+import { log } from "../log";
+import { readEnv, requiredEnv } from "../env";
 
-const OUTPUT_DIR = process.env.OUTPUT_DIR ?? "/tmp";
+const OUTPUT_DIR = readEnv("OUTPUT_DIR") ?? "/tmp";
 
 const PromptOutput = z.discriminatedUnion("status", [
   z.object({
@@ -25,7 +27,7 @@ const result = await runWithExtraction({
   name: `architecture-review-${new Date().toISOString().slice(0, 10)}`,
   agent: sandcastle.claudeCode("claude-opus-5", {
     env: {
-      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+      CLAUDE_CODE_OAUTH_TOKEN: requiredEnv("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   }),
   sandbox: noSandbox(),
@@ -49,21 +51,12 @@ fs.writeFileSync(
 if (result.output.status === "proposed") {
   fs.writeFileSync(path.join(OUTPUT_DIR, "prd_title.txt"), result.output.title);
   fs.writeFileSync(path.join(OUTPUT_DIR, "prd_body.md"), result.output.body);
-  console.log(`\nProposed PRD: ${result.output.title}`);
-  console.log(
+  log.info(`\nProposed PRD: ${result.output.title}`);
+  log.info(
     `  candidates considered: ${result.output.candidatesConsidered.length}`
   );
-  console.log(`  body written to ${OUTPUT_DIR}/prd_body.md`);
+  log.info(`  body written to ${OUTPUT_DIR}/prd_body.md`);
 } else {
-  console.log(`\nSkipped — no fresh candidates.`);
-  console.log(`  reason: ${result.output.reason}`);
-}
-
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    console.error(`Missing required env var: ${name}`);
-    process.exit(1);
-  }
-  return value;
+  log.info(`\nSkipped — no fresh candidates.`);
+  log.info(`  reason: ${result.output.reason}`);
 }

@@ -5,6 +5,7 @@ import {
   formatConnectionRefusal,
   isReadOnlyConnection,
   judgeConnection,
+  readConnectionEnv,
 } from "./connection-guard.js";
 import {
   DrizzleService,
@@ -112,6 +113,21 @@ describe("isReadOnlyConnection", () => {
     );
     const readOnlyUrl = `${REMOTE}?options=${encodeURIComponent(READ_ONLY)}`;
     expect(isReadOnlyConnection(readOnlyUrl, {})).toBe(true);
+  });
+});
+
+describe("readConnectionEnv", () => {
+  it("reads the libpq variables the guard judges a connection by", () => {
+    vi.stubEnv("PGHOST", "primary.example.invalid");
+    vi.stubEnv("PGOPTIONS", READ_ONLY);
+    try {
+      expect(readConnectionEnv()).toEqual({
+        PGHOST: "primary.example.invalid",
+        PGOPTIONS: READ_ONLY,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

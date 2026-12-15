@@ -8,27 +8,15 @@
     "typescript(no-unsafe-member-access)": 9
   },
   ".sandcastle/architecture-review/architecture-review.ts": {
-    "eslint(no-restricted-globals)": 7,
-    "eslint(no-restricted-properties)": 2
+    "eslint(no-restricted-globals)": 1
   },
   ".sandcastle/implement-pr/implement-pr-output.ts": {
     "typescript(no-non-null-assertion)": 1
   },
-  ".sandcastle/implement-pr/implement-pr.ts": {
-    "eslint(no-restricted-globals)": 10,
-    "eslint(no-restricted-properties)": 2
-  },
   ".sandcastle/implement-prd/implement-prd.ts": {
-    "eslint(no-restricted-globals)": 3,
-    "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 4
   },
-  ".sandcastle/implement/implement.ts": {
-    "eslint(no-restricted-globals)": 4,
-    "eslint(no-restricted-properties)": 2
-  },
   ".sandcastle/main.ts": {
-    "eslint(no-restricted-globals)": 10,
     "local(no-comments)": 4,
     "local(no-unsafe-as)": 1
   },
@@ -50,8 +38,6 @@
     "typescript(no-non-null-assertion)": 1
   },
   ".sandcastle/review/review.ts": {
-    "eslint(no-restricted-globals)": 10,
-    "eslint(no-restricted-properties)": 2,
     "eslint(no-unused-vars)": 1
   },
   ".sandcastle/run-with-extraction.test.ts": {
@@ -71,21 +57,7 @@
     "local(no-comments)": 12
   },
   ".sandcastle/to-issues-prd/to-issues-prd.ts": {
-    "eslint(no-restricted-globals)": 6,
-    "eslint(no-restricted-properties)": 1,
     "typescript(no-non-null-assertion)": 1
-  },
-  ".sandcastle/update-branch/update-branch.ts": {
-    "eslint(no-restricted-globals)": 6,
-    "eslint(no-restricted-properties)": 2
-  },
-  ".sandcastle/write-pr/write-pr.ts": {
-    "eslint(no-restricted-globals)": 3,
-    "eslint(no-restricted-properties)": 2
-  },
-  ".sandcastle/write-prd-pr/write-prd-pr.ts": {
-    "eslint(no-restricted-globals)": 3,
-    "eslint(no-restricted-properties)": 2
   },
   "apps/local/.dependency-cruiser.cjs": {
     "local(no-comments)": 32
@@ -640,7 +612,7 @@
   },
   "apps/local/app/cli/commands/course-publish-wait.ts": {
     "local(no-comments)": 11,
-    "local(no-unsafe-as)": 5
+    "local(no-unsafe-as)": 4
   },
   "apps/local/app/cli/commands/course-publish.test.ts": {
     "local(no-comments)": 11
@@ -715,8 +687,7 @@
     "local(no-comments)": 1
   },
   "apps/local/app/cli/commands/footage-transcribe-wait.ts": {
-    "local(no-comments)": 8,
-    "local(no-unsafe-as)": 2
+    "local(no-comments)": 6
   },
   "apps/local/app/cli/commands/footage.help.ts": {
     "local(no-comments)": 1
@@ -802,8 +773,7 @@
     "local(no-comments)": 6
   },
   "apps/local/app/cli/commands/short-render-wait.ts": {
-    "local(no-comments)": 5,
-    "local(no-unsafe-as)": 2
+    "local(no-comments)": 4
   },
   "apps/local/app/cli/commands/short.help.ts": {
     "local(no-comments)": 1
@@ -6515,7 +6485,6 @@
     "local(no-comments)": 1
   },
   "apps/local/recorder-service/calibration-run.ffmpeg.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2,
     "typescript(no-non-null-assertion)": 1
   },
@@ -6532,7 +6501,7 @@
     "typescript(no-non-null-assertion)": 4
   },
   "apps/local/recorder-service/camera.ts": {
-    "eslint(no-restricted-globals)": 19,
+    "eslint(no-restricted-globals)": 5,
     "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 38
   },
@@ -6550,12 +6519,11 @@
     "typescript(no-non-null-assertion)": 13
   },
   "apps/local/recorder-service/card-server.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 8,
     "typescript(no-non-null-assertion)": 3
   },
   "apps/local/recorder-service/card-server.ts": {
-    "eslint(no-restricted-globals)": 12,
+    "eslint(no-restricted-globals)": 8,
     "local(no-comments)": 15,
     "local(no-unsafe-as)": 1
   },
@@ -6563,7 +6531,6 @@
     "local(no-comments)": 7
   },
   "apps/local/recorder-service/chat-highlights.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 16,
     "typescript(no-non-null-assertion)": 1
   },
@@ -6571,7 +6538,6 @@
     "local(no-comments)": 2
   },
   "apps/local/recorder-service/command-schema.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 5,
     "local(no-unsafe-as)": 1
   },
@@ -6580,7 +6546,6 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/recorder-service/crash-recovery.ts": {
-    "eslint(no-restricted-globals)": 3,
     "local(no-comments)": 13
   },
   "apps/local/recorder-service/ffmpeg-build.test.ts": {
@@ -6591,19 +6556,17 @@
     "local(no-comments)": 4
   },
   "apps/local/recorder-service/footage-repair.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 5
   },
   "apps/local/recorder-service/frames-lost.test.ts": {
     "local(no-comments)": 1
   },
   "apps/local/recorder-service/frames-lost.ts": {
-    "eslint(no-restricted-globals)": 6,
+    "eslint(no-restricted-globals)": 3,
     "local(no-comments)": 22,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/recorder-service/go-live.ts": {
-    "eslint(no-restricted-globals)": 5,
     "local(no-comments)": 50
   },
   "apps/local/recorder-service/health.ts": {
@@ -6614,7 +6577,7 @@
     "local(no-comments)": 7
   },
   "apps/local/recorder-service/level-meter.ts": {
-    "eslint(no-restricted-globals)": 5,
+    "eslint(no-restricted-globals)": 3,
     "local(no-comments)": 29,
     "typescript(no-non-null-assertion)": 2
   },
@@ -6626,7 +6589,6 @@
     "local(no-comments)": 1
   },
   "apps/local/recorder-service/load-sampler.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 7
   },
   "apps/local/recorder-service/mic-timing.ffmpeg.test.ts": {
@@ -6638,22 +6600,19 @@
     "typescript(no-non-null-assertion)": 4
   },
   "apps/local/recorder-service/preview-encoders.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4
   },
   "apps/local/recorder-service/preview-feeds.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 6,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/recorder-service/preview-feeds.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 17,
     "local(no-unsafe-as)": 2
   },
   "apps/local/recorder-service/preview-watchdog.ts": {
-    "eslint(no-restricted-globals)": 10,
+    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 6
   },
   "apps/local/recorder-service/protocol.ts": {
@@ -6678,7 +6637,6 @@
     "local(no-comments)": 2
   },
   "apps/local/recorder-service/recorder-service-preview-watchdog.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4,
     "typescript(no-non-null-assertion)": 5
   },
@@ -6686,18 +6644,15 @@
     "local(no-comments)": 4
   },
   "apps/local/recorder-service/recorder-service-short-waking.test.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 5,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/recorder-service/recorder-service-short.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4,
     "typescript(no-non-null-assertion)": 3,
     "typescript(no-unsafe-assignment)": 1
   },
   "apps/local/recorder-service/recorder-service-shutdown.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4
   },
   "apps/local/recorder-service/recorder-service-still.test.ts": {
@@ -6705,7 +6660,6 @@
     "local(no-comments)": 1
   },
   "apps/local/recorder-service/recorder-service-stop.test.ts": {
-    "eslint(no-restricted-globals)": 4,
     "local(no-comments)": 14
   },
   "apps/local/recorder-service/recorder-service-stream-deck.test.ts": {
@@ -6720,7 +6674,6 @@
     "typescript(no-non-null-assertion)": 4
   },
   "apps/local/recorder-service/recorder-service.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 22,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 7
@@ -6735,7 +6688,7 @@
     "local(no-comments)": 8
   },
   "apps/local/recorder-service/recording-session.ts": {
-    "eslint(no-restricted-globals)": 12,
+    "eslint(no-restricted-globals)": 5,
     "local(no-comments)": 77,
     "local(no-unsafe-as)": 1
   },
@@ -6746,34 +6699,29 @@
     "local(no-comments)": 2
   },
   "apps/local/recorder-service/run-recorder-service.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 10,
     "local(no-unsafe-as)": 1
   },
   "apps/local/recorder-service/screen-side.ts": {
-    "eslint(no-restricted-globals)": 3,
+    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 23
   },
   "apps/local/recorder-service/service-process.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 1
   },
   "apps/local/recorder-service/session-index.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 4
   },
   "apps/local/recorder-service/speech-detector.ts": {
     "local(no-comments)": 9
   },
   "apps/local/recorder-service/still.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2
   },
   "apps/local/recorder-service/stream-args.ts": {
     "local(no-comments)": 35
   },
   "apps/local/recorder-service/stream-deck-press.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 3
   },
   "apps/local/recorder-service/stream-feeds.ts": {
@@ -6781,14 +6729,13 @@
     "local(no-comments)": 11
   },
   "apps/local/recorder-service/stream-health.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 15
   },
   "apps/local/recorder-service/stream-protocol.ts": {
     "local(no-comments)": 20
   },
   "apps/local/recorder-service/stream-side.ts": {
-    "eslint(no-restricted-globals)": 24,
+    "eslint(no-restricted-globals)": 13,
     "local(no-comments)": 56,
     "unicorn(no-useless-spread)": 1
   },
@@ -6796,11 +6743,11 @@
     "local(no-comments)": 18
   },
   "apps/local/recorder-service/take-arming.ts": {
-    "eslint(no-restricted-globals)": 5,
+    "eslint(no-restricted-globals)": 4,
     "local(no-comments)": 13
   },
   "apps/local/recorder-service/take-isolation.ffmpeg.test.ts": {
-    "eslint(no-restricted-globals)": 16,
+    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 24,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 13
@@ -6809,7 +6756,6 @@
     "local(no-comments)": 6
   },
   "apps/local/recorder-service/take-stopping.ts": {
-    "eslint(no-restricted-globals)": 4,
     "local(no-comments)": 8
   },
   "apps/local/recorder-service/test-utils/fake-card-server.ts": {
@@ -6837,19 +6783,17 @@
     "local(no-unsafe-as)": 3
   },
   "apps/local/recorder-service/windows-clock.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2,
     "typescript(no-non-null-assertion)": 2
   },
   "apps/local/recorder-service/windows-clock.ts": {
-    "eslint(no-restricted-globals)": 3,
+    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 7
   },
   "apps/local/recorder-service/windows-devices.ts": {
     "local(no-comments)": 8
   },
   "apps/local/recorder-service/windows-launcher.ts": {
-    "eslint(no-restricted-properties)": 2,
     "local(no-comments)": 12
   },
   "apps/local/recorder-service/writer-graph.ts": {
@@ -7447,7 +7391,7 @@
     "local(no-comments)": 8
   },
   "apps/local/sidecar/sidecar.test.ts": {
-    "local(no-comments)": 13,
+    "local(no-comments)": 11,
     "local(no-unsafe-as)": 4,
     "typescript(no-explicit-any)": 6,
     "typescript(no-unsafe-argument)": 1,
@@ -7505,7 +7449,7 @@
     "local(no-comments)": 6
   },
   "apps/local/stream-deck-forwarder/run-stream-deck-forwarder.test.ts": {
-    "eslint(no-restricted-globals)": 2,
+    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4,
     "local(no-unsafe-as)": 3
   },
@@ -7596,13 +7540,9 @@
     "local(no-comments)": 2
   },
   "apps/remote/scripts/assert-production-source.mjs": {
-    "eslint(no-restricted-globals)": 2,
-    "eslint(no-restricted-properties)": 5,
     "local(no-comments)": 7
   },
   "apps/remote/scripts/migrate-on-deploy.mjs": {
-    "eslint(no-restricted-globals)": 2,
-    "eslint(no-restricted-properties)": 4,
     "local(no-comments)": 21,
     "typescript(no-unsafe-assignment)": 2,
     "typescript(no-unsafe-member-access)": 1
@@ -7687,7 +7627,6 @@
     "local(no-comments)": 7
   },
   "packages/core/db/connection-patience.ts": {
-    "eslint(no-restricted-globals)": 5,
     "local(no-comments)": 12,
     "local(no-unsafe-as)": 7
   },
@@ -7698,12 +7637,10 @@
     "local(no-comments)": 2
   },
   "packages/core/db/migrate-on-deploy.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4,
     "local(no-unsafe-as)": 3
   },
   "packages/core/db/migrate-on-deploy.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 15,
     "local(no-unsafe-as)": 3
   },
@@ -7723,7 +7660,7 @@
     "typescript(no-non-null-assertion)": 2
   },
   "packages/core/db/planetscale-backup.ts": {
-    "eslint(no-restricted-globals)": 4,
+    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 10,
     "local(no-unsafe-as)": 2
   },
@@ -7744,20 +7681,15 @@
     "local(no-comments)": 145
   },
   "packages/core/db/sql-statement-log.ts": {
-    "eslint(no-restricted-globals)": 1,
-    "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 2
   },
   "packages/core/db/sql-statement-tally.ts": {
     "local(no-comments)": 4
   },
   "packages/core/drizzle-guard.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 10
   },
   "packages/core/drizzle.config.ts": {
-    "eslint(no-restricted-globals)": 1,
-    "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 6,
     "typescript(no-non-null-assertion)": 1
   },
@@ -7797,7 +7729,6 @@
     "local(no-unsafe-as)": 1
   },
   "packages/core/features/posting-queue/slot-schedule.test.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 23,
     "typescript(no-non-null-assertion)": 18
   },
@@ -7899,7 +7830,6 @@
     "local(no-unsafe-as)": 2
   },
   "packages/core/git-worktree.test.ts": {
-    "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 1
   },
   "packages/core/git-worktree.ts": {
@@ -8072,13 +8002,13 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-api-token-operations.server.ts": {
-    "eslint(no-restricted-globals)": 4,
+    "eslint(no-restricted-globals)": 3,
     "local(no-comments)": 9,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },
   "packages/core/services/db-api-token-operations.test.ts": {
-    "eslint(no-restricted-globals)": 5,
+    "eslint(no-restricted-globals)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 5
   },
@@ -8133,7 +8063,6 @@
     "local(no-comments)": 3
   },
   "packages/core/services/db-clip-operations.server.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 22,
     "typescript(no-non-null-assertion)": 8
   },
@@ -8162,7 +8091,6 @@
     "typescript(no-non-null-assertion)": 3
   },
   "packages/core/services/db-course-operations-list-ordering.test.ts": {
-    "eslint(no-restricted-globals)": 5,
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
@@ -8185,7 +8113,7 @@
     "local(no-comments)": 18
   },
   "packages/core/services/db-deliverable-operations.server.ts": {
-    "eslint(no-restricted-globals)": 4,
+    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2,
     "typescript(no-non-null-assertion)": 7
   },
@@ -8215,7 +8143,7 @@
     "local(no-unsafe-as)": 1
   },
   "packages/core/services/db-diagram-operations.server.ts": {
-    "eslint(no-restricted-globals)": 5,
+    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 21,
     "typescript(no-non-null-assertion)": 2
   },
@@ -8262,7 +8190,6 @@
     "local(no-comments)": 4
   },
   "packages/core/services/db-duplicate-course-drift.test.ts": {
-    "eslint(no-restricted-globals)": 4,
     "local(clip-inserts)": 1,
     "local(no-comments)": 13,
     "local(no-unsafe-as)": 3,
@@ -8273,7 +8200,6 @@
     "typescript(no-unsafe-member-access)": 4
   },
   "packages/core/services/db-duplicate-course.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(clip-inserts)": 1,
     "local(no-comments)": 14,
     "local(no-unsafe-as)": 1,
@@ -8282,7 +8208,6 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-duplicate-course.thumbnails.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4,
     "local(no-unsafe-as)": 2,
     "typescript(no-explicit-any)": 1,
@@ -8345,7 +8270,7 @@
     "local(no-unsafe-as)": 3
   },
   "packages/core/services/db-job-operations.test.ts": {
-    "eslint(no-restricted-globals)": 3,
+    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 7,
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
@@ -8385,7 +8310,6 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-lesson-section-operations.server.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 12,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
@@ -8397,9 +8321,6 @@
     "typescript(no-non-null-assertion)": 4,
     "typescript(no-unsafe-argument)": 1
   },
-  "packages/core/services/db-link-auth-operations.server.ts": {
-    "eslint(no-restricted-globals)": 2
-  },
   "packages/core/services/db-overlay-operations.server.ts": {
     "local(no-comments)": 14
   },
@@ -8410,7 +8331,6 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-pitch-operations.server.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 8,
     "typescript(no-unsafe-assignment)": 1
   },
@@ -8429,18 +8349,15 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-posting-queue-changes.server.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 7,
     "typescript(no-non-null-assertion)": 3
   },
   "packages/core/services/db-posting-queue-operations.server.ts": {
-    "eslint(no-restricted-globals)": 5,
     "local(no-comments)": 22,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 6
   },
   "packages/core/services/db-posting-queue-sidecar.server.ts": {
-    "eslint(no-restricted-globals)": 5,
     "local(no-comments)": 20,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 3
@@ -8496,7 +8413,6 @@
     "local(no-comments)": 15
   },
   "packages/core/services/db-service-next-video-needing-body.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(clip-inserts)": 1,
     "local(no-comments)": 7,
     "local(no-unsafe-as)": 1,
@@ -8565,7 +8481,6 @@
     "local(no-comments)": 8
   },
   "packages/core/services/db-version-copy.children.test.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(clip-inserts)": 4,
     "local(no-comments)": 2,
     "local(no-unsafe-as)": 1,
@@ -8593,7 +8508,6 @@
     "typescript(no-non-null-assertion)": 2
   },
   "packages/core/services/db-version-copy.test.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(clip-inserts)": 4,
     "local(no-comments)": 15,
     "local(no-unsafe-as)": 1,
@@ -8642,7 +8556,6 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-video-copy.thumbnails.test.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 2,
     "typescript(no-non-null-assertion)": 11
@@ -8656,7 +8569,6 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-video-from-selection.server.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 6,
     "typescript(no-non-null-assertion)": 1
   },
@@ -8674,17 +8586,14 @@
     "typescript(no-non-null-assertion)": 14
   },
   "packages/core/services/db-video-operations.server.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 9,
     "local(no-unsafe-as)": 2
   },
   "packages/core/services/db-video-operations.write.server.ts": {
-    "eslint(no-restricted-globals)": 9,
     "local(no-comments)": 11,
     "typescript(no-non-null-assertion)": 2
   },
   "packages/core/services/db-video-post-operations.server.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2,
     "typescript(no-non-null-assertion)": 3
   },
@@ -8702,7 +8611,6 @@
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-writer-chat-operations.server.ts": {
-    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 4,
     "local(no-unsafe-as)": 1
   },
@@ -8721,12 +8629,9 @@
     "local(no-comments)": 17
   },
   "packages/core/services/drizzle-service.server.test.ts": {
-    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 4
   },
   "packages/core/services/drizzle-service.server.ts": {
-    "eslint(no-restricted-globals)": 2,
-    "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 18,
     "local(no-unsafe-as)": 1
   },
@@ -8756,7 +8661,6 @@
     "typescript(no-non-null-assertion)": 6
   },
   "packages/core/services/patient-connection-pool.test.ts": {
-    "eslint(no-restricted-globals)": 3,
     "eslint(no-restricted-imports)": 1,
     "local(no-comments)": 4,
     "local(no-unsafe-as)": 3,
@@ -8806,7 +8710,7 @@
     "typescript(no-unsafe-argument)": 5
   },
   "packages/core/test-utils/copy-round-trip.ts": {
-    "eslint(no-restricted-globals)": 3,
+    "eslint(no-restricted-globals)": 2,
     "local(no-comments)": 6,
     "local(no-unsafe-as)": 3,
     "typescript(no-non-null-assertion)": 9
@@ -8834,13 +8738,10 @@
     "unicorn(no-useless-spread)": 1
   },
   "packages/core/test-utils/test-postgres.ts": {
-    "eslint(no-restricted-globals)": 3,
-    "eslint(no-restricted-properties)": 2,
     "local(no-comments)": 15,
     "local(no-unsafe-as)": 2
   },
   "packages/core/vitest.config.ts": {
-    "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 4
   },
   "packages/lucide-icons/.dependency-cruiser.cjs": {

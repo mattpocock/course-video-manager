@@ -1,5 +1,5 @@
 import { Player, type PlayerRef } from "@remotion/player";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useContextSelector } from "use-context-selector";
 import {
   AnimaticComposition,
@@ -106,22 +106,33 @@ const ClipMockupStage = (props: {
     [playback, videoFormat, showSubtitles, subtitleStyle]
   );
 
-  useEffect(() => {
-    const player = playerRef.current;
-    if (!player) return;
-    const onEnded = () => onClipFinished();
-    player.addEventListener("ended", onEnded);
-    return () => player.removeEventListener("ended", onEnded);
-  }, [onClipFinished]);
+  const scrubFrame =
+    runningState !== "playing" && scrubSeekTime !== undefined
+      ? Math.round(scrubSeekTime * ANIMATIC_FPS)
+      : undefined;
+
+  const onEnded = useEffectEvent(() => onClipFinished());
+  const onFrameUpdate = useEffectEvent(
+    (event: { detail: { frame: number } }) => {
+      const player = playerRef.current;
+      if (scrubFrame !== undefined && event.detail.frame !== scrubFrame) {
+        player?.seekTo(scrubFrame);
+        return;
+      }
+      onUpdateCurrentTime(event.detail.frame / ANIMATIC_FPS);
+    }
+  );
 
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
-    const onFrameUpdate = (event: { detail: { frame: number } }) =>
-      onUpdateCurrentTime(event.detail.frame / ANIMATIC_FPS);
+    player.addEventListener("ended", onEnded);
     player.addEventListener("frameupdate", onFrameUpdate);
-    return () => player.removeEventListener("frameupdate", onFrameUpdate);
-  }, [onUpdateCurrentTime]);
+    return () => {
+      player.removeEventListener("ended", onEnded);
+      player.removeEventListener("frameupdate", onFrameUpdate);
+    };
+  }, []);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -132,10 +143,10 @@ const ClipMockupStage = (props: {
 
   useEffect(() => {
     const player = playerRef.current;
-    if (!player || scrubSeekTime === undefined) return;
+    if (!player || scrubFrame === undefined) return;
     player.pause();
-    player.seekTo(Math.round(scrubSeekTime * ANIMATIC_FPS));
-  }, [scrubSeekTime]);
+    player.seekTo(scrubFrame);
+  }, [scrubFrame]);
 
   useEffect(() => {
     playerRef.current?.setVolume(props.volume);

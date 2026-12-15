@@ -3,12 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import { NodeContext } from "@effect/platform-node";
 import { Cause, Effect, Layer, Logger, ManagedRuntime } from "effect";
+import { getTableName } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createSSEResponse } from "@/lib/create-sse-response.server";
 import { computeExportHash, toExportClips } from "@/services/export-hash";
 import { listVideosForExportHash } from "@cvm/core/services/db-export-hash-videos.server";
 import type { Database } from "@cvm/core/services/drizzle-service.server";
+import { makeTestPool } from "@cvm/core/test-utils/test-postgres";
 import {
   createTestDb,
   truncateAllTables,
@@ -19,6 +21,7 @@ import { assignStorageBuckets, type StorageScanMessage } from "../buckets";
 import { streamStorageScan, type DirtyBitReader } from "../scan";
 
 let testDb: TestDb;
+let testDbUrl: string;
 let base: string;
 let d: string;
 let e: string;
@@ -35,7 +38,7 @@ const put = (dir: string, relative: string, bytes: number) => {
 };
 
 beforeAll(async () => {
-  ({ testDb } = await createTestDb());
+  ({ testDb, url: testDbUrl } = await createTestDb());
 });
 
 beforeEach(async () => {
@@ -446,6 +449,61 @@ describe("streamStorageScan", () => {
       false
     );
     await runtime.dispose();
+  });
+  it("stops only once its database reads have, so none runs on after the page leaves", async () => {
+    const holderPool = makeTestPool(testDbUrl, 1);
+    const holder = await holderPool.connect();
+    const readsWaitingOnALock = async () => {
+      const { rows } = await holder.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'`
+      );
+      return rows[0]?.n ?? 0;
+    };
+    await holder.query("BEGIN");
+    await holder.query(
+      `LOCK TABLE "${getTableName(schema.clips)}" IN ACCESS EXCLUSIVE MODE`
+    );
+    const lines: string[] = [];
+    const logger = Logger.make(({ message }) => {
+      lines.push(String(message));
+    });
+    const runtime = ManagedRuntime.make(
+      Layer.merge(
+        NodeContext.layer,
+        Logger.replace(Logger.defaultLogger, logger)
+      )
+    );
+    const aborted = () =>
+      lines.some((l) => l.includes("[storage] scan aborted"));
+    try {
+      const response = createSSEResponse({
+        runtime,
+        program: (sendEvent) =>
+          streamStorageScan({
+            db: db(),
+            roots,
+            readDirtyBit: fakeDirtyBit,
+            emit: (m) => sendEvent(m.type, m),
+          }),
+      });
+      if (!response.body) throw new Error("the scan sent no stream");
+      const reader = response.body.getReader();
+      await reader.read();
+      await expect.poll(readsWaitingOnALock).toBeGreaterThan(0);
+
+      await reader.cancel();
+      expect(await readsWaitingOnALock()).toBeGreaterThan(0);
+      const abortedWhileItsReadsWereStillWaiting = aborted();
+      await holder.query("ROLLBACK");
+
+      await expect.poll(aborted).toBe(true);
+      expect(abortedWhileItsReadsWereStillWaiting).toBe(false);
+    } finally {
+      holder.release();
+      await holderPool.end();
+      await runtime.dispose();
+    }
   });
 });
 

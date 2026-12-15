@@ -38,6 +38,14 @@ const PROBE = [
   "",
 ].join("\n");
 
+const JS_PROBE = PROBE.replace(
+  "(globalThis as typeof globalThis)",
+  "globalThis"
+)
+  .split("\n")
+  .filter((line) => !line.includes("OnlyAType") && !line.includes("annotated"))
+  .join("\n");
+
 const TIMERS: readonly Api[] = [
   "setTimeout",
   "setInterval",
@@ -56,9 +64,18 @@ const FILES: Record<string, readonly Api[]> = {
   "apps/local/app/packages/http/tests/probe.test.ts": [],
   "apps/local/app/packages/clock/lib/probe.ts": ["Date", ...TIMERS],
   "apps/local/app/packages/clock/tests/probe.test.ts": [],
-  "packages/core/features/time/london-time.ts": ["Date"],
-  "packages/core/features/time/probe.ts": ["Date"],
+  "packages/core/features/time/london-time.ts": ["Date", ...TIMERS],
+  "packages/core/features/time/probe.ts": ["Date", ...TIMERS],
   "packages/core/features/time/london-time.test.ts": [],
+  "packages/core/features/env/read-env.ts": ["process.env"],
+  "packages/core/features/env/read-env.test.ts": [],
+  "packages/core/features/log/log.ts": ["console"],
+  "packages/core/features/log/log.test.ts": [],
+  ".sandcastle/probe.ts": [],
+  ".sandcastle/env.ts": ["process.env"],
+  ".sandcastle/log.ts": ["console"],
+  "apps/remote/probe.ts": [],
+  "apps/remote/scripts/probe.mjs": ["console", "process.env"],
   "apps/local/app/packages/random/lib/probe.ts": ["Math.random"],
   "apps/local/app/packages/log/lib/probe.ts": ["console"],
   "apps/local/app/packages/log/tests/probe.test.ts": [],
@@ -70,7 +87,12 @@ let removeProbes: () => void;
 
 beforeAll(() => {
   const probes = lintProbes(
-    Object.fromEntries(Object.keys(FILES).map((file) => [file, PROBE]))
+    Object.fromEntries(
+      Object.keys(FILES).map((file) => [
+        file,
+        file.endsWith(".mjs") ? JS_PROBE : PROBE,
+      ])
+    )
   );
   removeProbes = probes.remove;
   diagnostics = probes.diagnostics.filter((d) =>

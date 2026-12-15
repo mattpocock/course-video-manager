@@ -3,6 +3,7 @@ import { links, youtubeAuth, aiHeroAuth, dropboxAuth } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { desc, eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -103,7 +104,7 @@ const createLinkAuthOperations = (db: Database) => {
           .set({
             accessToken: tokens.accessToken,
             expiresAt: tokens.expiresAt,
-            updatedAt: new Date(),
+            updatedAt: now(),
           })
           .where(eq(youtubeAuth.id, existing.id))
           .returning()
@@ -212,7 +213,7 @@ const createLinkAuthOperations = (db: Database) => {
           .set({
             accessToken: tokens.accessToken,
             expiresAt: tokens.expiresAt,
-            updatedAt: new Date(),
+            updatedAt: now(),
           })
           .where(eq(dropboxAuth.id, existing.id))
           .returning()

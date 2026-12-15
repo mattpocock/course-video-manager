@@ -17,6 +17,7 @@ import {
   requireDraftForVideo,
 } from "./draft-guard.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -65,7 +66,7 @@ export const createVideoWriteOps = (db: Database) => {
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ pitchId: opts.pitchId, lessonId: null, updatedAt: new Date() })
+        .set({ pitchId: opts.pitchId, lessonId: null, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
         .returning()
     );
@@ -130,7 +131,7 @@ export const createVideoWriteOps = (db: Database) => {
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ lessonId: opts.lessonId, pitchId: null, updatedAt: new Date() })
+        .set({ lessonId: opts.lessonId, pitchId: null, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
         .returning()
     );
@@ -213,7 +214,7 @@ export const createVideoWriteOps = (db: Database) => {
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ archived: false, lessonId, updatedAt: new Date() })
+        .set({ archived: false, lessonId, updatedAt: now() })
         .where(eq(videos.id, videoId))
         .returning()
     );
@@ -231,7 +232,7 @@ export const createVideoWriteOps = (db: Database) => {
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ body: opts.body, updatedAt: new Date() })
+        .set({ body: opts.body, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
         .returning()
     );
@@ -260,7 +261,7 @@ export const createVideoWriteOps = (db: Database) => {
         .update(videos)
         .set({
           setupInstructions: opts.setupInstructions,
-          updatedAt: new Date(),
+          updatedAt: now(),
         })
         .where(eq(videos.id, opts.videoId))
         .returning()
@@ -287,7 +288,7 @@ export const createVideoWriteOps = (db: Database) => {
       const [updated] = yield* makeDbCall(() =>
         db
           .update(videos)
-          .set({ description: opts.description, updatedAt: new Date() })
+          .set({ description: opts.description, updatedAt: now() })
           .where(eq(videos.id, opts.videoId))
           .returning()
       );
@@ -318,7 +319,7 @@ export const createVideoWriteOps = (db: Database) => {
         .set({
           youtubeDraftTitle: opts.title,
           youtubeDraftDescription: opts.description,
-          updatedAt: new Date(),
+          updatedAt: now(),
         })
         .where(eq(videos.id, opts.videoId))
         .returning({ id: videos.id, rev: videos.rev })
@@ -340,7 +341,7 @@ export const createVideoWriteOps = (db: Database) => {
     const [updated] = yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ pitchId: null, updatedAt: new Date() })
+        .set({ pitchId: null, updatedAt: now() })
         .where(eq(videos.id, videoId))
         .returning()
     );
@@ -438,7 +439,7 @@ export const createVideoWriteOps = (db: Database) => {
         .set({
           format: opts.format,
           lessonId: null,
-          updatedAt: new Date(),
+          updatedAt: now(),
         })
         .where(eq(videos.id, opts.videoId))
         .returning()
