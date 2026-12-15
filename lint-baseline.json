@@ -5002,8 +5002,7 @@
     "typescript(no-non-null-assertion)": 6
   },
   "apps/local/app/services/clip-concat-args.ts": {
-    "local(no-comments)": 17,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 17
   },
   "apps/local/app/services/clip-frame.ts": {
     "local(no-comments)": 14,
@@ -6138,8 +6137,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/services/short-render-clips.ts": {
-    "local(no-comments)": 7,
-    "local(no-unsafe-as)": 1
+    "local(no-comments)": 7
   },
   "apps/local/app/services/short-subtitles.ts": {
     "local(no-comments)": 10,

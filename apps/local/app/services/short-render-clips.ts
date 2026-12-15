@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 import {
   clipComposite,
   clipFaceAreas,
@@ -8,7 +8,10 @@ import {
   type ClipSourceRow,
 } from "@/packages/clip-source";
 import type { StorageRoots } from "@/packages/storage";
-import { clipExportDurationInSeconds } from "./export-duration-check";
+import {
+  askedClipDurationsInSeconds,
+  clipExportDurationInSeconds,
+} from "./export-duration-check";
 import type { ExportOverlay } from "./export-hash";
 import { resolveClipSourceFiles } from "./clip-source-files.server";
 import { loadShortSubtitles } from "./short-subtitles";
@@ -38,18 +41,24 @@ type ShortClipRow = ClipSourceRow & {
  * Each Clip drawn in the Short layout, its files found on a Storage Root (or
  * "Footage not found (E: offline?)"): a stream's Landscape session too,
  * never its own picture squashed.
+ *
+ * Each is cut to the seconds the landscape export's duration rule gives it
+ * (`askedClipDurationsInSeconds`: whole 60 fps frames, as every render cuts
+ * a Clip), with no final padding, so the captions and Chat Cards timed from
+ * these land where the render puts each Clip (#2807).
  */
 export const shortRenderClips = (
   clips: ReadonlyArray<ShortClipRow>,
   storageRoots: StorageRoots
-) =>
-  Effect.forEach(clips, (clip) =>
+) => {
+  const asked = askedClipDurationsInSeconds(clips, { padLastClip: false });
+  return Effect.forEach(Arr.zip(clips, asked), ([clip, cut]) =>
     Effect.gen(function* () {
       const shown = clipSource(clip, { videoFormat: "short" });
       const source = yield* resolveClipSourceFiles(shown, storageRoots);
       const input = {
         ...clipFfmpegInput(source),
-        pauseType: clip.pauseType as "none" | "long",
+        ...cut,
         zoomType: clip.zoomType,
       };
       const duration = clipExportDurationInSeconds(input);
@@ -66,6 +75,7 @@ export const shortRenderClips = (
       };
     })
   );
+};
 
 export type ShortRenderClip = Effect.Effect.Success<
   ReturnType<typeof shortRenderClips>
