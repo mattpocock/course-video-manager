@@ -3,7 +3,7 @@ import { readFootageSidecar, sidecarPathFor } from "@/services/footage-cache";
 import {
   CouldNotExtractAudioError,
   CouldNotTranscribeError,
-} from "@/services/whisper-transcription-service";
+} from "@/services/whisper-transcription-errors";
 import { FOOTAGE_TRANSCRIPTION_EVENTS } from "@/features/jobs/transcribe-footage-job";
 import { parseError } from "@/cli/errors";
 import { followJob, type RecordedJobError } from "./follow-job";

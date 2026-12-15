@@ -1,6 +1,10 @@
 import { Command, FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
-import { Data, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
+import {
+  CouldNotExtractAudioError,
+  CouldNotTranscribeError,
+} from "./whisper-transcription-errors";
 import crypto from "node:crypto";
 import path from "node:path";
 import { tmpdir } from "os";
@@ -94,20 +98,6 @@ export const whisperAudioPath = (
     `${outputHash}-${crypto.randomUUID().slice(0, 8)}.mp3`
   );
 };
-
-export class CouldNotTranscribeError extends Data.TaggedError(
-  "CouldNotTranscribeError"
-)<{
-  cause: unknown;
-  message: string;
-}> {}
-
-export class CouldNotExtractAudioError extends Data.TaggedError(
-  "CouldNotExtractAudioError"
-)<{
-  cause: unknown;
-  message: string;
-}> {}
 
 /**
  * **Whisper transcription**: ffmpeg extracts the audio and Local Whisper

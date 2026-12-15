@@ -1,6 +1,6 @@
 import { Data, Effect, Schema } from "effect";
 import { RENDER_VERTICAL_EVENTS } from "@/features/jobs/render-vertical-job";
-import { RenderVerticalError } from "@/services/render-vertical-video-service";
+import { RenderVerticalError } from "@/services/render-vertical-errors";
 import { NotFoundError } from "@/cli/errors";
 import { followJob, type RecordedJobError } from "./follow-job";
 
