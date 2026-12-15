@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
   EXPORT_DURATION_TOLERANCE_IN_SECONDS,
+  askedClipDurationsInSeconds,
+  clipExportDurationInSeconds,
   LONG_PAUSE_DURATION_IN_SECONDS,
   expectedExportDurationInSeconds,
   isExportUnacceptablyShort,
   paddedClipDurationsInSeconds,
 } from "./export-duration-check";
-import { FINAL_VIDEO_PADDING } from "@/features/video-editor/constants";
 import { obsClipRow, recorderClipRow } from "@/test-utils/source-clip-rows";
 
 const verdict = (expected: number, actual: number) =>
@@ -112,10 +113,22 @@ describe("the export's timeline (paddedClipDurationsInSeconds)", () => {
     expect(expected).toBeCloseTo((71 + 86) / 60, 9);
   });
 
-  it("leaves an OBS-only Video, cut in one pass, to its exact spans", () => {
+  it("gives each Clip of an OBS-only Video, cut in one pass, whole 60 fps frames too (#2807)", () => {
     const expected = expectedExportDurationInSeconds(
       paddedClipDurationsInSeconds([obsClipRow(1.01), obsClipRow(1.01)])
     );
-    expect(expected).toBeCloseTo(1.01 + 1.01 + FINAL_VIDEO_PADDING, 9);
+    expect(expected).toBeCloseTo((61 + 86) / 60, 9);
+  });
+});
+
+describe("askedClipDurationsInSeconds (a Short: no final padding)", () => {
+  it("gives each Clip whole 60 fps frames, the last one unpadded", () => {
+    const asked = askedClipDurationsInSeconds(
+      [obsClipRow(1.01), { ...obsClipRow(1), pauseType: "long" }],
+      { padLastClip: false }
+    );
+    const [first, last] = asked.map(clipExportDurationInSeconds);
+    expect(first).toBeCloseTo(61 / 60, 9);
+    expect(last).toBeCloseTo(71 / 60, 9);
   });
 });

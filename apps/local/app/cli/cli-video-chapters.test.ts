@@ -15,8 +15,6 @@ import {
   seedIntegration,
   type IntegrationSeed,
 } from "./cli-integration-test-harness";
-import { FINAL_VIDEO_PADDING } from "@/features/video-editor/constants";
-import { LONG_PAUSE_DURATION_IN_SECONDS } from "@/services/export-duration-check";
 
 /**
  * `video chapters` hands a Video's chapter list to callers outside the CVM
@@ -77,10 +75,11 @@ describe("video chapters", () => {
     ]);
     expect(exitCode).toBe(0);
     // clip 0–10 · "Chapter One" · clip 10–20 · (an archived clip)
+    const tenSecondsThenTenPlusPaddingIn626Frames = (600 + 626) / 60;
     expect(JSON.parse(stdout)).toEqual({
       id: s.lessonVideoId,
       title: "intro.mp4",
-      exportDurationSeconds: 20 + FINAL_VIDEO_PADDING,
+      exportDurationSeconds: tenSecondsThenTenPlusPaddingIn626Frames,
       chapters: [
         { title: "Intro", startTime: 0, timestamp: "0:00" },
         { title: "Chapter One", startTime: 10, timestamp: "0:10" },
@@ -125,8 +124,10 @@ describe("video chapters", () => {
       { title: "Start", startTime: 0, timestamp: "0:00" },
       { title: "After the pause", startTime: 60, timestamp: "1:00" },
     ]);
+    const pausedClipOf3605FramesThenPaddedOf626 = (3605 + 626) / 60;
     expect(out.exportDurationSeconds).toBeCloseTo(
-      69.9 + LONG_PAUSE_DURATION_IN_SECONDS + FINAL_VIDEO_PADDING
+      pausedClipOf3605FramesThenPaddedOf626,
+      6
     );
   });
 

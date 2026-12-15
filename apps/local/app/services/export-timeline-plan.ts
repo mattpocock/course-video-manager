@@ -11,7 +11,6 @@ import {
 import {
   askedClipDurationsInSeconds,
   expectedExportDurationInSeconds,
-  paddedClipDurationsInSeconds,
   type ExportClipDuration,
   type SourceClipDuration,
 } from "./export-duration-check";
@@ -67,12 +66,9 @@ export const planExportTimeline = <
       .at(-1)?.isClip ?? false;
 
   const hasClipMockups = clipMockups.length > 0;
-  const clipDurations = hasClipMockups
-    ? askedClipDurationsInSeconds(clips, {
-        renderClipByClip: true,
-        padLastClip: lastIsClip,
-      })
-    : paddedClipDurationsInSeconds(clips);
+  const clipDurations = askedClipDurationsInSeconds(clips, {
+    padLastClip: lastIsClip,
+  });
 
   const clipItems = Arr.zip(clips, clipDurations).map(
     ([clip, duration], clipIndex): ExportTimelineItem<C, M> => ({
