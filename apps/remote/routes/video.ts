@@ -10,6 +10,8 @@ import type { RemoteRuntime } from "../runtime.js";
  * `getVideoDeepById` is here for `cvm file`, which resolves a Video's
  * `lineageId` over HTTP and then reads the Video Files directory off local
  * disk — domain data over the wire, bytes off the machine.
+ * `getCommitThumbnailPathsByLineageId` is its too: `cvm file delete` refuses
+ * a file a Commit's Thumbnail still names.
  */
 export const videoRoutes = (runtime: RemoteRuntime) =>
   new Hono()
@@ -32,6 +34,14 @@ export const videoRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/getVideoDeepById",
       forward(runtime, VideoOperationsService, "getVideoDeepById")
+    )
+    .post(
+      "/getCommitThumbnailPathsByLineageId",
+      forward(
+        runtime,
+        VideoOperationsService,
+        "getCommitThumbnailPathsByLineageId"
+      )
     )
     .post(
       "/createVideo",

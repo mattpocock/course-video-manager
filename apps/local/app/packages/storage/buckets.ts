@@ -7,7 +7,7 @@
 // Recording Session uses), Used and Unused Imported Footage (everything under
 // `raw-footage/imported/`, never Unused Footage, never deleted), and the
 // Other buckets (Clip Mockups, the Overlay
-// Render Cache, export scratch, Exported Videos of no current Video). The scan streams
+// Render Cache, export scratch, Exported Videos of no current Video, unused Thumbnail images). The scan streams
 // `StorageScanMessage`s; the page adds them up. The per-bucket page's
 // listing streams `StorageBucketFilesMessage`s, gathered with `addFoundFiles`
 // and shown `largestFirst`. Running the scan is

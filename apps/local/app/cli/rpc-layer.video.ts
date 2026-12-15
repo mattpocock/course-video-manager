@@ -19,6 +19,9 @@ export const videoService = (client: RpcClient) =>
     getVideoDeepById: rpcMethod((json) =>
       client.rpc.video.getVideoDeepById.$post({ json })
     ),
+    getCommitThumbnailPathsByLineageId: rpcMethod((json) =>
+      client.rpc.video.getCommitThumbnailPathsByLineageId.$post({ json })
+    ),
     createVideo: rpcMethod((json) =>
       client.rpc.video.createVideo.$post({ json })
     ),

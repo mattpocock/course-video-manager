@@ -82,6 +82,7 @@ export const kindOfRole = (role: StorageFileRole): StorageFileKind => {
     case "clip-mockup":
     case "overlay-render":
     case "export-scratch":
+    case "thumbnail-image":
     case "move-partial":
       return "other";
   }

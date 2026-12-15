@@ -1,6 +1,7 @@
 import nodeFs from "node:fs/promises";
 import path from "node:path";
 import { holdingStorageWrites } from "./storage-busy";
+import { nowMs } from "@/packages/clock";
 import { Data, Effect } from "effect";
 import type { Database } from "@cvm/core/services/drizzle-service.server";
 import { EXPORT_HASH_RENAME_MARKER } from "@/services/export-hash-rename";
@@ -10,6 +11,7 @@ import {
   ORPHANED_EXPORTS_BUCKET,
   OVERLAY_RENDER_CACHE_BUCKET,
   UNUSED_IMPORTED_FOOTAGE_BUCKET,
+  UNUSED_THUMBNAIL_IMAGES_BUCKET,
   type StorageOwnership,
 } from "./buckets";
 import {
@@ -44,7 +46,7 @@ import {
 /**
  * Why a Storage Bucket's files were not deleted. Nothing was deleted.
  *
- * - `not-deletable`: only the Overlay Render Cache, export scratch and
+ * - `not-deletable`: only the Overlay Render Cache, export scratch, unused Thumbnail images and
  *   Exported Videos of no current Video can be deleted here. Footage of any
  *   kind, Clip Mockups and a Course's, Standalone Videos' or Shorts' buckets
  *   never can be (ADR 0041); Unused Footage has its own delete
@@ -84,13 +86,17 @@ const locationsOf = (
   const folder: StorageFolder =
     bucketId === OVERLAY_RENDER_CACHE_BUCKET.id
       ? STORAGE_FOLDERS.overlayRenders
-      : STORAGE_FOLDERS.finishedVideos;
+      : bucketId === UNUSED_THUMBNAIL_IMAGES_BUCKET.id
+        ? STORAGE_FOLDERS.videoFiles
+        : STORAGE_FOLDERS.finishedVideos;
   return roots.map((root) => ({
     location: root,
     folder: path.join(root, folder),
     root,
   }));
 };
+
+const THUMBNAIL_SAVE_MAY_NOT_HAVE_RECORDED_IT_YET_MS = 10 * 60 * 1000;
 
 /**
  * Whether the database says the file at `file` is this bucket's. Everything
@@ -110,7 +116,7 @@ const inBucket = (
 
 /**
  * Delete every file of one deletable Other Storage Bucket, on every root:
- * the Overlay Render Cache (re-rendered on demand), export scratch, or the
+ * the Overlay Render Cache (re-rendered on demand), export scratch, unused Thumbnail images, or the
  * Exported Videos of no current Video (#1493's standalone orphans and
  * legacy flat files of deleted Videos included).
  *
@@ -169,7 +175,7 @@ export const deleteOtherStorageBucket = (opts: {
       return yield* new StorageDeleteRefusedError({
         bucketId: opts.bucketId,
         reason: "not-deletable",
-        message: `"${opts.bucketId}" can't be deleted from the Storage page: only the Overlay Render Cache, export scratch and Exported Videos of no current Video can`,
+        message: `"${opts.bucketId}" can't be deleted from the Storage page: only the Overlay Render Cache, export scratch, Exported Videos of no current Video and Thumbnail images no Thumbnail uses can`,
       });
     }
 
@@ -297,7 +303,21 @@ export const deleteOtherStorageBucket = (opts: {
               continue;
             }
             try {
-              const size = (await nodeFs.lstat(file)).size;
+              const info = await nodeFs.lstat(file);
+              if (
+                bucketId === UNUSED_THUMBNAIL_IMAGES_BUCKET.id &&
+                nowMs() - info.mtimeMs <
+                  THUMBNAIL_SAVE_MAY_NOT_HAVE_RECORDED_IT_YET_MS
+              ) {
+                result.left.push({
+                  path: shown,
+                  location: at.location,
+                  message:
+                    "Left: it changed in the last 10 minutes, so a Thumbnail save may not have recorded it yet",
+                });
+                continue;
+              }
+              const size = info.size;
               if (!dryRun) await nodeFs.unlink(file);
               count += 1;
               bytes += size;
@@ -313,7 +333,11 @@ export const deleteOtherStorageBucket = (opts: {
           if (count > 0) {
             result.deleted.push({ location: at.location, files: count, bytes });
           }
-          if (!dryRun && bucketId !== ORPHANED_EXPORTS_BUCKET.id) {
+          if (
+            !dryRun &&
+            bucketId !== ORPHANED_EXPORTS_BUCKET.id &&
+            bucketId !== UNUSED_THUMBNAIL_IMAGES_BUCKET.id
+          ) {
             await removeEmptyFolders(at.folder);
           }
         }

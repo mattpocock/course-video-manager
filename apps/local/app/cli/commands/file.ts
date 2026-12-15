@@ -4,8 +4,8 @@ import { FileSystem } from "@effect/platform";
 import { Effect, Option } from "effect";
 import path from "node:path";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { deleteVideoFileByName } from "@/services/video-file-delete.server";
 import {
-  deleteVideoFile,
   InvalidVideoFilePathError,
   isDefaultEnabled,
   listVideoFiles,
@@ -221,7 +221,7 @@ const deleteCmd = Command.make(
         return yield* notFound("file", filePath);
       }
 
-      yield* asParseError(deleteVideoFile(row.lineageId, filePath));
+      yield* asParseError(deleteVideoFileByName(row.lineageId, filePath));
 
       yield* emitObject({
         videoId: row.id,
