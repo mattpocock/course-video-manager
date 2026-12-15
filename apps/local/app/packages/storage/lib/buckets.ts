@@ -10,7 +10,7 @@ import { rootRelativePath, STORAGE_FOLDERS } from "./storage-roots";
  * Footage (Footage under `raw-footage/` no Clip, live or archived, uses, and
  * no Recording Session still recording or under 7 days old); Used and Unused
  * Imported Footage (everything under `raw-footage/imported/`, split by whether
- * a Clip, live or archived, uses it); and the Other buckets.
+ * a Clip, live or archived, uses it); and the Other buckets (unused Thumbnail images too).
  */
 export type StorageBucketKind =
   | "course"
@@ -24,6 +24,7 @@ export type StorageBucketKind =
   | "overlay-render-cache"
   | "export-scratch"
   | "orphaned-exports"
+  | "unused-thumbnail-images"
   | "move-partials";
 
 export type StorageBucket = {
@@ -55,6 +56,7 @@ export type StorageFileRole =
   | "clip-mockup"
   | "overlay-render"
   | "export-scratch"
+  | "thumbnail-image"
   | "move-partial";
 
 export const STANDALONE_VIDEOS_BUCKET: StorageBucket = {
@@ -111,6 +113,11 @@ export const ORPHANED_EXPORTS_BUCKET: StorageBucket = {
   kind: "orphaned-exports",
   name: "Exported Videos of no current Video",
 };
+export const UNUSED_THUMBNAIL_IMAGES_BUCKET: StorageBucket = {
+  id: "unused-thumbnail-images",
+  kind: "unused-thumbnail-images",
+  name: "Thumbnail images no Thumbnail uses",
+};
 const SHARED_FOOTAGE_ID = "shared-footage";
 /** The Used Imported Footage bucket's id. */
 export const USED_IMPORTED_FOOTAGE_ID = "used-imported-footage";
@@ -141,6 +148,7 @@ export type StorageOwnershipInput = {
    * but deleting them is refused.
    */
   readonly keptFootage?: readonly string[];
+  readonly thumbnailImages?: readonly string[];
 };
 
 export type StorageOwnership = {
@@ -164,7 +172,18 @@ export type StorageOwnership = {
   readonly videosByFootage: ReadonlyMap<string, ReadonlySet<string>>;
   /** Root-relative paths that are never deleted as Unused (`keptFootage`). */
   readonly keptFootage: ReadonlySet<string>;
+  readonly thumbnailImages: ReadonlySet<string>;
 };
+
+const rootRelativeSet = (
+  stored: readonly string[],
+  roots: readonly string[]
+): ReadonlySet<string> =>
+  new Set(
+    stored
+      .map((s) => rootRelativePath(s, roots))
+      .filter((r): r is string => r !== null)
+  );
 
 /**
  * Assign every used Footage file and every current Exported Video to its
@@ -285,6 +304,7 @@ export const assignStorageBuckets = (
       OVERLAY_RENDER_CACHE_BUCKET,
       EXPORT_SCRATCH_BUCKET,
       ORPHANED_EXPORTS_BUCKET,
+      UNUSED_THUMBNAIL_IMAGES_BUCKET,
       MOVE_PARTIALS_BUCKET,
     ],
     footage,
@@ -292,11 +312,8 @@ export const assignStorageBuckets = (
     recordingSessionFootage,
     videosByBucket,
     videosByFootage,
-    keptFootage: new Set(
-      (input.keptFootage ?? [])
-        .map((stored) => rootRelativePath(stored, roots))
-        .filter((r): r is string => r !== null)
-    ),
+    keptFootage: rootRelativeSet(input.keptFootage ?? [], roots),
+    thumbnailImages: rootRelativeSet(input.thumbnailImages ?? [], roots),
   };
 };
 
@@ -331,6 +348,10 @@ const exportName = (file: string) => {
   const at = file.indexOf(".mp4");
   return at === -1 ? file : file.slice(0, at + ".mp4".length);
 };
+
+const THUMBNAIL_IMAGE_IN_A_VIDEOS_FOLDER = new RegExp(
+  `^${STORAGE_FOLDERS.videoFiles}/[^/]+/thumbnail-[^/]+\\.png$`
+);
 
 /** Which bucket a file is counted in, as what, and (for a companion) beside what. */
 export type StorageFileClass = {
@@ -402,6 +423,16 @@ export const classifyStorageFile = (
         role: "overlay-render",
         companionOf: null,
       };
+    case STORAGE_FOLDERS.videoFiles:
+      return THUMBNAIL_IMAGE_IN_A_VIDEOS_FOLDER.test(relative) &&
+        !ownership.thumbnailImages.has(relative)
+        ? {
+            bucketId: UNUSED_THUMBNAIL_IMAGES_BUCKET.id,
+            kind: "other",
+            role: "thumbnail-image",
+            companionOf: null,
+          }
+        : null;
     default:
       return null;
   }

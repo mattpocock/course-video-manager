@@ -65,6 +65,7 @@ const ROLE_LABELS: Record<StorageFileRole, string> = {
   "clip-mockup": "Clip Mockup",
   "overlay-render": "Overlay render",
   "export-scratch": "Export scratch",
+  "thumbnail-image": "Thumbnail image",
   "move-partial": "Unfinished move copy",
 };
 

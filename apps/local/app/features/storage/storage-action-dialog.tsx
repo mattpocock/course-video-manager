@@ -34,6 +34,8 @@ const DELETE_EXPLANATIONS: Record<string, string> = {
     "Leftover files exports were encoded in. Refused while an export is running.",
   "orphaned-exports":
     "Exported Videos (and their companions) that are no Video's current export. A Video's current Exported Video is never deleted.",
+  "unused-thumbnail-images":
+    "Thumbnail images left by earlier edits, which no Thumbnail in the Draft or any Commit uses. Checked again first: one a Thumbnail uses, or changed in the last 10 minutes, is kept.",
 };
 
 const explanation = (request: storageAction.Request): string => {
