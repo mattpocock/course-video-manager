@@ -1,4 +1,9 @@
 import { clipZoomCropFilter } from "@/features/videos/clip-zoom";
+import {
+  EXPORT_FPS,
+  exportFrameCount,
+  wholeExportFrameSeconds,
+} from "@/packages/clip-source";
 import { clipExportDurationInSeconds } from "./export-duration-check";
 import {
   BITEXACT_ARGS,
@@ -41,8 +46,15 @@ export const footageScaleFilter = ({
  * ffmpeg opens all of them at once, and a decoder per Clip on every core is
  * what ran two Publishes out of memory.
  *
- * Also returns the summed `-t` values, which are the expected output duration
- * (the concat filter output is exactly the Clips end to end).
+ * Each Clip is cut onto the export's frame grid, as a Clip-by-Clip segment
+ * is (`clip-segment-args.ts`): its picture resampled to 60 fps and held to
+ * exactly its whole frames (`wholeExportFrameSeconds`), its sound padded and
+ * trimmed to the same length. `-ss/-t` alone keeps the last source frame
+ * whole, so on ~30 fps variable-frame-rate Footage each Clip ran a few ms
+ * long, by an amount the Clip rows cannot predict (#2807).
+ *
+ * Also returns the summed Clip lengths, which are the expected output
+ * duration (the concat filter output is exactly the Clips end to end).
  */
 export const buildClipConcatArgs = (opts: {
   clips: readonly ConcatClip[];
@@ -52,8 +64,11 @@ export const buildClipConcatArgs = (opts: {
   const { clips, dimensions } = opts;
   const inputArgs: string[] = [];
   let expectedOutputDuration = 0;
-  for (const clip of clips) {
-    const duration = clipExportDurationInSeconds(clip);
+  const cuts = clips.map((clip) => ({
+    clip,
+    duration: wholeExportFrameSeconds(clipExportDurationInSeconds(clip)),
+  }));
+  for (const { clip, duration } of cuts) {
     expectedOutputDuration += duration;
     inputArgs.push(
       ...MANY_INPUT_DECODE_ARGS,
@@ -82,13 +97,15 @@ export const buildClipConcatArgs = (opts: {
   // formatted from.
   const filterParts: string[] = [];
   const concatInputs: string[] = [];
-  for (let i = 0; i < clips.length; i++) {
-    const cropFilter = clipZoomCropFilter(clips[i]!.zoomType);
+  for (const [i, { clip, duration }] of cuts.entries()) {
+    const cropFilter = clipZoomCropFilter(clip.zoomType);
     filterParts.push(
-      `[${i}:v]setpts=PTS-STARTPTS,${
+      `[${i}:v]setpts=PTS-STARTPTS,fps=${EXPORT_FPS},${
         cropFilter ? `${cropFilter},` : ""
-      }${footageScaleFilter(dimensions)},setsar=1[v${i}]`,
-      `[${i}:a]asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo[a${i}]`
+      }${footageScaleFilter(dimensions)},setsar=1,` +
+        `tpad=stop=-1:stop_mode=clone,trim=end_frame=${exportFrameCount(duration)}[v${i}]`,
+      `[${i}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,` +
+        `apad,atrim=0:${duration},asetpts=PTS-STARTPTS[a${i}]`
     );
     concatInputs.push(`[v${i}][a${i}]`);
   }

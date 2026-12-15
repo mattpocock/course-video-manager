@@ -13,9 +13,6 @@
 
 import { FINAL_VIDEO_PADDING } from "@/features/video-editor/constants";
 import {
-  clipComposite,
-  clipLayers,
-  clipSource,
   isUntouched,
   type ClipComposite,
   type ClipSourceRow,
@@ -46,9 +43,9 @@ export const EXPORT_DURATION_TOLERANCE_IN_SECONDS = 1;
 
 /**
  * A Clip as the database holds it, before any padding is applied: its span,
- * and the columns that say how the export draws it (`clipSource`), which
- * decide whether its Video is rendered Clip by Clip. They are required, so a
- * query that does not load the Recording Session and Layers cannot be timed.
+ * and the columns that say how the export draws it (`clipSource`). They are
+ * required, so a query that does not load the Recording Session and Layers
+ * cannot be timed.
  *
  * `pauseType` is the raw column: a `varchar` that predates the enum and can
  * hold anything. It is narrowed to a **Pause Type** exactly once, on the way
@@ -72,14 +69,6 @@ export const needsClipSegments = (
 ): boolean =>
   clips.some((clip) => clip.composite !== null || !isUntouched(clip.layers));
 
-const rowsRenderClipByClip = (clips: readonly SourceClipDuration[]): boolean =>
-  needsClipSegments(
-    clips.map((clip) => {
-      const source = clipSource(clip);
-      return { composite: clipComposite(source), layers: clipLayers(source) };
-    })
-  );
-
 /** The one value the renderer acts on; everything else renders as "none". */
 const toPauseType = (rawPauseType: string | null): PauseType =>
   rawPauseType === "long" ? "long" : "none";
@@ -88,13 +77,16 @@ const toPauseType = (rawPauseType: string | null): PauseType =>
  * What each Clip asks the renderer for, in the order the renderer gets them:
  * its span of source, plus the padding the final Clip carries.
  *
- * On a Video rendered Clip by Clip ({@link needsClipSegments}) every
- * segment is a whole number of 60 fps frames (`wholeExportFrameSeconds`), so
- * each Clip here is rounded up to whole frames, long Pause included, and the
- * exported file is the sum of those. A Video rendered in one pass is cut at
- * the exact spans. {@link exportedClipSecondsIn} gives the same seconds per
- * Clip with no final padding (it trails the last Clip, so it moves nothing):
- * where whatever follows a Clip starts, such as a Chapter.
+ * Every render cuts each Clip onto the export's frame grid, a whole number
+ * of 60 fps frames (`wholeExportFrameSeconds`): a Clip-by-Clip segment
+ * (`clip-segment-args.ts`) and the single pass (`clip-concat-args.ts`) alike.
+ * So each Clip here is rounded up to whole frames, long Pause included, and
+ * the exported file is the sum of those. {@link askedClipDurationsInSeconds}
+ * chooses whether the last Clip carries the final padding: not when a Clip
+ * Mockup follows it, and never on a Short. {@link exportedClipSeconds} gives
+ * the same seconds per Clip with no final padding (it trails the last Clip,
+ * so it moves nothing): where whatever follows a Clip starts, such as a
+ * Chapter.
  *
  * The export step feeds these to the renderer AND to the prediction below,
  * and the Chapters and Overlays are timed from them, so the file that is
@@ -103,39 +95,38 @@ const toPauseType = (rawPauseType: string | null): PauseType =>
 export const paddedClipDurationsInSeconds = (
   clips: readonly SourceClipDuration[]
 ): ExportClipDuration[] =>
-  askedClipDurationsInSeconds(clips, {
-    renderClipByClip: rowsRenderClipByClip(clips),
-    padLastClip: true,
-  });
+  askedClipDurationsInSeconds(clips, { padLastClip: true });
 
 export const askedClipDurationsInSeconds = (
-  clips: readonly SourceClipDuration[],
-  opts: { readonly renderClipByClip: boolean; readonly padLastClip: boolean }
+  clips: readonly Pick<
+    SourceClipDuration,
+    "sourceStartTime" | "sourceEndTime" | "pauseType"
+  >[],
+  opts: { readonly padLastClip: boolean }
 ): ExportClipDuration[] =>
   clips.map((clip, index, array) =>
     askedDuration(
       clip,
-      opts.padLastClip && index === array.length - 1 ? FINAL_VIDEO_PADDING : 0,
-      opts.renderClipByClip
+      opts.padLastClip && index === array.length - 1 ? FINAL_VIDEO_PADDING : 0
     )
   );
 
-export const exportedClipSecondsIn = (
-  clips: readonly SourceClipDuration[]
-): ((clip: SourceClipDuration) => number) => {
-  const wholeFrames = rowsRenderClipByClip(clips);
-  return (clip) =>
-    clipExportDurationInSeconds(askedDuration(clip, 0, wholeFrames));
-};
+export const exportedClipSeconds = (
+  clip: Pick<
+    SourceClipDuration,
+    "sourceStartTime" | "sourceEndTime" | "pauseType"
+  >
+): number => clipExportDurationInSeconds(askedDuration(clip, 0));
 
 const askedDuration = (
-  clip: SourceClipDuration,
-  padding: number,
-  wholeFrames: boolean
+  clip: Pick<
+    SourceClipDuration,
+    "sourceStartTime" | "sourceEndTime" | "pauseType"
+  >,
+  padding: number
 ): ExportClipDuration => {
   const pauseType = toPauseType(clip.pauseType);
   const span = clip.sourceEndTime - clip.sourceStartTime + padding;
-  if (!wholeFrames) return { duration: span, pauseType };
   const pause = pauseSeconds(pauseType);
   return {
     duration: wholeExportFrameSeconds(span + pause) - pause,
@@ -147,7 +138,7 @@ const askedDuration = (
 export type ExportClipDuration = {
   /**
    * Seconds of source, including the final-clip padding where it applies,
-   * rounded up to whole frames on a Video rendered Clip by Clip.
+   * rounded up (long Pause included) to whole frames.
    */
   duration: number;
   pauseType: PauseType;
