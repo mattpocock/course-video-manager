@@ -27,6 +27,8 @@ import {
   type WriteSeed,
 } from "./cli-write-test-harness";
 import { readEnv } from "@/packages/env";
+import * as schema from "@/db/schema";
+import { videoFileRowPath } from "@/services/video-files";
 
 // ===========================================================================
 // cvm file: list / add / get / delete
@@ -352,6 +354,66 @@ describe("file delete", () => {
       "nope.md",
     ]);
     expect(r.exitCode).toBe(2);
+  });
+
+  const addDraftThumbnailFile = async () => {
+    await run([
+      "file",
+      "add",
+      "--video",
+      s.lessonVideoId,
+      "--as",
+      "thumbnail-t.png",
+      source("thumbnail.png", "png"),
+    ]);
+    await testDb.insert(schema.thumbnails).values({
+      videoId: s.lessonVideoId,
+      filePath: videoFileRowPath(s.lessonVideoLineageId, "thumbnail-t.png"),
+      layers: { backgroundPhoto: null, diagram: null, cutout: null },
+    });
+  };
+
+  it("refuses (exit 3) a file a Commit's Thumbnail uses, naming the Commit, and keeps it", async () => {
+    await addDraftThumbnailFile();
+    const committed = await run([
+      "course",
+      "commit",
+      "--name",
+      "first cut",
+      s.courseId,
+    ]);
+    expect(committed.exitCode).toBe(0);
+
+    const r = await run([
+      "file",
+      "delete",
+      "--video",
+      s.lessonVideoId,
+      "thumbnail-t.png",
+    ]);
+
+    expect(r.exitCode).toBe(3);
+    expect(JSON.parse(r.stderr)).toMatchObject({
+      _tag: "VideoFileInCommitError",
+      path: "thumbnail-t.png",
+      commitName: "first cut",
+    });
+    expect(r.stderr).toContain('Commit \\"first cut\\" uses it');
+    expect(onDisk(s.lessonVideoLineageId, "thumbnail-t.png")).toBe("png");
+  });
+
+  it("still deletes a file only the Draft's Thumbnail uses", async () => {
+    await addDraftThumbnailFile();
+
+    const r = await run([
+      "file",
+      "delete",
+      "--video",
+      s.lessonVideoId,
+      "thumbnail-t.png",
+    ]);
+
+    expect(r.exitCode).toBe(0);
   });
 });
 

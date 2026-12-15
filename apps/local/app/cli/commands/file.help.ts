@@ -34,6 +34,7 @@ the listing and never reach the writer.
 file is one of cvm's write-capable nouns: add and delete both hit the disk
 IMMEDIATELY — no confirmation, no dry-run. delete is a REAL unlink: unlike
 every other cvm noun there is no archive and no restore, the bytes are gone.
+delete refuses (exit 3) a file a Commit's Thumbnail still uses.
 
 Unlike other write verbs, file does NOT require the CVM server to be running
 (there is no database mutation to back up).
@@ -136,6 +137,11 @@ This is a REAL unlink, not an archive: unlike every other cvm noun there is no
 archived flag, no listing it afterwards and no restore. Immediate — there is no
 confirmation prompt (this is an agent-facing tool). Empty parent directories
 are left behind.
+
+A file a Commit's Thumbnail uses is never deleted: the command refuses with
+_tag "VideoFileInCommitError" and exit 3, naming the newest such Commit
+(commitId, commitName). There is no override, because a Commit is a snapshot.
+A file only the Draft uses, or nothing uses, is deleted.
 
 Echoes { videoId, path, deleted: true }. An unknown path is a not-found
 (exit 2); a path that escapes the Video's directory is invalid input (exit 3).
