@@ -8,6 +8,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { now } from "../features/time/clock.js";
 
 /**
  * Copying a Video copies each Thumbnail's Thumbnail Diagram, recording the
@@ -70,7 +71,7 @@ async function createVideoWithThumbnails() {
     videoId: video!.id,
     layers: {},
     filePath: `${dir}/archived.png`,
-    archivedAt: new Date(),
+    archivedAt: now(),
   });
   return { video: video!, drawn: drawn!, pasted: pasted! };
 }

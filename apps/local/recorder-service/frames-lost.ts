@@ -1,4 +1,6 @@
 import type { FramesLost, LostFrameSpan } from "./protocol";
+import { log } from "../app/packages/log";
+import { nowMs } from "../app/packages/clock";
 
 /**
  * FRAMES LOST in one Recording Session (#2214): the Cam Link's dshow buffer
@@ -95,10 +97,10 @@ export const countFramesLost = (o: {
     const tell = () => {
       tellLater = undefined;
       if (stopped) return;
-      lastToldMs = Date.now();
+      lastToldMs = nowMs();
       o.tell(totals(), spansSoFar());
     };
-    const wait = lastToldMs + FRAMES_LOST_PERIOD_MS - Date.now();
+    const wait = lastToldMs + FRAMES_LOST_PERIOD_MS - nowMs();
     if (wait <= 0) tell();
     else tellLater = setTimeout(tell, wait);
   };
@@ -129,7 +131,7 @@ export const countFramesLost = (o: {
     // To the microsecond ffmpeg prints, not a float's tail.
     const to = Math.round((start + seconds) * 1e6) / 1e6;
     addSpan({ picture, from: start, to, frames: missing });
-    console.error(
+    log.error(
       `recorder: ${picture}.mkv is missing about ${missing} frame(s) at ${start.toFixed(2)} s: a ${gap[1]} s gap in ${where}`
     );
     return missing;

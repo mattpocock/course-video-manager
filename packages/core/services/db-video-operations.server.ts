@@ -41,6 +41,7 @@ import {
   createVideoNavigationOps,
   type VideoNavigationDeps,
 } from "./db-video-navigation.server.js";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -536,7 +537,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ title: opts.title, updatedAt: new Date() })
+        .set({ title: opts.title, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
     );
     return { rev };
@@ -569,7 +570,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     yield* makeDbCall(() =>
       db
         .update(videos)
-        .set({ lessonId: opts.lessonId, updatedAt: new Date() })
+        .set({ lessonId: opts.lessonId, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
     );
   });

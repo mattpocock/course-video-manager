@@ -41,6 +41,7 @@ import {
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { toDate } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -90,7 +91,7 @@ const recordPosted = (
         .orderBy(desc(videoPosts.createdAt))
         .limit(1)
     );
-    const postedAt = new Date(input.now);
+    const postedAt = toDate(input.now);
     yield* makeDbCall(() =>
       row
         ? tx
@@ -219,7 +220,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
         return at === undefined ? [] : [at];
       });
       if (times.length < SHORT_POSTING_JOB_KINDS.length) continue;
-      const endedAt = new Date(Math.max(claimedAt.getTime(), ...times));
+      const endedAt = toDate(Math.max(claimedAt.getTime(), ...times));
       yield* withDbTransaction(db, (tx) =>
         Effect.gen(function* () {
           yield* requireDraftForPostingQueueEntry(tx, entry.id);
@@ -310,8 +311,8 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
             .update(postingQueueEntries)
             .set({
               state: "posting",
-              claimedSlot: new Date(input.claim.slot),
-              claimedAt: new Date(input.now),
+              claimedSlot: toDate(input.claim.slot),
+              claimedAt: toDate(input.now),
               lastFailureReason: null,
             })
             .where(eq(postingQueueEntries.id, input.claim.entryId))
@@ -461,7 +462,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
                 youtubeFailures: decided.failures["youtube-shorts"],
                 tiktokFailures: decided.failures.buffer,
                 lastFailureReason: decided.reason ?? entry.lastFailureReason,
-                ...(failed ? { endedAt: new Date(input.now) } : {}),
+                ...(failed ? { endedAt: toDate(input.now) } : {}),
               })
               .where(eq(postingQueueEntries.id, entry.id))
           );

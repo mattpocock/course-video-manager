@@ -43,6 +43,7 @@ import {
   withFootageJobs,
 } from "./footage-jobs";
 import { waitForFootageTranscription } from "./footage-transcribe-wait";
+import { jobLogPath } from "./follow-job";
 import {
   HELP,
   LIST_HELP,
@@ -204,7 +205,7 @@ const transcribeCmd = Command.make(
             status: "queued",
             path: sourcePath,
             sidecar: sidecarPathFor(sourcePath),
-            log: `.data/logs/jobs/${job.id}.jsonl`,
+            log: jobLogPath(job.id),
           });
         }
 

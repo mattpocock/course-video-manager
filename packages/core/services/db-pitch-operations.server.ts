@@ -8,6 +8,7 @@ import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { Effect } from "effect";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
+import { now } from "../features/time/clock.js";
 
 export type PitchState = "idle" | "scheduled" | "shipped";
 
@@ -288,7 +289,7 @@ const createPitchOperations = (db: Database) => {
     const results = yield* makeDbCall(() =>
       db
         .update(pitches)
-        .set({ [field]: value, updatedAt: new Date() })
+        .set({ [field]: value, updatedAt: now() })
         .where(eq(pitches.id, id))
         .returning()
     );
@@ -325,7 +326,7 @@ const createPitchOperations = (db: Database) => {
     const results = yield* makeDbCall(() =>
       db
         .update(pitches)
-        .set({ ...set, updatedAt: new Date() })
+        .set({ ...set, updatedAt: now() })
         .where(eq(pitches.id, id))
         .returning()
     );

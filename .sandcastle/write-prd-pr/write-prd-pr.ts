@@ -4,10 +4,12 @@ import { z } from "zod";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithRetry } from "../run-with-retry";
+import { log } from "../log";
+import { readEnv, requiredEnv } from "../env";
 
-const PRD_NUMBER = required("PRD_NUMBER");
-const PRD_TITLE = required("PRD_TITLE");
-const OUTPUT_DIR = process.env.OUTPUT_DIR ?? "/tmp";
+const PRD_NUMBER = requiredEnv("PRD_NUMBER");
+const PRD_TITLE = requiredEnv("PRD_TITLE");
+const OUTPUT_DIR = readEnv("OUTPUT_DIR") ?? "/tmp";
 
 const PromptOutput = z.object({
   prTitle: z.string().min(1).max(256),
@@ -18,7 +20,7 @@ const result = await runWithRetry({
   name: `write-prd-pr-#${PRD_NUMBER}`,
   agent: sandcastle.claudeCode("claude-opus-5", {
     env: {
-      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+      CLAUDE_CODE_OAUTH_TOKEN: requiredEnv("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   }),
   sandbox: noSandbox(),
@@ -40,14 +42,5 @@ fs.writeFileSync(
   result.output.prDescription
 );
 
-console.log(`\nWrote PR metadata to ${OUTPUT_DIR}`);
-console.log(`  title: ${result.output.prTitle}`);
-
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    console.error(`Missing required env var: ${name}`);
-    process.exit(1);
-  }
-  return value;
-}
+log.info(`\nWrote PR metadata to ${OUTPUT_DIR}`);
+log.info(`  title: ${result.output.prTitle}`);

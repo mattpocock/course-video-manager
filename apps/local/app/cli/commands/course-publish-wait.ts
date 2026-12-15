@@ -1,8 +1,5 @@
-import { Data, Effect } from "effect";
-import {
-  JobOperationsService,
-  type JobEvent,
-} from "@cvm/core/services/db-job-operations.server";
+import { Data, Effect, Schema } from "effect";
+import type { JobEvent } from "@cvm/core/services/db-job-operations.server";
 import {
   PublishCommitFailedError,
   PublishValidationError,
@@ -12,7 +9,7 @@ import {
   NotHeadCommitError,
   type NotHeadCommitReason,
 } from "@/services/db-service-errors";
-import { nowMs } from "@/packages/clock";
+import { followJob, type RecordedJobError } from "./follow-job";
 
 /**
  * `cvm course publish --wait`: follow a Publish Job the Sidecar runs until it
@@ -100,22 +97,6 @@ export const describeJobEvent = (
   }
 };
 
-const errorMessageOf = (error: unknown): string =>
-  typeof error === "object" &&
-  error !== null &&
-  "message" in error &&
-  typeof error.message === "string"
-    ? error.message
-    : "The Publish failed";
-
-const errorTagOf = (error: unknown): string | null =>
-  typeof error === "object" &&
-  error !== null &&
-  "tag" in error &&
-  typeof error.tag === "string"
-    ? error.tag
-    : null;
-
 const isNotHeadCommitReason = (value: unknown): value is NotHeadCommitReason =>
   value === "older-commit" || value === "draft" || value === "other-course";
 
@@ -140,7 +121,7 @@ const notHeadCommitFrom = (fields: Record<string, unknown>) => {
 const rebuildFailure = (
   job: { readonly id: string; readonly subjectId: string | null },
   events: readonly JobEvent[],
-  jobError: unknown
+  jobError: RecordedJobError
 ) => {
   const jobId = job.id;
   const failed = events.findLast((e) => e.type === "publish-failed");
@@ -161,97 +142,74 @@ const rebuildFailure = (
   }
   // The `publish-failed` event is a best-effort write; without it, the Job's
   // own failure tag still says whether the Publish was refused (exit 3).
-  if (errorTagOf(jobError) === PUBLISH_REFUSED_TAG) {
+  if (jobError.tag === PUBLISH_REFUSED_TAG) {
     return new PublishValidationError({});
   }
-  const message = errorMessageOf(jobError);
+  const message = jobError.message ?? "The Publish failed";
   const leftInProgress = mayLeavePublishInProgress({
     status: "failed",
     committed: events.some((e) => e.type === "committed"),
-    errorTag: errorTagOf(jobError),
+    errorTag: jobError.tag,
   });
   return new PublishJobFailedError({
     jobId,
     message: leftInProgress
       ? `${message}. It failed after the Commit, so the Commit may be left with its Publish in progress: reconcile it with \`cvm course publish reconcile ${job.subjectId ?? "<courseId>"}\` or on the web publish page (/courses/${job.subjectId ?? "<courseId>"}/publish), then publish again.`
       : message,
-    cause: errorTagOf(jobError),
+    cause: jobError.tag,
   });
 };
 
-export const waitForPublishJob = Effect.fn("waitForPublishJob")(
-  function* (input: {
-    readonly jobId: string;
-    readonly pollMs: number;
-    /** Called once per Job Event worth a line, in order. */
-    readonly onProgress: (line: Record<string, unknown>) => Effect.Effect<void>;
-  }) {
-    const ops = yield* JobOperationsService;
-    let lastEventId = 0;
-    let warnedNoSidecar = false;
-    while (true) {
-      const job = yield* ops.getJob(input.jobId);
-      const events = yield* ops.listJobEvents(input.jobId);
-      for (const event of events) {
-        if (event.id <= lastEventId) continue;
-        lastEventId = event.id;
-        const line = describeJobEvent(event);
-        if (line) yield* input.onProgress(line);
-      }
-      if (!job) {
-        return yield* new PublishJobFailedError({
-          jobId: input.jobId,
-          message: `no Job ${input.jobId}: it was never enqueued, or was deleted`,
-          cause: null,
-        });
-      }
-      switch (job.status) {
-        case "succeeded": {
-          const published = events.findLast((e) => e.type === "published");
-          const data = (published?.data ?? {}) as Record<string, unknown>;
-          if (
-            typeof data.publishedVersionId !== "string" ||
-            typeof data.newDraftVersionId !== "string"
-          ) {
-            return yield* new PublishResultLostError({
-              jobId: job.id,
-              message:
-                "The Publish Job succeeded, but its result (the published Commit's id and the Draft's id) was never recorded. The release is out: see it on the web publish page (/courses/<courseId>/publish); `cvm course get <courseId>` gives the draftVersionId. Do NOT publish again.",
-            });
-          }
-          return {
-            publishedVersionId: data.publishedVersionId,
-            newDraftVersionId: data.newDraftVersionId,
-            lessons: data.lessons ?? null,
-          } satisfies PublishedResult;
-        }
-        case "failed":
-          return yield* rebuildFailure(job, events, job.error);
-        case "interrupted":
-        case "cancelled":
-          return yield* new PublishInterruptedError({
-            jobId: job.id,
+const PublishedEvent = Schema.Struct({
+  publishedVersionId: Schema.String,
+  newDraftVersionId: Schema.String,
+  lessons: Schema.optional(Schema.Unknown),
+});
+
+export const waitForPublishJob = (input: {
+  readonly jobId: string;
+  readonly pollMs: number;
+  /** Called once per Job Event worth a line, in order. */
+  readonly onProgress: (line: Record<string, unknown>) => Effect.Effect<void>;
+}) =>
+  followJob({
+    jobId: input.jobId,
+    pollMs: input.pollMs,
+    onEvent: (event) => {
+      const line = describeJobEvent(event);
+      return line ? input.onProgress(line) : Effect.void;
+    },
+    result: { event: "published", schema: PublishedEvent },
+    failed: (recorded, { job, events }) =>
+      rebuildFailure(job, events, recorded),
+    interrupted: () =>
+      new PublishInterruptedError({
+        jobId: input.jobId,
+        message:
+          "The Publish was cut off before it finished, and is never re-run on its own. If it got past the Commit, the Commit is left with its Publish in progress: reconcile it with `cvm course publish reconcile <courseId>` or on the web publish page (/courses/<courseId>/publish), then publish again.",
+      }),
+    lost: (reason, jobId) =>
+      reason === "missing"
+        ? new PublishJobFailedError({
+            jobId,
+            message: `no Job ${jobId}: it was never enqueued, or was deleted`,
+            cause: null,
+          })
+        : new PublishResultLostError({
+            jobId,
             message:
-              "The Publish was cut off before it finished, and is never re-run on its own. If it got past the Commit, the Commit is left with its Publish in progress: reconcile it with `cvm course publish reconcile <courseId>` or on the web publish page (/courses/<courseId>/publish), then publish again.",
-          });
-        case "queued": {
-          if (!warnedNoSidecar) {
-            const lease = yield* ops.getSidecarLease();
-            if (!lease || lease.leaseUntil.getTime() < nowMs()) {
-              warnedNoSidecar = true;
-              yield* input.onProgress({
-                event: "waiting",
-                message:
-                  "the sidecar is not running: the Publish starts when it does (`pnpm dev` or `pnpm start` runs it)",
-              });
-            }
-          }
-          break;
-        }
-        case "running":
-          break;
-      }
-      yield* Effect.sleep(input.pollMs);
-    }
-  }
-);
+              "The Publish Job succeeded, but its result (the published Commit's id and the Draft's id) was never recorded. The release is out: see it on the web publish page (/courses/<courseId>/publish); `cvm course get <courseId>` gives the draftVersionId. Do NOT publish again.",
+          }),
+    onWaiting: () =>
+      input.onProgress({
+        event: "waiting",
+        message:
+          "the sidecar is not running: the Publish starts when it does (`pnpm dev` or `pnpm start` runs it)",
+      }),
+  }).pipe(
+    Effect.map((published): PublishedResult => ({
+      publishedVersionId: published.publishedVersionId,
+      newDraftVersionId: published.newDraftVersionId,
+      lessons: published.lessons ?? null,
+    }))
+  );

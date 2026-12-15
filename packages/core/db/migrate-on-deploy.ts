@@ -27,6 +27,7 @@ import {
   parseServiceToken,
   type PlanetScaleTarget,
 } from "./planetscale-backup.js";
+import { now } from "../features/time/clock.js";
 
 export interface JournalEntry {
   readonly tag: string;
@@ -195,7 +196,7 @@ const migrateUnderLock = async (
   }
   opts.log(`Pending: ${pending.join(", ")}.`);
 
-  const stamp = (opts.now?.() ?? new Date())
+  const stamp = (opts.now?.() ?? now())
     .toISOString()
     .replace(/[-:]/g, "")
     .slice(0, 15);

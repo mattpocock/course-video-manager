@@ -36,6 +36,7 @@ import { createClipRetimeOperationsUnwrapped } from "./db-clip-retime.server.js"
 import { createClipMoveOperationsUnwrapped } from "./db-clip-move.server.js";
 import { createClipLayerOperationsUnwrapped } from "./db-clip-layers.server.js";
 import { createClipSplitOperationsUnwrapped } from "./db-clip-split.server.js";
+import { toDate } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -518,7 +519,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
             clipId,
             url: link.url,
             title: link.title,
-            capturedAt: new Date(link.capturedAt),
+            capturedAt: toDate(link.capturedAt),
           }))
         )
         .returning()
