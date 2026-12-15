@@ -328,7 +328,7 @@ export const runSidecar = <R>(opts: {
         lane: LaneName,
         registered: Deferred.Deferred<void>
       ) =>
-        Effect.uninterruptibleMask((restore) =>
+        Effect.uninterruptible(
           Effect.gen(function* () {
             yield* Deferred.await(registered);
             const kind = Object.hasOwn(registry, job.kind)
@@ -360,7 +360,7 @@ export const runSidecar = <R>(opts: {
                     message: `no such job kind: ${job.kind}`,
                   })
                 );
-            const exit = yield* Effect.exit(restore(work));
+            const exit = yield* Effect.exit(Effect.interruptible(work));
             yield* settle(job, exit);
           })
         ).pipe(
@@ -381,21 +381,29 @@ export const runSidecar = <R>(opts: {
         );
 
       // -- The lanes ---------------------------------------------------------
-      const fillLane = (lane: LaneName) =>
-        Effect.gen(function* () {
-          while (laneHasRoom(lane, runningIn(lane))) {
+      const claimAndStartWithoutInterruption = (lane: LaneName) =>
+        Effect.uninterruptible(
+          Effect.gen(function* () {
             const job = yield* ops.claimNextJob({
               lane,
               holder: identity.holder,
               leaseMs: timing.jobLeaseMs,
             });
-            if (!job) return;
+            if (!job) return false;
             const registered = yield* Deferred.make<void>();
             const fiber = yield* Effect.forkScoped(
               runJob(job, lane, registered)
             );
             running.set(job.id, { lane, fiber });
             yield* Deferred.succeed(registered, undefined);
+            return true;
+          })
+        );
+
+      const fillLane = (lane: LaneName) =>
+        Effect.gen(function* () {
+          while (laneHasRoom(lane, runningIn(lane))) {
+            if (!(yield* claimAndStartWithoutInterruption(lane))) return;
           }
         });
 

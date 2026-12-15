@@ -7447,7 +7447,7 @@
     "local(no-comments)": 8
   },
   "apps/local/sidecar/sidecar.test.ts": {
-    "local(no-comments)": 13,
+    "local(no-comments)": 11,
     "local(no-unsafe-as)": 4,
     "typescript(no-explicit-any)": 6,
     "typescript(no-unsafe-argument)": 1,
