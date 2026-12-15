@@ -95,14 +95,14 @@ export const whisperAudioPath = (
   );
 };
 
-class CouldNotTranscribeError extends Data.TaggedError(
+export class CouldNotTranscribeError extends Data.TaggedError(
   "CouldNotTranscribeError"
 )<{
   cause: unknown;
   message: string;
 }> {}
 
-class CouldNotExtractAudioError extends Data.TaggedError(
+export class CouldNotExtractAudioError extends Data.TaggedError(
   "CouldNotExtractAudioError"
 )<{
   cause: unknown;
