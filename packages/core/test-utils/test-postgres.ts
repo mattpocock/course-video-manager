@@ -71,6 +71,9 @@ export const connectAdmin = async (url: string): Promise<pg.Client> => {
   return client;
 };
 
+export const isPostgresError = (error: unknown): error is pg.DatabaseError =>
+  error instanceof pg.DatabaseError;
+
 /** A small pool onto one test database (a test file needs a handful at most). */
 export const makeTestPool = (url: string, max = 4): pg.Pool => {
   const pool = new pg.Pool({ connectionString: url, max });

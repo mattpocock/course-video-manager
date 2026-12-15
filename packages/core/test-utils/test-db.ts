@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type pg from "pg";
 import {
   connectAdmin,
+  isPostgresError,
   makeTestPool,
   testDrizzle,
   urlForDatabase,
@@ -143,16 +144,50 @@ const quotedTableList = async (testDb: TestDb): Promise<string> => {
   return list;
 };
 
+const postgresErrorUnderDrizzleWrapper = (
+  error: unknown
+): pg.DatabaseError | undefined => {
+  for (let e: unknown = error; e instanceof Error; e = e.cause) {
+    if (isPostgresError(e)) return e;
+  }
+  return undefined;
+};
+
+const DEADLOCK_DETECTED = "40P01";
+const RESET_ATTEMPTS = 5;
+
 /**
  * Truncates every table in the public schema with CASCADE.
  *
  * Call this in `beforeEach` to give each test a clean database without
  * creating a new one. One TRUNCATE naming every table, not one per table.
+ *
+ * The TRUNCATE locks its tables one at a time, so a query the previous test
+ * left running (an aborted stream's read, say) that holds one table and
+ * reaches for another can deadlock it; Postgres then cancels the reset. That
+ * read finishes on its own, so a deadlocked reset is tried again (#2867).
+ * Any other failure throws at once, naming the Postgres error.
  */
 export const truncateAllTables = async (testDb: TestDb) => {
   const tables = await quotedTableList(testDb);
   if (tables.length === 0) return;
-  await testDb.execute(sql.raw(`TRUNCATE TABLE ${tables} CASCADE`));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await testDb.execute(sql.raw(`TRUNCATE TABLE ${tables} CASCADE`));
+      return;
+    } catch (error) {
+      const pg = postgresErrorUnderDrizzleWrapper(error);
+      if (pg?.code === DEADLOCK_DETECTED && attempt < RESET_ATTEMPTS) continue;
+      throw new Error(
+        `truncateAllTables: the reset failed${attempt > 1 ? ` after ${attempt} attempts` : ""}: ${
+          pg
+            ? `${pg.message} (${pg.code})${pg.detail ? `. ${pg.detail}` : ""}`
+            : String(error)
+        }`,
+        { cause: error }
+      );
+    }
+  }
 };
 
 /**
