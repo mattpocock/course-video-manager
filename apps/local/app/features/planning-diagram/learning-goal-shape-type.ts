@@ -1,6 +1,8 @@
 import type { TLBaseShape, TLShape } from "tldraw";
 
-export const LEARNING_GOAL_SHAPE_TYPE = "cvm-learning-goal";
+import { LEARNING_GOAL_SHAPE_TYPE } from "@cvm/core/lib/planning-goal-boxes";
+
+export { LEARNING_GOAL_SHAPE_TYPE };
 
 export const GOAL_BOX_WIDTH = 260;
 export const GOAL_BOX_HEIGHT = 112;

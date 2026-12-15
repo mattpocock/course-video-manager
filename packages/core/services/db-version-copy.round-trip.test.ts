@@ -217,6 +217,8 @@ const DUPLICATE_NOT_CARRIED: Record<string, string> = {
   ...NOT_CARRIED,
   "section.lineageId": "a duplicated Course is new work, with new lineages",
   "lesson.lineageId": "a duplicated Course is new work, with new lineages",
+  "learning_goal.lineageId":
+    "a duplicated Course is new work, with new lineages",
   "video.lineageId":
     "a duplicated Video is a new Video (db-duplicate-course.test.ts)",
   "video.youtubeDraftTitle":

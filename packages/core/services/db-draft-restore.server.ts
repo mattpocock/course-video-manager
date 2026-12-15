@@ -30,6 +30,7 @@ import {
   insertInChunks,
 } from "./copy-child-rows.js";
 import { newIdsFor } from "./clip-mockup-comment-copy.js";
+import { repointPlanningDiagramGoalBoxes } from "./db-planning-diagram-goal-boxes.server.js";
 import {
   goalKeysOf,
   goalsContentKey,
@@ -396,7 +397,7 @@ const restoreGoals = (
         learningGoals,
         copyLearningGoalValues(
           goals.source,
-          { commitId: draftId },
+          { commitId: draftId, lineage: "kept" },
           goalIds,
           plan.lessonIds
         )
@@ -409,6 +410,15 @@ const restoreGoals = (
         await copyLearningGoalDependencyValues(transaction, goalIds)
       )
     );
+    yield* repointPlanningDiagramGoalBoxes(transaction, {
+      draftId,
+      goalIdByLineage: new Map(
+        goals.source.flatMap((goal) => {
+          const id = goalIds.get(goal.id);
+          return id === undefined ? [] : [[goal.lineageId, id] as const];
+        })
+      ),
+    });
     return { goalIds, replacedGoalIds };
   });
 

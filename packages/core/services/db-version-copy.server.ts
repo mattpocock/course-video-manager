@@ -381,7 +381,7 @@ export const copyVersionIntoCommit = (
         learningGoals,
         copyLearningGoalValues(
           sourceGoals,
-          { commitId: input.commitId },
+          { commitId: input.commitId, lineage: "kept" },
           goalIds,
           lessonIds
         )

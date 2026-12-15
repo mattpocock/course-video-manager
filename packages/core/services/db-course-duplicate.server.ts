@@ -387,7 +387,7 @@ export const makeDuplicateCourse = (db: Database) =>
             learningGoals,
             copyLearningGoalValues(
               sourceGoals,
-              { commitId: newVersionId },
+              { commitId: newVersionId, lineage: "fresh" },
               goalIds,
               lessonIds
             )
