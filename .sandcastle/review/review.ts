@@ -7,10 +7,12 @@ import { parseDiffLines } from "./parse-diff-lines";
 import { ReviewOutput } from "./review-output";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithExtraction } from "../run-with-extraction";
+import { log } from "../log";
+import { readEnv, requiredEnv } from "../env";
 
-const PR_NUMBER = required("PR_NUMBER");
-const BRANCH = required("BRANCH");
-const OUTPUT_DIR = process.env.OUTPUT_DIR ?? "/tmp";
+const PR_NUMBER = requiredEnv("PR_NUMBER");
+const BRANCH = requiredEnv("BRANCH");
+const OUTPUT_DIR = readEnv("OUTPUT_DIR") ?? "/tmp";
 
 const PrView = z.object({
   title: z.string(),
@@ -77,7 +79,7 @@ query($owner:String!,$repo:String!,$number:Int!) {
   }
 }`;
 
-const [owner, repo] = required("GH_REPO").split("/");
+const [owner, repo] = requiredEnv("GH_REPO").split("/");
 const threadsJson = execFileSync(
   "gh",
   [
@@ -161,7 +163,7 @@ const result = await runWithExtraction({
   name: `review-pr-${PR_NUMBER}`,
   agent: sandcastle.claudeCode("claude-opus-5", {
     env: {
-      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+      CLAUDE_CODE_OAUTH_TOKEN: requiredEnv("CLAUDE_CODE_OAUTH_TOKEN"),
     },
   }),
   sandbox: noSandbox(),
@@ -191,13 +193,13 @@ const diffLines = parseDiffLines(safeSh("git diff main...HEAD"));
 const validInlineComments = result.output.inlineComments.filter((c) => {
   const fileLines = diffLines.get(c.path);
   if (!fileLines) {
-    console.warn(
+    log.warn(
       `Dropping inline comment for ${c.path}:${c.line} — file not in diff.`
     );
     return false;
   }
   if (!fileLines.has(c.line)) {
-    console.warn(
+    log.warn(
       `Dropping inline comment for ${c.path}:${c.line} — line not in diff hunks.`
     );
     return false;
@@ -210,7 +212,7 @@ const validReplyIds = new Set(
 );
 const validReplies = result.output.replies.filter((r) => {
   if (!validReplyIds.has(r.commentId)) {
-    console.warn(
+    log.warn(
       `Dropping reply for commentId=${r.commentId} — not in fetched threads.`
     );
     return false;
@@ -241,11 +243,11 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(OUTPUT_DIR, "summary.md"), result.output.summary);
 fs.writeFileSync(path.join(OUTPUT_DIR, "verdict.txt"), verdict);
 
-console.log(`\nReview complete.`);
-console.log(`  verdict: ${verdict}`);
-console.log(`  commits: ${result.commits.length}`);
-console.log(`  inline comments: ${validInlineComments.length}`);
-console.log(`  replies: ${validReplies.length}`);
+log.info(`\nReview complete.`);
+log.info(`  verdict: ${verdict}`);
+log.info(`  commits: ${result.commits.length}`);
+log.info(`  inline comments: ${validInlineComments.length}`);
+log.info(`  replies: ${validReplies.length}`);
 
 function sh(cmd: string): string {
   return execSync(cmd, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -259,17 +261,8 @@ function safeSh(cmd: string): string {
   }
 }
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    console.error(`Missing required env var: ${name}`);
-    process.exit(1);
-  }
-  return value;
-}
-
 function fail(message: string): never {
-  console.error(`\nFAILED: ${message}`);
+  log.error(`\nFAILED: ${message}`);
   fs.writeFileSync(path.join(OUTPUT_DIR, "failure_reason.txt"), message);
   process.exit(1);
 }

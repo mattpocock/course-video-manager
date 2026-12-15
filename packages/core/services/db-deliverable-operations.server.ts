@@ -9,6 +9,7 @@ import { asc, eq } from "drizzle-orm";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { Effect } from "effect";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -114,7 +115,7 @@ export const createDeliverableOperations = (db: Database) => {
       const results = yield* makeDbCall(() =>
         db
           .update(deliverables)
-          .set({ status: input.status, updatedAt: new Date() })
+          .set({ status: input.status, updatedAt: now() })
           .where(eq(deliverables.id, input.id))
           .returning()
       );
@@ -150,7 +151,7 @@ export const createDeliverableOperations = (db: Database) => {
           date: input.date,
           notes: input.notes || null,
           status: input.status,
-          updatedAt: new Date(),
+          updatedAt: now(),
         })
         .where(eq(deliverables.id, input.id))
         .returning()
@@ -253,7 +254,7 @@ export const createDeliverableOperations = (db: Database) => {
     const results = yield* makeDbCall(() =>
       db
         .update(deliverables)
-        .set({ archived: true, updatedAt: new Date() })
+        .set({ archived: true, updatedAt: now() })
         .where(eq(deliverables.id, id))
         .returning()
     );

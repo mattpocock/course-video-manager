@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { isLocalHost, parseHost } from "./db/connection-guard.js";
+import { log } from "./features/log/log.js";
 
 /**
  * The guard in front of every drizzle-kit command that writes a schema
@@ -148,6 +149,6 @@ export const guardSchemaWrite = (opts: {
     readGit: () => readGitState(opts.cwd),
   });
   if (verdict.allowed) return;
-  console.error(`\n${formatRefusal(verdict)}\n`);
+  log.error(`\n${formatRefusal(verdict)}\n`);
   process.exit(1);
 };
