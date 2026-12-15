@@ -60,9 +60,9 @@ matched AS (
   WHERE cg.alike = 1
 )
 UPDATE "course-video-manager_learning_goal" target
-SET "lineage_id" = COALESCE(
-  (SELECT matched.draft_goal_id FROM matched WHERE matched."id" = target."id"),
-  target."id"
-);--> statement-breakpoint
+SET "lineage_id" = COALESCE(matched.draft_goal_id, every_goal."id")
+FROM "course-video-manager_learning_goal" every_goal
+LEFT JOIN matched ON matched."id" = every_goal."id"
+WHERE target."id" = every_goal."id";--> statement-breakpoint
 ALTER TABLE "course-video-manager_learning_goal" ALTER COLUMN "lineage_id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
 ALTER TABLE "course-video-manager_learning_goal" ALTER COLUMN "lineage_id" SET NOT NULL;
