@@ -84,6 +84,7 @@ const EXIT_CODES: Record<string, number> = {
   LearningGoalArchivedError: 3,
   ChapterLearningGoalCrossCourseError: 3,
   AnimaticChapterRefusedError: 3,
+  VideoFileInCommitError: 3,
   LearningGoalDependencyLoopError: 9,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,

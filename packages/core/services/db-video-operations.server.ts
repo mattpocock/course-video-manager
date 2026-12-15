@@ -42,6 +42,7 @@ import {
   type VideoNavigationDeps,
 } from "./db-video-navigation.server.js";
 import { now } from "../features/time/clock.js";
+import { createVideoFileCommitUseOps } from "./db-video-file-commit-uses.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -668,6 +669,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     ...createWriterChatOps(db),
     ...createShortOperationsUnwrapped(db),
     ...createVideoNavigationOps({ getCourseNavigationData }),
+    ...createVideoFileCommitUseOps(db),
     getVideosForFewShotExamples,
   };
 };

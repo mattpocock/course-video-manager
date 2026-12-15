@@ -1,7 +1,8 @@
 import { Effect, Schema } from "effect";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { makeAction } from "@/services/route-action.server";
-import { deleteVideoFile, videoFileExists } from "@/services/video-files";
+import { videoFileExists } from "@/services/video-files";
+import { deleteVideoFileByName } from "@/services/video-file-delete.server";
 import { data } from "react-router";
 
 const deleteFileSchema = Schema.Struct({
@@ -11,7 +12,11 @@ const deleteFileSchema = Schema.Struct({
 
 export const action = makeAction({
   input: "formData",
-  errors: { NotFoundError: 404, InvalidVideoFilePathError: 400 },
+  errors: {
+    NotFoundError: 404,
+    InvalidVideoFilePathError: 400,
+    VideoFileInCommitError: 422,
+  },
   effect: ({ payload }) =>
     Effect.gen(function* () {
       const parsed = yield* Schema.decodeUnknown(deleteFileSchema)(payload);
@@ -25,7 +30,7 @@ export const action = makeAction({
         return yield* Effect.die(data("File not found", { status: 404 }));
       }
 
-      yield* deleteVideoFile(video.lineageId, parsed.path);
+      yield* deleteVideoFileByName(video.lineageId, parsed.path);
 
       return { success: true, path: parsed.path };
     }),
