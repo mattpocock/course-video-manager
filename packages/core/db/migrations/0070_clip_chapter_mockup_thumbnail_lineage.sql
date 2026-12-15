@@ -22,8 +22,10 @@
 --
 -- Restore SQL is in the PR: dropping the four columns undoes all of it.
 --
--- Each column is added empty and filled by one UPDATE before it takes its
--- default and NOT NULL, so no row is rewritten twice.
+-- Each column is added empty and filled before it takes its default and NOT
+-- NULL: first the matched Commit rows, then every other row with its own id,
+-- so no row is rewritten twice. (One UPDATE with a LEFT JOIN onto the matches
+-- planned as a nested loop: 62 s for the Chapters on a copy of the data.)
 ALTER TABLE "course-video-manager_clip" ADD COLUMN "lineage_id" varchar(255);--> statement-breakpoint
 WITH placed AS (
   SELECT x."id", x."archived" AS archived, jsonb_build_array(x."video_filename", x."source_start_time", x."source_end_time") AS match_key, v."lineage_id" AS video_lineage,
@@ -61,10 +63,10 @@ matched AS (
   WHERE cr.alike = 1
 )
 UPDATE "course-video-manager_clip" target
-SET "lineage_id" = COALESCE(matched.draft_row_id, every_row."id")
-FROM "course-video-manager_clip" every_row
-LEFT JOIN matched ON matched."id" = every_row."id"
-WHERE target."id" = every_row."id";--> statement-breakpoint
+SET "lineage_id" = matched.draft_row_id
+FROM matched
+WHERE target."id" = matched."id";--> statement-breakpoint
+UPDATE "course-video-manager_clip" SET "lineage_id" = "id" WHERE "lineage_id" IS NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_clip" ALTER COLUMN "lineage_id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
 ALTER TABLE "course-video-manager_clip" ALTER COLUMN "lineage_id" SET NOT NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_chapter" ADD COLUMN "lineage_id" varchar(255);--> statement-breakpoint
@@ -104,10 +106,10 @@ matched AS (
   WHERE cr.alike = 1
 )
 UPDATE "course-video-manager_chapter" target
-SET "lineage_id" = COALESCE(matched.draft_row_id, every_row."id")
-FROM "course-video-manager_chapter" every_row
-LEFT JOIN matched ON matched."id" = every_row."id"
-WHERE target."id" = every_row."id";--> statement-breakpoint
+SET "lineage_id" = matched.draft_row_id
+FROM matched
+WHERE target."id" = matched."id";--> statement-breakpoint
+UPDATE "course-video-manager_chapter" SET "lineage_id" = "id" WHERE "lineage_id" IS NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_chapter" ALTER COLUMN "lineage_id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
 ALTER TABLE "course-video-manager_chapter" ALTER COLUMN "lineage_id" SET NOT NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_clip_mockup" ADD COLUMN "lineage_id" varchar(255);--> statement-breakpoint
@@ -147,10 +149,10 @@ matched AS (
   WHERE cr.alike = 1
 )
 UPDATE "course-video-manager_clip_mockup" target
-SET "lineage_id" = COALESCE(matched.draft_row_id, every_row."id")
-FROM "course-video-manager_clip_mockup" every_row
-LEFT JOIN matched ON matched."id" = every_row."id"
-WHERE target."id" = every_row."id";--> statement-breakpoint
+SET "lineage_id" = matched.draft_row_id
+FROM matched
+WHERE target."id" = matched."id";--> statement-breakpoint
+UPDATE "course-video-manager_clip_mockup" SET "lineage_id" = "id" WHERE "lineage_id" IS NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_clip_mockup" ALTER COLUMN "lineage_id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
 ALTER TABLE "course-video-manager_clip_mockup" ALTER COLUMN "lineage_id" SET NOT NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_thumbnail" ADD COLUMN "lineage_id" varchar(255);--> statement-breakpoint
@@ -191,9 +193,9 @@ matched AS (
   WHERE cr.alike = 1
 )
 UPDATE "course-video-manager_thumbnail" target
-SET "lineage_id" = COALESCE(matched.draft_row_id, every_row."id")
-FROM "course-video-manager_thumbnail" every_row
-LEFT JOIN matched ON matched."id" = every_row."id"
-WHERE target."id" = every_row."id";--> statement-breakpoint
+SET "lineage_id" = matched.draft_row_id
+FROM matched
+WHERE target."id" = matched."id";--> statement-breakpoint
+UPDATE "course-video-manager_thumbnail" SET "lineage_id" = "id" WHERE "lineage_id" IS NULL;--> statement-breakpoint
 ALTER TABLE "course-video-manager_thumbnail" ALTER COLUMN "lineage_id" SET DEFAULT gen_random_uuid()::text;--> statement-breakpoint
 ALTER TABLE "course-video-manager_thumbnail" ALTER COLUMN "lineage_id" SET NOT NULL;
