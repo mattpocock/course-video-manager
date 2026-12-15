@@ -15,6 +15,8 @@ const PROBE = [
   "export const dir = __dirname;",
   "export const body = (stream: unknown) => new Response(stream as any);",
   "export const used = [toast, useEffectReducer, Pool, createReadStream];",
+  'export type SonnerToast = typeof import("sonner").toast;',
+  'export type PgPool = import("pg").Pool;',
   "",
 ].join("\n");
 
@@ -24,7 +26,8 @@ type Ban =
   | "routes-folder"
   | "import sonner"
   | "import pg"
-  | "import useEffectReducer";
+  | "import useEffectReducer"
+  | "import-type-bans";
 
 const EVERYWHERE: readonly Ban[] = [
   "no-cjs-paths",
@@ -32,6 +35,7 @@ const EVERYWHERE: readonly Ban[] = [
   "import sonner",
   "import pg",
   "import useEffectReducer",
+  "import-type-bans",
 ];
 const without = (bans: readonly Ban[], ...lifted: Ban[]) =>
   bans.filter((ban) => !lifted.includes(ban));
@@ -50,11 +54,13 @@ const FILES: Record<string, readonly Ban[]> = {
   "apps/local/app/components/ui/toast.test.ts": EVERYWHERE,
   "apps/local/app/components/ui/toast.tsx": without(
     EVERYWHERE,
-    "import sonner"
+    "import sonner",
+    "import-type-bans"
   ),
   "apps/local/app/components/ui/sonner.tsx": without(
     EVERYWHERE,
-    "import sonner"
+    "import sonner",
+    "import-type-bans"
   ),
   "apps/local/app/services/web-file-stream.server.ts": without(
     EVERYWHERE,
@@ -108,6 +114,7 @@ describe("the module and file guards and their owners", () => {
     expect(found["routes-folder"]).toHaveLength(1);
     expect(found["no-cjs-paths"]).toHaveLength(1);
     expect(found["response-body"]).toHaveLength(3);
+    expect(found["import-type-bans"]).toHaveLength(1);
   });
 
   it.each([
@@ -120,6 +127,7 @@ describe("the module and file guards and their owners", () => {
     ["routes-folder", "next to the feature it serves"],
     ["import sonner", "@/components/ui/toast"],
     ["import sonner", "toastError(error, fallback)"],
+    ["import-type-bans", "@/components/ui/toast"],
   ] as const)("the %s message names %s", (ban, guidance) => {
     const found = reportsIn(`${ROUTES}/api.probe.test.ts`).filter(
       (d) => banOf(d) === ban

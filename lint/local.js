@@ -8,6 +8,7 @@ import dbClients from "./rules/db-clients.js";
 import durationFormat from "./rules/duration-format.js";
 import entityLinks from "./rules/entity-links.js";
 import fsWrites from "./rules/fs-writes.js";
+import importTypeBans from "./rules/import-type-bans.ts";
 import noCjsPaths from "./rules/no-cjs-paths.js";
 import commitLanguage from "./rules/no-course-version.ts";
 import noComments from "./rules/no-comments.ts";
@@ -27,6 +28,7 @@ export default {
     "duration-format": durationFormat,
     "entity-links": entityLinks,
     "fs-writes": fsWrites,
+    "import-type-bans": importTypeBans,
     "no-cjs-paths": noCjsPaths,
     "no-comments": noComments,
     "no-course-version": commitLanguage,
