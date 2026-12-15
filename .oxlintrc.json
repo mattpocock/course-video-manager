@@ -610,7 +610,6 @@
         "apps/local/app/routes/_app.videos.$videoId.thumbnails.tsx",
         "apps/local/app/routes/_app.videos.$videoId.tsx",
         "apps/local/app/routes/api.diagrams.$diagramId.snapshots.ts",
-        "apps/local/app/routes/api.thumbnails.$thumbnailId.update.ts",
         "apps/local/app/routes/diagram-playground.$diagramId.tsx",
         "apps/local/app/services/autofill-candidates.ts",
         "apps/local/app/services/changelog-detection.ts",
