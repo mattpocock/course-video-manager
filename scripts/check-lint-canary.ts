@@ -36,6 +36,7 @@ const EXPECTED = [
   "local(response-body)",
   "local(routes-folder)",
   "eslint(no-restricted-imports)",
+  "local(import-type-bans)",
   "local(fs-writes)",
   "local(no-comments)",
   "local(no-course-version)",

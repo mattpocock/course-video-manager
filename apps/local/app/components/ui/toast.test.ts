@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type MouseEvent } from "react";
-import { toast, toastError, toastOnReject, ToastText } from "./toast";
+import {
+  type SonnerToast,
+  toast,
+  toastError,
+  toastOnReject,
+  ToastText,
+} from "./toast";
 
-type SonnerToast = typeof import("sonner").toast;
 type Show = SonnerToast["success"];
 
 const sonnerToast = vi.hoisted(() =>
