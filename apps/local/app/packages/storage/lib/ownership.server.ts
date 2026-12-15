@@ -38,6 +38,9 @@ export class StorageOwnershipLoadError extends Data.TaggedError(
  * no Clip, live or archived, drawn from it, its files are Unused Footage. An
  * AV Calibration's files and a Video's original footage path are never
  * Unused Footage to delete (`keptFootage`).
+ *
+ * Interrupting it (the page closing a scan's stream) waits for its reads to
+ * finish rather than leaving them running after the scan has stopped (#2991).
  */
 export const loadStorageOwnership = (
   db: Database,
@@ -156,4 +159,4 @@ export const loadStorageOwnership = (
         message: `Could not read what owns each file: ${cause instanceof Error ? cause.message : String(cause)}`,
         cause,
       }),
-  });
+  }).pipe(Effect.uninterruptible);
