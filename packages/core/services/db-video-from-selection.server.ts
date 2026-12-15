@@ -6,6 +6,7 @@ import { mergeTimeline } from "../lib/timeline.js";
 import { clipChildrenWith, copyClipsOntoVideo } from "./copy-child-rows.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import type { Database } from "./drizzle-service.server.js";
+import { now } from "../features/time/clock.js";
 
 /**
  * Create video from selection: a new Video in the source's Lesson, holding
@@ -154,7 +155,7 @@ export const createVideoFromSelectionImpl = Effect.fn(
     yield* dbCall(() =>
       db
         .update(videos)
-        .set({ updatedAt: new Date() })
+        .set({ updatedAt: now() })
         .where(eq(videos.id, sourceVideoId))
     );
   }

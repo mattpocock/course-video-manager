@@ -15,6 +15,7 @@ import {
   recordingSessionRowCounts,
   seedCvmRecorderClip,
 } from "../test-utils/cvm-recorder-clip.js";
+import { now, toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CommitOperationsService>;
@@ -72,7 +73,7 @@ describe("commitDraft — what a Commit copies", () => {
           commitId: version.id,
           title: "02-archived",
           order: 2,
-          archivedAt: new Date(),
+          archivedAt: now(),
         },
       ])
       .returning();
@@ -367,7 +368,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
       .insert(schema.videos)
       .values({ lessonId: lesson!.id, title: "v", originalFootagePath: "/f" })
       .returning();
-    const filmedAt = new Date("2026-10-06T09:00:00.000Z");
+    const filmedAt = toDate("2026-10-06T09:00:00.000Z");
     const [, cut] = await testDb
       .insert(schema.clips)
       .values(

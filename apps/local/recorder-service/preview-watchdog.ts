@@ -1,5 +1,7 @@
 import { lineSplitter, type LaunchedProcess } from "./launcher";
 import { PREVIEW_STALL_MS } from "./protocol";
+import { log } from "../app/packages/log";
+import { nowMs } from "../app/packages/clock";
 
 /**
  * THE PREVIEW WATCHDOG (#2192). A preview ffmpeg.exe can stall while still
@@ -35,32 +37,32 @@ export const watchPreview = (o: {
   stallMs?: number;
 }) => {
   const stallMs = o.stallMs ?? PREVIEW_STALL_MS;
-  let lastFrameMs = Date.now();
+  let lastFrameMs = nowMs();
   let seen = false;
   let logged = 0;
-  let windowStart = Date.now();
+  let windowStart = nowMs();
   o.process.onStderr(
     lineSplitter((line) => {
       if (!line.trim()) return;
-      if (Date.now() - windowStart > 60_000) {
-        windowStart = Date.now();
+      if (nowMs() - windowStart > 60_000) {
+        windowStart = nowMs();
         logged = 0;
       }
       logged += 1;
       if (logged <= STDERR_LINES_PER_MINUTE)
-        console.error(`recorder: ${o.name}: ${line}`);
+        log.error(`recorder: ${o.name}: ${line}`);
       else if (logged === STDERR_LINES_PER_MINUTE + 1)
-        console.error(`recorder: ${o.name}: (more lines this minute left out)`);
+        log.error(`recorder: ${o.name}: (more lines this minute left out)`);
     })
   );
   const unsubscribe = o.onFrame(() => {
-    lastFrameMs = Date.now();
+    lastFrameMs = nowMs();
     seen = true;
   });
   const timer = setInterval(
     () => {
       const limit = seen ? stallMs : stallMs * FIRST_FRAME_FACTOR;
-      if (Date.now() - lastFrameMs <= limit) return;
+      if (nowMs() - lastFrameMs <= limit) return;
       stop();
       o.onStall();
     },

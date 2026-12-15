@@ -1,10 +1,11 @@
 import os from "node:os";
 import { defineConfig } from "vitest/config";
+import { readEnv } from "./features/env/read-env.js";
 
 // Match the fork count to the runner's core count on CI (the suite is
 // CPU-bound, so more forks than cores just oversubscribes); cap at 5 locally to
 // leave headroom. Same reasoning as apps/local.
-const isCI = !!process.env.CI;
+const isCI = !!readEnv("CI");
 const maxForks = isCI ? Math.max(1, os.availableParallelism()) : 5;
 
 /**

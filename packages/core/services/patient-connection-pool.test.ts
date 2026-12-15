@@ -4,6 +4,7 @@ import pg from "pg";
 import { createTestDb } from "../test-utils/test-db.js";
 import { testDrizzle } from "../test-utils/test-postgres.js";
 import { makeConnectionPool } from "./drizzle-service.server.js";
+import { nowMs } from "../features/time/clock.js";
 
 /**
  * The patient pool (#2621): what a caller that can wait — a Sidecar Job, a
@@ -148,12 +149,12 @@ describe("the patient connection pool (#2621)", () => {
   it("gives up once its window has passed", async () => {
     const db = open({ ...PATIENCE, windowMs: 300 });
     faults.connects = Number.POSITIVE_INFINITY;
-    const startedAt = Date.now();
+    const startedAt = nowMs();
     await expect(db.execute(sql`SELECT 1`)).rejects.toMatchObject({
       cause: { code: "ENOTFOUND" },
     });
-    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(300);
-    expect(Date.now() - startedAt).toBeLessThan(2_000);
+    expect(nowMs() - startedAt).toBeGreaterThanOrEqual(300);
+    expect(nowMs() - startedAt).toBeLessThan(2_000);
   });
 
   it("fails an SQL error at once", async () => {

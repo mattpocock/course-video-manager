@@ -16,6 +16,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<JobOperationsService>;
@@ -147,7 +148,7 @@ describe("claimNextJob", () => {
             cameraFilePath: "camera.mkv",
             screenFilePath: "screen.mkv",
             micFilePath: "mic.mkv",
-            startedAt: new Date(Date.now() - 3 * 24 * 3600_000),
+            startedAt: toDate(Date.now() - 3 * 24 * 3600_000),
           })
         );
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ClockTicker, startWindowsClock } from "./windows-clock";
+import { log } from "../app/packages/log";
 
 /**
  * The Windows clock with its PowerShell loop faked: each fake tick source
@@ -47,7 +48,7 @@ describe("startWindowsClock", () => {
   });
 
   it("refuses to tell the time once its tick source has gone quiet, and recovers when a respawned one ticks", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(log, "error").mockImplementation(() => {});
     vi.useFakeTimers({ toFake: ["performance", "setTimeout"] });
     const { clock, tickers } = await startFakeClock();
     expect(clock.now()).toBe(1_000);
