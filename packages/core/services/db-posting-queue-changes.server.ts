@@ -11,6 +11,7 @@ import {
 import { requireDraftForPostingQueueEntry } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { toDate } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -207,7 +208,7 @@ export const createPostingQueueChanges = (db: Database) => {
           yield* makeDbCall(() =>
             tx
               .update(postingQueueEntries)
-              .set({ state: "removed", endedAt: new Date(input.now) })
+              .set({ state: "removed", endedAt: toDate(input.now) })
               .where(
                 inArray(
                   postingQueueEntries.id,

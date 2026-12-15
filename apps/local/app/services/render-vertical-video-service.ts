@@ -2,7 +2,10 @@ import { needsClipSegments } from "./export-duration-check";
 import { clipExportDurationInSeconds } from "./export-duration-check";
 import { FileSystem } from "@effect/platform";
 import { NodeContext } from "@effect/platform-node";
-import { Cause, Data, Effect } from "effect";
+import { Cause, Effect } from "effect";
+import { RenderVerticalError } from "./render-vertical-errors";
+
+export { RenderVerticalError };
 import path from "node:path";
 import { tmpdir } from "os";
 import crypto from "node:crypto";
@@ -28,13 +31,6 @@ import {
 
 export type RenderVerticalStage =
   "concatenating-clips" | "rendering-overlay" | "compositing";
-
-export class RenderVerticalError extends Data.TaggedError(
-  "RenderVerticalError"
-)<{
-  cause: unknown;
-  message: string;
-}> {}
 
 export class RenderVerticalVideoService extends Effect.Service<RenderVerticalVideoService>()(
   "RenderVerticalVideoService",

@@ -4,6 +4,7 @@ import { writerChats } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { requireDraftForVideo } from "./draft-guard.server.js";
 import { type Database } from "./drizzle-service.server.js";
+import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -55,7 +56,7 @@ export const createWriterChatOps = (db: Database) => {
         .values(opts)
         .onConflictDoUpdate({
           target: [writerChats.videoId, writerChats.fieldId, writerChats.mode],
-          set: { messages: opts.messages, updatedAt: new Date() },
+          set: { messages: opts.messages, updatedAt: now() },
         })
     );
   });

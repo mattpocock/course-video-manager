@@ -1,4 +1,6 @@
 import type { Pool, PoolClient, QueryConfig } from "pg";
+import { log } from "../features/log/log.js";
+import { delay, nowMs } from "../features/time/clock.js";
 
 /**
  * PATIENCE: how a pool used by a caller that can wait (a Sidecar Job, a
@@ -88,8 +90,7 @@ const isReadOnly = (statement: unknown) => {
   return typeof text === "string" && /^\s*select\b/i.test(text);
 };
 
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => delay(ms);
 
 /** Run `attempt` until it succeeds, `retry` says no, or `deadline` passes. */
 const keepTrying = async <A>(
@@ -104,9 +105,9 @@ const keepTrying = async <A>(
     try {
       return await attempt();
     } catch (error) {
-      const left = deadline - Date.now();
+      const left = deadline - nowMs();
       if (!retry(error) || left <= 0) throw error;
-      console.error(
+      log.error(
         `[db] the database is unreachable (${error instanceof Error ? error.message : String(error)}); trying again in ${Math.min(delayMs, left)} ms`
       );
       await sleep(Math.min(delayMs, left));
@@ -130,7 +131,7 @@ export const makePatient = (pool: Pool, patience: DbPatience): Pool => {
   const patientConnect = (...args: unknown[]) =>
     args.length > 0
       ? (connectOnce as (...a: unknown[]) => unknown)(...args)
-      : connect(Date.now() + patience.windowMs);
+      : connect(nowMs() + patience.windowMs);
 
   const patientQuery = (...args: unknown[]) => {
     if (args.some((arg) => typeof arg === "function")) {
@@ -138,7 +139,7 @@ export const makePatient = (pool: Pool, patience: DbPatience): Pool => {
     }
     const [statement, values] = args;
     const readOnly = isReadOnly(statement);
-    const deadline = Date.now() + patience.windowMs;
+    const deadline = nowMs() + patience.windowMs;
     return keepTrying(
       patience,
       deadline,

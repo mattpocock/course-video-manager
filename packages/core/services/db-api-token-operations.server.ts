@@ -9,6 +9,7 @@ import {
 } from "../lib/api-token.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
+import { toDate } from "../features/time/clock.js";
 
 const tryDb = <A>(fn: () => Promise<A>) =>
   Effect.tryPromise({
@@ -67,7 +68,7 @@ export const createApiTokenOperations = (db: Database) => {
       const now = params.createdAt ?? new Date();
       const expiresAt =
         params.expiresAt ??
-        new Date(now.getTime() + API_TOKEN_DEFAULT_EXPIRY_DAYS * DAY_MS);
+        toDate(now.getTime() + API_TOKEN_DEFAULT_EXPIRY_DAYS * DAY_MS);
 
       const [row] = yield* tryDb(() =>
         db

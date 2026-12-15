@@ -4,9 +4,11 @@ import { resolveMigrationDatabaseUrl } from "./db/database-url.js";
 import {
   formatConnectionRefusal,
   judgeConnection,
+  readConnectionEnv,
 } from "./db/connection-guard.js";
 import { guardSchemaWrite } from "./drizzle-guard.js";
 import { isInsideGitWorktree } from "./git-worktree.js";
+import { log } from "./features/log/log.js";
 
 /**
  * drizzle-kit runs in THIS package, but the author's environment lives in the
@@ -60,11 +62,11 @@ const CONNECTING_COMMANDS = new Set([
 if (url && process.argv.slice(2).some((arg) => CONNECTING_COMMANDS.has(arg))) {
   const verdict = judgeConnection({
     url,
-    env: process.env,
+    env: readConnectionEnv(),
     insideGitWorktree: () => isInsideGitWorktree(),
   });
   if (!verdict.allowed) {
-    console.error(`\n${formatConnectionRefusal(verdict)}\n`);
+    log.error(`\n${formatConnectionRefusal(verdict)}\n`);
     process.exit(1);
   }
 }

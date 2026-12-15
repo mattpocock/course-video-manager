@@ -1,4 +1,6 @@
+import { readEnv } from "../features/env/read-env.js";
 import type { Logger } from "drizzle-orm";
+import { log } from "../features/log/log.js";
 
 /**
  * The app's own record of every statement it sends to Postgres, switched on
@@ -24,8 +26,8 @@ export const formatSqlLogLine = (query: string): string =>
 
 /** A Drizzle logger when `CVM_LOG_SQL` is set, otherwise none. */
 export const sqlStatementLogger = (
-  env: SqlLogEnv = process.env,
-  write: (line: string) => void = (line) => console.log(line)
+  env: SqlLogEnv = { CVM_LOG_SQL: readEnv("CVM_LOG_SQL") },
+  write: (line: string) => void = (line) => log.info(line)
 ): Logger | undefined =>
   env.CVM_LOG_SQL
     ? { logQuery: (query: string) => write(formatSqlLogLine(query)) }

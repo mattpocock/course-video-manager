@@ -12,6 +12,7 @@ import {
   migrateOnDeploy,
   type MigrateOnDeployOptions,
 } from "./migrate-on-deploy.js";
+import { toDate } from "../features/time/clock.js";
 
 /**
  * The `apps/remote` production build's migrate step (#2655), over a real local
@@ -204,7 +205,7 @@ describe("migrateOnDeploy", () => {
     const db = await database({ count: 3, applied: 1 });
     const api = await fakePlanetScale({ states: ["running", "success"] });
     const { opts, lines } = options(db, api.apiBase, {
-      now: () => new Date("2026-11-03T12:34:56.789Z"),
+      now: () => toDate("2026-11-03T12:34:56.789Z"),
     });
 
     await expect(migrateOnDeploy(opts)).resolves.toEqual({

@@ -5,6 +5,8 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Logger } from "drizzle-orm";
 import pg from "pg";
 import * as schema from "../db/schema.js";
+import { readEnv } from "../features/env/read-env.js";
+import { delay, nowMs } from "../features/time/clock.js";
 
 /**
  * The one Postgres server every DB-backed test talks to (ADR 0046).
@@ -44,7 +46,7 @@ export const machineTag = createHash("sha256")
 
 /** The admin connection string (database `postgres`) of the test server. */
 export const testServerUrl = (): string => {
-  const url = process.env.CVM_TEST_DATABASE_URL ?? DEFAULT_URL;
+  const url = readEnv("CVM_TEST_DATABASE_URL") ?? DEFAULT_URL;
   const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
   if (!ALLOWED_HOSTS.has(host)) {
     throw new Error(
@@ -163,9 +165,9 @@ const ensureContainer = () => {
 };
 
 const waitForServer = async (url: string, timeoutMs: number) => {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = nowMs() + timeoutMs;
   let lastError: unknown;
-  while (Date.now() < deadline) {
+  while (nowMs() < deadline) {
     try {
       const client = await connectAdmin(url);
       await client.query("SELECT 1");
@@ -173,7 +175,7 @@ const waitForServer = async (url: string, timeoutMs: number) => {
       return;
     } catch (error) {
       lastError = error;
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await delay(250);
     }
   }
   throw new Error(
@@ -187,7 +189,7 @@ const waitForServer = async (url: string, timeoutMs: number) => {
  */
 export const startTestServer = async (): Promise<string> => {
   const url = testServerUrl();
-  if (!process.env.CVM_TEST_DATABASE_URL) ensureContainer();
+  if (!readEnv("CVM_TEST_DATABASE_URL")) ensureContainer();
   await waitForServer(url, 60_000);
   return url;
 };
