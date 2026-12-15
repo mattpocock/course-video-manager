@@ -29,6 +29,7 @@ import type { Database } from "./drizzle-service.server.js";
 type LearningGoalRow = Pick<
   typeof learningGoals.$inferSelect,
   | "id"
+  | "lineageId"
   | "lessonId"
   | "title"
   | "description"
@@ -86,10 +87,14 @@ export const insertInChunks = async <T extends PgTable>(
  * Lesson goes through `lessonIds` to its copy, or to none when that Lesson
  * was not copied. A goal's Section is its Lesson's, so nothing else places
  * it. Insert them after the Lessons, which they point at.
+ *
+ * `lineage: "kept"` (a Commit, and a Revert restoring the Draft) makes each
+ * copy the same goal as its source; `"fresh"` (a duplicated Course) makes it a
+ * new one, as a duplicated Course's Sections, Lessons and Videos are.
  */
 export const copyLearningGoalValues = (
   goals: ReadonlyArray<LearningGoalRow>,
-  copy: { readonly commitId: string },
+  copy: { readonly commitId: string; readonly lineage: "kept" | "fresh" },
   goalIds: ReadonlyMap<string, string>,
   lessonIds: ReadonlyMap<string, string>
 ): (typeof learningGoals.$inferInsert)[] =>
@@ -100,6 +105,7 @@ export const copyLearningGoalValues = (
       {
         id,
         commitId: copy.commitId,
+        ...(copy.lineage === "kept" ? { lineageId: goal.lineageId } : {}),
         lessonId: (goal.lessonId && lessonIds.get(goal.lessonId)) ?? null,
         title: goal.title,
         description: goal.description,
@@ -116,6 +122,7 @@ export const learningGoalsToCopy = (
   db
     .select({
       id: learningGoals.id,
+      lineageId: learningGoals.lineageId,
       lessonId: learningGoals.lessonId,
       title: learningGoals.title,
       description: learningGoals.description,

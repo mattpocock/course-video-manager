@@ -267,6 +267,9 @@ export const learningGoals = createTable(
       () => sections.id,
       { onDelete: "cascade" }
     ),
+    lineageId: varchar("lineage_id", { length: 255 })
+      .notNull()
+      .default(sql`gen_random_uuid()::text`),
     title: text("title").notNull().default(""),
     description: text("description").notNull().default(""),
     priority: integer("priority").notNull().default(2),

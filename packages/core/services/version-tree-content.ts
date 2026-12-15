@@ -70,7 +70,9 @@ export const goalsContentKey = (
   const tokens = lessonTokens(sections);
   indexTokens(tokens, "goal", goals);
   return JSON.stringify({
-    goals: goals.map((goal) => canonical(goal, tokens)),
+    goals: goals.map(({ lineageId: _lineage, ...goal }) =>
+      canonical(goal, tokens)
+    ),
     dependencies: unordered(
       dependencies.map(({ dependentId, prerequisiteId }) => ({
         dependentId,

@@ -484,6 +484,13 @@
       "when": 1797250226588,
       "tag": "0068_video_review_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797336892198,
+      "tag": "0069_learning_goal_lineage",
+      "breakpoints": true
     }
   ]
 }
