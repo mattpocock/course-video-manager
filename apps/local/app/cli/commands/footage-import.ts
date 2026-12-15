@@ -1,8 +1,7 @@
 import { Args, Command, Options } from "@effect/cli";
 import { FileSystem } from "@effect/platform";
-import { Data, Effect, Logger, LogLevel, Option } from "effect";
+import { Data, Effect, Logger, LogLevel, Option, Schema } from "effect";
 import path from "node:path";
-import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import {
   IMPORTED_FOOTAGE_FOLDER,
   isFootageFileName,
@@ -24,12 +23,16 @@ import { isWebUrl } from "@/features/imported-footage/youtube-footage";
 import { readFootageTranscript } from "@/services/footage-cache";
 import { notSixteenNine, probeFootage } from "@/services/footage-probe";
 import { nudgeSidecar } from "@/services/sidecar-socket.server";
-import { IMPORT_FOOTAGE_JOB_KIND } from "@/features/jobs/import-footage-job";
+import {
+  FOOTAGE_IMPORTED_EVENT,
+  IMPORT_FOOTAGE_JOB_KIND,
+} from "@/features/jobs/import-footage-job";
 import { TRANSCRIBE_FOOTAGE_JOB_KIND } from "@/features/jobs/transcribe-footage-job";
 import { detail, emitObject, parseError } from "@/cli/helpers";
 import { CliOutput } from "@/cli/output";
 import { enqueueJob, JOB_KIND_SPECS } from "../../../sidecar/job-specs";
 import { waitForFootageTranscription } from "./footage-transcribe-wait";
+import { followJob } from "./follow-job";
 import {
   footageStorageRoots,
   requireLocalFootage,
@@ -42,40 +45,32 @@ export class FootageImportInterruptedError extends Data.TaggedError(
   "FootageImportInterruptedError"
 )<{ readonly jobId: string; readonly message: string }> {}
 
-/** Follow the import Job until it succeeds, or end as it did. */
-const waitForImport = Effect.fn("waitForImport")(function* (jobId: string) {
-  const ops = yield* JobOperationsService;
-  while (true) {
-    const job = yield* ops.getJob(jobId);
-    if (job?.status === "succeeded") return;
-    if (job === null || job === undefined) {
-      return yield* new FootageImportError({
-        message: `the import Job ${jobId} is gone`,
-      });
-    }
-    if (job.status === "failed") {
-      // Both import kinds fail only with a FootageImportError: the Job keeps
-      // its message.
-      const error: unknown = job.error;
-      return yield* new FootageImportError({
-        message:
-          typeof error === "object" &&
-          error !== null &&
-          "message" in error &&
-          typeof error.message === "string"
-            ? error.message
-            : `the import Job ${jobId} failed`,
-      });
-    }
-    if (job.status === "interrupted" || job.status === "cancelled") {
-      return yield* new FootageImportInterruptedError({
+/**
+ * Follow the import Job until it succeeds, or end as it did. What it placed
+ * is read off the disk afterwards, so its `footage-imported` Job Event is
+ * not needed. No line says the Sidecar is down: the transcription's wait
+ * that follows does.
+ */
+const waitForImport = (jobId: string) =>
+  followJob({
+    jobId,
+    pollMs: 1_000,
+    result: { event: FOOTAGE_IMPORTED_EVENT, schema: Schema.Unknown },
+    onNoResult: () => Effect.void,
+    // Both import kinds fail only with a FootageImportError: the Job keeps
+    // its message.
+    failed: (recorded) =>
+      new FootageImportError({
+        message: recorded.message ?? `the import Job ${jobId} failed`,
+      }),
+    interrupted: () =>
+      new FootageImportInterruptedError({
         jobId,
         message: `the import was cut off (its Sidecar stopped) and no file was placed: run 'cvm footage import' again`,
-      });
-    }
-    yield* Effect.sleep(1_000);
-  }
-});
+      }),
+    lost: () =>
+      new FootageImportError({ message: `the import Job ${jobId} is gone` }),
+  });
 
 const refuse = (file: string, why: string) =>
   parseError(`not imported: ${file}: ${why}. Nothing was copied.`, "footage");

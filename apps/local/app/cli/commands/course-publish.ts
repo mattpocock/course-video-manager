@@ -29,6 +29,7 @@ import {
 } from "@/packages/course-json";
 import { enqueueJob, JOB_KIND_SPECS } from "../../../sidecar/job-specs";
 import { waitForPublishJob } from "./course-publish-wait";
+import { jobLogPath } from "./follow-job";
 import { reconcileCmd } from "./course-publish-reconcile";
 import { PUBLISH_HELP } from "./course-publish-help";
 
@@ -275,7 +276,7 @@ const runPublish = ({
     // Best effort, and silent: a sidecar that is down finds the Job when it
     // starts, and the CLI's STDERR is its error contract.
     yield* nudgeSidecar().pipe(Logger.withMinimumLogLevel(LogLevel.None));
-    const log = `.data/logs/jobs/${job.id}.jsonl`;
+    const log = jobLogPath(job.id);
 
     if (!wait) {
       return yield* emitObject({
