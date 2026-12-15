@@ -61,7 +61,6 @@
   "apps/local/app/routes/_app.videos.$videoId.thumbnails.tsx": 1,
   "apps/local/app/routes/_app.videos.$videoId.tsx": 1,
   "apps/local/app/routes/api.diagrams.$diagramId.snapshots.ts": 1,
-  "apps/local/app/routes/api.thumbnails.$thumbnailId.update.ts": 1,
   "apps/local/app/routes/diagram-playground.$diagramId.tsx": 1,
   "apps/local/app/services/autofill-candidates.ts": 1,
   "apps/local/app/services/changelog-detection.ts": 1,
