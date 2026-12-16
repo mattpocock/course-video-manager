@@ -1,8 +1,9 @@
 import { LearningGoalDependencyOperationsService } from "@cvm/core/services/db-learning-goal-dependency-operations.server";
 import { CourseOperationsService } from "@cvm/core/services/db-course-operations.server";
 import { PlanningDiagramOperationsService } from "@cvm/core/services/db-planning-diagram-operations.server";
+import { keepReadableCourses } from "@cvm/core/services/course-read.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads, readsThenNarrows } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -20,11 +21,21 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getCourses",
-      forward(runtime, CourseOperationsService, "getCourses", "admin")
+      forward(
+        runtime,
+        CourseOperationsService,
+        "getCourses",
+        readsThenNarrows(keepReadableCourses)
+      )
     )
     .post(
       "/getArchivedCourses",
-      forward(runtime, CourseOperationsService, "getArchivedCourses", "admin")
+      forward(
+        runtime,
+        CourseOperationsService,
+        "getArchivedCourses",
+        readsThenNarrows(keepReadableCourses)
+      )
     )
     .post(
       "/getVersionGraph",
@@ -32,12 +43,17 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LearningGoalDependencyOperationsService,
         "getVersionGraph",
-        "admin"
+        reads(["version", 0])
       )
     )
     .post(
       "/getCourseById",
-      forward(runtime, CourseOperationsService, "getCourseById", "admin")
+      forward(
+        runtime,
+        CourseOperationsService,
+        "getCourseById",
+        reads(["course", 0])
+      )
     )
     .post(
       "/getCourseWithSlimClipsById",
@@ -45,7 +61,7 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
         runtime,
         CourseOperationsService,
         "getCourseWithSlimClipsById",
-        "admin"
+        reads(["course", 0], ["version", 1])
       )
     )
     .post(
@@ -112,5 +128,10 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/getVideoTranscripts",
-      forward(runtime, CourseOperationsService, "getVideoTranscripts", "admin")
+      forward(
+        runtime,
+        CourseOperationsService,
+        "getVideoTranscripts",
+        reads(["course", 0])
+      )
     );

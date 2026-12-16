@@ -1,6 +1,6 @@
 import { LessonSectionOperationsService } from "@cvm/core/services/db-lesson-section-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -25,7 +25,7 @@ export const sectionRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LessonSectionOperationsService,
         "getSectionsByDraftOrCommitId",
-        "admin"
+        reads(["version", 0])
       )
     )
     .post(
@@ -34,7 +34,7 @@ export const sectionRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LessonSectionOperationsService,
         "getSectionWithHierarchyById",
-        "admin"
+        reads(["section", 0])
       )
     )
     .post(

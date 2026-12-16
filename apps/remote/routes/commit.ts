@@ -1,6 +1,7 @@
 import { CommitOperationsService } from "@cvm/core/services/db-commit-operations.server";
+import { authorizeResolvedRef } from "@cvm/core/services/course-read.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads, readsThenNarrows } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 export const commitRoutes = (runtime: RemoteRuntime) =>
@@ -11,7 +12,12 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/getDraftOrCommitById",
-      forward(runtime, CommitOperationsService, "getDraftOrCommitById", "admin")
+      forward(
+        runtime,
+        CommitOperationsService,
+        "getDraftOrCommitById",
+        reads(["version", 0])
+      )
     )
     .post(
       "/getVersionWithSections",
@@ -19,7 +25,7 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
         runtime,
         CommitOperationsService,
         "getVersionWithSections",
-        "admin"
+        reads(["version", 0])
       )
     )
     .post(
@@ -28,12 +34,19 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
         runtime,
         CommitOperationsService,
         "resolveEntityRef",
-        "course.read"
+        readsThenNarrows((db, resolution, [entity]) =>
+          authorizeResolvedRef(db, resolution, entity)
+        )
       )
     )
     .post(
       "/getCommits",
-      forward(runtime, CommitOperationsService, "getCommits", "admin")
+      forward(
+        runtime,
+        CommitOperationsService,
+        "getCommits",
+        reads(["course", 0])
+      )
     )
     .post(
       "/getCommitById",
@@ -45,12 +58,17 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
         runtime,
         CommitOperationsService,
         "getCommitWithSections",
-        "admin"
+        reads(["version", 0])
       )
     )
     .post(
       "/getDraft",
-      forward(runtime, CommitOperationsService, "getDraft", "admin")
+      forward(
+        runtime,
+        CommitOperationsService,
+        "getDraft",
+        reads(["course", 0])
+      )
     )
     .post(
       "/commitDraft",
