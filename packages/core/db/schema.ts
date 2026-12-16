@@ -681,6 +681,7 @@ export const activeTimeSpans = createTable(
     videoId: varchar("video_id", { length: 255 }).references(() => videos.id, {
       onDelete: "set null",
     }),
+    route: varchar("route", { length: 255 }),
     startedAt: timestamp("started_at", {
       mode: "date",
       withTimezone: true,
