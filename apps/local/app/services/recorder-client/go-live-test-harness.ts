@@ -35,6 +35,7 @@ import {
 import { endStream, goLive } from "./go-live.server";
 import type { RecorderLiveStream } from "./live-stream-commands";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * The Go Live end-to-end harness (ADR 0054), without hardware: the real
@@ -345,7 +346,7 @@ export const ready = async (
         envPath: envFile(true),
         now: NOW,
         ...more,
-      })
+      }).pipe(Effect.provide(ActingUser.test))
     );
   const streamStatuses = () =>
     heard.flatMap((m): StreamStatus[] =>

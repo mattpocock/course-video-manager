@@ -12,15 +12,19 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<ClipMockupOperationsService | ClipOperationsService>;
+let testLayer: Layer.Layer<
+  ClipMockupOperationsService | ClipOperationsService | ActingUser
+>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipMockupOperationsService.Default,
     ClipOperationsService.Default
   ).pipe(Layer.provide(drizzle));

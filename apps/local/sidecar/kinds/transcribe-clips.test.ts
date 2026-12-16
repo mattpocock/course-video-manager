@@ -24,9 +24,12 @@ import {
   CLIP_TRANSCRIPTION_EVENTS,
   transcribeClipsJobKind,
 } from "./transcribe-clips";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let clipOpsLayer: Layer.Layer<ClipOperationsService | JobOperationsService>;
+let clipOpsLayer: Layer.Layer<
+  ClipOperationsService | JobOperationsService | ActingUser
+>;
 let videoId: string;
 
 /**
@@ -43,6 +46,7 @@ beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   clipOpsLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipOperationsService.Default,
     JobOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
@@ -102,6 +106,7 @@ const run = <A, E>(
   effect.pipe(
     Effect.provide(
       Layer.mergeAll(
+        ActingUser.test,
         clipOpsLayer,
         fakeWhisper,
         NodeContext.layer,
@@ -159,7 +164,11 @@ describe("the transcribe-clips Job kind", () => {
     const [a, b] = await seedClips("a.mp4", "b.mp4");
     const { ctx, events } = recordingContext();
 
-    await run(transcribeClipsJobKind.runRaw({ clipIds: [a, b] }, ctx));
+    await run(
+      transcribeClipsJobKind
+        .runRaw({ clipIds: [a, b] }, ctx)
+        .pipe(Effect.provide(ActingUser.test))
+    );
 
     for (const [id, name] of [
       [a!, "a.mp4"],
@@ -212,7 +221,11 @@ describe("the transcribe-clips Job kind", () => {
     const [good, bad] = await seedClips("good.mp4", "bad.mp4");
     const { ctx, events } = recordingContext();
 
-    await run(transcribeClipsJobKind.runRaw({ clipIds: [good, bad] }, ctx));
+    await run(
+      transcribeClipsJobKind
+        .runRaw({ clipIds: [good, bad] }, ctx)
+        .pipe(Effect.provide(ActingUser.test))
+    );
 
     expect(await readClip(good!)).toMatchObject({
       transcriptionStatus: "done",

@@ -8,6 +8,10 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
+
+const runAsTestUser = <A, E>(effect: Effect.Effect<A, E, ActingUser>) =>
+  Effect.runPromise(Effect.provide(effect, ActingUser.test));
 
 let testDb: TestDb;
 
@@ -107,8 +111,8 @@ async function seed() {
 describe("setChapterLearningGoals", () => {
   it("replaces a Chapter's Learning Goals with the given set", async () => {
     const { chapterId, a, b } = await seed();
-    await Effect.runPromise(ops().setChapterLearningGoals(chapterId, [a]));
-    const ids = await Effect.runPromise(
+    await runAsTestUser(ops().setChapterLearningGoals(chapterId, [a]));
+    const ids = await runAsTestUser(
       ops().setChapterLearningGoals(chapterId, [b])
     );
     expect(ids).toEqual([b]);
@@ -116,7 +120,7 @@ describe("setChapterLearningGoals", () => {
 
   it("accepts any goal of the Course: one in no Lesson, or in another Lesson", async () => {
     const { chapterId, loose, elsewhere } = await seed();
-    const ids = await Effect.runPromise(
+    const ids = await runAsTestUser(
       ops().setChapterLearningGoals(chapterId, [loose, elsewhere])
     );
     expect(new Set(ids)).toEqual(new Set([loose, elsewhere]));
@@ -124,8 +128,8 @@ describe("setChapterLearningGoals", () => {
 
   it("changes nothing when one of the goals is refused", async () => {
     const { chapterId, a, b, foreign } = await seed();
-    await Effect.runPromise(ops().setChapterLearningGoals(chapterId, [a]));
-    const refused = await Effect.runPromise(
+    await runAsTestUser(ops().setChapterLearningGoals(chapterId, [a]));
+    const refused = await runAsTestUser(
       Effect.either(ops().setChapterLearningGoals(chapterId, [b, foreign]))
     );
     expect(refused._tag).toBe("Left");

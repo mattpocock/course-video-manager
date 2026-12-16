@@ -16,6 +16,7 @@ import {
 } from "../test-utils/test-db.js";
 import { isVisibleInTimeline } from "../lib/timeline-visibility.js";
 import type { TestDbClient } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let client: TestDbClient;
@@ -24,6 +25,7 @@ let testLayer: Layer.Layer<
   | VideoOperationsService
   | ClipOperationsService
   | CourseOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
@@ -33,6 +35,7 @@ beforeAll(async () => {
 
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     DiagramOperationsService.Default,
     VideoOperationsService.Default,
     ClipOperationsService.Default,

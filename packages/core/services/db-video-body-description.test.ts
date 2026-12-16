@@ -9,9 +9,10 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VideoOperationsService>;
+let testLayer: Layer.Layer<VideoOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
@@ -19,7 +20,8 @@ beforeAll(async () => {
   const drizzle = Layer.succeed(DrizzleService, testDb as any);
   testLayer = VideoOperationsService.Default.pipe(
     Layer.provide(CourseOperationsService.Default),
-    Layer.provide(drizzle)
+    Layer.provide(drizzle),
+    Layer.merge(ActingUser.test)
   );
 });
 
@@ -66,8 +68,9 @@ async function seedVideo() {
   };
 }
 
-const run = <A, E>(eff: Effect.Effect<A, E, VideoOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, VideoOperationsService | ActingUser>
+) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
 describe("updateVideoBody", () => {
   it("persists a markdown body on a video", async () => {

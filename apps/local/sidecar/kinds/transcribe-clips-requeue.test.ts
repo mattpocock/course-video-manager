@@ -21,9 +21,12 @@ import {
   CLIP_TRANSCRIPTION_EVENTS,
   transcribeClipsJobKind,
 } from "./transcribe-clips";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let dbLayer: Layer.Layer<ClipOperationsService | JobOperationsService>;
+let dbLayer: Layer.Layer<
+  ClipOperationsService | JobOperationsService | ActingUser
+>;
 let videoId: string;
 
 /**
@@ -40,6 +43,7 @@ beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   dbLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipOperationsService.Default,
     JobOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
@@ -78,6 +82,7 @@ const countingWhisper = Layer.succeed(WhisperTranscriptionService, {
 
 const layer = () =>
   Layer.mergeAll(
+    ActingUser.test,
     dbLayer,
     countingWhisper,
     NodeContext.layer,

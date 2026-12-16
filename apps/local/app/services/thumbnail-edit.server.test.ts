@@ -30,6 +30,7 @@ import {
   writeVideoFile,
 } from "./video-files";
 import { saveThumbnailEdit, type ThumbnailEdit } from "./thumbnail-edit.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 type Services =
@@ -37,7 +38,7 @@ type Services =
   | ThumbnailOperationsService
   | VideoOperationsService
   | NodeContext.NodeContext;
-let layer: Layer.Layer<Services>;
+let layer: Layer.Layer<Services | ActingUser>;
 const run = <A, E>(eff: Effect.Effect<A, E, Services>) =>
   Effect.runPromise(eff.pipe(Effect.provide(layer)));
 
@@ -48,6 +49,7 @@ beforeAll(async () => {
   ({ testDb } = await createTestDb());
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   layer = Layer.mergeAll(
+    ActingUser.test,
     CommitOperationsService.Default,
     ThumbnailOperationsService.Default,
     VideoOperationsService.Default
@@ -175,7 +177,7 @@ const edit = (thumbnailId: string, overrides: Partial<ThumbnailEdit> = {}) =>
       thumbnailDiagram: null,
       diagramSources: [],
       ...overrides,
-    })
+    }).pipe(Effect.provide(ActingUser.test))
   );
 
 const commit = (courseId: string, name: string) =>

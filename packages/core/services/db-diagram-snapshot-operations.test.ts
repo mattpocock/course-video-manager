@@ -13,6 +13,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
@@ -20,6 +21,7 @@ let testLayer: Layer.Layer<
   | VideoOperationsService
   | ClipOperationsService
   | CourseOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
@@ -28,6 +30,7 @@ beforeAll(async () => {
 
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     DiagramOperationsService.Default,
     VideoOperationsService.Default,
     ClipOperationsService.Default,

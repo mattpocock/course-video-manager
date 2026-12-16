@@ -20,6 +20,7 @@ import { PostingQueueOperationsService } from "./services/db-posting-queue-opera
 import { SearchOperationsService } from "./services/db-search-operations.server.js";
 import { CommitOperationsService } from "./services/db-commit-operations.server.js";
 import { VideoOperationsService } from "./services/db-video-operations.server.js";
+import { UserOperationsService } from "./services/db-user-operations.server.js";
 
 /**
  * Every domain service the RPC surface is allowed to expose, as ONE layer.
@@ -36,6 +37,7 @@ import { VideoOperationsService } from "./services/db-video-operations.server.js
  */
 export const domainServicesLayer = Layer.mergeAll(
   ApiTokenOperationsService.Default,
+  UserOperationsService.Default,
   SearchOperationsService.Default,
   CourseOperationsService.Default,
   CommitOperationsService.Default,

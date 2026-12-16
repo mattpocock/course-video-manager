@@ -1,11 +1,12 @@
-import { ApiTokenOperationsService } from "@cvm/core/services/db-api-token-operations.server";
+import type { User } from "@cvm/core/services/acting-user";
+import { UserOperationsService } from "@cvm/core/services/db-user-operations.server";
 import {
   AUTHENTICATION_FAILED_MESSAGE,
   AuthenticationError,
 } from "@cvm/core/rpc/rpc-errors";
 import { encodeRpcError } from "@cvm/core/rpc/wire";
 import { Effect, Exit } from "effect";
-import type { MiddlewareHandler } from "hono";
+import type { Context as HonoContext, MiddlewareHandler } from "hono";
 import type { RemoteRuntime } from "./runtime.js";
 
 /**
@@ -21,6 +22,10 @@ import type { RemoteRuntime } from "./runtime.js";
  * about any token, and an agent told "your credentials are bad" when the
  * database is down goes and fetches a new token for no reason. That answers
  * 500, which the CLI reads as a transport failure — retry later, same token.
+ *
+ * A token that checks out answers its User, the request's Acting User, which
+ * `actingUserOf` hands to every route behind this middleware. A token whose
+ * User is deactivated gets the same one answer as a bad token.
  */
 export const authenticate =
   (runtime: RemoteRuntime): MiddlewareHandler =>
@@ -46,8 +51,8 @@ export const authenticate =
     }
 
     const exit = await runtime.runPromiseExit(
-      Effect.flatMap(ApiTokenOperationsService, (tokens) =>
-        tokens.authenticate(presented)
+      Effect.flatMap(UserOperationsService, (users) =>
+        users.resolveApiToken(presented)
       )
     );
 
@@ -59,5 +64,18 @@ export const authenticate =
     }
     if (exit.value === null) return rejected();
 
+    actingUsers.set(c.req.raw, exit.value);
     return next();
   };
+
+const actingUsers = new WeakMap<Request, User>();
+
+export const actingUserOf = (c: HonoContext): User => {
+  const user = actingUsers.get(c.req.raw);
+  if (user === undefined) {
+    throw new Error(
+      `No Acting User for ${c.req.path}: is the route behind authenticate()?`
+    );
+  }
+  return user;
+};

@@ -11,6 +11,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 // ===========================================================================
 // What the `clip-mockup-voice` Job writes once the row exists: ready with its
@@ -20,13 +21,14 @@ import {
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  ClipMockupOperationsService | ClipMockupVoiceOperationsService
+  ClipMockupOperationsService | ClipMockupVoiceOperationsService | ActingUser
 >;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipMockupOperationsService.Default,
     ClipMockupVoiceOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)));

@@ -17,6 +17,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
 import * as schema from "@/db/schema";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 export let testDb: TestDb;
 export let editorService: CourseEditorService;
@@ -34,6 +35,7 @@ export function setupEditorServiceTests() {
 
     const testDrizzleLayer = Layer.succeed(DrizzleService, testDb as any);
     const testDbFunctionsLayer = Layer.mergeAll(
+      ActingUser.test,
       CourseOperationsService.Default,
       LessonSectionOperationsService.Default
     ).pipe(Layer.provide(testDrizzleLayer));
