@@ -392,6 +392,20 @@ const userService = (client: RpcClient) =>
   ({
     _tag: "UserOperationsService",
     whoami: rpcMethod((json) => client.rpc.user.whoami.$post({ json })),
+    createPerson: rpcMethod((json) =>
+      client.rpc.user.createPerson.$post({ json })
+    ),
+    createLoginLink: rpcMethod((json) =>
+      client.rpc.user.createLoginLink.$post({ json })
+    ),
+    listUsers: rpcMethod((json) => client.rpc.user.listUsers.$post({ json })),
+    deactivateUser: rpcMethod((json) =>
+      client.rpc.user.deactivateUser.$post({ json })
+    ),
+    reactivateUser: rpcMethod((json) =>
+      client.rpc.user.reactivateUser.$post({ json })
+    ),
+    setAdmin: rpcMethod((json) => client.rpc.user.setAdmin.$post({ json })),
   }) satisfies RemoteService<UserOperationsService>;
 
 const editLogService = (client: RpcClient) =>

@@ -33,7 +33,7 @@ _Avoid_: Objective, Outcome
 ### Commits and the Draft
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
@@ -647,6 +647,10 @@ _Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in
 **Login Request**:
 `cvm login` waiting for a **Person** to approve it: a user code (two groups of four consonants, such as `WDJB-MJHT`) the Person checks against their terminal, and a secret request id the CLI collects its **Login** with, once. It lasts 10 minutes. It is approved from the desktop app or with `cvm login approve <code>`, never by an **Agent**, and the new Login is the approving Person's.
 _Avoid_: Device code, Login code
+
+**Login Link**:
+A one-time way in for a **Person** with no **Login** yet: an **Admin** makes one (`cvm user create` hands one back, `cvm user login-link` makes another) and passes it on by hand, since the CVM sends no email. It works once, within 15 minutes, and becomes a new Login for that Person: `cvm login --link <link>` on the CLI, or the desktop's sign-in. Never for an **Agent**. On the author's machine, `cvm admin login-link <name>` prints one straight from the database, for the first sign-in. Deactivating a User ends any still waiting.
+_Avoid_: Invite, Magic link, Setup link
 
 **Member**:
 A **Person** on a Course, granted by an **Admin**. A Member may read the Course and, with **Rights**, do more there. An **Agent** is never a Member: it acts with its owner's Membership. An Admin holds every Right on every Course without being one. `cvm course member` manages them.

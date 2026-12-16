@@ -12,7 +12,11 @@ import { deliverableRoutes } from "./routes/deliverable.js";
 import { diagramComponentRoutes } from "./routes/diagram-component.js";
 import { diagramRoutes } from "./routes/diagram.js";
 import { learningGoalRoutes } from "./routes/learning-goal.js";
-import { loginRequestRoutes, loginRoutes } from "./routes/login.js";
+import {
+  loginLinkRoutes,
+  loginRequestRoutes,
+  loginRoutes,
+} from "./routes/login.js";
 import { lessonRoutes } from "./routes/lesson.js";
 import { overlayRoutes } from "./routes/overlay.js";
 import { pitchRoutes } from "./routes/pitch.js";
@@ -48,6 +52,8 @@ export const createApp = (runtime: RemoteRuntime) =>
     .get("/health", (c) => c.json({ ok: true as const }))
     .use("/login-request/*", requireSchemaVersion())
     .route("/login-request", loginRequestRoutes(runtime))
+    .use("/login-link/*", requireSchemaVersion())
+    .route("/login-link", loginLinkRoutes(runtime))
     // Registered BEFORE the groups so they cover every one of them, including
     // any added later — which is what the wildcard is for.
     //

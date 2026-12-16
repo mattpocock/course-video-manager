@@ -3,7 +3,11 @@ import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { detail, emitGet, emitNdjson } from "@/cli/helpers";
-import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
+import {
+  publishStatusOf,
+  type Commit,
+  type WithMaker,
+} from "@cvm/core/services/commit";
 
 export const COMMIT_HELP = `Read Commits — the immutable, named copies of a Course's Draft.
 
@@ -29,6 +33,13 @@ OUTPUT FIELDS
                (Publish it again while it is the head). Not to be confused
                with a Lesson's Publish Status ('cvm course readiness').
   createdAt    When the Commit was made.
+  madeBy       The User who made it: a Person ("matt") or an Agent
+               ("matt/legacy"), the Acting User of the Commit, Revert or
+               Publish that made it. null for a Commit made by a CVM from
+               before Users recorded it.
+  madeByBackfilled
+               true when madeBy was filled in afterwards rather than recorded:
+               every Commit made before Users is Matt's, backfilled.
   isHead       true for the Main Branch's head, the newest Commit (list only).
 
 VERBS
@@ -65,13 +76,15 @@ EXAMPLES
 
 const courseOpt = entityIdOption("course", "course");
 
-export const toCommitJson = (commit: Commit) => ({
+export const toCommitJson = (commit: WithMaker<Commit>) => ({
   id: commit.id,
   courseId: commit.repoId,
   name: commit.name,
   description: commit.description,
   publishStatus: publishStatusOf(commit),
   createdAt: commit.createdAt,
+  madeBy: commit.madeBy?.name ?? null,
+  madeByBackfilled: commit.madeByBackfilled,
 });
 
 const listCmd = Command.make("list", { course: courseOpt }, ({ course }) =>

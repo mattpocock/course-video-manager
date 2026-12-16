@@ -6,9 +6,9 @@ import {
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
-import { isCommit, type Commit } from "./commit.js";
+import { isCommit, type Commit, type WithMaker } from "./commit.js";
+import { ActingUser } from "./acting-user.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
-import type { ActingUser } from "./acting-user.js";
 import { recordEdit } from "./edit-log.server.js";
 import { authorize } from "./authorize.server.js";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
@@ -54,7 +54,7 @@ export const commitDraft = <A, E>(
   input: CommitDraftInput,
   copyDraftIntoCommit: CopyDraftIntoCommit<A, E>
 ): Effect.Effect<
-  { commit: Commit } & A,
+  { commit: WithMaker<Commit> } & A,
   | E
   | CommitNameTakenError
   | NotAllowedError
@@ -64,7 +64,8 @@ export const commitDraft = <A, E>(
 > =>
   commitDraftThen(db, input, copyDraftIntoCommit, () => Effect.void).pipe(
     Effect.map(
-      ({ after: _after, ...committed }) => committed as { commit: Commit } & A
+      ({ after: _after, ...committed }) =>
+        committed as { commit: WithMaker<Commit> } & A
     )
   );
 
@@ -77,7 +78,7 @@ export const commitDraftThen = <A, E, B, E2>(
     commit: Commit
   ) => Effect.Effect<B, E2, ActingUser>
 ): Effect.Effect<
-  { commit: Commit; after: B } & A,
+  { commit: WithMaker<Commit>; after: B } & A,
   | E
   | E2
   | CommitNameTakenError
@@ -89,6 +90,7 @@ export const commitDraftThen = <A, E, B, E2>(
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
       yield* authorize(transaction, "commit.create", input.courseId);
+      const maker = yield* ActingUser;
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const [draft] = yield* makeDbCall(() =>
         transaction
@@ -144,6 +146,7 @@ export const commitDraftThen = <A, E, B, E2>(
             name: input.name,
             description: input.description,
             commitState: "committed",
+            madeById: maker.id,
           })
           .returning()
       );
@@ -170,6 +173,7 @@ export const commitDraftThen = <A, E, B, E2>(
           .where(eq(commits.id, draft.id))
       );
       const afterCommit = yield* after(transaction, row);
-      return { ...copied, commit: row, after: afterCommit };
+      const commit = { ...row, madeBy: { id: maker.id, name: maker.name } };
+      return { ...copied, commit, after: afterCommit };
     })
   );

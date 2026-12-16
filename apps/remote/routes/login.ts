@@ -37,3 +37,9 @@ export const loginRequestRoutes = (runtime: RemoteRuntime) =>
       "/collect",
       forwardPublic(runtime, LoginOperationsService, "collectRequest")
     );
+
+export const loginLinkRoutes = (runtime: RemoteRuntime) =>
+  new Hono().post(
+    "/redeem",
+    forwardPublic(runtime, LoginOperationsService, "redeemLink")
+  );

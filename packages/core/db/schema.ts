@@ -144,8 +144,14 @@ export const commits = createTable(
     })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
+    madeById: varchar("made_by_id", { length: 255 }).references(() => users.id),
+    madeByBackfilled: boolean("made_by_backfilled").notNull().default(false),
   },
   (table) => [
+    check(
+      "commit_backfilled_has_maker",
+      sql`NOT ${table.madeByBackfilled} OR ${table.madeById} IS NOT NULL`
+    ),
     // At most one Publish in progress per course (issue #1348) — Publish checks
     // this in-transaction; the partial index makes the DB authoritative.
     uniqueIndex("commit_one_publishing_uniq")
@@ -1733,6 +1739,10 @@ export const commitsRelations = relations(commits, ({ one, many }) => ({
     fields: [commits.repoId],
     references: [courses.id],
   }),
+  madeBy: one(users, {
+    fields: [commits.madeById],
+    references: [users.id],
+  }),
   sections: many(sections),
   learningGoals: many(learningGoals),
 }));
@@ -1785,7 +1795,7 @@ export const courseMembers = createTable(
     index("course_member_user_id_idx").on(table.userId),
   ]
 );
-export { logins, loginRequests } from "./schema-login.js";
+export { logins, loginRequests, loginLinks } from "./schema-login.js";
 export { edits } from "./schema-edit.js";
 export {
   jobs,

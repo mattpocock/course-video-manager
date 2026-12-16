@@ -1,7 +1,8 @@
 import { and, count, desc, eq, gt, isNotNull, isNull, lte } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { toDate } from "../features/time/clock.js";
-import { loginRequests, logins } from "../db/schema-login.js";
+import { loginLinks, loginRequests, logins } from "../db/schema-login.js";
+import { users } from "../db/schema-user.js";
 import type { LoginEndReason, LoginKind } from "../db/schema-login.js";
 import { tokenHashesMatch } from "../lib/api-token.server.js";
 import {
@@ -10,6 +11,7 @@ import {
   generateUserCode,
   hashSecret,
   normaliseUserCode,
+  parseLoginLinkSecret,
   parseLoginSecret,
 } from "../lib/login-secret.server.js";
 import { ActingUser, type User } from "./acting-user.js";
@@ -124,6 +126,14 @@ const loginNotFound = (id: string) =>
     type: "login",
     params: { id },
     message: `You have no live Login ${id}.`,
+  });
+
+const linkNotFound = () =>
+  new NotFoundError({
+    type: "loginLink",
+    params: {},
+    message:
+      "That Login Link is no good: it was used already, expired (a Login Link lasts 15 minutes), or never existed. Ask an Admin for a new one.",
   });
 
 const now = Effect.map(Clock.currentTimeMillis, (ms) => toDate(ms));
@@ -296,6 +306,82 @@ export const createLoginOperations = (db: Database) => {
       } satisfies LoginCollection;
     });
 
+  const redeem = (
+    secret: string,
+    kind: LoginKind,
+    where: string
+  ): Effect.Effect<
+    Extract<LoginCollection, { status: "collected" }>,
+    NotFoundError | UnknownDBServiceError
+  > =>
+    Effect.gen(function* () {
+      const parsed = parseLoginLinkSecret(secret.trim());
+      if (parsed === null) return yield* linkNotFound();
+      const at = yield* now;
+      const generated = generateLoginSecret();
+
+      const issued = yield* tryDb(() =>
+        db.transaction(async (tx) => {
+          const [link] = await tx
+            .update(loginLinks)
+            .set({ usedAt: at })
+            .where(
+              and(
+                eq(loginLinks.id, parsed.id),
+                eq(loginLinks.secretHash, parsed.secretHash),
+                isNull(loginLinks.usedAt),
+                gt(loginLinks.expiresAt, at)
+              )
+            )
+            .returning();
+          if (!link) return null;
+          const [person] = await tx
+            .select({ id: users.id })
+            .from(users)
+            .where(
+              and(
+                eq(users.id, link.userId),
+                eq(users.kind, "person"),
+                isNull(users.deactivatedAt)
+              )
+            )
+            .limit(1);
+          if (!person) return null;
+          const [login] = await tx
+            .insert(logins)
+            .values({
+              id: generated.id,
+              secretHash: generated.secretHash,
+              userId: person.id,
+              kind,
+              where: where.trim() || "unknown",
+              createdAt: at,
+              lastUsedAt: at,
+              expiresAt: toDate(at.getTime() + LOGIN_IDLE_MS),
+            })
+            .returning();
+          return login ?? null;
+        })
+      );
+      if (issued === null) return yield* linkNotFound();
+
+      const user = yield* userOperations.findActiveUser(issued.userId);
+      if (user === null) return yield* linkNotFound();
+      return {
+        status: "collected",
+        user,
+        login: { ...toSummary(issued, issued.id), secret: generated.secret },
+      } as const;
+    });
+
+  const redeemLink = (secret: string, params: { readonly host: string }) =>
+    redeem(secret, "cli", params.host);
+
+  const redeemLinkOnDesktop = (
+    secret: string,
+    params: { readonly where: string }
+  ) => redeem(secret, "desktop", params.where);
+
   const resolveLogin = (raw: string) =>
     Effect.gen(function* () {
       const parsed = parseLoginSecret(raw);
@@ -404,6 +490,8 @@ export const createLoginOperations = (db: Database) => {
     getRequest,
     approveRequest,
     collectRequest,
+    redeemLink,
+    redeemLinkOnDesktop,
     resolveLogin,
     listLogins,
     revokeLogin,

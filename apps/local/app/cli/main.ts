@@ -115,7 +115,7 @@ export const buildProgram = (
 
 const runsWithNoCredential = (argv: ReadonlyArray<string>): boolean => {
   const [noun, verb] = argv;
-  if (noun === "logout") return true;
+  if (noun === "logout" || noun === "admin") return true;
   if (noun !== "login") return false;
   return verb === undefined || verb.startsWith("-");
 };

@@ -9,7 +9,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0077_course_members";
+const TAG = "0079_course_members";
 const table = (name: string) => `"course-video-manager_${name}"`;
 
 const RESTORE_SQL_IN_PR_BODY = `
