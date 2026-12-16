@@ -112,8 +112,6 @@ function sectionBadge(runtime: PlanningRuntime, sectionId: string | null) {
 
 const FLAG_LABELS: Partial<Record<AmbiguityFlag["kind"], string>> = {
   "goal-in-two-lessons": "In two Lessons",
-  "goal-in-other-lesson": "Over another Lesson",
-  "goal-outside-own-lesson": "Outside its Lesson",
 };
 
 function goalFlagLabels(runtime: PlanningRuntime, goalId: string): string[] {

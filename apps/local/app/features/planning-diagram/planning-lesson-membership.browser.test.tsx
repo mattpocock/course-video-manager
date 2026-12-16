@@ -109,9 +109,9 @@ const dropGoalCentredOn = (goalId: string, centre: { x: number; y: number }) =>
   drag(centreOf(boxOf(goalId).id), centre);
 
 describe("dropping a goal box", () => {
-  it("into a Lesson box puts the goal in that Lesson, coloured by its Section", async () => {
+  it("into a Lesson box puts the goal in that Lesson, coloured by its Section, its box a child of the Lesson's", async () => {
     const store = await open();
-    placeLessonBoxAwayFromGoals("lesson-2", { x: 3000, y: 0 });
+    const lesson = placeLessonBoxAwayFromGoals("lesson-2", { x: 3000, y: 0 });
 
     await dropGoalCentredOn("c", { x: 3200, y: 150 });
 
@@ -120,6 +120,10 @@ describe("dropping a goal box", () => {
       sectionId: "section-2",
     });
     expect(boxOf("c").props.sectionId).toBe("section-2");
+    expect(boxOf("c").parentId).toBe(lesson);
+    const dropped = centreOf(boxOf("c").id);
+    expect(dropped.x).toBeCloseTo(3200, 0);
+    expect(dropped.y).toBeCloseTo(150, 0);
   });
 
   it("outside every Lesson box takes the goal out of its Lesson", async () => {
@@ -134,6 +138,10 @@ describe("dropping a goal box", () => {
       lessonId: null,
       sectionId: null,
     });
+    expect(boxOf("a").parentId).toBe(editor.getCurrentPageId());
+    const left = centreOf(boxOf("a").id);
+    expect(left.x).toBeCloseTo(3000, 0);
+    expect(left.y).toBeCloseTo(900, 0);
   });
 
   it("keeps the dropped position: no snapping", async () => {
@@ -336,5 +344,37 @@ describe("dragging a Lesson box", () => {
     expect(editor.getShapePageBounds(lesson)?.containsPoint(c)).toBe(true);
     expect(centreOf(boxOf("c").id)).toMatchObject(c);
     expect(lessonOf(store, "c")).toBeNull();
+  });
+});
+
+describe("removing a Lesson box", () => {
+  it("asks about none of its goals, and leaves them on the page where they were", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await nextFrame();
+    await nextFrame();
+    expect(boxOf("a").parentId).toBe(lesson);
+    const a = centreOf(boxOf("a").id);
+
+    const request = runtime?.deletionRequest([lesson], "delete");
+    expect(request?.goals).toEqual([]);
+    editor.markHistoryStoppingPoint("delete");
+    editor.deleteShapes([lesson]);
+    await nextFrame();
+
+    expect(boxOf("a").parentId).toBe(editor.getCurrentPageId());
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+
+    expect(boxOf("a").parentId).toBe(lesson);
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
   });
 });

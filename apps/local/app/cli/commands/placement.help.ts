@@ -8,6 +8,11 @@ WHAT IS A PLACEMENT
   Lineage is what a row keeps across Commits and Reverts, so a goal restored
   by 'course revert' is drawn where it last was.
 
+  A goal's box sits inside the box of its Lesson, so dragging a Lesson box
+  carries its goals and saves only the Lesson's Placement. Moved to another
+  Lesson (by 'learning-goal set-lesson', say), a goal keeps its spot relative
+  to the new Lesson's box, pulled inside it if it would fall out.
+
   The canvas draws a goal or Lesson box only where the shown Draft has a goal
   or Lesson of that Lineage. A Placement whose Lineage the Draft no longer
   has draws nothing, and comes back into use if that Lineage returns.
@@ -24,7 +29,10 @@ OUTPUT FIELDS
   kind        goal, lesson or section.
   lineageId   the Lineage the Placement belongs to.
   x, y, w, h  goal and lesson only: the box's top-left corner and size, in
-              canvas units.
+              canvas units. A goal whose Lesson has a box on the Planning
+              Diagram is drawn inside that box, so its x and y are relative
+              to the box's top-left corner; any other box's are the
+              canvas's own.
   colour      section only: blue, violet, green, orange, pink, teal, yellow,
               sky, lime, slate, or null.
   updatedAt   when it was last saved.

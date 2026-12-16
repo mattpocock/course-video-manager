@@ -50,6 +50,8 @@ export class LessonShapeUtil extends BaseBoxShapeUtil<LessonShape> {
 
   override canEdit = () => true;
   override canResize = () => true;
+  override canRemoveChildrenOfType = () => false;
+  override canResizeChildren = () => false;
 
   override component(shape: LessonShape) {
     return <LessonBox shape={shape} />;
