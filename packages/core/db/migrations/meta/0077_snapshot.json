@@ -1,5 +1,5 @@
 {
-  "id": "b0d8bb4a-a0f4-43f5-9eaf-99c5973d9361",
+  "id": "abdce7b2-4222-4a59-b511-b1759f062177",
   "prevId": "7a9678da-b6ba-4678-88a5-8beacc0b9c83",
   "version": "7",
   "dialect": "postgresql",
@@ -1886,19 +1886,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "CURRENT_TIMESTAMP"
-        },
-        "made_by_id": {
-          "name": "made_by_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "made_by_backfilled": {
-          "name": "made_by_backfilled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -1943,26 +1930,12 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "course-video-manager_commit_made_by_id_course-video-manager_user_id_fk": {
-          "name": "course-video-manager_commit_made_by_id_course-video-manager_user_id_fk",
-          "tableFrom": "course-video-manager_commit",
-          "tableTo": "course-video-manager_user",
-          "columnsFrom": ["made_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "commit_backfilled_has_maker": {
-          "name": "commit_backfilled_has_maker",
-          "value": "NOT \"course-video-manager_commit\".\"made_by_backfilled\" OR \"course-video-manager_commit\".\"made_by_id\" IS NOT NULL"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.course-video-manager_course": {
@@ -5284,6 +5257,97 @@
           "value": "(\"course-video-manager_login_request\".\"approved_by_user_id\" IS NULL) = (\"course-video-manager_login_request\".\"approved_at\" IS NULL)"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_login_link": {
+      "name": "course-video-manager_login_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(255)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "secret_hash": {
+          "name": "secret_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "login_link_user_idx": {
+          "name": "login_link_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "course-video-manager_login_link_user_id_course-video-manager_user_id_fk": {
+          "name": "course-video-manager_login_link_user_id_course-video-manager_user_id_fk",
+          "tableFrom": "course-video-manager_login_link",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "course-video-manager_login_link_created_by_user_id_course-video-manager_user_id_fk": {
+          "name": "course-video-manager_login_link_created_by_user_id_course-video-manager_user_id_fk",
+          "tableFrom": "course-video-manager_login_link",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
