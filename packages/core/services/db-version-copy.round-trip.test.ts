@@ -46,6 +46,8 @@ const NOT_CARRIED: Record<string, string> = {
     "retired: a goal's Section is its Lesson's (ADR 0063), so no copy writes it",
   "learning_goal_dependency.createdAt": "a copy is a new row",
   "lesson.createdAt": "a copy is a new row",
+  "lesson.dependencies":
+    "re-pointed by Lineage at the copy's Lessons (lesson-dependency-copy.test.ts)",
   "video.createdAt": "a copy is a new row",
   "video.updatedAt": "a copy is a new row",
   "chapter.createdAt": "a copy is a new row",

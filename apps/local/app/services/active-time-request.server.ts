@@ -8,6 +8,12 @@ const MAX_SPANS = 200;
 
 const AgoMs = Schema.Number.pipe(Schema.between(0, MAX_AGO_MS));
 const RowId = Schema.NullOr(Schema.String.pipe(Schema.maxLength(255)));
+const Route = Schema.optionalWith(
+  Schema.NullOr(
+    Schema.String.pipe(Schema.maxLength(255), Schema.startsWith("/"))
+  ),
+  { default: () => null }
+);
 
 const ActiveTimeRequest = Schema.Struct({
   spans: Schema.Array(
@@ -16,6 +22,7 @@ const ActiveTimeRequest = Schema.Struct({
       activity: Schema.Literal(...ACTIVITIES_BY_PRECEDENCE),
       courseId: RowId,
       videoId: RowId,
+      route: Route,
       startedAgoMs: AgoMs,
       endedAgoMs: AgoMs,
     }).pipe(

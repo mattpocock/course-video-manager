@@ -36,6 +36,7 @@ const record = (
     activity: Activity;
     courseId?: string | null;
     videoId?: string | null;
+    route?: string | null;
     startedAgoMs: number;
     endedAgoMs: number;
   }>
@@ -47,6 +48,7 @@ const record = (
         id: crypto.randomUUID(),
         courseId: null,
         videoId: null,
+        route: null,
         ...span,
       })),
     })
@@ -56,7 +58,7 @@ const span = (
   activity: Activity,
   fromMs: number,
   toMs: number,
-  subject: { courseId?: string; videoId?: string } = {}
+  subject: { courseId?: string; videoId?: string; route?: string } = {}
 ) =>
   record(toMs, [
     { activity, startedAgoMs: toMs - fromMs, endedAgoMs: 0, ...subject },
@@ -268,6 +270,54 @@ describe("tying Active Time to a Course", () => {
       seconds({ planning: 5 * 60 })
     );
     expect(result.current.unattributed).toEqual(seconds({ planning: 5 * 60 }));
+  });
+});
+
+describe("Active Time by route", () => {
+  it("stores the route a span names", async () => {
+    await span("planning", NOW_MS - MINUTE, NOW_MS, {
+      route: "/courses/:courseId",
+    });
+
+    const rows = await testDb.select().from(schema.activeTimeSpans);
+    expect(rows.map((row) => row.route)).toEqual(["/courses/:courseId"]);
+  });
+
+  it("splits each window by route, most first, with a Recording Session and spans from before routes under none", async () => {
+    const a = await seedCourse("Course A");
+    const at = (minutes: number) => london(2026, 12, 10, 10, minutes, 0);
+    await span("planning", at(0), at(20), {
+      courseId: a.courseId,
+      route: "/courses/:courseId",
+    });
+    await span("planning", at(20), at(25), {
+      courseId: a.courseId,
+      route: "/courses/:courseId/planning",
+    });
+    await span("other", at(25), at(35), { route: "/" });
+    await span("other", at(35), at(38));
+    await recordingSession({
+      startedAtMs: at(40),
+      stoppedAtMs: at(50),
+      status: "stopped",
+      videoId: a.videoId,
+    });
+    await span("video-review", at(40), at(50), {
+      route: "/videos/:videoId/edit",
+    });
+
+    const result = await stats(1);
+
+    expect(result.current.routes).toEqual([
+      { route: "/courses/:courseId", seconds: seconds({ planning: 20 * 60 }) },
+      { route: null, seconds: seconds({ other: 3 * 60, filming: 10 * 60 }) },
+      { route: "/", seconds: seconds({ other: 10 * 60 }) },
+      {
+        route: "/courses/:courseId/planning",
+        seconds: seconds({ planning: 5 * 60 }),
+      },
+    ]);
+    expect(result.previous.routes).toEqual([]);
   });
 });
 
