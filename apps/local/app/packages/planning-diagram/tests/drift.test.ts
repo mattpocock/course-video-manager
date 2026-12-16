@@ -64,9 +64,7 @@ describe("computeDrift", () => {
   it("reports nothing when the canvas and the store agree", () => {
     expect(computeDrift(inSync, store)).toEqual({
       unplacedGoals: [],
-      ghostDependencies: [],
       deletedGoalBoxes: [],
-      invalidArrows: [],
       renamedBoxes: [],
       unplacedLessons: [],
       deletedLessonBoxes: [],
@@ -79,21 +77,7 @@ describe("computeDrift", () => {
     expect(drift.unplacedGoals.map((g) => g.id)).toEqual(["a", "c"]);
   });
 
-  it("shows a store dependency between two placed boxes with no arrow as a ghost", () => {
-    const drift = computeDrift({ ...inSync, arrows: [] }, store);
-
-    expect(drift.ghostDependencies).toEqual([
-      { prerequisiteId: "a", dependentId: "b" },
-    ]);
-  });
-
-  it("shows no ghost while either end is still in the tray", () => {
-    const drift = computeDrift(goalsOnly([box("a")]), store);
-
-    expect(drift.ghostDependencies).toEqual([]);
-  });
-
-  it("marks a box whose goal was deleted, and its arrows, as invalid", () => {
+  it("marks a box whose goal was deleted", () => {
     const drift = computeDrift(
       goalsOnly(
         [box("a"), box("b"), box("gone")],
@@ -107,25 +91,6 @@ describe("computeDrift", () => {
 
     expect(drift.deletedGoalBoxes).toEqual([
       { shapeId: "shape:gone", goalId: "gone" },
-    ]);
-    expect(drift.invalidArrows).toEqual([
-      {
-        arrowId: "shape:bx",
-        reason: "goal-deleted",
-        dependency: { prerequisiteId: "b", dependentId: "gone" },
-      },
-    ]);
-  });
-
-  it("marks an arrow whose dependency was deleted as invalid", () => {
-    const drift = computeDrift(inSync, { ...store, dependencies: [] });
-
-    expect(drift.invalidArrows).toEqual([
-      {
-        arrowId: "shape:ab",
-        reason: "dependency-deleted",
-        dependency: { prerequisiteId: "a", dependentId: "b" },
-      },
     ]);
   });
 

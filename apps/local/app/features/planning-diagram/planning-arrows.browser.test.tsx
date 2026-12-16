@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getSnapshot } from "tldraw";
 import type {
   LearningGoalDependency,
   PlanningSeed,
@@ -9,6 +10,8 @@ import {
   type DependencyWrite,
   type GoalWrite,
 } from "@/packages/planning-diagram/database-store";
+import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
+import { readCanvasDocument } from "./planning-persistence";
 import {
   arrowCount,
   boxOf,
@@ -63,8 +66,10 @@ function fakePlanningRoutes() {
   };
 }
 
-async function openDiagramOnDatabase() {
-  const server = fakePlanningRoutes();
+async function openDiagramOnDatabase(
+  server = fakePlanningRoutes(),
+  document?: PlanningDocument
+) {
   let store: DatabasePlanningStore | null = null;
   store = createDatabasePlanningStore({
     seed: server.read(),
@@ -75,28 +80,146 @@ async function openDiagramOnDatabase() {
     onFailed: () => {},
     revalidate: () => store?.adoptDatabase(server.read()),
   });
-  await openDiagramOn(store);
+  await openDiagramOn(store, { document });
+  await nextFrame();
   return { store, server };
 }
 
-describe("arrows between goal boxes, saved to the database", () => {
-  const ab = { prerequisiteId: "a", dependentId: "b" };
-  const bc = { prerequisiteId: "b", dependentId: "c" };
-  const arrowBetween = (from: string, to: string) => {
-    const found = editor.getCurrentPageShapes().find((shape) => {
-      if (shape.type !== "arrow") return false;
-      const ends = editor.getBindingsFromShape(shape, "arrow");
-      const goalAt = (terminal: string) => {
-        const bound = ends.find((e) => e.props.terminal === terminal);
-        const box = bound && editor.getShape(bound.toId);
-        return box && "goalId" in box.props ? box.props.goalId : null;
-      };
-      return goalAt("start") === from && goalAt("end") === to;
-    });
-    if (!found) throw new Error(`no arrow ${from} → ${to}`);
-    return found;
-  };
+const storedArrows = (document: PlanningDocument) =>
+  Object.values(document.store).filter(
+    (record) =>
+      typeof record === "object" &&
+      record !== null &&
+      "type" in record &&
+      "typeName" in record &&
+      ((record.typeName === "shape" && record.type === "arrow") ||
+        record.typeName === "binding")
+  );
 
+const findArrowBetween = (from: string, to: string) =>
+  editor.getCurrentPageShapes().find((shape) => {
+    if (shape.type !== "arrow") return false;
+    const ends = editor.getBindingsFromShape(shape, "arrow");
+    const goalAt = (terminal: string) => {
+      const bound = ends.find((e) => e.props.terminal === terminal);
+      const box = bound && editor.getShape(bound.toId);
+      return box && "goalId" in box.props ? box.props.goalId : null;
+    };
+    return goalAt("start") === from && goalAt("end") === to;
+  });
+
+const arrowBetween = (from: string, to: string) => {
+  const found = findArrowBetween(from, to);
+  if (!found) throw new Error(`no arrow ${from} → ${to}`);
+  return found;
+};
+
+const ab = { prerequisiteId: "a", dependentId: "b" };
+const bc = { prerequisiteId: "b", dependentId: "c" };
+
+describe("arrows between goal boxes, drawn from the dependencies", () => {
+  it("stores no arrow between goals, and draws a dependency added elsewhere on reload", async () => {
+    const server = fakePlanningRoutes();
+    await openDiagramOnDatabase(server);
+    const saved = readCanvasDocument(editor);
+    expect(storedArrows(saved)).toEqual([]);
+
+    await server.database.writeDependency({
+      type: "add-dependency",
+      dependency: bc,
+    });
+    await openDiagramOnDatabase(server, saved);
+
+    expect(arrowBetween("a", "b")).toBeDefined();
+    expect(arrowBetween("b", "c")).toBeDefined();
+    expect(arrowCount()).toBe(2);
+  });
+
+  it("ignores arrows between goals an older save stored, drawing each dependency once", async () => {
+    const server = fakePlanningRoutes();
+    await openDiagramOnDatabase(server);
+    await drawArrow("a", "c");
+    const older: PlanningDocument = getSnapshot(editor.store).document;
+    expect(storedArrows(older)).not.toEqual([]);
+    await server.database.writeDependency({
+      type: "remove-dependency",
+      dependency: { prerequisiteId: "a", dependentId: "c" },
+    });
+
+    await openDiagramOnDatabase(server, older);
+
+    expect(arrowCount()).toBe(1);
+    expect(arrowBetween("a", "b")).toBeDefined();
+  });
+
+  it("draws and takes off arrows as the dependencies change elsewhere", async () => {
+    const { store, server } = await openDiagramOnDatabase();
+
+    await server.database.writeDependency({
+      type: "add-dependency",
+      dependency: bc,
+    });
+    await server.database.writeDependency({
+      type: "remove-dependency",
+      dependency: ab,
+    });
+    store.adoptDatabase(server.read());
+    await nextFrame();
+    await nextFrame();
+
+    expect(findArrowBetween("a", "b")).toBeUndefined();
+    expect(arrowBetween("b", "c")).toBeDefined();
+    expect(arrowCount()).toBe(1);
+    await store.settled();
+    expect(server.rows()).toEqual([bc]);
+  });
+
+  it("refuses an arrow that would close a loop, naming the loop", async () => {
+    const { store, server } = await openDiagramOnDatabase();
+    await drawArrow("b", "c");
+    await drawArrow("c", "a");
+    await store.settled();
+
+    expect(loops).toEqual([
+      "Infer a synthetic return → Read a synthetic annotation → Write a synthetic generic → Infer a synthetic return",
+    ]);
+    expect(findArrowBetween("c", "a")).toBeUndefined();
+    expect(server.rows()).toEqual([ab, bc]);
+  });
+
+  it("keeps a free arrow through a save and a reload", async () => {
+    const server = fakePlanningRoutes();
+    await openDiagramOnDatabase(server);
+    const from = centreOf(boxOf("c").id);
+    const to = { x: from.x + 600, y: from.y };
+    editor.createShape({ type: "geo", x: to.x - 50, y: to.y - 50 });
+    editor.setCurrentTool("arrow");
+    pointer("pointer_down", from);
+    pointer("pointer_move", { x: from.x + 300, y: from.y + 40 });
+    pointer("pointer_move", to);
+    pointer("pointer_up", to);
+    await nextFrame();
+    await nextFrame();
+    const saved = readCanvasDocument(editor);
+    expect(storedArrows(saved)).toHaveLength(3);
+
+    await openDiagramOnDatabase(server, saved);
+
+    expect(arrowCount()).toBe(2);
+    const toRectangle = editor
+      .getCurrentPageShapes()
+      .filter(
+        (shape) =>
+          shape.type === "arrow" &&
+          editor
+            .getBindingsFromShape(shape, "arrow")
+            .some((b) => editor.getShape(b.toId)?.type === "geo")
+      );
+    expect(toRectangle).toHaveLength(1);
+  });
+});
+
+describe("arrows between goal boxes, saved to the database", () => {
   it("drawing an arrow saves the dependency, and deleting it removes it", async () => {
     const { store, server } = await openDiagramOnDatabase();
 
@@ -196,7 +319,6 @@ describe("arrows between goal boxes, saved to the database", () => {
 
     expect(store.getState().dependencies).toEqual([ab, bc]);
     expect(arrowCount()).toBe(2);
-    expect(runtime?.drift.get().invalidArrows).toEqual([]);
     expect(server.writes).toEqual([
       { type: "add-dependency", dependency: bc },
       { type: "delete", goalId: "b" },

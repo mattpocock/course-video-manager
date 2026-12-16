@@ -5,6 +5,7 @@ import {
   type Editor,
   type TLShapeId,
 } from "tldraw";
+import { deriveArrows } from "@/packages/planning-diagram/arrows";
 import {
   computeDrift,
   type DriftReport,
@@ -13,7 +14,6 @@ import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import {
   DEFAULT_PRIORITY,
   isLessonPriority,
-  type LearningGoalDependency,
   type PlanningGoal,
   type PlanningStore,
 } from "@/packages/planning-diagram/store";
@@ -24,6 +24,7 @@ import type {
 } from "./planning-runtime-api";
 import { goalBoxes, readAmbiguityFlags, readCanvasFacts } from "./canvas-facts";
 import { canvasFlags } from "./canvas-flags";
+import { drawGoalArrow } from "./goal-arrow";
 import { createLessonDependencySync } from "./lesson-dependency-sync";
 import {
   GOAL_BOX_HEIGHT,
@@ -165,36 +166,6 @@ export function createPlanningRuntime(
   const describeLoop = (loop: readonly string[]) =>
     loop.map((goalId) => goal(goalId)?.title ?? "(untitled)").join(" → ");
 
-  const createBoundArrow = (dependency: LearningGoalDependency) => {
-    const from = boxOf(dependency.prerequisiteId);
-    const to = boxOf(dependency.dependentId);
-    if (!from || !to) return;
-    const a = editor.getShapePageBounds(from)?.center;
-    const b = editor.getShapePageBounds(to)?.center;
-    if (!a || !b) return;
-    const id = createShapeId();
-    editor.createShape({
-      id,
-      type: "arrow",
-      x: a.x,
-      y: a.y,
-      props: { start: { x: 0, y: 0 }, end: { x: b.x - a.x, y: b.y - a.y } },
-    });
-    const binding = (toId: TLShapeId, terminal: "start" | "end") => ({
-      type: "arrow" as const,
-      fromId: id,
-      toId,
-      props: {
-        terminal,
-        normalizedAnchor: { x: 0.5, y: 0.5 },
-        isExact: false,
-        isPrecise: false,
-        snap: "none" as const,
-      },
-    });
-    editor.createBindings([binding(from.id, "start"), binding(to.id, "end")]);
-  };
-
   const createBox = (target: PlanningGoal, at: { x: number; y: number }) => {
     const id = createShapeId();
     editor.createShape({
@@ -214,13 +185,16 @@ export function createPlanningRuntime(
     return id;
   };
 
+  const missingArrows = () =>
+    deriveArrows(readCanvasFacts(editor), state.get()).missing;
+
   const drawArrowsOf = (goalIds: ReadonlySet<string>) => {
-    for (const dependency of drift.get().ghostDependencies) {
+    for (const dependency of missingArrows()) {
       if (
         goalIds.has(dependency.prerequisiteId) ||
         goalIds.has(dependency.dependentId)
       )
-        createBoundArrow(dependency);
+        drawGoalArrow(editor, dependency);
     }
   };
 
@@ -493,27 +467,6 @@ export function createPlanningRuntime(
       const described = new Set(loops.map(describeLoop));
       for (const loop of described) deps.onLoopRefused(loop);
     },
-    restoreArrow(arrowId) {
-      const arrow = readCanvasFacts(editor).arrows.find(
-        (a) => a.arrowId === arrowId
-      );
-      if (!arrow) return;
-      const result = store.addDependency(arrow);
-      if (!result.ok && result.reason === "cycle") {
-        deps.onLoopRefused(describeLoop(result.loop));
-      }
-    },
-    addArrow(dependency) {
-      editor.markHistoryStoppingPoint("planning: add arrow");
-      createBoundArrow(dependency);
-    },
-    addAllMissingArrows() {
-      editor.markHistoryStoppingPoint("planning: add missing arrows");
-      editor.run(() => {
-        for (const dependency of drift.get().ghostDependencies)
-          createBoundArrow(dependency);
-      });
-    },
     setPriority(shapeIds, priority) {
       const lessonChanges = isLessonPriority(priority)
         ? shapeIds.flatMap((shapeId) => {
@@ -584,12 +537,6 @@ export function createPlanningRuntime(
         editor.zoomToSelection({ animation: { duration: 300 } });
       });
     },
-    deleteAllInvalidArrows() {
-      const ids = drift.get().invalidArrows.map((a) => a.arrowId);
-      if (ids.length === 0) return;
-      editor.markHistoryStoppingPoint("planning: delete invalid arrows");
-      editor.deleteShapes(ids);
-    },
     createGoal() {
       const added = store.addGoal({ title: "New learning goal" });
       sync.adoptNewGoal(added.goal.id);
@@ -616,8 +563,8 @@ export function createPlanningRuntime(
               if (boxOf(target.id)) continue;
               createBox(target, positions.get(target.id) ?? { x: 0, y: 0 });
             }
-            for (const dependency of drift.get().ghostDependencies) {
-              createBoundArrow(dependency);
+            for (const dependency of missingArrows()) {
+              drawGoalArrow(editor, dependency);
             }
           },
           { history: "ignore" }

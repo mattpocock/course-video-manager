@@ -14,13 +14,6 @@ export function planningPaletteCommands(
     .filter((flag) => flag.kind === "goal-outside-own-lesson").length;
   const sync = runtime.lessonDependencySync.plan.get();
   const commands: (HostPaletteCommand | false)[] = [
-    drift.ghostDependencies.length > 0 && {
-      id: "add-missing-arrows",
-      label: `Add all missing arrows${count(drift.ghostDependencies.length)}`,
-      hint: "Draw every dependency the database has between placed goals",
-      icon: "move-right",
-      run: () => runtime.addAllMissingArrows(),
-    },
     drift.unplacedGoals.length > 0 && {
       id: "add-missing-goals",
       label: `Add missing learning goals${count(drift.unplacedGoals.length)}`,
@@ -34,13 +27,6 @@ export function planningPaletteCommands(
       hint: "Place every Lesson with no box near its Section's goals",
       icon: "square-dashed",
       run: () => runtime.placeMissingLessons(),
-    },
-    drift.invalidArrows.length > 0 && {
-      id: "delete-invalid-arrows",
-      label: `Delete all invalid arrows${count(drift.invalidArrows.length)}`,
-      hint: "Remove arrows whose goal or dependency was deleted",
-      icon: "trash-2",
-      run: () => runtime.deleteAllInvalidArrows(),
     },
     drift.deletedGoalBoxes.length > 0 && {
       id: "remove-deleted-goals",
