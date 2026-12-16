@@ -413,3 +413,15 @@ export class AnimaticChapterRefusedError extends Data.TaggedError(
   chapterId: string;
   message: string;
 }> {}
+
+export class NotAllowedError extends Data.TaggedError("NotAllowedError")<{
+  action: string;
+  courseId: string | null;
+  message: string;
+}> {}
+
+export class LoginRequestLimitError extends Data.TaggedError(
+  "LoginRequestLimitError"
+)<{
+  message: string;
+}> {}

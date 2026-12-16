@@ -636,6 +636,14 @@ _Avoid_: Superuser, Owner
 The **User** a request, a Job or a command runs as. The API resolves it from the request's **API Token**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
+**Login**:
+One device or machine a **Person** is signed in on, each its own credential, revoked on its own: logging one out leaves the others working. It renews on every use and ends after 90 days unused, which is refused once with "This login ended after 90 days unused. Run `cvm login`." `cvm login` makes one for the CLI and saves it, mode 0600, in the user's config directory, keyed by API URL; `CVM_API_TOKEN`, when set, wins over it.
+_Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in token
+
+**Login Request**:
+`cvm login` waiting for a **Person** to approve it: a user code (two groups of four consonants, such as `WDJB-MJHT`) the Person checks against their terminal, and a secret request id the CLI collects its **Login** with, once. It lasts 10 minutes. It is approved from the desktop app or with `cvm login approve <code>`, never by an **Agent**, and the new Login is the approving Person's.
+_Avoid_: Device code, Login code
+
 ### Remote access
 
 **API Token**:

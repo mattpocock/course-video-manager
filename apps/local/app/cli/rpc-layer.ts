@@ -14,6 +14,8 @@ import { planningDiagramService } from "./rpc-layer.planning-diagram";
 import { pitchService } from "./rpc-layer.pitch";
 import { postingQueueService } from "./rpc-layer.short";
 import { videoService } from "./rpc-layer.video";
+import { LoginClient, loginClientLayer, loginService } from "./rpc-layer.login";
+import { LoginOperationsService } from "@/services/db-login-operations.server";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
@@ -26,6 +28,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { UserOperationsService } from "@/services/db-user-operations.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
+import { CurrentLogin } from "@cvm/core/services/current-login";
 import {
   callRpc,
   makeRpcClient,
@@ -396,7 +399,10 @@ const userService = (client: RpcClient) =>
  */
 export type RemoteServices =
   | ActingUser
+  | CurrentLogin
   | UserOperationsService
+  | LoginOperationsService
+  | LoginClient
   | SearchOperationsService
   | CourseOperationsService
   | CommitOperationsService
@@ -442,7 +448,10 @@ export const makeRemoteLayer = (
 
   return Layer.mergeAll(
     ActingUser.resolvedByServer,
+    CurrentLogin.resolvedByServer,
     remoteLayer(UserOperationsService, userService, client),
+    remoteLayer(LoginOperationsService, loginService, client),
+    loginClientLayer(config, client),
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
     remoteLayer(CommitOperationsService, commitService, client),

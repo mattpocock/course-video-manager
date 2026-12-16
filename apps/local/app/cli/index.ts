@@ -20,6 +20,7 @@ import { deliverableCommand } from "./commands/deliverable";
 import { diagramCommand } from "./commands/diagram";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
+import { loginCommand, logoutCommand } from "./commands/login";
 
 /**
  * Top-level `cvm --help` text. This is a DOMAIN-TEACHING document — keep it in
@@ -120,7 +121,9 @@ OUTPUT CONTRACT
   8 changed underneath you (another command edited the same thing between this
   one's read and its write; nothing was written: run it again). A Stale Write
   (below) exits 8 too. 9 is a Learning Goal Dependency that would close a loop
-  ('cvm learning-goal depend --help').
+  ('cvm learning-goal depend --help'). 10 is not allowed: the User this cvm
+  runs as may not do that (_tag "NotAllowedError", naming the action); stop,
+  someone with the right has to do it.
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
@@ -142,10 +145,15 @@ WHERE THE DATA LIVES
   cvm works from any working directory):
     CVM_API_URL     the deployed API's base URL
     CVM_API_TOKEN   a token minted from the "API Tokens" page in the local UI
+  A Person logs a machine in with 'cvm login' instead of a token: it saves a
+  Login for CVM_API_URL in their config directory. CVM_API_TOKEN, when set,
+  wins over a saved Login. 'cvm login --help' has the rest.
   A token is unscoped, expires (90 days by default), and can be revoked at any
   moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
   unknown, expired or revoked; it deliberately never says which. That is NOT a
-  "not found": do not retry it, ask for a new token.
+  "not found": do not retry it, ask for a new token. The one exception: a
+  Login unused for 90 days is refused once with "This login ended after 90
+  days unused. Run \`cvm login\`."
 
   cvm also runs from a git checkout, and that checkout can fall behind the
   deployed API. Every request states which schema version it was built against
@@ -298,8 +306,9 @@ WRITES
 
 WHO YOU ARE
   'cvm whoami' prints the Acting User: the User the API runs this cvm as,
-  from its token. A User is a Person or an Agent a Person owns; every token
-  minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+  from its token or Login. A User is a Person or an Agent a Person owns; every
+  token minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+  'cvm login' logs this machine in as a Person, 'cvm logout' logs it out.
 
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
@@ -352,5 +361,7 @@ export const rootCommand = Command.make("cvm").pipe(
     diagramCommand,
     searchCommand,
     whoamiCommand,
+    loginCommand,
+    logoutCommand,
   ])
 );
