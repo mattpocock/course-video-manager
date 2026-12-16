@@ -28,10 +28,14 @@ import {
   writeVideoFile,
 } from "./video-files";
 import { deleteVideoFileByName } from "./video-file-delete.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 type Services =
-  CommitOperationsService | VideoOperationsService | NodeContext.NodeContext;
+  | CommitOperationsService
+  | VideoOperationsService
+  | NodeContext.NodeContext
+  | ActingUser;
 let layer: Layer.Layer<Services>;
 const run = <A, E>(eff: Effect.Effect<A, E, Services>) =>
   Effect.runPromise(eff.pipe(Effect.provide(layer)));
@@ -45,7 +49,11 @@ beforeAll(async () => {
   layer = Layer.mergeAll(
     CommitOperationsService.Default,
     VideoOperationsService.Default
-  ).pipe(Layer.provide(drizzle), Layer.merge(NodeContext.layer));
+  ).pipe(
+    Layer.provide(drizzle),
+    Layer.merge(NodeContext.layer),
+    Layer.merge(ActingUser.test)
+  );
 });
 
 afterAll(() => {

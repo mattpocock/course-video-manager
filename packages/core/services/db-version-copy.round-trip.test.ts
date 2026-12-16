@@ -17,6 +17,7 @@ import {
   ROWS_PER_TABLE,
   signaturesBelow,
 } from "../test-utils/copy-round-trip.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * Commit's round-trip invariant. A fixture GENERATED from the Drizzle schema
@@ -122,12 +123,15 @@ const overrides = (ctx: {
 });
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = CommitOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+  testLayer = Layer.merge(
+    CommitOperationsService.Default.pipe(
+      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    ),
+    ActingUser.test
   );
 });
 

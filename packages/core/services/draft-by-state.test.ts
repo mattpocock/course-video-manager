@@ -11,20 +11,27 @@ import {
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
 import { eq, sql } from "drizzle-orm";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  CourseOperationsService | CommitOperationsService | SearchOperationsService
+  | CourseOperationsService
+  | CommitOperationsService
+  | SearchOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = Layer.mergeAll(
-    CourseOperationsService.Default,
-    CommitOperationsService.Default,
-    SearchOperationsService.Default
-  ).pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+  testLayer = Layer.merge(
+    Layer.mergeAll(
+      CourseOperationsService.Default,
+      CommitOperationsService.Default,
+      SearchOperationsService.Default
+    ).pipe(
+      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    ),
+    ActingUser.test
   );
 });
 
@@ -36,7 +43,10 @@ const run = <A, E>(
   eff: Effect.Effect<
     A,
     E,
-    CourseOperationsService | CommitOperationsService | SearchOperationsService
+    | CourseOperationsService
+    | CommitOperationsService
+    | SearchOperationsService
+    | ActingUser
   >
 ) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 

@@ -8,15 +8,19 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = CommitOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+  testLayer = Layer.merge(
+    CommitOperationsService.Default.pipe(
+      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    ),
+    ActingUser.test
   );
 });
 
@@ -24,8 +28,9 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, CommitOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, CommitOperationsService | ActingUser>
+) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
 describe("lineageId copy-forward", () => {
   it("copies lineageId forward unchanged at every level, onto new rows", async () => {

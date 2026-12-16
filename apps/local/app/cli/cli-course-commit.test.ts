@@ -85,6 +85,24 @@ describe("cvm course commit", () => {
     });
   });
 
+  it("records the Acting User as the Commit's User, which commit get and list show", async () => {
+    const { stdout, exitCode } = await run([
+      "course",
+      "commit",
+      "--name",
+      "v1.1.0",
+      s.courseAId,
+    ]);
+
+    expect(exitCode).toBe(0);
+    const madeBy = { madeBy: "matt/legacy", madeByBackfilled: false };
+    expect(JSON.parse(stdout)).toMatchObject(madeBy);
+    const got = await run(["commit", "get", commitIdIn(stdout)]);
+    expect(JSON.parse(got.stdout)).toMatchObject(madeBy);
+    const listed = await run(["commit", "list", "--course", s.courseAId]);
+    expect(ndjson(listed.stdout)[0]).toMatchObject(madeBy);
+  });
+
   it("refuses a name another Commit already wears (exit 4)", async () => {
     const { stdout, stderr, exitCode } = await run([
       "course",

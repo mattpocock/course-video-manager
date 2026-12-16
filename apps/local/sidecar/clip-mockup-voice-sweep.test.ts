@@ -13,6 +13,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import * as schema from "@cvm/core/db/schema";
 import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { sweepUnqueuedVoices } from "./clip-mockup-voice-sweep";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // A copied Clip Mockup is a new row, with a new id, that no voice Job names:
@@ -27,6 +28,7 @@ let layer: Layer.Layer<
   | JobOperationsService
   | ClipMockupVoiceOperationsService
   | CommitOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
@@ -35,7 +37,10 @@ beforeAll(async () => {
     JobOperationsService.Default,
     ClipMockupVoiceOperationsService.Default,
     CommitOperationsService.Default
-  ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
+  ).pipe(
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
+  );
 });
 
 beforeEach(async () => {
@@ -49,6 +54,7 @@ const run = <A, E>(
     | JobOperationsService
     | ClipMockupVoiceOperationsService
     | CommitOperationsService
+    | ActingUser
   >
 ) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
 

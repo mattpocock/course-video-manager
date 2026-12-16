@@ -26,6 +26,7 @@ import {
 import type { JobContext } from "../job-kind";
 import { publishJobKind } from "./publish";
 import { PUBLISH_REFUSED_TAG } from "@/cli/commands/course-publish-wait";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 /** What each `publish` call was asked to do. */
@@ -49,6 +50,7 @@ const RESULT = {
 /** What the real `publish`'s type asks for; the fake touches none of it. */
 const untouched = Layer.mergeAll(
   NodeContext.layer,
+  ActingUser.test,
   Layer.succeed(CommitOperationsService, {} as CommitOperationsService),
   Layer.succeed(LinkAuthOperationsService, {} as LinkAuthOperationsService),
   Layer.succeed(VideoEditorLoggerService, {} as VideoEditorLoggerService)

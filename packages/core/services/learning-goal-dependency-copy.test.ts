@@ -10,17 +10,23 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService | CourseOperationsService>;
+let testLayer: Layer.Layer<
+  CommitOperationsService | CourseOperationsService | ActingUser
+>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = Layer.mergeAll(
-    CommitOperationsService.Default,
-    CourseOperationsService.Default
-  ).pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+  testLayer = Layer.merge(
+    Layer.mergeAll(
+      CommitOperationsService.Default,
+      CourseOperationsService.Default
+    ).pipe(
+      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    ),
+    ActingUser.test
   );
 });
 
@@ -29,7 +35,11 @@ beforeEach(async () => {
 });
 
 const run = <A, E>(
-  effect: Effect.Effect<A, E, CommitOperationsService | CourseOperationsService>
+  effect: Effect.Effect<
+    A,
+    E,
+    CommitOperationsService | CourseOperationsService | ActingUser
+  >
 ) => Effect.runPromise(effect.pipe(Effect.provide(testLayer)));
 
 const ALL_DRAFT_DEPENDENCIES = [

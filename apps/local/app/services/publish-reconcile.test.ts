@@ -25,6 +25,7 @@ import { reconcilePublish } from "@/services/publish-reconcile.server";
 import { publishStatusOf } from "@cvm/core/services/commit";
 import { dropboxAuth } from "@/db/schema";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let fakeDropbox: ReturnType<typeof createFakeDropbox>;
@@ -57,7 +58,8 @@ const setup = async () => {
     JobOperationsService.Default
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
-    Layer.merge(NodeContext.layer)
+    Layer.merge(NodeContext.layer),
+    Layer.merge(ActingUser.test)
   );
 
   const run = <A, E>(

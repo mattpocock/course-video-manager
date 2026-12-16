@@ -9,14 +9,18 @@ import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { commitFromPublishPage } from "./publish-page-commit.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let layer: Layer.Layer<CommitOperationsService>;
+let layer: Layer.Layer<CommitOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  layer = CommitOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+  layer = Layer.merge(
+    CommitOperationsService.Default.pipe(
+      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    ),
+    ActingUser.test
   );
 });
 

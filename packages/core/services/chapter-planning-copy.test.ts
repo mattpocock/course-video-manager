@@ -12,14 +12,18 @@ import {
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
 import { mergeTimeline } from "../lib/timeline.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let commitLayer: Layer.Layer<CommitOperationsService>;
+let commitLayer: Layer.Layer<CommitOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  commitLayer = CommitOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+  commitLayer = Layer.merge(
+    CommitOperationsService.Default.pipe(
+      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    ),
+    ActingUser.test
   );
 });
 

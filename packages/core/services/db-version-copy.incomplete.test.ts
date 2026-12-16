@@ -9,14 +9,18 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService>;
+let testLayer: Layer.Layer<CommitOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = CommitOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+  testLayer = Layer.merge(
+    CommitOperationsService.Default.pipe(
+      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    ),
+    ActingUser.test
   );
 });
 

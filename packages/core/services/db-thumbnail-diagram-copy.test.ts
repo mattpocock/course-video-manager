@@ -9,6 +9,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * A copied Video's Thumbnails keep their Thumbnail Diagrams and record the
@@ -17,14 +18,19 @@ import * as schema from "../db/schema.js";
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CourseOperationsService | CommitOperationsService>;
+let testLayer: Layer.Layer<
+  CourseOperationsService | CommitOperationsService | ActingUser
+>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = Layer.mergeAll(
-    CourseOperationsService.Default,
-    CommitOperationsService.Default
-  ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)));
+  testLayer = Layer.merge(
+    Layer.mergeAll(
+      CourseOperationsService.Default,
+      CommitOperationsService.Default
+    ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any))),
+    ActingUser.test
+  );
 });
 
 beforeEach(async () => {
@@ -32,7 +38,11 @@ beforeEach(async () => {
 });
 
 const run = <A, E>(
-  eff: Effect.Effect<A, E, CourseOperationsService | CommitOperationsService>
+  eff: Effect.Effect<
+    A,
+    E,
+    CourseOperationsService | CommitOperationsService | ActingUser
+  >
 ) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
 
 const drawing = {
