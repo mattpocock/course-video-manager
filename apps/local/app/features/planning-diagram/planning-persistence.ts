@@ -14,6 +14,7 @@ import {
   type PlanningDocument,
   type PlanningDocumentStore,
 } from "@/packages/planning-diagram/document-store";
+import { withoutGoalArrows } from "./stored-goal-arrows";
 import type {
   LegacyData,
   LegacyImport,
@@ -48,14 +49,15 @@ export function planningDocumentDatabase(courseId: string): DocumentDatabase {
 }
 
 export const readCanvasDocument = (editor: Editor): PlanningDocument =>
-  getSnapshot(editor.store).document;
+  withoutGoalArrows(getSnapshot(editor.store).document);
 
 const isStoreSnapshot = (value: unknown): value is TLStoreSnapshot =>
   isPlanningDocument(value);
 
 export function loadCanvasDocument(editor: Editor, document: PlanningDocument) {
-  if (!isStoreSnapshot(document)) return;
-  loadSnapshot(editor.store, { document });
+  const stripped = withoutGoalArrows(document);
+  if (!isStoreSnapshot(stripped)) return;
+  loadSnapshot(editor.store, { document: stripped });
 }
 
 export function autosaveCanvas(

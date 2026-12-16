@@ -23,7 +23,9 @@ import {
   type LessonVideos,
   type VideosByLesson,
 } from "./lesson-videos";
+import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import { PlanningRuntimeProvider } from "./planning-context";
+import { loadCanvasDocument } from "./planning-persistence";
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
   createPlanningRuntime,
@@ -145,6 +147,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
   options: {
     descriptions?: DescriptionVisibility;
     videos?: VideosByLesson;
+    document?: PlanningDocument;
   } = {}
 ): Promise<Store> {
   editor.menus.clearOpenMenus();
@@ -152,6 +155,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
   editor.run(() => editor.deleteShapes([...editor.getCurrentPageShapeIds()]), {
     history: "ignore",
   });
+  if (options.document) loadCanvasDocument(editor, options.document);
   loops = [];
   deleteRequests = [];
   addVideoRequests = [];
@@ -166,7 +170,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     descriptions: options.descriptions,
     videos: lessonVideos,
   });
-  runtime.layOutEverything();
+  if (!options.document) runtime.layOutEverything();
   editor.clearHistory();
   showRuntime(runtime);
   await nextFrame();
