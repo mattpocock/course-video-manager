@@ -19,7 +19,7 @@ describe("remote route declarations", () => {
     const undeclared = rpcRoutes()
       .filter((route) => {
         const action = declaredActionOf(route.handler);
-        return action === undefined || !ACTIONS.includes(action);
+        return !ACTIONS.some((known) => known === action);
       })
       .map((route) => route.path);
     expect(undeclared).toEqual([]);
@@ -31,7 +31,15 @@ describe("remote route declarations", () => {
       const action = declaredActionOf(route.handler) ?? "undeclared";
       byAction.set(action, [...(byAction.get(action) ?? []), route.path]);
     }
-    expect(byAction.get("self.read")).toEqual(["/rpc/user/whoami"]);
+    expect(byAction.get("self")).toEqual([
+      "/rpc/user/whoami",
+      "/rpc/login/listLogins",
+      "/rpc/login/revokeLogin",
+      "/rpc/login/logout",
+    ]);
+    expect(byAction.get("login.approve")).toEqual([
+      "/rpc/login/approveRequest",
+    ]);
     expect(byAction.get("commit.create")).toEqual(["/rpc/commit/commitDraft"]);
     expect(byAction.get("revert")).toEqual(["/rpc/commit/revertHeadCommit"]);
     expect(byAction.get("members.manage")).toEqual([
@@ -46,5 +54,15 @@ describe("remote route declarations", () => {
     expect(byAction.get("draft.edit")).toContain(
       "/rpc/video/updateVideoFields"
     );
+  });
+
+  it("leaves only the Login Request routes public, outside /rpc", () => {
+    const publicRoutes = createApp(fromPartial<RemoteRuntime>({}))
+      .routes.filter((route) => declaredActionOf(route.handler) === "public")
+      .map((route) => route.path);
+    expect(publicRoutes).toEqual([
+      "/login-request/start",
+      "/login-request/collect",
+    ]);
   });
 });

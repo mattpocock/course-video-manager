@@ -75,6 +75,7 @@ const ERROR_CONSTRUCTORS: Record<
   AnimaticChapterRefusedError: DomainErrors.AnimaticChapterRefusedError,
   NotAllowedError: DomainErrors.NotAllowedError,
   CourseMemberRefusedError: DomainErrors.CourseMemberRefusedError,
+  LoginRequestLimitError: DomainErrors.LoginRequestLimitError,
 };
 
 /**

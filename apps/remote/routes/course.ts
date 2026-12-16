@@ -58,6 +58,42 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
       )
     )
     .post(
+      "/listPlacements",
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "listPlacements",
+        "admin"
+      )
+    )
+    .post(
+      "/getPlacement",
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "getPlacement",
+        "admin"
+      )
+    )
+    .post(
+      "/setPlacement",
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "setPlacement",
+        "admin"
+      )
+    )
+    .post(
+      "/setSectionColour",
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "setSectionColour",
+        "admin"
+      )
+    )
+    .post(
       "/updateCourseRole",
       forward(runtime, CourseOperationsService, "updateCourseRole", "admin")
     )

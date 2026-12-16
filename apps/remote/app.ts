@@ -12,6 +12,7 @@ import { deliverableRoutes } from "./routes/deliverable.js";
 import { diagramComponentRoutes } from "./routes/diagram-component.js";
 import { diagramRoutes } from "./routes/diagram.js";
 import { learningGoalRoutes } from "./routes/learning-goal.js";
+import { loginRequestRoutes, loginRoutes } from "./routes/login.js";
 import { lessonRoutes } from "./routes/lesson.js";
 import { overlayRoutes } from "./routes/overlay.js";
 import { pitchRoutes } from "./routes/pitch.js";
@@ -45,6 +46,8 @@ export const createApp = (runtime: RemoteRuntime) =>
     // Unauthenticated on purpose: it answers nothing about the domain, and a
     // weekly ping is what stops Vercel archiving the function.
     .get("/health", (c) => c.json({ ok: true as const }))
+    .use("/login-request/*", requireSchemaVersion())
+    .route("/login-request", loginRequestRoutes(runtime))
     // Registered BEFORE the groups so they cover every one of them, including
     // any added later — which is what the wildcard is for.
     //
@@ -53,6 +56,7 @@ export const createApp = (runtime: RemoteRuntime) =>
     .use("/rpc/*", authenticate(runtime))
     .use("/rpc/*", requireSchemaVersion())
     .route("/rpc/user", userRoutes(runtime))
+    .route("/rpc/login", loginRoutes(runtime))
     .route("/rpc/edit-log", editLogRoutes(runtime))
     .route("/rpc/search", searchRoutes(runtime))
     .route("/rpc/course", courseRoutes(runtime))

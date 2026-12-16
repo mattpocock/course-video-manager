@@ -7,4 +7,16 @@ export const planningDiagramService = (client: RpcClient) =>
     getPlanningDiagram: rpcMethod((json) =>
       client.rpc.course.getPlanningDiagram.$post({ json })
     ),
+    listPlacements: rpcMethod((json) =>
+      client.rpc.course.listPlacements.$post({ json })
+    ),
+    getPlacement: rpcMethod((json) =>
+      client.rpc.course.getPlacement.$post({ json })
+    ),
+    setPlacement: rpcMethod((json) =>
+      client.rpc.course.setPlacement.$post({ json })
+    ),
+    setSectionColour: rpcMethod((json) =>
+      client.rpc.course.setSectionColour.$post({ json })
+    ),
   }) satisfies RemoteService<PlanningDiagramOperationsService>;

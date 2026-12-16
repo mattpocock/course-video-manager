@@ -1,6 +1,13 @@
 import type { Editor } from "tldraw";
+import {
+  SECTION_COLOUR_NAMES,
+  isSectionColourName,
+  type SectionColourName,
+} from "@cvm/core/lib/planning-placements";
 
-export const SECTION_COLOURS = {
+export { SECTION_COLOUR_NAMES, type SectionColourName };
+
+export const SECTION_COLOURS: Record<SectionColourName, string> = {
   blue: "#60a5fa",
   violet: "#a78bfa",
   green: "#4ade80",
@@ -11,23 +18,14 @@ export const SECTION_COLOURS = {
   sky: "#38bdf8",
   lime: "#a3e635",
   slate: "#94a3b8",
-} as const;
-
-export type SectionColourName = keyof typeof SECTION_COLOURS;
+};
 
 export const NO_LESSON_COLOUR = "#71717a";
 
 export const colourHex = (name: SectionColourName | null) =>
   name === null ? NO_LESSON_COLOUR : SECTION_COLOURS[name];
 
-export const SECTION_COLOUR_NAMES = Object.keys(SECTION_COLOURS).filter(
-  (name): name is SectionColourName => name in SECTION_COLOURS
-);
-
 const META_KEY = "sectionColours";
-
-const isColourName = (value: unknown): value is SectionColourName =>
-  typeof value === "string" && value in SECTION_COLOURS;
 
 export function readSectionColours(
   editor: Editor
@@ -38,7 +36,8 @@ export function readSectionColours(
   }
   return Object.fromEntries(
     Object.entries(stored).filter(
-      (entry): entry is [string, SectionColourName] => isColourName(entry[1])
+      (entry): entry is [string, SectionColourName] =>
+        isSectionColourName(entry[1])
     )
   );
 }

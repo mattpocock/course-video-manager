@@ -50,7 +50,7 @@ A Course's one **Branch**, named `main`. It keeps the author's Draft, and its he
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
-What makes a **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** or **Thumbnail** "the same one" across Commits and the **Draft**, even though each has its own copy. A Commit and a **Revert** keep it; every other copy (Duplicate Course, a copied Video, a split) makes a new one. A Revert moves each **Planning Diagram** goal box onto the restored Learning Goal of the same Lineage, and a YouTube upload queued before it sends the restored Thumbnail of the same Lineage.
+What makes a **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** or **Thumbnail** "the same one" across Commits and the **Draft**, even though each has its own copy. A Commit and a **Revert** keep it; every other copy (Duplicate Course, a copied Video, a split) makes a new one. A **Placement** is keyed by it, so a goal a Revert restores is drawn where its Lineage was last placed, and a YouTube upload queued before it sends the restored Thumbnail of the same Lineage.
 _Avoid_: Stable id, Original id
 
 **Publish**:
@@ -607,8 +607,12 @@ A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose
 _Avoid_: Geometry error, Overlap warning
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Those arrows are drawn from the dependencies of the Draft it shows, never stored with its layout: drawing, deleting or re-ending one writes the dependency, and a dependency changed elsewhere redraws them. Only free arrows, to a note, a rectangle or nothing, are kept in the layout. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
+A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Those arrows are drawn from the dependencies of the Draft it shows, never stored with its layout: drawing, deleting or re-ending one writes the dependency, and a dependency changed elsewhere redraws them. Only free arrows, to a note, a rectangle or nothing, are kept in the layout. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. Where each box sits is its **Placement**, and a Section's colour is kept by the Section's **Lineage**. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
+
+**Placement**:
+Where one goal's or Lesson's box sits on a Course's **Planning Diagram** (its x, y, width and height), or a **Section**'s colour there: one per box, keyed by the Course, the kind and the **Lineage** of the goal, Lesson or Section. Moving a box saves its Placement alone, and the last save wins: it has no **Rev**. A box is drawn only where the shown Draft has a goal or Lesson of that Lineage; a Placement whose Lineage the Draft lacks draws nothing and is kept, so the box comes back where it was if the Lineage does. Remove from Diagram deletes the box's Placement; deleting the goal or Lesson keeps it.
+_Avoid_: Position, Layout (the whole canvas)
 
 **Unplaced Goal**:
 A **Learning Goal** with no box on the **Planning Diagram**.
@@ -635,6 +639,14 @@ _Avoid_: Superuser, Owner
 **Acting User**:
 The **User** a request, a Job or a command runs as. The API resolves it from the request's **API Token**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
+
+**Login**:
+One device or machine a **Person** is signed in on, each its own credential, revoked on its own: logging one out leaves the others working. It renews on every use and ends after 90 days unused, which is refused once with "This login ended after 90 days unused. Run `cvm login`." `cvm login` makes one for the CLI and saves it, mode 0600, in the user's config directory, keyed by API URL; `CVM_API_TOKEN`, when set, wins over it.
+_Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in token
+
+**Login Request**:
+`cvm login` waiting for a **Person** to approve it: a user code (two groups of four consonants, such as `WDJB-MJHT`) the Person checks against their terminal, and a secret request id the CLI collects its **Login** with, once. It lasts 10 minutes. It is approved from the desktop app or with `cvm login approve <code>`, never by an **Agent**, and the new Login is the approving Person's.
+_Avoid_: Device code, Login code
 
 **Member**:
 A **Person** on a Course, granted by an **Admin**. A Member may read the Course and, with **Rights**, do more there. An **Agent** is never a Member: it acts with its owner's Membership. An Admin holds every Right on every Course without being one. `cvm course member` manages them.

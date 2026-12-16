@@ -1,6 +1,7 @@
 export interface PlanningSection {
   id: string;
   title: string;
+  lineageId?: string;
 }
 
 export interface PlanningLesson {
@@ -9,6 +10,7 @@ export interface PlanningLesson {
   title: string;
   dependencies?: readonly string[];
   priority?: number;
+  lineageId?: string;
 }
 
 export interface PlanningGoal {
@@ -18,6 +20,7 @@ export interface PlanningGoal {
   title: string;
   description?: string;
   priority: number;
+  lineageId?: string;
 }
 
 export interface LearningGoalDependency {

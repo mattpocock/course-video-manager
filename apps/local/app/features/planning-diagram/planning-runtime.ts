@@ -5,6 +5,7 @@ import {
   type Editor,
   type TLShapeId,
 } from "tldraw";
+import type { PlacementStore } from "@/packages/planning-diagram/placement-store";
 import { deriveArrows } from "@/packages/planning-diagram/arrows";
 import {
   computeDrift,
@@ -62,7 +63,15 @@ import {
   readSectionColours,
   sectionColourName,
   writeSectionColour,
+  type SectionColourName,
 } from "./section-colours";
+import {
+  attachPlacementSaving,
+  goalBoxShapeId,
+  lessonBoxShapeId,
+  lineageOf,
+  placeBoxes,
+} from "./box-placements";
 
 const SPACING = {
   columnGap: 140,
@@ -86,6 +95,7 @@ export function createPlanningRuntime(
     onLessonDeleteRefused: (message: string) => void;
     descriptions?: DescriptionVisibility;
     videos: LessonVideos;
+    placements?: PlacementStore;
   }
 ): PlanningRuntime {
   const { store } = deps;
@@ -118,9 +128,34 @@ export function createPlanningRuntime(
     canvasFlags(state.get(), facts.get().arrows)
   );
   const lessonDependencySync = createLessonDependencySync(store, state);
-  const sectionColours = computed("planning-diagram: section colours", () =>
-    readSectionColours(editor)
-  );
+  const { placements } = deps;
+  const placementsChanged = atom("planning-diagram: placements changed", 0);
+  const placementSaving = placements
+    ? attachPlacementSaving(editor, {
+        state: () => store.getState(),
+        placements,
+      })
+    : null;
+  const stopAdoptingPlacements = placements?.subscribe(() => {
+    placementsChanged.update((n) => n + 1);
+    placementSaving?.quietly(() =>
+      placeBoxes(editor, store.getState(), placements, {
+        adoptUnplaced: false,
+      })
+    );
+  });
+  const sectionColours = computed("planning-diagram: section colours", () => {
+    if (!placements) return readSectionColours(editor);
+    placementsChanged.get();
+    return Object.fromEntries(
+      state.get().sections.flatMap((section) => {
+        const colour = placements.colour(lineageOf(section));
+        return colour ? [[section.id, colour]] : [];
+      })
+    ) satisfies Record<string, SectionColourName>;
+  });
+  const freeBoxId = (id: TLShapeId) =>
+    editor.getShape(id) ? createShapeId() : id;
 
   const goal = (goalId: string) =>
     state.get().goals.find((g) => g.id === goalId);
@@ -167,7 +202,7 @@ export function createPlanningRuntime(
     loop.map((goalId) => goal(goalId)?.title ?? "(untitled)").join(" → ");
 
   const createBox = (target: PlanningGoal, at: { x: number; y: number }) => {
-    const id = createShapeId();
+    const id = freeBoxId(goalBoxShapeId(target));
     editor.createShape({
       id,
       type: LEARNING_GOAL_SHAPE_TYPE,
@@ -361,8 +396,17 @@ export function createPlanningRuntime(
             state.get().sections.map((s) => s.id),
             sectionId
           ),
-    setSectionColour: (sectionId, colour) =>
-      writeSectionColour(editor, sectionId, colour),
+    setSectionColour(sectionId, colour) {
+      const section = state.get().sections.find((s) => s.id === sectionId);
+      if (!placements || !section) {
+        writeSectionColour(editor, sectionId, colour);
+        return;
+      }
+      placements.setColour(
+        { lineageId: lineageOf(section), id: section.id },
+        colour
+      );
+    },
     goal,
     lesson,
     renameLesson(lessonId, value) {
@@ -408,7 +452,7 @@ export function createPlanningRuntime(
       });
       editor.run(() => {
         const ids = missing.map((target) => {
-          const id = createShapeId();
+          const id = freeBoxId(lessonBoxShapeId(target));
           const at = spots.get(target.id) ?? viewportSpot();
           editor.createShape({
             id,
@@ -615,6 +659,8 @@ export function createPlanningRuntime(
       }
     },
     dispose() {
+      stopAdoptingPlacements?.();
+      placementSaving?.dispose();
       stopReplayingLessonChanges();
       membership.dispose();
       lessonBoxUpkeep.dispose();

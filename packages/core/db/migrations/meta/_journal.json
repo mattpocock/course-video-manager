@@ -531,7 +531,21 @@
       "idx": 75,
       "version": "7",
       "when": 1797435494941,
-      "tag": "0075_course_members",
+      "tag": "0075_logins",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797435554941,
+      "tag": "0076_planning_placement",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797435614941,
+      "tag": "0077_course_members",
       "breakpoints": true
     }
   ]

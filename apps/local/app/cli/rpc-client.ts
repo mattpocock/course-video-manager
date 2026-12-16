@@ -2,6 +2,7 @@ import type { RemoteApp } from "@cvm/remote/app";
 import {
   AUTHENTICATION_FAILED_MESSAGE,
   AuthenticationError,
+  LOGIN_EXPIRED_MESSAGE,
   SchemaVersionMismatchError,
   TransportError,
 } from "@cvm/core/rpc/rpc-errors";
@@ -135,6 +136,21 @@ const wireArgs = (args: ReadonlyArray<unknown>): ReadonlyArray<unknown> => {
   return args.slice(0, end);
 };
 
+const refusalMessage = (
+  response: ClientResponse<unknown, number, "json">
+): Effect.Effect<string> =>
+  Effect.tryPromise({
+    try: (): Promise<unknown> => response.json(),
+    catch: () => null,
+  }).pipe(
+    Effect.orElseSucceed(() => null),
+    Effect.map((body) =>
+      isRpcFailure(body) && body.error.message === LOGIN_EXPIRED_MESSAGE
+        ? LOGIN_EXPIRED_MESSAGE
+        : AUTHENTICATION_FAILED_MESSAGE
+    )
+  );
+
 /**
  * Turn one client call into an Effect, restoring the failure channel the
  * service had when it ran in-process.
@@ -168,7 +184,7 @@ export const callRpc = <A>(
 
     if (response.status === 401) {
       return yield* new AuthenticationError({
-        message: AUTHENTICATION_FAILED_MESSAGE,
+        message: yield* refusalMessage(response),
       });
     }
 

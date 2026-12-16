@@ -6,5 +6,5 @@ import type { RemoteRuntime } from "../runtime.js";
 export const userRoutes = (runtime: RemoteRuntime) =>
   new Hono().post(
     "/whoami",
-    forward(runtime, UserOperationsService, "whoami", "self.read")
+    forward(runtime, UserOperationsService, "whoami", "self")
   );

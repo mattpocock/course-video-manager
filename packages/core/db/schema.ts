@@ -1453,6 +1453,41 @@ export const planningDiagrams = createTable("planning_diagram", {
     .default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const planningPlacements = createTable(
+  "planning_placement",
+  {
+    courseId: varchar("course_id", { length: 255 })
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<PlacementKind>().notNull(),
+    lineageId: varchar("lineage_id", { length: 255 }).notNull(),
+    x: doublePrecision("x"),
+    y: doublePrecision("y"),
+    w: doublePrecision("w"),
+    h: doublePrecision("h"),
+    colour: text("colour"),
+    updatedAt: timestamp("updated_at", {
+      mode: "date",
+      withTimezone: true,
+    })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.courseId, table.kind, table.lineageId] }),
+    check(
+      "planning_placement_kind_valid",
+      sql`${table.kind} IN ('goal', 'lesson', 'section')`
+    ),
+    check(
+      "planning_placement_box_has_geometry",
+      sql`${table.kind} = 'section' OR (${table.x} IS NOT NULL AND ${table.y} IS NOT NULL AND ${table.w} IS NOT NULL AND ${table.h} IS NOT NULL)`
+    ),
+  ]
+);
+
+export type PlacementKind = "goal" | "lesson" | "section";
+
 export namespace DB {
   export interface Clip extends Omit<InferSelectModel<typeof clips>, "id"> {
     id: DatabaseId;
@@ -1750,6 +1785,7 @@ export const courseMembers = createTable(
     index("course_member_user_id_idx").on(table.userId),
   ]
 );
+export { logins, loginRequests } from "./schema-login.js";
 export { edits } from "./schema-edit.js";
 export {
   jobs,

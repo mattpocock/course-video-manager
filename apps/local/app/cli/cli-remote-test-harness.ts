@@ -3,7 +3,7 @@ import { domainServicesLayer } from "@cvm/core/layer";
 import { generateApiToken } from "@cvm/core/lib/api-token.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import * as schema from "@/db/schema";
-import { Layer, ManagedRuntime } from "effect";
+import { type Clock, Layer, ManagedRuntime } from "effect";
 import type { TestDb } from "@/test-utils/test-db";
 import type { SchemaVersionClaim } from "./rpc-client";
 import { makeRemoteLayer, type RemoteServices } from "./rpc-layer";
@@ -47,11 +47,13 @@ const HARNESS_TOKEN = generateApiToken();
 const makeAppFetch = (
   db: TestDb,
   ensureHarnessToken: boolean,
-  beforeRequest?: (url: string) => Promise<void>
+  beforeRequest?: (url: string) => Promise<void>,
+  clock?: Clock.Clock
 ): typeof globalThis.fetch => {
   const runtime = ManagedRuntime.make(
     domainServicesLayer.pipe(
-      Layer.provideMerge(Layer.succeed(DrizzleService, db as never))
+      Layer.provideMerge(Layer.succeed(DrizzleService, db as never)),
+      Layer.merge(clock ? Layer.setClock(clock) : Layer.empty)
     )
   );
   const app = createApp(runtime);
@@ -102,6 +104,7 @@ export interface RemoteHarnessOptions {
    * command's read and its write, deterministically.
    */
   readonly beforeRequest?: (url: string) => Promise<void>;
+  readonly clock?: Clock.Clock;
 }
 
 /** Build the CLI's HTTP-backed services against `db`. */
@@ -112,6 +115,11 @@ export const buildRemoteLayer = (
   makeRemoteLayer({
     baseUrl: TEST_API_BASE_URL,
     token: options.token ?? HARNESS_TOKEN.secret,
-    fetch: makeAppFetch(db, options.token === undefined, options.beforeRequest),
+    fetch: makeAppFetch(
+      db,
+      options.token === undefined,
+      options.beforeRequest,
+      options.clock
+    ),
     schemaVersion: options.schemaVersion,
   });

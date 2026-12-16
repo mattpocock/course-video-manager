@@ -12,7 +12,7 @@ export const ACTIONS = [
   "agent.create",
   "agent-key.create",
   "login.approve",
-  "self.read",
+  "self",
   "admin",
 ] as const;
 
@@ -98,7 +98,7 @@ export const decide = (
   membership: Rights | null
 ): boolean => {
   if (!mayAct(subject, action)) return false;
-  if (action === "self.read") return true;
+  if (action === "self") return true;
   if (subject.kind === "person" && ANY_PERSON_ACTIONS.has(action)) return true;
   if (actsAsAdmin(subject)) return true;
   return holdsCourseRight(action, membership);

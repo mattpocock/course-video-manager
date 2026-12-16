@@ -23,6 +23,7 @@ import { CliOutput } from "./output";
  *   ClipLayersChangedError      -> 8
  *   StaleWriteError             -> 8
  *   LearningGoalDependencyLoopError -> 9
+ *   NotAllowedError             -> 10
  *   StorageRootOfflineError     -> 4 (any filesystem failure on an Offline root)
  *   (@effect/cli ValidationError, bad input) -> 3
  *   (defect / unknown tag / die)             -> 4 (rendered as DatabaseError)
@@ -86,6 +87,8 @@ const EXIT_CODES: Record<string, number> = {
   AnimaticChapterRefusedError: 3,
   VideoFileInCommitError: 3,
   LearningGoalDependencyLoopError: 9,
+  NotAllowedError: 10,
+  LoginRequestLimitError: 4,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,
   CommitNameTakenError: 4,
@@ -129,7 +132,6 @@ const EXIT_CODES: Record<string, number> = {
   // class: something on this machine. The message names the drive and what
   // to do; reconnecting it and retrying is the fix.
   StorageRootOfflineError: 4,
-  NotAllowedError: 10,
   CourseMemberRefusedError: 3,
 };
 

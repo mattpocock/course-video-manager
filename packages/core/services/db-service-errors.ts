@@ -418,8 +418,10 @@ export class NotAllowedError extends Data.TaggedError("NotAllowedError")<{
   action: string;
   courseId: string | null;
   user: string;
+  reason?: string;
 }> {
   override get message() {
+    if (this.reason !== undefined) return this.reason;
     const where = this.courseId === null ? "" : ` on Course ${this.courseId}`;
     return this.action === "admin"
       ? `${this.user} is not allowed to do this: it is Admin-only`
@@ -445,3 +447,9 @@ export class CourseMemberRefusedError extends Data.TaggedError(
     }
   }
 }
+
+export class LoginRequestLimitError extends Data.TaggedError(
+  "LoginRequestLimitError"
+)<{
+  message: string;
+}> {}

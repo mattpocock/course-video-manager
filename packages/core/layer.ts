@@ -21,6 +21,7 @@ import { SearchOperationsService } from "./services/db-search-operations.server.
 import { CommitOperationsService } from "./services/db-commit-operations.server.js";
 import { VideoOperationsService } from "./services/db-video-operations.server.js";
 import { UserOperationsService } from "./services/db-user-operations.server.js";
+import { LoginOperationsService } from "./services/db-login-operations.server.js";
 import { EditLogService } from "./services/edit-log.server.js";
 import { CourseMemberOperationsService } from "./services/db-course-member-operations.server.js";
 
@@ -40,6 +41,7 @@ import { CourseMemberOperationsService } from "./services/db-course-member-opera
 export const domainServicesLayer = Layer.mergeAll(
   ApiTokenOperationsService.Default,
   UserOperationsService.Default,
+  LoginOperationsService.Default,
   SearchOperationsService.Default,
   CourseOperationsService.Default,
   CommitOperationsService.Default,

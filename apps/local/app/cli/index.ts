@@ -18,8 +18,10 @@ import { activeTimeCommand } from "./commands/active-time";
 import { pitchCommand } from "./commands/pitch";
 import { deliverableCommand } from "./commands/deliverable";
 import { diagramCommand } from "./commands/diagram";
+import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
+import { loginCommand, logoutCommand } from "./commands/login";
 import { editLogCommand } from "./commands/edit-log";
 
 /**
@@ -38,8 +40,8 @@ Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
-(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add) and
-'course' (publish).
+(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add),
+'placement' (set/colour) and 'course' (publish).
 Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
 
@@ -121,14 +123,8 @@ OUTPUT CONTRACT
   8 changed underneath you (another command edited the same thing between this
   one's read and its write; nothing was written: run it again). A Stale Write
   (below) exits 8 too. 9 is a Learning Goal Dependency that would close a loop
-  ('cvm learning-goal depend --help'). 10 is not allowed (_tag
-  "NotAllowedError", naming the action and Course; nothing written).
-
-WHO MAY DO WHAT
-  An Admin may do everything. A Member of a Course may read it; Can Merge adds
-  Draft edits, Commit and Revert, Can Publish adds Publish ('cvm course
-  member --help'). An Agent acts with its owner's rights. Anything outside a
-  Course is Admin-only. A refusal exits 10.
+  ('cvm learning-goal depend --help'). 10 is NotAllowedError: your User may
+  not do that; stop.
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
@@ -150,10 +146,13 @@ WHERE THE DATA LIVES
   cvm works from any working directory):
     CVM_API_URL     the deployed API's base URL
     CVM_API_TOKEN   a token minted from the "API Tokens" page in the local UI
+  Or a Person runs 'cvm login' to save a Login instead (see its --help);
+  CVM_API_TOKEN, when set, wins over it.
   A token acts as its owning User, expires (90 days by default), and can be
   revoked at any moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
   unknown, expired or revoked; it deliberately never says which. That is NOT a
-  "not found": do not retry it, ask for a new token.
+  "not found": do not retry it, ask for a new token. Except: a Login unused
+  for 90 days says so, once; run 'cvm login'.
 
   cvm also runs from a git checkout, and that checkout can fall behind the
   deployed API. Every request states which schema version it was built against
@@ -299,8 +298,7 @@ WRITES
     course  publish                  Release the head Commit, land it in Dropbox
                                      (--commit <id>, or --name vX.Y.Z to
                                      Commit the Draft first)
-    course  member add/set/remove    a Course's Members and their Rights
-                                     (Admin-only)
+    course  member add/set/remove    Members and their Rights (Admin-only)
   See each noun's --help for the authoritative contract.
 
   Publish is heavier than the other writes: it also touches the filesystem
@@ -308,8 +306,9 @@ WRITES
 
 WHO YOU ARE
   'cvm whoami' prints the Acting User: the User the API runs this cvm as,
-  from its token. A User is a Person or an Agent a Person owns; every token
-  minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+  from its token or Login. A User is a Person or an Agent a Person owns; every
+  token minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+  'cvm logout' logs this machine out.
 
 EDIT LOG
   'cvm edit-log' lists the Edit Log as NDJSON, newest first: one append-only
@@ -320,7 +319,7 @@ EDIT LOG
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  active-time pitch deliverable diagram
+  active-time pitch deliverable diagram placement
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
@@ -366,8 +365,11 @@ export const rootCommand = Command.make("cvm").pipe(
     pitchCommand,
     deliverableCommand,
     diagramCommand,
+    placementCommand,
     searchCommand,
     whoamiCommand,
+    loginCommand,
+    logoutCommand,
     editLogCommand,
   ])
 );

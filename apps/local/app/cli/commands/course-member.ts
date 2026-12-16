@@ -22,7 +22,8 @@ A Member is a Person on a Course. A Member may hold two Rights there:
   Can Publish  Publish the Course.
 A Member with neither may only read the Course. An Admin holds every Right on
 every Course without being a Member. Only a Person is a Member: an Agent acts
-with its owner's Membership.
+with its owner's Membership. Anything outside a Course is Admin-only, and a
+refusal exits 10 with nothing written.
 
 Every add, set and remove is Admin-only (an Agent is refused even if its
 owner is an Admin) and appends a 'grant' or 'revoke' Edit to the Edit Log,

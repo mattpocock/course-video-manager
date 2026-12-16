@@ -1,8 +1,14 @@
 import type { User } from "@cvm/core/services/acting-user";
 import { UserOperationsService } from "@cvm/core/services/db-user-operations.server";
 import {
+  LoginOperationsService,
+  type LoginResolution,
+} from "@cvm/core/services/db-login-operations.server";
+import { isLoginSecret } from "@cvm/core/lib/login-secret.server";
+import {
   AUTHENTICATION_FAILED_MESSAGE,
   AuthenticationError,
+  LOGIN_EXPIRED_MESSAGE,
 } from "@cvm/core/rpc/rpc-errors";
 import { encodeRpcError } from "@cvm/core/rpc/wire";
 import { Effect, Exit } from "effect";
@@ -26,6 +32,12 @@ import type { RemoteRuntime } from "./runtime.js";
  * A token that checks out answers its User, the request's Acting User, which
  * `actingUserOf` hands to every route behind this middleware. A token whose
  * User is deactivated gets the same one answer as a bad token.
+ *
+ * Two kinds of credential are accepted: an Agent Key (`cvm_…`) and a Login
+ * (`cvmlogin_…`). Resolving a Login renews it. One Login answer is told
+ * apart, as cookout's `login_expired` is: a Login unused for 90 days is
+ * refused with LOGIN_EXPIRED_MESSAGE, once. It is ended by that request, so
+ * every later one with it gets the one answer like any other bad token.
  */
 export const authenticate =
   (runtime: RemoteRuntime): MiddlewareHandler =>
@@ -34,13 +46,11 @@ export const authenticate =
     const [scheme, ...rest] = header.split(" ");
     const presented = rest.join(" ").trim();
 
-    const rejected = () =>
+    const rejected = (message = AUTHENTICATION_FAILED_MESSAGE) =>
       c.json(
         {
           ok: false as const,
-          error: encodeRpcError(
-            new AuthenticationError({ message: AUTHENTICATION_FAILED_MESSAGE })
-          ),
+          error: encodeRpcError(new AuthenticationError({ message })),
         },
         401,
         { "WWW-Authenticate": "Bearer" }
@@ -50,11 +60,7 @@ export const authenticate =
       return rejected();
     }
 
-    const exit = await runtime.runPromiseExit(
-      Effect.flatMap(UserOperationsService, (users) =>
-        users.resolveApiToken(presented)
-      )
-    );
+    const exit = await runtime.runPromiseExit(resolveCredential(presented));
 
     if (Exit.isFailure(exit)) {
       return c.json(
@@ -62,20 +68,55 @@ export const authenticate =
         500
       );
     }
-    if (exit.value === null) return rejected();
+    if (exit.value.status === "expired") return rejected(LOGIN_EXPIRED_MESSAGE);
+    if (exit.value.status === "unknown") return rejected();
 
-    actingUsers.set(c.req.raw, exit.value);
+    credentials.set(c.req.raw, {
+      user: exit.value.user,
+      loginId: exit.value.loginId,
+    });
     return next();
   };
 
-const actingUsers = new WeakMap<Request, User>();
+const resolveCredential = (presented: string) =>
+  isLoginSecret(presented)
+    ? Effect.flatMap(LoginOperationsService, (logins) =>
+        logins.resolveLogin(presented)
+      )
+    : Effect.flatMap(UserOperationsService, (users) =>
+        users.resolveApiToken(presented)
+      ).pipe(
+        Effect.map((user): LoginResolution | AgentKeyResolution =>
+          user === null
+            ? { status: "unknown" }
+            : { status: "active", user, loginId: null }
+        )
+      );
 
-export const actingUserOf = (c: HonoContext): User => {
-  const user = actingUsers.get(c.req.raw);
-  if (user === undefined) {
+type AgentKeyResolution = {
+  readonly status: "active";
+  readonly user: User;
+  readonly loginId: null;
+};
+
+interface Credential {
+  readonly user: User;
+  readonly loginId: string | null;
+}
+
+const credentials = new WeakMap<Request, Credential>();
+
+const credentialOf = (c: HonoContext): Credential => {
+  const credential = credentials.get(c.req.raw);
+  if (credential === undefined) {
     throw new Error(
       `No Acting User for ${c.req.path}: is the route behind authenticate()?`
     );
   }
-  return user;
+  return credential;
 };
+
+export const actingUserOf = (c: HonoContext): User => credentialOf(c).user;
+
+export const currentLoginOf = (c: HonoContext): string | null =>
+  credentialOf(c).loginId;

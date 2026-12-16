@@ -68,7 +68,7 @@ const ALLOWED: Record<Action, Subject[]> = {
   "agent.create": PERSONS,
   "agent-key.create": PERSONS,
   "login.approve": PERSONS,
-  "self.read": [...PERSONS, ...AGENTS],
+  self: [...PERSONS, ...AGENTS],
   admin: ["admin", "admin/bot"],
 };
 
@@ -211,9 +211,9 @@ describe("authorize", () => {
     expect(
       await allowed("member", authorizeOnAnyCourse(db, "members.manage"))
     ).toBe(false);
-    expect(
-      await allowed("gone/bot", authorizeOnAnyCourse(db, "self.read"))
-    ).toBe(false);
+    expect(await allowed("gone/bot", authorizeOnAnyCourse(db, "self"))).toBe(
+      false
+    );
   });
 
   it("names the action, the Course and the User when it refuses", async () => {
