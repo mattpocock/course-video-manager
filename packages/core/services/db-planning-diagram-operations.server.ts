@@ -8,6 +8,7 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { staleWriteMessage } from "./stale-write-message.js";
+import { createPlanningPlacementOperations } from "./db-planning-placement-operations.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -103,7 +104,11 @@ const createPlanningDiagramOperations = (db: Database) => {
     });
   });
 
-  return { getPlanningDiagram, savePlanningDiagram };
+  return {
+    getPlanningDiagram,
+    savePlanningDiagram,
+    ...createPlanningPlacementOperations(db),
+  };
 };
 
 export class PlanningDiagramOperationsService extends Effect.Service<PlanningDiagramOperationsService>()(

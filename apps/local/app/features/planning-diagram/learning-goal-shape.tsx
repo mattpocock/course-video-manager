@@ -303,7 +303,7 @@ function useFitHeight(shape: LearningGoalShape, rendered: boolean) {
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [editor, rendered]);
+  }, [editor, rendered, shape.props.h]);
   return content;
 }
 

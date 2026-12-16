@@ -219,6 +219,34 @@ describe("commitDraft", () => {
     }
   });
 
+  it("records the Acting User as the Commit's User, also on the Publish path", async () => {
+    const seed = await seedDraftWithLiveAndArchivedRows();
+
+    const { commit: made } = await run(commit(seed.course.id, "v1"));
+    const published = await run(
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.commitDraftAndStartPublish({
+          courseId: seed.course.id,
+          name: "v2",
+          description: "",
+        })
+      )
+    );
+
+    const testUser = {
+      id: ActingUser.testUser.id,
+      name: ActingUser.testUser.name,
+    };
+    expect(made.madeBy).toEqual(testUser);
+    for (const id of [made.id, published.commit.id]) {
+      expect(await versionRow(id)).toMatchObject({
+        madeById: testUser.id,
+        madeByBackfilled: false,
+      });
+    }
+    expect((await versionRow(seed.draft.id)).madeById).toBeNull();
+  });
+
   it("clears the Draft's 'has changes' flag, which the next write sets again", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
     await testDb

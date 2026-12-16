@@ -43,6 +43,9 @@ beforeEach(async () => {
       courseEditorEvents.push(JSON.parse(String(init?.body)));
       return Response.json({ success: true });
     }
+    if (url.endsWith("/planning-placements")) {
+      return Response.json({ ok: true });
+    }
     if (url.endsWith("/planning-diagram")) {
       return Response.json({ ok: true, rev: 1 });
     }
@@ -81,6 +84,7 @@ function openPage(videos: VideosByLesson = { [LESSON]: [] }) {
                 lessonRevs: {},
               }}
               diagram={{ document: null, rev: 0 }}
+              placements={[]}
               revalidate={() => {}}
             />
           </div>

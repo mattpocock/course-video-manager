@@ -1,4 +1,5 @@
 import { createShapeId, type Editor } from "tldraw";
+import { lessonBoxShapeId } from "./box-placements";
 import type {
   PlanningGoal,
   PlanningLesson,
@@ -59,7 +60,8 @@ export function placeLessonWithGoals(
     y: centre.y - LESSON_BOX_HEIGHT / 2,
   };
   const first = lessonInterior(goalIds, origin, LESSON_INTERIOR);
-  const id = createShapeId();
+  const shapeId = lessonBoxShapeId(lesson);
+  const id = editor.getShape(shapeId) ? createShapeId() : shapeId;
   editor.markHistoryStoppingPoint("planning: place lesson");
   editor.run(() => {
     editor.createShape({

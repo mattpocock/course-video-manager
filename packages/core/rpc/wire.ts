@@ -73,6 +73,10 @@ const ERROR_CONSTRUCTORS: Record<
   ChapterLearningGoalCrossCourseError:
     DomainErrors.ChapterLearningGoalCrossCourseError,
   AnimaticChapterRefusedError: DomainErrors.AnimaticChapterRefusedError,
+  NotAllowedError: DomainErrors.NotAllowedError,
+  LoginRequestLimitError: DomainErrors.LoginRequestLimitError,
+  AgentRefusedError: DomainErrors.AgentRefusedError,
+  UserRefusedError: DomainErrors.UserRefusedError,
 };
 
 /**

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { authenticate } from "./auth.js";
+import { agentRoutes } from "./routes/agent.js";
 import { agentSessionRoutes } from "./routes/agent-session.js";
 import { chapterRoutes } from "./routes/chapter.js";
 import { clipMockupCommentRoutes } from "./routes/clip-mockup-comment.js";
@@ -10,6 +11,11 @@ import { courseRoutes } from "./routes/course.js";
 import { diagramComponentRoutes } from "./routes/diagram-component.js";
 import { diagramRoutes } from "./routes/diagram.js";
 import { learningGoalRoutes } from "./routes/learning-goal.js";
+import {
+  loginLinkRoutes,
+  loginRequestRoutes,
+  loginRoutes,
+} from "./routes/login.js";
 import { lessonRoutes } from "./routes/lesson.js";
 import { overlayRoutes } from "./routes/overlay.js";
 import { pitchRoutes } from "./routes/pitch.js";
@@ -17,6 +23,7 @@ import { searchRoutes } from "./routes/search.js";
 import { sectionRoutes } from "./routes/section.js";
 import { shortRoutes } from "./routes/short.js";
 import { userRoutes } from "./routes/user.js";
+import { editLogRoutes } from "./routes/edit-log.js";
 import { videoRoutes } from "./routes/video.js";
 import { remoteRuntime, type RemoteRuntime } from "./runtime.js";
 import { requireSchemaVersion } from "./version.js";
@@ -42,6 +49,10 @@ export const createApp = (runtime: RemoteRuntime) =>
     // Unauthenticated on purpose: it answers nothing about the domain, and a
     // weekly ping is what stops Vercel archiving the function.
     .get("/health", (c) => c.json({ ok: true as const }))
+    .use("/login-request/*", requireSchemaVersion())
+    .route("/login-request", loginRequestRoutes(runtime))
+    .use("/login-link/*", requireSchemaVersion())
+    .route("/login-link", loginLinkRoutes(runtime))
     // Registered BEFORE the groups so they cover every one of them, including
     // any added later — which is what the wildcard is for.
     //
@@ -50,6 +61,9 @@ export const createApp = (runtime: RemoteRuntime) =>
     .use("/rpc/*", authenticate(runtime))
     .use("/rpc/*", requireSchemaVersion())
     .route("/rpc/user", userRoutes(runtime))
+    .route("/rpc/login", loginRoutes(runtime))
+    .route("/rpc/agent", agentRoutes(runtime))
+    .route("/rpc/edit-log", editLogRoutes(runtime))
     .route("/rpc/search", searchRoutes(runtime))
     .route("/rpc/course", courseRoutes(runtime))
     .route("/rpc/commit", commitRoutes(runtime))

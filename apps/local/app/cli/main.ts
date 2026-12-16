@@ -113,6 +113,13 @@ export const buildProgram = (
       )
   );
 
+const runsWithNoCredential = (argv: ReadonlyArray<string>): boolean => {
+  const [noun, verb] = argv;
+  if (noun === "logout" || noun === "admin") return true;
+  if (noun !== "login") return false;
+  return verb === undefined || verb.startsWith("-");
+};
+
 /**
  * Production entry point.
  *
@@ -129,7 +136,7 @@ export const buildProgram = (
  * string would have been missed.
  */
 export const runCli = (argv: ReadonlyArray<string>): Promise<number> => {
-  const api = ensureApiConfig();
+  const api = ensureApiConfig({ allowNoToken: runsWithNoCredential(argv) });
   if (!api.ok) {
     process.stderr.write(JSON.stringify(api.error) + "\n");
     return Promise.resolve(4);

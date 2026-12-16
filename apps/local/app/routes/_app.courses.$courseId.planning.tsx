@@ -44,6 +44,7 @@ export default function Component({ loaderData }: Route.ComponentProps) {
       videos={loaderData.videos}
       draft={loaderData.draft}
       diagram={loaderData.diagram}
+      placements={loaderData.placements}
     />
   );
 }

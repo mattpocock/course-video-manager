@@ -21,6 +21,7 @@ export interface ActiveTimeSpanSend {
   readonly activity: Activity;
   readonly courseId: string | null;
   readonly videoId: string | null;
+  readonly route: string | null;
   readonly startedAgoMs: number;
   readonly endedAgoMs: number;
 }

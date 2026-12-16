@@ -797,8 +797,7 @@
   },
   "apps/local/app/cli/env.ts": {
     "eslint(no-restricted-properties)": 3,
-    "local(no-comments)": 10,
-    "typescript(no-non-null-assertion)": 2
+    "local(no-comments)": 10
   },
   "apps/local/app/cli/errors.ts": {
     "local(no-comments)": 14
@@ -4118,12 +4117,6 @@
   "apps/local/app/routes/_app._index.tsx": {
     "local(no-comments)": 1
   },
-  "apps/local/app/routes/_app.api-tokens.tsx": {
-    "eslint(no-restricted-globals)": 4,
-    "local(no-comments)": 7,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-misused-promises)": 2
-  },
   "apps/local/app/routes/_app.av-calibration.tsx": {
     "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2
@@ -7427,9 +7420,7 @@
     "local(no-comments)": 1
   },
   "apps/remote/rpc.ts": {
-    "local(no-comments)": 7,
-    "typescript(no-unsafe-argument)": 1,
-    "typescript(no-unsafe-assignment)": 1
+    "local(no-comments)": 4
   },
   "apps/remote/runtime.ts": {
     "local(no-comments)": 2

@@ -8,6 +8,7 @@ import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { readTimeline } from "./db-timeline.server.js";
 import { requireDraftForVideo } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
+import { recordEdit, recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -46,6 +47,7 @@ export const unarchiveClipMockups = Effect.fn("unarchiveClipMockups")(
         .where(inArray(clipMockups.id, unique))
         .returning()
     );
+    yield* recordEdits(db, "clip-mockup", unique, "restore");
     return rows;
   }
 );
@@ -105,5 +107,6 @@ export const stepClipMockup = <E = never>(
         .set({ order: step.order })
         .where(eq(clipMockups.id, id))
     );
+    yield* recordEdit(db, { kind: "clip-mockup", id, action: "move" });
     return true;
   }).pipe(Effect.withSpan("stepClipMockup"));

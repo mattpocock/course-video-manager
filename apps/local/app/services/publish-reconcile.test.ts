@@ -25,6 +25,7 @@ import { reconcilePublish } from "@/services/publish-reconcile.server";
 import { publishStatusOf } from "@cvm/core/services/commit";
 import { dropboxAuth } from "@/db/schema";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let fakeDropbox: ReturnType<typeof createFakeDropbox>;
@@ -61,11 +62,15 @@ const setup = async () => {
   );
 
   const run = <A, E>(
-    effect: Effect.Effect<A, E, Layer.Layer.Success<typeof dbLayer>>
+    effect: Effect.Effect<
+      A,
+      E,
+      Layer.Layer.Success<typeof dbLayer> | ActingUser
+    >
   ) =>
     Effect.runPromise(
       Effect.either(effect).pipe(
-        Effect.provide(dbLayer),
+        Effect.provide(Layer.merge(dbLayer, ActingUser.test)),
         Effect.withConfigProvider(
           ConfigProvider.fromMap(
             new Map([["DROPBOX_REMOTE_PATH", DROPBOX_REMOTE_PATH]])

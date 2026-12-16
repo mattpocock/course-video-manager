@@ -88,6 +88,9 @@ beforeEach(async () => {
   };
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
+    if (url.endsWith("/planning-placements")) {
+      return Response.json({ ok: true });
+    }
     if (url.endsWith("/planning-import")) {
       imports.push(JSON.parse(String(init?.body)));
       return Response.json(importAnswer.body, { status: importAnswer.status });
@@ -129,6 +132,7 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
                 lessonRevs: {},
               }}
               diagram={diagram}
+              placements={[]}
               revalidate={() => {}}
             />
           </div>

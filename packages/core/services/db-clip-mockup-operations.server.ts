@@ -32,6 +32,7 @@ import {
   liveVoiceJobCovers,
   voiceJobRequests,
 } from "../features/clip-mockups/voice-job-cover.js";
+import { recordEdit, recordEdits } from "./edit-log.server.js";
 
 /**
  * Row-level operations for Clip Mockups — one still image and one spoken line
@@ -327,6 +328,13 @@ export const createClipMockupOperations = (db: Database) => {
     yield* queueVoices(
       created.flatMap((r) => (r.type === "clipMockup" ? [r] : []))
     );
+    for (const row of created) {
+      yield* recordEdit(db, {
+        kind: row.type === "chapter" ? "chapter" : "clip-mockup",
+        id: row.id,
+        action: "create",
+      });
+    }
     return created;
   });
 
@@ -393,6 +401,12 @@ export const createClipMockupOperations = (db: Database) => {
       updated.push(row);
     }
     yield* queueVoices(updated);
+    yield* recordEdits(
+      db,
+      "clip-mockup",
+      edits.map((edit) => edit.id),
+      "update"
+    );
     return updated;
   });
 
@@ -423,6 +437,7 @@ export const createClipMockupOperations = (db: Database) => {
     );
 
     const moved = yield* requireClipMockup(id);
+    yield* recordEdit(db, { kind: "clip-mockup", id, action: "move" });
     return { ...moved, chapterId: chapterAboveKey(items, order) };
   });
 
@@ -462,6 +477,7 @@ export const createClipMockupOperations = (db: Database) => {
         params: { id: missing },
       });
     }
+    yield* recordEdits(db, "clip-mockup", unique, "archive");
     return unique.map((id) => byId.get(id)!);
   });
 
@@ -529,6 +545,12 @@ export const createClipMockupOperations = (db: Database) => {
           and(eq(clipMockups.videoId, videoId), eq(clipMockups.archived, false))
         )
         .returning({ id: clipMockups.id })
+    );
+    yield* recordEdits(
+      db,
+      "clip-mockup",
+      rows.map((row) => row.id),
+      "archive"
     );
     return { videoId, archived: rows.length };
   });

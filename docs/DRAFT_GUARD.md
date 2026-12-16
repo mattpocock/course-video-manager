@@ -66,3 +66,15 @@ Call it AFTER the matching `requireDraftFor…`, in the SAME transaction
 as the write. The Draft guard locks the version row and the bump locks the
 entity row, so every write takes the two locks in the same order and none
 deadlock; and a write that fails rolls its bump back.
+
+## Every guarded write records an Edit
+
+A write the guard lets through also appends one Edit to the Edit Log, through
+`recordEdit` in `packages/core/services/edit-log.server.ts`, in the same
+transaction: after the write for a create (so the row can be read for its
+Lineage and Course), before it for a hard delete. A write made of several
+smaller writes wraps them in `asOneEdit`, so its parts record nothing and the
+whole act records one Edit per entity. A reorder records a `move` for the
+entity the caller says it moved, or, from a drag that does not say, for those
+outside the longest run that kept its order. The Edit Log's coverage of the
+rest of the write surface is #3008.

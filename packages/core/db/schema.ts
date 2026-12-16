@@ -16,6 +16,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { createTable } from "./table-creator.js";
+import { users } from "./schema-user.js";
 import type { BulletPanelBullet } from "../features/videos/bullet-panel.js";
 import {
   COURSE_ROLES,
@@ -141,8 +142,14 @@ export const commits = createTable(
     })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
+    madeById: varchar("made_by_id", { length: 255 }).references(() => users.id),
+    madeByBackfilled: boolean("made_by_backfilled").notNull().default(false),
   },
   (table) => [
+    check(
+      "commit_backfilled_has_maker",
+      sql`NOT ${table.madeByBackfilled} OR ${table.madeById} IS NOT NULL`
+    ),
     // At most one Publish in progress per course (issue #1348) — Publish checks
     // this in-transaction; the partial index makes the DB authoritative.
     uniqueIndex("commit_one_publishing_uniq")
@@ -680,6 +687,7 @@ export const activeTimeSpans = createTable(
     videoId: varchar("video_id", { length: 255 }).references(() => videos.id, {
       onDelete: "set null",
     }),
+    route: varchar("route", { length: 255 }),
     startedAt: timestamp("started_at", {
       mode: "date",
       withTimezone: true,
@@ -1449,6 +1457,41 @@ export const planningDiagrams = createTable("planning_diagram", {
     .default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const planningPlacements = createTable(
+  "planning_placement",
+  {
+    courseId: varchar("course_id", { length: 255 })
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<PlacementKind>().notNull(),
+    lineageId: varchar("lineage_id", { length: 255 }).notNull(),
+    x: doublePrecision("x"),
+    y: doublePrecision("y"),
+    w: doublePrecision("w"),
+    h: doublePrecision("h"),
+    colour: text("colour"),
+    updatedAt: timestamp("updated_at", {
+      mode: "date",
+      withTimezone: true,
+    })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.courseId, table.kind, table.lineageId] }),
+    check(
+      "planning_placement_kind_valid",
+      sql`${table.kind} IN ('goal', 'lesson', 'section')`
+    ),
+    check(
+      "planning_placement_box_has_geometry",
+      sql`${table.kind} = 'section' OR (${table.x} IS NOT NULL AND ${table.y} IS NOT NULL AND ${table.w} IS NOT NULL AND ${table.h} IS NOT NULL)`
+    ),
+  ]
+);
+
+export type PlacementKind = "goal" | "lesson" | "section";
+
 export namespace DB {
   export interface Clip extends Omit<InferSelectModel<typeof clips>, "id"> {
     id: DatabaseId;
@@ -1693,6 +1736,10 @@ export const commitsRelations = relations(commits, ({ one, many }) => ({
     fields: [commits.repoId],
     references: [courses.id],
   }),
+  madeBy: one(users, {
+    fields: [commits.madeById],
+    references: [users.id],
+  }),
   sections: many(sections),
   learningGoals: many(learningGoals),
 }));
@@ -1704,6 +1751,8 @@ export const coursesRelations = relations(courses, ({ many }) => ({
 export { youtubeAuth, aiHeroAuth, dropboxAuth } from "./schema-auth.js";
 export { apiTokens } from "./schema-api-token.js";
 export { users } from "./schema-user.js";
+export { logins, loginRequests, loginLinks } from "./schema-login.js";
+export { edits } from "./schema-edit.js";
 export {
   jobs,
   jobEvents,

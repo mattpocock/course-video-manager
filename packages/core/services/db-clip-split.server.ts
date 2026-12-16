@@ -28,6 +28,7 @@ import {
 import { writeTranscriptWords } from "./db-transcript-word-operations.server.js";
 import { requireDraftForClip } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -179,6 +180,8 @@ export const createClipSplitOperationsUnwrapped = (db: Database) => {
     const right = yield* makeDbCall(() =>
       db.query.clips.findFirst({ where: eq(clips.id, rightId) })
     );
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "update" });
+    yield* recordEdit(db, { kind: "clip", id: rightId, action: "create" });
     return { left: left!, right: right! };
   });
 

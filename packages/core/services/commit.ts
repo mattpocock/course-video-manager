@@ -1,6 +1,15 @@
 import type { DraftOrCommitState, commits } from "../db/schema.js";
 
+export interface CommitMaker {
+  readonly id: string;
+  readonly name: string;
+}
+
 export type DraftOrCommitRow = typeof commits.$inferSelect;
+
+export type WithMaker<Row extends DraftOrCommitRow> = Row & {
+  readonly madeBy: CommitMaker | null;
+};
 
 type CommitStoredState = Exclude<DraftOrCommitState, "draft">;
 
@@ -45,11 +54,13 @@ export interface Branch {
 
 export const MAIN_BRANCH_NAME = "main";
 
-export const isDraft = (row: DraftOrCommitRow): row is Draft =>
-  row.commitState === "draft";
+export const isDraft = <Row extends DraftOrCommitRow>(
+  row: Row
+): row is Row & Draft => row.commitState === "draft";
 
-export const isCommit = (row: DraftOrCommitRow): row is Commit =>
-  row.commitState !== "draft";
+export const isCommit = <Row extends DraftOrCommitRow>(
+  row: Row
+): row is Row & Commit => row.commitState !== "draft";
 
 export const mainBranchOf = (
   draft: Draft,

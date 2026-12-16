@@ -32,6 +32,7 @@ import { requireDraftForVideo } from "./draft-guard.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { toDate } from "../features/time/clock.js";
+import { recordEdit, recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -303,15 +304,24 @@ export const createPostingQueueOperations = (db: Database) => {
           for (const e of newEntries) {
             yield* requireDraftForVideo(tx, e.videoId);
           }
-          yield* makeDbCall(() =>
-            tx.insert(postingQueueEntries).values(
-              newEntries.map((e) => ({
-                ...e,
-                queuedAt: toDate(input.now),
-                state: "queued" as const,
-                claimedAt: postNowDate(postNowAt.get(e.videoId)),
-              }))
-            )
+          const inserted = yield* makeDbCall(() =>
+            tx
+              .insert(postingQueueEntries)
+              .values(
+                newEntries.map((e) => ({
+                  ...e,
+                  queuedAt: toDate(input.now),
+                  state: "queued" as const,
+                  claimedAt: postNowDate(postNowAt.get(e.videoId)),
+                }))
+              )
+              .returning({ id: postingQueueEntries.id })
+          );
+          yield* recordEdits(
+            tx,
+            "posting-queue-entry",
+            inserted.map((row) => row.id),
+            "create"
           );
         })
       );
@@ -349,6 +359,11 @@ export const createPostingQueueOperations = (db: Database) => {
                 )
               )
           );
+          yield* recordEdit(tx, {
+            kind: "posting-queue-entry",
+            id: entry.id,
+            action: "update",
+          });
         }
       })
     );

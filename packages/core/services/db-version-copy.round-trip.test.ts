@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
@@ -46,6 +47,8 @@ const NOT_CARRIED: Record<string, string> = {
     "retired: a goal's Section is its Lesson's (ADR 0063), so no copy writes it",
   "learning_goal_dependency.createdAt": "a copy is a new row",
   "lesson.createdAt": "a copy is a new row",
+  "lesson.dependencies":
+    "re-pointed by Lineage at the copy's Lessons (lesson-dependency-copy.test.ts)",
   "video.createdAt": "a copy is a new row",
   "video.updatedAt": "a copy is a new row",
   "chapter.createdAt": "a copy is a new row",
@@ -187,7 +190,7 @@ describe("Commit round trip — the Commit is the Draft, row for row", () => {
           name: "v1",
           description: "",
         });
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     const of = await signaturesBelow(

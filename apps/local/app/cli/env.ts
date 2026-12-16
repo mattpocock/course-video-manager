@@ -3,6 +3,7 @@ import { resolveDatabaseUrl } from "@cvm/core/db/database-url";
 import { isInsideGitWorktree } from "@cvm/core/git-worktree";
 import { join } from "node:path";
 import { verifyCloneFromEnv, verifyCloneRequested } from "./verify-clone";
+import { readSavedLogin, type SavedLogin } from "./saved-logins";
 import {
   installLocationRepoRoot,
   readEnvValue,
@@ -117,7 +118,11 @@ export const resolveAppUrl = (): string =>
     ""
   );
 
-export const ensureApiConfig = (): EnsureApiConfigResult => {
+export const ensureApiConfig = (
+  options: {
+    readonly allowNoToken?: boolean;
+  } = {}
+): EnsureApiConfigResult => {
   // Verify-clone mode never falls through to whatever else is configured: a
   // run asked to stay on its clone and can't, so it sends nothing at all.
   if (verifyCloneRequested()) {
@@ -134,27 +139,47 @@ export const ensureApiConfig = (): EnsureApiConfigResult => {
   }
 
   const baseUrl = resolveEnvKey(API_URL_ENV_KEY);
-  const token = resolveEnvKey(API_TOKEN_ENV_KEY);
+  const envToken = resolveEnvKey(API_TOKEN_ENV_KEY);
 
-  const missing = [
-    baseUrl == null ? API_URL_ENV_KEY : undefined,
-    token == null ? API_TOKEN_ENV_KEY : undefined,
-  ].filter((key): key is string => key !== undefined);
+  if (baseUrl == null) {
+    return configurationError(
+      `${API_URL_ENV_KEY} is not set. cvm reaches the domain data over HTTP: set ${API_URL_ENV_KEY} to the deployed Course Video Manager API, then run \`cvm login\` (or set ${API_TOKEN_ENV_KEY} to an Agent Key).`
+    );
+  }
+  process.env[API_URL_ENV_KEY] = baseUrl;
 
-  if (missing.length > 0) {
-    return {
-      ok: false,
-      error: {
-        _tag: "ConfigurationError",
-        message: `${missing.join(" and ")} ${missing.length === 1 ? "is" : "are"} not set. cvm reaches the domain data over HTTP: set ${API_URL_ENV_KEY} to the deployed Course Video Manager API and ${API_TOKEN_ENV_KEY} to a token minted from its UI.`,
-      },
-    };
+  let saved: SavedLogin | undefined;
+  if (envToken == null) {
+    try {
+      saved = readSavedLogin(baseUrl);
+    } catch (error) {
+      return configurationError(
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+  }
+  const token = chooseToken({ envToken, savedLogin: saved?.secret });
+
+  if (token === undefined) {
+    if (options.allowNoToken) return { ok: true, baseUrl, token: "" };
+    return configurationError(
+      `No credential: run \`cvm login\` to log this machine in, or set ${API_TOKEN_ENV_KEY} to an Agent Key.`
+    );
   }
 
-  process.env[API_URL_ENV_KEY] = baseUrl;
-  process.env[API_TOKEN_ENV_KEY] = token;
-  return { ok: true, baseUrl: baseUrl!, token: token! };
+  if (envToken != null) process.env[API_TOKEN_ENV_KEY] = envToken;
+  return { ok: true, baseUrl, token };
 };
+
+export const chooseToken = (sources: {
+  readonly envToken: string | undefined | null;
+  readonly savedLogin: string | undefined;
+}): string | undefined => sources.envToken ?? sources.savedLogin;
+
+const configurationError = (message: string): EnsureApiConfigResult => ({
+  ok: false,
+  error: { _tag: "ConfigurationError", message },
+});
 
 export const ensureDatabaseUrl = (): EnsureDatabaseUrlResult => {
   const existing = resolveDatabaseUrl();

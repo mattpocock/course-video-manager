@@ -12,6 +12,7 @@ import { requireDraftForPostingQueueEntry } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { toDate } from "../features/time/clock.js";
+import { recordEdit, recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -154,6 +155,11 @@ export const createPostingQueueChanges = (db: Database) => {
             .set({ order: generateKeyBetween(below, above) })
             .where(eq(postingQueueEntries.id, target.id))
         );
+        yield* recordEdit(tx, {
+          kind: "posting-queue-entry",
+          id: target.id,
+          action: "move",
+        });
       })
     );
   });
@@ -231,6 +237,12 @@ export const createPostingQueueChanges = (db: Database) => {
               )
           );
         }
+        yield* recordEdits(
+          tx,
+          "posting-queue-entry",
+          [...leaving, ...failed].map((entry) => entry.id),
+          "archive"
+        );
       })
     );
   });

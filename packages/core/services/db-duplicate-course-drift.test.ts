@@ -51,7 +51,6 @@ describe("duplicateCourse — schema-drift guard", () => {
         "description",
         "icon",
         "priority",
-        "dependencies",
         "authoringStatus",
         "optional",
         "order",
@@ -64,6 +63,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "lineageId",
         "archived",
         "createdAt",
+        "dependencies",
       ],
     },
     video: {
