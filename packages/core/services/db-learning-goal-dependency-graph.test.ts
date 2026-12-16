@@ -16,15 +16,19 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  LearningGoalDependencyOperationsService | LearningGoalOperationsService
+  | LearningGoalDependencyOperationsService
+  | LearningGoalOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     LearningGoalDependencyOperationsService.Default,
     LearningGoalOperationsService.Default
   ).pipe(

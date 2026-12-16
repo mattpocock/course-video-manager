@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 
@@ -24,6 +25,7 @@ const setup = async () => {
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
 
   const testLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseWriteService.Default,
     CourseOperationsService.Default,
     CommitOperationsService.Default,
@@ -31,6 +33,7 @@ const setup = async () => {
   ).pipe(Layer.provide(drizzleLayer));
 
   const dbLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default
@@ -40,7 +43,7 @@ const setup = async () => {
     effect: Effect.Effect<
       A,
       E,
-      CourseWriteService | LessonSectionOperationsService
+      CourseWriteService | LessonSectionOperationsService | ActingUser
     >
   ) => Effect.runPromise(effect.pipe(Effect.provide(testLayer)));
 

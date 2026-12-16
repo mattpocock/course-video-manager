@@ -48,6 +48,7 @@ import {
 import { eq } from "drizzle-orm";
 import { EXPORT_HASH_RENAME_MARKER } from "./export-hash-rename";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 export let testDb: TestDb;
 let finishedVideosDir: string;
@@ -115,6 +116,7 @@ export const setupUploads = async (opts?: {
 
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   const dbLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,
@@ -260,6 +262,7 @@ export const setupUploads = async (opts?: {
   );
 
   const testLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,

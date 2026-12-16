@@ -2,6 +2,7 @@ import { Cause, Effect, Exit, Option } from "effect";
 import { describe, expect, it } from "vitest";
 import { handleClipServiceEvent } from "./clip-service-handler";
 import type { Database } from "@/services/drizzle-service.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // A database whose insert rejects, the way a dropped connection does.
 const rejectingDb = (cause: Error) =>
@@ -26,7 +27,7 @@ describe("handleClipServiceEvent: a rejected promise is a typed failure", () => 
       handleClipServiceEvent(rejectingDb(cause), {
         type: "create-video",
         title: "A video",
-      })
+      }).pipe(Effect.provide(ActingUser.test))
     );
     expect(failureTag(exit)).toEqual(Option.some("UnknownDBServiceError"));
   });

@@ -11,6 +11,7 @@ import {
   clipService,
   testDb,
 } from "./clip-service-test-setup";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 setupClipServiceTests();
 
@@ -49,15 +50,17 @@ const seedVideo = async (
       });
     } else if (entry.startsWith("clip:")) {
       await Effect.runPromise(
-        createClipOperations(DrizzleService.make(testDb)).createClip({
-          videoId: video.id,
-          videoFilename: "x.mp4",
-          sourceStartTime: 0,
-          sourceEndTime: 1,
-          text: entry,
-          transcriptWords: [],
-          beforeItemId: null,
-        })
+        createClipOperations(DrizzleService.make(testDb))
+          .createClip({
+            videoId: video.id,
+            videoFilename: "x.mp4",
+            sourceStartTime: 0,
+            sourceEndTime: 1,
+            text: entry,
+            transcriptWords: [],
+            beforeItemId: null,
+          })
+          .pipe(Effect.provide(ActingUser.test))
       );
     } else {
       const rows = await testDb

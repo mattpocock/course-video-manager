@@ -21,10 +21,11 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  LearningGoalOperationsService | LessonSectionOperationsService
+  LearningGoalOperationsService | LessonSectionOperationsService | ActingUser
 >;
 
 beforeAll(async () => {
@@ -32,6 +33,7 @@ beforeAll(async () => {
   testDb = result.testDb;
 
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     LearningGoalOperationsService.Default,
     LessonSectionOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)));

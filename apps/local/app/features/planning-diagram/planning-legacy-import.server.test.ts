@@ -20,6 +20,7 @@ import { writePlanningDependency } from "./planning-dependency-writes.server";
 import { savePlanningDiagramDocument } from "./planning-diagram-writes.server";
 import { importPlanningLegacy } from "./planning-legacy-import.server";
 import { loadPlanningSeed } from "./planning-seed.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
@@ -30,11 +31,13 @@ let testLayer: Layer.Layer<
   | LessonSectionOperationsService
   | PlanningDiagramOperationsService
   | NodeContext.NodeContext
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,

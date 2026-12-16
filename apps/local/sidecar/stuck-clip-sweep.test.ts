@@ -12,14 +12,16 @@ import * as schema from "@cvm/core/db/schema";
 import type { JobStatus } from "@cvm/core/db/schema-jobs";
 import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { sweepStuckClips } from "./stuck-clip-sweep";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let dbLayer: Layer.Layer<ClipOperationsService>;
+let dbLayer: Layer.Layer<ClipOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   dbLayer = ClipOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
 });
 

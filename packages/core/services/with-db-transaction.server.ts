@@ -13,7 +13,15 @@ class TransactionRollback extends Error {
   }
 }
 
-export const withDbTransaction = <A, E>(
+export const withDbTransaction = <A, E, R = never>(
+  db: Database,
+  fn: (tx: Database) => Effect.Effect<A, E, R>
+): Effect.Effect<A, E | UnknownDBServiceError, R> =>
+  Effect.flatMap(Effect.context<R>(), (context) =>
+    inTransaction(db, (tx) => Effect.provide(fn(tx), context))
+  );
+
+const inTransaction = <A, E>(
   db: Database,
   fn: (tx: Database) => Effect.Effect<A, E>
 ): Effect.Effect<A, E | UnknownDBServiceError> =>

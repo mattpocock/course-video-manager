@@ -34,6 +34,7 @@ import {
   fakeSpeech,
   makeClipMockupRun,
 } from "./cli-clip-mockup-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
@@ -104,7 +105,8 @@ const insertClip = (
             Layer.succeed(DrizzleService, DrizzleService.make(testDb))
           )
         )
-      )
+      ),
+      Effect.provide(ActingUser.test)
     )
   );
 

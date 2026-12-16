@@ -32,10 +32,11 @@ export interface MintedApiToken extends ApiTokenSummary {
   readonly secret: string;
 }
 
-/** Who a presented token belongs to. Deliberately carries no privileges: v1 tokens are unscoped. */
+/** A presented token that checked out, and the User it authenticates as. */
 export interface AuthenticatedApiToken {
   readonly id: string;
   readonly name: string;
+  readonly ownerId: string;
 }
 
 export interface MintApiTokenParams {
@@ -146,7 +147,11 @@ export const createApiTokenOperations = (db: Database) => {
           .where(eq(apiTokens.id, row.id))
       );
 
-      return { id: row.id, name: row.name } satisfies AuthenticatedApiToken;
+      return {
+        id: row.id,
+        name: row.name,
+        ownerId: row.ownerId,
+      } satisfies AuthenticatedApiToken;
     });
 
   return { mint, list, revoke, authenticate };

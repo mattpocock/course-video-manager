@@ -10,14 +10,16 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<LearningGoalOperationsService>;
+let testLayer: Layer.Layer<LearningGoalOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = LearningGoalOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb))),
+    Layer.merge(ActingUser.test)
   );
 });
 

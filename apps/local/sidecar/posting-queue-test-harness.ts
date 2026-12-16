@@ -48,6 +48,7 @@ import {
 } from "@/services/short-export-hash";
 import { storageRootsConfig } from "@/services/storage-roots";
 import { toDate, delay, nowMs, now } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // The harness of the Posting Queue tick's tests (#2614, #2615): at a Posting Slot the Sidecar posts the
@@ -191,6 +192,7 @@ export let root: string;
 /** The services every test and the Sidecar run on: the real ones on `db`. */
 const makeLayer = (db: TestDb) =>
   Layer.mergeAll(
+    ActingUser.test,
     JobOperationsService.Default,
     VideoPostOperationsService.Default,
     LinkAuthOperationsService.Default,

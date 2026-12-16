@@ -30,6 +30,7 @@ import {
   startService,
   tmp,
 } from "./recorder-client-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * A Clip's Recorder is its own (ADR 0036, ADR 0051): a Video holding an old
@@ -92,7 +93,9 @@ describe("a Video mixing OBS and CVM-recorder Clips", () => {
     );
     await client.switchScene(video.id, "Camera");
     const { format } = await Effect.runPromise(
-      requireRecordableVideo(testDb as never, video.id)
+      requireRecordableVideo(testDb as never, video.id).pipe(
+        Effect.provide(ActingUser.test)
+      )
     );
     await client.startRecording(video.id, {
       silenceLength: "short",
@@ -119,6 +122,7 @@ describe("a Video mixing OBS and CVM-recorder Clips", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
+            ActingUser.test,
             videoOps(),
             ClipMockupOperationsService.Default.pipe(
               Layer.provide(testDbLayer())

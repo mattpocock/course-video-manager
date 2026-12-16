@@ -27,6 +27,7 @@ import {
 import { isShortExportStale } from "./short-export-hash";
 import { SidecarContextTest } from "./sidecar-context";
 import { ShortOverlayRendererService } from "./short-overlay-renderer";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 describe("RenderVerticalVideoService", () => {
   let testDb: TestDb;
@@ -104,10 +105,17 @@ describe("RenderVerticalVideoService", () => {
     // The real overlay-renderer boundary, over the faked subprocess.
     const overlayRendererLayer =
       ShortOverlayRendererService.DefaultWithoutDependencies.pipe(
-        Layer.provide(Layer.mergeAll(NodeFileSystem.layer, fakeOverlayRenderer))
+        Layer.provide(
+          Layer.mergeAll(
+            ActingUser.test,
+            NodeFileSystem.layer,
+            fakeOverlayRenderer
+          )
+        )
       );
 
     const depsLayer = Layer.mergeAll(
+      ActingUser.test,
       overlayRendererLayer,
       VideoOperationsService.Default.pipe(Layer.provide(dbLayer)),
       ClipOperationsService.Default.pipe(Layer.provide(dbLayer)),
@@ -124,6 +132,7 @@ describe("RenderVerticalVideoService", () => {
     );
 
     return Layer.mergeAll(
+      ActingUser.test,
       depsLayer,
       // A render runs only in the Sidecar; a test stands in for it.
       SidecarContextTest,
@@ -411,6 +420,7 @@ describe("RenderVerticalVideoService", () => {
 
       const dbLayer = Layer.succeed(DrizzleService, testDb as any);
       const depsLayer = Layer.mergeAll(
+        ActingUser.test,
         VideoOperationsService.Default.pipe(Layer.provide(dbLayer)),
         ClipOperationsService.Default.pipe(Layer.provide(dbLayer)),
         // Never reached: each fails at the concat, before the overlay.
@@ -501,6 +511,7 @@ describe("RenderVerticalVideoService", () => {
 
       const dbLayer = Layer.succeed(DrizzleService, testDb as any);
       const depsLayer = Layer.mergeAll(
+        ActingUser.test,
         VideoOperationsService.Default.pipe(Layer.provide(dbLayer)),
         ClipOperationsService.Default.pipe(Layer.provide(dbLayer)),
         // Never reached: each fails at the concat, before the overlay.

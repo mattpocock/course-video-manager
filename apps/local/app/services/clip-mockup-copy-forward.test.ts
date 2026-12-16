@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { NodeContext } from "@effect/platform-node";
 import {
   createTestDb,
@@ -48,6 +49,7 @@ afterAll(() => {
 
 const layer = () =>
   Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,

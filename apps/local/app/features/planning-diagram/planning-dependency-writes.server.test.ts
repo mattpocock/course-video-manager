@@ -19,6 +19,7 @@ import {
 import { writePlanningDependency } from "./planning-dependency-writes.server";
 import { writePlanningGoal } from "./planning-goal-writes.server";
 import { loadPlanningSeed } from "./planning-seed.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 const CHANGED_ELSEWHERE = {
   ok: false,
@@ -34,11 +35,13 @@ let testLayer: Layer.Layer<
   | LessonSectionOperationsService
   | PlanningDiagramOperationsService
   | NodeContext.NodeContext
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,

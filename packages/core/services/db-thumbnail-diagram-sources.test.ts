@@ -12,6 +12,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * Every insert into a Thumbnail Diagram records its source, so the link
@@ -20,13 +21,14 @@ import {
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  ThumbnailOperationsService | DiagramOperationsService
+  ThumbnailOperationsService | DiagramOperationsService | ActingUser
 >;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     ThumbnailOperationsService.Default,
     DiagramOperationsService.Default
   ).pipe(

@@ -16,6 +16,7 @@ import { MIC_OFFSET_SHARED_WITH_FROZEN_VERSION_MESSAGE } from "@/services/record
 import { and, eq, ne } from "drizzle-orm";
 import { Data, Effect } from "effect";
 import type { ClipServiceEvent } from "@/services/clip-service";
+import type { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * The clip-service half of the draft guard.
@@ -157,16 +158,17 @@ export const requireDraftForClipServiceEvent = Effect.fn(
  * its version-row lock) + dispatch, committed atomically (issue #1403).
  * Reads and standalone-video creation dispatch outside a transaction.
  */
-export const withClipServiceWriteClosure = <A, E>(
+export const withClipServiceWriteClosure = <A, E, R>(
   db: Database,
   event: ClipServiceEvent,
-  run: (db: Database) => Effect.Effect<A, E>
+  run: (db: Database) => Effect.Effect<A, E, R>
 ): Effect.Effect<
   A,
   | E
   | NotDraftError
   | MicOffsetSharedWithFrozenVersionError
-  | UnknownDBServiceError
+  | UnknownDBServiceError,
+  R | ActingUser
 > => {
   switch (event.type) {
     case "create-video":
