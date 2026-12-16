@@ -18,10 +18,12 @@ import { activeTimeCommand } from "./commands/active-time";
 import { pitchCommand } from "./commands/pitch";
 import { deliverableCommand } from "./commands/deliverable";
 import { diagramCommand } from "./commands/diagram";
+import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
 import { loginCommand, logoutCommand } from "./commands/login";
 import { userCommand } from "./commands/user";
+import { WHO_YOU_ARE_HELP } from "./commands/who-you-are.help";
 import { adminCommand } from "./commands/admin";
 import { editLogCommand } from "./commands/edit-log";
 
@@ -41,8 +43,8 @@ Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
-(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add) and
-'course' (publish).
+(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add),
+'placement' (set/colour) and 'course' (publish).
 Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
 
@@ -305,23 +307,11 @@ WRITES
   Publish is heavier than the other writes: it also touches the filesystem
   (Dropbox) and reads publish-only config from the repo .env.
 
-WHO YOU ARE
-  'cvm whoami' prints the Acting User: the User the API runs this cvm as,
-  from its token or Login. A User is a Person or an Agent a Person owns; every
-  token minted before Users belongs to the Agent 'matt/legacy', owned by matt.
-  'cvm logout' logs this machine out.
-  Admins add People: 'cvm user --help'.
-
-EDIT LOG
-  'cvm edit-log' lists the Edit Log as NDJSON, newest first: one append-only
-  Edit per Draft write, Commit, Revert and Publish, naming its User, Course,
-  entity kind, Lineage and action. Filter with --course, --user, --lineage,
-  --action, --since and --until.
-
+${WHO_YOU_ARE_HELP}
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  active-time pitch deliverable diagram user admin
+  active-time pitch deliverable diagram placement user admin
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
@@ -367,6 +357,7 @@ export const rootCommand = Command.make("cvm").pipe(
     pitchCommand,
     deliverableCommand,
     diagramCommand,
+    placementCommand,
     searchCommand,
     whoamiCommand,
     userCommand,

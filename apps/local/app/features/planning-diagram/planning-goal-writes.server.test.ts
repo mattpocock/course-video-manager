@@ -333,6 +333,12 @@ describe("writePlanningGoal", () => {
   );
 });
 
+const withoutLineage = <T extends { lineageId?: string }>(rows: readonly T[]) =>
+  rows.map(({ lineageId, ...row }) => {
+    expect(typeof lineageId).toBe("string");
+    return row;
+  });
+
 describe("loadPlanningSeed", () => {
   it.effect("reads the goals the database has now, on every load", () =>
     Effect.gen(function* () {
@@ -365,7 +371,7 @@ describe("loadPlanningSeed", () => {
       );
 
       const second = yield* loadPlanningSeed("course-1");
-      expect(second.seed.goals).toEqual([
+      expect(withoutLineage(second.seed.goals)).toEqual([
         {
           id: "b",
           lessonId: "l1",
@@ -420,7 +426,7 @@ describe("loadPlanningSeed", () => {
 
         const loaded = yield* loadPlanningSeed("course-1");
 
-        expect(loaded.seed.sections).toEqual([
+        expect(withoutLineage(loaded.seed.sections)).toEqual([
           { id: "s0", title: "Intro" },
           { id: "s1", title: "Basics" },
           { id: "s2", title: "Generics" },
@@ -461,7 +467,7 @@ describe("loadPlanningSeed", () => {
 
         const loaded = yield* loadPlanningSeed("course-1");
 
-        expect(loaded.seed.lessons).toEqual([
+        expect(withoutLineage(loaded.seed.lessons)).toEqual([
           {
             id: "l0",
             sectionId: "s1",
