@@ -1,5 +1,12 @@
 import { Cause, Console, Effect, Exit, type ManagedRuntime } from "effect";
-import { data } from "react-router";
+import { data, type RouterContextProvider } from "react-router";
+import type { ActingUser } from "@cvm/core/services/acting-user";
+import type { CurrentLogin } from "@cvm/core/services/current-login";
+import {
+  asSignedIn,
+  makeSignInGate,
+} from "@/features/sign-in/desktop-login.server";
+import { LoginOperationsService } from "@/services/db-login-operations.server";
 import { type LayerLive, runtimeLive } from "./layer.server";
 import { withRequestTally } from "./slow-request-log.server";
 import { schemaBehindMessageOf } from "./schema-behind.server";
@@ -124,13 +131,21 @@ interface MakeLoaderConfig<A, E, R> {
   }) => Effect.Effect<A, E, R>;
 }
 
-export function makeLoader<A, E, R extends LayerLive>(
-  config: MakeLoaderConfig<A, E, R>,
-  runtime: ManagedRuntime.ManagedRuntime<R, unknown> = runtimeLive
-): (args: {
+type RouteRequirements = LayerLive | ActingUser | CurrentLogin;
+
+interface RouteArgs {
   request: Request;
   params: Record<string, string | undefined>;
-}) => Promise<A> {
+  context?: Readonly<RouterContextProvider>;
+}
+
+export function makeLoader<A, E, R extends RouteRequirements>(
+  config: MakeLoaderConfig<A, E, R>,
+  runtime: ManagedRuntime.ManagedRuntime<
+    Exclude<R, ActingUser | CurrentLogin>,
+    unknown
+  > = runtimeLive
+): (args: RouteArgs) => Promise<A> {
   const errorMap: Record<string, number> = {
     ParseError: 400,
     NotFoundError: 404,
@@ -138,10 +153,13 @@ export function makeLoader<A, E, R extends LayerLive>(
   };
 
   return (args) => {
-    const effect = config.effect({
-      request: args.request,
-      params: args.params,
-    });
+    const effect = asSignedIn(
+      args.context,
+      config.effect({
+        request: args.request,
+        params: args.params,
+      })
+    );
     return runRouteEffect(
       runtime,
       withRequestTally(buildErrorPipeline(effect, errorMap, config.errors))
@@ -149,13 +167,13 @@ export function makeLoader<A, E, R extends LayerLive>(
   };
 }
 
-export function makeAction<A, E, R extends LayerLive>(
+export function makeAction<A, E, R extends RouteRequirements>(
   config: MakeActionConfig<A, E, R>,
-  runtime: ManagedRuntime.ManagedRuntime<R, unknown> = runtimeLive
-): (args: {
-  request: Request;
-  params: Record<string, string | undefined>;
-}) => Promise<A> {
+  runtime: ManagedRuntime.ManagedRuntime<
+    Exclude<R, ActingUser | CurrentLogin>,
+    unknown
+  > = runtimeLive
+): (args: RouteArgs) => Promise<A> {
   const errorMap: Record<string, number> = {
     ParseError: 400,
     ...config.errors,
@@ -176,11 +194,14 @@ export function makeAction<A, E, R extends LayerLive>(
       throw data(statusMessage(400), { status: 400 });
     }
 
-    const effect: Effect.Effect<A, E, R> = config.effect({
-      params: args.params,
-      payload,
-      request: args.request,
-    });
+    const effect = asSignedIn(
+      args.context,
+      config.effect({
+        params: args.params,
+        payload,
+        request: args.request,
+      })
+    );
 
     return runRouteEffect(
       runtime,
@@ -188,3 +209,11 @@ export function makeAction<A, E, R extends LayerLive>(
     );
   };
 }
+
+export const signInGate = makeSignInGate((secret) =>
+  runtimeLive.runPromise(
+    Effect.flatMap(LoginOperationsService, (logins) =>
+      logins.resolveLogin(secret)
+    )
+  )
+);

@@ -242,7 +242,7 @@ export const createLoginOperations = (db: Database) => {
       return toView(row);
     });
 
-  const collectRequest = (requestId: string) =>
+  const collect = (requestId: string, kind: LoginKind) =>
     Effect.gen(function* () {
       const at = yield* now;
       const requestHash = hashSecret(requestId);
@@ -268,7 +268,7 @@ export const createLoginOperations = (db: Database) => {
               id: generated.id,
               secretHash: generated.secretHash,
               userId: taken.approvedByUserId,
-              kind: "cli",
+              kind,
               where: taken.host,
               createdAt: at,
               lastUsedAt: at,
@@ -304,6 +304,11 @@ export const createLoginOperations = (db: Database) => {
         login: { ...toSummary(issued, issued.id), secret: generated.secret },
       } satisfies LoginCollection;
     });
+
+  const collectRequest = (requestId: string) => collect(requestId, "cli");
+
+  const collectRequestOnDesktop = (requestId: string) =>
+    collect(requestId, "desktop");
 
   const redeem = (
     secret: string,
@@ -489,6 +494,7 @@ export const createLoginOperations = (db: Database) => {
     getRequest,
     approveRequest,
     collectRequest,
+    collectRequestOnDesktop,
     redeemLink,
     redeemLinkOnDesktop,
     resolveLogin,

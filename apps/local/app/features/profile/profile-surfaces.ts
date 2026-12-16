@@ -11,6 +11,7 @@ export type SidebarEntry =
   | "imported-footage"
   | "storage"
   | "api-tokens"
+  | "account"
   | "footage-stats"
   | "feedback";
 
@@ -45,6 +46,16 @@ const PLANNING_SURFACES: readonly {
     ],
   },
   { entry: "api-tokens", routes: ["/api-tokens"] },
+  {
+    entry: "account",
+    routes: [
+      "/account",
+      "/sign-in",
+      "/sign-out",
+      "/login-links/:secret",
+      "/login-requests/:code",
+    ],
+  },
 ];
 
 const PLANNING_ENTRIES: ReadonlySet<SidebarEntry> = new Set(
@@ -93,4 +104,4 @@ export const surfaceShown = (
 export const PLANNING_404_TITLE = "Not available on the planning profile";
 
 export const planningNotFoundMessage = (pathname: string): string =>
-  `${PLANNING_404_TITLE}: ${pathname}. This machine (CVM_PROFILE=planning) runs Courses, Learning Goals, the Planning Diagram and API Tokens only.`;
+  `${PLANNING_404_TITLE}: ${pathname}. This machine (CVM_PROFILE=planning) runs Courses, Learning Goals, the Planning Diagram, API Tokens and sign-in only.`;
