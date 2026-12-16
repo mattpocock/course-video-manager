@@ -37,7 +37,7 @@ import { makeRemoteLayer } from "./rpc-layer";
 export const cliLayer = Layer.suspend(() => {
   // Built on first use, not at module load, so `runCli` gets to check the
   // configuration and print a clean error before this ever runs.
-  const config = ensureApiConfig();
+  const config = ensureApiConfig({ allowNoToken: true });
   if (!config.ok) throw new Error(config.error.message);
   return makeRemoteLayer({ baseUrl: config.baseUrl, token: config.token });
 });
