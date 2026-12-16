@@ -4131,12 +4131,6 @@
   "apps/local/app/routes/_app._index.tsx": {
     "local(no-comments)": 1
   },
-  "apps/local/app/routes/_app.api-tokens.tsx": {
-    "eslint(no-restricted-globals)": 4,
-    "local(no-comments)": 7,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-misused-promises)": 2
-  },
   "apps/local/app/routes/_app.av-calibration.tsx": {
     "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 2

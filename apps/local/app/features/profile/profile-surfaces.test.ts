@@ -11,7 +11,7 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/courses/c1/sections/s1")).toBe(true);
     expect(allowed("/courses/c1/planning")).toBe(true);
     expect(allowed("/archived-courses")).toBe(true);
-    expect(allowed("/api-tokens")).toBe(true);
+    expect(allowed("/agents")).toBe(true);
   });
 
   it("serves the actions those pages post to", () => {
@@ -57,7 +57,7 @@ describe("routeAllowed on the planning profile", () => {
 
   it("does not match a longer path by its prefix", () => {
     expect(allowed("/courses/c1/planning/extra")).toBe(false);
-    expect(allowed("/api-tokens-old")).toBe(false);
+    expect(allowed("/agents-old")).toBe(false);
   });
 });
 
@@ -71,7 +71,7 @@ describe("routeAllowed on the full profile", () => {
 describe("surfaceShown", () => {
   it("shows only the planning entries on the planning profile", () => {
     expect(surfaceShown("planning", "courses")).toBe(true);
-    expect(surfaceShown("planning", "api-tokens")).toBe(true);
+    expect(surfaceShown("planning", "agents")).toBe(true);
     expect(surfaceShown("planning", "storage")).toBe(false);
     expect(surfaceShown("planning", "av-calibration")).toBe(false);
   });

@@ -305,10 +305,10 @@ export function AppSidebar({ variant }: AppSidebarProps) {
 
       <EntityCard
         icon={<KeyRound className="w-4 h-4 text-muted-foreground" />}
-        label="API Tokens"
-        shown={shown("api-tokens")}
-        href="/api-tokens"
-        active={location.pathname.startsWith("/api-tokens")}
+        label="Agents"
+        shown={shown("agents")}
+        href="/agents"
+        active={location.pathname.startsWith("/agents")}
       />
     </div>
   );

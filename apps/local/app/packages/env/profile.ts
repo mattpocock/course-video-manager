@@ -5,7 +5,7 @@
  * - `full` (unset, and the author's desktop): everything, filming, Footage,
  *   the recorder, the Sidecar, exports and posting.
  * - `planning` (a laptop with no footage): Courses and their structure,
- *   Learning Goals, the Planning Diagram and API Tokens. No Sidecar, so never
+ *   Learning Goals, the Planning Diagram and Agents. No Sidecar, so never
  *   the `sidecar_lease`; no recorder or Stream Deck hub; no Storage Roots
  *   needed; every other route a 404.
  *

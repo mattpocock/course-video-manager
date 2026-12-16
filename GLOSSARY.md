@@ -629,7 +629,7 @@ A **User** who is a human. A Person owns no one and is owned by no one.
 _Avoid_: Human user, Author (when meaning the User)
 
 **Agent**:
-A **User** owned by a **Person**, named `<owner>/<name>`, such as `matt/legacy`, which every **API Token** minted before Users belongs to. Never confuse with an **Agent Session**, a filmed Claude Code session.
+A **User** owned by a **Person**, named `<owner>/<name>`, such as `matt/legacy`, which every key made before Agents belongs to. Any Person makes their own (`cvm agent create`, or the desktop's Agents page). It acts as itself, with its owner's rights, but never makes an Agent or an **Agent Key**. It authenticates with Agent Keys. Never confuse with an **Agent Session**, a filmed Claude Code session.
 _Avoid_: Bot, Service account, Robot
 
 **Admin**:
@@ -637,7 +637,7 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **API Token**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
@@ -662,12 +662,12 @@ _Avoid_: Change, Event, Revision
 
 ### Remote access
 
-**API Token**:
-A credential the author creates so a machine other than theirs can work with the domain data. It authenticates as its owning **User**, today always an **Agent**.
-_Avoid_: API key, Password, Secret
+**Agent Key**:
+A named credential an **Agent** authenticates with, put on a box as `CVM_API_TOKEN`. Only the Agent's owner makes one (`cvm agent-key create`), and its secret is shown once. The owner or an **Admin** lists keys (made and last used, never a secret) and revokes them, one at a time: revoking one leaves the Agent's other keys working. Its name is unique among the Agent's live keys. It expires, 90 days out by default.
+_Avoid_: API Token (the old name: every API Token is now a key of `matt/legacy`), API key, Password, Secret
 
 **Remote Box**:
-Any machine that is not the author's, working with the domain data through an **API Token**.
+Any machine that is not the author's, working with the domain data through an **Agent Key**.
 _Avoid_: Server, Agent machine
 
 **Local-only Command**:
@@ -675,7 +675,7 @@ A command that needs the author's own machine and refuses to run on a **Remote B
 _Avoid_: Offline command, Machine command, Disabled command
 
 **Profile**:
-Which of the app's surfaces a machine runs. The **full** profile, the default, runs everything. The **planning** profile, for a machine with no footage, runs only Courses, their structure, **Learning Goals**, the **Planning Diagram** and **API Tokens**: it runs no **Sidecar** and no recording, and it needs no **Storage Root**.
+Which of the app's surfaces a machine runs. The **full** profile, the default, runs everything. The **planning** profile, for a machine with no footage, runs only Courses, their structure, **Learning Goals**, the **Planning Diagram** and **Agents**: it runs no **Sidecar** and no recording, and it needs no **Storage Root**.
 _Avoid_: Mode, Flavour, Environment
 
 ### Time tracking

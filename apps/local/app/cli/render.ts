@@ -90,6 +90,7 @@ const EXIT_CODES: Record<string, number> = {
   NotAllowedError: 10,
   UserRefusedError: 3,
   LoginRequestLimitError: 4,
+  AgentRefusedError: 3,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,
   CommitNameTakenError: 4,
