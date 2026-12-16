@@ -41,6 +41,8 @@ export const loginService = (client: RpcClient) =>
     logout: rpcMethod((json) => client.rpc.login.logout.$post({ json })),
   }) satisfies RemoteService<LoginOperationsService>;
 
+type RedeemedLoginLink = Extract<LoginCollection, { status: "collected" }>;
+
 export class LoginClient extends Context.Tag("LoginClient")<
   LoginClient,
   {
@@ -54,6 +56,10 @@ export class LoginClient extends Context.Tag("LoginClient")<
     readonly collect: (
       requestId: string
     ) => Effect.Effect<LoginCollection, NotFoundError | WireError>;
+    readonly redeemLink: (
+      secret: string,
+      params: { readonly host: string }
+    ) => Effect.Effect<RedeemedLoginLink, NotFoundError | WireError>;
     readonly logout: (
       secret: string
     ) => Effect.Effect<LoginSummary, NotFoundError | WireError>;
@@ -75,6 +81,12 @@ export const loginClientLayer = (
       callRpc<LoginCollection>(
         (json) => client["login-request"].collect.$post({ json }),
         requestId
+      ),
+    redeemLink: (secret, params) =>
+      callRpc<RedeemedLoginLink>(
+        (json) => client["login-link"].redeem.$post({ json }),
+        secret,
+        params
       ),
     logout: (secret) =>
       callRpc<LoginSummary>((json) =>

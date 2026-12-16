@@ -75,3 +75,26 @@ export const loginRequests = createTable(
     ),
   ]
 );
+
+export const loginLinks = createTable(
+  "login_link",
+  {
+    id: varchar("id", { length: 255 }).notNull().primaryKey(),
+    secretHash: text("secret_hash").notNull(),
+    userId: varchar("user_id", { length: 255 })
+      .notNull()
+      .references(() => users.id),
+    createdByUserId: varchar("created_by_user_id", { length: 255 })
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    expiresAt: timestamp("expires_at", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+    usedAt: timestamp("used_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [index("login_link_user_idx").on(table.userId)]
+);

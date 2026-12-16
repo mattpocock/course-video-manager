@@ -88,6 +88,7 @@ const EXIT_CODES: Record<string, number> = {
   VideoFileInCommitError: 3,
   LearningGoalDependencyLoopError: 9,
   NotAllowedError: 10,
+  UserRefusedError: 3,
   LoginRequestLimitError: 4,
   AgentRefusedError: 3,
   // Defensive: domain error tags that could leak through a command.

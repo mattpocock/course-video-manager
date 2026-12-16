@@ -648,6 +648,10 @@ _Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in
 `cvm login` waiting for a **Person** to approve it: a user code (two groups of four consonants, such as `WDJB-MJHT`) the Person checks against their terminal, and a secret request id the CLI collects its **Login** with, once. It lasts 10 minutes. It is approved from the desktop app or with `cvm login approve <code>`, never by an **Agent**, and the new Login is the approving Person's.
 _Avoid_: Device code, Login code
 
+**Login Link**:
+A one-time way in for a **Person** with no **Login** yet: an **Admin** makes one (`cvm user create` hands one back, `cvm user login-link` makes another) and passes it on by hand, since the CVM sends no email. It works once, within 15 minutes, and becomes a new Login for that Person: `cvm login --link <link>` on the CLI, or the desktop's sign-in. Never for an **Agent**. On the author's machine, `cvm admin login-link <name>` prints one straight from the database, for the first sign-in. Deactivating a User ends any still waiting.
+_Avoid_: Invite, Magic link, Setup link
+
 **Edit Log**:
 The append-only record of who changed what, when: one **Edit** per write to the **Draft**, and per Commit, Revert and Publish. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
 _Avoid_: Audit log, History, Activity feed

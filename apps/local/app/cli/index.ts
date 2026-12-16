@@ -23,6 +23,9 @@ import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
 import { loginCommand, logoutCommand } from "./commands/login";
 import { agentCommand, agentKeyCommand } from "./commands/agent";
+import { userCommand } from "./commands/user";
+import { WHO_YOU_ARE_HELP } from "./commands/who-you-are.help";
+import { adminCommand } from "./commands/admin";
 import { editLogCommand } from "./commands/edit-log";
 
 /**
@@ -174,6 +177,7 @@ WHAT NEEDS A MACHINE
     cvm short render        the Sidecar's ffmpeg and finished-videos/ (the vertical file)
     cvm video export        the same (the Exported Video, as the Export button makes it)
     cvm clip frame          raw footage and the overlay renderer (a Clip's composed frame)
+    cvm admin login-link    the database (a first sign-in)
   Anywhere else they are refused before doing any work — exit 7, _tag
   "LocalOnlyCommandError", with the reason in the message. That is a STOP, not
   a retry: no token, no pull and no repeat will make them work, and nothing is
@@ -304,22 +308,11 @@ WRITES
   Publish is heavier than the other writes: it also touches the filesystem
   (Dropbox) and reads publish-only config from the repo .env.
 
-WHO YOU ARE
-  'cvm whoami' prints the Acting User: the User the API runs this cvm as,
-  from its token or Login. A User is a Person or an Agent a Person owns; every
-  token minted before Users belongs to the Agent 'matt/legacy', owned by matt.
-  'cvm logout' logs this machine out. Agents: 'cvm agent --help'.
-
-EDIT LOG
-  'cvm edit-log' lists the Edit Log as NDJSON, newest first: one append-only
-  Edit per Draft write, Commit, Revert and Publish, naming its User, Course,
-  entity kind, Lineage and action. Filter with --course, --user, --lineage,
-  --action, --since and --until.
-
+${WHO_YOU_ARE_HELP}
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  active-time pitch deliverable diagram placement
+  active-time pitch deliverable diagram placement user admin agent agent-key
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
@@ -368,6 +361,8 @@ export const rootCommand = Command.make("cvm").pipe(
     placementCommand,
     searchCommand,
     whoamiCommand,
+    userCommand,
+    adminCommand,
     loginCommand,
     logoutCommand,
     agentCommand,
