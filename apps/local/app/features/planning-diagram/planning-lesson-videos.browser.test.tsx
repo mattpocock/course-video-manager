@@ -160,11 +160,15 @@ describe("a Lesson box grows to fit its goals", () => {
     const bounds = editor.getShapePageBounds(goal);
     if (!bounds) throw new Error("no bounds");
 
+    const across = editor.getPointInParentSpace(goal, {
+      x: box.x + box.props.w - bounds.w / 2 - 10,
+      y: box.y + box.props.h - bounds.h / 2 - 10,
+    });
     editor.updateShape({
       id: goal.id,
       type: goal.type,
-      x: box.x + box.props.w - bounds.w / 2 - 10,
-      y: box.y + box.props.h - bounds.h / 2 - 10,
+      x: across.x,
+      y: across.y,
     });
     await nextFrame();
     await nextFrame();

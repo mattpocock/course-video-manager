@@ -79,6 +79,25 @@ export function rekeyBoxes(
   if (renamed.size === 0 && dropped.size === 0) return document;
   const idOf = (id: unknown) =>
     typeof id === "string" ? (renamed.get(id) ?? id) : id;
+  const leftBehind = (record: Record<string, unknown>) => {
+    const parentId = record["parentId"];
+    if (typeof parentId !== "string" || !dropped.has(parentId)) return record;
+    const parent = document.store[parentId];
+    if (!isRecord(parent)) return record;
+    const offset = (key: "x" | "y") => {
+      const own = record[key];
+      const above = parent[key];
+      return typeof own === "number" && typeof above === "number"
+        ? own + above
+        : own;
+    };
+    return {
+      ...record,
+      parentId: parent["parentId"],
+      x: offset("x"),
+      y: offset("y"),
+    };
+  };
   const store = Object.fromEntries(
     Object.entries(document.store).flatMap(([id, record]) => {
       if (dropped.has(id)) return [];
@@ -94,8 +113,9 @@ export function rekeyBoxes(
       }
       if (record["typeName"] !== "shape") return [[id, record]];
       const nextId = renamed.get(id) ?? id;
+      const kept = leftBehind(record);
       return [
-        [nextId, { ...record, id: nextId, parentId: idOf(record["parentId"]) }],
+        [nextId, { ...kept, id: nextId, parentId: idOf(kept["parentId"]) }],
       ];
     })
   );
@@ -155,6 +175,11 @@ export function placeBoxes(
       },
     ];
   });
+  const lessonBoxOf = new Map<string, TLShapeId>();
+  for (const box of boxes.filter(isLessonShape)) {
+    if (!lessonBoxOf.has(box.props.lessonId))
+      lessonBoxOf.set(box.props.lessonId, box.id);
+  }
   const lessons = state.lessons.flatMap(
     (lesson): TLCreateShapePartial<LessonShape>[] => {
       const id = lessonBoxShapeId(lesson);
@@ -162,6 +187,7 @@ export function placeBoxes(
       if (!spot || drawn.has(id)) return [];
       if (boxes.some((b) => isLessonShape(b) && b.props.lessonId === lesson.id))
         return [];
+      lessonBoxOf.set(lesson.id, id);
       return [
         {
           id,
@@ -188,10 +214,13 @@ export function placeBoxes(
         boxes.some((b) => isLearningGoalShape(b) && b.props.goalId === goal.id)
       )
         return [];
+      const parent =
+        goal.lessonId === null ? undefined : lessonBoxOf.get(goal.lessonId);
       return [
         {
           id,
           type: LEARNING_GOAL_SHAPE_TYPE,
+          ...(parent ? { parentId: parent } : {}),
           x: spot.x,
           y: spot.y,
           props: {

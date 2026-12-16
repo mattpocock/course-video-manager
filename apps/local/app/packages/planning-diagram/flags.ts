@@ -85,20 +85,21 @@ export type PlanningFlag =
       extra: string[];
     }
   | { kind: "goal-in-two-lessons"; goalId: string; lessonIds: string[] }
-  | { kind: "overlapping-lessons"; lessonIds: string[] }
-  | { kind: "goal-in-other-lesson"; goalId: string; lessonId: string }
-  | { kind: "goal-outside-own-lesson"; goalId: string; lessonId: string };
+  | { kind: "overlapping-lessons"; lessonIds: string[] };
 
 export type PlanningFlagKind = PlanningFlag["kind"];
 
 export const AMBIGUITY_KINDS = [
   "goal-in-two-lessons",
   "overlapping-lessons",
-  "goal-in-other-lesson",
-  "goal-outside-own-lesson",
 ] as const satisfies readonly PlanningFlagKind[];
 
-/** An Ambiguity Flag: a Planning Flag raised by where the boxes sit. */
+/**
+ * An Ambiguity Flag: a Planning Flag raised by where the boxes sit. A goal's
+ * box is drawn inside its own Lesson's box, so a goal box can no longer sit
+ * outside its Lesson's box, or over one it doesn't belong to, unless Lesson
+ * boxes overlap: those are the two left.
+ */
 export type AmbiguityFlag = Extract<
   PlanningFlag,
   { kind: (typeof AMBIGUITY_KINDS)[number] }
@@ -169,8 +170,6 @@ const KIND_ORDER: readonly PlanningFlagKind[] = [
   "lesson-dependency-mismatch",
   "goal-in-two-lessons",
   "overlapping-lessons",
-  "goal-in-other-lesson",
-  "goal-outside-own-lesson",
 ];
 
 /**
@@ -374,12 +373,10 @@ function geometryFlags(
   const boxes = geometry.lessons
     .filter((l) => lessonRank.has(l.lessonId))
     .toSorted((a, b) => byLesson(a.lessonId, b.lessonId));
-  const boxOf = new Map(boxes.map((b) => [b.lessonId, b.box]));
   const flags: PlanningFlag[] = [];
 
   for (const { goalId, center } of geometry.goals) {
     if (!lessonOf.has(goalId)) continue;
-    const own = lessonOf.get(goalId) ?? null;
     const containing = boxes
       .filter((b) => inside(center, b.box))
       .map((b) => b.lessonId);
@@ -389,16 +386,6 @@ function geometryFlags(
         goalId,
         lessonIds: containing,
       });
-    } else if (containing[0] !== undefined && containing[0] !== own) {
-      flags.push({
-        kind: "goal-in-other-lesson",
-        goalId,
-        lessonId: containing[0],
-      });
-    }
-    const ownBox = own === null ? undefined : boxOf.get(own);
-    if (own !== null && ownBox && !inside(center, ownBox)) {
-      flags.push({ kind: "goal-outside-own-lesson", goalId, lessonId: own });
     }
   }
 
@@ -427,9 +414,6 @@ function sortKey(flag: PlanningFlag): { lessons: string[]; goals: string[] } {
       return { goals: [], lessons: flag.lessonIds };
     case "goal-in-two-lessons":
       return { goals: [flag.goalId], lessons: flag.lessonIds };
-    case "goal-in-other-lesson":
-    case "goal-outside-own-lesson":
-      return { goals: [flag.goalId], lessons: [flag.lessonId] };
   }
 }
 
