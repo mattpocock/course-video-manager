@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { ClipOperationsService } from "./db-clip-operations.server.js";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
+import { BranchOperationsService } from "./db-branch-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -18,6 +19,7 @@ type Services =
   | CommitOperationsService
   | LessonSectionOperationsService
   | ClipOperationsService
+  | BranchOperationsService
   | ActingUser;
 let layer: Layer.Layer<Services>;
 
@@ -28,7 +30,8 @@ beforeAll(async () => {
     ActingUser.test,
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
-    ClipOperationsService.Default
+    ClipOperationsService.Default,
+    BranchOperationsService.Default
   ).pipe(Layer.provide(drizzle));
 });
 
@@ -341,5 +344,35 @@ describe("commitDraft", () => {
 
     expect(branch.head?.id).toBe(second.id);
     expect(branch.draft.id).toBe(seed.draft.id);
+  });
+
+  it("moves main's head on its Branch row and records the Commit before it as its parent", async () => {
+    const seed = await seedDraftWithLiveAndArchivedRows();
+    const { commit: first } = await run(commit(seed.course.id, "v1"));
+    const mainOf = () =>
+      run(
+        Effect.flatMap(BranchOperationsService, (svc) =>
+          svc.listBranches(seed.course.id)
+        )
+      );
+    expect(await mainOf()).toMatchObject([
+      { name: "main", owner: null, state: "open", head: { id: first.id } },
+    ]);
+
+    const { commit: second } = await run(commit(seed.course.id, "v2"));
+
+    expect(await mainOf()).toMatchObject([
+      { name: "main", head: { id: second.id, name: "v2" } },
+    ]);
+    const parentsOf = (id: string) =>
+      run(
+        Effect.flatMap(CommitOperationsService, (svc) =>
+          svc.getCommitWithSections(id)
+        )
+      ).then((c) => c.parents);
+    expect(await parentsOf(second.id)).toEqual([
+      { parentId: first.id, position: 0 },
+    ]);
+    expect(await parentsOf(first.id)).toEqual([]);
   });
 });
