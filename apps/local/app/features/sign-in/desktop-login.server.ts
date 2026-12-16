@@ -145,7 +145,11 @@ export const makeSignInGate =
     return renewed(await next(), loginCookie(request, secret));
   };
 
+const setsLoginCookie = (response: Response): boolean =>
+  response.headers.getSetCookie().some((c) => c.startsWith(`${LOGIN_COOKIE}=`));
+
 const renewed = (response: Response, cookie: string): Response => {
+  if (setsLoginCookie(response)) return response;
   try {
     response.headers.append("Set-Cookie", cookie);
     return response;

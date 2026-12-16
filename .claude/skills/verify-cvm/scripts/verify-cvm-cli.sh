@@ -274,7 +274,7 @@ ensure_app_ready() {
   log "cvm: waiting for this run's app to compile $DIAGRAM_RENDER_PATH (up to ${APP_READY_TIMEOUT}s, once per run)"
   local ab=(env -u AGENT_BROWSER_SESSION -u AGENT_BROWSER_SESSION_NAME -u AGENT_BROWSER_PROFILE -u AGENT_BROWSER_STATE
             agent-browser --session "$session")
-  until curl -sf --max-time 5 -o /dev/null "$app/"; do
+  until curl -sf --max-time 5 -o /dev/null "$app/sign-in"; do
     [ "$SECONDS" -lt "$deadline" ] || break
     sleep 2
   done

@@ -390,6 +390,9 @@ describe("signing a device in", () => {
         )
       );
       expect(out.headers.get("Location")).toBe("/sign-in");
+      expect(out.headers.getSetCookie()).toEqual([
+        expect.stringMatching(new RegExp(`^${LOGIN_COOKIE}=; .*Max-Age=0`)),
+      ]);
 
       const after = redirected(
         yield* throughGate(rt, browser("/", { cookie }), whoAmIPage)
