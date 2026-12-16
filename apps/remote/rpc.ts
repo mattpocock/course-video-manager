@@ -4,9 +4,10 @@ import { Cause, Context, Effect, Exit } from "effect";
 import type { Context as HonoContext } from "hono";
 import type { DomainServices } from "@cvm/core/layer";
 import { ActingUser, type User } from "@cvm/core/services/acting-user";
+import { CurrentLogin } from "@cvm/core/services/current-login";
 import type { DrizzleService } from "@cvm/core/services/drizzle-service.server";
 import type { RemoteRuntime } from "./runtime.js";
-import { actingUserOf } from "./auth.js";
+import { actingUserOf, currentLoginOf } from "./auth.js";
 
 /**
  * Run one domain Effect and turn BOTH of its channels into the wire envelope.
@@ -17,16 +18,35 @@ import { actingUserOf } from "./auth.js";
  * SQL statement, and neither is the caller's business.
  *
  * It is also where a request's Acting User is provided: the User its token
- * authenticated as, so every write the call makes knows who made it.
+ * authenticated as, so every write the call makes knows who made it. Beside
+ * it, the Login the request was made with (null for an Agent Key).
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
   actingUser: User,
-  effect: Effect.Effect<A, E, DomainServices | DrizzleService | ActingUser>
+  effect: Effect.Effect<
+    A,
+    E,
+    DomainServices | DrizzleService | ActingUser | CurrentLogin
+  >,
+  loginId: string | null = null
 ): Promise<RpcResponse<A>> => {
   const exit = await runtime.runPromiseExit(
-    Effect.provideService(effect, ActingUser, actingUser)
+    effect.pipe(
+      Effect.provideService(ActingUser, actingUser),
+      Effect.provideService(CurrentLogin, { loginId })
+    )
   );
+  return toRpcResponse(exit);
+};
+
+export const runPublicRpc = async <A, E>(
+  runtime: RemoteRuntime,
+  effect: Effect.Effect<A, E, DomainServices | DrizzleService>
+): Promise<RpcResponse<A>> =>
+  toRpcResponse(await runtime.runPromiseExit(effect));
+
+const toRpcResponse = <A, E>(exit: Exit.Exit<A, E>): RpcResponse<A> => {
   if (Exit.isSuccess(exit)) return { ok: true, value: exit.value };
 
   const failure = Cause.failureOption(exit.cause);
@@ -38,11 +58,20 @@ export const runRpc = async <A, E>(
 
 /**
  * Anything on a service that answers with an Effect — i.e. a domain call. It
- * may need the Acting User, which `runRpc` provides, and nothing else.
+ * may need the Acting User and the current Login, which `runRpc` provides,
+ * and nothing else.
  */
 type ServiceMethod = (
   ...args: never[]
-) => Effect.Effect<unknown, unknown, ActingUser>;
+) => Effect.Effect<unknown, unknown, ActingUser | CurrentLogin>;
+
+type PublicServiceMethod = (
+  ...args: never[]
+) => Effect.Effect<unknown, unknown>;
+
+type PublicMethodsOf<S> = {
+  [K in keyof S]: S[K] extends PublicServiceMethod ? K : never;
+}[keyof S];
 
 /** The names of `S`'s domain calls. Plain fields (`_tag`) are excluded. */
 type MethodsOf<S> = {
@@ -71,22 +100,9 @@ export const forward =
     method: K
   ) =>
   async (c: HonoContext) => {
-    const args = await c.req.json().catch(() => null);
-
-    // Not user-facing validation — the CLI is the only caller and it is typed.
-    // This is the guard that keeps a body of the wrong SHAPE from reaching a
-    // query builder as a spread argument list.
-    if (!Array.isArray(args)) {
-      const body: RpcResponse<never> = {
-        ok: false,
-        error: encodeRpcError(
-          new TransportError({
-            message: `${String(method)} expects a JSON array of arguments`,
-          })
-        ),
-      };
-      return c.json(body, 400);
-    }
+    const parsed = await argumentsOf(c, method);
+    if (!parsed.ok) return parsed.response;
+    const { args } = parsed;
 
     const body: RpcResponse<unknown> = await runRpc(
       runtime,
@@ -95,9 +111,51 @@ export const forward =
         (
           service[method] as (
             ...a: ReadonlyArray<unknown>
-          ) => Effect.Effect<unknown, unknown, ActingUser>
+          ) => Effect.Effect<unknown, unknown, ActingUser | CurrentLogin>
+        )(...args)
+      ),
+      currentLoginOf(c)
+    );
+    return c.json(body);
+  };
+
+export const forwardPublic =
+  <S extends DomainServices, K extends PublicMethodsOf<S>>(
+    runtime: RemoteRuntime,
+    tag: Context.Tag<S, S>,
+    method: K
+  ) =>
+  async (c: HonoContext) => {
+    const parsed = await argumentsOf(c, method);
+    if (!parsed.ok) return parsed.response;
+    const { args } = parsed;
+
+    const body: RpcResponse<unknown> = await runPublicRpc(
+      runtime,
+      Effect.flatMap(tag, (service) =>
+        (
+          service[method] as (
+            ...a: ReadonlyArray<unknown>
+          ) => Effect.Effect<unknown, unknown>
         )(...args)
       )
     );
     return c.json(body);
   };
+
+const argumentsOf = async (c: HonoContext, method: PropertyKey) => {
+  const args: unknown = await c.req.json().catch(() => null);
+  if (Array.isArray(args)) {
+    const list: ReadonlyArray<unknown> = args;
+    return { ok: true as const, args: list };
+  }
+  const body: RpcResponse<never> = {
+    ok: false,
+    error: encodeRpcError(
+      new TransportError({
+        message: `${String(method)} expects a JSON array of arguments`,
+      })
+    ),
+  };
+  return { ok: false as const, response: c.json(body, 400) };
+};

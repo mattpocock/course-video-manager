@@ -1,5 +1,5 @@
 {
-  "id": "7c059e20-316f-4909-838d-a8157f8f4b38",
+  "id": "8ca64549-6515-40ab-a4e0-99a37dfc0c40",
   "prevId": "28d2b4cd-c12f-4396-aecf-76b03b1dea8a",
   "version": "7",
   "dialect": "postgresql",
@@ -3528,98 +3528,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.course-video-manager_planning_placement": {
-      "name": "course-video-manager_planning_placement",
-      "schema": "",
-      "columns": {
-        "course_id": {
-          "name": "course_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lineage_id": {
-          "name": "lineage_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "x": {
-          "name": "x",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "y": {
-          "name": "y",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "w": {
-          "name": "w",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "h": {
-          "name": "h",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "colour": {
-          "name": "colour",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "course-video-manager_planning_placement_course_id_course-video-manager_course_id_fk": {
-          "name": "course-video-manager_planning_placement_course_id_course-video-manager_course_id_fk",
-          "tableFrom": "course-video-manager_planning_placement",
-          "tableTo": "course-video-manager_course",
-          "columnsFrom": ["course_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "course-video-manager_planning_placement_course_id_kind_lineage_id_pk": {
-          "name": "course-video-manager_planning_placement_course_id_kind_lineage_id_pk",
-          "columns": ["course_id", "kind", "lineage_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "planning_placement_kind_valid": {
-          "name": "planning_placement_kind_valid",
-          "value": "\"course-video-manager_planning_placement\".\"kind\" IN ('goal', 'lesson', 'section')"
-        },
-        "planning_placement_box_has_geometry": {
-          "name": "planning_placement_box_has_geometry",
-          "value": "\"course-video-manager_planning_placement\".\"kind\" = 'section' OR (\"course-video-manager_planning_placement\".\"x\" IS NOT NULL AND \"course-video-manager_planning_placement\".\"y\" IS NOT NULL AND \"course-video-manager_planning_placement\".\"w\" IS NOT NULL AND \"course-video-manager_planning_placement\".\"h\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.course-video-manager_posting_queue_entry": {
       "name": "course-video-manager_posting_queue_entry",
       "schema": "",
@@ -5050,6 +4958,211 @@
         "edit_action_valid": {
           "name": "edit_action_valid",
           "value": "\"course-video-manager_edit\".\"action\" IN ('create', 'update', 'move', 'archive', 'restore', 'delete', 'commit', 'revert', 'publish', 'grant', 'revoke')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_login": {
+      "name": "course-video-manager_login",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(255)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "secret_hash": {
+          "name": "secret_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "where": {
+          "name": "where",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_reason": {
+          "name": "end_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "login_user_idx": {
+          "name": "login_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "course-video-manager_login_user_id_course-video-manager_user_id_fk": {
+          "name": "course-video-manager_login_user_id_course-video-manager_user_id_fk",
+          "tableFrom": "course-video-manager_login",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "login_kind_valid": {
+          "name": "login_kind_valid",
+          "value": "\"course-video-manager_login\".\"kind\" IN ('desktop', 'cli')"
+        },
+        "login_end_reason_valid": {
+          "name": "login_end_reason_valid",
+          "value": "\"course-video-manager_login\".\"end_reason\" IN ('logout', 'revoked', 'expired')"
+        },
+        "login_ended_has_reason": {
+          "name": "login_ended_has_reason",
+          "value": "(\"course-video-manager_login\".\"ended_at\" IS NULL) = (\"course-video-manager_login\".\"end_reason\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_login_request": {
+      "name": "course-video-manager_login_request",
+      "schema": "",
+      "columns": {
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_code": {
+          "name": "user_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "host": {
+          "name": "host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approved_by_user_id": {
+          "name": "approved_by_user_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_with_login_id": {
+          "name": "approved_with_login_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "course-video-manager_login_request_approved_by_user_id_course-video-manager_user_id_fk": {
+          "name": "course-video-manager_login_request_approved_by_user_id_course-video-manager_user_id_fk",
+          "tableFrom": "course-video-manager_login_request",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["approved_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "course-video-manager_login_request_approved_with_login_id_course-video-manager_login_id_fk": {
+          "name": "course-video-manager_login_request_approved_with_login_id_course-video-manager_login_id_fk",
+          "tableFrom": "course-video-manager_login_request",
+          "tableTo": "course-video-manager_login",
+          "columnsFrom": ["approved_with_login_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "login_request_user_code_uniq": {
+          "name": "login_request_user_code_uniq",
+          "nullsNotDistinct": false,
+          "columns": ["user_code"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "login_request_approval_complete": {
+          "name": "login_request_approval_complete",
+          "value": "(\"course-video-manager_login_request\".\"approved_by_user_id\" IS NULL) = (\"course-video-manager_login_request\".\"approved_at\" IS NULL)"
         }
       },
       "isRLSEnabled": false

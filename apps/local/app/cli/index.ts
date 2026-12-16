@@ -21,6 +21,7 @@ import { diagramCommand } from "./commands/diagram";
 import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
+import { loginCommand, logoutCommand } from "./commands/login";
 import { editLogCommand } from "./commands/edit-log";
 
 /**
@@ -122,7 +123,8 @@ OUTPUT CONTRACT
   8 changed underneath you (another command edited the same thing between this
   one's read and its write; nothing was written: run it again). A Stale Write
   (below) exits 8 too. 9 is a Learning Goal Dependency that would close a loop
-  ('cvm learning-goal depend --help').
+  ('cvm learning-goal depend --help'). 10 is NotAllowedError: your User may
+  not do that; stop.
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
@@ -144,10 +146,13 @@ WHERE THE DATA LIVES
   cvm works from any working directory):
     CVM_API_URL     the deployed API's base URL
     CVM_API_TOKEN   a token minted from the "API Tokens" page in the local UI
+  Or a Person runs 'cvm login' to save a Login instead (see its --help);
+  CVM_API_TOKEN, when set, wins over it.
   A token is unscoped, expires (90 days by default), and can be revoked at any
   moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
   unknown, expired or revoked; it deliberately never says which. That is NOT a
-  "not found": do not retry it, ask for a new token.
+  "not found": do not retry it, ask for a new token. Except: a Login unused
+  for 90 days says so, once; run 'cvm login'.
 
   cvm also runs from a git checkout, and that checkout can fall behind the
   deployed API. Every request states which schema version it was built against
@@ -282,10 +287,6 @@ WRITES
                                      (an unheld head is preserved first);
                                      'diagram render <snapshotId>' draws a
                                      stored snapshot to a PNG (LOCAL-ONLY)
-    placement set/colour             move or resize one goal's or Lesson's
-                                     box on the Planning Diagram, or set a
-                                     Section's colour, by row id or Lineage
-                                     (last write wins, no Rev)
     course  update                   Set the Course Role, what a Course's
                                      filming is for (--role revenue|audience|
                                      internal|unclassified)
@@ -304,8 +305,9 @@ WRITES
 
 WHO YOU ARE
   'cvm whoami' prints the Acting User: the User the API runs this cvm as,
-  from its token. A User is a Person or an Agent a Person owns; every token
-  minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+  from its token or Login. A User is a Person or an Agent a Person owns; every
+  token minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+  'cvm logout' logs this machine out.
 
 EDIT LOG
   'cvm edit-log' lists the Edit Log as NDJSON, newest first: one append-only
@@ -365,6 +367,8 @@ export const rootCommand = Command.make("cvm").pipe(
     placementCommand,
     searchCommand,
     whoamiCommand,
+    loginCommand,
+    logoutCommand,
     editLogCommand,
   ])
 );

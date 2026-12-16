@@ -50,3 +50,6 @@ export class ConfigurationError extends Data.TaggedError("ConfigurationError")<{
 /** The single message every authentication failure answers with. */
 export const AUTHENTICATION_FAILED_MESSAGE =
   "the API rejected this token — mint a new one in the Course Video Manager UI and put it on this box as CVM_API_TOKEN";
+
+export const LOGIN_EXPIRED_MESSAGE =
+  "This login ended after 90 days unused. Run `cvm login`.";
