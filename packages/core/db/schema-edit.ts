@@ -24,6 +24,16 @@ export const EDIT_ENTITY_KINDS = [
   "posting-queue-entry",
   "commit",
   "course-member",
+  "course",
+  "pitch",
+  "diagram",
+  "diagram-component",
+  "thumbnail",
+  "clip-mockup-comment",
+  "video-file",
+  "learning-goal-dependency",
+  "planning-diagram",
+  "placement",
 ] as const;
 
 export type EditEntityKind = (typeof EDIT_ENTITY_KINDS)[number];

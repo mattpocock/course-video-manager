@@ -4,14 +4,21 @@ import {
   chapters,
   clipMockups,
   clips,
+  clipMockupComments,
   clipWebLinks,
   commits,
   courseMembers,
+  courses,
+  diagramComponents,
+  diagrams,
   learningGoals,
   lessons,
   overlays,
+  pitches,
+  planningDiagrams,
   postingQueueEntries,
   sections,
+  thumbnails,
   videos,
 } from "../db/schema.js";
 import { users } from "../db/schema-user.js";
@@ -32,15 +39,21 @@ const tryDb = <A>(fn: () => Promise<A>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
-export interface EditTarget {
-  readonly kind: EditEntityKind;
-  readonly id: string;
-}
+export type EditTarget =
+  | {
+      readonly kind: Exclude<EditEntityKind, "placement">;
+      readonly id: string;
+    }
+  | {
+      readonly kind: "placement";
+      readonly lineage: string;
+      readonly courseId: string;
+    };
 
-export interface RecordEditInput extends EditTarget {
+export type RecordEditInput = EditTarget & {
   readonly action: EditAction;
   readonly commitId?: string | null;
-}
+};
 
 interface Resolved {
   readonly lineage: string;
@@ -100,8 +113,15 @@ const createCourseWalk = (db: Database) => {
 
 const resolveTarget = (
   db: Database,
-  { kind, id }: EditTarget
+  target: EditTarget
 ): Effect.Effect<Resolved | undefined, UnknownDBServiceError> => {
+  if (target.kind === "placement") {
+    return Effect.succeed({
+      lineage: target.lineage,
+      courseId: target.courseId,
+    });
+  }
+  const { kind, id } = target;
   const walk = createCourseWalk(db);
   const resolved = <A>(
     query: Promise<A[]>,
@@ -199,6 +219,90 @@ const resolveTarget = (
         (row) => row.userId,
         (row) => Effect.succeed(row.courseId)
       );
+    case "course":
+      return resolved(
+        db.select({ id: courses.id }).from(courses).where(eq(courses.id, id)),
+        (row) => row.id,
+        (row) => Effect.succeed(row.id)
+      );
+    case "pitch":
+      return resolved(
+        db.select({ id: pitches.id }).from(pitches).where(eq(pitches.id, id)),
+        (row) => row.id,
+        () => Effect.succeed(null)
+      );
+    case "diagram":
+      return resolved(
+        db
+          .select({ id: diagrams.id })
+          .from(diagrams)
+          .where(eq(diagrams.id, id)),
+        (row) => row.id,
+        () => Effect.succeed(null)
+      );
+    case "diagram-component":
+      return resolved(
+        db
+          .select({ id: diagramComponents.id })
+          .from(diagramComponents)
+          .where(eq(diagramComponents.id, id)),
+        (row) => row.id,
+        () => Effect.succeed(null)
+      );
+    case "thumbnail":
+      return resolved(
+        db
+          .select({
+            lineageId: thumbnails.lineageId,
+            videoId: thumbnails.videoId,
+          })
+          .from(thumbnails)
+          .where(eq(thumbnails.id, id)),
+        (row) => row.lineageId,
+        (row) => walk.ofVideo(row.videoId)
+      );
+    case "clip-mockup-comment":
+      return resolved(
+        db
+          .select({
+            id: clipMockupComments.id,
+            videoId: clipMockupComments.videoId,
+          })
+          .from(clipMockupComments)
+          .where(eq(clipMockupComments.id, id)),
+        (row) => row.id,
+        (row) => walk.ofVideo(row.videoId)
+      );
+    case "video-file":
+      return resolved(
+        db
+          .select({ lineageId: videos.lineageId, lessonId: videos.lessonId })
+          .from(videos)
+          .where(eq(videos.id, id)),
+        (row) => row.lineageId,
+        (row) => walk.ofLesson(row.lessonId)
+      );
+    case "learning-goal-dependency":
+      return resolved(
+        db.select().from(learningGoals).where(eq(learningGoals.id, id)),
+        (row) => row.lineageId,
+        (row) =>
+          row.commitId
+            ? walk.ofVersion(row.commitId)
+            : walk.ofSection(row.sectionId)
+      );
+    case "planning-diagram":
+      return resolved(
+        db
+          .select({
+            id: planningDiagrams.id,
+            courseId: planningDiagrams.courseId,
+          })
+          .from(planningDiagrams)
+          .where(eq(planningDiagrams.id, id)),
+        (row) => row.id,
+        (row) => Effect.succeed(row.courseId)
+      );
   }
 };
 
@@ -232,7 +336,7 @@ export const recordEdit = Effect.fn("recordEdit")(function* (
 
 export const recordEdits = Effect.fn("recordEdits")(function* (
   db: Database,
-  kind: EditEntityKind,
+  kind: Exclude<EditEntityKind, "placement">,
   ids: readonly string[],
   action: EditAction
 ) {
@@ -240,6 +344,9 @@ export const recordEdits = Effect.fn("recordEdits")(function* (
     yield* recordEdit(db, { kind, id, action });
   }
 });
+
+export const archiveAction = (archived: boolean | undefined): EditAction =>
+  archived === undefined ? "update" : archived ? "archive" : "restore";
 
 export const asOneEdit = <A, E, R>(
   db: Database,
@@ -355,8 +462,20 @@ export const createEditLogOperations = (db: Database) => {
     }));
   });
 
-  return { listEdits };
+  const recordVideoFileEdit = Effect.fn("recordVideoFileEdit")(function* (
+    videoId: string,
+    action: VideoFileEditAction
+  ) {
+    yield* recordEdit(db, { kind: "video-file", id: videoId, action });
+  });
+
+  return { listEdits, recordVideoFileEdit };
 };
+
+export type VideoFileEditAction = Extract<
+  EditAction,
+  "create" | "update" | "delete"
+>;
 
 export class EditLogService extends Effect.Service<EditLogService>()(
   "EditLogService",

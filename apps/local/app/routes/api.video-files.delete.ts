@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { makeAction } from "@/services/route-action.server";
+import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { videoFileExists } from "@/services/video-files";
 import { deleteVideoFileByName } from "@/services/video-file-delete.server";
 import { data } from "react-router";
@@ -31,6 +32,7 @@ export const action = makeAction({
       }
 
       yield* deleteVideoFileByName(video.lineageId, parsed.path);
+      yield* (yield* EditLogService).recordVideoFileEdit(video.id, "delete");
 
       return { success: true, path: parsed.path };
     }),

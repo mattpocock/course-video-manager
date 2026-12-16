@@ -229,7 +229,10 @@ const RUN_PATH: Record<
   },
   duplicateCourse: async ({ course }) => {
     const result = await Effect.runPromise(
-      makeDuplicateCourse(db())({ sourceCourseId: course.id, name: "Copy" })
+      makeDuplicateCourse(db())({
+        sourceCourseId: course.id,
+        name: "Copy",
+      }).pipe(Effect.provide(ActingUser.test))
     );
     return result.version.id;
   },

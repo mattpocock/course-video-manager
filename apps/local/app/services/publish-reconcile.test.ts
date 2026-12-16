@@ -89,7 +89,7 @@ const setup = async () => {
         name: "",
       });
       return { course, version };
-    }).pipe(Effect.provide(dbLayer))
+    }).pipe(Effect.provide(Layer.merge(dbLayer, ActingUser.test)))
   );
 
   const commitAndStartPublish = () =>

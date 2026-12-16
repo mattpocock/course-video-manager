@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<VideoOperationsService>;
@@ -54,6 +55,6 @@ describe("unlinkVideoFromPitch", () => {
       expect(updated.id).toBe(video!.id);
       expect(updated.title).toBe("test-vid");
       expect(updated.pitchId).toBeNull();
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

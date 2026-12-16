@@ -4,6 +4,7 @@ import { FileSystem } from "@effect/platform";
 import { Effect, Option } from "effect";
 import path from "node:path";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { deleteVideoFileByName } from "@/services/video-file-delete.server";
 import {
   InvalidVideoFilePathError,
@@ -164,6 +165,10 @@ const addCmd = Command.make(
             );
 
           yield* asParseError(writeVideoFile(row.lineageId, target, content));
+          yield* (yield* EditLogService).recordVideoFileEdit(
+            row.id,
+            exists ? "update" : "create"
+          );
 
           return entryFor(target, content.length);
         })
@@ -222,6 +227,7 @@ const deleteCmd = Command.make(
       }
 
       yield* asParseError(deleteVideoFileByName(row.lineageId, filePath));
+      yield* (yield* EditLogService).recordVideoFileEdit(row.id, "delete");
 
       yield* emitObject({
         videoId: row.id,

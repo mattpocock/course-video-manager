@@ -10,6 +10,8 @@ import {
   isVisibleInTimeline,
 } from "../lib/timeline-visibility.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { asOneEdit } from "./edit-log.server.js";
+import type { ActingUser } from "./acting-user.js";
 import { lockDiagram } from "./lock-diagram.server.js";
 
 type Diagram = typeof diagrams.$inferSelect;
@@ -21,20 +23,22 @@ type DbError = UnknownDBServiceError;
  * writes below — the same ones the playground uses, so there is one code path.
  */
 export interface DiagramPrimitives {
-  createDiagram: (opts?: { name?: string }) => Effect.Effect<Diagram, DbError>;
+  createDiagram: (opts?: {
+    name?: string;
+  }) => Effect.Effect<Diagram, DbError, ActingUser>;
   storeSnapshot: (
     diagramId: string,
     scene: unknown,
     opts: { preserved?: boolean }
-  ) => Effect.Effect<DiagramSnapshot, DbError>;
+  ) => Effect.Effect<DiagramSnapshot, DbError, ActingUser>;
   setSnapshotArchived: (
     snapshotId: string,
     archived: boolean
-  ) => Effect.Effect<DiagramSnapshot, NotFoundError | DbError>;
+  ) => Effect.Effect<DiagramSnapshot, NotFoundError | DbError, ActingUser>;
   restoreSnapshotToHead: (
     diagramId: string,
     snapshotId: string
-  ) => Effect.Effect<Diagram, NotFoundError | DbError>;
+  ) => Effect.Effect<Diagram, NotFoundError | DbError, ActingUser>;
 }
 
 /** Whether a stored tldraw scene has any shape on it (not just a page). */
@@ -65,12 +69,20 @@ export const agentDiagramOperations = (
     scenes: readonly unknown[];
   }) =>
     withDbTransaction(db, (tx) =>
-      writesIn(tx, primitivesFor(tx)).createDiagramFromSnapshots(opts)
+      asOneEdit(
+        tx,
+        writesIn(tx, primitivesFor(tx)).createDiagramFromSnapshots(opts),
+        ({ diagram }) => [{ kind: "diagram", id: diagram.id, action: "create" }]
+      )
     );
 
   const addSnapshotToHead = (diagramId: string, scene: unknown) =>
     withDbTransaction(db, (tx) =>
-      writesIn(tx, primitivesFor(tx)).addSnapshotToHead(diagramId, scene)
+      asOneEdit(
+        tx,
+        writesIn(tx, primitivesFor(tx)).addSnapshotToHead(diagramId, scene),
+        () => [{ kind: "diagram", id: diagramId, action: "update" }]
+      )
     );
 
   const restoreToHead = (
@@ -79,7 +91,15 @@ export const agentDiagramOperations = (
     opts: { expectedHeadHash: string | null | undefined }
   ) =>
     withDbTransaction(db, (tx) =>
-      writesIn(tx, primitivesFor(tx)).restoreToHead(diagramId, snapshotId, opts)
+      asOneEdit(
+        tx,
+        writesIn(tx, primitivesFor(tx)).restoreToHead(
+          diagramId,
+          snapshotId,
+          opts
+        ),
+        () => [{ kind: "diagram", id: diagramId, action: "update" }]
+      )
     );
 
   const updateSnapshot = (
@@ -88,7 +108,20 @@ export const agentDiagramOperations = (
     opts: { expectedContentHash: string }
   ) =>
     withDbTransaction(db, (tx) =>
-      writesIn(tx, primitivesFor(tx)).updateSnapshot(snapshotId, scene, opts)
+      asOneEdit(
+        tx,
+        writesIn(tx, primitivesFor(tx)).updateSnapshot(snapshotId, scene, opts),
+        (result) =>
+          result.outcome === "updated"
+            ? [
+                {
+                  kind: "diagram",
+                  id: result.snapshot.diagramId,
+                  action: "update",
+                },
+              ]
+            : []
+      )
     );
 
   return {

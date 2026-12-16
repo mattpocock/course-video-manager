@@ -16,6 +16,7 @@ import {
   seedCvmRecorderClip,
 } from "../test-utils/cvm-recorder-clip.js";
 import { now } from "../features/time/clock.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CourseOperationsService>;
@@ -32,8 +33,12 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, CourseOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, CourseOperationsService | ActingUser>
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 async function createFullCourseStructure() {
   const [course] = await testDb
