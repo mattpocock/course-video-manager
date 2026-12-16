@@ -6,7 +6,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0072_lesson_dependency_repair";
+const TAG = "0073_lesson_dependency_repair";
 const LESSONS = `"course-video-manager_lesson"`;
 const BACKUP = `"course-video-manager_lesson_dependency_repair_backup"`;
 

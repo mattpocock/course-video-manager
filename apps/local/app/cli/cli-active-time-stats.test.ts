@@ -43,12 +43,13 @@ const worked = (
   activity: string,
   daysAgo: number,
   minutes: number,
-  courseId: string | null = null
+  courseId: string | null = null,
+  route: string | null = null
 ) =>
   testDb.execute(sql`
     INSERT INTO "course-video-manager_active_time_span"
-      (id, activity, course_id, started_at, ended_at)
-    SELECT gen_random_uuid(), ${activity}, ${courseId}, noon, noon + make_interval(mins => ${minutes}::int)
+      (id, activity, course_id, route, started_at, ended_at)
+    SELECT gen_random_uuid(), ${activity}, ${courseId}, ${route}, noon, noon + make_interval(mins => ${minutes}::int)
     FROM (SELECT date_trunc('day', now()) - make_interval(days => ${daysAgo}::int)
                  + interval '12 hours' AS noon) AS day
   `);
@@ -200,11 +201,51 @@ describe("cvm active-time stats", () => {
     ]);
   });
 
-  it("prints no Course split without --by course", async () => {
+  it("splits each window by route with --by route, most first, with spans that name none under null", async () => {
+    await worked("planning", 1, 30, null, "/courses/:courseId");
+    await worked("other", 2, 12, null, "/");
+    await worked("planning", 3, 18, null, "/courses/:courseId");
+    await worked("diagramming", 4, 6);
+
+    const result = await run([
+      "active-time",
+      "stats",
+      "--days",
+      "30",
+      "--time-zone",
+      "UTC",
+      "--by",
+      "route",
+    ]);
+
+    expect(result.stderr).toBe("");
+    expect(result.exitCode).toBe(0);
+    const stats = one<
+      Stats & {
+        current: Window & {
+          routes: Array<{
+            route: string | null;
+            minutes: Record<string, number>;
+          }>;
+        };
+      }
+    >(result.stdout);
+    expect(stats.current).not.toHaveProperty("courses");
+    expect(
+      stats.current.routes.map(({ route, minutes }) => [route, minutes.total])
+    ).toEqual([
+      ["/courses/:courseId", 48],
+      ["/", 12],
+      [null, 6],
+    ]);
+  });
+
+  it("prints no Course or route split without --by", async () => {
     const stats = one<Record<string, Record<string, unknown>>>(
       (await run(["active-time", "stats", "--days", "7"])).stdout
     );
     expect(stats.current).not.toHaveProperty("courses");
+    expect(stats.current).not.toHaveProperty("routes");
   });
 
   it("defaults to UK time, whatever this machine's zone", async () => {

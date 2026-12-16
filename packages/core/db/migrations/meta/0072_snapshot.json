@@ -1,5 +1,5 @@
 {
-  "id": "3e1621cb-c307-41c3-8590-912c47acf85c",
+  "id": "bb5c609e-0be5-4afc-954b-ca23ba3962cc",
   "prevId": "777ee710-e2a0-4fef-9f7a-97ca8322ae3e",
   "version": "7",
   "dialect": "postgresql",
@@ -4618,6 +4618,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "CURRENT_TIMESTAMP"
+        },
+        "route": {
+          "name": "route",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

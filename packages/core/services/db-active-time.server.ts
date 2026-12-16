@@ -29,11 +29,17 @@ export interface ActiveTimeCourse {
   readonly seconds: ActivitySeconds;
 }
 
+export interface ActiveTimeRoute {
+  readonly route: string | null;
+  readonly seconds: ActivitySeconds;
+}
+
 export interface ActiveTimeWindow {
   readonly from: string;
   readonly to: string;
   readonly seconds: ActivitySeconds;
   readonly courses: ReadonlyArray<ActiveTimeCourse>;
+  readonly routes: ReadonlyArray<ActiveTimeRoute>;
   readonly unattributed: ActivitySeconds;
 }
 
@@ -81,6 +87,7 @@ export const recordActiveTimeSpans = Effect.fn("recordActiveTimeSpans")(
               ${courseOfVideo(sql`${span.videoId}`)}
             )`,
             videoId: sql`(SELECT v.id FROM ${videos} v WHERE v.id = ${span.videoId})`,
+            route: span.route,
             startedAt: instant(input.nowMs - span.startedAgoMs),
             endedAt: instant(input.nowMs - span.endedAgoMs),
           }))
@@ -137,11 +144,13 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
             course_id: string | null;
             course_name: string | null;
             course_role: CourseRole | null;
+            route: string | null;
             seconds: number | string;
           }>(sql`
             WITH stretches AS (
               SELECT ${activeTimeSpans.activity} AS activity,
                      ${activeTimeSpans.courseId} AS course_id,
+                     ${activeTimeSpans.route} AS route,
                      ${activeTimeSpans.startedAt} AS started_at,
                      ${activeTimeSpans.endedAt} AS ended_at
               FROM ${activeTimeSpans}
@@ -150,6 +159,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
               UNION ALL
               SELECT 'filming',
                      ${courseOfVideo(sql`${recordingSessions.videoId}`)},
+                     NULL,
                      ${recordingSessions.startedAt},
                      ${sessionEnd}
               FROM ${recordingSessions}
@@ -160,6 +170,7 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
             ranked AS (
               SELECT array_position(${activities}, activity) AS rank,
                      course_id,
+                     route,
                      greatest(started_at, ${previousFrom}) AS started_at,
                      least(ended_at, ${now}) AS ended_at
               FROM stretches
@@ -179,7 +190,9 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
             counted AS (
               SELECT p.started_at, p.ended_at, min(c.rank) AS rank,
                      (array_agg(c.course_id ORDER BY c.rank, c.course_id IS NULL, c.course_id))[1]
-                       AS course_id
+                       AS course_id,
+                     (array_agg(c.route ORDER BY c.rank, c.route IS NULL, c.route))[1]
+                       AS route
               FROM pieces p
               JOIN clipped c
                 ON c.started_at <= p.started_at AND c.ended_at >= p.ended_at
@@ -191,11 +204,12 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
                    counted.course_id,
                    course.name AS course_name,
                    course.role AS course_role,
+                   counted.route,
                    sum(extract(epoch FROM counted.ended_at - counted.started_at))
                      AS seconds
             FROM counted
             LEFT JOIN ${courses} course ON course.id = counted.course_id
-            GROUP BY 1, 2, 3, 4, 5
+            GROUP BY 1, 2, 3, 4, 5, 6
           `)
         ),
         dbCall(() =>
@@ -224,10 +238,14 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
           seconds: Record<Activity, number>;
         }
       >();
+      const byRoute = new Map<string | null, Record<Activity, number>>();
       for (const row of totals.rows) {
         if (row.is_current !== isCurrent) continue;
         const value = Number(row.seconds);
         seconds[row.activity] += value;
+        const routeSeconds = byRoute.get(row.route) ?? emptySeconds();
+        routeSeconds[row.activity] += value;
+        byRoute.set(row.route, routeSeconds);
         if (row.course_id === null) {
           unattributed[row.activity] += value;
           continue;
@@ -249,7 +267,14 @@ export const getActiveTimeByActivity = Effect.fn("getActiveTimeByActivity")(
           a.name.localeCompare(b.name) ||
           a.courseId.localeCompare(b.courseId)
       );
-      return { seconds, courses, unattributed };
+      const routes = [...byRoute.entries()]
+        .map(([route, s]) => ({ route, seconds: s }))
+        .sort(
+          (a, b) =>
+            total(b.seconds) - total(a.seconds) ||
+            (a.route ?? "").localeCompare(b.route ?? "")
+        );
+      return { seconds, courses, routes, unattributed };
     };
     const day = bounds.rows[0];
     if (day === undefined) {
