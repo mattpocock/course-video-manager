@@ -1,6 +1,6 @@
 import { ClipOperationsService } from "@cvm/core/services/db-clip-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -15,7 +15,12 @@ export const clipRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getClipsByIds",
-      forward(runtime, ClipOperationsService, "getClipsByIds", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "getClipsByIds",
+        reads(["clip", 0])
+      )
     )
     .post(
       "/createClip",
@@ -23,7 +28,12 @@ export const clipRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/listTimelineOrder",
-      forward(runtime, ClipOperationsService, "listTimelineOrder", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "listTimelineOrder",
+        reads(["video", 0])
+      )
     )
     .post(
       "/updateClip",
@@ -64,7 +74,12 @@ export const clipRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/listTranscriptWords",
-      forward(runtime, ClipOperationsService, "listTranscriptWords", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "listTranscriptWords",
+        reads(["clip", 0])
+      )
     )
     .post(
       "/replaceTranscriptWords",
@@ -81,7 +96,12 @@ export const clipRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/listClipLayers",
-      forward(runtime, ClipOperationsService, "listClipLayers", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "listClipLayers",
+        reads(["clip", 0])
+      )
     )
     .post(
       "/setClipLayers",

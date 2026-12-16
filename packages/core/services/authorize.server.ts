@@ -110,3 +110,23 @@ export const authorize = (
 
 export const authorizeOnAnyCourse = (db: Database, action: Action) =>
   decideFor(db, action, "any");
+
+export const readableCourseIds = Effect.fn("readableCourseIds")(function* (
+  db: Database
+) {
+  const user = yield* ActingUser;
+  const facts = yield* factsOf(db, user.id);
+  const none: ReadonlySet<string> = new Set();
+  if (facts === null) return none;
+  if (decide(facts.subject, "course.read", null)) return "all" as const;
+  const anyMembership: Rights = { canMerge: false, canPublish: false };
+  if (!decide(facts.subject, "course.read", anyMembership)) return none;
+  const rows = yield* tryDb(() =>
+    db
+      .select({ courseId: courseMembers.courseId })
+      .from(courseMembers)
+      .where(eq(courseMembers.userId, facts.personId))
+  );
+  const readable: ReadonlySet<string> = new Set(rows.map((r) => r.courseId));
+  return readable;
+});

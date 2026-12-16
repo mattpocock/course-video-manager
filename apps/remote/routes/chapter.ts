@@ -1,6 +1,6 @@
 import { ClipOperationsService } from "@cvm/core/services/db-clip-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -17,11 +17,21 @@ export const chapterRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getChaptersByIds",
-      forward(runtime, ClipOperationsService, "getChaptersByIds", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "getChaptersByIds",
+        reads(["chapter", 0])
+      )
     )
     .post(
       "/listChaptersByVideoId",
-      forward(runtime, ClipOperationsService, "listChaptersByVideoId", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "listChaptersByVideoId",
+        reads(["video", 0])
+      )
     )
     .post(
       "/createChapterAtItem",
@@ -51,7 +61,12 @@ export const chapterRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/listVideoChapterPlans",
-      forward(runtime, ClipOperationsService, "listVideoChapterPlans", "admin")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "listVideoChapterPlans",
+        reads(["video", 0])
+      )
     )
     .post(
       "/linkChapterLearningGoals",
