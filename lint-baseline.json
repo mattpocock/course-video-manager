@@ -227,7 +227,7 @@
   "apps/local/app/cli/cli-clip-writes.test.ts": {
     "eslint(no-restricted-globals)": 1,
     "eslint(no-restricted-properties)": 4,
-    "local(no-comments)": 21,
+    "local(no-comments)": 18,
     "local(no-unsafe-as)": 19,
     "typescript(no-non-null-assertion)": 1
   },
@@ -4608,8 +4608,7 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/api.thumbnails.$thumbnailId.update.ts": {
-    "local(no-comments)": 9,
-    "local(no-unsafe-as)": 3,
+    "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/api.thumbnails.create.ts": {

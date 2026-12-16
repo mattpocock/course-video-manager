@@ -14,6 +14,7 @@ import {
 } from "../clip-service-test-setup";
 import { ingestRecorderEvent } from "./ingest.server";
 import { createRecorderEventSequencer } from "./sequencer";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * What the editor needs for the frames-lost alert (#2227), in picture time:
@@ -48,6 +49,7 @@ const feed = async (events: RecordingSessionEvent[]) => {
         ).pipe(
           Effect.provide(
             Layer.mergeAll(
+              ActingUser.test,
               JobOperationsService.Default,
               ClipOperationsService.Default
             ).pipe(

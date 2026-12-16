@@ -1,4 +1,4 @@
-import { describe, it, expect } from "@effect/vitest";
+import { describe, expect, layer } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Either, Layer } from "effect";
 import { eq } from "drizzle-orm";
@@ -18,15 +18,17 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 const db = () => DrizzleService.make(testDb);
-let commentLayer: Layer.Layer<ClipMockupCommentOperationsService>;
+let commentLayer: Layer.Layer<ClipMockupCommentOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   commentLayer = ClipMockupCommentOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, db()))
+    Layer.provide(Layer.succeed(DrizzleService, db())),
+    Layer.merge(ActingUser.test)
   );
 });
 
@@ -133,159 +135,161 @@ const namesOf = (videoId: string) =>
     )
   );
 
-describe("unarchiveClipMockups", () => {
-  it.effect(
-    "undoes a delete: the same row, in its place, with its Comments",
-    () =>
+layer(ActingUser.test)((it) => {
+  describe("unarchiveClipMockups", () => {
+    it.effect(
+      "undoes a delete: the same row, in its place, with its Comments",
+      () =>
+        Effect.gen(function* () {
+          const { videoId, m2 } = yield* makeTimeline();
+          const comments = yield* ClipMockupCommentOperationsService;
+          yield* comments.createClipMockupComment(
+            { type: "clip-mockup", id: m2 },
+            "Say this slower."
+          );
+          const before = yield* Effect.promise(() =>
+            testDb.query.clipMockups.findFirst({
+              where: eq(schema.clipMockups.id, m2),
+            })
+          );
+
+          yield* createClipMockupOperations(testDb).archiveClipMockups([m2]);
+          expect(yield* namesOf(videoId)).toEqual([
+            "# A",
+            "clip",
+            "m1",
+            "# B",
+            "m3",
+          ]);
+          expect(
+            yield* comments.listClipMockupCommentsByVideoId(videoId)
+          ).toEqual([]);
+
+          const [restored] = yield* unarchiveClipMockups(testDb, [m2]);
+
+          expect(restored).toEqual(before);
+          expect(yield* namesOf(videoId)).toEqual([
+            "# A",
+            "clip",
+            "m1",
+            "m2",
+            "# B",
+            "m3",
+          ]);
+          const back = yield* comments.listClipMockupCommentsByVideoId(videoId);
+          expect(back.map((c) => [c.clipMockupId, c.body])).toEqual([
+            [m2, "Say this slower."],
+          ]);
+        }).pipe(Effect.provide(commentLayer))
+    );
+
+    it.effect("restores nothing when one id is not archived", () =>
       Effect.gen(function* () {
-        const { videoId, m2 } = yield* makeTimeline();
-        const comments = yield* ClipMockupCommentOperationsService;
-        yield* comments.createClipMockupComment(
-          { type: "clip-mockup", id: m2 },
-          "Say this slower."
+        const { m1, m2 } = yield* makeTimeline();
+        yield* createClipMockupOperations(testDb).archiveClipMockups([m1]);
+
+        const result = yield* Effect.either(
+          unarchiveClipMockups(testDb, [m1, m2])
         );
-        const before = yield* Effect.promise(() =>
+
+        expect(Either.isLeft(result)).toBe(true);
+        const row = yield* Effect.promise(() =>
           testDb.query.clipMockups.findFirst({
-            where: eq(schema.clipMockups.id, m2),
+            where: eq(schema.clipMockups.id, m1),
           })
         );
+        expect(row?.archived).toBe(true);
+      })
+    );
 
-        yield* createClipMockupOperations(testDb).archiveClipMockups([m2]);
-        expect(yield* namesOf(videoId)).toEqual([
-          "# A",
-          "clip",
-          "m1",
-          "# B",
-          "m3",
-        ]);
-        expect(
-          yield* comments.listClipMockupCommentsByVideoId(videoId)
-        ).toEqual([]);
-
-        const [restored] = yield* unarchiveClipMockups(testDb, [m2]);
-
-        expect(restored).toEqual(before);
-        expect(yield* namesOf(videoId)).toEqual([
-          "# A",
-          "clip",
-          "m1",
-          "m2",
-          "# B",
-          "m3",
-        ]);
-        const back = yield* comments.listClipMockupCommentsByVideoId(videoId);
-        expect(back.map((c) => [c.clipMockupId, c.body])).toEqual([
-          [m2, "Say this slower."],
-        ]);
-      }).pipe(Effect.provide(commentLayer))
-  );
-
-  it.effect("restores nothing when one id is not archived", () =>
-    Effect.gen(function* () {
-      const { m1, m2 } = yield* makeTimeline();
-      yield* createClipMockupOperations(testDb).archiveClipMockups([m1]);
-
-      const result = yield* Effect.either(
-        unarchiveClipMockups(testDb, [m1, m2])
-      );
-
-      expect(Either.isLeft(result)).toBe(true);
-      const row = yield* Effect.promise(() =>
-        testDb.query.clipMockups.findFirst({
-          where: eq(schema.clipMockups.id, m1),
-        })
-      );
-      expect(row?.archived).toBe(true);
-    })
-  );
-
-  it.effect("refuses a Commit's Clip Mockup", () =>
-    Effect.gen(function* () {
-      const { m1 } = yield* makeTimeline("committed");
-      yield* Effect.promise(() =>
-        testDb
-          .update(schema.clipMockups)
-          .set({ archived: true })
-          .where(eq(schema.clipMockups.id, m1))
-      );
-
-      const result = yield* Effect.either(unarchiveClipMockups(testDb, [m1]));
-
-      expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
-    })
-  );
-});
-
-describe("stepClipMockup", () => {
-  it.effect(
-    "moves one item at a time past Clips, Clip Mockups and Chapters",
-    () =>
+    it.effect("refuses a Commit's Clip Mockup", () =>
       Effect.gen(function* () {
-        const { videoId, m1, m3 } = yield* makeTimeline();
+        const { m1 } = yield* makeTimeline("committed");
+        yield* Effect.promise(() =>
+          testDb
+            .update(schema.clipMockups)
+            .set({ archived: true })
+            .where(eq(schema.clipMockups.id, m1))
+        );
 
-        yield* stepClipMockup(testDb, m1, "up");
+        const result = yield* Effect.either(unarchiveClipMockups(testDb, [m1]));
+
+        expect(Either.isLeft(result) && result.left._tag).toBe("NotDraftError");
+      })
+    );
+  });
+
+  describe("stepClipMockup", () => {
+    it.effect(
+      "moves one item at a time past Clips, Clip Mockups and Chapters",
+      () =>
+        Effect.gen(function* () {
+          const { videoId, m1, m3 } = yield* makeTimeline();
+
+          yield* stepClipMockup(testDb, m1, "up");
+          expect(yield* namesOf(videoId)).toEqual([
+            "# A",
+            "m1",
+            "clip",
+            "m2",
+            "# B",
+            "m3",
+          ]);
+
+          yield* stepClipMockup(testDb, m1, "down");
+          yield* stepClipMockup(testDb, m1, "down");
+          expect(yield* namesOf(videoId)).toEqual([
+            "# A",
+            "clip",
+            "m2",
+            "m1",
+            "# B",
+            "m3",
+          ]);
+
+          yield* stepClipMockup(testDb, m3, "up");
+          expect(yield* namesOf(videoId)).toEqual([
+            "# A",
+            "clip",
+            "m2",
+            "m1",
+            "m3",
+            "# B",
+          ]);
+        })
+    );
+
+    it.effect("does nothing at either end of the timeline", () =>
+      Effect.gen(function* () {
+        const { videoId, m3 } = yield* makeTimeline();
+
+        const moved = yield* stepClipMockup(testDb, m3, "down");
+
+        expect(moved).toBe(false);
+        expect((yield* namesOf(videoId)).at(-1)).toBe("m3");
+      })
+    );
+
+    it.effect("writes nothing when the check refuses", () =>
+      Effect.gen(function* () {
+        const { videoId, m1 } = yield* makeTimeline();
+
+        const result = yield* Effect.either(
+          stepClipMockup(testDb, m1, "up", (_items, beforeId) =>
+            Effect.fail(`refused before ${beforeId}`)
+          )
+        );
+
+        expect(Either.isLeft(result) && result.left).toMatch(/^refused before/);
         expect(yield* namesOf(videoId)).toEqual([
           "# A",
-          "m1",
           "clip",
+          "m1",
           "m2",
           "# B",
           "m3",
-        ]);
-
-        yield* stepClipMockup(testDb, m1, "down");
-        yield* stepClipMockup(testDb, m1, "down");
-        expect(yield* namesOf(videoId)).toEqual([
-          "# A",
-          "clip",
-          "m2",
-          "m1",
-          "# B",
-          "m3",
-        ]);
-
-        yield* stepClipMockup(testDb, m3, "up");
-        expect(yield* namesOf(videoId)).toEqual([
-          "# A",
-          "clip",
-          "m2",
-          "m1",
-          "m3",
-          "# B",
         ]);
       })
-  );
-
-  it.effect("does nothing at either end of the timeline", () =>
-    Effect.gen(function* () {
-      const { videoId, m3 } = yield* makeTimeline();
-
-      const moved = yield* stepClipMockup(testDb, m3, "down");
-
-      expect(moved).toBe(false);
-      expect((yield* namesOf(videoId)).at(-1)).toBe("m3");
-    })
-  );
-
-  it.effect("writes nothing when the check refuses", () =>
-    Effect.gen(function* () {
-      const { videoId, m1 } = yield* makeTimeline();
-
-      const result = yield* Effect.either(
-        stepClipMockup(testDb, m1, "up", (_items, beforeId) =>
-          Effect.fail(`refused before ${beforeId}`)
-        )
-      );
-
-      expect(Either.isLeft(result) && result.left).toMatch(/^refused before/);
-      expect(yield* namesOf(videoId)).toEqual([
-        "# A",
-        "clip",
-        "m1",
-        "m2",
-        "# B",
-        "m3",
-      ]);
-    })
-  );
+    );
+  });
 });

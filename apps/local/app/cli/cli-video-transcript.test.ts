@@ -17,6 +17,7 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
@@ -47,7 +48,8 @@ const insertClip = (videoId: string, text: string) =>
             Layer.succeed(DrizzleService, DrizzleService.make(testDb))
           )
         )
-      )
+      ),
+      Effect.provide(ActingUser.test)
     )
   );
 

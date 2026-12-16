@@ -20,6 +20,10 @@ import {
   tablesBelow,
   type CopyPathName as PathName,
 } from "./version-copy-manifest.js";
+import { ActingUser } from "./acting-user.js";
+
+const runAsTestUser = <A, E>(effect: Effect.Effect<A, E, ActingUser>) =>
+  Effect.runPromise(Effect.provide(effect, ActingUser.test));
 
 /**
  * The TABLE-level copy guard, for every copy path in COPY_PATHS. Hand-listed column
@@ -40,12 +44,13 @@ import {
 // ---------------------------------------------------------------------------
 
 let testDb: TestDb;
-let versionLayer: Layer.Layer<CommitOperationsService>;
+let versionLayer: Layer.Layer<CommitOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   versionLayer = CommitOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 
@@ -264,7 +269,7 @@ const RUN_PATH: Record<
         and(eq(c.videoId, video.id), eq(c.archived, false)),
       orderBy: (c) => c.order,
     });
-    const short = await Effect.runPromise(
+    const short = await runAsTestUser(
       createShortOperationsUnwrapped(db()).createShortFromRanges({
         name: "Short",
         parts: clips.map((c) => ({

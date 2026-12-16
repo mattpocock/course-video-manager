@@ -28,6 +28,7 @@ import {
 } from "@/services/video-posting-context.server";
 import { clipFrame, clipSource } from "@/packages/clip-source";
 import { readEnv } from "@/packages/env";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 type TestServices =
@@ -43,7 +44,7 @@ type TestServices =
   | DrizzleService
   | FileSystem.FileSystem;
 
-let testLayer: Layer.Layer<TestServices>;
+let testLayer: Layer.Layer<TestServices | ActingUser>;
 
 // Video Files go in video-files/ on a temp Storage Root, never the checkout.
 let storageRoot: string;
@@ -67,6 +68,7 @@ beforeAll(async () => {
 
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipOperationsService.Default,
     VideoOperationsService.Default,
     CourseOperationsService.Default,

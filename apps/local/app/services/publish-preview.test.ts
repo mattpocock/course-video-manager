@@ -21,6 +21,7 @@ import { DrizzleService } from "@/services/drizzle-service.server";
 import { previewRelease } from "@/services/publish-preview.server";
 import { dropboxAuth, lessons } from "@/db/schema";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let fakeDropbox: ReturnType<typeof createFakeDropbox>;
@@ -53,6 +54,7 @@ const setup = async () => {
   });
 
   const dbLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default,

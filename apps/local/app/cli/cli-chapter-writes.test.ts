@@ -16,6 +16,7 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // cvm chapter writes: add / update / move / delete, plus list / get.
@@ -27,14 +28,15 @@ import {
 // ===========================================================================
 
 let testDb: TestDb;
-let seedLayer: Layer.Layer<ClipOperationsService>;
+let seedLayer: Layer.Layer<ClipOperationsService | ActingUser>;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   seedLayer = ClipOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(buildWriteLayer(testDb));
 });

@@ -138,6 +138,7 @@ const quotedTableList = async (testDb: TestDb): Promise<string> => {
     sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`
   );
   const list = rows
+    .filter((r) => r.tablename !== "course-video-manager_user")
     .map((r) => `"${r.tablename.replaceAll('"', '""')}"`)
     .join(", ");
   tableListCache.set(testDb, list);
@@ -157,7 +158,8 @@ const DEADLOCK_DETECTED = "40P01";
 const RESET_ATTEMPTS = 5;
 
 /**
- * Truncates every table in the public schema with CASCADE.
+ * Truncates every table in the public schema with CASCADE, except the Users
+ * the template seeds.
  *
  * Call this in `beforeEach` to give each test a clean database without
  * creating a new one. One TRUNCATE naming every table, not one per table.

@@ -7,6 +7,7 @@ import { TransportError } from "@cvm/core/rpc/rpc-errors";
 import { encodeRpcError, type RpcResponse } from "@cvm/core/rpc/wire";
 import { Effect } from "effect";
 import { Hono } from "hono";
+import { actingUserOf } from "../auth.js";
 import { runRpc } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
@@ -88,6 +89,7 @@ export const searchRoutes = (runtime: RemoteRuntime) =>
 
     const body: RpcResponse<unknown> = await runRpc(
       runtime,
+      actingUserOf(c),
       Effect.flatMap(SearchOperationsService, (svc) =>
         svc.search({
           root: request.root,

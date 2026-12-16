@@ -13,6 +13,7 @@ import {
 } from "../clip-service-test-setup";
 import { ingestRecorderEvent } from "./ingest.server";
 import { createRecorderEventSequencer } from "./sequencer";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * A Recording Session remembers the Video Format it was filmed in and whether
@@ -35,6 +36,7 @@ const ingest = (event: RecordingSessionEvent) =>
     ).pipe(
       Effect.provide(
         Layer.mergeAll(
+          ActingUser.test,
           JobOperationsService.Default,
           ClipOperationsService.Default
         ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)))
