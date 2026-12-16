@@ -33,7 +33,7 @@ _Avoid_: Objective, Outcome
 ### Commits and the Draft
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 

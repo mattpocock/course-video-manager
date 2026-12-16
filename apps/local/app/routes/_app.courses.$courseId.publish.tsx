@@ -49,6 +49,8 @@ import { commitFromPublishPage } from "@/services/publish-page-commit.server";
 import { previewRelease } from "@/services/publish-preview.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
 import { RevertPanel } from "@/features/publish/revert-panel";
+import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
+import { toCommitHistory } from "@/features/publish/commit-history";
 import { revertFromPublishPage } from "@/services/publish-page-revert.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
@@ -217,6 +219,7 @@ export const loader = makeLoader({
                     : null,
               },
         revertTarget,
+        commitHistory: toCommitHistory(commits),
         previousVersionName: previousVersion?.name ?? null,
         withTodo: pagePosition(withTodo, true),
         withoutTodo: pagePosition(withoutTodo, false),
@@ -276,6 +279,7 @@ export default function Component(props: Route.ComponentProps) {
     draftHasChanges,
     head,
     revertTarget,
+    commitHistory,
     withTodo,
     withoutTodo,
   } = props.loaderData;
@@ -547,6 +551,8 @@ export default function Component(props: Route.ComponentProps) {
           description={description}
           publishRunning={publishRunning}
         />
+
+        <CommitHistoryPanel commits={commitHistory} />
       </div>
     </div>
   );
