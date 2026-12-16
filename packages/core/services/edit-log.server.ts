@@ -20,6 +20,7 @@ import {
   type EditAction,
   type EditEntityKind,
 } from "../db/schema-edit.js";
+import { toDate } from "../features/time/clock.js";
 import { ActingUser } from "./acting-user.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
@@ -282,8 +283,8 @@ export interface EditLogFilter {
   readonly user?: string;
   readonly lineage?: string;
   readonly action?: EditAction;
-  readonly since?: Date;
-  readonly until?: Date;
+  readonly since?: string;
+  readonly until?: string;
   readonly limit?: number;
 }
 
@@ -316,8 +317,12 @@ export const createEditLogOperations = (db: Database) => {
         ? undefined
         : eq(edits.entityLineage, filter.lineage),
       filter.action === undefined ? undefined : eq(edits.action, filter.action),
-      filter.since === undefined ? undefined : gte(edits.at, filter.since),
-      filter.until === undefined ? undefined : lte(edits.at, filter.until)
+      filter.since === undefined
+        ? undefined
+        : gte(edits.at, toDate(filter.since)),
+      filter.until === undefined
+        ? undefined
+        : lte(edits.at, toDate(filter.until))
     );
     const rows = yield* tryDb(() =>
       db

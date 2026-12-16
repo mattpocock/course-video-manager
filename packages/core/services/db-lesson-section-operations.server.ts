@@ -577,7 +577,10 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
    * are the only work being done.
    */
   const batchUpdateLessonOrders = Effect.fn("batchUpdateLessonOrders")(
-    function* (updates: { id: string; order: number }[]) {
+    function* (
+      updates: { id: string; order: number }[],
+      moved?: readonly string[]
+    ) {
       if (updates.length === 0) return;
       const ids = updates.map((u) => u.id);
       // Guard every distinct owning version — a mixed-version batch must not
@@ -613,10 +616,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       yield* recordEdits(
         db,
         "lesson",
-        movedByReorder(
-          new Map(before.map((row) => [row.id, row.order])),
-          updates
-        ),
+        moved ??
+          movedByReorder(
+            new Map(before.map((row) => [row.id, row.order])),
+            updates
+          ),
         "move"
       );
       return reordered;
@@ -634,7 +638,10 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
    * temporaries first avoids the collision.
    */
   const batchUpdateSectionOrders = Effect.fn("batchUpdateSectionOrders")(
-    function* (updates: { id: string; order: number }[]) {
+    function* (
+      updates: { id: string; order: number }[],
+      moved?: readonly string[]
+    ) {
       if (updates.length === 0) return;
       const ids = updates.map((u) => u.id);
       // Guard every distinct owning version — a mixed-version batch must not
@@ -670,10 +677,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       yield* recordEdits(
         db,
         "section",
-        movedByReorder(
-          new Map(before.map((row) => [row.id, row.order])),
-          updates
-        ),
+        moved ??
+          movedByReorder(
+            new Map(before.map((row) => [row.id, row.order])),
+            updates
+          ),
         "move"
       );
       return reordered;

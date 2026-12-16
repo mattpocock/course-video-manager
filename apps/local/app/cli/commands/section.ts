@@ -445,7 +445,8 @@ const moveCmd = Command.make(
         ...rest.slice(insertAt).map((sec) => sec.id),
       ];
       yield* svc.batchUpdateSectionOrders(
-        newOrderIds.map((sectionId, order) => ({ id: sectionId, order }))
+        newOrderIds.map((sectionId, order) => ({ id: sectionId, order })),
+        [id]
       );
 
       const moved = yield* svc.getSectionWithHierarchyById(id);
