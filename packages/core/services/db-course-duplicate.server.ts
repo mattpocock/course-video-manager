@@ -34,6 +34,10 @@ import {
   insertInChunks,
   type ClipWithChildren,
 } from "./copy-child-rows.js";
+import {
+  copiedLessonDependencies,
+  lessonDependencyCopyFor,
+} from "./lesson-dependency-copy.js";
 
 /**
  * Another Course, archived or not, already holds the name the copy asked for.
@@ -178,8 +182,10 @@ export const makeDuplicateCourse = (db: Database) =>
       learningGoalsToCopy(db, draft.id)
     );
     const goalIds = newIdsFor(sourceGoals);
-    const lessonIds = newIdsFor(
-      sourceSections.flatMap((section) => section.lessons)
+    const sourceLessons = sourceSections.flatMap((section) => section.lessons);
+    const lessonIds = newIdsFor(sourceLessons);
+    const lessonDependencyCopy = yield* makeDbCall(() =>
+      lessonDependencyCopyFor(db, sourceLessons, lessonIds)
     );
     const sectionValues: (typeof sections.$inferInsert)[] = [];
     const lessonValues: (typeof lessons.$inferInsert)[] = [];
@@ -223,7 +229,10 @@ export const makeDuplicateCourse = (db: Database) =>
           description: sourceLesson.description,
           icon: sourceLesson.icon,
           priority: sourceLesson.priority,
-          dependencies: sourceLesson.dependencies,
+          dependencies: copiedLessonDependencies(
+            sourceLesson.dependencies,
+            lessonDependencyCopy
+          ),
           authoringStatus: sourceLesson.authoringStatus,
           optional: sourceLesson.optional,
         });
