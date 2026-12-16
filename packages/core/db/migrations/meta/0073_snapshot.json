@@ -1,5 +1,5 @@
 {
-  "id": "983d8d6a-57a7-4e36-bcfd-adfac8cbad6a",
+  "id": "10dee6e5-c87c-49f4-b0d1-d4f3dcbe50f6",
   "prevId": "bb5c609e-0be5-4afc-954b-ca23ba3962cc",
   "version": "7",
   "dialect": "postgresql",
@@ -1886,19 +1886,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "CURRENT_TIMESTAMP"
-        },
-        "made_by_id": {
-          "name": "made_by_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "made_by_backfilled": {
-          "name": "made_by_backfilled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -1943,26 +1930,12 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "course-video-manager_commit_made_by_id_course-video-manager_user_id_fk": {
-          "name": "course-video-manager_commit_made_by_id_course-video-manager_user_id_fk",
-          "tableFrom": "course-video-manager_commit",
-          "tableTo": "course-video-manager_user",
-          "columnsFrom": ["made_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "commit_backfilled_has_maker": {
-          "name": "commit_backfilled_has_maker",
-          "value": "NOT \"course-video-manager_commit\".\"made_by_backfilled\" OR \"course-video-manager_commit\".\"made_by_id\" IS NOT NULL"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.course-video-manager_course": {

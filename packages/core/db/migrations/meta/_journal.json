@@ -516,8 +516,15 @@
     {
       "idx": 73,
       "version": "7",
-      "when": 1797435522685,
-      "tag": "0073_commit_made_by",
+      "when": 1797435374941,
+      "tag": "0073_lesson_dependency_repair",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797436463963,
+      "tag": "0074_commit_made_by",
       "breakpoints": true
     }
   ]
