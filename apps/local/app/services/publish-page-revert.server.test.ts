@@ -13,15 +13,12 @@ import { revertFromPublishPage } from "./publish-page-revert.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let layer: Layer.Layer<CommitOperationsService | ActingUser>;
+let layer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  layer = Layer.merge(
-    CommitOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
-    ),
-    ActingUser.test
+  layer = CommitOperationsService.Default.pipe(
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
 });
 
@@ -31,7 +28,10 @@ beforeEach(async () => {
 
 const run = <A, E>(
   effect: Effect.Effect<A, E, CommitOperationsService | ActingUser>
-) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
+) =>
+  Effect.runPromise(
+    effect.pipe(Effect.provide(Layer.merge(layer, ActingUser.test)))
+  );
 
 const seedTwoCommits = async () => {
   const [course] = await testDb

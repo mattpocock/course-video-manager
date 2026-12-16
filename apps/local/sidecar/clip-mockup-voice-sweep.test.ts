@@ -28,7 +28,6 @@ let layer: Layer.Layer<
   | JobOperationsService
   | ClipMockupVoiceOperationsService
   | CommitOperationsService
-  | ActingUser
 >;
 
 beforeAll(async () => {
@@ -37,10 +36,7 @@ beforeAll(async () => {
     JobOperationsService.Default,
     ClipMockupVoiceOperationsService.Default,
     CommitOperationsService.Default
-  ).pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
-    Layer.merge(ActingUser.test)
-  );
+  ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
 });
 
 beforeEach(async () => {
@@ -56,7 +52,10 @@ const run = <A, E>(
     | CommitOperationsService
     | ActingUser
   >
-) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
+) =>
+  Effect.runPromise(
+    effect.pipe(Effect.provide(Layer.merge(layer, ActingUser.test)))
+  );
 
 describe("copying a Version's Clip Mockups", () => {
   it("keeps a ready voice's WAV and a failed one failed in the Commit, and voices only the Draft's pending one", async () => {

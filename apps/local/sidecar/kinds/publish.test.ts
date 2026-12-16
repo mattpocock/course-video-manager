@@ -50,7 +50,6 @@ const RESULT = {
 /** What the real `publish`'s type asks for; the fake touches none of it. */
 const untouched = Layer.mergeAll(
   NodeContext.layer,
-  ActingUser.test,
   Layer.succeed(CommitOperationsService, {} as CommitOperationsService),
   Layer.succeed(LinkAuthOperationsService, {} as LinkAuthOperationsService),
   Layer.succeed(VideoEditorLoggerService, {} as VideoEditorLoggerService)
@@ -83,6 +82,7 @@ const layer = (publish: ReturnType<typeof fakePublish>) =>
     publish,
     SidecarContextTest,
     untouched,
+    ActingUser.test,
     JobOperationsService.Default.pipe(
       Layer.provide(Layer.succeed(DrizzleService, testDb as any))
     )

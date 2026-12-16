@@ -18,6 +18,7 @@ import {
 } from "./draft-guard.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { now } from "../features/time/clock.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -78,6 +79,7 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "video", id: opts.videoId, action: "move" });
     return updated;
   });
 
@@ -143,6 +145,7 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "video", id: opts.videoId, action: "move" });
     return updated;
   });
 
@@ -219,6 +222,7 @@ export const createVideoWriteOps = (db: Database) => {
         .returning()
     );
 
+    yield* recordEdit(db, { kind: "video", id: videoId, action: "restore" });
     return updated!;
   });
 
@@ -244,6 +248,11 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
     return updated;
   });
 
@@ -274,6 +283,11 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
     return updated;
   });
 
@@ -300,6 +314,11 @@ export const createVideoWriteOps = (db: Database) => {
         });
       }
 
+      yield* recordEdit(db, {
+        kind: "video",
+        id: opts.videoId,
+        action: "update",
+      });
       return updated;
     }
   );
@@ -332,6 +351,11 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
     return updated;
   });
 
@@ -452,6 +476,11 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
     return updated;
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
@@ -8,19 +9,15 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
-import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService | ActingUser>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = Layer.merge(
-    CommitOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
-    ),
-    ActingUser.test
+  testLayer = CommitOperationsService.Default.pipe(
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
 
@@ -30,7 +27,10 @@ beforeEach(async () => {
 
 const run = <A, E>(
   eff: Effect.Effect<A, E, CommitOperationsService | ActingUser>
-) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 describe("lineageId copy-forward", () => {
   it("copies lineageId forward unchanged at every level, onto new rows", async () => {

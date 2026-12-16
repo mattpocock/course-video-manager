@@ -23,6 +23,7 @@ import {
 } from "./db-service-errors.js";
 import { requireDraftForClips } from "./draft-guard.server.js";
 import type { Database } from "./drizzle-service.server.js";
+import { recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -147,6 +148,7 @@ export const createClipLayerOperationsUnwrapped = (db: Database) => {
           )
       );
     }
+    yield* recordEdits(db, "clip", clipIds, "update");
     return [...layers];
   });
 

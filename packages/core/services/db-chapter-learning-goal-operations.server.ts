@@ -14,6 +14,7 @@ import {
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { requireDraftForChapter } from "./draft-guard.server.js";
+import { asOneEdit, recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -132,6 +133,11 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
             .onConflictDoNothing()
         );
       }
+      yield* recordEdit(db, {
+        kind: "chapter",
+        id: chapterId,
+        action: "update",
+      });
       return yield* learningGoalIdsOf(chapterId);
     }
   );
@@ -154,6 +160,11 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
             )
         );
       }
+      yield* recordEdit(db, {
+        kind: "chapter",
+        id: chapterId,
+        action: "update",
+      });
       return yield* learningGoalIdsOf(chapterId);
     }
   );
@@ -162,10 +173,16 @@ export const createChapterLearningGoalOperationsUnwrapped = (db: Database) => {
     function* (chapterId: string, learningGoalIds: readonly string[]) {
       const current = yield* learningGoalIdsOf(chapterId);
       const wanted = new Set(learningGoalIds);
-      yield* linkChapterLearningGoals(chapterId, [...wanted]);
-      return yield* unlinkChapterLearningGoals(
-        chapterId,
-        current.filter((id) => !wanted.has(id))
+      return yield* asOneEdit(
+        db,
+        Effect.gen(function* () {
+          yield* linkChapterLearningGoals(chapterId, [...wanted]);
+          return yield* unlinkChapterLearningGoals(
+            chapterId,
+            current.filter((id) => !wanted.has(id))
+          );
+        }),
+        () => [{ kind: "chapter", id: chapterId, action: "update" }]
       );
     }
   );

@@ -12,15 +12,12 @@ import { commitFromPublishPage } from "./publish-page-commit.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let layer: Layer.Layer<CommitOperationsService | ActingUser>;
+let layer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  layer = Layer.merge(
-    CommitOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
-    ),
-    ActingUser.test
+  layer = CommitOperationsService.Default.pipe(
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
 });
 
@@ -43,7 +40,11 @@ const seedCourse = async () => {
 };
 
 const commit = (input: Parameters<typeof commitFromPublishPage>[0]) =>
-  Effect.runPromise(commitFromPublishPage(input).pipe(Effect.provide(layer)));
+  Effect.runPromise(
+    commitFromPublishPage(input).pipe(
+      Effect.provide(Layer.merge(layer, ActingUser.test))
+    )
+  );
 
 describe("the publish page's Commit", () => {
   it("records a named Commit of the Draft", async () => {

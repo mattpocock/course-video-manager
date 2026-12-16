@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { toSlug } from "./lesson-path-service.js";
 import { createMoveOps } from "./course-write-move-ops.js";
+import { DrizzleService } from "./drizzle-service.server.js";
 import type { ExpectedRev } from "./stale-write-guard.server.js";
 
 export class CourseWriteService extends Effect.Service<CourseWriteService>()(
@@ -9,6 +10,7 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
   {
     effect: Effect.gen(function* () {
       const lessonSectionOps = yield* LessonSectionOperationsService;
+      const database = yield* DrizzleService;
 
       const addSection = Effect.fn("addSection")(function* (
         draftOrCommitId: string,
@@ -97,8 +99,10 @@ export class CourseWriteService extends Effect.Service<CourseWriteService>()(
         };
       });
 
-      const { moveToSection, moveLessonsToSection } =
-        createMoveOps(lessonSectionOps);
+      const { moveToSection, moveLessonsToSection } = createMoveOps(
+        lessonSectionOps,
+        database
+      );
 
       const renameSection = Effect.fn("renameSection")(function* (
         sectionId: string,

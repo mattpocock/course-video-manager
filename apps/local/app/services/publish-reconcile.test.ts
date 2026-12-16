@@ -58,16 +58,19 @@ const setup = async () => {
     JobOperationsService.Default
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
-    Layer.merge(NodeContext.layer),
-    Layer.merge(ActingUser.test)
+    Layer.merge(NodeContext.layer)
   );
 
   const run = <A, E>(
-    effect: Effect.Effect<A, E, Layer.Layer.Success<typeof dbLayer>>
+    effect: Effect.Effect<
+      A,
+      E,
+      Layer.Layer.Success<typeof dbLayer> | ActingUser
+    >
   ) =>
     Effect.runPromise(
       Effect.either(effect).pipe(
-        Effect.provide(dbLayer),
+        Effect.provide(Layer.merge(dbLayer, ActingUser.test)),
         Effect.withConfigProvider(
           ConfigProvider.fromMap(
             new Map([["DROPBOX_REMOTE_PATH", DROPBOX_REMOTE_PATH]])

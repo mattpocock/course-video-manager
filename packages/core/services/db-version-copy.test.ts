@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -16,19 +17,15 @@ import {
   seedCvmRecorderClip,
 } from "../test-utils/cvm-recorder-clip.js";
 import { now, toDate } from "../features/time/clock.js";
-import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService | ActingUser>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
-  testLayer = Layer.merge(
-    CommitOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
-    ),
-    ActingUser.test
+  testLayer = CommitOperationsService.Default.pipe(
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
 
@@ -38,7 +35,10 @@ beforeEach(async () => {
 
 const run = <A, E>(
   eff: Effect.Effect<A, E, CommitOperationsService | ActingUser>
-) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const commitDraft = (repoId: string) =>
   run(

@@ -8,6 +8,7 @@ import {
 import { isCommit, type Commit, type WithMaker } from "./commit.js";
 import { ActingUser } from "./acting-user.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { recordEdit } from "./edit-log.server.js";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -66,7 +67,10 @@ export const commitDraftThen = <A, E, B, E2>(
   db: Database,
   input: CommitDraftInput,
   copyDraftIntoCommit: CopyDraftIntoCommit<A, E>,
-  after: (transaction: Database, commit: Commit) => Effect.Effect<B, E2>
+  after: (
+    transaction: Database,
+    commit: Commit
+  ) => Effect.Effect<B, E2, ActingUser>
 ): Effect.Effect<
   { commit: WithMaker<Commit>; after: B } & A,
   E | E2 | CommitNameTakenError | NotFoundError | UnknownDBServiceError,
@@ -139,6 +143,12 @@ export const commitDraftThen = <A, E, B, E2>(
           cause: "The Commit row was not returned",
         });
       }
+      yield* recordEdit(transaction, {
+        kind: "commit",
+        id: row.id,
+        action: "commit",
+        commitId: row.id,
+      });
       const copied = yield* copyDraftIntoCommit(transaction, {
         sourceId: draft.id,
         commitId: row.id,

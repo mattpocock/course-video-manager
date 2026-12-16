@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -9,7 +10,6 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
-import { ActingUser } from "./acting-user.js";
 
 /**
  * A copied Video's Thumbnails keep their Thumbnail Diagrams and record the
@@ -18,19 +18,14 @@ import { ActingUser } from "./acting-user.js";
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<
-  CourseOperationsService | CommitOperationsService | ActingUser
->;
+let testLayer: Layer.Layer<CourseOperationsService | CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = Layer.merge(
-    Layer.mergeAll(
-      CourseOperationsService.Default,
-      CommitOperationsService.Default
-    ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any))),
-    ActingUser.test
-  );
+  testLayer = Layer.mergeAll(
+    CourseOperationsService.Default,
+    CommitOperationsService.Default
+  ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as any)));
 });
 
 beforeEach(async () => {
@@ -43,7 +38,10 @@ const run = <A, E>(
     E,
     CourseOperationsService | CommitOperationsService | ActingUser
   >
-) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const drawing = {
   store: { "shape:box": { id: "shape:box", typeName: "shape", type: "text" } },

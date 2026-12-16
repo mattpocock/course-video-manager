@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { SearchOperationsService } from "./db-search-operations.server.js";
@@ -11,27 +12,20 @@ import {
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
 import { eq, sql } from "drizzle-orm";
-import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
-  | CourseOperationsService
-  | CommitOperationsService
-  | SearchOperationsService
-  | ActingUser
+  CourseOperationsService | CommitOperationsService | SearchOperationsService
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = Layer.merge(
-    Layer.mergeAll(
-      CourseOperationsService.Default,
-      CommitOperationsService.Default,
-      SearchOperationsService.Default
-    ).pipe(
-      Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
-    ),
-    ActingUser.test
+  testLayer = Layer.mergeAll(
+    CourseOperationsService.Default,
+    CommitOperationsService.Default,
+    SearchOperationsService.Default
+  ).pipe(
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
 });
 
@@ -48,7 +42,10 @@ const run = <A, E>(
     | SearchOperationsService
     | ActingUser
   >
-) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const only = <T>(rows: readonly T[]): T => {
   const [row] = rows;

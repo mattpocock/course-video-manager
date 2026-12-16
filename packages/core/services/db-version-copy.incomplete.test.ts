@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { sql } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -9,18 +10,14 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
-import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<CommitOperationsService | ActingUser>;
+let testLayer: Layer.Layer<CommitOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  testLayer = Layer.merge(
-    CommitOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
-    ),
-    ActingUser.test
+  testLayer = CommitOperationsService.Default.pipe(
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
   );
 });
 
@@ -103,7 +100,10 @@ describe("Commit refuses a copy that leaves a table short", () => {
           name: "v1",
           description: "",
         });
-      }).pipe(Effect.flip, Effect.provide(testLayer))
+      }).pipe(
+        Effect.flip,
+        Effect.provide(Layer.merge(testLayer, ActingUser.test))
+      )
     );
 
     expect(error).toMatchObject({

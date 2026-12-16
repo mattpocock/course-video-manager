@@ -16,6 +16,7 @@ import {
 } from "./commit.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { recordEdit } from "./edit-log.server.js";
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -114,6 +115,12 @@ export const startPublishIn = (
         cause: `The Commit ${input.commitId} changed state while its Publish started`,
       });
     }
+    yield* recordEdit(transaction, {
+      kind: "commit",
+      id: started.id,
+      action: "publish",
+      commitId: started.id,
+    });
     return { commit: started };
   });
 
