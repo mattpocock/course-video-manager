@@ -54,6 +54,8 @@ describe("cvm commit list", () => {
         description: "first publish",
         publishStatus: "landed",
         createdAt: "2020-01-01T00:00:00.000Z",
+        madeBy: "matt",
+        madeByBackfilled: true,
         isHead: true,
       },
     ]);
@@ -68,7 +70,7 @@ describe("cvm commit list", () => {
 });
 
 describe("cvm commit get", () => {
-  it("prints one Commit with its Publish Status and Sections", async () => {
+  it("prints one Commit with its Publish Status, its User and Sections", async () => {
     const { stdout, stderr, exitCode } = await run([
       "commit",
       "get",
@@ -82,6 +84,8 @@ describe("cvm commit get", () => {
       courseId: s.courseAId,
       name: "v1.0.0",
       publishStatus: "landed",
+      madeBy: "matt",
+      madeByBackfilled: true,
       sections: [{ path: "00-old" }],
     });
     expect(JSON.parse(stdout)).not.toHaveProperty("commitState");
