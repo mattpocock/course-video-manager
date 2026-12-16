@@ -75,10 +75,15 @@ const lessonTitle = (store: ReturnType<typeof createInMemoryPlanningStore>) =>
   store.getState().lessons.find((l) => l.id === "lesson-of-section-1")?.title;
 
 const lessonsAreBehind = () => {
-  const sorted = editor.getCurrentPageShapesSorted();
+  const sorted = editor
+    .getSortedChildIdsForParent(editor.getCurrentPageId())
+    .flatMap((id) => {
+      const shape = editor.getShape(id);
+      return shape ? [shape] : [];
+    });
   const lastLesson = sorted.findLastIndex((s: TLShape) => isLessonShape(s));
   const firstOther = sorted.findIndex((s: TLShape) => !isLessonShape(s));
-  return lastLesson < firstOther;
+  return firstOther === -1 || lastLesson < firstOther;
 };
 
 describe("placing Lessons", () => {

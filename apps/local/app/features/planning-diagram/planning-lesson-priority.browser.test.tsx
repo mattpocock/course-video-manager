@@ -130,12 +130,7 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
   it("sets the priority on every selected Lesson and goal, kept after a reload", async () => {
     const { database, read } = databaseKeepingPriorities(prioritySeed);
     const store = await openOn(prioritySeed, database);
-    editor.select(
-      lessonBoxOf("lesson-1").id,
-      lessonBoxOf("lesson-2").id,
-      boxOf("a").id,
-      boxOf("c").id
-    );
+    editor.select(lessonBoxOf("lesson-1").id, boxOf("c").id);
 
     await openPriorityMenu();
     await priorityItem(1).click();
@@ -145,16 +140,16 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
     const state = reloaded.getState();
     expect(state.lessons.map((l) => [l.id, l.priority])).toEqual([
       ["lesson-1", 1],
-      ["lesson-2", 1],
+      ["lesson-2", 3],
     ]);
     expect(state.goals.map((g) => [g.id, g.priority])).toEqual([
-      ["a", 1],
+      ["a", 2],
       ["b", 2],
       ["c", 1],
     ]);
     await expect.element(lessonPill("First Synthetic Lesson", 1)).toBeVisible();
     await expect
-      .element(lessonPill("Second Synthetic Lesson", 1))
+      .element(lessonPill("Second Synthetic Lesson", 3))
       .toBeVisible();
   });
 

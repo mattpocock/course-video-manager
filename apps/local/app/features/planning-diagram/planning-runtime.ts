@@ -49,7 +49,6 @@ import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
-import { moveGoalsIntoLessons } from "./move-goals-into-lessons";
 import {
   columnLayout,
   layeredLayout,
@@ -139,9 +138,11 @@ export function createPlanningRuntime(
   const stopAdoptingPlacements = placements?.subscribe(() => {
     placementsChanged.update((n) => n + 1);
     placementSaving?.quietly(() =>
-      placeBoxes(editor, store.getState(), placements, {
-        adoptUnplaced: false,
-      })
+      membership.withoutDropping(() =>
+        placeBoxes(editor, store.getState(), placements, {
+          adoptUnplaced: false,
+        })
+      )
     );
   });
   const sectionColours = computed("planning-diagram: section colours", () => {
@@ -176,7 +177,9 @@ export function createPlanningRuntime(
   ) => {
     const updates = goalBoxes(editor).flatMap((box) => {
       const at = positions.get(box.props.goalId);
-      return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
+      if (!at) return [];
+      const inParent = editor.getPointInParentSpace(box, at);
+      return [{ id: box.id, type: box.type, x: inParent.x, y: inParent.y }];
     });
     if (updates.length === 0) return;
     membership.withoutDropping(() =>
@@ -327,16 +330,16 @@ export function createPlanningRuntime(
     onRefused: deps.onLessonDeleteRefused,
   });
 
+  let replaying = false;
+  const membership = attachLessonMembership(editor, {
+    store,
+    replaying: () => replaying,
+  });
   const sync = attachPlanningSync(editor, {
     store,
     onCycleRefused: (loop) => deps.onLoopRefused(describeLoop(loop)),
     onEraseGoals: (shapeIds) =>
       deps.onDeleteRequested(deletionRequest(shapeIds, "erase")),
-  });
-  let replaying = false;
-  const membership = attachLessonMembership(editor, {
-    store,
-    replaying: () => replaying,
   });
   const stopReplayingLessonChanges = replayLessonChanges(editor, {
     replaying: () => replaying,
@@ -354,6 +357,11 @@ export function createPlanningRuntime(
       (shapeId) => {
         const shape = editor.getShape(shapeId);
         if (!isLearningGoalShape(shape)) return [];
+        if (
+          !shapeIds.includes(shapeId) &&
+          isLessonShape(editor.getShape(shape.parentId))
+        )
+          return [];
         const live = goal(shape.props.goalId);
         return live ? [{ goalId: live.id, title: live.title }] : [];
       }
@@ -472,11 +480,6 @@ export function createPlanningRuntime(
         editor.select(...ids);
       });
       editor.zoomToSelection({ animation: { duration: 300 } });
-    },
-    moveGoalsIntoLessons() {
-      membership.withoutDropping(() =>
-        moveGoalsIntoLessons(editor, ambiguityFlags.get())
-      );
     },
     describeLoop,
     acknowledgeRename,
@@ -618,8 +621,9 @@ export function createPlanningRuntime(
     },
     tidyLayout() {
       const { positions } = layeredPositions();
+      const pageId = editor.getCurrentPageId();
       const updates = goalBoxes(editor).flatMap((box) => {
-        const at = positions.get(box.props.goalId);
+        const at = box.parentId === pageId && positions.get(box.props.goalId);
         return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
       });
       if (updates.length === 0) return;

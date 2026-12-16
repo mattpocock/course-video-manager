@@ -41,7 +41,8 @@ OUTPUT
 
   The Ambiguity Flags come from the Planning Diagram as last saved: a goal
   box's centre, and each Lesson box. Goals and Lessons with no box raise
-  none of them.
+  none of them. A goal's box is drawn inside its own Lesson's box, so only
+  overlapping Lesson boxes can make it ambiguous.
 
   goal-in-two-lessons
                   A goal box whose centre is inside two Lesson boxes. The
@@ -50,14 +51,6 @@ OUTPUT
   overlapping-lessons
                   Two Lesson boxes that overlap (touching isn't).
                   { kind, lessonIds: [lessonId, lessonId] }
-  goal-in-other-lesson
-                  A goal box inside one Lesson box that isn't its Lesson's.
-                  { kind, goalId, lessonId }
-  goal-outside-own-lesson
-                  A goal box outside its own Lesson's box, as after
-                  'learning-goal set-lesson'. The canvas's Ctrl+K "Move goals
-                  into their Lessons" moves the boxes.
-                  { kind, goalId, lessonId }
 
   Flags come in that kind order.
 
