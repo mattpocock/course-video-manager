@@ -644,6 +644,14 @@ _Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in
 `cvm login` waiting for a **Person** to approve it: a user code (two groups of four consonants, such as `WDJB-MJHT`) the Person checks against their terminal, and a secret request id the CLI collects its **Login** with, once. It lasts 10 minutes. It is approved from the desktop app or with `cvm login approve <code>`, never by an **Agent**, and the new Login is the approving Person's.
 _Avoid_: Device code, Login code
 
+**Edit Log**:
+The append-only record of who changed what, when: one **Edit** per write to the **Draft**, and per Commit, Revert and Publish. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
+_Avoid_: Audit log, History, Activity feed
+
+**Edit**:
+One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit) and the action (create, update, move, archive, restore, delete, commit, revert, publish). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
+_Avoid_: Change, Event, Revision
+
 ### Remote access
 
 **API Token**:
@@ -665,7 +673,7 @@ _Avoid_: Mode, Flavour, Environment
 ### Time tracking
 
 **Active Time**:
-The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or a Clip or **Clip Mockup** playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Each stretch is tied to the **Course** it was about where there is one (a Course's pages; a Video's tabs, its Streaming tab and its Recording Sessions, through the Video's Lesson), and to the **Video** when there is one. Only the spans, their Activity and those two ids are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it, by Course with `--by course`. See ADR 0066.
+The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or a Clip or **Clip Mockup** playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Each stretch is tied to the **Course** it was about where there is one (a Course's pages; a Video's tabs, its Streaming tab and its Recording Sessions, through the Video's Lesson), and to the **Video** when there is one. A UI stretch also names its page's route, with each id replaced by its param's name (`/courses/:courseId`); moving to another route starts a new stretch. Only the spans, their Activity, their route and those two ids are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it, by Course with `--by course` and by route with `--by route`. See ADR 0066.
 _Avoid_: Screen time, Session time, Tracked time, Work time
 
 **Activity**:

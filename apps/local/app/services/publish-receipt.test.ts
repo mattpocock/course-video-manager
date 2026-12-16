@@ -24,6 +24,7 @@ import { DrizzleService } from "@/services/drizzle-service.server";
 import { readInProgressPublish } from "@/services/publish-reconcile.server";
 import { dropboxAuth } from "@/db/schema";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let fakeDropbox: ReturnType<typeof createFakeDropbox>;
@@ -59,7 +60,11 @@ const setup = async () => {
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     LinkAuthOperationsService.Default
-  ).pipe(Layer.provide(drizzleLayer), Layer.merge(NodeContext.layer));
+  ).pipe(
+    Layer.provide(drizzleLayer),
+    Layer.merge(NodeContext.layer),
+    Layer.merge(ActingUser.test)
+  );
 
   const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
     Effect.runPromise(

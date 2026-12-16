@@ -28,13 +28,16 @@ import {
   writeVideoFile,
 } from "./video-files";
 import { deleteVideoFileByName } from "./video-file-delete.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 type Services =
   CommitOperationsService | VideoOperationsService | NodeContext.NodeContext;
 let layer: Layer.Layer<Services>;
-const run = <A, E>(eff: Effect.Effect<A, E, Services>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(layer)));
+const run = <A, E>(eff: Effect.Effect<A, E, Services | ActingUser>) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(layer, ActingUser.test)))
+  );
 
 const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "file-delete-"));
 

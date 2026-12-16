@@ -18,6 +18,7 @@ const MAX_UNSENT = 200;
 export interface ActiveTimeSpan extends ActiveTimeSubject {
   readonly id: string;
   readonly activity: Activity;
+  readonly route: string | null;
   readonly startedAt: number;
   readonly endedAt: number;
 }
@@ -25,6 +26,7 @@ export interface ActiveTimeSpan extends ActiveTimeSubject {
 interface Stretch extends ActiveTimeSubject {
   readonly id: string;
   readonly activity: Activity;
+  readonly route: string | null;
   readonly startedAt: number;
   readonly lastInteractionAt: number;
 }
@@ -37,6 +39,7 @@ export namespace activeTimeReducer {
     playing: boolean;
     filming: boolean;
     pathname: string | null;
+    route: string | null;
     activity: Activity | null;
     subject: ActiveTimeSubject;
     open: Stretch | null;
@@ -51,7 +54,7 @@ export namespace activeTimeReducer {
     | { type: "page-hidden"; at: number }
     | { type: "interacted"; at: number }
     | { type: "playback-changed"; playing: boolean; at: number }
-    | { type: "route-changed"; pathname: string; at: number }
+    | { type: "route-changed"; pathname: string; route: string; at: number }
     | { type: "filming-changed"; filming: boolean; at: number }
     | { type: "idle-elapsed"; at: number }
     | { type: "heartbeat-elapsed"; at: number }
@@ -82,6 +85,7 @@ export const spansToSend = (
     activity: span.activity,
     courseId: span.courseId,
     videoId: span.videoId,
+    route: span.route,
     startedAgoMs: Math.max(0, flushed.at - span.startedAt),
     endedAgoMs: Math.max(0, flushed.at - span.endedAt),
   }));
@@ -93,6 +97,7 @@ export const createInitialActiveTimeState = (pageId: string): State => ({
   playing: false,
   filming: false,
   pathname: null,
+  route: null,
   activity: null,
   subject: NO_SUBJECT,
   open: null,
@@ -131,6 +136,7 @@ const flush = (
 const spanOf = (open: Stretch, endedAt: number): ActiveTimeSpan => ({
   id: open.id,
   activity: open.activity,
+  route: open.route,
   courseId: open.courseId,
   videoId: open.videoId,
   startedAt: open.startedAt,
@@ -152,6 +158,7 @@ const openStretch = (state: State, at: number, exec: Exec): State => {
     open: {
       id: stretchId(state.pageId, n),
       activity: state.activity,
+      route: state.route,
       courseId: state.subject.courseId,
       videoId: state.subject.videoId,
       startedAt: at,
@@ -180,28 +187,31 @@ const closeAndFlush = (
 const samePlace = (
   state: State,
   activity: Activity | null,
-  subject: ActiveTimeSubject
+  subject: ActiveTimeSubject,
+  route: string | null
 ) =>
   activity === state.activity &&
+  route === state.route &&
   subject.courseId === state.subject.courseId &&
   subject.videoId === state.subject.videoId;
 
 const moveTo = (
   state: State,
-  where: { pathname: string; filming: boolean },
+  where: { pathname: string; route: string | null; filming: boolean },
   at: number,
   exec: Exec
 ): State => {
-  const placed = { ...state, ...where };
+  const { route, ...rest } = where;
+  const placed = { ...state, ...rest };
   const activity = activityOfPath(where.pathname, where.filming);
   const subject = subjectOfPath(where.pathname);
-  if (samePlace(placed, activity, subject)) return placed;
+  if (samePlace(placed, activity, subject, route)) return placed;
   const closed = closeAndFlush(
     placed,
     { endedAt: at, at, transport: "fetch" },
     exec
   );
-  const moved = { ...closed, activity, subject };
+  const moved = { ...closed, activity, subject, route };
   return state.open ? openStretch(moved, at, exec) : moved;
 };
 
@@ -238,7 +248,11 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
     case "route-changed":
       return moveTo(
         state,
-        { pathname: action.pathname, filming: state.filming },
+        {
+          pathname: action.pathname,
+          route: action.route,
+          filming: state.filming,
+        },
         action.at,
         exec
       );
@@ -246,7 +260,11 @@ export const activeTimeReducer: EffectReducer<State, Action, Effect> = (
       if (state.pathname === null) return { ...state, filming: action.filming };
       return moveTo(
         state,
-        { pathname: state.pathname, filming: action.filming },
+        {
+          pathname: state.pathname,
+          route: state.route,
+          filming: action.filming,
+        },
         action.at,
         exec
       );

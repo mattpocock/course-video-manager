@@ -13,6 +13,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import * as schema from "@cvm/core/db/schema";
 import { seedDraft } from "@/test-utils/autofill-service-test-setup";
 import { sweepUnqueuedVoices } from "./clip-mockup-voice-sweep";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // A copied Clip Mockup is a new row, with a new id, that no voice Job names:
@@ -49,8 +50,12 @@ const run = <A, E>(
     | JobOperationsService
     | ClipMockupVoiceOperationsService
     | CommitOperationsService
+    | ActingUser
   >
-) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
+) =>
+  Effect.runPromise(
+    effect.pipe(Effect.provide(Layer.merge(layer, ActingUser.test)))
+  );
 
 describe("copying a Version's Clip Mockups", () => {
   it("keeps a ready voice's WAV and a failed one failed in the Commit, and voices only the Draft's pending one", async () => {

@@ -681,6 +681,7 @@ export const activeTimeSpans = createTable(
     videoId: varchar("video_id", { length: 255 }).references(() => videos.id, {
       onDelete: "set null",
     }),
+    route: varchar("route", { length: 255 }),
     startedAt: timestamp("started_at", {
       mode: "date",
       withTimezone: true,
@@ -1708,6 +1709,7 @@ export { youtubeAuth, aiHeroAuth, dropboxAuth } from "./schema-auth.js";
 export { apiTokens } from "./schema-api-token.js";
 export { users } from "./schema-user.js";
 export { logins, loginRequests } from "./schema-login.js";
+export { edits } from "./schema-edit.js";
 export {
   jobs,
   jobEvents,

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -32,8 +33,12 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, CommitOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, CommitOperationsService | ActingUser>
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const commitDraft = (repoId: string) =>
   run(

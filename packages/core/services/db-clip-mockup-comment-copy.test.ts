@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { copyVideoImpl } from "./db-video-operations.copy.server.js";
@@ -115,7 +116,7 @@ describe("Clip Mockup Comments in a copy", () => {
           name: "v2",
           description: "",
         });
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
     const newVideoId = result.videoIdMappings.find(
       (m) => m.sourceVideoId === video.id

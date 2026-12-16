@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -214,7 +215,7 @@ describe("Chapter-based planning in a copy", () => {
           name: "v1",
           description: "",
         });
-      }).pipe(Effect.provide(commitLayer))
+      }).pipe(Effect.provide(Layer.merge(commitLayer, ActingUser.test)))
     );
 
     const source = await planOf(video.id);

@@ -5,6 +5,7 @@ import { UnknownDBServiceError } from "./db-service-errors.js";
 import { requireDraftForVideo } from "./draft-guard.server.js";
 import { type Database } from "./drizzle-service.server.js";
 import { now } from "../features/time/clock.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -59,6 +60,11 @@ export const createWriterChatOps = (db: Database) => {
           set: { messages: opts.messages, updatedAt: now() },
         })
     );
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
   });
 
   /** Every mode's Writer Chat for a field, set back to `chats` (a Cancel). */
@@ -87,6 +93,11 @@ export const createWriterChatOps = (db: Database) => {
     if (rows.length > 0) {
       yield* makeDbCall(() => db.insert(writerChats).values(rows));
     }
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
   });
 
   return { getWriterChats, saveWriterChat, replaceWriterChats };

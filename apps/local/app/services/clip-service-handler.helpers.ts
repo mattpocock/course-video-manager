@@ -1,6 +1,7 @@
 /**
  * Helper functions and types for ClipService handler.
  */
+import { recordEdits } from "@cvm/core/services/edit-log.server";
 
 import { clips, chapters, clipMockups, videos } from "@/db/schema";
 import { compareOrderStrings } from "@/lib/sort-by-order";
@@ -203,6 +204,12 @@ export const placeClips = (
       yield* requireDraftForVideo(tx, input.videoId);
       const inserted = yield* appendClipsAtInsertionPoint(tx, input);
       yield* touchVideoUpdatedAt(tx, input.videoId);
+      yield* recordEdits(
+        tx,
+        "clip",
+        inserted.map((clip) => clip.id),
+        "create"
+      );
       return inserted;
     })
   );

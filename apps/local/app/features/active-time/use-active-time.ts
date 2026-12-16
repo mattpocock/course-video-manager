@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useMatches } from "react-router";
 import {
   FILMING_CHANGED_EVENT,
   readFilming,
@@ -13,6 +13,7 @@ import {
   spansToSend,
   type activeTimeReducer as tracker,
 } from "./active-time-reducer";
+import { routePattern } from "./route-pattern";
 
 const ACTIVE_TIME_URL = "/api/active-time";
 const INTERACTION_EVENTS = [
@@ -63,6 +64,8 @@ const mediaPlaying = () =>
 
 export function useActiveTime() {
   const { pathname } = useLocation();
+  const leaf = useMatches().at(-1);
+  const route = routePattern(leaf?.id ?? "root");
   const store = useEffectStore(
     activeTimeReducer,
     () => createInitialActiveTimeState(pageId()),
@@ -84,8 +87,8 @@ export function useActiveTime() {
   const { dispatch } = store;
 
   useEffect(() => {
-    dispatch({ type: "route-changed", pathname, at: nowMs() });
-  }, [dispatch, pathname]);
+    dispatch({ type: "route-changed", pathname, route, at: nowMs() });
+  }, [dispatch, pathname, route]);
 
   useEffect(() => {
     const filmingChanged = (event: Event) => {

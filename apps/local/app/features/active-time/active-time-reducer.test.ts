@@ -58,7 +58,7 @@ const tab = (pathname = "/courses/c1") => {
     now = until;
   };
   const at = () => now;
-  send({ type: "route-changed", pathname, at: now });
+  send({ type: "route-changed", pathname, route: pathname, at: now });
   send({ type: "window-focused", at: now });
   return {
     advance,
@@ -68,8 +68,8 @@ const tab = (pathname = "/courses/c1") => {
     interact: () => send({ type: "interacted", at: at() }),
     play: (playing: boolean) =>
       send({ type: "playback-changed", playing, at: at() }),
-    go: (path: string) =>
-      send({ type: "route-changed", pathname: path, at: at() }),
+    go: (path: string, route = path) =>
+      send({ type: "route-changed", pathname: path, route, at: at() }),
     film: (filming: boolean) =>
       send({ type: "filming-changed", filming, at: at() }),
     acknowledge: (flush: Flush) =>
@@ -240,7 +240,8 @@ describe("Active Time in a CVM tab", () => {
 
     t.go("/diagram-playground");
     expect(t.sentAgo()).toEqual([
-      { activity: "planning", startedAgoMs: 2 * MINUTE, endedAgoMs: 0 },
+      { activity: "planning", startedAgoMs: 2 * MINUTE, endedAgoMs: MINUTE },
+      { activity: "planning", startedAgoMs: MINUTE, endedAgoMs: 0 },
     ]);
     t.acknowledge(t.lastFlush());
     t.advance(30 * SECOND);
@@ -418,6 +419,50 @@ describe("Active Time in a CVM tab", () => {
       startedAgoMs: 20 * SECOND,
     });
     expect(second?.id).not.toBe(first?.id);
+  });
+
+  it("names each span's route, and closes the stretch on a move to another page of the same Course and Activity", () => {
+    const t = tab("/courses/c1");
+    t.interact();
+    t.advance(MINUTE);
+    t.go("/courses/c1/sections/s1", "/courses/:courseId/sections/:sectionId");
+    const [first] = spansToSend(t.lastFlush());
+    expect(first).toMatchObject({
+      activity: "planning",
+      courseId: "c1",
+      route: "/courses/c1",
+      startedAgoMs: MINUTE,
+      endedAgoMs: 0,
+    });
+    t.acknowledge(t.lastFlush());
+    t.advance(20 * SECOND);
+    t.interact();
+    t.leave();
+
+    const [second] = spansToSend(t.lastFlush());
+    expect(second).toMatchObject({
+      activity: "planning",
+      courseId: "c1",
+      route: "/courses/:courseId/sections/:sectionId",
+      startedAgoMs: 20 * SECOND,
+    });
+    expect(second?.id).not.toBe(first?.id);
+  });
+
+  it("keeps the stretch open when only the page's ids change under the same route, Course and Activity", () => {
+    const t = tab("/courses/c1/sections/s1");
+    t.go("/courses/c1/sections/s1", "/courses/:courseId/sections/:sectionId");
+    t.interact();
+    t.advance(MINUTE);
+    t.interact();
+    t.go("/courses/c1/sections/s2", "/courses/:courseId/sections/:sectionId");
+    t.advance(MINUTE);
+    t.interact();
+    t.leave();
+
+    expect(t.sentAgo()).toEqual([
+      { activity: "planning", startedAgoMs: 2 * MINUTE, endedAgoMs: 0 },
+    ]);
   });
 
   it("sends what it holds by beacon when the page goes away", () => {

@@ -39,7 +39,7 @@ type Services =
   | VideoOperationsService
   | NodeContext.NodeContext;
 let layer: Layer.Layer<Services | ActingUser>;
-const run = <A, E>(eff: Effect.Effect<A, E, Services>) =>
+const run = <A, E>(eff: Effect.Effect<A, E, Services | ActingUser>) =>
   Effect.runPromise(eff.pipe(Effect.provide(layer)));
 
 const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "thumb-edit-"));

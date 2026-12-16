@@ -13,6 +13,7 @@ import {
 } from "./draft-guard.server.js";
 import { orderKeyBeforeItem } from "../lib/sort-by-order.js";
 import type { TimelineKey } from "../lib/timeline.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -75,6 +76,7 @@ export const createClipMoveOperationsUnwrapped = (
       db.update(clips).set({ order }).where(eq(clips.id, clipId))
     );
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "move" });
     return yield* getClipById(clipId);
   });
 
@@ -147,6 +149,7 @@ export const createClipMoveOperationsUnwrapped = (
         .where(eq(clips.id, clipId))
     );
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "move" });
     return yield* getClipById(clipId);
   });
 

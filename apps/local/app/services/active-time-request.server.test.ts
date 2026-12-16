@@ -91,4 +91,45 @@ describe("POST /api/active-time", () => {
     }
     expect(await stored()).toEqual([]);
   });
+
+  it("stores the route a span names, and none for a span from a tab that predates routes", async () => {
+    const span = {
+      activity: "planning",
+      courseId: null,
+      videoId: null,
+      startedAgoMs: 60_000,
+      endedAgoMs: 0,
+    };
+    const result = await post({
+      spans: [
+        { ...span, id: ID, route: "/courses/:courseId" },
+        { ...span, id: "aaaaaaaa-bbbb-4ccc-8ddd-000000000002" },
+      ],
+    });
+
+    expect(result._tag).toBe("Right");
+    const routes = (await testDb.select().from(activeTimeSpans))
+      .map((row) => [row.id, row.route])
+      .sort();
+    expect(routes).toEqual([
+      [ID, "/courses/:courseId"],
+      ["aaaaaaaa-bbbb-4ccc-8ddd-000000000002", null],
+    ]);
+  });
+
+  it("refuses a route that is not a path, or is too long", async () => {
+    const span = {
+      id: ID,
+      activity: "planning",
+      courseId: null,
+      videoId: null,
+      startedAgoMs: 60_000,
+      endedAgoMs: 0,
+    };
+    for (const route of ["courses", `/${"x".repeat(255)}`]) {
+      const result = await post({ spans: [{ ...span, route }] });
+      expect(result._tag, route).toBe("Left");
+    }
+    expect(await stored()).toEqual([]);
+  });
 });
