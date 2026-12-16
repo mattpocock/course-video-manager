@@ -7,6 +7,7 @@ import { loadRepoEnv } from "@/packages/env";
 import { readStorageRootsSync } from "@/services/storage-roots";
 import { NEEDS_FOOTAGE_ON_DISK, requireLocalMachine } from "@/cli/local-only";
 import { parseError } from "@/cli/helpers";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * Footage is on the author's DISK, so every `cvm footage` verb is local-only.
@@ -30,6 +31,7 @@ export const footageStorageRoots = Effect.try({
  * is the Sidecar's, so none of it is built here.
  */
 const footageJobLayer = Layer.mergeAll(
+  ActingUser.matt,
   JobOperationsService.Default,
   NodeContext.layer
 ).pipe(

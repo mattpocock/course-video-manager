@@ -49,6 +49,12 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/videos/v1/edit.data")).toBe(false);
   });
 
+  it("serves no Deliverable or Pitch page APIs: those pages are gone", () => {
+    expect(allowed("/api/deliverables/create")).toBe(false);
+    expect(allowed("/api/deliverables/d1/update")).toBe(false);
+    expect(allowed("/pitches")).toBe(false);
+  });
+
   it("does not match a longer path by its prefix", () => {
     expect(allowed("/courses/c1/planning/extra")).toBe(false);
     expect(allowed("/api-tokens-old")).toBe(false);

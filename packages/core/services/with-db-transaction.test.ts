@@ -1,4 +1,4 @@
-import { describe, it, expect } from "@effect/vitest";
+import { describe, expect, layer } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Data, Effect, Exit } from "effect";
 import { withDbTransaction } from "./with-db-transaction.server.js";
@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 class ForcedTestError extends Data.TaggedError("ForcedTestError")<{
   message: string;
@@ -34,73 +35,77 @@ const makeVideo = async (id: string) => {
   });
 };
 
-describe("withDbTransaction", () => {
-  it.effect("commits all writes when the effect succeeds", () =>
-    Effect.gen(function* () {
-      yield* Effect.promise(() => makeVideo("video-1"));
+layer(ActingUser.test)((it) => {
+  describe("withDbTransaction", () => {
+    it.effect("commits all writes when the effect succeeds", () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => makeVideo("video-1"));
 
-      const result = yield* withDbTransaction(testDb as any, (tx) =>
-        Effect.gen(function* () {
-          const chapterOps = createChapterOperationsUnwrapped(tx as any);
-          return yield* chapterOps.createChapter("video-1", "Intro", "a0");
-        })
-      );
-
-      expect(result.videoId).toBe("video-1");
-
-      const rows = yield* Effect.promise(() =>
-        testDb.query.chapters.findMany({
-          where: eq(chapters.videoId, "video-1"),
-        })
-      );
-      expect(rows).toHaveLength(1);
-    })
-  );
-
-  it.effect("rolls back all writes on failure — no partial state remains", () =>
-    Effect.gen(function* () {
-      yield* Effect.promise(() => makeVideo("video-1"));
-
-      const exit = yield* Effect.exit(
-        withDbTransaction(testDb as any, (tx) =>
+        const result = yield* withDbTransaction(testDb as any, (tx) =>
           Effect.gen(function* () {
             const chapterOps = createChapterOperationsUnwrapped(tx as any);
-            yield* chapterOps.createChapter("video-1", "Intro", "a0");
-            yield* chapterOps.createChapter("video-1", "Setup", "a1");
-            return yield* new ForcedTestError({
-              message: "deliberate failure",
-            });
+            return yield* chapterOps.createChapter("video-1", "Intro", "a0");
           })
-        )
-      );
+        );
 
-      expect(Exit.isFailure(exit)).toBe(true);
+        expect(result.videoId).toBe("video-1");
 
-      const rows = yield* Effect.promise(() =>
-        testDb.query.chapters.findMany({
-          where: eq(chapters.videoId, "video-1"),
+        const rows = yield* Effect.promise(() =>
+          testDb.query.chapters.findMany({
+            where: eq(chapters.videoId, "video-1"),
+          })
+        );
+        expect(rows).toHaveLength(1);
+      })
+    );
+
+    it.effect(
+      "rolls back all writes on failure — no partial state remains",
+      () =>
+        Effect.gen(function* () {
+          yield* Effect.promise(() => makeVideo("video-1"));
+
+          const exit = yield* Effect.exit(
+            withDbTransaction(testDb as any, (tx) =>
+              Effect.gen(function* () {
+                const chapterOps = createChapterOperationsUnwrapped(tx as any);
+                yield* chapterOps.createChapter("video-1", "Intro", "a0");
+                yield* chapterOps.createChapter("video-1", "Setup", "a1");
+                return yield* new ForcedTestError({
+                  message: "deliberate failure",
+                });
+              })
+            )
+          );
+
+          expect(Exit.isFailure(exit)).toBe(true);
+
+          const rows = yield* Effect.promise(() =>
+            testDb.query.chapters.findMany({
+              where: eq(chapters.videoId, "video-1"),
+            })
+          );
+          expect(rows).toHaveLength(0);
         })
-      );
-      expect(rows).toHaveLength(0);
-    })
-  );
+    );
 
-  it.effect("preserves the typed error through rollback", () =>
-    Effect.gen(function* () {
-      yield* Effect.promise(() => makeVideo("video-1"));
+    it.effect("preserves the typed error through rollback", () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => makeVideo("video-1"));
 
-      const error = yield* Effect.flip(
-        withDbTransaction(testDb as any, (_tx) =>
-          Effect.gen(function* () {
-            return yield* new ForcedTestError({
-              message: "preserved error",
-            });
-          })
-        )
-      );
+        const error = yield* Effect.flip(
+          withDbTransaction(testDb as any, (_tx) =>
+            Effect.gen(function* () {
+              return yield* new ForcedTestError({
+                message: "preserved error",
+              });
+            })
+          )
+        );
 
-      expect(error._tag).toBe("ForcedTestError");
-      expect((error as ForcedTestError).message).toBe("preserved error");
-    })
-  );
+        expect(error._tag).toBe("ForcedTestError");
+        expect((error as ForcedTestError).message).toBe("preserved error");
+      })
+    );
+  });
 });

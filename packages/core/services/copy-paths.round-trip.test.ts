@@ -19,6 +19,10 @@ import {
   ROWS_PER_TABLE,
   signaturesBelow,
 } from "../test-utils/copy-round-trip.js";
+import { ActingUser } from "./acting-user.js";
+
+const runAsTestUser = <A, E>(effect: Effect.Effect<A, E, ActingUser>) =>
+  Effect.runPromise(Effect.provide(effect, ActingUser.test));
 
 /**
  * The Video-level copy paths' round trip — Commit's is
@@ -225,7 +229,7 @@ const RUN_PATH: Partial<
         and(eq(c.videoId, sourceVideoId), eq(c.archived, false)),
       orderBy: (c) => c.order,
     });
-    const short = await Effect.runPromise(
+    const short = await runAsTestUser(
       createShortOperationsUnwrapped(db()).createShortFromRanges({
         name: "Short",
         parts: clips.map((c) => ({

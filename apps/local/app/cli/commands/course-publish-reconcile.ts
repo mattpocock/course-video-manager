@@ -12,11 +12,13 @@ import { loadRepoEnv } from "@/packages/env";
 import { requireLocalMachine } from "@/cli/local-only";
 import { detail, emitObject } from "@/cli/helpers";
 import { entityIdArg } from "../entity-id";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 const NEEDS_THE_RECEIPT =
   "it reads the course.json receipt from Dropbox with this machine's Dropbox credentials before it changes anything";
 
 const reconcileLayer = Layer.mergeAll(
+  ActingUser.matt,
   CourseOperationsService.Default,
   CommitOperationsService.Default,
   LinkAuthOperationsService.Default,

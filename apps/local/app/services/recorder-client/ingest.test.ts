@@ -34,6 +34,7 @@ import { ingestRecorderEvent, type AskEditor } from "./ingest.server";
 import { requireRecordableVideo } from "./record-guard.server";
 import { createRecorderEventSequencer } from "./sequencer";
 import { readEnv } from "@/packages/env";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * The app server's recorder ingest on PGlite: recorder events go in, in
@@ -53,6 +54,7 @@ const FILES = {
 
 const layer = () =>
   Layer.mergeAll(
+    ActingUser.test,
     JobOperationsService.Default,
     ClipOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
@@ -491,6 +493,7 @@ describe("recorder ingest", () => {
       transcribeAndStoreClips(saved.clips.map((c) => c.id)).pipe(
         Effect.provide(
           Layer.mergeAll(
+            ActingUser.test,
             layer(),
             whisper,
             NodeContext.layer,
@@ -637,7 +640,8 @@ describe("recorder ingest", () => {
       Effect.runPromise(
         requireRecordableVideo(testDb as never, videoId).pipe(
           Effect.as("ok"),
-          Effect.catchAll((e) => Effect.succeed(e._tag))
+          Effect.catchAll((e) => Effect.succeed(e._tag)),
+          Effect.provide(ActingUser.test)
         )
       );
     const video = await clipService.createVideo("CVM recorder");

@@ -21,6 +21,7 @@ import {
   clipService,
   testDb,
 } from "./clip-service-test-setup";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 setupClipServiceTests();
 
@@ -51,7 +52,7 @@ const place = (
       videoId,
       insertionPoint,
       clips: clips.map(take),
-    })
+    }).pipe(Effect.provide(ActingUser.test))
   );
 
 const videoOf = async (...items: string[]) => {

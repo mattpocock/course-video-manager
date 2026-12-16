@@ -3,7 +3,14 @@ import type {
   LearningGoalDependency,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { arrowDependency, arrowSelfGoal, goalBoxes } from "./canvas-facts";
+import { deriveArrows } from "@/packages/planning-diagram/arrows";
+import {
+  arrowDependency,
+  arrowSelfGoal,
+  goalBoxes,
+  readCanvasFacts,
+} from "./canvas-facts";
+import { drawGoalArrow } from "./goal-arrow";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { trayDeletionReplay } from "./tray-deletions";
 
@@ -49,7 +56,9 @@ export function attachPlanningSync(
   const dirtyArrows = new Set<TLShapeId>();
   const replayedArrows = new Set<TLShapeId>();
   let latestDrawnArrow: TLShapeId | null = null;
+  let drawing = false;
   const markDirty = (arrowId: TLShapeId) => {
+    if (drawing) return;
     dirtyArrows.add(arrowId);
     if (replaying) replayedArrows.add(arrowId);
   };
@@ -78,12 +87,38 @@ export function attachPlanningSync(
       (goalId) => !placed(goalId) && goalLive(goalId)
     );
 
+  let disposed = false;
   const flushArrows = () => {
-    if (dirtyArrows.size === 0 || isMidGesture(editor)) return;
-    const arrowIds = [...dirtyArrows];
-    dirtyArrows.clear();
-    for (const arrowId of arrowIds) syncArrow(arrowId);
-    replayedArrows.clear();
+    if (disposed || isMidGesture(editor)) return;
+    if (dirtyArrows.size > 0) {
+      const arrowIds = [...dirtyArrows];
+      dirtyArrows.clear();
+      for (const arrowId of arrowIds) syncArrow(arrowId);
+      replayedArrows.clear();
+    }
+    drawDependencies();
+  };
+
+  const drawDependencies = () => {
+    if (replaying || isMidGesture(editor) || dirtyArrows.size > 0) return;
+    const plan = deriveArrows(readCanvasFacts(editor), store.getState());
+    if (plan.missing.length === 0 && plan.stale.length === 0) return;
+    drawing = true;
+    try {
+      editor.run(
+        () => {
+          for (const arrowId of plan.stale) committed.delete(arrowId);
+          editor.deleteShapes(plan.stale);
+          for (const dependency of plan.missing) {
+            const arrowId = drawGoalArrow(editor, dependency);
+            if (arrowId) committed.set(arrowId, dependency);
+          }
+        },
+        { history: "ignore" }
+      );
+    } finally {
+      drawing = false;
+    }
   };
 
   const flushArrowsOutsideToolHandOff = () =>
@@ -162,6 +197,7 @@ export function attachPlanningSync(
   };
 
   const cleanups = [
+    store.subscribe(flushArrowsOutsideToolHandOff),
     editor.sideEffects.registerBeforeCreateHandler("shape", (shape) => {
       if (!isLearningGoalShape(shape) || replaying) return shape;
       const taken = goalBoxes(editor).some(
@@ -187,6 +223,7 @@ export function attachPlanningSync(
     }),
     editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
       if (shape.type === "arrow") {
+        if (drawing) return;
         markDirty(shape.id);
         latestDrawnArrow = !replaying && editor.isIn("arrow") ? shape.id : null;
         return;
@@ -292,6 +329,8 @@ export function attachPlanningSync(
     }),
   ];
 
+  drawDependencies();
+
   return {
     confirmGoalDeletion(goalIds) {
       for (const goalId of goalIds) confirmed.add(goalId);
@@ -316,6 +355,7 @@ export function attachPlanningSync(
       }
     },
     dispose() {
+      disposed = true;
       for (const cleanup of cleanups) cleanup();
     },
   };

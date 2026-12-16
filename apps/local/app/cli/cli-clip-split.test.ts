@@ -15,6 +15,7 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // `cvm clip split` over the real stack (#2670). What each side keeps is
@@ -23,14 +24,15 @@ import {
 // ===========================================================================
 
 let testDb: TestDb;
-let seedLayer: Layer.Layer<ClipOperationsService>;
+let seedLayer: Layer.Layer<ClipOperationsService | ActingUser>;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 let s: WriteSeed;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   seedLayer = ClipOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(buildWriteLayer(testDb));
 });

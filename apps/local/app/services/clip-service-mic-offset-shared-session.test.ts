@@ -24,6 +24,7 @@ import * as schema from "@/db/schema";
 import { MIC_OFFSET_SHARED_WITH_FROZEN_VERSION_MESSAGE } from "@/services/recording-session-shared-message";
 import { clipRecordingSessionRelation } from "@cvm/core/services/clip-recording-session-relation";
 import { computeExportHash, toExportClips } from "@/services/export-hash";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 beforeAll(async () => {
@@ -35,6 +36,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
     effect.pipe(
       Effect.provide(
         Layer.mergeAll(
+          ActingUser.test,
           CourseOperationsService.Default,
           VideoOperationsService.Default,
           CommitOperationsService.Default,
@@ -46,7 +48,11 @@ const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
   ) as Promise<A>;
 
 const send = (event: any) =>
-  Effect.runPromiseExit(handleClipServiceEvent(testDb as any, event));
+  Effect.runPromiseExit(
+    handleClipServiceEvent(testDb as any, event).pipe(
+      Effect.provide(ActingUser.test)
+    )
+  );
 
 const exportHashOf = async (videoId: string) =>
   computeExportHash(

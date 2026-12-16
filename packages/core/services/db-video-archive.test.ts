@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 // ===========================================================================
 // `deleteVideo` — the Video soft delete behind both the UI's delete-video
@@ -22,7 +23,7 @@ import {
 // ===========================================================================
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<VideoOperationsService>;
+let testLayer: Layer.Layer<VideoOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
@@ -33,7 +34,8 @@ beforeAll(async () => {
     Layer.provide(
       CourseOperationsService.Default.pipe(Layer.provide(drizzleLayer))
     ),
-    Layer.provide(drizzleLayer)
+    Layer.provide(drizzleLayer),
+    Layer.merge(ActingUser.test)
   );
 });
 

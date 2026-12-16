@@ -24,6 +24,7 @@ import {
 } from "./cli-write-test-harness";
 import { addArgv, updateArgv } from "./cli-clip-mockup-test-harness";
 import { readEnv } from "@/packages/env";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // cvm clip-mockup on a SHORT: the composed 1080x1920 frame, and the order
@@ -67,7 +68,11 @@ const originalLocalMachine = readEnv(LOCAL_MACHINE_ENV_KEY);
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  const layer = Layer.mergeAll(buildWriteLayer(testDb), fakeFrameCapture);
+  const layer = Layer.mergeAll(
+    ActingUser.test,
+    buildWriteLayer(testDb),
+    fakeFrameCapture
+  );
   run = async (argv) => {
     const out = makeTestCliOutput();
     const exitCode = await Effect.runPromise(
@@ -148,7 +153,8 @@ const film = (videoId: string, beforeItemId: string | null) =>
             Layer.succeed(DrizzleService, DrizzleService.make(testDb))
           )
         )
-      )
+      ),
+      Effect.provide(ActingUser.test)
     )
   );
 

@@ -32,6 +32,7 @@ import { waitForPublishJob } from "./course-publish-wait";
 import { jobLogPath } from "./follow-job";
 import { reconcileCmd } from "./course-publish-reconcile";
 import { PUBLISH_HELP } from "./course-publish-help";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * `cvm course publish <courseId> --name vX.Y.Z` — the ONE write verb that
@@ -84,6 +85,7 @@ export const isValidPublishVersionName = (name: string): boolean =>
  * are built here.
  */
 const publishLayer = Layer.mergeAll(
+  ActingUser.matt,
   CourseOperationsService.Default,
   CommitOperationsService.Default,
   JobOperationsService.Default,

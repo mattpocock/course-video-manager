@@ -11,6 +11,10 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
+
+const runAsTestUser = <A, E>(effect: Effect.Effect<A, E, ActingUser>) =>
+  Effect.runPromise(Effect.provide(effect, ActingUser.test));
 
 let testDb: TestDb;
 
@@ -100,7 +104,7 @@ const film = async (
     readonly origin?: "cli";
   } = {}
 ) => {
-  const clips = await Effect.runPromise(
+  const clips = await runAsTestUser(
     createClipOperations(testDb).appendClips({
       videoId,
       insertionPoint: { type: "start" },

@@ -14,6 +14,7 @@ import {
 import { ingestRecorderEvent } from "./ingest.server";
 import { createRecorderEventSequencer } from "./sequencer";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * A new Recording Session starts with the Mic Offset of its camera + mic
@@ -37,6 +38,7 @@ const ingest = (event: RecordingSessionEvent) =>
     ).pipe(
       Effect.provide(
         Layer.mergeAll(
+          ActingUser.test,
           JobOperationsService.Default,
           ClipOperationsService.Default
         ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)))
