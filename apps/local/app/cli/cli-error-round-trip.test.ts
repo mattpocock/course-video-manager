@@ -8,6 +8,10 @@ import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { SearchOperationsService } from "@/services/db-search-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
+import { generateApiToken } from "@cvm/core/lib/api-token.server";
+import { nowMs, toDate } from "@/packages/clock";
+import { eq } from "drizzle-orm";
 import {
   ClipNotZoomableError,
   LearningGoalDependencyLoopError,
@@ -15,6 +19,7 @@ import {
   UnknownDBServiceError,
   StaleWriteError,
   NotDraftError,
+  NotAllowedError,
 } from "@/services/db-service-errors";
 import { VERSION_NOT_DRAFT_MESSAGE } from "@/services/version-not-draft-message";
 import * as schema from "@/db/schema";
@@ -416,5 +421,59 @@ describe("an authentication failure is not a domain failure", () => {
     );
     expect(authFailure.exitCode).toBe(5);
     expect(domainFailure.exitCode).toBe(2);
+  });
+});
+
+describe("a refusal arrives as NotAllowedError, exit 10", () => {
+  const asOutsider = async () => {
+    await testDb
+      .delete(schema.users)
+      .where(eq(schema.users.id, "user_outsider"));
+    await testDb.insert(schema.users).values({
+      id: "user_outsider",
+      name: "outsider",
+      displayName: "Outsider",
+      kind: "person",
+    });
+    const token = generateApiToken();
+    await testDb.insert(schema.apiTokens).values({
+      id: token.id,
+      tokenHash: token.tokenHash,
+      name: "outsider",
+      expiresAt: toDate(nowMs() + 60 * 60 * 1000),
+      ownerId: "user_outsider",
+    });
+    return buildWriteLayer(testDb, { token: token.secret });
+  };
+
+  it("rebuilds the class with the action, the Course, the User and its message", async () => {
+    const outsider = await asOutsider();
+    const error = await Effect.runPromise(
+      Effect.flatMap(CourseMemberOperationsService, (svc) =>
+        svc.listMembers({ courseId: "course_x" })
+      ).pipe(Effect.flip, Effect.provide(outsider))
+    );
+
+    expect(error).toBeInstanceOf(NotAllowedError);
+    expect(error).toMatchObject({
+      action: "members.manage",
+      courseId: null,
+      user: "outsider",
+      message: "outsider is not allowed to members.manage",
+    });
+  });
+
+  it("reaches an agent's stderr with exit 10", async () => {
+    const { stdout, stderr, exitCode } = await makeRun(await asOutsider())([
+      "edit-log",
+    ]);
+
+    expect(exitCode).toBe(10);
+    expect(stdout).toBe("");
+    expect(one(stderr.trim())).toMatchObject({
+      _tag: "NotAllowedError",
+      action: "admin",
+      message: "outsider is not allowed to do this: it is Admin-only",
+    });
   });
 });

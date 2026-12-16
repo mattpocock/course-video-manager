@@ -134,6 +134,7 @@ const EXIT_CODES: Record<string, number> = {
   // class: something on this machine. The message names the drive and what
   // to do; reconnecting it and retrying is the fix.
   StorageRootOfflineError: 4,
+  CourseMemberRefusedError: 3,
 };
 
 const exitCodeForTag = (tag: string): number => EXIT_CODES[tag] ?? 4;

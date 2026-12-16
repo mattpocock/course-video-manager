@@ -23,6 +23,7 @@ export const EDIT_ENTITY_KINDS = [
   "clip-web-link",
   "posting-queue-entry",
   "commit",
+  "course-member",
 ] as const;
 
 export type EditEntityKind = (typeof EDIT_ENTITY_KINDS)[number];

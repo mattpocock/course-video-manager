@@ -296,6 +296,7 @@ WRITES
     course  publish                  Release the head Commit, land it in Dropbox
                                      (--commit <id>, or --name vX.Y.Z to
                                      Commit the Draft first)
+    course  member add/set/remove    Members and their Rights (Admin-only)
   See each noun's --help for the authoritative contract.
 
   Publish is heavier than the other writes: it also touches the filesystem

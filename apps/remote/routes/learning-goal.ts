@@ -27,7 +27,8 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         LearningGoalOperationsService,
-        "listLearningGoalsByVersionId"
+        "listLearningGoalsByVersionId",
+        "admin"
       )
     )
     .post(
@@ -35,50 +36,88 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         LearningGoalOperationsService,
-        "listLearningGoalsBySectionId"
+        "listLearningGoalsBySectionId",
+        "admin"
       )
     )
     .post(
       "/getLearningGoalById",
-      forward(runtime, LearningGoalOperationsService, "getLearningGoalById")
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "getLearningGoalById",
+        "admin"
+      )
     )
     .post(
       "/createLearningGoal",
-      forward(runtime, LearningGoalOperationsService, "createLearningGoal")
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "createLearningGoal",
+        "draft.edit"
+      )
     )
     .post(
       "/updateLearningGoal",
-      forward(runtime, LearningGoalOperationsService, "updateLearningGoal")
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "updateLearningGoal",
+        "draft.edit"
+      )
     )
     .post(
       "/setLearningGoalLesson",
-      forward(runtime, LearningGoalOperationsService, "setLearningGoalLesson")
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "setLearningGoalLesson",
+        "draft.edit"
+      )
     )
     .post(
       "/moveLearningGoal",
-      forward(runtime, LearningGoalOperationsService, "moveLearningGoal")
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "moveLearningGoal",
+        "draft.edit"
+      )
     )
     .post(
       "/deleteLearningGoal",
-      forward(runtime, LearningGoalOperationsService, "deleteLearningGoal")
+      forward(
+        runtime,
+        LearningGoalOperationsService,
+        "deleteLearningGoal",
+        "draft.edit"
+      )
     )
     .post(
       "/listDependencies",
       forward(
         runtime,
         LearningGoalDependencyOperationsService,
-        "listDependencies"
+        "listDependencies",
+        "admin"
       )
     )
     .post(
       "/addDependency",
-      forward(runtime, LearningGoalDependencyOperationsService, "addDependency")
+      forward(
+        runtime,
+        LearningGoalDependencyOperationsService,
+        "addDependency",
+        "draft.edit"
+      )
     )
     .post(
       "/removeDependency",
       forward(
         runtime,
         LearningGoalDependencyOperationsService,
-        "removeDependency"
+        "removeDependency",
+        "draft.edit"
       )
     );

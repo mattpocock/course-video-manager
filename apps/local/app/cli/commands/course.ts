@@ -9,6 +9,7 @@ import { readinessCmd } from "./course-readiness";
 import { graphCmd } from "./course-graph";
 import { validateCmd } from "./course-validate";
 import { updateCmd } from "./course-update";
+import { memberCmd } from "./course-member";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import {
@@ -331,6 +332,7 @@ export const courseCommand = Command.make("course").pipe(
     commitCmd,
     revertCmd,
     publishCmd,
+    memberCmd,
     courseSearchCmd,
   ])
 );

@@ -10,18 +10,21 @@ export const pitchRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/listPitches",
-      forward(runtime, PitchOperationsService, "listPitches")
+      forward(runtime, PitchOperationsService, "listPitches", "admin")
     )
-    .post("/getPitch", forward(runtime, PitchOperationsService, "getPitch"))
+    .post(
+      "/getPitch",
+      forward(runtime, PitchOperationsService, "getPitch", "admin")
+    )
     .post(
       "/getPitchWithVideos",
-      forward(runtime, PitchOperationsService, "getPitchWithVideos")
+      forward(runtime, PitchOperationsService, "getPitchWithVideos", "admin")
     )
     .post(
       "/createPitch",
-      forward(runtime, PitchOperationsService, "createPitch")
+      forward(runtime, PitchOperationsService, "createPitch", "admin")
     )
     .post(
       "/updatePitch",
-      forward(runtime, PitchOperationsService, "updatePitch")
+      forward(runtime, PitchOperationsService, "updatePitch", "admin")
     );

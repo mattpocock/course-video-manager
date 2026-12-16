@@ -109,6 +109,12 @@ describe("cvm course revert", () => {
         ownerId: "user_ada",
       },
     ]);
+    await testDb.insert(schema.courseMembers).values({
+      courseId: s.courseAId,
+      userId: "user_ada",
+      canMerge: true,
+      grantedById: "user_matt",
+    });
     const token = generateApiToken();
     await testDb.insert(schema.apiTokens).values({
       id: token.id,

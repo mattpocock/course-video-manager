@@ -66,8 +66,8 @@ const toSummary = (
 const PERSON_ONLY_ADMIN =
   "Only an Admin, as a Person, manages Users and makes Login Links. An Agent never can, even one an Admin owns: run it as yourself (`cvm login`).";
 
-const refused = (action: string, message: string) =>
-  new NotAllowedError({ action, courseId: null, message });
+const refused = (action: string, user: string, reason: string) =>
+  new NotAllowedError({ action, courseId: null, user, reason });
 
 const userNotFound = (name: string) =>
   new NotFoundError({
@@ -116,7 +116,7 @@ export const createUserOperations = (db: Database) => {
     Effect.gen(function* () {
       const user = yield* ActingUser;
       if (user.kind !== "person" || !user.isAdmin) {
-        return yield* refused(action, PERSON_ONLY_ADMIN);
+        return yield* refused(action, user.name, PERSON_ONLY_ADMIN);
       }
       return user;
     });
@@ -129,7 +129,7 @@ export const createUserOperations = (db: Database) => {
         const owner = yield* findActiveUser(user.owner.id);
         if (owner?.isAdmin) return user;
       }
-      return yield* refused(action, "Only an Admin lists Users.");
+      return yield* refused(action, user.name, "Only an Admin lists Users.");
     });
 
   const findByName = (name: string) =>

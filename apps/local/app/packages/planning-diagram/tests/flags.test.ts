@@ -295,44 +295,20 @@ describe("computePlanningFlags: geometry", () => {
     expect(computePlanningFlags(base, geometry)).toEqual([]);
   });
 
-  it("flags a goal inside a Lesson box it doesn't belong to", () => {
-    const geometry = placed(
-      [{ goalId: "free", center: { x: 50, y: 50 } }],
-      [{ lessonId: "l1", box: box(0, 0) }]
-    );
-
-    expect(computePlanningFlags(base, geometry)).toEqual([
-      { kind: "goal-in-other-lesson", goalId: "free", lessonId: "l1" },
-    ]);
-  });
-
-  it("flags a placed goal outside its own Lesson's placed box", () => {
+  it("raises nothing for a goal box over a Lesson box it doesn't belong to, or outside its own: containment comes from the goal's Lesson", () => {
     const geometry = placed(
       [
-        { goalId: "a", center: { x: 500, y: 500 } },
+        { goalId: "free", center: { x: 50, y: 50 } },
+        { goalId: "a", center: { x: 250, y: 50 } },
         { goalId: "c", center: { x: 900, y: 900 } },
       ],
-      [{ lessonId: "l1", box: box(0, 0) }]
-    );
-
-    expect(computePlanningFlags(base, geometry)).toEqual([
-      { kind: "goal-outside-own-lesson", goalId: "a", lessonId: "l1" },
-    ]);
-  });
-
-  it("flags a goal in another Lesson's box and outside its own", () => {
-    const geometry = placed(
-      [{ goalId: "a", center: { x: 250, y: 50 } }],
       [
         { lessonId: "l1", box: box(0, 0) },
         { lessonId: "l2", box: box(200, 0) },
       ]
     );
 
-    expect(computePlanningFlags(base, geometry)).toEqual([
-      { kind: "goal-in-other-lesson", goalId: "a", lessonId: "l2" },
-      { kind: "goal-outside-own-lesson", goalId: "a", lessonId: "l1" },
-    ]);
+    expect(computePlanningFlags(base, geometry)).toEqual([]);
   });
 });
 
@@ -400,7 +376,6 @@ describe("computeAmbiguityFlags", () => {
     expect(flags).toEqual([
       { kind: "goal-in-two-lessons", goalId: "a", lessonIds: ["l2", "l1"] },
       { kind: "overlapping-lessons", lessonIds: ["l2", "l1"] },
-      { kind: "goal-outside-own-lesson", goalId: "b", lessonId: "l2" },
     ]);
   });
 });

@@ -156,7 +156,7 @@ describe("course validate", () => {
     ]);
   });
 
-  it("prints the Ambiguity Flags from the stored Planning Diagram beside the data flags", async () => {
+  it("prints the Ambiguity Flags from the stored Planning Diagram beside the data flags; a goal box over another Lesson's box, or outside its own, raises none", async () => {
     const inBoth = await goal("In both", s.lessonId);
     const covered = await goal("Covered", null);
     const strayed = await goal("Strayed", laterSectionLessonId);
@@ -229,16 +229,6 @@ describe("course validate", () => {
         lessonIds: [s.lessonId, laterLessonId],
       },
       { kind: "overlapping-lessons", lessonIds: [s.lessonId, laterLessonId] },
-      {
-        kind: "goal-in-other-lesson",
-        goalId: covered,
-        lessonId: laterLessonId,
-      },
-      {
-        kind: "goal-outside-own-lesson",
-        goalId: strayed,
-        lessonId: laterSectionLessonId,
-      },
     ]);
   });
 

@@ -17,37 +17,57 @@ export const chapterRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getChaptersByIds",
-      forward(runtime, ClipOperationsService, "getChaptersByIds")
+      forward(runtime, ClipOperationsService, "getChaptersByIds", "admin")
     )
     .post(
       "/listChaptersByVideoId",
-      forward(runtime, ClipOperationsService, "listChaptersByVideoId")
+      forward(runtime, ClipOperationsService, "listChaptersByVideoId", "admin")
     )
     .post(
       "/createChapterAtItem",
-      forward(runtime, ClipOperationsService, "createChapterAtItem")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "createChapterAtItem",
+        "draft.edit"
+      )
     )
     .post(
       "/updateChapter",
-      forward(runtime, ClipOperationsService, "updateChapter")
+      forward(runtime, ClipOperationsService, "updateChapter", "draft.edit")
     )
     .post(
       "/moveChapterToPosition",
-      forward(runtime, ClipOperationsService, "moveChapterToPosition")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "moveChapterToPosition",
+        "draft.edit"
+      )
     )
     .post(
       "/archiveChapter",
-      forward(runtime, ClipOperationsService, "archiveChapter")
+      forward(runtime, ClipOperationsService, "archiveChapter", "draft.edit")
     )
     .post(
       "/listVideoChapterPlans",
-      forward(runtime, ClipOperationsService, "listVideoChapterPlans")
+      forward(runtime, ClipOperationsService, "listVideoChapterPlans", "admin")
     )
     .post(
       "/linkChapterLearningGoals",
-      forward(runtime, ClipOperationsService, "linkChapterLearningGoals")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "linkChapterLearningGoals",
+        "draft.edit"
+      )
     )
     .post(
       "/unlinkChapterLearningGoals",
-      forward(runtime, ClipOperationsService, "unlinkChapterLearningGoals")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "unlinkChapterLearningGoals",
+        "draft.edit"
+      )
     );

@@ -215,7 +215,8 @@ export const createLoginOperations = (db: Database) => {
         return yield* new NotAllowedError({
           action: "login.approve",
           courseId: null,
-          message:
+          user: user.name,
+          reason:
             "Only a Person can approve a Login Request. An Agent never can: ask the Person who owns it to approve it.",
         });
       }

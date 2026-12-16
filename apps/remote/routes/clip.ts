@@ -15,53 +15,75 @@ export const clipRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getClipsByIds",
-      forward(runtime, ClipOperationsService, "getClipsByIds")
+      forward(runtime, ClipOperationsService, "getClipsByIds", "admin")
     )
-    .post("/createClip", forward(runtime, ClipOperationsService, "createClip"))
+    .post(
+      "/createClip",
+      forward(runtime, ClipOperationsService, "createClip", "draft.edit")
+    )
     .post(
       "/listTimelineOrder",
-      forward(runtime, ClipOperationsService, "listTimelineOrder")
+      forward(runtime, ClipOperationsService, "listTimelineOrder", "admin")
     )
-    .post("/updateClip", forward(runtime, ClipOperationsService, "updateClip"))
-    .post("/retimeClip", forward(runtime, ClipOperationsService, "retimeClip"))
-    .post("/splitClip", forward(runtime, ClipOperationsService, "splitClip"))
+    .post(
+      "/updateClip",
+      forward(runtime, ClipOperationsService, "updateClip", "draft.edit")
+    )
+    .post(
+      "/retimeClip",
+      forward(runtime, ClipOperationsService, "retimeClip", "draft.edit")
+    )
+    .post(
+      "/splitClip",
+      forward(runtime, ClipOperationsService, "splitClip", "draft.edit")
+    )
     .post(
       "/setClipZoom",
-      forward(runtime, ClipOperationsService, "setClipZoom")
+      forward(runtime, ClipOperationsService, "setClipZoom", "draft.edit")
     )
     .post(
       "/moveClipToPosition",
-      forward(runtime, ClipOperationsService, "moveClipToPosition")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "moveClipToPosition",
+        "draft.edit"
+      )
     )
     .post(
       "/moveClipToVideo",
-      forward(runtime, ClipOperationsService, "moveClipToVideo")
+      forward(runtime, ClipOperationsService, "moveClipToVideo", "draft.edit")
     )
     .post(
       "/archiveClip",
-      forward(runtime, ClipOperationsService, "archiveClip")
+      forward(runtime, ClipOperationsService, "archiveClip", "draft.edit")
     )
     .post(
       "/restoreClip",
-      forward(runtime, ClipOperationsService, "restoreClip")
+      forward(runtime, ClipOperationsService, "restoreClip", "draft.edit")
     )
     .post(
       "/listTranscriptWords",
-      forward(runtime, ClipOperationsService, "listTranscriptWords")
+      forward(runtime, ClipOperationsService, "listTranscriptWords", "admin")
     )
     .post(
       "/replaceTranscriptWords",
-      forward(runtime, ClipOperationsService, "replaceTranscriptWords")
+      forward(
+        runtime,
+        ClipOperationsService,
+        "replaceTranscriptWords",
+        "draft.edit"
+      )
     )
     .post(
       "/setClipText",
-      forward(runtime, ClipOperationsService, "setClipText")
+      forward(runtime, ClipOperationsService, "setClipText", "draft.edit")
     )
     .post(
       "/listClipLayers",
-      forward(runtime, ClipOperationsService, "listClipLayers")
+      forward(runtime, ClipOperationsService, "listClipLayers", "admin")
     )
     .post(
       "/setClipLayers",
-      forward(runtime, ClipOperationsService, "setClipLayers")
+      forward(runtime, ClipOperationsService, "setClipLayers", "draft.edit")
     );

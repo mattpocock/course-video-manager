@@ -171,8 +171,8 @@ describe("a goal whose centre is inside two Lesson boxes", () => {
   });
 });
 
-describe("a goal box inside a Lesson box it doesn't belong to", () => {
-  it("is flagged when a dragged Lesson box covers it, and cleared when it moves off", async () => {
+describe("a Lesson box dragged over a goal of no Lesson", () => {
+  it("raises no flag: the goal sits on the page, not in that Lesson's box", async () => {
     const store = await open();
     const lessonBox = placeLessonBox("lesson-2", { x: 3000, y: 0 });
     const c = centreOf(boxOf("c").id);
@@ -180,80 +180,74 @@ describe("a goal box inside a Lesson box it doesn't belong to", () => {
     await moveLessonBox(lessonBox, { x: c.x - 280, y: c.y - 160 });
 
     expect(lessonOf(store, "c")).toBeNull();
+    expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
+    expect(current().ambiguityFlags.get()).toEqual([]);
     await seeEverything();
+    await expect.element(box("Infer a synthetic return")).toBeVisible();
     await expect
-      .element(goalBadge("Infer a synthetic return", "Over another Lesson"))
-      .toBeVisible();
-
-    await moveLessonBox(lessonBox, { x: 3000, y: 0 });
-    await seeEverything();
-
-    await expect
-      .element(goalBadge("Infer a synthetic return", "Over another Lesson"))
+      .element(box("Infer a synthetic return").getByText("Over another Lesson"))
       .not.toBeInTheDocument();
   });
 });
 
-describe("a placed goal outside its own Lesson's box", () => {
-  it("is flagged, and the Ctrl+K fix moves it inside without changing its Lesson", async () => {
-    const store = await open();
-    expect(commands().map((c) => c.id)).not.toContain(
-      "move-goals-into-lessons"
-    );
-    const lessonBox = placeLessonBox("lesson-2", { x: 3000, y: 0 });
+describe("a goal moved to another Lesson elsewhere, as by 'cvm learning-goal set-lesson'", () => {
+  const moveToLesson = (store: Store, goalId: string, lessonId: string) => {
     const { state, deleted } = store.snapshot();
     store.adopt({
       state: {
         ...state,
         goals: state.goals.map((g) =>
-          g.id === "c"
-            ? { ...g, lessonId: "lesson-2", sectionId: "section-2" }
-            : g
+          g.id === goalId ? { ...g, lessonId, sectionId: "section-2" } : g
         ),
       },
       deleted,
     });
-    await seeEverything();
+  };
 
-    await expect
-      .element(goalBadge("Infer a synthetic return", "Outside its Lesson"))
-      .toBeVisible();
-    const fix = commands().find((c) => c.id === "move-goals-into-lessons");
-    expect(fix?.label).toBe("Move goals into their Lessons (1)");
+  it("is drawn inside the new Lesson's box, at its spot in the old one, with no flag and no write", async () => {
+    const store = await open();
+    const first = placeLessonBox("lesson-1", { x: 3000, y: 0, w: 700 });
+    const second = placeLessonBox("lesson-2", { x: 3000, y: 1000 });
+    await nextFrame();
+    await nextFrame();
+    expect(boxOf("a").parentId).toBe(first);
+    const spot = { x: boxOf("a").x, y: boxOf("a").y };
+    moveToLesson(store, "a", "lesson-2");
     let heard = 0;
     store.subscribe(() => heard++);
-
-    fix?.run();
     await nextFrame();
     await nextFrame();
 
-    const bounds = editor.getShapePageBounds(lessonBox);
-    expect(bounds?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
-    expect(lessonOf(store, "c")).toBe("lesson-2");
+    expect(boxOf("a").parentId).toBe(second);
+    expect(boxOf("a")).toMatchObject({
+      x: Math.min(spot.x, 560 - boxOf("a").props.w),
+      y: Math.min(spot.y, 320 - boxOf("a").props.h),
+    });
+    const into = editor.getShapePageBounds(second);
+    expect(into?.containsPoint(centreOf(boxOf("a").id))).toBe(true);
+    expect(current().ambiguityFlags.get()).toEqual([]);
     expect(heard).toBe(0);
-    await seeEverything();
-    await expect.element(box("Infer a synthetic return")).toBeVisible();
-    await expect
-      .element(goalBadge("Infer a synthetic return", "Outside its Lesson"))
-      .not.toBeInTheDocument();
-    expect(commands().map((cmd) => cmd.id)).not.toContain(
-      "move-goals-into-lessons"
-    );
+    expect(
+      commands().map((c) => c.id),
+      "the old 'Move goals into their Lessons' fix is gone"
+    ).not.toContain("move-goals-into-lessons");
   });
 
-  it("is moved back by one undo", async () => {
-    await open();
-    placeLessonBox("lesson-1", { x: 3000, y: 0 });
-    const before = centreOf(boxOf("a").id);
+  it("from no box at all takes a free spot inside the new Lesson's box", async () => {
+    const store = await open();
+    const second = placeLessonBox("lesson-2", { x: 3000, y: 0 });
 
-    commands()
-      .find((c) => c.id === "move-goals-into-lessons")
-      ?.run();
+    moveToLesson(store, "c", "lesson-2");
     await nextFrame();
-    expect(centreOf(boxOf("a").id)).not.toMatchObject(before);
-    current().replay(() => editor.undo());
     await nextFrame();
 
-    expect(centreOf(boxOf("a").id)).toMatchObject(before);
+    expect(boxOf("c").parentId).toBe(second);
+    const into = editor.getShapePageBounds(second);
+    expect(into?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
+    expect(current().ambiguityFlags.get()).toEqual([]);
+    await seeEverything();
+    await expect
+      .element(box("Infer a synthetic return").getByText("Outside its Lesson"))
+      .not.toBeInTheDocument();
   });
 });

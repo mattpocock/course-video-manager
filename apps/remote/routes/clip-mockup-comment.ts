@@ -17,7 +17,8 @@ export const clipMockupCommentRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         ClipMockupCommentOperationsService,
-        "listClipMockupCommentsByVideoId"
+        "listClipMockupCommentsByVideoId",
+        "admin"
       )
     )
     .post(
@@ -25,7 +26,8 @@ export const clipMockupCommentRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         ClipMockupCommentOperationsService,
-        "getClipMockupCommentById"
+        "getClipMockupCommentById",
+        "admin"
       )
     )
     .post(
@@ -33,7 +35,8 @@ export const clipMockupCommentRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         ClipMockupCommentOperationsService,
-        "createClipMockupComment"
+        "createClipMockupComment",
+        "admin"
       )
     )
     .post(
@@ -41,7 +44,8 @@ export const clipMockupCommentRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         ClipMockupCommentOperationsService,
-        "updateClipMockupComment"
+        "updateClipMockupComment",
+        "admin"
       )
     )
     .post(
@@ -49,6 +53,7 @@ export const clipMockupCommentRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         ClipMockupCommentOperationsService,
-        "deleteClipMockupComment"
+        "deleteClipMockupComment",
+        "admin"
       )
     );

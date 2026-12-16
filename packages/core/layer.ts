@@ -23,6 +23,7 @@ import { VideoOperationsService } from "./services/db-video-operations.server.js
 import { UserOperationsService } from "./services/db-user-operations.server.js";
 import { LoginOperationsService } from "./services/db-login-operations.server.js";
 import { EditLogService } from "./services/edit-log.server.js";
+import { CourseMemberOperationsService } from "./services/db-course-member-operations.server.js";
 
 /**
  * Every domain service the RPC surface is allowed to expose, as ONE layer.
@@ -68,7 +69,8 @@ export const domainServicesLayer = Layer.mergeAll(
   ),
   AgentSessionOperationsService.Default,
   CourseWriteService.Default,
-  EditLogService.Default
+  EditLogService.Default,
+  CourseMemberOperationsService.Default
 );
 
 /** The services `domainServicesLayer` provides. */

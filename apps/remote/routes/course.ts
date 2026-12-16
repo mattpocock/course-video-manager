@@ -20,61 +20,97 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getCourses",
-      forward(runtime, CourseOperationsService, "getCourses")
+      forward(runtime, CourseOperationsService, "getCourses", "admin")
     )
     .post(
       "/getArchivedCourses",
-      forward(runtime, CourseOperationsService, "getArchivedCourses")
+      forward(runtime, CourseOperationsService, "getArchivedCourses", "admin")
     )
     .post(
       "/getVersionGraph",
       forward(
         runtime,
         LearningGoalDependencyOperationsService,
-        "getVersionGraph"
+        "getVersionGraph",
+        "admin"
       )
     )
     .post(
       "/getCourseById",
-      forward(runtime, CourseOperationsService, "getCourseById")
+      forward(runtime, CourseOperationsService, "getCourseById", "admin")
     )
     .post(
       "/getCourseWithSlimClipsById",
-      forward(runtime, CourseOperationsService, "getCourseWithSlimClipsById")
+      forward(
+        runtime,
+        CourseOperationsService,
+        "getCourseWithSlimClipsById",
+        "admin"
+      )
     )
     .post(
       "/getPlanningDiagram",
-      forward(runtime, PlanningDiagramOperationsService, "getPlanningDiagram")
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "getPlanningDiagram",
+        "admin"
+      )
     )
     .post(
       "/listPlacements",
-      forward(runtime, PlanningDiagramOperationsService, "listPlacements")
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "listPlacements",
+        "admin"
+      )
     )
     .post(
       "/getPlacement",
-      forward(runtime, PlanningDiagramOperationsService, "getPlacement")
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "getPlacement",
+        "admin"
+      )
     )
     .post(
       "/setPlacement",
-      forward(runtime, PlanningDiagramOperationsService, "setPlacement")
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "setPlacement",
+        "admin"
+      )
     )
     .post(
       "/setSectionColour",
-      forward(runtime, PlanningDiagramOperationsService, "setSectionColour")
+      forward(
+        runtime,
+        PlanningDiagramOperationsService,
+        "setSectionColour",
+        "admin"
+      )
     )
     .post(
       "/updateCourseRole",
-      forward(runtime, CourseOperationsService, "updateCourseRole")
+      forward(runtime, CourseOperationsService, "updateCourseRole", "admin")
     )
     .post(
       "/getFootageByRole",
-      forward(runtime, CourseOperationsService, "getFootageByRole")
+      forward(runtime, CourseOperationsService, "getFootageByRole", "admin")
     )
     .post(
       "/getActiveTimeByActivity",
-      forward(runtime, CourseOperationsService, "getActiveTimeByActivity")
+      forward(
+        runtime,
+        CourseOperationsService,
+        "getActiveTimeByActivity",
+        "admin"
+      )
     )
     .post(
       "/getVideoTranscripts",
-      forward(runtime, CourseOperationsService, "getVideoTranscripts")
+      forward(runtime, CourseOperationsService, "getVideoTranscripts", "admin")
     );

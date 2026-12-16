@@ -7,9 +7,21 @@ export const agentRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/createAgent",
-      forward(runtime, AgentOperationsService, "createAgent")
+      forward(runtime, AgentOperationsService, "createAgent", "agent.create")
     )
-    .post("/listAgents", forward(runtime, AgentOperationsService, "listAgents"))
-    .post("/createKey", forward(runtime, AgentOperationsService, "createKey"))
-    .post("/listKeys", forward(runtime, AgentOperationsService, "listKeys"))
-    .post("/revokeKey", forward(runtime, AgentOperationsService, "revokeKey"));
+    .post(
+      "/listAgents",
+      forward(runtime, AgentOperationsService, "listAgents", "self")
+    )
+    .post(
+      "/createKey",
+      forward(runtime, AgentOperationsService, "createKey", "agent-key.create")
+    )
+    .post(
+      "/listKeys",
+      forward(runtime, AgentOperationsService, "listKeys", "self")
+    )
+    .post(
+      "/revokeKey",
+      forward(runtime, AgentOperationsService, "revokeKey", "self")
+    );
