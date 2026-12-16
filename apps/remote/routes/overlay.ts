@@ -15,33 +15,44 @@ export const overlayRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/listOverlaysByVideoId",
-      forward(runtime, OverlayOperationsService, "listOverlaysByVideoId")
+      forward(
+        runtime,
+        OverlayOperationsService,
+        "listOverlaysByVideoId",
+        "admin"
+      )
     )
     .post(
       "/getOverlaysByIds",
-      forward(runtime, OverlayOperationsService, "getOverlaysByIds")
+      forward(runtime, OverlayOperationsService, "getOverlaysByIds", "admin")
     )
     .post(
       "/getRecordingSessionChatHighlights",
       forward(
         runtime,
         OverlayOperationsService,
-        "getRecordingSessionChatHighlights"
+        "getRecordingSessionChatHighlights",
+        "admin"
       )
     )
     .post(
       "/getChatHighlightById",
-      forward(runtime, OverlayOperationsService, "getChatHighlightById")
+      forward(
+        runtime,
+        OverlayOperationsService,
+        "getChatHighlightById",
+        "admin"
+      )
     )
     .post(
       "/createOverlay",
-      forward(runtime, OverlayOperationsService, "createOverlay")
+      forward(runtime, OverlayOperationsService, "createOverlay", "draft.edit")
     )
     .post(
       "/updateOverlay",
-      forward(runtime, OverlayOperationsService, "updateOverlay")
+      forward(runtime, OverlayOperationsService, "updateOverlay", "draft.edit")
     )
     .post(
       "/deleteOverlay",
-      forward(runtime, OverlayOperationsService, "deleteOverlay")
+      forward(runtime, OverlayOperationsService, "deleteOverlay", "draft.edit")
     );

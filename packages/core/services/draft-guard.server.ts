@@ -14,7 +14,7 @@ import {
 import { UnknownDBServiceError, NotDraftError } from "./db-service-errors.js";
 import { eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
-import { ActingUser } from "./acting-user.js";
+import { authorize } from "./authorize.server.js";
 
 /**
  * Write-closure guards for the Draft and its Commits (issues #1348/#1403).
@@ -47,7 +47,10 @@ import { ActingUser } from "./acting-user.js";
  *
  * Every guard requires the Acting User in its context, so a write with no
  * User does not type-check: each runtime boundary provides one (see
- * `acting-user.ts`). It is not yet consulted; `authorize` will be (#3003).
+ * `acting-user.ts`). Having found the owning Draft and its Course, the guard
+ * asks `authorize` for `draft.edit` on that Course (#3009), before it says
+ * anything about the Draft. A Video outside any Course (standalone, a Short)
+ * is work outside a Course, which only an Admin may edit.
  */
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -64,11 +67,11 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
   db: Database,
   versionId: string
 ) {
-  yield* ActingUser;
   const [version] = yield* makeDbCall(() =>
     db
       .select({
         id: commits.id,
+        courseId: commits.repoId,
         commitState: commits.commitState,
         hasChanges: commits.hasChanges,
       })
@@ -77,6 +80,7 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
       .for("update")
   );
   if (!version) return;
+  yield* authorize(db, "draft.edit", version.courseId);
   if (version.commitState !== "draft") {
     return yield* new NotDraftError({
       versionId: version.id,
@@ -205,7 +209,9 @@ export const requireDraftForVideo = Effect.fn("requireDraftForVideo")(
         },
       })
     );
-    if (!video?.lesson?.section) return;
+    if (!video) return;
+    if (!video.lesson) return yield* authorize(db, "draft.edit", null);
+    if (!video.lesson.section) return;
     yield* lockAndAssertDraft(db, video.lesson.section.commitId);
   }
 );

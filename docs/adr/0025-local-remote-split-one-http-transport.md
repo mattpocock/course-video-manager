@@ -28,6 +28,8 @@ The cost is accepted and real: `cvm` stops working when the deployed app is down
 
 Access is an **API Token**: an opaque bearer credential minted from a page in the local UI, stored as a SHA-256 hash, shown to the author once. It carries a name, an expiry and a revocation, and its last-used timestamp is what makes a forgotten token findable. A compromised box therefore hands over something the author revokes in one click, not full Postgres credentials. No endpoint reads the YouTube, Dropbox or AI Hero authentication rows — a guarantee kept by those endpoints not existing, rather than by a permissions system.
 
+> Amended by [ADR 0068](0068-users-logins-and-one-authorize-chokepoint.md): a token now authenticates as its owning User and grants only what that User may do.
+
 **Tokens are unscoped in version one.** A token grants every operation the RPC surface exposes. That is defensible only because of who holds it: one author, boxes they set up, agents they wrote. **The day a token is handed to something the author did not write, scoping becomes urgent** — and it will not announce itself, so it is written down here.
 
 ## The version gate, and what it does not cover

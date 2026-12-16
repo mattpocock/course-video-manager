@@ -11,21 +11,46 @@ export const deliverableRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/listDeliverables",
-      forward(runtime, DeliverableOperationsService, "listDeliverables")
+      forward(
+        runtime,
+        DeliverableOperationsService,
+        "listDeliverables",
+        "admin"
+      )
     )
     .post(
       "/getDeliverableById",
-      forward(runtime, DeliverableOperationsService, "getDeliverableById")
+      forward(
+        runtime,
+        DeliverableOperationsService,
+        "getDeliverableById",
+        "admin"
+      )
     )
     .post(
       "/createDeliverable",
-      forward(runtime, DeliverableOperationsService, "createDeliverable")
+      forward(
+        runtime,
+        DeliverableOperationsService,
+        "createDeliverable",
+        "admin"
+      )
     )
     .post(
       "/updateDeliverable",
-      forward(runtime, DeliverableOperationsService, "updateDeliverable")
+      forward(
+        runtime,
+        DeliverableOperationsService,
+        "updateDeliverable",
+        "admin"
+      )
     )
     .post(
       "/archiveDeliverable",
-      forward(runtime, DeliverableOperationsService, "archiveDeliverable")
+      forward(
+        runtime,
+        DeliverableOperationsService,
+        "archiveDeliverable",
+        "admin"
+      )
     );

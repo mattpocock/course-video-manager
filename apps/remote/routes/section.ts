@@ -24,7 +24,8 @@ export const sectionRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         LessonSectionOperationsService,
-        "getSectionsByDraftOrCommitId"
+        "getSectionsByDraftOrCommitId",
+        "admin"
       )
     )
     .post(
@@ -32,26 +33,43 @@ export const sectionRoutes = (runtime: RemoteRuntime) =>
       forward(
         runtime,
         LessonSectionOperationsService,
-        "getSectionWithHierarchyById"
+        "getSectionWithHierarchyById",
+        "admin"
       )
     )
     .post(
       "/createSections",
-      forward(runtime, LessonSectionOperationsService, "createSections")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "createSections",
+        "draft.edit"
+      )
     )
     .post(
       "/updateSectionTitle",
-      forward(runtime, LessonSectionOperationsService, "updateSectionTitle")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "updateSectionTitle",
+        "draft.edit"
+      )
     )
     .post(
       "/archiveSection",
-      forward(runtime, LessonSectionOperationsService, "archiveSection")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "archiveSection",
+        "draft.edit"
+      )
     )
     .post(
       "/batchUpdateSectionOrders",
       forward(
         runtime,
         LessonSectionOperationsService,
-        "batchUpdateSectionOrders"
+        "batchUpdateSectionOrders",
+        "draft.edit"
       )
     );

@@ -90,6 +90,7 @@ const EXIT_CODES: Record<string, number> = {
   NotAllowedError: 10,
   UserRefusedError: 3,
   LoginRequestLimitError: 4,
+  AgentRefusedError: 3,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,
   CommitNameTakenError: 4,
@@ -133,6 +134,7 @@ const EXIT_CODES: Record<string, number> = {
   // class: something on this machine. The message names the drive and what
   // to do; reconnecting it and retrying is the fix.
   StorageRootOfflineError: 4,
+  CourseMemberRefusedError: 3,
 };
 
 const exitCodeForTag = (tag: string): number => EXIT_CODES[tag] ?? 4;

@@ -7,14 +7,25 @@ export const loginRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/approveRequest",
-      forward(runtime, LoginOperationsService, "approveRequest")
+      forward(
+        runtime,
+        LoginOperationsService,
+        "approveRequest",
+        "login.approve"
+      )
     )
-    .post("/listLogins", forward(runtime, LoginOperationsService, "listLogins"))
+    .post(
+      "/listLogins",
+      forward(runtime, LoginOperationsService, "listLogins", "self")
+    )
     .post(
       "/revokeLogin",
-      forward(runtime, LoginOperationsService, "revokeLogin")
+      forward(runtime, LoginOperationsService, "revokeLogin", "self")
     )
-    .post("/logout", forward(runtime, LoginOperationsService, "logout"));
+    .post(
+      "/logout",
+      forward(runtime, LoginOperationsService, "logout", "self")
+    );
 
 export const loginRequestRoutes = (runtime: RemoteRuntime) =>
   new Hono()

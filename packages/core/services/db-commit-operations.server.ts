@@ -35,6 +35,8 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
   });
 };
 
+const madeByColumns = { columns: { id: true, name: true } } as const;
+
 const createCommitOperations = (db: Database) => {
   const successorOps = createVersionSuccessorOps(db);
   const getDraftAndCommits = Effect.fn("getDraftAndCommits")(function* (
@@ -44,6 +46,7 @@ const createCommitOperations = (db: Database) => {
       db.query.commits.findMany({
         where: eq(commits.repoId, repoId),
         orderBy: desc(commits.createdAt),
+        with: { madeBy: madeByColumns },
       })
     );
     return versions;
@@ -53,6 +56,7 @@ const createCommitOperations = (db: Database) => {
     const draft = yield* makeDbCall(() =>
       db.query.commits.findFirst({
         where: and(eq(commits.repoId, repoId), isDraftRow),
+        with: { madeBy: madeByColumns },
       })
     );
     return draft;
@@ -64,6 +68,7 @@ const createCommitOperations = (db: Database) => {
     const version = yield* makeDbCall(() =>
       db.query.commits.findFirst({
         where: eq(commits.id, versionId),
+        with: { madeBy: madeByColumns },
       })
     );
 
@@ -200,6 +205,7 @@ const createCommitOperations = (db: Database) => {
       db.query.commits.findFirst({
         where: eq(commits.id, versionId),
         with: {
+          madeBy: madeByColumns,
           repo: true,
           sections: {
             where: isNull(sections.archivedAt),

@@ -12,17 +12,22 @@ export const shortRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/postShorts",
-      forward(runtime, PostingQueueOperationsService, "postShorts")
+      forward(runtime, PostingQueueOperationsService, "postShorts", "admin")
     )
     .post(
       "/listPostingQueue",
-      forward(runtime, PostingQueueOperationsService, "listPostingQueue")
+      forward(
+        runtime,
+        PostingQueueOperationsService,
+        "listPostingQueue",
+        "admin"
+      )
     )
     .post(
       "/moveShort",
-      forward(runtime, PostingQueueOperationsService, "moveShort")
+      forward(runtime, PostingQueueOperationsService, "moveShort", "admin")
     )
     .post(
       "/unqueueShorts",
-      forward(runtime, PostingQueueOperationsService, "unqueueShorts")
+      forward(runtime, PostingQueueOperationsService, "unqueueShorts", "admin")
     );

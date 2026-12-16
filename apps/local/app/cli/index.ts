@@ -22,6 +22,7 @@ import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
 import { loginCommand, logoutCommand } from "./commands/login";
+import { agentCommand, agentKeyCommand } from "./commands/agent";
 import { userCommand } from "./commands/user";
 import { WHO_YOU_ARE_HELP } from "./commands/who-you-are.help";
 import { adminCommand } from "./commands/admin";
@@ -148,11 +149,11 @@ WHERE THE DATA LIVES
   from the repo-root .env (found by walking up from the install location, so
   cvm works from any working directory):
     CVM_API_URL     the deployed API's base URL
-    CVM_API_TOKEN   a token minted from the "API Tokens" page in the local UI
+    CVM_API_TOKEN   an Agent Key, made on the local UI's "Agents" page
   Or a Person runs 'cvm login' to save a Login instead (see its --help);
   CVM_API_TOKEN, when set, wins over it.
-  A token is unscoped, expires (90 days by default), and can be revoked at any
-  moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
+  A key acts as its Agent, expires (90 days by default), and can be revoked at
+  any moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
   unknown, expired or revoked; it deliberately never says which. That is NOT a
   "not found": do not retry it, ask for a new token. Except: a Login unused
   for 90 days says so, once; run 'cvm login'.
@@ -302,6 +303,7 @@ WRITES
     course  publish                  Release the head Commit, land it in Dropbox
                                      (--commit <id>, or --name vX.Y.Z to
                                      Commit the Draft first)
+    course  member add/set/remove    Members and their Rights (Admin-only)
   See each noun's --help for the authoritative contract.
 
   Publish is heavier than the other writes: it also touches the filesystem
@@ -311,7 +313,7 @@ ${WHO_YOU_ARE_HELP}
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  active-time pitch deliverable diagram placement user admin
+  active-time pitch deliverable diagram placement user admin agent agent-key
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
@@ -364,6 +366,8 @@ export const rootCommand = Command.make("cvm").pipe(
     adminCommand,
     loginCommand,
     logoutCommand,
+    agentCommand,
+    agentKeyCommand,
     editLogCommand,
   ])
 );

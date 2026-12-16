@@ -29,6 +29,7 @@ import type { RemoteRuntime } from "@cvm/remote/runtime";
 import { domainServicesLayer } from "@cvm/core/layer";
 import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
 import { ApiTokenOperationsService } from "@cvm/core/services/db-api-token-operations.server";
+import { LEGACY_AGENT_USER_ID } from "@cvm/core/features/users/backfilled-users";
 import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { checkVerifyClone, VERIFY_CLONE_ENV_KEY } from "@/cli/verify-clone";
@@ -64,6 +65,7 @@ const runtime: RemoteRuntime = ManagedRuntime.make(
 const minted = await runtime.runPromise(
   Effect.flatMap(ApiTokenOperationsService, (tokens) =>
     tokens.mint({
+      ownerId: LEGACY_AGENT_USER_ID,
       name: `verify-cvm ${clone}`,
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     })

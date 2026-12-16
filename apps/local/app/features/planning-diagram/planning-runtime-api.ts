@@ -50,7 +50,6 @@ export interface PlanningRuntime {
   addLesson(sectionId: string, title: string): void;
   placeLesson(lessonId: string, at?: { x: number; y: number }): void;
   placeMissingLessons(): void;
-  moveGoalsIntoLessons(): void;
   describeLoop(loop: readonly string[]): string;
   acknowledgeRename(shapeId: TLShapeId): void;
   acknowledgeAllRenames(): void;

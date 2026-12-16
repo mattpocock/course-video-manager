@@ -10,7 +10,7 @@ export type SidebarEntry =
   | "av-calibration"
   | "imported-footage"
   | "storage"
-  | "api-tokens"
+  | "agents"
   | "account"
   | "footage-stats"
   | "feedback";
@@ -28,6 +28,7 @@ const PLANNING_SURFACES: readonly {
       "/courses/:id/sections/:id",
       "/courses/:id/planning",
       "/courses/:id/archived-lessons",
+      "/courses/:id/members",
       "/courses/:id/changelog",
       "/archived-courses",
       "/api/course-editor",
@@ -45,7 +46,7 @@ const PLANNING_SURFACES: readonly {
       "/api/videos/:id/script",
     ],
   },
-  { entry: "api-tokens", routes: ["/api-tokens"] },
+  { entry: "agents", routes: ["/agents"] },
   {
     entry: "account",
     routes: [
@@ -104,4 +105,4 @@ export const surfaceShown = (
 export const PLANNING_404_TITLE = "Not available on the planning profile";
 
 export const planningNotFoundMessage = (pathname: string): string =>
-  `${PLANNING_404_TITLE}: ${pathname}. This machine (CVM_PROFILE=planning) runs Courses, Learning Goals, the Planning Diagram, API Tokens and sign-in only.`;
+  `${PLANNING_404_TITLE}: ${pathname}. This machine (CVM_PROFILE=planning) runs Courses, Learning Goals, the Planning Diagram, Agents and sign-in only.`;

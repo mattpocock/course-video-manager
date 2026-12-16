@@ -10,8 +10,9 @@ export const EDIT_LOG_HELP = `List the Edit Log: who changed what, when. NDJSON,
 An Edit is one write, appended in the same transaction as the write itself,
 and never changed or deleted. Every Draft write to a Section, Lesson, Video,
 Clip, Chapter, Learning Goal, Clip Mockup, Overlay, Clip Web Link or Posting
-Queue entry records one, as do Commit, Revert and Publish. A failed write
-records none. Commits made before the Edit Log are backfilled as one 'commit'
+Queue entry records one, as do Commit, Revert and Publish, and each Course
+Membership change ('cvm course member': a grant or a revoke, named by the
+Person's id). A failed or refused write records none. Commits made before the Edit Log are backfilled as one 'commit'
 Edit each, attributed to matt.
 
 An entity with a Lineage is named by it, so --lineage follows one Video (or
@@ -36,7 +37,7 @@ OUTPUT FIELDS (one JSON object per line)
   branch      Always "main" until Branches exist.
   kind        section | lesson | video | clip | chapter | learning-goal |
               clip-mockup | overlay | clip-web-link | posting-queue-entry |
-              commit
+              commit | course-member
   lineage     The entity's Lineage, or its id for a kind with none.
   action      What was done (see --action).
   commitId    The Commit a commit, revert or publish made or named.

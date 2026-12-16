@@ -1,6 +1,7 @@
 import { Layer } from "effect";
 import { AgentSessionOperationsService } from "./services/db-agent-session-operations.server.js";
 import { ApiTokenOperationsService } from "./services/db-api-token-operations.server.js";
+import { AgentOperationsService } from "./services/db-agent-operations.server.js";
 import { ClipMockupCommentOperationsService } from "./services/db-clip-mockup-comment-operations.server.js";
 import { ClipMockupOperationsService } from "./services/db-clip-mockup-operations.server.js";
 import { ClipOperationsService } from "./services/db-clip-operations.server.js";
@@ -23,6 +24,7 @@ import { VideoOperationsService } from "./services/db-video-operations.server.js
 import { UserOperationsService } from "./services/db-user-operations.server.js";
 import { LoginOperationsService } from "./services/db-login-operations.server.js";
 import { EditLogService } from "./services/edit-log.server.js";
+import { CourseMemberOperationsService } from "./services/db-course-member-operations.server.js";
 
 /**
  * Every domain service the RPC surface is allowed to expose, as ONE layer.
@@ -39,6 +41,7 @@ import { EditLogService } from "./services/edit-log.server.js";
  */
 export const domainServicesLayer = Layer.mergeAll(
   ApiTokenOperationsService.Default,
+  AgentOperationsService.Default,
   UserOperationsService.Default,
   LoginOperationsService.Default,
   SearchOperationsService.Default,
@@ -68,7 +71,8 @@ export const domainServicesLayer = Layer.mergeAll(
   ),
   AgentSessionOperationsService.Default,
   CourseWriteService.Default,
-  EditLogService.Default
+  EditLogService.Default,
+  CourseMemberOperationsService.Default
 );
 
 /** The services `domainServicesLayer` provides. */

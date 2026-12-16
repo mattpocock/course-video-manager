@@ -547,6 +547,20 @@
       "when": 1797435614941,
       "tag": "0077_login_links",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797439284443,
+      "tag": "0078_commit_made_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797439344443,
+      "tag": "0079_course_members",
+      "breakpoints": true
     }
   ]
 }

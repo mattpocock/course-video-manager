@@ -14,7 +14,9 @@ import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { restoreDraftTo } from "./db-draft-restore.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { ActingUser } from "./acting-user.js";
 import { recordEdit } from "./edit-log.server.js";
+import { authorize } from "./authorize.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -103,6 +105,8 @@ const freeName = (
 export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
+      yield* authorize(transaction, "revert", input.courseId);
+      const maker = yield* ActingUser;
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const draft = yield* lockDraft(transaction, input.courseId);
       const rows = yield* makeDbCall(() =>
@@ -140,6 +144,7 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
             description:
               input.description ?? defaultRevertDescription(head, parent),
             commitState: storedStateOf("none"),
+            madeById: maker.id,
           })
           .returning()
       );
@@ -169,6 +174,10 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
           .set({ hasChanges: false })
           .where(eq(commits.id, draft.id))
       );
-      return { commit: row, reverted: head, restored: parent };
+      return {
+        commit: { ...row, madeBy: { id: maker.id, name: maker.name } },
+        reverted: head,
+        restored: parent,
+      };
     })
   );

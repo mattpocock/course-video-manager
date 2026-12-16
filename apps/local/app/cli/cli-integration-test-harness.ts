@@ -1,6 +1,7 @@
 import * as schema from "@/db/schema";
 import type { TestDb } from "@/test-utils/test-db";
 import { toDate } from "@/packages/clock";
+import { MATT_USER_ID } from "@cvm/core/features/users/backfilled-users";
 
 export interface IntegrationSeed {
   courseAId: string;
@@ -44,6 +45,8 @@ export const seedIntegration = async (db: TestDb): Promise<IntegrationSeed> => {
       name: "v1.0.0",
       description: "first publish",
       commitState: "published",
+      madeById: MATT_USER_ID,
+      madeByBackfilled: true,
       createdAt: toDate("2020-01-01T00:00:00Z"),
     })
     .returning();

@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { toCommitHistory } from "./commit-history";
+import { toDate } from "@/packages/clock";
+
+const commit = (
+  overrides: Partial<Parameters<typeof toCommitHistory>[0][number]> = {}
+) => ({
+  id: "c1",
+  name: "v1.0.0",
+  commitState: "committed" as const,
+  createdAt: toDate("2026-12-01T00:00:00Z"),
+  madeBy: { id: "user_ada", name: "ada" },
+  madeByBackfilled: false,
+  ...overrides,
+});
+
+describe("the publish page's Commit list", () => {
+  it("names the User who made each Commit, newest first as given", () => {
+    const rows = toCommitHistory([
+      commit({
+        id: "c2",
+        name: "v1.1.0",
+        madeBy: { id: "a", name: "ada/robot" },
+      }),
+      commit(),
+    ]);
+
+    expect(rows.map((r) => [r.name, r.madeBy])).toEqual([
+      ["v1.1.0", "ada/robot"],
+      ["v1.0.0", "ada"],
+    ]);
+  });
+
+  it("flags a User who was backfilled rather than recorded", () => {
+    const [row] = toCommitHistory([
+      commit({
+        madeBy: { id: "user_matt", name: "matt" },
+        madeByBackfilled: true,
+      }),
+    ]);
+
+    expect(row?.madeBy).toBe("matt (backfilled)");
+  });
+
+  it("says so when no User was recorded", () => {
+    const [row] = toCommitHistory([commit({ madeBy: null })]);
+
+    expect(row?.madeBy).toBe("unknown User");
+  });
+
+  it("carries each Commit's Publish Status and when it was made", () => {
+    const [row] = toCommitHistory([commit({ commitState: "published" })]);
+
+    expect(row).toMatchObject({
+      id: "c1",
+      publishStatus: "landed",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    });
+  });
+});

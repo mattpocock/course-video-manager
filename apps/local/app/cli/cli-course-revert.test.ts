@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, beforeAll } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
+import { generateApiToken } from "@cvm/core/lib/api-token.server";
+import { nowMs, toDate } from "@/packages/clock";
 import * as schema from "@/db/schema";
 import {
   createTestDb,
@@ -93,6 +95,64 @@ describe("cvm course revert", () => {
     });
     expect((await commitIds())[0]).toBe(idIn(stdout));
     expect((await draftSection())?.title).toBe("01-intro");
+  });
+
+  it("records the User who reverted as the Revert's User", async () => {
+    const { head } = await twoCommitsApart();
+    await testDb.insert(schema.users).values([
+      { id: "user_ada", name: "ada", displayName: "Ada", kind: "person" },
+      {
+        id: "user_ada_robot",
+        name: "ada/robot",
+        displayName: "Ada's robot",
+        kind: "agent",
+        ownerId: "user_ada",
+      },
+    ]);
+    await testDb.insert(schema.courseMembers).values({
+      courseId: s.courseAId,
+      userId: "user_ada",
+      canMerge: true,
+      grantedById: "user_matt",
+    });
+    const token = generateApiToken();
+    await testDb.insert(schema.apiTokens).values({
+      id: token.id,
+      tokenHash: token.tokenHash,
+      name: "ada's box",
+      ownerId: "user_ada_robot",
+      expiresAt: toDate(nowMs() + 60 * 60 * 1000),
+    });
+    try {
+      const asAda = makeRun(buildWriteLayer(testDb, { token: token.secret }));
+
+      const { stdout, exitCode } = await asAda([
+        "course",
+        "revert",
+        "--yes",
+        "--commit",
+        head,
+        s.courseAId,
+      ]);
+
+      expect(exitCode).toBe(0);
+      const madeBy = { madeBy: "ada/robot", madeByBackfilled: false };
+      expect(JSON.parse(stdout)).toMatchObject(madeBy);
+      const got = await run(["commit", "get", idIn(stdout)]);
+      expect(JSON.parse(got.stdout)).toMatchObject(madeBy);
+      const reverted = await run(["commit", "get", head]);
+      expect(JSON.parse(reverted.stdout)).toMatchObject({
+        madeBy: "matt/legacy",
+      });
+    } finally {
+      await truncateAllTables(testDb);
+      await testDb
+        .delete(schema.users)
+        .where(inArray(schema.users.id, ["user_ada_robot"]));
+      await testDb
+        .delete(schema.users)
+        .where(inArray(schema.users.id, ["user_ada"]));
+    }
   });
 
   it("writes nothing without --yes (exit 3)", async () => {

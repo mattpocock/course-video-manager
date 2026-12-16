@@ -109,6 +109,15 @@ const lineageOf = async (kind: Kind, id: string): Promise<string> => {
     case "posting-queue-entry":
     case "commit":
       return id;
+    case "course-member":
+      return (
+        await firstOf(
+          testDb
+            .select()
+            .from(schema.courseMembers)
+            .where(eq(schema.courseMembers.id, id))
+        )
+      ).userId;
   }
 };
 

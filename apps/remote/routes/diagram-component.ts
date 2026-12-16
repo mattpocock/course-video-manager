@@ -13,6 +13,7 @@ export const diagramComponentRoutes = (runtime: RemoteRuntime) =>
     forward(
       runtime,
       DiagramComponentOperationsService,
-      "listComponentFragments"
+      "listComponentFragments",
+      "admin"
     )
   );

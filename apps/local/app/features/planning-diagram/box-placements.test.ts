@@ -115,4 +115,59 @@ describe("rekeyBoxes", () => {
       ].sort()
     );
   });
+
+  it("puts the goal boxes of a Lesson box it leaves out on the page, where they were drawn", () => {
+    const rekeyed = rekeyBoxes(
+      doc(
+        record("shape:elsewhere", {
+          typeName: "shape",
+          type: "cvm-lesson",
+          parentId: "page:page",
+          x: 1000,
+          y: 500,
+          props: { lessonId: "lesson-on-another-branch" },
+        }),
+        record("shape:child", {
+          typeName: "shape",
+          type: "cvm-learning-goal",
+          parentId: "shape:elsewhere",
+          x: 40,
+          y: 80,
+          props: { goalId: "g" },
+        })
+      ),
+      state
+    );
+
+    const goalId = boxShapeId("goal", "g-lineage");
+    expect(rekeyed.store["shape:elsewhere"]).toBeUndefined();
+    expect(rekeyed.store[goalId]).toMatchObject({
+      parentId: "page:page",
+      x: 1040,
+      y: 580,
+    });
+  });
+
+  it("keeps a goal box inside a Lesson box it keeps, renaming the parent", () => {
+    const rekeyed = rekeyBoxes(
+      doc(
+        box("shape:old-lesson", "cvm-lesson", { lessonId: "l" }),
+        record("shape:child", {
+          typeName: "shape",
+          type: "cvm-learning-goal",
+          parentId: "shape:old-lesson",
+          x: 40,
+          y: 80,
+          props: { goalId: "g" },
+        })
+      ),
+      state
+    );
+
+    expect(rekeyed.store[boxShapeId("goal", "g-lineage")]).toMatchObject({
+      parentId: boxShapeId("lesson", "l-lineage"),
+      x: 40,
+      y: 80,
+    });
+  });
 });

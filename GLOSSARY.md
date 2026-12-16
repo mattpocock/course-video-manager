@@ -33,7 +33,7 @@ _Avoid_: Objective, Outcome
 ### Commits and the Draft
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
@@ -603,15 +603,15 @@ A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from
 _Avoid_: Dependency drift
 
 **Ambiguity Flag**:
-A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, two overlapping Lesson boxes, a goal box inside a Lesson box it doesn't belong to, or a goal box outside its own Lesson's box. The canvas shows them in red; its fix for a goal outside its Lesson's box moves the goal box in (growing the Lesson box when the goals need room), never the goal's Lesson.
+A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, or two overlapping Lesson boxes. The canvas shows them in red. A goal's box is drawn inside its own Lesson's box, so it can't sit outside it, or over a Lesson box it doesn't belong to, unless Lesson boxes overlap.
 _Avoid_: Geometry error, Overlap warning
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Those arrows are drawn from the dependencies of the Draft it shows, never stored with its layout: drawing, deleting or re-ending one writes the dependency, and a dependency changed elsewhere redraws them. Only free arrows, to a note, a rectangle or nothing, are kept in the layout. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. Where each box sits is its **Placement**, and a Section's colour is kept by the Section's **Lineage**. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
+A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Those arrows are drawn from the dependencies of the Draft it shows, never stored with its layout: drawing, deleting or re-ending one writes the dependency, and a dependency changed elsewhere redraws them. Only free arrows, to a note, a rectangle or nothing, are kept in the layout. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. A goal's box is drawn inside the box of the Lesson the shown Draft gives it, however the goal got there, so dragging a Lesson's box carries its goals; a goal with no Lesson, or whose Lesson has no box, sits on its own. Editing it edits the goals, dependencies and Lesson titles themselves. Where each box sits is its **Placement**, and a Section's colour is kept by the Section's **Lineage**. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 
 **Placement**:
-Where one goal's or Lesson's box sits on a Course's **Planning Diagram** (its x, y, width and height), or a **Section**'s colour there: one per box, keyed by the Course, the kind and the **Lineage** of the goal, Lesson or Section. Moving a box saves its Placement alone, and the last save wins: it has no **Rev**. A box is drawn only where the shown Draft has a goal or Lesson of that Lineage; a Placement whose Lineage the Draft lacks draws nothing and is kept, so the box comes back where it was if the Lineage does. Remove from Diagram deletes the box's Placement; deleting the goal or Lesson keeps it.
+Where one goal's or Lesson's box sits on a Course's **Planning Diagram** (its x, y, width and height), or a **Section**'s colour there: one per box, keyed by the Course, the kind and the **Lineage** of the goal, Lesson or Section. A goal whose Lesson has a box is placed relative to that box, so moved to another Lesson it keeps its spot in the new box, pulled inside it if needed. Moving a box saves its Placement alone, and the last save wins: it has no **Rev**. A box is drawn only where the shown Draft has a goal or Lesson of that Lineage; a Placement whose Lineage the Draft lacks draws nothing and is kept, so the box comes back where it was if the Lineage does. Remove from Diagram deletes the box's Placement; deleting the goal or Lesson keeps it.
 _Avoid_: Position, Layout (the whole canvas)
 
 **Unplaced Goal**:
@@ -629,7 +629,7 @@ A **User** who is a human. A Person owns no one and is owned by no one.
 _Avoid_: Human user, Author (when meaning the User)
 
 **Agent**:
-A **User** owned by a **Person**, named `<owner>/<name>`, such as `matt/legacy`, which every **API Token** minted before Users belongs to. Never confuse with an **Agent Session**, a filmed Claude Code session.
+A **User** owned by a **Person**, named `<owner>/<name>`, such as `matt/legacy`, which every key made before Agents belongs to. Any Person makes their own (`cvm agent create`, or the desktop's Agents page). It acts as itself, with its owner's rights, but never makes an Agent or an **Agent Key**. It authenticates with Agent Keys. Never confuse with an **Agent Session**, a filmed Claude Code session.
 _Avoid_: Bot, Service account, Robot
 
 **Admin**:
@@ -637,7 +637,7 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **API Token**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
@@ -652,22 +652,30 @@ _Avoid_: Device code, Login code
 A one-time way in for a **Person** with no **Login** yet: an **Admin** makes one (`cvm user create` hands one back, `cvm user login-link` makes another) and passes it on by hand, since the CVM sends no email. It works once, within 15 minutes, and becomes a new Login for that Person: `cvm login --link <link>` on the CLI, or the desktop's sign-in. Never for an **Agent**. On the author's machine, `cvm admin login-link <name>` prints one straight from the database, for the first sign-in. Deactivating a User ends any still waiting.
 _Avoid_: Invite, Magic link, Setup link
 
+**Member**:
+A **Person** on a Course, granted by an **Admin**. A Member may read the Course and, with **Rights**, do more there. An **Agent** is never a Member: it acts with its owner's Membership. An Admin holds every Right on every Course without being one. `cvm course member` manages them.
+_Avoid_: Collaborator, Contributor, Participant
+
+**Rights**:
+What a **Member** may do on their Course beyond reading it: **Can Merge** (edit the **Draft**, Commit and Revert; until Branches exist, the Draft is the Main Branch's) and **Can Publish** (Publish). Each is granted and removed per Member, and each change is an **Edit** (`grant` or `revoke`). Everything not Course-scoped is Admin-only. One `authorize(user, action)` decides every act.
+_Avoid_: Permissions, Roles, Scopes
+
 **Edit Log**:
-The append-only record of who changed what, when: one **Edit** per write to the **Draft**, and per Commit, Revert and Publish. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
+The append-only record of who changed what, when: one **Edit** per write to the **Draft**, per Commit, Revert and Publish, and per change to a **Member**'s **Rights**. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
 _Avoid_: Audit log, History, Activity feed
 
 **Edit**:
-One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit) and the action (create, update, move, archive, restore, delete, commit, revert, publish). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
+One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit; the Person's id, for a **Member**) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
 _Avoid_: Change, Event, Revision
 
 ### Remote access
 
-**API Token**:
-A credential the author creates so a machine other than theirs can work with the domain data. It authenticates as its owning **User**, today always an **Agent**.
-_Avoid_: API key, Password, Secret
+**Agent Key**:
+A named credential an **Agent** authenticates with, put on a box as `CVM_API_TOKEN`. Only the Agent's owner makes one (`cvm agent-key create`), and its secret is shown once. The owner or an **Admin** lists keys (made and last used, never a secret) and revokes them, one at a time: revoking one leaves the Agent's other keys working. Its name is unique among the Agent's live keys. It expires, 90 days out by default.
+_Avoid_: API Token (the old name: every API Token is now a key of `matt/legacy`), API key, Password, Secret
 
 **Remote Box**:
-Any machine that is not the author's, working with the domain data through an **API Token**.
+Any machine that is not the author's, working with the domain data through an **Agent Key**.
 _Avoid_: Server, Agent machine
 
 **Local-only Command**:
@@ -675,7 +683,7 @@ A command that needs the author's own machine and refuses to run on a **Remote B
 _Avoid_: Offline command, Machine command, Disabled command
 
 **Profile**:
-Which of the app's surfaces a machine runs. The **full** profile, the default, runs everything. The **planning** profile, for a machine with no footage, runs only Courses, their structure, **Learning Goals**, the **Planning Diagram** and **API Tokens**: it runs no **Sidecar** and no recording, and it needs no **Storage Root**.
+Which of the app's surfaces a machine runs. The **full** profile, the default, runs everything. The **planning** profile, for a machine with no footage, runs only Courses, their structure, **Learning Goals**, the **Planning Diagram** and **Agents**: it runs no **Sidecar** and no recording, and it needs no **Storage Root**.
 _Avoid_: Mode, Flavour, Environment
 
 ### Time tracking
