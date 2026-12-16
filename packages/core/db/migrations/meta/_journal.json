@@ -512,6 +512,13 @@
       "when": 1797432238472,
       "tag": "0072_active_time_route",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797435374941,
+      "tag": "0073_lesson_dependency_repair",
+      "breakpoints": true
     }
   ]
 }
