@@ -15,20 +15,18 @@ export interface GeneratedLoginSecret {
 
 export const hashSecret = hashApiToken;
 
-export const generateLoginSecret = (): GeneratedLoginSecret => {
+const generateSecret = (prefix: string): GeneratedLoginSecret => {
   const id = randomBytes(LOGIN_ID_BYTES).toString("hex");
-  const secret = `${LOGIN_SECRET_PREFIX}${id}_${randomBytes(SECRET_BYTES).toString("base64url")}`;
+  const secret = `${prefix}${id}_${randomBytes(SECRET_BYTES).toString("base64url")}`;
   return { id, secret, secretHash: hashSecret(secret) };
 };
 
-export const isLoginSecret = (raw: string): boolean =>
-  raw.startsWith(LOGIN_SECRET_PREFIX);
-
-export const parseLoginSecret = (
+const parseSecret = (
+  prefix: string,
   raw: string
 ): { readonly id: string; readonly secretHash: string } | null => {
-  if (!isLoginSecret(raw)) return null;
-  const rest = raw.slice(LOGIN_SECRET_PREFIX.length);
+  if (!raw.startsWith(prefix)) return null;
+  const rest = raw.slice(prefix.length);
   const separator = rest.indexOf("_");
   if (separator === -1) return null;
   const id = rest.slice(0, separator);
@@ -36,6 +34,26 @@ export const parseLoginSecret = (
   if (rest.length === separator + 1) return null;
   return { id, secretHash: hashSecret(raw) };
 };
+
+export const generateLoginSecret = (): GeneratedLoginSecret =>
+  generateSecret(LOGIN_SECRET_PREFIX);
+
+export const isLoginSecret = (raw: string): boolean =>
+  raw.startsWith(LOGIN_SECRET_PREFIX);
+
+export const parseLoginSecret = (raw: string) =>
+  parseSecret(LOGIN_SECRET_PREFIX, raw);
+
+export const LOGIN_LINK_SECRET_PREFIX = "cvmlink_";
+
+export const generateLoginLinkSecret = (): GeneratedLoginSecret =>
+  generateSecret(LOGIN_LINK_SECRET_PREFIX);
+
+export const parseLoginLinkSecret = (raw: string) =>
+  parseSecret(LOGIN_LINK_SECRET_PREFIX, raw);
+
+export const loginLinkSecretFrom = (pasted: string): string =>
+  pasted.trim().split("/").at(-1)?.split(/[?#]/)[0] ?? "";
 
 export const generateRequestId = (): string =>
   `cvmreq_${randomBytes(SECRET_BYTES).toString("base64url")}`;
