@@ -3,8 +3,10 @@ import { encodeRpcError, type RpcResponse } from "@cvm/core/rpc/wire";
 import { Cause, Context, Effect, Exit } from "effect";
 import type { Context as HonoContext } from "hono";
 import type { DomainServices } from "@cvm/core/layer";
+import { ActingUser, type User } from "@cvm/core/services/acting-user";
 import type { DrizzleService } from "@cvm/core/services/drizzle-service.server";
 import type { RemoteRuntime } from "./runtime.js";
+import { actingUserOf } from "./auth.js";
 
 /**
  * Run one domain Effect and turn BOTH of its channels into the wire envelope.
@@ -13,12 +15,18 @@ import type { RemoteRuntime } from "./runtime.js";
  * and its fields; a defect becomes an `UnknownDBServiceError` with a fixed
  * message, because a defect on a deployed box is a stack trace and possibly a
  * SQL statement, and neither is the caller's business.
+ *
+ * It is also where a request's Acting User is provided: the User its token
+ * authenticated as, so every write the call makes knows who made it.
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
-  effect: Effect.Effect<A, E, DomainServices | DrizzleService>
+  actingUser: User,
+  effect: Effect.Effect<A, E, DomainServices | DrizzleService | ActingUser>
 ): Promise<RpcResponse<A>> => {
-  const exit = await runtime.runPromiseExit(effect);
+  const exit = await runtime.runPromiseExit(
+    Effect.provideService(effect, ActingUser, actingUser)
+  );
   if (Exit.isSuccess(exit)) return { ok: true, value: exit.value };
 
   const failure = Cause.failureOption(exit.cause);
@@ -28,10 +36,13 @@ export const runRpc = async <A, E>(
   };
 };
 
-/** Anything on a service that answers with an Effect — i.e. a domain call. */
+/**
+ * Anything on a service that answers with an Effect — i.e. a domain call. It
+ * may need the Acting User, which `runRpc` provides, and nothing else.
+ */
 type ServiceMethod = (
   ...args: never[]
-) => Effect.Effect<unknown, unknown, never>;
+) => Effect.Effect<unknown, unknown, ActingUser>;
 
 /** The names of `S`'s domain calls. Plain fields (`_tag`) are excluded. */
 type MethodsOf<S> = {
@@ -79,11 +90,12 @@ export const forward =
 
     const body: RpcResponse<unknown> = await runRpc(
       runtime,
+      actingUserOf(c),
       Effect.flatMap(tag, (service) =>
         (
           service[method] as (
             ...a: ReadonlyArray<unknown>
-          ) => Effect.Effect<unknown, unknown, never>
+          ) => Effect.Effect<unknown, unknown, ActingUser>
         )(...args)
       )
     );

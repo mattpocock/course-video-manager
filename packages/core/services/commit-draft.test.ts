@@ -11,18 +11,21 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 type Services =
   | CommitOperationsService
   | LessonSectionOperationsService
-  | ClipOperationsService;
+  | ClipOperationsService
+  | ActingUser;
 let layer: Layer.Layer<Services>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   layer = Layer.mergeAll(
+    ActingUser.test,
     CommitOperationsService.Default,
     LessonSectionOperationsService.Default,
     ClipOperationsService.Default

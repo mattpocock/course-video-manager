@@ -9,6 +9,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * Past Thumbnail Diagrams show up in diagram search, labelled with their
@@ -16,13 +17,14 @@ import {
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<ThumbnailOperationsService>;
+let testLayer: Layer.Layer<ThumbnailOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = ThumbnailOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 

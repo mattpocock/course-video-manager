@@ -4,6 +4,7 @@ import { AgentSessionOperationsService } from "./db-agent-session-operations.ser
 import { DrizzleService } from "./drizzle-service.server.js";
 import { createTestDb, type TestDb } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * The API's own check on an Agent Session upload. The `cvm` reader never
@@ -13,12 +14,13 @@ import * as schema from "../db/schema.js";
  */
 
 let testDb: TestDb;
-let layer: Layer.Layer<AgentSessionOperationsService>;
+let layer: Layer.Layer<AgentSessionOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   layer = AgentSessionOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 

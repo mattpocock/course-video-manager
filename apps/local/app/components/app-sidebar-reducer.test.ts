@@ -48,30 +48,6 @@ describe("appSidebarReducer", () => {
     expect(state.openModal).toBe("add-video");
   });
 
-  it("clicking Space Desk wakes the display with no dialog, and toasts the outcome", () => {
-    const tester = sidebar()
-      .send({ type: "spacedesk-clicked" })
-      .send({ type: "spacedesk-clicked" });
-
-    expect(tester.getState()).toMatchObject({
-      openModal: null,
-      wakingSpacedesk: true,
-    });
-
-    tester
-      .send({ type: "spacedesk-woke" })
-      .send({ type: "spacedesk-clicked" })
-      .send({ type: "spacedesk-wake-failed", message: "Couldn't reach it" });
-
-    expect(tester.getState().wakingSpacedesk).toBe(false);
-    expect(tester.getEffects()).toEqual([
-      { type: "wake-spacedesk" },
-      { type: "show-message", message: "Spacedesk display is waking up…" },
-      { type: "wake-spacedesk" },
-      { type: "show-error", message: "Couldn't reach it" },
-    ]);
-  });
-
   it("navigating closes the mobile sheet but not a dialog opened from it", () => {
     const tester = sidebar()
       .send({ type: "menu-button-clicked" })

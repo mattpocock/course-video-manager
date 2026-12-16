@@ -14,6 +14,7 @@ import {
 import { UnknownDBServiceError, NotDraftError } from "./db-service-errors.js";
 import { eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * Write-closure guards for the Draft and its Commits (issues #1348/#1403).
@@ -43,6 +44,10 @@ import { Effect } from "effect";
  * written to, so it is marked changed in the same transaction as the write
  * (see the schema.ts doc comment on `commits.hasChanges`). A rejected
  * write (non-Draft target) never reaches the flip.
+ *
+ * Every guard requires the Acting User in its context, so a write with no
+ * User does not type-check: each runtime boundary provides one (see
+ * `acting-user.ts`). It is not yet consulted; `authorize` will be (#3003).
  */
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -59,6 +64,7 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
   db: Database,
   versionId: string
 ) {
+  yield* ActingUser;
   const [version] = yield* makeDbCall(() =>
     db
       .select({

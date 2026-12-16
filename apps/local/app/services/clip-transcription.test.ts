@@ -5,6 +5,7 @@ import { WhisperTranscriptionService } from "@/services/whisper-transcription-se
 import { NodeContext } from "@effect/platform-node";
 import { SidecarContextTest } from "@/services/sidecar-context";
 import { transcribeAndStoreClips } from "./clip-transcription.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 const SESSION_DIR = "/mnt/d/recordings/2026-10-11 abcd1234";
 const MIC = `${SESSION_DIR}/mic.mkv`;
@@ -62,6 +63,7 @@ describe("transcribing a CVM-recorder Clip that starts within the mic offset", (
       transcribeAndStoreClips(["clip-1"]).pipe(
         Effect.provide(
           Layer.mergeAll(
+            ActingUser.test,
             clipOps,
             whisper,
             NodeContext.layer,

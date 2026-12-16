@@ -16,6 +16,7 @@ import {
   type RunResult,
 } from "./cli-write-test-harness";
 import { toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // cvm chat-highlight list (#2664): a Streamed Recording Session's Chat
@@ -24,14 +25,15 @@ import { toDate } from "@/packages/clock";
 // ===========================================================================
 
 let testDb: TestDb;
-let seedLayer: Layer.Layer<ClipOperationsService>;
+let seedLayer: Layer.Layer<ClipOperationsService | ActingUser>;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   seedLayer = ClipOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(buildWriteLayer(testDb));
 });

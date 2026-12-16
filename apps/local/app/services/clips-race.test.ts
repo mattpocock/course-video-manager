@@ -29,6 +29,7 @@ import { handleClipServiceEvent } from "@/services/clip-service-handler";
 import { createClipOperations } from "@/services/db-clip-operations.server";
 import { clips as clipsTable } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let client: TestDbClient;
@@ -44,6 +45,7 @@ beforeAll(async () => {
 const makeRunner = (db: TestDb) => {
   const drizzleLayer = Layer.succeed(DrizzleService, db as any);
   const dbLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,
@@ -130,7 +132,7 @@ describe("clips-during-publish race (#1403)", () => {
           insertionPoint: { type: "start" },
           clips: [{ inputVideo: "x.mp4", startTime: 0, endTime: 1 }],
         },
-      })
+      }).pipe(Effect.provide(ActingUser.test))
     );
 
   const commitVideoIdOf = ({
@@ -179,11 +181,17 @@ describe("clips-during-publish race (#1403)", () => {
     const loggedDb = withQueryLog(client, (q) => queries.push(q.toLowerCase()));
 
     await Effect.runPromise(
-      createClipOperations(loggedDb as any).appendClips({
-        videoId: video.id,
-        insertionPoint: { type: "start" },
-        clips: [{ inputVideo: "y.mp4", startTime: 0, endTime: 2 }],
-      }) as Effect.Effect<unknown, never, never>
+      createClipOperations(loggedDb as any)
+        .appendClips({
+          videoId: video.id,
+          insertionPoint: { type: "start" },
+          clips: [{ inputVideo: "y.mp4", startTime: 0, endTime: 2 }],
+        })
+        .pipe(Effect.provide(ActingUser.test)) as Effect.Effect<
+        unknown,
+        never,
+        never
+      >
     );
 
     const idxLock = queries.findIndex(

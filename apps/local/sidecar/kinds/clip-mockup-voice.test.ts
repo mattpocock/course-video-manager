@@ -25,6 +25,7 @@ import { CLIP_MOCKUP_VOICE_POLICY } from "../retry-policy";
 import { clipMockupVoiceJobKind } from "./clip-mockup-voice";
 import { idleGpuGate } from "@/test-utils/idle-gpu-gate";
 import { readEnv } from "@/packages/env";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // The `clip-mockup-voice` Job: what `cvm clip-mockup add` no longer waits
@@ -75,7 +76,7 @@ const failingSpeech = (): SpeechFake => {
 
 let testDb: TestDb;
 let dbLayer: Layer.Layer<
-  ClipMockupOperationsService | ClipMockupVoiceOperationsService
+  ClipMockupOperationsService | ClipMockupVoiceOperationsService | ActingUser
 >;
 let store: string;
 const originalStore = readEnv(STORAGE_ROOTS_ENV_KEY);
@@ -83,6 +84,7 @@ const originalStore = readEnv(STORAGE_ROOTS_ENV_KEY);
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   dbLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipMockupOperationsService.Default,
     ClipMockupVoiceOperationsService.Default
   ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
@@ -146,7 +148,13 @@ const runJob = (ids: string[], speech: SpeechFake, attempt = 1) =>
       )
     ).pipe(
       Effect.provide(
-        Layer.mergeAll(dbLayer, speech.layer, NodeContext.layer, idleGpuGate)
+        Layer.mergeAll(
+          ActingUser.test,
+          dbLayer,
+          speech.layer,
+          NodeContext.layer,
+          idleGpuGate
+        )
       )
     ) as Effect.Effect<Exit.Exit<void, unknown>>
   );

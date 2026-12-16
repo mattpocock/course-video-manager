@@ -69,7 +69,11 @@ describe("authenticate", () => {
       expect(beforeUse[0]!.lastUsedAt).toBeNull();
 
       const authenticated = yield* svc.authenticate(minted.secret);
-      expect(authenticated).toEqual({ id: minted.id, name: "agent box" });
+      expect(authenticated).toEqual({
+        id: minted.id,
+        name: "agent box",
+        ownerId: "user_matt_legacy",
+      });
 
       const afterUse = yield* svc.list();
       expect(afterUse[0]!.lastUsedAt).not.toBeNull();

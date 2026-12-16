@@ -455,7 +455,7 @@ _Avoid_: Effect Clip, Bumper, Wipe
 ### Pitches
 
 **Pitch**:
-_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable, and their pages open by URL, but nothing in the app links to them.
+_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable through `cvm pitch`; their pages are gone (ADR 0067).
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
@@ -556,6 +556,7 @@ _Avoid_: Posting schedule, Buffer schedule
 ### Deliverables and scheduling
 
 **Deliverable**:
+_Deprecated_ (ADR 0067): its calendar page is gone, and `cvm deliverable` and its tables go next.
 An entry on the calendar, fixed to one date. That date is the only deadline in the domain.
 _Avoid_: Task, Item, Scheduled work, Ship target
 
@@ -613,10 +614,32 @@ _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 A **Learning Goal** with no box on the **Planning Diagram**.
 _Avoid_: Parked, Stashed, Unassigned
 
+### Users
+
+**User**:
+Anyone or anything that acts in the CVM: a **Person** or an **Agent**. A User is deactivated, never deleted, so what it did stays attributed to it; a deactivated User, or an Agent whose owner is deactivated, acts as nobody. `matt`, the first Person, and `matt/legacy` were made by migration 0071.
+_Avoid_: Account, Member (a Member is a Person on a Course), Principal
+
+**Person**:
+A **User** who is a human. A Person owns no one and is owned by no one.
+_Avoid_: Human user, Author (when meaning the User)
+
+**Agent**:
+A **User** owned by a **Person**, named `<owner>/<name>`, such as `matt/legacy`, which every **API Token** minted before Users belongs to. Never confuse with an **Agent Session**, a filmed Claude Code session.
+_Avoid_: Bot, Service account, Robot
+
+**Admin**:
+A flag on a **Person**: never on an **Agent**.
+_Avoid_: Superuser, Owner
+
+**Acting User**:
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **API Token**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+_Avoid_: Current user, Session user, Caller
+
 ### Remote access
 
 **API Token**:
-A credential the author creates so a machine other than theirs can work with the domain data.
+A credential the author creates so a machine other than theirs can work with the domain data. It authenticates as its owning **User**, today always an **Agent**.
 _Avoid_: API key, Password, Secret
 
 **Remote Box**:
@@ -638,7 +661,7 @@ The stretches Matt is working in the CVM, each labelled with one **Activity**: w
 _Avoid_: Screen time, Session time, Tracked time, Work time
 
 **Activity**:
-What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **video review** (the video editor with Filming off), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the video editor with Filming on, the Streaming tab, an AV Calibration) or **other** (everything else). Two more are found only on older spans, and nothing records them now: **animatic review** (the Animatic page, now gone) and **editing** (the video editor before its Filming toggle). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, video review, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
+What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**; on older spans, Pitches), **video review** (the video editor with Filming off), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the video editor with Filming on, the Streaming tab, an AV Calibration) or **other** (everything else). Two more are found only on older spans, and nothing records them now: **animatic review** (the Animatic page, now gone) and **editing** (the video editor before its Filming toggle). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, video review, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
 _Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle time is simply not Active Time)
 
 ### Background work

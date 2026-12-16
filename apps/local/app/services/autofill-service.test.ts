@@ -22,6 +22,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "@/test-utils/test-db";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 
@@ -61,7 +62,9 @@ const runAutofill = async (
       });
     }).pipe(Effect.provide(makeAutofillTestLayer(testDb, fake)));
 
-  const result = await Effect.runPromise(run());
+  const result = await Effect.runPromise(
+    run().pipe(Effect.provide(ActingUser.test))
+  );
   return { ...seeded, fake, result, started, settled, run };
 };
 
@@ -226,7 +229,9 @@ describe("AutofillService — candidate rules", () => {
     expect(result.candidates).toHaveLength(1);
     expect(fake.attempts).toEqual({ description: 1, chapters: 1 });
 
-    const second = await Effect.runPromise(run());
+    const second = await Effect.runPromise(
+      run().pipe(Effect.provide(ActingUser.test))
+    );
     expect(second.candidates).toHaveLength(0);
     expect(fake.attempts).toEqual({ description: 1, chapters: 1 });
   });
@@ -392,7 +397,10 @@ describe("AutofillService — progress and the Draft", () => {
           versionId: seeded.versionId,
           includeTodoLessons: true,
         });
-      }).pipe(Effect.provide(makeAutofillTestLayer(testDb, fake)))
+      }).pipe(
+        Effect.provide(makeAutofillTestLayer(testDb, fake)),
+        Effect.provide(ActingUser.test)
+      )
     );
 
     expect(exit._tag).toBe("Failure");
@@ -430,7 +438,10 @@ describe("AutofillService — the author's edits win", () => {
           versionId: seeded.versionId,
           includeTodoLessons: true,
         })
-      ).pipe(Effect.provide(makeAutofillTestLayer(testDb, fake)))
+      ).pipe(
+        Effect.provide(makeAutofillTestLayer(testDb, fake)),
+        Effect.provide(ActingUser.test)
+      )
     );
 
     const video = await Effect.runPromise(readVideo(testDb, videoId));
@@ -473,7 +484,10 @@ describe("AutofillService — the author's edits win", () => {
           versionId: seeded.versionId,
           includeTodoLessons: true,
         })
-      ).pipe(Effect.provide(makeAutofillTestLayer(testDb, fake)))
+      ).pipe(
+        Effect.provide(makeAutofillTestLayer(testDb, fake)),
+        Effect.provide(ActingUser.test)
+      )
     );
 
     const chapters = await Effect.runPromise(readChapters(testDb, videoId));

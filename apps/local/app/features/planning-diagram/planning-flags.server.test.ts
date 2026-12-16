@@ -16,6 +16,7 @@ import {
   loadCoursePlanningFlags,
   syncLessonDependencies,
 } from "./planning-flags.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
@@ -23,11 +24,13 @@ let testLayer: Layer.Layer<
   | LearningGoalDependencyOperationsService
   | LessonSectionOperationsService
   | PlanningDiagramOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     LearningGoalOperationsService.Default,
     LearningGoalDependencyOperationsService.Default,
     LessonSectionOperationsService.Default,

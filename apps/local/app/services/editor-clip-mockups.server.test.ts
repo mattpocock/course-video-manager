@@ -22,6 +22,7 @@ import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { loadClipMockupsSignature } from "./editor-clip-mockups.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 
@@ -52,6 +53,7 @@ const run = <A, E>(
     effect.pipe(
       Effect.provide(
         Layer.mergeAll(
+          ActingUser.test,
           VideoOperationsService.Default,
           ClipOperationsService.Default,
           NodeContext.layer
@@ -116,7 +118,7 @@ describe("the signature of a Video's Clip Mockups", () => {
           transcriptWords: [],
           beforeItemId: null,
         })
-      )
+      ).pipe(Effect.provide(ActingUser.test))
     );
 
     expect(await signature()).toBe(before);

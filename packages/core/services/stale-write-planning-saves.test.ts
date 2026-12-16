@@ -12,18 +12,21 @@ import { DrizzleService } from "./drizzle-service.server.js";
 import { PitchOperationsService } from "./db-pitch-operations.server.js";
 import { DeliverableOperationsService } from "./db-deliverable-operations.server.js";
 import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let layer: Layer.Layer<
   | PitchOperationsService
   | DeliverableOperationsService
   | ClipMockupOperationsService
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   layer = Layer.mergeAll(
+    ActingUser.test,
     PitchOperationsService.Default,
     DeliverableOperationsService.Default,
     ClipMockupOperationsService.Default

@@ -12,6 +12,7 @@ import {
   testDb,
   start,
 } from "./clip-service-test-setup";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 setupClipServiceTests();
 
@@ -24,7 +25,8 @@ const place = (input: Parameters<typeof placeSpeechAsClips>[1]) =>
         JobOperationsService.Default.pipe(
           Layer.provide(Layer.succeed(DrizzleService, testDb as never))
         )
-      )
+      ),
+      Effect.provide(ActingUser.test)
     )
   );
 

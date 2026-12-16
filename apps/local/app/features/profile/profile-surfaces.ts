@@ -2,13 +2,11 @@ import type { Profile } from "@/packages/env/profile";
 
 export type SidebarEntry =
   | "search"
-  | "deliverables"
   | "courses"
   | "diagrams"
   | "shorts"
   | "streaming"
   | "videos"
-  | "space-desk"
   | "av-calibration"
   | "imported-footage"
   | "storage"
@@ -22,20 +20,9 @@ const PLANNING_SURFACES: readonly {
 }[] = [
   { entry: "search", routes: ["/api/global-search"] },
   {
-    entry: "deliverables",
-    routes: [
-      "/",
-      "/api/deliverables/create",
-      "/api/deliverables/duplicate-week",
-      "/api/deliverables/:id/update",
-      "/api/deliverables/:id/update-status",
-      "/api/deliverables/:id/duplicate",
-      "/api/deliverables/:id/archive",
-    ],
-  },
-  {
     entry: "courses",
     routes: [
+      "/",
       "/courses/:id",
       "/courses/:id/sections/:id",
       "/courses/:id/planning",

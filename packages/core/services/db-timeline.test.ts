@@ -10,13 +10,17 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<ClipOperationsService | VideoOperationsService>;
+let testLayer: Layer.Layer<
+  ClipOperationsService | VideoOperationsService | ActingUser
+>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     ClipOperationsService.Default,
     VideoOperationsService.Default
   ).pipe(

@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 // ===========================================================================
 // `unarchiveLesson` — the undo of `deleteLesson` (the Lesson Archive), behind
@@ -17,13 +18,14 @@ import {
 // ===========================================================================
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<LessonSectionOperationsService>;
+let testLayer: Layer.Layer<LessonSectionOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = LessonSectionOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 

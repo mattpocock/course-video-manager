@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import {
   createTestDb,
   truncateAllTables,
@@ -26,6 +27,7 @@ const setup = async () => {
 
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   const dbLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,

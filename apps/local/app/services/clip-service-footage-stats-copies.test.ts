@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { eq } from "drizzle-orm";
 import { clips } from "@/db/schema";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
@@ -28,6 +29,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
     effect.pipe(
       Effect.provide(
         Layer.mergeAll(
+          ActingUser.test,
           CourseOperationsService.Default,
           VideoOperationsService.Default,
           CommitOperationsService.Default,

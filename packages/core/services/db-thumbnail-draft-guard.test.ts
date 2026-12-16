@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * A Thumbnail hangs off a Video, so a Version owns it: only a Draft's Video
@@ -18,12 +19,13 @@ import {
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<ThumbnailOperationsService>;
+let testLayer: Layer.Layer<ThumbnailOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = ThumbnailOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 

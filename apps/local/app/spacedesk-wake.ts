@@ -8,8 +8,7 @@ import { after } from "@/packages/clock";
  * screen.
  *
  * Plain Node (`net`, `crypto`) and Promise-based, with no Effect and no `@/`
- * import, so both the app server's `SpacedeskService` and the recorder
- * service can call it.
+ * import, so the recorder service can call it.
  *
  * Background: spacedesk turns the Windows PC into a "server" that exposes a
  * virtual monitor. Something has to connect as a client to activate that

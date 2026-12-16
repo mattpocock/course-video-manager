@@ -20,13 +20,10 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
-
-// cvm clip writes: update / move / delete / add (`restore` is in
-// cli-clip-restore.test.ts). Flags go BEFORE the trailing positional <id>.
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-/** Fixtures reach the database directly, the way `seedWrite` does. */
-let seedLayer: Layer.Layer<ClipOperationsService>;
+let seedLayer: Layer.Layer<ClipOperationsService | ActingUser>;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 /** Temp dir for the fake footage sidecar caches `clip add` reads. */
 let sourceDir: string;
@@ -35,7 +32,8 @@ beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   seedLayer = ClipOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(buildWriteLayer(testDb));
   sourceDir = nodeFs.mkdtempSync(nodePath.join(os.tmpdir(), "cvm-clip-src-"));

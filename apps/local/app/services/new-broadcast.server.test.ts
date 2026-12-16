@@ -13,6 +13,7 @@ import {
 import { useFakeYouTube, youtube } from "@/test-utils/fake-youtube-live";
 import { readEnv } from "@/packages/env";
 import { toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * **New Broadcast** on the app server, as its route runs it: YouTube faked
@@ -318,7 +319,7 @@ describe("a picked Broadcast's thumbnail, set later", () => {
       Effect.gen(function* () {
         const thumbnails = yield* ThumbnailOperationsService;
         yield* thumbnails.archiveThumbnail(thumbnail.thumbnailId);
-      })
+      }).pipe(Effect.provide(ActingUser.test))
     );
 
     const answer = await runWithFakeYouTube(

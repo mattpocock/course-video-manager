@@ -11,7 +11,6 @@ import { VideoProcessingService } from "./video-processing-service";
 import { BackgroundRemovalService } from "./background-removal-service";
 import { VideoEditorLoggerService } from "./video-editor-logger-service";
 import { OpenFolderService } from "./open-folder-service";
-import { SpacedeskService } from "./spacedesk-service";
 import { CloudinaryService } from "./cloudinary-service";
 import { CloudinaryMarkdownService } from "./cloudinary-markdown-service";
 import { CourseWriteService } from "@/services/course-write-service";
@@ -47,6 +46,7 @@ import { JobOperationsService } from "@cvm/core/services/db-job-operations.serve
 import { assertServiceUrlOverrides } from "./service-url-guard";
 import { assertStorageRoots } from "./storage-roots";
 import { readProfile } from "@/packages/env/profile";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 const CloudinaryMarkdownLayer = CloudinaryMarkdownService.Default.pipe(
   Layer.provide(CloudinaryService.Default)
@@ -92,7 +92,6 @@ const coreLayerOn = (
     BackgroundRemovalService.Default,
     VideoEditorLoggerService.Default,
     OpenFolderService.Default,
-    SpacedeskService.Default,
     CloudinaryService.Default,
     CloudinaryMarkdownLayer,
     CourseWriteService.Default,
@@ -138,7 +137,13 @@ const stillGateLayer = Layer.sync(StillGate, () => ({
   }),
 }));
 
-/** `layerLive` on another database client: the Sidecar's patient one. */
+/**
+ * `layerLive` on another database client: the Sidecar's patient one.
+ *
+ * The desktop app and the Sidecar act as Matt for now (#3004): nobody signs
+ * in to either yet. Later tickets give each request the signed-in Person and
+ * each Job the User who started it (#3003).
+ */
 export const layerLiveOn = (
   drizzle: Layer.Layer<DrizzleService, never, GitWorktreeProbe>
 ) => {
@@ -147,7 +152,8 @@ export const layerLiveOn = (
     coreLayer,
     publishReadLayerOn(coreLayer),
     autofillLayerOn(coreLayer),
-    stillGateLayer
+    stillGateLayer,
+    ActingUser.matt
   );
 };
 

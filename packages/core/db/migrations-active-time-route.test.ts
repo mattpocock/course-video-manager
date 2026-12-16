@@ -6,7 +6,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0071_active_time_route";
+const TAG = "0072_active_time_route";
 const SPANS = `"course-video-manager_active_time_span"`;
 
 const RESTORE_SQL_IN_PR_BODY = `
