@@ -23,6 +23,8 @@ import { PostingQueueOperationsService } from "@/services/db-posting-queue-opera
 import { SearchOperationsService } from "@/services/db-search-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { UserOperationsService } from "@/services/db-user-operations.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import {
   callRpc,
   makeRpcClient,
@@ -360,8 +362,20 @@ const searchService = (client: RpcClient) =>
       }),
   }) satisfies RemoteService<SearchOperationsService>;
 
-/** Every domain service the `cvm` CLI reaches over HTTP. */
+const userService = (client: RpcClient) =>
+  ({
+    _tag: "UserOperationsService",
+    whoami: rpcMethod((json) => client.rpc.user.whoami.$post({ json })),
+  }) satisfies RemoteService<UserOperationsService>;
+
+/**
+ * Every domain service the `cvm` CLI reaches over HTTP, and the Acting User,
+ * which the server resolves from the request's token
+ * (`ActingUser.resolvedByServer`).
+ */
 export type RemoteServices =
+  | ActingUser
+  | UserOperationsService
   | SearchOperationsService
   | CourseOperationsService
   | CommitOperationsService
@@ -405,6 +419,8 @@ export const makeRemoteLayer = (
   const client = makeRpcClient(config);
 
   return Layer.mergeAll(
+    ActingUser.resolvedByServer,
+    remoteLayer(UserOperationsService, userService, client),
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
     remoteLayer(CommitOperationsService, commitService, client),

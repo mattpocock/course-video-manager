@@ -59,6 +59,7 @@ import { bundleReaders } from "./course-publish-dropbox-upload-test-setup";
 import { EXPORT_HASH_RENAME_MARKER } from "./export-hash-rename";
 import { assertUnder } from "./assert-under";
 import { nowMs, toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 export let testDb: TestDb;
 export let finishedVideosDir: string;
@@ -266,6 +267,7 @@ export const setupPublishableCourse = async (opts?: {
 
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   const dbLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,
@@ -511,6 +513,7 @@ export const setupPublishableCourse = async (opts?: {
   });
 
   const coreTestLayer = Layer.mergeAll(
+    ActingUser.test,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,
@@ -523,6 +526,7 @@ export const setupPublishableCourse = async (opts?: {
   ).pipe(Layer.provide(drizzleLayer), Layer.provide(configLayer));
 
   const testLayer = Layer.mergeAll(
+    ActingUser.test,
     coreTestLayer,
     // A Batch export runs only in the Sidecar; the suite stands in for it.
     SidecarContextTest,

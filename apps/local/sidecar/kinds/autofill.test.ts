@@ -16,6 +16,7 @@ import {
 import type { JobContext } from "../job-kind";
 import { UPLOAD_MANAGER_POLICIES } from "../retry-policy";
 import { autofillJobKind } from "./autofill";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 
@@ -76,7 +77,10 @@ const runKind = (
   Effect.runPromiseExit(
     autofillJobKind
       .runRaw(params, ctx)
-      .pipe(Effect.provide(makeAutofillTestLayer(testDb, fake)))
+      .pipe(
+        Effect.provide(makeAutofillTestLayer(testDb, fake)),
+        Effect.provide(ActingUser.test)
+      )
   );
 
 describe("the autofill Job kind", () => {

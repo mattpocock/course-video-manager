@@ -21,6 +21,7 @@ import {
   type WriteSeed,
 } from "./cli-write-test-harness";
 import { now } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 // ===========================================================================
 // Transcript Words: `cvm clip words`, and the two write paths that fill it —
@@ -31,7 +32,7 @@ import { now } from "@/packages/clock";
 // ===========================================================================
 
 let testDb: TestDb;
-let seedLayer: Layer.Layer<ClipOperationsService>;
+let seedLayer: Layer.Layer<ClipOperationsService | ActingUser>;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 /** Temp dir for the fake footage sidecar caches `clip add` reads. */
 let sourceDir: string;
@@ -40,7 +41,8 @@ beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   seedLayer = ClipOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(buildWriteLayer(testDb));
   sourceDir = nodeFs.mkdtempSync(nodePath.join(os.tmpdir(), "cvm-clip-words-"));

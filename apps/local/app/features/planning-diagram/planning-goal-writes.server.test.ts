@@ -19,6 +19,7 @@ import {
 import { nowMs, toDate } from "@/packages/clock";
 import { writePlanningGoal } from "./planning-goal-writes.server";
 import { loadPlanningSeed } from "./planning-seed.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 const CHANGED_ELSEWHERE =
   "This Learning Goal changed elsewhere. Reload to see the latest.";
@@ -32,11 +33,13 @@ let testLayer: Layer.Layer<
   | LessonSectionOperationsService
   | PlanningDiagramOperationsService
   | NodeContext.NodeContext
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
+    ActingUser.test,
     CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,

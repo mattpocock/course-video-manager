@@ -1703,6 +1703,7 @@ export const coursesRelations = relations(courses, ({ many }) => ({
 
 export { youtubeAuth, aiHeroAuth, dropboxAuth } from "./schema-auth.js";
 export { apiTokens } from "./schema-api-token.js";
+export { users } from "./schema-user.js";
 export {
   jobs,
   jobEvents,

@@ -26,6 +26,7 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
@@ -53,11 +54,13 @@ const film = async (
   seconds: number
 ) => {
   const [clip] = await Effect.runPromise(
-    createClipOperations(testDb).appendClips({
-      videoId,
-      insertionPoint: { type: "start" },
-      clips: [{ inputVideo: file, startTime: 0, endTime: seconds }],
-    })
+    createClipOperations(testDb)
+      .appendClips({
+        videoId,
+        insertionPoint: { type: "start" },
+        clips: [{ inputVideo: file, startTime: 0, endTime: seconds }],
+      })
+      .pipe(Effect.provide(ActingUser.test))
   );
   await testDb
     .update(schema.clips)

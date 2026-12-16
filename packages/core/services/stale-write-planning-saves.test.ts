@@ -11,14 +11,18 @@ import * as schema from "../db/schema.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import { PitchOperationsService } from "./db-pitch-operations.server.js";
 import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
-let layer: Layer.Layer<PitchOperationsService | ClipMockupOperationsService>;
+let layer: Layer.Layer<
+  PitchOperationsService | ClipMockupOperationsService | ActingUser
+>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   layer = Layer.mergeAll(
+    ActingUser.test,
     PitchOperationsService.Default,
     ClipMockupOperationsService.Default
   ).pipe(Layer.provide(drizzle));

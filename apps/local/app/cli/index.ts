@@ -18,6 +18,7 @@ import { activeTimeCommand } from "./commands/active-time";
 import { pitchCommand } from "./commands/pitch";
 import { diagramCommand } from "./commands/diagram";
 import { searchCommand } from "./commands/search";
+import { whoamiCommand } from "./commands/whoami";
 
 /**
  * Top-level `cvm --help` text. This is a DOMAIN-TEACHING document — keep it in
@@ -288,6 +289,11 @@ WRITES
   Publish is heavier than the other writes: it also touches the filesystem
   (Dropbox) and reads publish-only config from the repo .env.
 
+WHO YOU ARE
+  'cvm whoami' prints the Acting User: the User the API runs this cvm as,
+  from its token. A User is a Person or an Agent a Person owns; every token
+  minted before Users belongs to the Agent 'matt/legacy', owned by matt.
+
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
@@ -337,5 +343,6 @@ export const rootCommand = Command.make("cvm").pipe(
     pitchCommand,
     diagramCommand,
     searchCommand,
+    whoamiCommand,
   ])
 );

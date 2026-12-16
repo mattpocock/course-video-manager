@@ -16,6 +16,7 @@ import { pitchRoutes } from "./routes/pitch.js";
 import { searchRoutes } from "./routes/search.js";
 import { sectionRoutes } from "./routes/section.js";
 import { shortRoutes } from "./routes/short.js";
+import { userRoutes } from "./routes/user.js";
 import { videoRoutes } from "./routes/video.js";
 import { remoteRuntime, type RemoteRuntime } from "./runtime.js";
 import { requireSchemaVersion } from "./version.js";
@@ -48,6 +49,7 @@ export const createApp = (runtime: RemoteRuntime) =>
     // nothing at all, not even which schema this app is on.
     .use("/rpc/*", authenticate(runtime))
     .use("/rpc/*", requireSchemaVersion())
+    .route("/rpc/user", userRoutes(runtime))
     .route("/rpc/search", searchRoutes(runtime))
     .route("/rpc/course", courseRoutes(runtime))
     .route("/rpc/commit", commitRoutes(runtime))

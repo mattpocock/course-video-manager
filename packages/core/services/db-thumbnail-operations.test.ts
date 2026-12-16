@@ -9,6 +9,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * Deleting a Thumbnail archives it (ADR 0060): its row and files stay, so a
@@ -17,13 +18,14 @@ import {
  */
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<ThumbnailOperationsService>;
+let testLayer: Layer.Layer<ThumbnailOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = ThumbnailOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 

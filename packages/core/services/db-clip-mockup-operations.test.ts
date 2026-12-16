@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 // ===========================================================================
 // The row half of a Clip Mockup. The frame half is in apps/local, and so is
@@ -18,14 +19,15 @@ import {
 // ===========================================================================
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<ClipMockupOperationsService>;
+let testLayer: Layer.Layer<ClipMockupOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
 
   testLayer = ClipMockupOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 });
 

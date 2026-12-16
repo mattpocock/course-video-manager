@@ -227,7 +227,7 @@
   "apps/local/app/cli/cli-clip-writes.test.ts": {
     "eslint(no-restricted-globals)": 1,
     "eslint(no-restricted-properties)": 4,
-    "local(no-comments)": 21,
+    "local(no-comments)": 18,
     "local(no-unsafe-as)": 19,
     "typescript(no-non-null-assertion)": 1
   },

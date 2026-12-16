@@ -14,6 +14,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { loadSectionReview } from "./section-review.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 
@@ -26,6 +27,7 @@ beforeEach(async () => {
 });
 
 const services = Layer.mergeAll(
+  ActingUser.test,
   ClipMockupCommentOperationsService.Default,
   ClipMockupOperationsService.Default,
   ClipOperationsService.Default,

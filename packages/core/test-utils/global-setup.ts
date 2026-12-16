@@ -1,6 +1,12 @@
 import { pushSchema } from "drizzle-kit/api";
 import type { TestProject } from "vitest/node";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "../services/acting-user.js";
+import {
+  LEGACY_AGENT_USER_ID,
+  LEGACY_AGENT_USER_NAME,
+  MATT_USER_ID,
+} from "../features/users/backfilled-users.js";
 import {
   connectAdmin,
   DB_PREFIX,
@@ -39,8 +45,24 @@ export default async function setup(project: TestProject) {
 
   const pool = makeTestPool(urlForDatabase(serverUrl, template), 1);
   try {
-    const { apply } = await pushSchema(schema, testDrizzle(pool) as any);
+    const db = testDrizzle(pool);
+    const { apply } = await pushSchema(schema, db as any);
     await apply();
+    const { mattUser, testUser } = ActingUser;
+    await db.insert(schema.users).values(
+      [
+        mattUser,
+        {
+          id: LEGACY_AGENT_USER_ID,
+          name: LEGACY_AGENT_USER_NAME,
+          displayName: "Legacy API Tokens",
+          kind: "agent" as const,
+          owner: { id: MATT_USER_ID, name: mattUser.name },
+          isAdmin: false,
+        },
+        testUser,
+      ].map(({ owner, ...user }) => ({ ...user, ownerId: owner?.id ?? null }))
+    );
   } finally {
     await pool.end();
   }

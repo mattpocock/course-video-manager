@@ -6,7 +6,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0071_drop_deliverables";
+const TAG = "0072_drop_deliverables";
 
 const RESTORE_SQL_IN_PR_BODY = `
 CREATE TABLE "course-video-manager_deliverable" (

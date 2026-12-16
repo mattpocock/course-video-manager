@@ -13,16 +13,21 @@ import { VideoOperationsService } from "./db-video-operations.server.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { CourseWriteService } from "./course-write-service.js";
 import type { ExpectedRev } from "./stale-write-guard.server.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let layer: Layer.Layer<
-  LessonSectionOperationsService | VideoOperationsService | CourseWriteService
+  | LessonSectionOperationsService
+  | VideoOperationsService
+  | CourseWriteService
+  | ActingUser
 >;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   layer = Layer.mergeAll(
+    ActingUser.test,
     LessonSectionOperationsService.Default,
     VideoOperationsService.Default.pipe(
       Layer.provide(CourseOperationsService.Default)
@@ -301,7 +306,11 @@ interface VideoSave {
     videoId: string,
     expectedRev: ExpectedRev,
     n: number
-  ) => Effect.Effect<{ rev: number | null }, unknown, VideoOperationsService>;
+  ) => Effect.Effect<
+    { rev: number | null },
+    unknown,
+    VideoOperationsService | ActingUser
+  >;
   readonly field: (n: number) => Record<string, unknown>;
 }
 

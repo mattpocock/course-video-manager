@@ -18,6 +18,7 @@ import {
   startService,
   tmp,
 } from "./recorder-client-test-harness";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * A Short filmed with the CVM recorder, end to end without hardware
@@ -63,7 +64,9 @@ const record = async (
   videoId: string
 ) => {
   const { format } = await Effect.runPromise(
-    requireRecordableVideo(testDb as never, videoId)
+    requireRecordableVideo(testDb as never, videoId).pipe(
+      Effect.provide(ActingUser.test)
+    )
   );
   expect(format).toBe("short");
   await client.startRecording(videoId, {

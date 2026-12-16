@@ -25,6 +25,7 @@ import {
   unfinishedRecordingSessions,
 } from "./ingest.server";
 import { toDate } from "@/packages/clock";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * The recorder client end to end, without hardware: the real recorder
@@ -63,7 +64,8 @@ export const saveEvent: Ingest = (event, askEditor) =>
         JobOperationsService.Default.pipe(
           Layer.provide(Layer.succeed(DrizzleService, testDb as never))
         )
-      )
+      ),
+      Effect.provide(ActingUser.test)
     )
   );
 
