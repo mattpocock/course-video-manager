@@ -71,8 +71,8 @@ describe("drawing an arrow", () => {
 });
 
 describe("while an arrow is being dragged", () => {
-  it("doesn't call it invalid before the drag ends", async () => {
-    await openDiagram();
+  it("doesn't take it off for having no dependency before the drag ends", async () => {
+    const store = await openDiagram();
     const from = centreOf(boxOf("b").id);
     const to = centreOf(boxOf("c").id);
     editor.setCurrentTool("arrow");
@@ -80,13 +80,18 @@ describe("while an arrow is being dragged", () => {
     pointer("pointer_move", { x: (from.x + to.x) / 2, y: from.y + 40 });
     pointer("pointer_move", to);
     await nextFrame();
+    await nextFrame();
 
-    expect(runtime?.drift.get().invalidArrows).toEqual([]);
+    expect(arrowCount()).toBe(2);
 
     pointer("pointer_up", to);
     await nextFrame();
     await nextFrame();
-    expect(runtime?.drift.get().invalidArrows).toEqual([]);
+    expect(arrowCount()).toBe(2);
+    expect(store.getState().dependencies).toContainEqual({
+      prerequisiteId: "b",
+      dependentId: "c",
+    });
   });
 });
 
@@ -402,7 +407,6 @@ describe("taking a box off the canvas without deleting its goal", () => {
     await nextFrame();
 
     expect(arrowCount()).toBe(1);
-    expect(runtime?.drift.get().ghostDependencies).toEqual([]);
     expect(store.getState().dependencies).toEqual(seed.dependencies);
   });
 

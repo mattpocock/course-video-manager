@@ -2,7 +2,6 @@ import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import type { Signal, TLShapeId } from "tldraw";
 import type { DriftReport } from "@/packages/planning-diagram/drift";
 import type {
-  LearningGoalDependency,
   NewSection,
   PlanningGoal,
   PlanningLesson,
@@ -57,14 +56,10 @@ export interface PlanningRuntime {
   acknowledgeAllRenames(): void;
   removeFromDiagram(shapeIds: readonly TLShapeId[]): void;
   restoreBox(shapeId: TLShapeId): void;
-  restoreArrow(arrowId: TLShapeId): void;
-  addArrow(dependency: LearningGoalDependency): void;
-  addAllMissingArrows(): void;
   setPriority(shapeIds: readonly TLShapeId[], priority: number): void;
   unplace(shapeIds: readonly TLShapeId[]): void;
   placeGoal(goalId: string, at?: { x: number; y: number }): void;
   placeMissingGoals(): void;
-  deleteAllInvalidArrows(): void;
   createGoal(): void;
   addSection(section: NewSection): void;
   moveSection(sectionId: string, direction: "up" | "down"): void;
