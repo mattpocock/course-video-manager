@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { authenticate } from "./auth.js";
+import { agentRoutes } from "./routes/agent.js";
 import { agentSessionRoutes } from "./routes/agent-session.js";
 import { chapterRoutes } from "./routes/chapter.js";
 import { clipMockupCommentRoutes } from "./routes/clip-mockup-comment.js";
@@ -63,6 +64,7 @@ export const createApp = (runtime: RemoteRuntime) =>
     .use("/rpc/*", requireSchemaVersion())
     .route("/rpc/user", userRoutes(runtime))
     .route("/rpc/login", loginRoutes(runtime))
+    .route("/rpc/agent", agentRoutes(runtime))
     .route("/rpc/edit-log", editLogRoutes(runtime))
     .route("/rpc/search", searchRoutes(runtime))
     .route("/rpc/course", courseRoutes(runtime))

@@ -15,6 +15,12 @@ import { pitchService } from "./rpc-layer.pitch";
 import { postingQueueService } from "./rpc-layer.short";
 import { videoService } from "./rpc-layer.video";
 import { LoginClient, loginClientLayer, loginService } from "./rpc-layer.login";
+import {
+  agentService,
+  courseMemberService,
+  editLogService,
+  userService,
+} from "./rpc-layer.users";
 import { LoginOperationsService } from "@/services/db-login-operations.server";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
@@ -27,6 +33,7 @@ import { SearchOperationsService } from "@/services/db-search-operations.server"
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { UserOperationsService } from "@/services/db-user-operations.server";
+import { AgentOperationsService } from "@/services/db-agent-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
@@ -388,51 +395,6 @@ const searchService = (client: RpcClient) =>
       }),
   }) satisfies RemoteService<SearchOperationsService>;
 
-const userService = (client: RpcClient) =>
-  ({
-    _tag: "UserOperationsService",
-    whoami: rpcMethod((json) => client.rpc.user.whoami.$post({ json })),
-    createPerson: rpcMethod((json) =>
-      client.rpc.user.createPerson.$post({ json })
-    ),
-    createLoginLink: rpcMethod((json) =>
-      client.rpc.user.createLoginLink.$post({ json })
-    ),
-    listUsers: rpcMethod((json) => client.rpc.user.listUsers.$post({ json })),
-    deactivateUser: rpcMethod((json) =>
-      client.rpc.user.deactivateUser.$post({ json })
-    ),
-    reactivateUser: rpcMethod((json) =>
-      client.rpc.user.reactivateUser.$post({ json })
-    ),
-    setAdmin: rpcMethod((json) => client.rpc.user.setAdmin.$post({ json })),
-  }) satisfies RemoteService<UserOperationsService>;
-
-const editLogService = (client: RpcClient) =>
-  ({
-    _tag: "EditLogService",
-    listEdits: rpcMethod((json) =>
-      client.rpc["edit-log"].listEdits.$post({ json })
-    ),
-  }) satisfies RemoteService<EditLogService>;
-
-const courseMemberService = (client: RpcClient) =>
-  ({
-    _tag: "CourseMemberOperationsService",
-    addMember: rpcMethod((json) =>
-      client.rpc["course-member"].addMember.$post({ json })
-    ),
-    setMemberRights: rpcMethod((json) =>
-      client.rpc["course-member"].setMemberRights.$post({ json })
-    ),
-    removeMember: rpcMethod((json) =>
-      client.rpc["course-member"].removeMember.$post({ json })
-    ),
-    listMembers: rpcMethod((json) =>
-      client.rpc["course-member"].listMembers.$post({ json })
-    ),
-  }) satisfies RemoteService<CourseMemberOperationsService>;
-
 /**
  * Every domain service the `cvm` CLI reaches over HTTP, and the Acting User,
  * which the server resolves from the request's token
@@ -442,6 +404,7 @@ export type RemoteServices =
   | ActingUser
   | CurrentLogin
   | UserOperationsService
+  | AgentOperationsService
   | LoginOperationsService
   | LoginClient
   | EditLogService
@@ -493,6 +456,7 @@ export const makeRemoteLayer = (
     ActingUser.resolvedByServer,
     CurrentLogin.resolvedByServer,
     remoteLayer(UserOperationsService, userService, client),
+    remoteLayer(AgentOperationsService, agentService, client),
     remoteLayer(LoginOperationsService, loginService, client),
     loginClientLayer(config, client),
     remoteLayer(EditLogService, editLogService, client),

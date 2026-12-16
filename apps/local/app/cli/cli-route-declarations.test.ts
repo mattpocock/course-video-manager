@@ -36,7 +36,12 @@ describe("remote route declarations", () => {
       "/rpc/login/listLogins",
       "/rpc/login/revokeLogin",
       "/rpc/login/logout",
+      "/rpc/agent/listAgents",
+      "/rpc/agent/listKeys",
+      "/rpc/agent/revokeKey",
     ]);
+    expect(byAction.get("agent.create")).toEqual(["/rpc/agent/createAgent"]);
+    expect(byAction.get("agent-key.create")).toEqual(["/rpc/agent/createKey"]);
     expect(byAction.get("users.manage")).toEqual([
       "/rpc/user/createPerson",
       "/rpc/user/deactivateUser",

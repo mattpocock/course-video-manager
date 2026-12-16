@@ -40,6 +40,7 @@ export interface AuthenticatedApiToken {
 }
 
 export interface MintApiTokenParams {
+  readonly ownerId: string;
   readonly name: string;
   /** Defaults to 90 days out. */
   readonly expiresAt?: Date;
@@ -77,6 +78,7 @@ export const createApiTokenOperations = (db: Database) => {
           .values({
             id: generated.id,
             tokenHash: generated.tokenHash,
+            ownerId: params.ownerId,
             name: params.name,
             expiresAt,
             createdAt: now,
