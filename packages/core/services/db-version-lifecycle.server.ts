@@ -16,6 +16,7 @@ import {
 } from "./commit.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { authorize } from "./authorize.server.js";
 import { recordEdit } from "./edit-log.server.js";
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { Effect } from "effect";
@@ -44,6 +45,7 @@ export const startPublishIn = (
   input: StartPublishInput
 ) =>
   Effect.gen(function* () {
+    yield* authorize(transaction, "publish", input.courseId);
     yield* lockCourseForVersionMutation(transaction, input.courseId);
     const target = yield* makeDbCall(() =>
       transaction.query.commits.findFirst({

@@ -5,9 +5,35 @@ import type { Context as HonoContext } from "hono";
 import type { DomainServices } from "@cvm/core/layer";
 import { ActingUser, type User } from "@cvm/core/services/acting-user";
 import { CurrentLogin } from "@cvm/core/services/current-login";
-import type { DrizzleService } from "@cvm/core/services/drizzle-service.server";
+import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
+import {
+  authorize,
+  authorizeOnAnyCourse,
+} from "@cvm/core/services/authorize.server";
+import { isCourseAction, type Action } from "@cvm/core/features/users/actions";
 import type { RemoteRuntime } from "./runtime.js";
 import { actingUserOf, currentLoginOf } from "./auth.js";
+
+const declaredActions = new WeakMap<object, Action | "public">();
+
+export const declaredActionOf = (
+  handler: object
+): Action | "public" | undefined => declaredActions.get(handler);
+
+export const declare = <H extends object>(
+  action: Action | "public",
+  handler: H
+): H => {
+  declaredActions.set(handler, action);
+  return handler;
+};
+
+const authorizeRoute = (action: Action) =>
+  Effect.flatMap(DrizzleService, (db) =>
+    isCourseAction(action)
+      ? authorizeOnAnyCourse(db, action)
+      : authorize(db, action, null)
+  );
 
 /**
  * Run one domain Effect and turn BOTH of its channels into the wire envelope.
@@ -19,11 +45,13 @@ import { actingUserOf, currentLoginOf } from "./auth.js";
  *
  * It is also where a request's Acting User is provided: the User its token
  * authenticated as, so every write the call makes knows who made it. Beside
- * it, the Login the request was made with (null for an Agent Key).
+ * it, the Login the request was made with (null for an Agent Key). And it
+ * asks `authorize` for the route's declared Action before anything runs.
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
   actingUser: User,
+  action: Action,
   effect: Effect.Effect<
     A,
     E,
@@ -32,7 +60,7 @@ export const runRpc = async <A, E>(
   loginId: string | null = null
 ): Promise<RpcResponse<A>> => {
   const exit = await runtime.runPromiseExit(
-    effect.pipe(
+    Effect.zipRight(authorizeRoute(action), effect).pipe(
       Effect.provideService(ActingUser, actingUser),
       Effect.provideService(CurrentLogin, { loginId })
     )
@@ -93,13 +121,13 @@ type MethodsOf<S> = {
  * no request-shape design discussion, which is the point: the API is the CLI's
  * transport, not a resource model.
  */
-export const forward =
-  <S extends DomainServices, K extends MethodsOf<S>>(
-    runtime: RemoteRuntime,
-    tag: Context.Tag<S, S>,
-    method: K
-  ) =>
-  async (c: HonoContext) => {
+export const forward = <S extends DomainServices, K extends MethodsOf<S>>(
+  runtime: RemoteRuntime,
+  tag: Context.Tag<S, S>,
+  method: K,
+  action?: Action
+) => {
+  const handler = async (c: HonoContext) => {
     const parsed = await argumentsOf(c, method);
     if (!parsed.ok) return parsed.response;
     const { args } = parsed;
@@ -107,6 +135,7 @@ export const forward =
     const body: RpcResponse<unknown> = await runRpc(
       runtime,
       actingUserOf(c),
+      action ?? "admin",
       Effect.flatMap(tag, (service) =>
         (
           service[method] as (
@@ -118,14 +147,18 @@ export const forward =
     );
     return c.json(body);
   };
+  return action === undefined ? handler : declare(action, handler);
+};
 
-export const forwardPublic =
-  <S extends DomainServices, K extends PublicMethodsOf<S>>(
-    runtime: RemoteRuntime,
-    tag: Context.Tag<S, S>,
-    method: K
-  ) =>
-  async (c: HonoContext) => {
+export const forwardPublic = <
+  S extends DomainServices,
+  K extends PublicMethodsOf<S>,
+>(
+  runtime: RemoteRuntime,
+  tag: Context.Tag<S, S>,
+  method: K
+) => {
+  const handler = async (c: HonoContext) => {
     const parsed = await argumentsOf(c, method);
     if (!parsed.ok) return parsed.response;
     const { args } = parsed;
@@ -142,6 +175,8 @@ export const forwardPublic =
     );
     return c.json(body);
   };
+  return declare("public", handler);
+};
 
 const argumentsOf = async (c: HonoContext, method: PropertyKey) => {
   const args: unknown = await c.req.json().catch(() => null);

@@ -16,6 +16,7 @@ import { restoreDraftTo } from "./db-draft-restore.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { ActingUser } from "./acting-user.js";
 import { recordEdit } from "./edit-log.server.js";
+import { authorize } from "./authorize.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -104,6 +105,7 @@ const freeName = (
 export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
+      yield* authorize(transaction, "revert", input.courseId);
       const maker = yield* ActingUser;
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const draft = yield* lockDraft(transaction, input.courseId);

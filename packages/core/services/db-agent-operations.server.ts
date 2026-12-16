@@ -71,8 +71,12 @@ interface Principal {
   readonly isAdmin: boolean;
 }
 
-const personOnly = (action: string, message: string) =>
-  new NotAllowedError({ action, courseId: null, message });
+const personOnly = (action: string, reason: string) =>
+  Effect.flatMap(ActingUser, (user) =>
+    Effect.fail(
+      new NotAllowedError({ action, courseId: null, user: user.name, reason })
+    )
+  );
 
 export const createAgentOperations = (db: Database) => {
   const principalOf = (user: User) =>

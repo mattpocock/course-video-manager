@@ -12,13 +12,28 @@ export const agentSessionRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/setVideoAgentSessions",
-      forward(runtime, AgentSessionOperationsService, "setVideoAgentSessions")
+      forward(
+        runtime,
+        AgentSessionOperationsService,
+        "setVideoAgentSessions",
+        "admin"
+      )
     )
     .post(
       "/getVideoAgentSessions",
-      forward(runtime, AgentSessionOperationsService, "getVideoAgentSessions")
+      forward(
+        runtime,
+        AgentSessionOperationsService,
+        "getVideoAgentSessions",
+        "admin"
+      )
     )
     .post(
       "/clearVideoAgentSessions",
-      forward(runtime, AgentSessionOperationsService, "clearVideoAgentSessions")
+      forward(
+        runtime,
+        AgentSessionOperationsService,
+        "clearVideoAgentSessions",
+        "admin"
+      )
     );

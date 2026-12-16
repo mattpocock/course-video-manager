@@ -6,6 +6,7 @@ import {
   clips,
   clipWebLinks,
   commits,
+  courseMembers,
   learningGoals,
   lessons,
   overlays,
@@ -191,6 +192,12 @@ const resolveTarget = (
         db.select().from(commits).where(eq(commits.id, id)),
         (row) => row.id,
         (row) => Effect.succeed(row.repoId)
+      );
+    case "course-member":
+      return resolved(
+        db.select().from(courseMembers).where(eq(courseMembers.id, id)),
+        (row) => row.userId,
+        (row) => Effect.succeed(row.courseId)
       );
   }
 };

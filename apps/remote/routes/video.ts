@@ -17,85 +17,126 @@ export const videoRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getAllStandaloneVideos",
-      forward(runtime, VideoOperationsService, "getAllStandaloneVideos")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "getAllStandaloneVideos",
+        "admin"
+      )
     )
     .post(
       "/getArchivedStandaloneVideos",
-      forward(runtime, VideoOperationsService, "getArchivedStandaloneVideos")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "getArchivedStandaloneVideos",
+        "admin"
+      )
     )
     .post(
       "/getVideoRowById",
-      forward(runtime, VideoOperationsService, "getVideoRowById")
+      forward(runtime, VideoOperationsService, "getVideoRowById", "course.read")
     )
     .post(
       "/getVideoWithClipsById",
-      forward(runtime, VideoOperationsService, "getVideoWithClipsById")
+      forward(runtime, VideoOperationsService, "getVideoWithClipsById", "admin")
     )
     .post(
       "/getVideoDeepById",
-      forward(runtime, VideoOperationsService, "getVideoDeepById")
+      forward(runtime, VideoOperationsService, "getVideoDeepById", "admin")
     )
     .post(
       "/getCommitThumbnailPathsByLineageId",
       forward(
         runtime,
         VideoOperationsService,
-        "getCommitThumbnailPathsByLineageId"
+        "getCommitThumbnailPathsByLineageId",
+        "admin"
       )
     )
     .post(
       "/createVideo",
-      forward(runtime, VideoOperationsService, "createVideo")
+      forward(runtime, VideoOperationsService, "createVideo", "draft.edit")
     )
     .post(
       "/createStandaloneVideo",
-      forward(runtime, VideoOperationsService, "createStandaloneVideo")
+      forward(runtime, VideoOperationsService, "createStandaloneVideo", "admin")
     )
     .post(
       "/getRecordingSessionForCut",
-      forward(runtime, VideoOperationsService, "getRecordingSessionForCut")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "getRecordingSessionForCut",
+        "admin"
+      )
     )
     .post(
       "/createShortFromRanges",
-      forward(runtime, VideoOperationsService, "createShortFromRanges")
+      forward(runtime, VideoOperationsService, "createShortFromRanges", "admin")
     )
     .post(
       "/linkVideoToPitch",
-      forward(runtime, VideoOperationsService, "linkVideoToPitch")
+      forward(runtime, VideoOperationsService, "linkVideoToPitch", "admin")
     )
     .post(
       "/moveVideoToLesson",
-      forward(runtime, VideoOperationsService, "moveVideoToLesson")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "moveVideoToLesson",
+        "draft.edit"
+      )
     )
     .post(
       "/updateVideoTitle",
-      forward(runtime, VideoOperationsService, "updateVideoTitle")
+      forward(runtime, VideoOperationsService, "updateVideoTitle", "draft.edit")
     )
     .post(
       "/updateVideoBody",
-      forward(runtime, VideoOperationsService, "updateVideoBody")
+      forward(runtime, VideoOperationsService, "updateVideoBody", "draft.edit")
     )
     .post(
       "/updateVideoDescription",
-      forward(runtime, VideoOperationsService, "updateVideoDescription")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "updateVideoDescription",
+        "draft.edit"
+      )
     )
     .post(
       "/updateVideoSetupInstructions",
-      forward(runtime, VideoOperationsService, "updateVideoSetupInstructions")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "updateVideoSetupInstructions",
+        "draft.edit"
+      )
     )
     .post(
       "/updateVideoFields",
-      forward(runtime, VideoOperationsService, "updateVideoFields")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "updateVideoFields",
+        "draft.edit"
+      )
     )
     .post(
       "/updateVideoFormat",
-      forward(runtime, VideoOperationsService, "updateVideoFormat")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "updateVideoFormat",
+        "draft.edit"
+      )
     )
     .post(
       "/deleteVideo",
-      forward(runtime, VideoOperationsService, "deleteVideo")
+      forward(runtime, VideoOperationsService, "deleteVideo", "draft.edit")
     )
     .post(
       "/unarchiveVideo",
-      forward(runtime, VideoOperationsService, "unarchiveVideo")
+      forward(runtime, VideoOperationsService, "unarchiveVideo", "draft.edit")
     );

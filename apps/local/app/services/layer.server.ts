@@ -35,6 +35,7 @@ import { DeliverableOperationsService } from "@/services/db-deliverable-operatio
 import { ThumbnailOperationsService } from "@/services/db-thumbnail-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { AgentOperationsService } from "@/services/db-agent-operations.server";
+import { CourseMemberOperationsService } from "@/services/db-course-member-operations.server";
 import { LoginOperationsService } from "@/services/db-login-operations.server";
 import { VideoPostOperationsService } from "@/services/db-video-post-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
@@ -82,6 +83,7 @@ const coreLayerOn = (
     ThumbnailOperationsService.Default,
     LinkAuthOperationsService.Default,
     AgentOperationsService.Default,
+    CourseMemberOperationsService.Default,
     LoginOperationsService.Default,
     // Background Jobs: the app enqueues them; the Sidecar runs them.
     JobOperationsService.Default,
