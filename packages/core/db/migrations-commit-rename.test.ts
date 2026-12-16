@@ -8,7 +8,7 @@ import {
   migrateThrough,
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
-import { isCommit, publishStatusOf } from "../services/commit.js";
+import { publishStatusOf } from "../services/commit.js";
 import { commits, lessons, learningGoals, sections } from "./schema.js";
 
 const TAG = "0064_rename_course_version_to_commit";
@@ -45,15 +45,20 @@ describe("0064 renames the course version storage to the commit table", () => {
 
   it("keeps the Draft and every Commit, with its Publish Status", async () => {
     const rows = await testDb.db
-      .select()
+      .select({
+        id: commits.id,
+        name: commits.name,
+        commitState: commits.commitState,
+      })
       .from(commits)
       .orderBy(asc(commits.createdAt));
 
     expect(
-      rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        publishStatus: isCommit(row) ? publishStatusOf(row) : "draft",
+      rows.map(({ id, name, commitState }) => ({
+        id,
+        name,
+        publishStatus:
+          commitState === "draft" ? "draft" : publishStatusOf({ commitState }),
       }))
     ).toEqual([
       { id: "published", name: "v1", publishStatus: "landed" },
