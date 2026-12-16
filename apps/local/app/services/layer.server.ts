@@ -11,7 +11,6 @@ import { VideoProcessingService } from "./video-processing-service";
 import { BackgroundRemovalService } from "./background-removal-service";
 import { VideoEditorLoggerService } from "./video-editor-logger-service";
 import { OpenFolderService } from "./open-folder-service";
-import { SpacedeskService } from "./spacedesk-service";
 import { CloudinaryService } from "./cloudinary-service";
 import { CloudinaryMarkdownService } from "./cloudinary-markdown-service";
 import { CourseWriteService } from "@/services/course-write-service";
@@ -93,7 +92,6 @@ const coreLayerOn = (
     BackgroundRemovalService.Default,
     VideoEditorLoggerService.Default,
     OpenFolderService.Default,
-    SpacedeskService.Default,
     CloudinaryService.Default,
     CloudinaryMarkdownLayer,
     CourseWriteService.Default,

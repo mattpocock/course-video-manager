@@ -346,8 +346,6 @@ describe("Active Time in a CVM tab", () => {
     expect(activityAt("/courses/c1")).toBe("planning");
     expect(activityAt("/courses/c1/planning")).toBe("planning");
     expect(activityAt("/courses/c1/archived-lessons")).toBe("planning");
-    expect(activityAt("/pitches")).toBe("planning");
-    expect(activityAt("/pitches/p1")).toBe("planning");
     expect(activityAt("/videos/v1/edit")).toBe("video-review");
     expect(activityAt("/streaming/v1")).toBe("filming");
     expect(activityAt("/av-calibration")).toBe("filming");
@@ -394,7 +392,6 @@ describe("Active Time in a CVM tab", () => {
       courseId: null,
       videoId: null,
     });
-    expect(subjectAt("/pitches/p1")).toEqual({ courseId: null, videoId: null });
     expect(subjectAt("/")).toEqual({ courseId: null, videoId: null });
   });
 

@@ -455,7 +455,7 @@ _Avoid_: Effect Clip, Bumper, Wipe
 ### Pitches
 
 **Pitch**:
-_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable, and their pages open by URL, but nothing in the app links to them.
+_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable through `cvm pitch`; their pages are gone (ADR 0067).
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
@@ -556,6 +556,7 @@ _Avoid_: Posting schedule, Buffer schedule
 ### Deliverables and scheduling
 
 **Deliverable**:
+_Deprecated_ (ADR 0067): its calendar page is gone, and `cvm deliverable` and its tables go next.
 An entry on the calendar, fixed to one date. That date is the only deadline in the domain.
 _Avoid_: Task, Item, Scheduled work, Ship target
 
@@ -660,7 +661,7 @@ The stretches Matt is working in the CVM, each labelled with one **Activity**: w
 _Avoid_: Screen time, Session time, Tracked time, Work time
 
 **Activity**:
-What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**, Pitches), **video review** (the video editor with Filming off), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the video editor with Filming on, the Streaming tab, an AV Calibration) or **other** (everything else). Two more are found only on older spans, and nothing records them now: **animatic review** (the Animatic page, now gone) and **editing** (the video editor before its Filming toggle). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, video review, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
+What a stretch of **Active Time** was spent on: **planning** (a Course's structure, its Sections, the **Planning Diagram**; on older spans, Pitches), **video review** (the video editor with Filming off), **diagramming** (the Diagram Playground), **filming** (a **Recording Session**, the video editor with Filming on, the Streaming tab, an AV Calibration) or **other** (everything else). Two more are found only on older spans, and nothing records them now: **animatic review** (the Animatic page, now gone) and **editing** (the video editor before its Filming toggle). Where stretches overlap, each instant counts for the highest: filming, then diagramming, editing, video review, animatic review, planning, other. So the Diagram Playground during a Recording Session is filming.
 _Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle time is simply not Active Time)
 
 ### Background work

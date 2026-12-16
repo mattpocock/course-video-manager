@@ -12,8 +12,6 @@ const ACTIVITY_BY_ROUTE: ReadonlyArray<readonly [string, Activity | null]> = [
   ["/courses/:id/sections/:id", "planning"],
   ["/courses/:id/planning", "planning"],
   ["/courses/:id/archived-lessons", "planning"],
-  ["/pitches", "planning"],
-  ["/pitches/:id", "planning"],
   ["/streaming", "filming"],
   ["/streaming/:id", "filming"],
   ["/av-calibration", "filming"],
