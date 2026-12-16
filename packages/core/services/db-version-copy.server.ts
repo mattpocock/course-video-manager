@@ -37,6 +37,10 @@ import {
   learningGoalsToCopy,
   insertInChunks,
 } from "./copy-child-rows.js";
+import {
+  copiedLessonDependencies,
+  lessonDependencyCopyFor,
+} from "./lesson-dependency-copy.js";
 import { sourcesOfCopiedThumbnail } from "../lib/thumbnail-diagram-sources.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -292,8 +296,10 @@ export const copyVersionIntoCommit = (
     // serve a Goal of another Lesson, and the links are written
     // last, once every Goal exists.
     const goalIds = newIdsFor(sourceGoals);
-    const lessonIds = newIdsFor(
-      sourceSections.flatMap((section) => section.lessons)
+    const sourceLessons = sourceSections.flatMap((section) => section.lessons);
+    const lessonIds = newIdsFor(sourceLessons);
+    const lessonDependencyCopy = yield* makeDbCall(() =>
+      lessonDependencyCopyFor(transaction, sourceLessons, lessonIds)
     );
     const links: GoalLinkValues[] = [];
 
@@ -330,7 +336,10 @@ export const copyVersionIntoCommit = (
               description: sourceLesson.description,
               icon: sourceLesson.icon,
               priority: sourceLesson.priority,
-              dependencies: sourceLesson.dependencies,
+              dependencies: copiedLessonDependencies(
+                sourceLesson.dependencies,
+                lessonDependencyCopy
+              ),
               authoringStatus: sourceLesson.authoringStatus,
               optional: sourceLesson.optional,
             })
