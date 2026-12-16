@@ -73,6 +73,8 @@ const ERROR_CONSTRUCTORS: Record<
   ChapterLearningGoalCrossCourseError:
     DomainErrors.ChapterLearningGoalCrossCourseError,
   AnimaticChapterRefusedError: DomainErrors.AnimaticChapterRefusedError,
+  NotAllowedError: DomainErrors.NotAllowedError,
+  CourseMemberRefusedError: DomainErrors.CourseMemberRefusedError,
 };
 
 /**

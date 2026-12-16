@@ -636,18 +636,26 @@ _Avoid_: Superuser, Owner
 The **User** a request, a Job or a command runs as. The API resolves it from the request's **API Token**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
+**Member**:
+A **Person** on a Course, granted by an **Admin**. A Member may read the Course and, with **Rights**, do more there. An **Agent** is never a Member: it acts with its owner's Membership. An Admin holds every Right on every Course without being one. `cvm course member` manages them.
+_Avoid_: Collaborator, Contributor, Participant
+
+**Rights**:
+What a **Member** may do on their Course beyond reading it: **Can Merge** (edit the **Draft**, Commit and Revert; until Branches exist, the Draft is the Main Branch's) and **Can Publish** (Publish). Each is granted and removed per Member, and each change is an **Edit** (`grant` or `revoke`). Everything not Course-scoped is Admin-only. One `authorize(user, action)` decides every act.
+_Avoid_: Permissions, Roles, Scopes
+
 **Edit Log**:
-The append-only record of who changed what, when: one **Edit** per write to the **Draft**, and per Commit, Revert and Publish. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
+The append-only record of who changed what, when: one **Edit** per write to the **Draft**, per Commit, Revert and Publish, and per change to a **Member**'s **Rights**. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
 _Avoid_: Audit log, History, Activity feed
 
 **Edit**:
-One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit) and the action (create, update, move, archive, restore, delete, commit, revert, publish). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
+One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit; the Person's id, for a **Member**) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
 _Avoid_: Change, Event, Revision
 
 ### Remote access
 
 **API Token**:
-A credential the author creates so a machine other than theirs can work with the domain data. It authenticates as its owning **User**, today always an **Agent**.
+A credential the author creates so a machine other than theirs can work with the domain data. It authenticates as its owning **User**, today always an **Agent**, and grants only what that User may do.
 _Avoid_: API key, Password, Secret
 
 **Remote Box**:

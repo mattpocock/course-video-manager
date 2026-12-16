@@ -526,6 +526,13 @@
       "when": 1797435434941,
       "tag": "0074_edit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797435494941,
+      "tag": "0075_course_members",
+      "breakpoints": true
     }
   ]
 }

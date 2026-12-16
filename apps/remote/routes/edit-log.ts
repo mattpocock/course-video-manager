@@ -4,4 +4,7 @@ import { forward } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 export const editLogRoutes = (runtime: RemoteRuntime) =>
-  new Hono().post("/listEdits", forward(runtime, EditLogService, "listEdits"));
+  new Hono().post(
+    "/listEdits",
+    forward(runtime, EditLogService, "listEdits", "admin")
+  );

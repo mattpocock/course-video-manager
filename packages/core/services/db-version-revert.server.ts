@@ -15,6 +15,7 @@ import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { restoreDraftTo } from "./db-draft-restore.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { recordEdit } from "./edit-log.server.js";
+import { authorize } from "./authorize.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -103,6 +104,7 @@ const freeName = (
 export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
+      yield* authorize(transaction, "revert", input.courseId);
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const draft = yield* lockDraft(transaction, input.courseId);
       const rows = yield* makeDbCall(() =>

@@ -15,49 +15,95 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/listClipMockupsByVideoId",
-      forward(runtime, ClipMockupOperationsService, "listClipMockupsByVideoId")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "listClipMockupsByVideoId",
+        "admin"
+      )
     )
     .post(
       "/readAnimatic",
-      forward(runtime, ClipMockupOperationsService, "readAnimatic")
+      forward(runtime, ClipMockupOperationsService, "readAnimatic", "admin")
     )
     .post(
       "/listAnimaticOrder",
-      forward(runtime, ClipMockupOperationsService, "listAnimaticOrder")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "listAnimaticOrder",
+        "admin"
+      )
     )
     .post(
       "/getClipMockupById",
-      forward(runtime, ClipMockupOperationsService, "getClipMockupById")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "getClipMockupById",
+        "admin"
+      )
     )
     .post(
       "/getClipMockupsByIds",
-      forward(runtime, ClipMockupOperationsService, "getClipMockupsByIds")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "getClipMockupsByIds",
+        "admin"
+      )
     )
     .post(
       "/createClipMockups",
-      forward(runtime, ClipMockupOperationsService, "createClipMockups")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "createClipMockups",
+        "draft.edit"
+      )
     )
     .post(
       "/updateClipMockups",
-      forward(runtime, ClipMockupOperationsService, "updateClipMockups")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "updateClipMockups",
+        "draft.edit"
+      )
     )
     .post(
       "/moveClipMockup",
-      forward(runtime, ClipMockupOperationsService, "moveClipMockup")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "moveClipMockup",
+        "draft.edit"
+      )
     )
     .post(
       "/archiveClipMockups",
-      forward(runtime, ClipMockupOperationsService, "archiveClipMockups")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "archiveClipMockups",
+        "draft.edit"
+      )
     )
     .post(
       "/countActiveClipMockupsByVideoIds",
       forward(
         runtime,
         ClipMockupOperationsService,
-        "countActiveClipMockupsByVideoIds"
+        "countActiveClipMockupsByVideoIds",
+        "admin"
       )
     )
     .post(
       "/clearAnimatic",
-      forward(runtime, ClipMockupOperationsService, "clearAnimatic")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "clearAnimatic",
+        "draft.edit"
+      )
     );

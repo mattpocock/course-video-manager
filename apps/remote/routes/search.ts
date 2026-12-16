@@ -8,7 +8,7 @@ import { encodeRpcError, type RpcResponse } from "@cvm/core/rpc/wire";
 import { Effect } from "effect";
 import { Hono } from "hono";
 import { actingUserOf } from "../auth.js";
-import { runRpc } from "../rpc.js";
+import { declare, runRpc } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -74,29 +74,35 @@ const parseSearchRequest = (body: unknown): SearchRequest | null => {
   return { root: parsedRoot, query, types: types as ReadonlyArray<SearchKind> };
 };
 
-export const searchRoutes = (runtime: RemoteRuntime) =>
-  new Hono().post("/search", async (c) => {
-    const request = parseSearchRequest(await c.req.json().catch(() => null));
-    if (request === null) {
-      const body: RpcResponse<never> = {
-        ok: false,
-        error: encodeRpcError(
-          new TransportError({ message: "malformed search request" })
-        ),
-      };
-      return c.json(body, 400);
-    }
+const SEARCH_ACTION = "admin";
 
-    const body: RpcResponse<unknown> = await runRpc(
-      runtime,
-      actingUserOf(c),
-      Effect.flatMap(SearchOperationsService, (svc) =>
-        svc.search({
-          root: request.root,
-          query: request.query,
-          types: new Set(request.types),
-        })
-      )
-    );
-    return c.json(body);
-  });
+export const searchRoutes = (runtime: RemoteRuntime) =>
+  new Hono().post(
+    "/search",
+    declare(SEARCH_ACTION, async (c) => {
+      const request = parseSearchRequest(await c.req.json().catch(() => null));
+      if (request === null) {
+        const body: RpcResponse<never> = {
+          ok: false,
+          error: encodeRpcError(
+            new TransportError({ message: "malformed search request" })
+          ),
+        };
+        return c.json(body, 400);
+      }
+
+      const body: RpcResponse<unknown> = await runRpc(
+        runtime,
+        actingUserOf(c),
+        SEARCH_ACTION,
+        Effect.flatMap(SearchOperationsService, (svc) =>
+          svc.search({
+            root: request.root,
+            query: request.query,
+            types: new Set(request.types),
+          })
+        )
+      );
+      return c.json(body);
+    })
+  );

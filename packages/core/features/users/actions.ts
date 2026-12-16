@@ -1,0 +1,105 @@
+export const ACTIONS = [
+  "course.read",
+  "draft.edit",
+  "commit.create",
+  "revert",
+  "publish",
+  "change-request.open",
+  "change-request.merge",
+  "members.manage",
+  "users.manage",
+  "login-link.create",
+  "agent.create",
+  "agent-key.create",
+  "login.approve",
+  "self.read",
+  "admin",
+] as const;
+
+export type Action = (typeof ACTIONS)[number];
+
+type CourseNeed = "member" | "can-merge" | "can-publish";
+
+const COURSE_ACTIONS = {
+  "course.read": "member",
+  "draft.edit": "can-merge",
+  "commit.create": "can-merge",
+  revert: "can-merge",
+  publish: "can-publish",
+  "change-request.open": "member",
+  "change-request.merge": "can-merge",
+} as const satisfies Record<string, CourseNeed>;
+
+export type CourseAction = keyof typeof COURSE_ACTIONS;
+
+export const isCourseAction = (action: Action): action is CourseAction =>
+  action in COURSE_ACTIONS;
+
+export const PERSON_ONLY_ACTIONS: ReadonlySet<Action> = new Set<Action>([
+  "users.manage",
+  "login-link.create",
+  "members.manage",
+  "agent.create",
+  "agent-key.create",
+  "login.approve",
+]);
+
+const ANY_PERSON_ACTIONS: ReadonlySet<Action> = new Set<Action>([
+  "agent.create",
+  "agent-key.create",
+  "login.approve",
+]);
+
+export interface Rights {
+  readonly canMerge: boolean;
+  readonly canPublish: boolean;
+}
+
+export interface Subject {
+  readonly kind: "person" | "agent";
+  readonly isAdmin: boolean;
+  readonly deactivated: boolean;
+  readonly owner: {
+    readonly isAdmin: boolean;
+    readonly deactivated: boolean;
+  } | null;
+}
+
+const mayAct = (subject: Subject, action: Action): boolean => {
+  if (subject.deactivated) return false;
+  if (subject.kind === "person") return true;
+  if (subject.owner === null || subject.owner.deactivated) return false;
+  return !PERSON_ONLY_ACTIONS.has(action);
+};
+
+const actsAsAdmin = (subject: Subject): boolean =>
+  subject.kind === "person"
+    ? subject.isAdmin
+    : (subject.owner?.isAdmin ?? false);
+
+const holdsCourseRight = (
+  action: Action,
+  membership: Rights | null
+): boolean => {
+  if (!isCourseAction(action) || membership === null) return false;
+  switch (COURSE_ACTIONS[action]) {
+    case "member":
+      return true;
+    case "can-merge":
+      return membership.canMerge;
+    case "can-publish":
+      return membership.canPublish;
+  }
+};
+
+export const decide = (
+  subject: Subject,
+  action: Action,
+  membership: Rights | null
+): boolean => {
+  if (!mayAct(subject, action)) return false;
+  if (action === "self.read") return true;
+  if (subject.kind === "person" && ANY_PERSON_ACTIONS.has(action)) return true;
+  if (actsAsAdmin(subject)) return true;
+  return holdsCourseRight(action, membership);
+};

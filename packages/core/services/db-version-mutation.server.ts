@@ -2,6 +2,7 @@ import { courses, commits } from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   CommitNameTakenError,
+  type NotAllowedError,
   NotFoundError,
   UnknownDBServiceError,
 } from "./db-service-errors.js";
@@ -9,6 +10,7 @@ import { isCommit, type Commit } from "./commit.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import type { ActingUser } from "./acting-user.js";
 import { recordEdit } from "./edit-log.server.js";
+import { authorize } from "./authorize.server.js";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -53,7 +55,11 @@ export const commitDraft = <A, E>(
   copyDraftIntoCommit: CopyDraftIntoCommit<A, E>
 ): Effect.Effect<
   { commit: Commit } & A,
-  E | CommitNameTakenError | NotFoundError | UnknownDBServiceError,
+  | E
+  | CommitNameTakenError
+  | NotAllowedError
+  | NotFoundError
+  | UnknownDBServiceError,
   ActingUser
 > =>
   commitDraftThen(db, input, copyDraftIntoCommit, () => Effect.void).pipe(
@@ -72,11 +78,17 @@ export const commitDraftThen = <A, E, B, E2>(
   ) => Effect.Effect<B, E2, ActingUser>
 ): Effect.Effect<
   { commit: Commit; after: B } & A,
-  E | E2 | CommitNameTakenError | NotFoundError | UnknownDBServiceError,
+  | E
+  | E2
+  | CommitNameTakenError
+  | NotAllowedError
+  | NotFoundError
+  | UnknownDBServiceError,
   ActingUser
 > =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
+      yield* authorize(transaction, "commit.create", input.courseId);
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const [draft] = yield* makeDbCall(() =>
         transaction

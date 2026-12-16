@@ -17,53 +17,81 @@ export const lessonRoutes = (runtime: RemoteRuntime) =>
   new Hono()
     .post(
       "/getLessonsBySectionId",
-      forward(runtime, LessonSectionOperationsService, "getLessonsBySectionId")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "getLessonsBySectionId",
+        "admin"
+      )
     )
     .post(
       "/getLessonById",
-      forward(runtime, LessonSectionOperationsService, "getLessonById")
+      forward(runtime, LessonSectionOperationsService, "getLessonById", "admin")
     )
     .post(
       "/getLessonWithHierarchyById",
       forward(
         runtime,
         LessonSectionOperationsService,
-        "getLessonWithHierarchyById"
+        "getLessonWithHierarchyById",
+        "admin"
       )
     )
     .post(
       "/createLesson",
-      forward(runtime, LessonSectionOperationsService, "createLesson")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "createLesson",
+        "draft.edit"
+      )
     )
     .post(
       "/updateLesson",
-      forward(runtime, LessonSectionOperationsService, "updateLesson")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "updateLesson",
+        "draft.edit"
+      )
     )
     .post(
       "/batchUpdateLessonOrders",
       forward(
         runtime,
         LessonSectionOperationsService,
-        "batchUpdateLessonOrders"
+        "batchUpdateLessonOrders",
+        "draft.edit"
       )
     )
     .post(
       "/deleteLesson",
-      forward(runtime, LessonSectionOperationsService, "deleteLesson")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "deleteLesson",
+        "draft.edit"
+      )
     )
     .post(
       "/getArchivedLessonsBySectionId",
       forward(
         runtime,
         LessonSectionOperationsService,
-        "getArchivedLessonsBySectionId"
+        "getArchivedLessonsBySectionId",
+        "admin"
       )
     )
     .post(
       "/unarchiveLesson",
-      forward(runtime, LessonSectionOperationsService, "unarchiveLesson")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "unarchiveLesson",
+        "draft.edit"
+      )
     )
     .post(
       "/moveToSection",
-      forward(runtime, CourseWriteService, "moveToSection")
+      forward(runtime, CourseWriteService, "moveToSection", "draft.edit")
     );

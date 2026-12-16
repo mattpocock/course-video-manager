@@ -4,9 +4,31 @@ import { Cause, Context, Effect, Exit } from "effect";
 import type { Context as HonoContext } from "hono";
 import type { DomainServices } from "@cvm/core/layer";
 import { ActingUser, type User } from "@cvm/core/services/acting-user";
-import type { DrizzleService } from "@cvm/core/services/drizzle-service.server";
+import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
+import {
+  authorize,
+  authorizeOnAnyCourse,
+} from "@cvm/core/services/authorize.server";
+import { isCourseAction, type Action } from "@cvm/core/features/users/actions";
 import type { RemoteRuntime } from "./runtime.js";
 import { actingUserOf } from "./auth.js";
+
+const declaredActions = new WeakMap<object, Action>();
+
+export const declaredActionOf = (handler: object): Action | undefined =>
+  declaredActions.get(handler);
+
+export const declare = <H extends object>(action: Action, handler: H): H => {
+  declaredActions.set(handler, action);
+  return handler;
+};
+
+const authorizeRoute = (action: Action) =>
+  Effect.flatMap(DrizzleService, (db) =>
+    isCourseAction(action)
+      ? authorizeOnAnyCourse(db, action)
+      : authorize(db, action, null)
+  );
 
 /**
  * Run one domain Effect and turn BOTH of its channels into the wire envelope.
@@ -17,15 +39,21 @@ import { actingUserOf } from "./auth.js";
  * SQL statement, and neither is the caller's business.
  *
  * It is also where a request's Acting User is provided: the User its token
- * authenticated as, so every write the call makes knows who made it.
+ * authenticated as, so every write the call makes knows who made it. And it
+ * asks `authorize` for the route's declared Action before anything runs.
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
   actingUser: User,
+  action: Action,
   effect: Effect.Effect<A, E, DomainServices | DrizzleService | ActingUser>
 ): Promise<RpcResponse<A>> => {
   const exit = await runtime.runPromiseExit(
-    Effect.provideService(effect, ActingUser, actingUser)
+    Effect.provideService(
+      Effect.zipRight(authorizeRoute(action), effect),
+      ActingUser,
+      actingUser
+    )
   );
   if (Exit.isSuccess(exit)) return { ok: true, value: exit.value };
 
@@ -63,14 +91,18 @@ type MethodsOf<S> = {
  * So adding a verb is one line here and one line in the CLI's layer. There is
  * no request-shape design discussion, which is the point: the API is the CLI's
  * transport, not a resource model.
+ *
+ * Each route declares the Action it performs (#3009), and `forward` asks
+ * `authorize` for it before calling the service. A route that declares none
+ * is Admin-only, and the route-declaration test fails on it.
  */
-export const forward =
-  <S extends DomainServices, K extends MethodsOf<S>>(
-    runtime: RemoteRuntime,
-    tag: Context.Tag<S, S>,
-    method: K
-  ) =>
-  async (c: HonoContext) => {
+export const forward = <S extends DomainServices, K extends MethodsOf<S>>(
+  runtime: RemoteRuntime,
+  tag: Context.Tag<S, S>,
+  method: K,
+  action?: Action
+) => {
+  const handler = async (c: HonoContext) => {
     const args = await c.req.json().catch(() => null);
 
     // Not user-facing validation — the CLI is the only caller and it is typed.
@@ -91,6 +123,7 @@ export const forward =
     const body: RpcResponse<unknown> = await runRpc(
       runtime,
       actingUserOf(c),
+      action ?? "admin",
       Effect.flatMap(tag, (service) =>
         (
           service[method] as (
@@ -101,3 +134,5 @@ export const forward =
     );
     return c.json(body);
   };
+  return action === undefined ? handler : declare(action, handler);
+};

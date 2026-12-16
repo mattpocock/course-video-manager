@@ -413,3 +413,35 @@ export class AnimaticChapterRefusedError extends Data.TaggedError(
   chapterId: string;
   message: string;
 }> {}
+
+export class NotAllowedError extends Data.TaggedError("NotAllowedError")<{
+  action: string;
+  courseId: string | null;
+  user: string;
+}> {
+  override get message() {
+    const where = this.courseId === null ? "" : ` on Course ${this.courseId}`;
+    return this.action === "admin"
+      ? `${this.user} is not allowed to do this: it is Admin-only`
+      : `${this.user} is not allowed to ${this.action}${where}`;
+  }
+}
+
+export class CourseMemberRefusedError extends Data.TaggedError(
+  "CourseMemberRefusedError"
+)<{
+  courseId: string;
+  user: string;
+  reason: "not-a-person" | "already-a-member" | "not-a-member";
+}> {
+  override get message() {
+    switch (this.reason) {
+      case "not-a-person":
+        return `${this.user} is not a Person; only a Person can be a Member`;
+      case "already-a-member":
+        return `${this.user} is already a Member of Course ${this.courseId}; use 'cvm course member set'`;
+      case "not-a-member":
+        return `${this.user} is not a Member of Course ${this.courseId}`;
+    }
+  }
+}

@@ -26,6 +26,7 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { UserOperationsService } from "@/services/db-user-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
+import { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import {
   callRpc,
@@ -398,6 +399,23 @@ const editLogService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<EditLogService>;
 
+const courseMemberService = (client: RpcClient) =>
+  ({
+    _tag: "CourseMemberOperationsService",
+    addMember: rpcMethod((json) =>
+      client.rpc["course-member"].addMember.$post({ json })
+    ),
+    setMemberRights: rpcMethod((json) =>
+      client.rpc["course-member"].setMemberRights.$post({ json })
+    ),
+    removeMember: rpcMethod((json) =>
+      client.rpc["course-member"].removeMember.$post({ json })
+    ),
+    listMembers: rpcMethod((json) =>
+      client.rpc["course-member"].listMembers.$post({ json })
+    ),
+  }) satisfies RemoteService<CourseMemberOperationsService>;
+
 /**
  * Every domain service the `cvm` CLI reaches over HTTP, and the Acting User,
  * which the server resolves from the request's token
@@ -407,6 +425,7 @@ export type RemoteServices =
   | ActingUser
   | UserOperationsService
   | EditLogService
+  | CourseMemberOperationsService
   | SearchOperationsService
   | CourseOperationsService
   | CommitOperationsService
@@ -454,6 +473,7 @@ export const makeRemoteLayer = (
     ActingUser.resolvedByServer,
     remoteLayer(UserOperationsService, userService, client),
     remoteLayer(EditLogService, editLogService, client),
+    remoteLayer(CourseMemberOperationsService, courseMemberService, client),
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
     remoteLayer(CommitOperationsService, commitService, client),

@@ -121,7 +121,14 @@ OUTPUT CONTRACT
   8 changed underneath you (another command edited the same thing between this
   one's read and its write; nothing was written: run it again). A Stale Write
   (below) exits 8 too. 9 is a Learning Goal Dependency that would close a loop
-  ('cvm learning-goal depend --help').
+  ('cvm learning-goal depend --help'). 10 is not allowed (_tag
+  "NotAllowedError", naming the action and Course; nothing written).
+
+WHO MAY DO WHAT
+  An Admin may do everything. A Member of a Course may read it; Can Merge adds
+  Draft edits, Commit and Revert, Can Publish adds Publish ('cvm course
+  member --help'). An Agent acts with its owner's rights. Anything outside a
+  Course is Admin-only. A refusal exits 10.
 
 REVS AND STALE WRITES
   Every Section, Lesson and Video carries a Rev: a count of its saves, printed
@@ -143,8 +150,8 @@ WHERE THE DATA LIVES
   cvm works from any working directory):
     CVM_API_URL     the deployed API's base URL
     CVM_API_TOKEN   a token minted from the "API Tokens" page in the local UI
-  A token is unscoped, expires (90 days by default), and can be revoked at any
-  moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
+  A token acts as its owning User, expires (90 days by default), and can be
+  revoked at any moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
   unknown, expired or revoked; it deliberately never says which. That is NOT a
   "not found": do not retry it, ask for a new token.
 
@@ -292,6 +299,8 @@ WRITES
     course  publish                  Release the head Commit, land it in Dropbox
                                      (--commit <id>, or --name vX.Y.Z to
                                      Commit the Draft first)
+    course  member add/set/remove    a Course's Members and their Rights
+                                     (Admin-only)
   See each noun's --help for the authoritative contract.
 
   Publish is heavier than the other writes: it also touches the filesystem
