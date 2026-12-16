@@ -42,6 +42,7 @@ import {
   type VideoNavigationDeps,
 } from "./db-video-navigation.server.js";
 import { now } from "../features/time/clock.js";
+import { asOneEdit, recordEdit } from "./edit-log.server.js";
 import { createVideoFileCommitUseOps } from "./db-video-file-commit-uses.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
@@ -442,6 +443,11 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "video",
+      id: videoResult.id,
+      action: "create",
+    });
     return videoResult;
   });
 
@@ -510,6 +516,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "video", id: videoId, action: "archive" });
     return archivedVideo;
   });
 
@@ -541,15 +548,27 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
         .set({ title: opts.title, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
     );
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
     return { rev };
   });
 
   const writeOps = createVideoWriteOps(db);
 
-  const updateVideoFields = makeUpdateVideoFields({
+  const updateVideoFieldsParts = makeUpdateVideoFields({
     ...writeOps,
     updateVideoTitle,
   });
+
+  const updateVideoFields = (
+    opts: Parameters<typeof updateVideoFieldsParts>[0]
+  ) =>
+    asOneEdit(db, updateVideoFieldsParts(opts), () => [
+      { kind: "video", id: opts.videoId, action: "update" },
+    ]);
 
   const copyVideo = Effect.fn("copyVideo")(function* (opts: {
     sourceVideoId: string;
@@ -559,7 +578,9 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
     renameOld: boolean;
   }) {
     yield* requireDraftForVideo(db, opts.sourceVideoId);
-    return yield* copyVideoImpl(db, opts);
+    const newVideoId = yield* copyVideoImpl(db, opts);
+    yield* recordEdit(db, { kind: "video", id: newVideoId, action: "create" });
+    return newVideoId;
   });
 
   const updateVideoLesson = Effect.fn("updateVideoLesson")(function* (opts: {
@@ -574,6 +595,7 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
         .set({ lessonId: opts.lessonId, updatedAt: now() })
         .where(eq(videos.id, opts.videoId))
     );
+    yield* recordEdit(db, { kind: "video", id: opts.videoId, action: "move" });
   });
 
   /**

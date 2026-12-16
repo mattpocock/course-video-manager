@@ -21,6 +21,7 @@ import {
   clipLayersRelation,
   layerRowsFromSpecs,
 } from "./clip-layers-relation.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -147,6 +148,7 @@ export const createClipRetimeOperationsUnwrapped = (db: Database) => {
       );
     }
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "update" });
     return updated!;
   });
 

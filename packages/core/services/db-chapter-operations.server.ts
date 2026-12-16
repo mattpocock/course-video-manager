@@ -19,6 +19,7 @@ import { writeTimelineKeys } from "./db-timeline-rekey.server.js";
 import { readTimeline } from "./db-timeline.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { createChapterLearningGoalOperationsUnwrapped } from "./db-chapter-learning-goal-operations.server.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -74,6 +75,11 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "chapter",
+      id: chapter.id,
+      action: "create",
+    });
     return chapter;
   });
 
@@ -158,6 +164,11 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "chapter",
+      id: chapter.id,
+      action: "create",
+    });
     return chapter;
   });
 
@@ -218,6 +229,11 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         });
       }
 
+      yield* recordEdit(db, {
+        kind: "chapter",
+        id: chapter.id,
+        action: "create",
+      });
       return chapter;
     }
   );
@@ -271,6 +287,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "chapter", id: chapterId, action: "update" });
     return chapter;
   });
 
@@ -300,6 +317,11 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         .where(eq(chapters.id, chapterId))
     );
 
+    yield* recordEdit(db, {
+      kind: "chapter",
+      id: chapterId,
+      action: "archive",
+    });
     return { success: true };
   });
 
@@ -330,6 +352,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
 
     yield* writeTimelineKeys(db, rekeyed);
 
+    yield* recordEdit(db, { kind: "chapter", id: chapterId, action: "move" });
     return { success: true };
   });
 
@@ -401,6 +424,11 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
         cause: "No chapter was returned from the database",
       });
     }
+    yield* recordEdit(db, {
+      kind: "chapter",
+      id: chapter.id,
+      action: "create",
+    });
     return chapter;
   });
 
@@ -429,6 +457,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
 
     yield* writeTimelineKeys(db, rekeyed);
 
+    yield* recordEdit(db, { kind: "chapter", id: chapterId, action: "move" });
     return yield* getChapterById(chapterId);
   });
 

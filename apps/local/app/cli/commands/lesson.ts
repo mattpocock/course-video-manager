@@ -504,7 +504,8 @@ const moveCmd = Command.make(
           ...rest.slice(insertAt).map((l) => l.id),
         ];
         yield* svc.batchUpdateLessonOrders(
-          newOrderIds.map((lessonId, order) => ({ id: lessonId, order }))
+          newOrderIds.map((lessonId, order) => ({ id: lessonId, order })),
+          [id]
         );
       } else {
         const targetLessons = yield* svc.getLessonsBySectionId(targetSectionId);

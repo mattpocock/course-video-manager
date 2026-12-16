@@ -519,6 +519,13 @@
       "when": 1797435374941,
       "tag": "0073_lesson_dependency_repair",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797435434941,
+      "tag": "0074_edit_log",
+      "breakpoints": true
     }
   ]
 }

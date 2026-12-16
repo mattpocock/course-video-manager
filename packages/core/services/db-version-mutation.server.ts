@@ -7,6 +7,8 @@ import {
 } from "./db-service-errors.js";
 import { isCommit, type Commit } from "./commit.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import type { ActingUser } from "./acting-user.js";
+import { recordEdit } from "./edit-log.server.js";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -51,7 +53,8 @@ export const commitDraft = <A, E>(
   copyDraftIntoCommit: CopyDraftIntoCommit<A, E>
 ): Effect.Effect<
   { commit: Commit } & A,
-  E | CommitNameTakenError | NotFoundError | UnknownDBServiceError
+  E | CommitNameTakenError | NotFoundError | UnknownDBServiceError,
+  ActingUser
 > =>
   commitDraftThen(db, input, copyDraftIntoCommit, () => Effect.void).pipe(
     Effect.map(
@@ -63,10 +66,14 @@ export const commitDraftThen = <A, E, B, E2>(
   db: Database,
   input: CommitDraftInput,
   copyDraftIntoCommit: CopyDraftIntoCommit<A, E>,
-  after: (transaction: Database, commit: Commit) => Effect.Effect<B, E2>
+  after: (
+    transaction: Database,
+    commit: Commit
+  ) => Effect.Effect<B, E2, ActingUser>
 ): Effect.Effect<
   { commit: Commit; after: B } & A,
-  E | E2 | CommitNameTakenError | NotFoundError | UnknownDBServiceError
+  E | E2 | CommitNameTakenError | NotFoundError | UnknownDBServiceError,
+  ActingUser
 > =>
   withDbTransaction(db, (transaction) =>
     Effect.gen(function* () {
@@ -133,6 +140,12 @@ export const commitDraftThen = <A, E, B, E2>(
           cause: "The Commit row was not returned",
         });
       }
+      yield* recordEdit(transaction, {
+        kind: "commit",
+        id: row.id,
+        action: "commit",
+        commitId: row.id,
+      });
       const copied = yield* copyDraftIntoCommit(transaction, {
         sourceId: draft.id,
         commitId: row.id,

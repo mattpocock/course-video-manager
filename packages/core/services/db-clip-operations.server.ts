@@ -37,6 +37,7 @@ import { createClipMoveOperationsUnwrapped } from "./db-clip-move.server.js";
 import { createClipLayerOperationsUnwrapped } from "./db-clip-layers.server.js";
 import { createClipSplitOperationsUnwrapped } from "./db-clip-split.server.js";
 import { toDate } from "../features/time/clock.js";
+import { recordEdit, recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -142,6 +143,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
       db.update(clips).set(updatedClip).where(eq(clips.id, clipId)).returning()
     );
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "update" });
     return clip!;
   });
 
@@ -162,6 +164,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
         .set({ transcriptionStatus: status })
         .where(inArray(clips.id, [...clipIds]))
     );
+    yield* recordEdits(db, "clip", clipIds, "update");
   });
 
   /**
@@ -214,6 +217,12 @@ const createClipOperationsUnwrapped = (db: Database) => {
           )
           .returning({ id: clips.id })
       );
+      yield* recordEdits(
+        db,
+        "clip",
+        rows.map((row) => row.id),
+        "update"
+      );
       return rows.map((row) => row.id);
     }
   );
@@ -239,6 +248,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
       db.update(clips).set({ archived: true }).where(eq(clips.id, clipId))
     );
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "archive" });
     return clip;
   });
 
@@ -270,6 +280,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
       db.update(clips).set({ archived: false }).where(eq(clips.id, clipId))
     );
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "restore" });
     return clip;
   });
 
@@ -326,6 +337,7 @@ const createClipOperationsUnwrapped = (db: Database) => {
       db.update(clips).set({ order: newOrder }).where(eq(clips.id, clipId))
     );
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "move" });
     return { success: true };
   });
 
@@ -395,8 +407,14 @@ const createClipOperationsUnwrapped = (db: Database) => {
         .returning()
     );
 
-    yield* writeTranscriptWords(db, clip!.id, opts.transcriptWords);
+    const createdClipId = clip!.id;
+    yield* writeTranscriptWords(db, createdClipId, opts.transcriptWords);
 
+    yield* recordEdit(db, {
+      kind: "clip",
+      id: createdClipId,
+      action: "create",
+    });
     return clip!;
   });
 
@@ -497,6 +515,12 @@ const createClipOperationsUnwrapped = (db: Database) => {
         .returning()
     );
 
+    yield* recordEdits(
+      db,
+      "clip",
+      clipsResult.map((clip) => clip.id),
+      "create"
+    );
     return clipsResult;
   });
 
@@ -525,6 +549,12 @@ const createClipOperationsUnwrapped = (db: Database) => {
         .returning()
     );
 
+    yield* recordEdits(
+      db,
+      "clip-web-link",
+      inserted.map((link) => link.id),
+      "create"
+    );
     return inserted;
   });
 
@@ -532,6 +562,11 @@ const createClipOperationsUnwrapped = (db: Database) => {
     linkId: string
   ) {
     yield* requireDraftForClipWebLink(db, linkId);
+    yield* recordEdit(db, {
+      kind: "clip-web-link",
+      id: linkId,
+      action: "delete",
+    });
     yield* makeDbCall(() =>
       db.delete(clipWebLinks).where(eq(clipWebLinks.id, linkId))
     );

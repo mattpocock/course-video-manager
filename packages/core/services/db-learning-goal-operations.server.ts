@@ -9,6 +9,7 @@ import {
   requireDraft,
   requireDraftForLearningGoal,
 } from "./draft-guard.server.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -301,6 +302,11 @@ const createLearningGoalOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "learning-goal",
+      id: created.id,
+      action: "create",
+    });
     return yield* requireLearningGoal(created.id);
   });
 
@@ -319,6 +325,7 @@ const createLearningGoalOperations = (db: Database) => {
     yield* makeDbCall(() =>
       db.update(learningGoals).set(set).where(eq(learningGoals.id, id))
     );
+    yield* recordEdit(db, { kind: "learning-goal", id, action: "update" });
     return yield* requireLearningGoal(id);
   });
 
@@ -341,6 +348,7 @@ const createLearningGoalOperations = (db: Database) => {
     yield* makeDbCall(() =>
       db.update(learningGoals).set({ lessonId }).where(eq(learningGoals.id, id))
     );
+    yield* recordEdit(db, { kind: "learning-goal", id, action: "move" });
     return yield* requireLearningGoal(id);
   });
 
@@ -376,6 +384,7 @@ const createLearningGoalOperations = (db: Database) => {
     yield* makeDbCall(() =>
       db.update(learningGoals).set({ order }).where(eq(learningGoals.id, id))
     );
+    yield* recordEdit(db, { kind: "learning-goal", id, action: "move" });
     return yield* requireLearningGoal(id);
   });
 
@@ -421,6 +430,11 @@ const createLearningGoalOperations = (db: Database) => {
           .set({ archived: false, order, lessonId })
           .where(eq(learningGoals.id, goal.id))
       );
+      yield* recordEdit(db, {
+        kind: "learning-goal",
+        id: goal.id,
+        action: "restore",
+      });
     }
     const refusedLoops: string[][] = row.archived
       ? yield* dropLoopsAfterRestore(db, goal.id)
@@ -443,6 +457,7 @@ const createLearningGoalOperations = (db: Database) => {
         .set({ archived: true })
         .where(eq(learningGoals.id, id))
     );
+    yield* recordEdit(db, { kind: "learning-goal", id, action: "archive" });
     return { success: true as const };
   });
 

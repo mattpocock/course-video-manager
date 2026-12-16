@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
@@ -29,8 +30,15 @@ beforeEach(async () => {
 });
 
 const run = <A, E>(
-  effect: Effect.Effect<A, E, CommitOperationsService | CourseOperationsService>
-) => Effect.runPromise(effect.pipe(Effect.provide(testLayer)));
+  effect: Effect.Effect<
+    A,
+    E,
+    CommitOperationsService | CourseOperationsService | ActingUser
+  >
+) =>
+  Effect.runPromise(
+    effect.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const ALL_DRAFT_DEPENDENCIES = [
   "A2 -> A1",
