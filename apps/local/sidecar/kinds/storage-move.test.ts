@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import {
   afterAll,
   afterEach,
@@ -40,7 +41,7 @@ import { toDate } from "@/packages/clock";
  */
 
 let testDb: TestDb;
-let dbLayer: Layer.Layer<JobOperationsService | DrizzleService>;
+let dbLayer: Layer.Layer<JobOperationsService | DrizzleService | ActingUser>;
 let base: string;
 let d: string;
 let e: string;
@@ -49,7 +50,8 @@ const previousRoots = readEnv("STORAGE_ROOTS");
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   dbLayer = JobOperationsService.Default.pipe(
-    Layer.provideMerge(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provideMerge(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
 });
 

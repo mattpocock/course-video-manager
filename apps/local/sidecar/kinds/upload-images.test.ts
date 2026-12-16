@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
@@ -27,7 +28,9 @@ import { readEnv } from "@/packages/env";
 import { delay, nowMs } from "@/packages/clock";
 
 let testDb: TestDb;
-let dbLayer: Layer.Layer<VideoOperationsService | JobOperationsService>;
+let dbLayer: Layer.Layer<
+  VideoOperationsService | JobOperationsService | ActingUser
+>;
 let videoId: string;
 let folder: string;
 let filesDir: string;
@@ -41,7 +44,10 @@ beforeAll(async () => {
   dbLayer = Layer.mergeAll(
     VideoOperationsService.Default,
     JobOperationsService.Default
-  ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
+  ).pipe(
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
+  );
   // Video Files are in video-files/ on a temp Storage Root; the legacy
   // store (VIDEO_FILES_DIR) is a folder of its own that stays empty.
   storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "upload-images-"));

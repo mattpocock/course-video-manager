@@ -621,7 +621,7 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app and the database-backed **Local-only Commands** act as `matt` until sign-in exists. The **Sidecar** runs each **Job** as the User who started it, and work nobody started (its scheduled sweeps and ticks) as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
@@ -683,7 +683,7 @@ _Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle
 ### Background work
 
 **Job**:
-Work the author starts and walks away from, such as an export, a render, a post or a **Publish**. It keeps going when the browser closes.
+Work the author starts and walks away from, such as an export, a render, a post or a **Publish**. It keeps going when the browser closes. It records the **User** who started it, the **Acting User** that enqueued it, and runs as them: its **Edits** are theirs and carry its id, and the Jobs it starts are theirs too. Every Job made before Users is `matt`'s, marked backfilled.
 _Avoid_: Task, Upload, Background request
 
 **Sidecar**:

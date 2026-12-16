@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { Data, Deferred, Effect, Fiber, Layer, Logger, LogLevel } from "effect";
 import { NodeContext } from "@effect/platform-node";
@@ -77,7 +78,7 @@ const fakeWhisper = Layer.succeed(WhisperTranscriptionService, {
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
-let jobsLayer: Layer.Layer<JobOperationsService>;
+let jobsLayer: Layer.Layer<JobOperationsService | ActingUser>;
 let stopSidecar: Deferred.Deferred<string>;
 let sidecarFiber: Fiber.RuntimeFiber<unknown, unknown>;
 let footageDir: string;
@@ -99,7 +100,8 @@ beforeAll(async () => {
   testDb = result.testDb;
 
   jobsLayer = JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   const layer = Layer.mergeAll(buildWriteLayer(testDb), jobsLayer, fakeProbe);
   run = async (argv) => {

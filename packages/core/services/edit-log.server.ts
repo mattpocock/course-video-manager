@@ -23,6 +23,7 @@ import {
 } from "../db/schema-edit.js";
 import { toDate } from "../features/time/clock.js";
 import { ActingUser } from "./acting-user.js";
+import { RunningJob } from "./running-job.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 
@@ -223,6 +224,7 @@ export const recordEdit = Effect.fn("recordEdit")(function* (
   }
   const resolved = yield* resolveTarget(db, input);
   if (resolved === undefined) return;
+  const job = yield* Effect.serviceOption(RunningJob);
   yield* tryDb(() =>
     db.insert(edits).values({
       userId: user.id,
@@ -232,6 +234,7 @@ export const recordEdit = Effect.fn("recordEdit")(function* (
       entityLineage: resolved.lineage,
       action: input.action,
       commitId: input.commitId ?? null,
+      jobId: Option.getOrNull(Option.map(job, (j) => j.id)),
     })
   );
 });

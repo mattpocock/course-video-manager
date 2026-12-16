@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -44,6 +45,7 @@ afterEach(() => {
 
 const layer = () =>
   Layer.mergeAll(
+    ActingUser.test,
     JobOperationsService.Default.pipe(
       Layer.provide(Layer.succeed(DrizzleService, testDb as any))
     ),

@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { describe, expect, it } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
@@ -76,7 +77,8 @@ const layer = (batch: ReturnType<typeof fakeBatch>) =>
     Layer.succeed(CommitOperationsService, {} as CommitOperationsService),
     Layer.succeed(VideoEditorLoggerService, {} as VideoEditorLoggerService),
     JobOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+      Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+      Layer.merge(ActingUser.test)
     )
   );
 
@@ -102,7 +104,8 @@ const startBatch = Effect.gen(function* () {
     // The sidecar's own: the one enqueue path, over the real registry.
     enqueue: (request) =>
       enqueueJob({ id: null, ...request, registry: JOB_KINDS }).pipe(
-        Effect.provideService(JobOperationsService, ops)
+        Effect.provideService(JobOperationsService, ops),
+        Effect.provideService(ActingUser, ActingUser.testUser)
       ),
   };
   return { job, ctx };
