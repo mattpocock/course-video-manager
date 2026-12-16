@@ -248,7 +248,18 @@ export const createPlanningPlacementOperations = (db: Database) => {
     return toPlacement(row);
   });
 
+  const goalLineages = Effect.fn("goalLineages")(function* (versionId: string) {
+    const rows = yield* makeDbCall(() =>
+      db
+        .select({ id: learningGoals.id, lineageId: learningGoals.lineageId })
+        .from(learningGoals)
+        .where(eq(learningGoals.commitId, versionId))
+    );
+    return Object.fromEntries(rows.map((row) => [row.id, row.lineageId]));
+  });
+
   return {
+    goalLineages,
     placementLineage,
     listPlacements,
     getPlacement,

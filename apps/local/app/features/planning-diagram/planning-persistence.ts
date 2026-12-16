@@ -14,7 +14,13 @@ import {
   type PlanningDocument,
   type PlanningDocumentStore,
 } from "@/packages/planning-diagram/document-store";
+import type {
+  PlacementDatabase,
+  PlacementStore,
+} from "@/packages/planning-diagram/placement-store";
+import type { PlanningState } from "@/packages/planning-diagram/store";
 import { withoutGoalArrows } from "./stored-goal-arrows";
+import { placeBoxes, rekeyBoxes } from "./box-placements";
 import type {
   LegacyData,
   LegacyImport,
@@ -60,11 +66,44 @@ export function loadCanvasDocument(editor: Editor, document: PlanningDocument) {
   loadSnapshot(editor.store, { document: stripped });
 }
 
+export function loadPlacedCanvas(
+  editor: Editor,
+  document: PlanningDocument | null,
+  state: PlanningState,
+  placements: PlacementStore
+) {
+  if (document) {
+    const rekeyed = rekeyBoxes(withoutGoalArrows(document), state);
+    if (isStoreSnapshot(rekeyed))
+      loadSnapshot(editor.store, { document: rekeyed });
+  }
+  placeBoxes(editor, state, placements, { adoptUnplaced: true });
+}
+
+export function planningPlacementDatabase(courseId: string): PlacementDatabase {
+  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-placements`;
+  return {
+    async write(write) {
+      const response = await httpRequest(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(write),
+      });
+      if (response.ok || response.status === 404) return;
+      throw new Error(`Saving a box's position failed (${response.status})`);
+    },
+  };
+}
+
 export function autosaveCanvas(
   editor: Editor,
-  documents: PlanningDocumentStore
+  documents: PlanningDocumentStore,
+  placements?: PlacementStore
 ): () => void {
-  const flush = () => documents.flush();
+  const flush = () => {
+    documents.flush();
+    placements?.flush();
+  };
   const stopListening = editor.store.listen(() => documents.changed(), {
     scope: "document",
   });
