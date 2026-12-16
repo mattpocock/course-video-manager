@@ -19,6 +19,7 @@ Where it is asked:
 
 - **Every remote route declares its action**, and `forward` asks `authorize` before calling the service. A route that declares none is Admin-only, and a test fails on it, so a new route stays locked until someone opens it on purpose.
 - A Course action is checked at the route against **some** Course, because the route does not know its Course yet; the service checks the actual Course where it learns it: the **Draft guard** for `draft.edit`, Commit, Revert and Publish. So a refusal names the Course.
+- **A Course read names its target** (#3014). A `course.read` route says which of its arguments is which entity (`reads(["video", 0])`), and the route resolves each one's Course (the same walk the Edit Log uses) and asks `course.read` of it, before the read runs. A list (`cvm course list`, `cvm search`) names none and is narrowed to the readable Courses instead, and a reference (`resolveEntityRef`) is checked on what it resolved to. Unlike writes, reads are checked at the route: a read has no guard of its own to do it.
 - A refusal is a typed `NotAllowedError` naming the action and the Course, exit code 10 in the CLI.
 
 ## Amends ADR 0025: what a token is
@@ -32,4 +33,4 @@ Copied from cookout's login model, a little simpler. Left out: the credential li
 ## Considered
 
 - **Authorizing at the route only.** Rejected: a route sees ids, not Courses, and resolving the Course per route would duplicate the Draft guard's walk. The guard already finds the Course for every Draft write.
-- **Per-route Course resolvers for reads.** Deferred to #3014, which scopes reads to a Member's Courses. Until then the reads a Member's writes need are opened to any Member.
+- **Per-route Course resolvers for reads.** Deferred from #3009 and taken by #3014: a read has no Draft guard to resolve its Course, so its route does. Checking in each read service instead was not chosen: the route already knows which argument names what, and the read services stay as the desktop calls them.
