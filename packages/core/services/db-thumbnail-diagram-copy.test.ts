@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -32,8 +33,15 @@ beforeEach(async () => {
 });
 
 const run = <A, E>(
-  eff: Effect.Effect<A, E, CourseOperationsService | CommitOperationsService>
-) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+  eff: Effect.Effect<
+    A,
+    E,
+    CourseOperationsService | CommitOperationsService | ActingUser
+  >
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const drawing = {
   store: { "shape:box": { id: "shape:box", typeName: "shape", type: "text" } },

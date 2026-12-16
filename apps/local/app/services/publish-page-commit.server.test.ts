@@ -9,6 +9,7 @@ import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { commitFromPublishPage } from "./publish-page-commit.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let layer: Layer.Layer<CommitOperationsService>;
@@ -39,7 +40,11 @@ const seedCourse = async () => {
 };
 
 const commit = (input: Parameters<typeof commitFromPublishPage>[0]) =>
-  Effect.runPromise(commitFromPublishPage(input).pipe(Effect.provide(layer)));
+  Effect.runPromise(
+    commitFromPublishPage(input).pipe(
+      Effect.provide(Layer.merge(layer, ActingUser.test))
+    )
+  );
 
 describe("the publish page's Commit", () => {
   it("records a named Commit of the Draft", async () => {

@@ -15,6 +15,7 @@ import {
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import type { OverlayKind } from "../features/videos/overlay-kind.js";
 import type { BulletPanelBullet } from "../features/videos/bullet-panel.js";
+import { recordEdit } from "./edit-log.server.js";
 
 /**
  * Overlays — the visual layers composited on top of a Video's footage, each
@@ -151,6 +152,11 @@ const createOverlayOperationsUnwrapped = (db: Database) => {
         cause: "No overlay was returned from the database",
       });
     }
+    yield* recordEdit(db, {
+      kind: "overlay",
+      id: created.id,
+      action: "create",
+    });
     return created;
   });
 
@@ -184,6 +190,11 @@ const createOverlayOperationsUnwrapped = (db: Database) => {
         .where(eq(overlays.id, overlayId))
         .returning(overlayColumns)
     );
+    yield* recordEdit(db, {
+      kind: "overlay",
+      id: overlayId,
+      action: patch.clipId === undefined ? "update" : "move",
+    });
     return updated;
   });
 
@@ -195,6 +206,7 @@ const createOverlayOperationsUnwrapped = (db: Database) => {
     overlayId: string
   ) {
     yield* requireDraftForOverlay(db, overlayId);
+    yield* recordEdit(db, { kind: "overlay", id: overlayId, action: "delete" });
     const [deleted] = yield* makeDbCall(() =>
       db
         .delete(overlays)

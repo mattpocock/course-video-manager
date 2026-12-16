@@ -13,6 +13,7 @@ import { replaceVideoChapters } from "./autofill-chapters-write.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { requireDraftForVideo } from "@/services/draft-guard.server";
+import { recordEdit } from "@cvm/core/services/edit-log.server";
 import {
   DrizzleService,
   type Database,
@@ -235,6 +236,13 @@ const makeAutofillService = (
             });
             fields.push("chapters");
           }
+        }
+        if (fields.length > 0) {
+          yield* recordEdit(tx, {
+            kind: "video",
+            id: input.videoId,
+            action: "update",
+          });
         }
         return { fields, kept };
       })

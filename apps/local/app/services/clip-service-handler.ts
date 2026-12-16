@@ -49,6 +49,8 @@ import {
 import type { Database } from "@/services/drizzle-service.server";
 import { readTimeline } from "@/services/db-timeline.server";
 import { withClipServiceWriteClosure } from "./draft-guard-clip-service.server";
+import { editsOfClipServiceEvent } from "./clip-service-edits.server";
+import { asOneEdit } from "@cvm/core/services/edit-log.server";
 import { replaceVideoChapters } from "./autofill-chapters-write.server";
 import { toDate } from "@/packages/clock";
 
@@ -75,7 +77,9 @@ export const handleClipServiceEvent = (
   logger: LoggerAdapter = noopLogger
 ) =>
   withClipServiceWriteClosure(db, event, (tx) =>
-    dispatchClipServiceEvent(tx, event, logger)
+    asOneEdit(tx, dispatchClipServiceEvent(tx, event, logger), (result) =>
+      editsOfClipServiceEvent(event, result)
+    )
   );
 
 const dispatchClipServiceEvent = Effect.fn("dispatchClipServiceEvent")(

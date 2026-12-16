@@ -22,6 +22,7 @@ import {
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { now } from "../features/time/clock.js";
+import { movedByReorder, recordEdit, recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -172,6 +173,12 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         )
         .returning()
     );
+    yield* recordEdits(
+      db,
+      "section",
+      sectionResult.map((row) => row.id),
+      "create"
+    );
 
     return sectionResult;
   });
@@ -209,6 +216,12 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         )
         .returning()
     );
+    yield* recordEdits(
+      db,
+      "lesson",
+      lessonResult.map((row) => row.id),
+      "create"
+    );
 
     return lessonResult;
   });
@@ -231,6 +244,12 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
           authoringStatus: "todo",
         })
         .returning()
+    );
+    yield* recordEdits(
+      db,
+      "lesson",
+      lessonResult.map((row) => row.id),
+      "create"
     );
 
     return lessonResult;
@@ -265,6 +284,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         })
         .where(eq(lessons.id, lessonId))
     );
+    yield* recordEdit(db, { kind: "lesson", id: lessonId, action: "update" });
 
     return { rev };
   });
@@ -280,6 +300,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         .set({ sectionId: placement.sectionId, order: placement.order })
         .where(eq(lessons.id, lessonId))
     );
+    yield* recordEdit(db, { kind: "lesson", id: lessonId, action: "move" });
   });
 
   const deleteLesson = Effect.fn("deleteLesson")(function* (
@@ -316,6 +337,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         .set({ lessonId: null })
         .where(eq(learningGoals.lessonId, lessonId))
     );
+    yield* recordEdit(db, { kind: "lesson", id: lessonId, action: "archive" });
 
     return lessonResult;
   });
@@ -393,6 +415,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         .where(eq(lessons.id, lessonId))
         .returning()
     );
+    yield* recordEdit(db, { kind: "lesson", id: lessonId, action: "restore" });
     return restored!;
   });
 
@@ -400,6 +423,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     sectionId: string
   ) {
     yield* requireDraftForSection(db, sectionId);
+    yield* recordEdit(db, { kind: "section", id: sectionId, action: "delete" });
     const sectionResult = yield* makeDbCall(() =>
       db.delete(sections).where(eq(sections.id, sectionId))
     );
@@ -425,12 +449,18 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
           )
         )
     );
-    return yield* makeDbCall(() =>
+    const archived = yield* makeDbCall(() =>
       db
         .update(sections)
         .set({ archivedAt: now() })
         .where(eq(sections.id, sectionId))
     );
+    yield* recordEdit(db, {
+      kind: "section",
+      id: sectionId,
+      action: "archive",
+    });
+    return archived;
   });
 
   const updateSectionOrder = Effect.fn("updateSectionOrder")(function* (
@@ -438,9 +468,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     order: number
   ) {
     yield* requireDraftForSection(db, sectionId);
-    return yield* makeDbCall(() =>
+    const moved = yield* makeDbCall(() =>
       db.update(sections).set({ order }).where(eq(sections.id, sectionId))
     );
+    yield* recordEdit(db, { kind: "section", id: sectionId, action: "move" });
+    return moved;
   });
 
   const updateSectionTitle = Effect.fn("updateSectionTitle")(function* (
@@ -453,6 +485,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     yield* makeDbCall(() =>
       db.update(sections).set({ title }).where(eq(sections.id, sectionId))
     );
+    yield* recordEdit(db, { kind: "section", id: sectionId, action: "update" });
     return { rev };
   });
 
@@ -470,6 +503,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
           .set({ description })
           .where(eq(sections.id, sectionId))
       );
+      yield* recordEdit(db, {
+        kind: "section",
+        id: sectionId,
+        action: "update",
+      });
       return { rev };
     }
   );
@@ -525,9 +563,11 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     order: number
   ) {
     yield* requireDraftForLesson(db, lessonId);
-    return yield* makeDbCall(() =>
+    const moved = yield* makeDbCall(() =>
       db.update(lessons).set({ order }).where(eq(lessons.id, lessonId))
     );
+    yield* recordEdit(db, { kind: "lesson", id: lessonId, action: "move" });
+    return moved;
   });
 
   /**
@@ -543,6 +583,12 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       // Guard every distinct owning version — a mixed-version batch must not
       // slip past a first-element check.
       yield* requireDraftForLessons(db, ids);
+      const before = yield* makeDbCall(() =>
+        db
+          .select({ id: lessons.id, order: lessons.order })
+          .from(lessons)
+          .where(inArray(lessons.id, ids))
+      );
 
       yield* makeDbCall(() =>
         db
@@ -558,12 +604,22 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         ),
         sql` `
       )} end`;
-      return yield* makeDbCall(() =>
+      const reordered = yield* makeDbCall(() =>
         db
           .update(lessons)
           .set({ order: orderExpr })
           .where(inArray(lessons.id, ids))
       );
+      yield* recordEdits(
+        db,
+        "lesson",
+        movedByReorder(
+          new Map(before.map((row) => [row.id, row.order])),
+          updates
+        ),
+        "move"
+      );
+      return reordered;
     }
   );
 
@@ -584,6 +640,12 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       // Guard every distinct owning version — a mixed-version batch must not
       // slip past a first-element check.
       yield* requireDraftForSections(db, ids);
+      const before = yield* makeDbCall(() =>
+        db
+          .select({ id: sections.id, order: sections.order })
+          .from(sections)
+          .where(inArray(sections.id, ids))
+      );
 
       yield* makeDbCall(() =>
         db
@@ -599,12 +661,22 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         ),
         sql` `
       )} end`;
-      return yield* makeDbCall(() =>
+      const reordered = yield* makeDbCall(() =>
         db
           .update(sections)
           .set({ order: orderExpr })
           .where(inArray(sections.id, ids))
       );
+      yield* recordEdits(
+        db,
+        "section",
+        movedByReorder(
+          new Map(before.map((row) => [row.id, row.order])),
+          updates
+        ),
+        "move"
+      );
+      return reordered;
     }
   );
 

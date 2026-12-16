@@ -10,6 +10,7 @@ import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { revertFromPublishPage } from "./publish-page-revert.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 let layer: Layer.Layer<CommitOperationsService>;
@@ -25,8 +26,12 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(effect: Effect.Effect<A, E, CommitOperationsService>) =>
-  Effect.runPromise(effect.pipe(Effect.provide(layer)));
+const run = <A, E>(
+  effect: Effect.Effect<A, E, CommitOperationsService | ActingUser>
+) =>
+  Effect.runPromise(
+    effect.pipe(Effect.provide(Layer.merge(layer, ActingUser.test)))
+  );
 
 const seedTwoCommits = async () => {
   const [course] = await testDb

@@ -42,6 +42,7 @@ import { UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { toDate } from "../features/time/clock.js";
+import { recordEdit, recordEdits } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -224,7 +225,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
       yield* withDbTransaction(db, (tx) =>
         Effect.gen(function* () {
           yield* requireDraftForPostingQueueEntry(tx, entry.id);
-          yield* makeDbCall(() =>
+          const settled = yield* makeDbCall(() =>
             tx
               .update(postingQueueEntries)
               .set({ state: "posted", endedAt })
@@ -234,6 +235,13 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
                   inArray(postingQueueEntries.state, ["posting", "held"])
                 )
               )
+              .returning({ id: postingQueueEntries.id })
+          );
+          yield* recordEdits(
+            tx,
+            "posting-queue-entry",
+            settled.map((row) => row.id),
+            "update"
           );
         })
       );
@@ -317,6 +325,11 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
             })
             .where(eq(postingQueueEntries.id, input.claim.entryId))
         );
+        yield* recordEdit(tx, {
+          kind: "posting-queue-entry",
+          id: input.claim.entryId,
+          action: "update",
+        });
         yield* enqueueShortPosts(tx, {
           params: {
             videoId: input.claim.videoId,
@@ -466,6 +479,11 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
               })
               .where(eq(postingQueueEntries.id, entry.id))
           );
+          yield* recordEdit(tx, {
+            kind: "posting-queue-entry",
+            id: entry.id,
+            action: "update",
+          });
           if (failed || decided.retry.length === 0) return;
           // A retry posts the words its slot was claimed with, never the
           // Video's words now.

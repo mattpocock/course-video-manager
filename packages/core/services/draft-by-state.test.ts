@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { SearchOperationsService } from "./db-search-operations.server.js";
@@ -36,9 +37,15 @@ const run = <A, E>(
   eff: Effect.Effect<
     A,
     E,
-    CourseOperationsService | CommitOperationsService | SearchOperationsService
+    | CourseOperationsService
+    | CommitOperationsService
+    | SearchOperationsService
+    | ActingUser
   >
-) => Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 const only = <T>(rows: readonly T[]): T => {
   const [row] = rows;
