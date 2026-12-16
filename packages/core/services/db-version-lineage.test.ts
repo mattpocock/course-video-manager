@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
+import { ActingUser } from "./acting-user.js";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
@@ -24,8 +25,12 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, CommitOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, CommitOperationsService | ActingUser>
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 describe("lineageId copy-forward", () => {
   it("copies lineageId forward unchanged at every level, onto new rows", async () => {

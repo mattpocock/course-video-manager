@@ -25,6 +25,7 @@ import {
 } from "../features/agent-sessions/agent-session-entry.js";
 import { findAgentSessionContentProblems } from "../features/agent-sessions/content-rules.js";
 import { anchorEntries } from "../features/agent-sessions/anchor-entries.js";
+import { recordEdit } from "./edit-log.server.js";
 
 /**
  * Agent Sessions and their entries (GLOSSARY.md) — the Claude Code session on
@@ -282,6 +283,7 @@ const createAgentSessionOperations = (db: Database) => {
     }
 
     const orphans = yield* deleteOrphanSessions();
+    yield* recordEdit(db, { kind: "video", id: videoId, action: "update" });
     return {
       videoId,
       sessions,
@@ -366,6 +368,7 @@ const createAgentSessionOperations = (db: Database) => {
       yield* requireDraftForVideo(db, videoId);
       const deleted = yield* deleteEntriesOf(videoId);
       const orphans = yield* deleteOrphanSessions();
+      yield* recordEdit(db, { kind: "video", id: videoId, action: "update" });
       return {
         videoId,
         entriesDeleted: deleted.length,

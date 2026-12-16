@@ -21,6 +21,7 @@ import { diagramCommand } from "./commands/diagram";
 import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
+import { editLogCommand } from "./commands/edit-log";
 
 /**
  * Top-level `cvm --help` text. This is a DOMAIN-TEACHING document — keep it in
@@ -306,6 +307,12 @@ WHO YOU ARE
   from its token. A User is a Person or an Agent a Person owns; every token
   minted before Users belongs to the Agent 'matt/legacy', owned by matt.
 
+EDIT LOG
+  'cvm edit-log' lists the Edit Log as NDJSON, newest first: one append-only
+  Edit per Draft write, Commit, Revert and Publish, naming its User, Course,
+  entity kind, Lineage and action. Filter with --course, --user, --lineage,
+  --action, --since and --until.
+
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
@@ -358,5 +365,6 @@ export const rootCommand = Command.make("cvm").pipe(
     placementCommand,
     searchCommand,
     whoamiCommand,
+    editLogCommand,
   ])
 );

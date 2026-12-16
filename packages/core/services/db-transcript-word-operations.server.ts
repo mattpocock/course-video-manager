@@ -5,6 +5,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { requireDraftForClip } from "./draft-guard.server.js";
 import { retextTranscriptWords } from "../features/videos/retext-transcript-words.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -125,6 +126,7 @@ export const createTranscriptWordOperationsUnwrapped = (db: Database) => {
   ) {
     yield* requireDraftForClip(db, clipId);
     yield* writeTranscriptWords(db, clipId, words);
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "update" });
     return yield* listTranscriptWords(clipId);
   });
 
@@ -138,6 +140,7 @@ export const createTranscriptWordOperationsUnwrapped = (db: Database) => {
     text: string
   ) {
     yield* requireDraftForClip(db, clipId);
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "update" });
     return yield* writeClipText(db, clipId, text);
   });
 

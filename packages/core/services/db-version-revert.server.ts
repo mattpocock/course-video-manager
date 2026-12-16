@@ -14,6 +14,7 @@ import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { restoreDraftTo } from "./db-draft-restore.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -147,6 +148,12 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
           cause: "The Revert's Commit row was not returned",
         });
       }
+      yield* recordEdit(transaction, {
+        kind: "commit",
+        id: row.id,
+        action: "revert",
+        commitId: row.id,
+      });
       yield* copyVersionIntoCommit(transaction, {
         sourceId: parent.id,
         commitId: row.id,

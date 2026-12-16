@@ -26,6 +26,7 @@ import {
 import type { JobContext } from "../job-kind";
 import { publishJobKind } from "./publish";
 import { PUBLISH_REFUSED_TAG } from "@/cli/commands/course-publish-wait";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 /** What each `publish` call was asked to do. */
@@ -81,6 +82,7 @@ const layer = (publish: ReturnType<typeof fakePublish>) =>
     publish,
     SidecarContextTest,
     untouched,
+    ActingUser.test,
     JobOperationsService.Default.pipe(
       Layer.provide(Layer.succeed(DrizzleService, testDb as any))
     )

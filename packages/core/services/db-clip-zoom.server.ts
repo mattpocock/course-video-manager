@@ -12,6 +12,7 @@ import {
   clipZoomIneligibilityMessage,
 } from "../features/videos/clip-zoom.js";
 import { effectiveClipScene } from "../features/videos/effective-scene.js";
+import { recordEdit } from "./edit-log.server.js";
 
 /**
  * Set a Clip's Clip Zoom.
@@ -66,5 +67,6 @@ export const createSetClipZoom = <E>(
       catch: (cause) => new UnknownDBServiceError({ cause }),
     });
 
+    yield* recordEdit(db, { kind: "clip", id: clipId, action: "update" });
     return updated!;
   });
