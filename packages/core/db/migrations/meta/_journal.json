@@ -505,6 +505,13 @@
       "when": 1797422969118,
       "tag": "0071_users",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797434256070,
+      "tag": "0072_lesson_dependency_repair",
+      "breakpoints": true
     }
   ]
 }
