@@ -10,6 +10,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import { toDate } from "../features/time/clock.js";
+import { LEGACY_AGENT_USER_ID } from "../features/users/backfilled-users.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<ApiTokenOperationsService>;
@@ -32,7 +33,10 @@ describe("mint", () => {
   it.effect("returns the secret exactly once, and never again", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "agent box" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "agent box",
+      });
 
       expect(minted.name).toBe("agent box");
       expect(minted.secret.startsWith(`${minted.id}_`)).toBe(true);
@@ -49,7 +53,10 @@ describe("mint", () => {
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
       const before = Date.now();
-      const minted = yield* svc.mint({ name: "agent box" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "agent box",
+      });
 
       const expected = before + API_TOKEN_DEFAULT_EXPIRY_DAYS * DAY_MS;
       expect(Math.abs(minted.expiresAt.getTime() - expected)).toBeLessThan(
@@ -63,7 +70,10 @@ describe("authenticate", () => {
   it.effect("accepts a valid token and advances lastUsedAt", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "agent box" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "agent box",
+      });
 
       const beforeUse = yield* svc.list();
       expect(beforeUse[0]!.lastUsedAt).toBeNull();
@@ -83,7 +93,7 @@ describe("authenticate", () => {
   it.effect("rejects an unknown token", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      yield* svc.mint({ name: "agent box" });
+      yield* svc.mint({ ownerId: LEGACY_AGENT_USER_ID, name: "agent box" });
 
       expect(yield* svc.authenticate("cvm_deadbeef_nope")).toBeNull();
       expect(yield* svc.authenticate("not-a-token")).toBeNull();
@@ -93,7 +103,10 @@ describe("authenticate", () => {
   it.effect("rejects a token whose secret does not match its public id", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "agent box" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "agent box",
+      });
 
       const forged = `${minted.id}_${"x".repeat(43)}`;
       expect(yield* svc.authenticate(forged)).toBeNull();
@@ -104,6 +117,7 @@ describe("authenticate", () => {
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
       const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
         name: "stale",
         expiresAt: toDate(Date.now() - DAY_MS),
       });
@@ -115,7 +129,10 @@ describe("authenticate", () => {
   it.effect("rejects a revoked token", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "compromised" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "compromised",
+      });
 
       yield* svc.revoke(minted.id);
       expect(yield* svc.authenticate(minted.secret)).toBeNull();
@@ -125,7 +142,10 @@ describe("authenticate", () => {
   it.effect("leaves lastUsedAt alone when the token is rejected", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "compromised" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "compromised",
+      });
       yield* svc.revoke(minted.id);
 
       yield* svc.authenticate(minted.secret);
@@ -140,7 +160,10 @@ describe("revoke", () => {
   it.effect("stamps revokedAt and keeps the token listed", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "agent box" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "agent box",
+      });
 
       const revoked = yield* svc.revoke(minted.id);
       expect(revoked.revokedAt).not.toBeNull();
@@ -162,7 +185,10 @@ describe("revoke", () => {
   it.effect("is idempotent — revoking twice keeps the first timestamp", () =>
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
-      const minted = yield* svc.mint({ name: "agent box" });
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "agent box",
+      });
 
       const first = yield* svc.revoke(minted.id);
       const second = yield* svc.revoke(minted.id);
@@ -176,10 +202,12 @@ describe("list", () => {
     Effect.gen(function* () {
       const svc = yield* ApiTokenOperationsService;
       const older = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
         name: "older",
         createdAt: toDate("2024-01-01T00:00:00Z"),
       });
       const newer = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
         name: "newer",
         createdAt: toDate("2025-01-01T00:00:00Z"),
       });

@@ -75,6 +75,7 @@ const ERROR_CONSTRUCTORS: Record<
   AnimaticChapterRefusedError: DomainErrors.AnimaticChapterRefusedError,
   NotAllowedError: DomainErrors.NotAllowedError,
   LoginRequestLimitError: DomainErrors.LoginRequestLimitError,
+  AgentRefusedError: DomainErrors.AgentRefusedError,
   UserRefusedError: DomainErrors.UserRefusedError,
 };
 
