@@ -16,7 +16,6 @@ import { fileCommand } from "./commands/file";
 import { footageCommand } from "./commands/footage";
 import { activeTimeCommand } from "./commands/active-time";
 import { pitchCommand } from "./commands/pitch";
-import { deliverableCommand } from "./commands/deliverable";
 import { diagramCommand } from "./commands/diagram";
 import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
@@ -44,7 +43,7 @@ Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
-(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add),
+(create/update), 'diagram' (create/snapshot add),
 'placement' (set/colour) and 'course' (publish).
 Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
@@ -67,8 +66,8 @@ DOMAIN MODEL
   Instructions are the hand-written checklist of things to do before filming
   it ('video update --setup-instructions'; never published). An Overlay is a visual layer composited on
   top of the footage, anchored to a Clip at an offset in seconds and carrying a
-  Definition Card (a title + description shown on screen). Pitches are video ideas with a derived
-  Pitch State (deprecated, ADR 0064: read them, don't author new ones). Deliverables are calendar entries linking Courses and/or Pitches.
+  Definition Card (a title + description shown on screen). Pitches are video ideas
+  (deprecated, ADR 0064: read them, don't author new ones).
 
 ADDRESSING (output is for agents)
   All 'get' arguments are IDs only. 'list' output is identity-rich (id, name/
@@ -274,12 +273,6 @@ WRITES
     pitch   create/update            create a Pitch (--title required) or patch
                                      its copy/ranking fields (deprecated:
                                      writes warn)
-    deliverable
-            create/update/archive    author the Deliverables Calendar — the
-                                     ONLY date-of-intent in the schema. 'update'
-                                     patches any subset (--date to slip a
-                                     deadline, --status to close it out);
-                                     'archive' is the only hide
     diagram create                   draft a NEW Diagram in the simple shape
                                      format — boxes, text, arrows, lines,
                                      icons — one drawing or a batch, each kept
@@ -313,7 +306,7 @@ ${WHO_YOU_ARE_HELP}
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  active-time pitch deliverable diagram placement user admin agent agent-key
+  active-time pitch diagram placement user admin agent agent-key
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
@@ -357,7 +350,6 @@ export const rootCommand = Command.make("cvm").pipe(
     footageCommand,
     activeTimeCommand,
     pitchCommand,
-    deliverableCommand,
     diagramCommand,
     placementCommand,
     searchCommand,

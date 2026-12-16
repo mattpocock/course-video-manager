@@ -6,7 +6,7 @@ describe("displayName — the uniform label of any row", () => {
     expect(displayName({ name: "Alpha", title: "ignored" })).toBe("Alpha");
   });
 
-  it("falls back to `title` when there is no name (pitch/deliverable/lesson)", () => {
+  it("falls back to `title` when there is no name (pitch/lesson)", () => {
     expect(displayName({ title: "Active pitch" })).toBe("Active pitch");
   });
 

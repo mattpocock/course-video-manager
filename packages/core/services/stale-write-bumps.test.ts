@@ -119,11 +119,6 @@ const NOUN_TABLES = {
     ],
     exempt: ["id", "archived", "rev", "createdAt", "updatedAt"],
   },
-  deliverables: {
-    table: schema.deliverables,
-    bumps: ["title", "notes", "date", "status"],
-    exempt: ["id", "archived", "rev", "createdAt", "updatedAt"],
-  },
 } satisfies Record<string, Columns & { table: object }>;
 
 type NounTable = keyof typeof NOUN_TABLES;
@@ -253,7 +248,7 @@ const sourceFiles = () =>
       .filter(isScanned)
   );
 
-describe("every column of the seven nouns is classified", () => {
+describe("every column of the six nouns is classified", () => {
   it("covers every table the guard knows", () => {
     expect(
       new Set(Object.values(NOUN_TABLES).map((spec) => spec.table))
@@ -360,7 +355,7 @@ const save = (db, script) => db.update(videosTable).set({ script });
   });
 });
 
-describe("no write to the seven nouns skips the Rev", () => {
+describe("no write to the six nouns skips the Rev", () => {
   it("bumps, or runs the guard, wherever it writes one of their fields", () => {
     const unbumped = sourceFiles().flatMap((file) =>
       findUnbumpedWrites(file, readFileSync(path.join(REPO, file), "utf8"))

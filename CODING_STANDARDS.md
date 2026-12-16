@@ -242,8 +242,8 @@ health red and how it recovers; a test cuts it. See
 
 ### Every entity is right-clickable
 
-Every entity the app renders — a Course, Section, Lesson, Video, Clip, Chapter,
-Pitch, Deliverable — answers a right-click with a context menu. An entity
+Every entity the app renders — a Course, Section, Lesson, Video, Clip,
+Chapter — answers a right-click with a context menu. An entity
 with actions and no right-click handler is an unfinished entity.
 
 The right-click menu and the entity's **Actions menu** (the `Actions` dropdown,

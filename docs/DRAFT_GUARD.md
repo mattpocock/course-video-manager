@@ -54,7 +54,7 @@ may take this route.
 
 ## The stale-write guard runs after it
 
-A save of a Section, Lesson, Video, Chapter, Clip Mockup, Pitch or Deliverable
+A save of a Section, Lesson, Video, Chapter, Clip Mockup or Pitch
 also carries the **Rev** its writer last saw (GLOSSARY, "Concurrent edits").
 `bumpRev` in `packages/core/services/stale-write-guard.server.ts` bumps the
 row's Rev and returns the new one, or fails with `StaleWriteError` when the

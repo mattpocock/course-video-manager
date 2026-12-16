@@ -45,7 +45,6 @@ const cases: [EntityRef, string][] = [
     "/videos/v1/thumbnails?thumbnail=t1",
   ],
   [{ type: "pitch", id: "p1" }, "/pitches/p1"],
-  [{ type: "deliverable", id: "d1" }, "/?deliverable=d1"],
   [{ type: "diagram", id: "g1" }, "/diagram-playground/g1"],
 ];
 
@@ -198,6 +197,7 @@ describe("parseEntityRef", () => {
 
   it.each([
     `${ORIGIN}/`,
+    `${ORIGIN}/?deliverable=d1`,
     `${ORIGIN}/shorts`,
     `${ORIGIN}/videos/v1/edit?clip=k1&chapter=ch1`,
     "",
@@ -275,7 +275,6 @@ describe("deepLinkTarget", () => {
     "clip-mockup",
     "clip-mockup-comment",
     "thumbnail",
-    "deliverable",
   ];
   const childCases = [...cases, ...placedCases].filter(([entity]) =>
     (ALL as string[]).includes(entity.type)

@@ -221,20 +221,6 @@ describe("listPitches with filters", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("treats empty state array as no state filter", () =>
-    Effect.gen(function* () {
-      const pitchOps = yield* PitchOperationsService;
-
-      const p1 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p1.id, "title", "A", "unchecked");
-      const p2 = yield* pitchOps.createPitch();
-      yield* pitchOps.updatePitchField(p2.id, "title", "B", "unchecked");
-
-      const list = yield* pitchOps.listPitches({ state: [] });
-      expect(list).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
-  );
-
   it.effect("treats empty priority array as no priority filter", () =>
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;

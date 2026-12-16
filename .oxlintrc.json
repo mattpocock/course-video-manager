@@ -548,7 +548,6 @@
       // delete its line here. scripts/check-complexity.ts fails if the two
       // lists differ, a count is stale, or the list grows. Do not add one.
       "files": [
-        "apps/local/app/cli/commands/deliverable.ts",
         "apps/local/app/cli/commands/lesson.ts",
         "apps/local/app/cli/commands/overlay.ts",
         "apps/local/app/components/video-context-panel.tsx",

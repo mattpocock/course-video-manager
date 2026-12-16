@@ -10,8 +10,6 @@ import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
 import { now } from "../features/time/clock.js";
 
-export type PitchState = "idle" | "scheduled" | "shipped";
-
 /** The mutable copy/ranking fields of a Pitch (all optional; partial writes). */
 export interface PitchFields {
   title?: string;
@@ -35,14 +33,6 @@ const prunePitchFields = (
   }
   return set;
 };
-
-function derivePitchState(deliverableStatuses: string[]): PitchState {
-  if (deliverableStatuses.length === 0) return "idle";
-  const allTerminal = deliverableStatuses.every(
-    (s) => s === "done" || s === "cancelled"
-  );
-  return allTerminal ? "shipped" : "scheduled";
-}
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -91,7 +81,6 @@ const createPitchOperations = (db: Database) => {
   });
 
   const listPitches = Effect.fn("listPitches")(function* (filters?: {
-    state?: PitchState[];
     priority?: number[];
     effort?: number[];
     archived?: boolean;
@@ -104,39 +93,14 @@ const createPitchOperations = (db: Database) => {
           asc(pitches.effort),
           desc(pitches.createdAt),
         ],
-        with: {
-          deliverablesPitches: {
-            with: {
-              deliverable: {
-                columns: { status: true, archived: true },
-              },
-            },
-          },
-        },
       })
     );
 
-    const withState = rows.map((row) => {
-      const { deliverablesPitches: dpLinks, ...rest } = row;
-      const statuses = dpLinks.flatMap((dp) =>
-        dp.deliverable && !dp.deliverable.archived
-          ? [dp.deliverable.status]
-          : []
-      );
-      return { ...rest, state: derivePitchState(statuses) };
-    });
-
-    if (filters?.state && filters.state.length > 0) {
-      const allowed = new Set(filters.state);
-      return withState.filter((p) => allowed.has(p.state));
-    }
-
-    return withState;
+    return rows;
   });
 
   const listPitchesWithVideos = Effect.fn("listPitchesWithVideos")(
     function* (filters?: {
-      state?: PitchState[];
       priority?: number[];
       effort?: number[];
       archived?: boolean;
@@ -164,33 +128,11 @@ const createPitchOperations = (db: Database) => {
                 },
               },
             },
-            deliverablesPitches: {
-              with: {
-                deliverable: {
-                  columns: { status: true, archived: true },
-                },
-              },
-            },
           },
         })
       );
 
-      const withState = rows.map((row) => {
-        const { deliverablesPitches: dpLinks, ...rest } = row;
-        const statuses = dpLinks.flatMap((dp) =>
-          dp.deliverable && !dp.deliverable.archived
-            ? [dp.deliverable.status]
-            : []
-        );
-        return { ...rest, state: derivePitchState(statuses) };
-      });
-
-      if (filters?.state && filters.state.length > 0) {
-        const allowed = new Set(filters.state);
-        return withState.filter((p) => allowed.has(p.state));
-      }
-
-      return withState;
+      return rows;
     }
   );
 
@@ -254,13 +196,6 @@ const createPitchOperations = (db: Database) => {
               },
             },
           },
-          deliverablesPitches: {
-            with: {
-              deliverable: {
-                columns: { status: true, archived: true },
-              },
-            },
-          },
         },
       })
     );
@@ -272,11 +207,7 @@ const createPitchOperations = (db: Database) => {
       });
     }
 
-    const { deliverablesPitches: dpLinks, ...rest } = pitch;
-    const statuses = dpLinks.flatMap((dp) =>
-      dp.deliverable && !dp.deliverable.archived ? [dp.deliverable.status] : []
-    );
-    return { ...rest, state: derivePitchState(statuses) };
+    return pitch;
   });
 
   const updatePitchField = Effect.fn("updatePitchField")(function* (

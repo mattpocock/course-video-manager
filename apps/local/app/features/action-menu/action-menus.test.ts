@@ -23,7 +23,7 @@ import { labelProblems, layoutActionMenu } from "./action-menu-model";
 
 /**
  * Value pickers: they choose a value, they do not act on a thing. Exempt for
- * good. A choice *inside* an action menu (a Deliverable's Course) is not a
+ * good. A choice *inside* an action menu is not a
  * picker file: it is an `ActionPicker` item in that menu's groups.
  */
 const PICKERS: Record<string, string> = {
