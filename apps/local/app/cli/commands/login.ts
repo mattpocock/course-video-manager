@@ -1,9 +1,13 @@
-import { Args, Command } from "@effect/cli";
-import { Clock, Effect } from "effect";
+import { Args, Command, Options } from "@effect/cli";
+import { Clock, Effect, Option } from "effect";
 import { hostname } from "node:os";
-import { LoginOperationsService } from "@/services/db-login-operations.server";
+import {
+  LoginOperationsService,
+  type LoginCollection,
+} from "@/services/db-login-operations.server";
 import { NotFoundError } from "@/services/db-service-errors";
 import { ConfigurationError } from "@cvm/core/rpc/rpc-errors";
+import { loginLinkSecretFrom } from "@cvm/core/lib/login-secret.server";
 import { detail, emitNdjson, emitObject, note } from "@/cli/helpers";
 import { API_TOKEN_ENV_KEY, resolveAppUrl } from "@/cli/env";
 import { LoginClient } from "@/cli/rpc-layer.login";
@@ -22,6 +26,11 @@ export const LOGIN_HELP = `Log this machine in as you, a Person, by approval.
 the approval page in the desktop app. Open it, check the code and the host
 match this terminal, and approve. Or, on a machine that is already logged in,
 run 'cvm login approve <code>'. cvm waits, then saves the new Login.
+
+With no Login anywhere yet, use the Login Link an Admin handed you:
+'cvm login --link <link>'. It works once, within 15 minutes of being made,
+and logs this machine in as the Person it was made for. A link that is used,
+expired or wrong exits 2: ask an Admin for a fresh one.
 
 A Login Request lasts 10 minutes. The Login it makes is this machine's own,
 so logging out here leaves your other machines logged in. It renews every
@@ -42,10 +51,45 @@ OUTPUT (one JSON object, once approved)
 
 VERBS
   cvm login                   log this machine in
+  cvm login --link <link>     log this machine in with a Login Link
   cvm login approve <code>    approve another machine's Login Request
   cvm login list              your live Logins
   cvm login revoke <id>       end one of your Logins
   cvm logout                  end this machine's Login`;
+
+const saveCollected = (
+  apiUrl: string,
+  collected: Extract<LoginCollection, { status: "collected" }>
+) =>
+  Effect.gen(function* () {
+    const savedTo = yield* Effect.try({
+      try: () =>
+        saveLogin(apiUrl, {
+          loginId: collected.login.id,
+          secret: collected.login.secret,
+        }),
+      catch: (error) => new ConfigurationError({ message: messageOf(error) }),
+    });
+    if (readEnv(API_TOKEN_ENV_KEY) !== undefined) {
+      yield* note(
+        `${API_TOKEN_ENV_KEY} is set, and wins over this Login: unset it to act as ${collected.user.name}.`
+      );
+    }
+    yield* emitObject({
+      login: collected.login.id,
+      user: collected.user.name,
+      savedTo,
+    });
+  });
+
+const runLinkLogin = (link: string) =>
+  Effect.gen(function* () {
+    const client = yield* LoginClient;
+    const redeemed = yield* client.redeemLink(loginLinkSecretFrom(link), {
+      host: hostname(),
+    });
+    yield* saveCollected(client.apiUrl, redeemed);
+  });
 
 const runLogin = Effect.gen(function* () {
   const client = yield* LoginClient;
@@ -63,25 +107,7 @@ const runLogin = Effect.gen(function* () {
   for (;;) {
     const collected = yield* client.collect(started.requestId);
     if (collected.status === "collected") {
-      const savedTo = yield* Effect.try({
-        try: () =>
-          saveLogin(client.apiUrl, {
-            loginId: collected.login.id,
-            secret: collected.login.secret,
-          }),
-        catch: (error) => new ConfigurationError({ message: messageOf(error) }),
-      });
-      if (readEnv(API_TOKEN_ENV_KEY) !== undefined) {
-        yield* note(
-          `${API_TOKEN_ENV_KEY} is set, and wins over this Login: unset it to act as ${collected.user.name}.`
-        );
-      }
-      yield* emitObject({
-        login: collected.login.id,
-        user: collected.user.name,
-        savedTo,
-      });
-      return;
+      return yield* saveCollected(client.apiUrl, collected);
     }
     if ((yield* Clock.currentTimeMillis) >= expiresAt) {
       return yield* new NotFoundError({
@@ -160,7 +186,16 @@ EXAMPLES
   )
 );
 
-export const loginCommand = Command.make("login", {}, () => runLogin).pipe(
+const link = Options.text("link").pipe(
+  Options.withDescription(
+    "redeem a Login Link an Admin handed you, instead of waiting for approval"
+  ),
+  Options.optional
+);
+
+export const loginCommand = Command.make("login", { link }, ({ link }) =>
+  Option.match(link, { onNone: () => runLogin, onSome: runLinkLogin })
+).pipe(
   Command.withDescription(detail(LOGIN_HELP)),
   Command.withSubcommands([approveCommand, listCommand, revokeCommand])
 );
