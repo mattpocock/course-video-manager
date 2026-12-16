@@ -10,7 +10,7 @@ machine it also records takes, edits and exports Videos, and posts them.
 There are two ways to run it. Pick one before you start:
 
 - **Planning only (any machine, no footage):** Courses, their structure,
-  Learning Goals, the Planning Diagram and API Tokens. Nothing records,
+  Learning Goals, the Planning Diagram and Agents. Nothing records,
   exports or posts. This is the profile for a laptop.
 - **Full filming rig:** everything. This is the author's desktop, with the
   footage drives, the recorder and the background-jobs **Sidecar**.
@@ -75,7 +75,7 @@ footage drives, ffmpeg, Docker or Windows tools are used.
 What you'll see:
 
 - The sidebar shows only Search, Courses (the home page, which also lists
-  archived Courses) and API Tokens, and a small "Planning profile" note sits at the bottom of
+  archived Courses) and Agents, and a small "Planning profile" note sits at the bottom of
   the page.
 - A Course's page shows its Sections, Lessons and Learning Goals, and edits
   them. Its Planning Diagram is at `/courses/<course id>/planning`.
@@ -122,7 +122,7 @@ Settings, by what needs them (see `.env.example` for each):
 | Needs               | Variables                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | To start at all     | `DATABASE_URL`, `STORAGE_ROOTS` (the drives the files are on, in order)                                                    |
-| The `cvm` CLI       | `CVM_API_URL`, `CVM_API_TOKEN` (mint the token on the API Tokens page), `CVM_LOCAL_MACHINE`                                |
+| The `cvm` CLI       | `CVM_API_URL`, `CVM_API_TOKEN` (an Agent Key, made on the Agents page), `CVM_LOCAL_MACHINE`                                |
 | AI features         | `ANTHROPIC_API_KEY`                                                                                                        |
 | Publishing          | `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REMOTE_PATH`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` |
 | YouTube and streams | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `YOUTUBE_STREAM_KEY`                                                           |

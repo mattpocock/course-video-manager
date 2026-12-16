@@ -61,7 +61,7 @@ ACTIVITIES. Each minute counts toward one of:
                   archived Lessons; on older spans, Pitches
   other           everything else (the home page, Videos, Shorts, Storage,
                   Imported Footage, a Video's other tabs, Publish, Changelog,
-                  API Tokens)
+                  Agents)
 Idle is not an Activity: idle time is simply not Active Time.
 
 WINDOWS are whole calendar days in the time zone, starting at local midnight,

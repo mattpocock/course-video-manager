@@ -22,6 +22,7 @@ import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
 import { loginCommand, logoutCommand } from "./commands/login";
+import { agentCommand, agentKeyCommand } from "./commands/agent";
 import { editLogCommand } from "./commands/edit-log";
 
 /**
@@ -145,11 +146,11 @@ WHERE THE DATA LIVES
   from the repo-root .env (found by walking up from the install location, so
   cvm works from any working directory):
     CVM_API_URL     the deployed API's base URL
-    CVM_API_TOKEN   a token minted from the "API Tokens" page in the local UI
+    CVM_API_TOKEN   an Agent Key, made on the local UI's "Agents" page
   Or a Person runs 'cvm login' to save a Login instead (see its --help);
   CVM_API_TOKEN, when set, wins over it.
-  A token is unscoped, expires (90 days by default), and can be revoked at any
-  moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
+  A key acts as its Agent, expires (90 days by default), and can be revoked at
+  any moment. Exit 5 with _tag "AuthenticationError" means the API refused it —
   unknown, expired or revoked; it deliberately never says which. That is NOT a
   "not found": do not retry it, ask for a new token. Except: a Login unused
   for 90 days says so, once; run 'cvm login'.
@@ -307,7 +308,7 @@ WHO YOU ARE
   'cvm whoami' prints the Acting User: the User the API runs this cvm as,
   from its token or Login. A User is a Person or an Agent a Person owns; every
   token minted before Users belongs to the Agent 'matt/legacy', owned by matt.
-  'cvm logout' logs this machine out.
+  'cvm logout' logs this machine out. Agents: 'cvm agent --help'.
 
 EDIT LOG
   'cvm edit-log' lists the Edit Log as NDJSON, newest first: one append-only
@@ -369,6 +370,8 @@ export const rootCommand = Command.make("cvm").pipe(
     whoamiCommand,
     loginCommand,
     logoutCommand,
+    agentCommand,
+    agentKeyCommand,
     editLogCommand,
   ])
 );

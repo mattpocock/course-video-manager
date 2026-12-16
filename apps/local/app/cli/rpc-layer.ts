@@ -27,6 +27,7 @@ import { SearchOperationsService } from "@/services/db-search-operations.server"
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { UserOperationsService } from "@/services/db-user-operations.server";
+import { AgentOperationsService } from "@/services/db-agent-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import { CurrentLogin } from "@cvm/core/services/current-login";
@@ -393,6 +394,20 @@ const userService = (client: RpcClient) =>
     whoami: rpcMethod((json) => client.rpc.user.whoami.$post({ json })),
   }) satisfies RemoteService<UserOperationsService>;
 
+const agentService = (client: RpcClient) =>
+  ({
+    _tag: "AgentOperationsService",
+    createAgent: rpcMethod((json) =>
+      client.rpc.agent.createAgent.$post({ json })
+    ),
+    listAgents: rpcMethod((json) =>
+      client.rpc.agent.listAgents.$post({ json })
+    ),
+    createKey: rpcMethod((json) => client.rpc.agent.createKey.$post({ json })),
+    listKeys: rpcMethod((json) => client.rpc.agent.listKeys.$post({ json })),
+    revokeKey: rpcMethod((json) => client.rpc.agent.revokeKey.$post({ json })),
+  }) satisfies RemoteService<AgentOperationsService>;
+
 const editLogService = (client: RpcClient) =>
   ({
     _tag: "EditLogService",
@@ -410,6 +425,7 @@ export type RemoteServices =
   | ActingUser
   | CurrentLogin
   | UserOperationsService
+  | AgentOperationsService
   | LoginOperationsService
   | LoginClient
   | EditLogService
@@ -460,6 +476,7 @@ export const makeRemoteLayer = (
     ActingUser.resolvedByServer,
     CurrentLogin.resolvedByServer,
     remoteLayer(UserOperationsService, userService, client),
+    remoteLayer(AgentOperationsService, agentService, client),
     remoteLayer(LoginOperationsService, loginService, client),
     loginClientLayer(config, client),
     remoteLayer(EditLogService, editLogService, client),

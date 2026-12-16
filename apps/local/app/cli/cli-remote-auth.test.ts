@@ -1,3 +1,4 @@
+import { LEGACY_AGENT_USER_ID } from "@cvm/core/features/users/backfilled-users";
 import { Effect } from "effect";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -35,8 +36,10 @@ const runWithToken = (token: string) =>
 /** The suite's default run(): a freshly minted, valid token. */
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 
-const mint = (params: Parameters<ApiTokenOperationsService["mint"]>[0]) =>
-  Effect.runPromise(tokens.mint(params));
+const mint = (
+  params: Omit<Parameters<ApiTokenOperationsService["mint"]>[0], "ownerId">
+) =>
+  Effect.runPromise(tokens.mint({ ownerId: LEGACY_AGENT_USER_ID, ...params }));
 
 beforeAll(async () => {
   const result = await createTestDb();

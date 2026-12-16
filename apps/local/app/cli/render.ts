@@ -89,6 +89,7 @@ const EXIT_CODES: Record<string, number> = {
   LearningGoalDependencyLoopError: 9,
   NotAllowedError: 10,
   LoginRequestLimitError: 4,
+  AgentRefusedError: 3,
   // Defensive: domain error tags that could leak through a command.
   UnknownDBServiceError: 4,
   CommitNameTakenError: 4,

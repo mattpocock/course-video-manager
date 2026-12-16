@@ -425,3 +425,7 @@ export class LoginRequestLimitError extends Data.TaggedError(
 )<{
   message: string;
 }> {}
+
+export class AgentRefusedError extends Data.TaggedError("AgentRefusedError")<{
+  message: string;
+}> {}
