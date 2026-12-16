@@ -104,7 +104,7 @@ _Avoid_: Generate, Suggest, Auto-publish, Batch generate
 ### Concurrent edits
 
 **Rev**:
-A count of the saves a Section, Lesson, Video, Chapter, Clip Mockup, Pitch, Deliverable or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
+A count of the saves a Section, Lesson, Video, Chapter, Clip Mockup, Pitch or **Planning Diagram** has taken. Every save bumps it and carries the Rev its writer last saw. A write no person or agent makes from a loaded row (a Sidecar Job, a storage move) bumps it without carrying one, so it never fails on it. A move, reorder or archive is not a save, and leaves it alone. A copy starts again at 0.
 _Avoid_: Version, Revision
 
 **Stale Write**:
@@ -459,11 +459,6 @@ _Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video i
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
-**Pitch State**:
-_Deprecated_ (ADR 0064), with the **Pitch**.
-Whether a **Pitch** is Idle, Scheduled or Shipped, worked out from its linked **Deliverables**.
-_Avoid_: Pitch Status, Desk State, Pipeline state
-
 **Effort**:
 _Deprecated_ (ADR 0064), with the **Pitch**.
 An estimate on a **Pitch** of how much work the video will be: low, medium or high.
@@ -552,17 +547,6 @@ _Avoid_: Schedule slot, Time slot
 **Slot Schedule**:
 The rule that decides how many **Posting Slots** a day gets, and when they are, from the **Posting Queue**'s length at 00:00 UK time. Every day gets at least one (13:00), even when the queue was empty at 00:00; a missed day is not made up.
 _Avoid_: Posting schedule, Buffer schedule
-
-### Deliverables and scheduling
-
-**Deliverable**:
-_Deprecated_ (ADR 0067): its calendar page is gone, and `cvm deliverable` and its tables go next.
-An entry on the calendar, fixed to one date. That date is the only deadline in the domain.
-_Avoid_: Task, Item, Scheduled work, Ship target
-
-**Deliverable Status**:
-Whether a **Deliverable** is planned, done or cancelled, set by hand.
-_Avoid_: Completion, Deliverable state
 
 ### Dependencies
 

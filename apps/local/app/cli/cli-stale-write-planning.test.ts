@@ -73,14 +73,6 @@ const seedChapter = async () =>
       .returning()
   ).id;
 
-const seedDeliverable = async () =>
-  only(
-    await testDb
-      .insert(schema.deliverables)
-      .values({ title: "Deliverable", date: "2026-12-01" })
-      .returning()
-  ).id;
-
 let imageCount = 0;
 const seedClipMockup = async () => {
   const image = nodePath.join(sourceDir, `frame-${imageCount++}.png`);
@@ -104,13 +96,6 @@ const rowOf = {
         .from(schema.pitches)
         .where(eq(schema.pitches.id, id))
     ),
-  deliverable: async (id: string) =>
-    only(
-      await testDb
-        .select()
-        .from(schema.deliverables)
-        .where(eq(schema.deliverables.id, id))
-    ),
   chapter: async (id: string) =>
     only(
       await testDb
@@ -128,7 +113,7 @@ const rowOf = {
 };
 
 interface Noun {
-  readonly noun: "chapter" | "pitch" | "deliverable" | "clipMockup";
+  readonly noun: "chapter" | "pitch" | "clipMockup";
   readonly seed: () => Promise<string>;
   readonly update: (id: string, value: string, rev?: number) => string[];
   readonly field: (row: Record<string, unknown>) => unknown;
@@ -158,20 +143,6 @@ const NOUNS: readonly Noun[] = [
     seed: async () => s.pitchActiveId,
     update: (id, value, rev) => [
       "pitch",
-      "update",
-      ...flagged(rev),
-      "--title",
-      value,
-      id,
-    ],
-    field: (row) => row.title,
-    printed: one,
-  },
-  {
-    noun: "deliverable",
-    seed: seedDeliverable,
-    update: (id, value, rev) => [
-      "deliverable",
       "update",
       ...flagged(rev),
       "--title",

@@ -31,7 +31,6 @@ import { SearchOperationsService } from "@/services/db-search-operations.server"
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-comment-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
-import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
 import { ThumbnailOperationsService } from "@/services/db-thumbnail-operations.server";
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { ApiTokenOperationsService } from "@/services/db-api-token-operations.server";
@@ -76,7 +75,6 @@ const coreLayerOn = (
     ClipMockupOperationsService.Default,
     ClipMockupCommentOperationsService.Default,
     OverlayOperationsService.Default,
-    DeliverableOperationsService.Default,
     ThumbnailOperationsService.Default,
     LinkAuthOperationsService.Default,
     ApiTokenOperationsService.Default,

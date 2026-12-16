@@ -249,11 +249,6 @@
     "typescript(no-unsafe-assignment)": 19,
     "typescript(no-unsafe-member-access)": 56
   },
-  "apps/local/app/cli/cli-deliverable-writes.test.ts": {
-    "local(no-comments)": 11,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 1
-  },
   "apps/local/app/cli/cli-diagram-create.test.ts": {
     "eslint(no-restricted-properties)": 1,
     "local(no-comments)": 15,
@@ -626,14 +621,6 @@
   "apps/local/app/cli/commands/course.ts": {
     "local(no-comments)": 22
   },
-  "apps/local/app/cli/commands/deliverable.help.ts": {
-    "local(no-comments)": 4
-  },
-  "apps/local/app/cli/commands/deliverable.ts": {
-    "eslint(no-restricted-globals)": 2,
-    "local(no-comments)": 43,
-    "local(no-unsafe-as)": 4
-  },
   "apps/local/app/cli/commands/diagram-input.ts": {
     "local(no-comments)": 6,
     "local(no-unsafe-as)": 6
@@ -743,8 +730,7 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/cli/commands/pitch.ts": {
-    "local(no-comments)": 25,
-    "local(no-unsafe-as)": 1
+    "local(no-comments)": 25
   },
   "apps/local/app/cli/commands/search.ts": {
     "local(no-comments)": 30,
@@ -1939,7 +1925,7 @@
     "local(no-unsafe-as)": 3
   },
   "apps/local/app/features/entity-links/entity-deep-link.ts": {
-    "local(no-comments)": 26,
+    "local(no-comments)": 25,
     "local(no-unsafe-as)": 2,
     "unicorn(prefer-string-starts-ends-with)": 1
   },
@@ -7409,9 +7395,6 @@
   "apps/remote/routes/course.ts": {
     "local(no-comments)": 1
   },
-  "apps/remote/routes/deliverable.ts": {
-    "local(no-comments)": 1
-  },
   "apps/remote/routes/diagram-component.ts": {
     "local(no-comments)": 1
   },
@@ -8024,16 +8007,6 @@
   "packages/core/services/db-course-operations.server.ts": {
     "local(no-comments)": 18
   },
-  "packages/core/services/db-deliverable-operations.server.ts": {
-    "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 2,
-    "typescript(no-non-null-assertion)": 7
-  },
-  "packages/core/services/db-deliverable-operations.test.ts": {
-    "local(no-unsafe-as)": 1,
-    "typescript(no-explicit-any)": 1,
-    "typescript(no-unsafe-argument)": 1
-  },
   "packages/core/services/db-diagram-agent-operations.server.ts": {
     "local(no-comments)": 16,
     "local(no-unsafe-as)": 1
@@ -8252,12 +8225,6 @@
     "local(no-unsafe-as)": 1,
     "typescript(no-explicit-any)": 1,
     "typescript(no-non-null-assertion)": 14,
-    "typescript(no-unsafe-argument)": 1
-  },
-  "packages/core/services/db-pitch-state.test.ts": {
-    "local(no-unsafe-as)": 1,
-    "typescript(no-explicit-any)": 1,
-    "typescript(no-non-null-assertion)": 11,
     "typescript(no-unsafe-argument)": 1
   },
   "packages/core/services/db-posting-queue-changes.server.ts": {

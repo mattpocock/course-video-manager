@@ -12,6 +12,10 @@ Decided by Matt on 2026-12-16, after a page audit of the sidebar.
 - **Space Desk:** the sidebar button that woke the Spacedesk display is gone. The recorder still wakes it before filming a Short (ADR 0043).
 - **Archived Courses:** folded into the Courses list as a filter (`/?show=archived`). The old `/archived-courses` URL redirects there.
 
+## The second step: `cvm deliverable` and its tables go
+
+Once the stand-up sweep stopped reading Deliverables, `cvm deliverable`, its service and the three deliverable tables (`deliverable`, `deliverable_course`, `deliverable_pitch`) were removed, with a migration that drops them. **Pitch State** went with them: it was worked out from a Pitch's linked Deliverables, so `cvm pitch list --state` and the `state` on `cvm pitch` output are gone. This supersedes ADR 0022 (Deliverables are agent-writable).
+
 ## Considered
 
 - **A `/courses` route with `/` redirecting to it.** Rejected: one more hop for every bookmark, and `/` already was the home page.

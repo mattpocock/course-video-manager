@@ -79,12 +79,6 @@ const seed = () =>
     const pitch = only(
       await testDb.insert(schema.pitches).values({ title: "Pitch" }).returning()
     );
-    const deliverable = only(
-      await testDb
-        .insert(schema.deliverables)
-        .values({ title: "Deliverable", date: "2026-12-03" })
-        .returning()
-    );
     const ids: Record<RevNoun, string> = {
       section: section.id,
       lesson: lesson.id,
@@ -92,7 +86,6 @@ const seed = () =>
       clipMockup: clipMockup.id,
       chapter: chapter.id,
       pitch: pitch.id,
-      deliverable: deliverable.id,
     };
     return ids;
   });
@@ -104,7 +97,6 @@ const NOUNS: readonly RevNoun[] = [
   "clipMockup",
   "chapter",
   "pitch",
-  "deliverable",
 ];
 
 class WriteFailed extends Data.TaggedError("WriteFailed") {}

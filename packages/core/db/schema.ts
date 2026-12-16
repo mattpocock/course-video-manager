@@ -4,7 +4,6 @@ import {
   boolean,
   check,
   customType,
-  date,
   doublePrecision,
   index,
   integer,
@@ -1617,7 +1616,6 @@ export const chapterLearningGoalsRelations = relations(
 
 export const pitchesRelations = relations(pitches, ({ many }) => ({
   videos: many(videos),
-  deliverablesPitches: many(deliverablesPitches),
 }));
 
 export const clipMockupsRelations = relations(clipMockups, ({ one, many }) => ({
@@ -1701,7 +1699,6 @@ export const commitsRelations = relations(commits, ({ one, many }) => ({
 
 export const coursesRelations = relations(courses, ({ many }) => ({
   versions: many(commits),
-  deliverablesCourses: many(deliverablesCourses),
 }));
 
 export { youtubeAuth, aiHeroAuth, dropboxAuth } from "./schema-auth.js";
@@ -1904,87 +1901,3 @@ export const thumbnailsRelations = relations(thumbnails, ({ one }) => ({
     references: [videos.id],
   }),
 }));
-
-export const deliverables = createTable("deliverable", {
-  id: varchar("id", { length: 255 })
-    .notNull()
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
-  title: text("title").notNull(),
-  notes: text("notes"),
-  date: date("date", { mode: "string" }).notNull(),
-  status: text("status").notNull().default("planned"),
-  archived: boolean("archived").notNull().default(false),
-  rev: integer("rev").notNull().default(0),
-  createdAt: timestamp("created_at", {
-    mode: "date",
-    withTimezone: true,
-  })
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: timestamp("updated_at", {
-    mode: "date",
-    withTimezone: true,
-  })
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
-
-export const deliverablesCourses = createTable(
-  "deliverable_course",
-  {
-    deliverableId: varchar("deliverable_id", { length: 255 })
-      .notNull()
-      .references(() => deliverables.id, { onDelete: "cascade" }),
-    courseId: varchar("course_id", { length: 255 })
-      .notNull()
-      .references(() => courses.id, { onDelete: "cascade" }),
-  },
-  (table) => [primaryKey({ columns: [table.deliverableId, table.courseId] })]
-);
-
-export const deliverablesPitches = createTable(
-  "deliverable_pitch",
-  {
-    deliverableId: varchar("deliverable_id", { length: 255 })
-      .notNull()
-      .references(() => deliverables.id, { onDelete: "cascade" }),
-    pitchId: varchar("pitch_id", { length: 255 })
-      .notNull()
-      .references(() => pitches.id, { onDelete: "cascade" }),
-  },
-  (table) => [primaryKey({ columns: [table.deliverableId, table.pitchId] })]
-);
-
-export const deliverablesRelations = relations(deliverables, ({ many }) => ({
-  deliverablesCourses: many(deliverablesCourses),
-  deliverablesPitches: many(deliverablesPitches),
-}));
-
-export const deliverablesCoursesRelations = relations(
-  deliverablesCourses,
-  ({ one }) => ({
-    deliverable: one(deliverables, {
-      fields: [deliverablesCourses.deliverableId],
-      references: [deliverables.id],
-    }),
-    course: one(courses, {
-      fields: [deliverablesCourses.courseId],
-      references: [courses.id],
-    }),
-  })
-);
-
-export const deliverablesPitchesRelations = relations(
-  deliverablesPitches,
-  ({ one }) => ({
-    deliverable: one(deliverables, {
-      fields: [deliverablesPitches.deliverableId],
-      references: [deliverables.id],
-    }),
-    pitch: one(pitches, {
-      fields: [deliverablesPitches.pitchId],
-      references: [pitches.id],
-    }),
-  })
-);

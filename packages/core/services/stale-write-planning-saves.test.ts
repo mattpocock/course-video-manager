@@ -10,22 +10,16 @@ import {
 import * as schema from "../db/schema.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import { PitchOperationsService } from "./db-pitch-operations.server.js";
-import { DeliverableOperationsService } from "./db-deliverable-operations.server.js";
 import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
 
 let testDb: TestDb;
-let layer: Layer.Layer<
-  | PitchOperationsService
-  | DeliverableOperationsService
-  | ClipMockupOperationsService
->;
+let layer: Layer.Layer<PitchOperationsService | ClipMockupOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   const drizzle = Layer.succeed(DrizzleService, DrizzleService.make(testDb));
   layer = Layer.mergeAll(
     PitchOperationsService.Default,
-    DeliverableOperationsService.Default,
     ClipMockupOperationsService.Default
   ).pipe(Layer.provide(drizzle));
 });
@@ -37,13 +31,6 @@ beforeEach(async () => {
 const pitchRow = (id: string) =>
   Effect.promise(() =>
     testDb.query.pitches.findFirst({ where: eq(schema.pitches.id, id) })
-  );
-
-const deliverableRow = (id: string) =>
-  Effect.promise(() =>
-    testDb.query.deliverables.findFirst({
-      where: eq(schema.deliverables.id, id),
-    })
   );
 
 const clipMockupRow = (id: string) =>
@@ -98,97 +85,6 @@ describe("Pitch field saves (the Pitch page, priority and effort)", () => {
       yield* svc.updatePitchField(pitch.id, "effort", 3, "unchecked");
 
       expect(yield* pitchRow(pitch.id)).toMatchObject({ effort: 3, rev: 2 });
-    }).pipe(Effect.provide(layer))
-  );
-});
-
-describe("Deliverable status saves (the calendar's status menu)", () => {
-  it.effect("a save at the current Rev lands at the next one", () =>
-    Effect.gen(function* () {
-      const svc = yield* DeliverableOperationsService;
-      const d = yield* svc.createDeliverable({
-        title: "D",
-        date: "2026-12-01",
-      });
-      expect(d.rev).toBe(0);
-
-      yield* svc.updateDeliverableStatus({
-        id: d.id,
-        status: "done",
-        expectedRev: 0,
-      });
-
-      expect(yield* deliverableRow(d.id)).toMatchObject({
-        status: "done",
-        rev: 1,
-      });
-    }).pipe(Effect.provide(layer))
-  );
-
-  it.effect("a stale save is refused and writes nothing", () =>
-    Effect.gen(function* () {
-      const svc = yield* DeliverableOperationsService;
-      const d = yield* svc.createDeliverable({
-        title: "D",
-        date: "2026-12-01",
-      });
-      yield* svc.updateDeliverableStatus({
-        id: d.id,
-        status: "done",
-        expectedRev: 0,
-      });
-
-      const error = yield* Effect.flip(
-        svc.updateDeliverableStatus({
-          id: d.id,
-          status: "cancelled",
-          expectedRev: 0,
-        })
-      );
-
-      expect(error).toMatchObject({
-        _tag: "StaleWriteError",
-        noun: "deliverable",
-      });
-      expect(yield* deliverableRow(d.id)).toMatchObject({
-        status: "done",
-        rev: 1,
-      });
-    }).pipe(Effect.provide(layer))
-  );
-
-  it.effect("an unchecked save still bumps the Rev", () =>
-    Effect.gen(function* () {
-      const svc = yield* DeliverableOperationsService;
-      const d = yield* svc.createDeliverable({
-        title: "D",
-        date: "2026-12-01",
-      });
-
-      yield* svc.updateDeliverableStatus({
-        id: d.id,
-        status: "done",
-        expectedRev: "unchecked",
-      });
-
-      expect(yield* deliverableRow(d.id)).toMatchObject({ rev: 1 });
-    }).pipe(Effect.provide(layer))
-  );
-
-  it.effect("archive neither checks nor bumps", () =>
-    Effect.gen(function* () {
-      const svc = yield* DeliverableOperationsService;
-      const d = yield* svc.createDeliverable({
-        title: "D",
-        date: "2026-12-01",
-      });
-
-      yield* svc.archiveDeliverable(d.id);
-
-      expect(yield* deliverableRow(d.id)).toMatchObject({
-        archived: true,
-        rev: 0,
-      });
     }).pipe(Effect.provide(layer))
   );
 });

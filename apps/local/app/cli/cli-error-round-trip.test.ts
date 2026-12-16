@@ -2,7 +2,6 @@ import { Effect } from "effect";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
@@ -229,17 +228,6 @@ describe("every verb group rebuilds the error the service raised", () => {
     expect(error).toBeInstanceOf(NotFoundError);
   });
 
-  it("deliverable", async () => {
-    const error = await raised(
-      Effect.flatMap(DeliverableOperationsService, (svc) =>
-        svc.archiveDeliverable("del_does_not_exist")
-      )
-    );
-
-    expect(error._tag).toBe("UnknownDBServiceError");
-    expect(error).toBeInstanceOf(UnknownDBServiceError);
-  });
-
   it("search", async () => {
     // Search's only failure is the database itself, so this one needs a
     // database that cannot answer.
@@ -264,12 +252,20 @@ describe("every verb group rebuilds the error the service raised", () => {
 
 describe("what the wire refuses to carry", () => {
   it("drops the cause, which is where a failing SQL statement lives", async () => {
-    const error = await raised(
-      Effect.flatMap(DeliverableOperationsService, (svc) =>
-        svc.archiveDeliverable("del_does_not_exist")
+    const error = await Effect.runPromise(
+      Effect.flatMap(SearchOperationsService, (svc) =>
+        svc.search({
+          root: null,
+          query: "anything",
+          types: new Set(["course"]),
+        })
+      ).pipe(
+        Effect.flip,
+        Effect.provide(buildWriteLayer(createUnreachableDb()))
       )
     );
 
+    expect(error._tag).toBe("UnknownDBServiceError");
     // The server logs its own cause. Sending it would put a statement — and
     // sometimes the values in it — in a response body.
     expect((error as UnknownDBServiceError).cause).toBeUndefined();

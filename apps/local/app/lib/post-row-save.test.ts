@@ -39,9 +39,9 @@ describe("postRowSave", () => {
     answer({ id: "d1", rev: 3 }, 200);
 
     await postRowSave({
-      key: "deliverable:d1",
+      key: "pitch:p1",
       baseRev: 2,
-      action: "/api/deliverables/d1/update",
+      action: "/api/pitches/p1/update",
       fields: { title: "T", courseIds: ["c1", "c2"] },
     });
 

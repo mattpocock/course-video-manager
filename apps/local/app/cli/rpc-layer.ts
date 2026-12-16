@@ -5,7 +5,6 @@ import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operation
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
-import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
 import { DiagramOperationsService } from "@/services/db-diagram-operations.server";
 import { DiagramComponentOperationsService } from "@/services/db-diagram-component-operations.server";
 import { diagramComponentService, diagramService } from "./rpc-layer.diagram";
@@ -347,26 +346,6 @@ const learningGoalDependencyService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<LearningGoalDependencyOperationsService>;
 
-const deliverableService = (client: RpcClient) =>
-  ({
-    _tag: "DeliverableOperationsService",
-    listDeliverables: rpcMethod((json) =>
-      client.rpc.deliverable.listDeliverables.$post({ json })
-    ),
-    getDeliverableById: rpcMethod((json) =>
-      client.rpc.deliverable.getDeliverableById.$post({ json })
-    ),
-    createDeliverable: rpcMethod((json) =>
-      client.rpc.deliverable.createDeliverable.$post({ json })
-    ),
-    updateDeliverable: rpcMethod((json) =>
-      client.rpc.deliverable.updateDeliverable.$post({ json })
-    ),
-    archiveDeliverable: rpcMethod((json) =>
-      client.rpc.deliverable.archiveDeliverable.$post({ json })
-    ),
-  }) satisfies RemoteService<DeliverableOperationsService>;
-
 const searchService = (client: RpcClient) =>
   ({
     _tag: "SearchOperationsService",
@@ -397,7 +376,6 @@ export type RemoteServices =
   | AgentSessionOperationsService
   | PlanningDiagramOperationsService
   | PitchOperationsService
-  | DeliverableOperationsService
   | PostingQueueOperationsService
   | DiagramOperationsService
   | DiagramComponentOperationsService
@@ -453,7 +431,6 @@ export const makeRemoteLayer = (
       client
     ),
     remoteLayer(PitchOperationsService, pitchService, client),
-    remoteLayer(DeliverableOperationsService, deliverableService, client),
     remoteLayer(PostingQueueOperationsService, postingQueueService, client),
     remoteLayer(DiagramOperationsService, diagramService, client),
     remoteLayer(

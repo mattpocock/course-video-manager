@@ -59,7 +59,7 @@ export const detail = (text: string): HelpDoc.HelpDoc => {
  * The single human-readable label of ANY row, regardless of noun.
  *
  * The CVM schema spells its label column differently per table — `name` on
- * courses/versions, `title` on lessons/pitches/deliverables/videos, `path` on
+ * courses/versions, `title` on lessons/pitches/videos, `path` on
  * sections — so a flat `list` row exposes whichever raw column it
  * happens to have and an agent that asks for `.name` gets nothing. `tree`
  * already papers over this by synthesising a `name` per level; `displayName`

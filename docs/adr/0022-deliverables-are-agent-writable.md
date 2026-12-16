@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0067-courses-is-the-home-page
 ---
 
 # Deliverables are agent-writable, and that leaves them manual

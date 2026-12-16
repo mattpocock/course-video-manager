@@ -119,11 +119,6 @@ const NOUN_TABLES = {
     ],
     exempt: ["id", "archived", "rev", "createdAt", "updatedAt"],
   },
-  deliverables: {
-    table: schema.deliverables,
-    bumps: ["title", "notes", "date", "status"],
-    exempt: ["id", "archived", "rev", "createdAt", "updatedAt"],
-  },
 } satisfies Record<string, Columns & { table: object }>;
 
 type NounTable = keyof typeof NOUN_TABLES;

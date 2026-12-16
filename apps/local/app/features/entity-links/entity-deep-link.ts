@@ -37,7 +37,6 @@ export type EntityRef =
   | OnVideo<"clip-mockup-comment">
   | OnVideo<"thumbnail">
   | { type: "pitch"; id: string }
-  | { type: "deliverable"; id: string }
   | { type: "diagram"; id: string };
 
 export type EntityType = EntityRef["type"];
@@ -55,15 +54,14 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
   "clip-mockup-comment": "Clip Mockup Comment",
   thumbnail: "Thumbnail",
   pitch: "Pitch",
-  deliverable: "Deliverable",
   diagram: "Diagram",
 };
 
 const enc = encodeURIComponent;
 
 /**
- * The query param that names a child entity on the page of the Video (or, for
- * a Deliverable, the calendar) that renders it. The page path alone only
+ * The query param that names a child entity on the page of the Video (or the
+ * Planning Diagram) that renders it. The page path alone only
  * identifies the parent, so the param is what makes the link point at the
  * exact entity — and what `parseEntityRef` reads back.
  */
@@ -73,7 +71,6 @@ const CHILD_PARAM = {
   "clip-mockup": "clip-mockup",
   "clip-mockup-comment": "clip-mockup-comment",
   thumbnail: "thumbnail",
-  deliverable: "deliverable",
   "learning-goal": "learning-goal",
 } as const satisfies Partial<Record<EntityType, string>>;
 
@@ -138,9 +135,6 @@ export function entityPath(entity: EntityRef): string {
       return `/videos/${enc(entity.videoId)}/thumbnails${childQuery(entity.type, entity.id, entity.inLesson)}`;
     case "pitch":
       return `/pitches/${enc(entity.id)}`;
-    case "deliverable":
-      // The Deliverables calendar is the home page; it has no per-Deliverable view.
-      return `/${childQuery(entity.type, entity.id)}`;
     case "diagram":
       return `/diagram-playground/${enc(entity.id)}`;
   }
@@ -317,10 +311,8 @@ function parseUrl(raw: string, input: string): EntityRef {
   if (head === "diagram-playground" && first)
     return { type: "diagram", id: first };
   if (segments.length === 0) {
-    const child = childOf(["deliverable"]);
-    if (child) return { type: "deliverable", id: child.id };
     throw new EntityRefParseError(
-      `"${input}" is the Deliverables calendar, not a single entity`
+      `"${input}" is the Courses list, not a single entity`
     );
   }
   throw new EntityRefParseError(`"${input}" is not a link to a CVM entity`);
