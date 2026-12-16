@@ -74,8 +74,8 @@ footage drives, ffmpeg, Docker or Windows tools are used.
 
 What you'll see:
 
-- The sidebar shows only Search, Deliverables, Courses (with Archived Courses)
-  and API Tokens, and a small "Planning profile" note sits at the bottom of
+- The sidebar shows only Search, Courses (the home page, which also lists
+  archived Courses) and API Tokens, and a small "Planning profile" note sits at the bottom of
   the page.
 - A Course's page shows its Sections, Lessons and Learning Goals, and edits
   them. Its Planning Diagram is at `/courses/<course id>/planning`.

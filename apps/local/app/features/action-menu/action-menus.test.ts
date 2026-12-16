@@ -27,11 +27,8 @@ import { labelProblems, layoutActionMenu } from "./action-menu-model";
  * picker file: it is an `ActionPicker` item in that menu's groups.
  */
 const PICKERS: Record<string, string> = {
-  "components/effort-selector.tsx": "picks a Pitch's effort",
   "components/priority-selector.tsx": "picks a Pitch's priority",
   "features/article-writer/write-mode-dropdown.tsx": "picks the writer's mode",
-  "features/deliverables-calendar/deliverable-form.tsx":
-    "a multi-select picker inside the Deliverable form",
 };
 
 /**
@@ -45,10 +42,6 @@ const NOT_ENTITY_MENUS: Record<string, string> = {
     "copies the writer's conversation or document text",
   "features/article-writer/document-panel.tsx":
     "copies or writes out the writer's document text",
-  "features/deliverables-calendar/deliverable-card.tsx":
-    "its date area's menu acts on a calendar day, not an entity",
-  "features/deliverables-calendar/week-actions-menu.tsx":
-    "acts on a calendar week, not an entity",
   "features/video-posting/skills-changelog-helpers.tsx":
     "an image-upload chooser",
   "routes/_app.storage.tsx":

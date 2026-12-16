@@ -2,7 +2,7 @@ import type { EffectReducer } from "use-effect-reducer";
 
 /**
  * The app sidebar: which of its dialogs is open, the mobile navigation sheet,
- * creating a Diagram from its **+** button, and waking the Spacedesk display. See docs/FRONTEND_STATE.md.
+ * and creating a Diagram from its **+** button. See docs/FRONTEND_STATE.md.
  */
 export namespace appSidebarReducer {
   /** The sidebar's dialogs. Only one is open at a time. */
@@ -18,14 +18,11 @@ export namespace appSidebarReducer {
     sheetOpen: boolean;
     /** A create request is in flight; the Diagrams **+** is disabled. */
     creatingDiagram: boolean;
-    /** A Spacedesk wake is in flight; another click does nothing. */
-    wakingSpacedesk: boolean;
   }
 
   export type Action =
     | { type: "add-course-clicked" }
     | { type: "add-video-clicked" }
-    | { type: "spacedesk-clicked" }
     /** A dialog asked to close (Escape, overlay click, Cancel, or done). */
     | { type: "modal-dismissed"; modal: Modal }
     | { type: "menu-button-clicked" }
@@ -34,15 +31,11 @@ export namespace appSidebarReducer {
     | { type: "location-changed" }
     | { type: "create-diagram-clicked" }
     | { type: "diagram-created"; diagramId: string }
-    | { type: "diagram-create-failed" }
-    | { type: "spacedesk-woke" }
-    | { type: "spacedesk-wake-failed"; message: string };
+    | { type: "diagram-create-failed" };
 
   export type Effect =
     | { type: "create-diagram" }
     | { type: "open-diagram"; diagramId: string }
-    | { type: "wake-spacedesk" }
-    | { type: "show-message"; message: string }
     | { type: "show-error"; message: string };
 }
 
@@ -50,7 +43,6 @@ export const createInitialAppSidebarState = (): appSidebarReducer.State => ({
   openModal: null,
   sheetOpen: false,
   creatingDiagram: false,
-  wakingSpacedesk: false,
 });
 
 export const appSidebarReducer: EffectReducer<
@@ -63,19 +55,6 @@ export const appSidebarReducer: EffectReducer<
       return { ...state, openModal: "add-course" };
     case "add-video-clicked":
       return { ...state, openModal: "add-video" };
-    case "spacedesk-clicked":
-      if (state.wakingSpacedesk) return state;
-      exec({ type: "wake-spacedesk" });
-      return { ...state, wakingSpacedesk: true };
-    case "spacedesk-woke":
-      exec({
-        type: "show-message",
-        message: "Spacedesk display is waking up…",
-      });
-      return { ...state, wakingSpacedesk: false };
-    case "spacedesk-wake-failed":
-      exec({ type: "show-error", message: action.message });
-      return { ...state, wakingSpacedesk: false };
     case "modal-dismissed":
       // A late close from a dialog that has already been replaced must not
       // shut the one now on screen.

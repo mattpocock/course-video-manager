@@ -19,17 +19,15 @@ import { cn } from "@/lib/utils";
 import { useOpenGlobalSearch } from "@/features/global-search/global-search";
 import { openPlayground } from "@/lib/diagram-window";
 import {
-  Archive,
-  CalendarDays,
   ChevronRight,
   Clapperboard,
   FolderGit2,
   FileVideo,
   HardDrive,
   KeyRound,
+  List,
   Menu,
   Mic,
-  MonitorSmartphone,
   PenTool,
   Plus,
   RadioIcon,
@@ -149,8 +147,7 @@ export function AppSidebar({ variant }: AppSidebarProps) {
 
   const onShortsPath = location.pathname.startsWith("/shorts");
   const onVideosPath = location.pathname === "/videos";
-  const onDeliverablesPath =
-    location.pathname === "/" || location.pathname.startsWith("/deliverables");
+  const onCoursesPath = location.pathname === "/";
 
   const content = (
     <div className="space-y-3 flex-1 overflow-y-auto">
@@ -169,14 +166,6 @@ export function AppSidebar({ variant }: AppSidebarProps) {
           </kbd>
         </button>
       )}
-
-      <EntityCard
-        icon={<CalendarDays className="w-4 h-4 text-muted-foreground" />}
-        label="Deliverables"
-        shown={shown("deliverables")}
-        href="/"
-        active={onDeliverablesPath}
-      />
 
       {shown("courses") && (
         <div className="rounded-lg border bg-card p-3">
@@ -224,11 +213,14 @@ export function AppSidebar({ variant }: AppSidebarProps) {
             ))}
           </div>
           <Link
-            to="/archived-courses"
-            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mt-2 px-2 transition-colors"
+            to="/"
+            className={cn(
+              "flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mt-2 px-2 transition-colors",
+              onCoursesPath && "text-foreground"
+            )}
           >
-            <Archive className="w-3 h-3" />
-            Archived Courses
+            <List className="w-3 h-3" />
+            All Courses
           </Link>
         </div>
       )}
@@ -285,13 +277,6 @@ export function AppSidebar({ variant }: AppSidebarProps) {
         href="/videos"
         active={onVideosPath}
         onAdd={() => dispatch({ type: "add-video-clicked" })}
-      />
-
-      <EntityCard
-        icon={<MonitorSmartphone className="w-4 h-4 text-muted-foreground" />}
-        label="Space Desk"
-        shown={shown("space-desk")}
-        onClick={() => dispatch({ type: "spacedesk-clicked" })}
       />
 
       <EntityCard

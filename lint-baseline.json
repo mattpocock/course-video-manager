@@ -890,7 +890,7 @@
     "local(no-comments)": 4
   },
   "apps/local/app/components/app-sidebar-reducer.ts": {
-    "local(no-comments)": 9
+    "local(no-comments)": 8
   },
   "apps/local/app/components/app-sidebar.tsx": {
     "local(no-comments)": 7,
@@ -953,9 +953,9 @@
     "local(no-comments)": 6
   },
   "apps/local/app/components/use-app-sidebar-reducer.ts": {
-    "eslint(no-restricted-globals)": 2,
+    "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 1,
-    "local(no-unsafe-as)": 2
+    "local(no-unsafe-as)": 1
   },
   "apps/local/app/components/use-video-file-paste-reducer.ts": {
     "local(no-comments)": 3
@@ -1628,36 +1628,6 @@
   "apps/local/app/features/course-view/visibility-settings-modal.tsx": {
     "local(no-comments)": 1
   },
-  "apps/local/app/features/deliverables-calendar/deliverable-card.tsx": {
-    "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 3
-  },
-  "apps/local/app/features/deliverables-calendar/deliverable-form.tsx": {
-    "eslint(no-restricted-globals)": 1,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 7
-  },
-  "apps/local/app/features/deliverables-calendar/deliverable-grouping.test.ts": {
-    "eslint(no-restricted-globals)": 4,
-    "local(no-comments)": 40,
-    "typescript(no-non-null-assertion)": 57
-  },
-  "apps/local/app/features/deliverables-calendar/deliverable-grouping.ts": {
-    "eslint(no-restricted-globals)": 4,
-    "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 3
-  },
-  "apps/local/app/features/deliverables-calendar/deliverable-links.tsx": {
-    "local(no-unsafe-as)": 1
-  },
-  "apps/local/app/features/deliverables-calendar/iso-week.test.ts": {
-    "eslint(no-restricted-globals)": 1,
-    "typescript(no-non-null-assertion)": 3
-  },
-  "apps/local/app/features/deliverables-calendar/iso-week.ts": {
-    "eslint(no-restricted-globals)": 2
-  },
   "apps/local/app/features/diagrams/centre-camera-on-content.test.ts": {
     "eslint(no-restricted-properties)": 2,
     "local(no-comments)": 75,
@@ -2221,15 +2191,6 @@
   },
   "apps/local/app/features/list-search/list-search.ts": {
     "local(no-comments)": 7
-  },
-  "apps/local/app/features/pitches/pitch-form-reducer.ts": {
-    "local(no-comments)": 7
-  },
-  "apps/local/app/features/pitches/pitch-menu.tsx": {
-    "local(no-comments)": 2
-  },
-  "apps/local/app/features/pitches/use-pitch-form-reducer.ts": {
-    "local(no-comments)": 5
   },
   "apps/local/app/features/publish/placeholder-floor-panel.tsx": {
     "local(no-comments)": 4,
@@ -4169,19 +4130,13 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/routes/_app._index.tsx": {
-    "eslint(no-restricted-globals)": 6,
-    "local(no-comments)": 8,
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 2
+    "local(no-comments)": 1
   },
   "apps/local/app/routes/_app.api-tokens.tsx": {
     "eslint(no-restricted-globals)": 4,
     "local(no-comments)": 7,
     "local(no-unsafe-as)": 1,
     "typescript(no-misused-promises)": 2
-  },
-  "apps/local/app/routes/_app.archived-courses.tsx": {
-    "typescript(no-floating-promises)": 2
   },
   "apps/local/app/routes/_app.av-calibration.tsx": {
     "eslint(no-restricted-globals)": 1,
@@ -4213,17 +4168,6 @@
   },
   "apps/local/app/routes/_app.imported-footage.tsx": {
     "local(no-comments)": 6
-  },
-  "apps/local/app/routes/_app.pitches.$pitchId.tsx": {
-    "local(no-comments)": 2,
-    "local(no-unsafe-as)": 2,
-    "typescript(no-floating-promises)": 2,
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/_app.pitches._index.tsx": {
-    "local(no-comments)": 1,
-    "local(no-unsafe-as)": 2,
-    "typescript(no-floating-promises)": 4
   },
   "apps/local/app/routes/_app.shorts._index.tsx": {
     "local(no-comments)": 5,
@@ -4393,18 +4337,6 @@
   "apps/local/app/routes/api.courses.$courseId.update-memory.ts": {
     "typescript(no-non-null-assertion)": 1
   },
-  "apps/local/app/routes/api.deliverables.$deliverableId.archive.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.deliverables.$deliverableId.duplicate.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.deliverables.$deliverableId.update-status.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.deliverables.$deliverableId.update.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
   "apps/local/app/routes/api.diagram-component-thumbnails.$componentId.ts": {
     "local(no-comments)": 1
   },
@@ -4514,16 +4446,6 @@
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 3
   },
-  "apps/local/app/routes/api.pitches.$pitchId.create-video.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.pitches.$pitchId.delete.ts": {
-    "local(no-unsafe-as)": 1,
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.pitches.$pitchId.update.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
   "apps/local/app/routes/api.remove-background.ts": {
     "local(no-comments)": 1,
     "local(no-unsafe-as)": 1,
@@ -4532,9 +4454,6 @@
   "apps/local/app/routes/api.shortlinks.find-or-create.ts": {
     "local(no-unsafe-as)": 1,
     "typescript(no-unsafe-assignment)": 1
-  },
-  "apps/local/app/routes/api.spacedesk.open.ts": {
-    "local(no-comments)": 1
   },
   "apps/local/app/routes/api.storage.buckets.$bucketId.delete-originals.ts": {
     "local(no-comments)": 3
@@ -4608,8 +4527,7 @@
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/api.thumbnails.$thumbnailId.update.ts": {
-    "local(no-comments)": 9,
-    "local(no-unsafe-as)": 3,
+    "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/api.thumbnails.create.ts": {
@@ -4741,9 +4659,6 @@
   },
   "apps/local/app/routes/api.videos.$videoId.unarchive.ts": {
     "local(no-comments)": 1,
-    "typescript(no-non-null-assertion)": 1
-  },
-  "apps/local/app/routes/api.videos.$videoId.unlink-from-pitch.ts": {
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/routes/api.videos.$videoId.vertical-export-exists.ts": {
@@ -6146,9 +6061,6 @@
   },
   "apps/local/app/services/slow-request-log.server.ts": {
     "local(no-comments)": 5
-  },
-  "apps/local/app/services/spacedesk-service.ts": {
-    "local(no-comments)": 1
   },
   "apps/local/app/services/still-gate.test.ts": {
     "eslint(no-restricted-properties)": 1,
