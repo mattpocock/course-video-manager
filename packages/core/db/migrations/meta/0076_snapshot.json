@@ -1,5 +1,5 @@
 {
-  "id": "2b6bf15b-0c9a-4d60-8513-8d15e3cf63d4",
+  "id": "7a9678da-b6ba-4678-88a5-8beacc0b9c83",
   "prevId": "8ca64549-6515-40ab-a4e0-99a37dfc0c40",
   "version": "7",
   "dialect": "postgresql",
@@ -1886,19 +1886,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "CURRENT_TIMESTAMP"
-        },
-        "made_by_id": {
-          "name": "made_by_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "made_by_backfilled": {
-          "name": "made_by_backfilled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -1943,26 +1930,12 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "course-video-manager_commit_made_by_id_course-video-manager_user_id_fk": {
-          "name": "course-video-manager_commit_made_by_id_course-video-manager_user_id_fk",
-          "tableFrom": "course-video-manager_commit",
-          "tableTo": "course-video-manager_user",
-          "columnsFrom": ["made_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "commit_backfilled_has_maker": {
-          "name": "commit_backfilled_has_maker",
-          "value": "NOT \"course-video-manager_commit\".\"made_by_backfilled\" OR \"course-video-manager_commit\".\"made_by_id\" IS NOT NULL"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.course-video-manager_course": {
@@ -3553,6 +3526,98 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_planning_placement": {
+      "name": "course-video-manager_planning_placement",
+      "schema": "",
+      "columns": {
+        "course_id": {
+          "name": "course_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lineage_id": {
+          "name": "lineage_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "x": {
+          "name": "x",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "y": {
+          "name": "y",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "w": {
+          "name": "w",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "h": {
+          "name": "h",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "colour": {
+          "name": "colour",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "course-video-manager_planning_placement_course_id_course-video-manager_course_id_fk": {
+          "name": "course-video-manager_planning_placement_course_id_course-video-manager_course_id_fk",
+          "tableFrom": "course-video-manager_planning_placement",
+          "tableTo": "course-video-manager_course",
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "course-video-manager_planning_placement_course_id_kind_lineage_id_pk": {
+          "name": "course-video-manager_planning_placement_course_id_kind_lineage_id_pk",
+          "columns": ["course_id", "kind", "lineage_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "planning_placement_kind_valid": {
+          "name": "planning_placement_kind_valid",
+          "value": "\"course-video-manager_planning_placement\".\"kind\" IN ('goal', 'lesson', 'section')"
+        },
+        "planning_placement_box_has_geometry": {
+          "name": "planning_placement_box_has_geometry",
+          "value": "\"course-video-manager_planning_placement\".\"kind\" = 'section' OR (\"course-video-manager_planning_placement\".\"x\" IS NOT NULL AND \"course-video-manager_planning_placement\".\"y\" IS NOT NULL AND \"course-video-manager_planning_placement\".\"w\" IS NOT NULL AND \"course-video-manager_planning_placement\".\"h\" IS NOT NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.course-video-manager_posting_queue_entry": {

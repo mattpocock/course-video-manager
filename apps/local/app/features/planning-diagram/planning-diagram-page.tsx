@@ -24,6 +24,10 @@ import {
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
+import {
+  createPlacementStore,
+  type SavedPlacement,
+} from "@/packages/planning-diagram/placement-store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
@@ -46,8 +50,9 @@ import {
   autosaveCanvas,
   forgetReadLegacyStorage,
   importLegacy,
-  loadCanvasDocument,
+  loadPlacedCanvas,
   planningDocumentDatabase,
+  planningPlacementDatabase,
   readCanvasDocument,
   readLegacyStorage,
 } from "./planning-persistence";
@@ -117,6 +122,7 @@ export function PlanningDiagramPage({
   videos,
   draft,
   diagram,
+  placements,
   revalidate,
 }: {
   courseId: string;
@@ -125,6 +131,7 @@ export function PlanningDiagramPage({
   videos: VideosByLesson;
   draft: PlanningDraft | null;
   diagram: SavedPlanningDocument;
+  placements: readonly SavedPlacement[];
   revalidate: () => void;
 }) {
   const revalidateRef = useRef(revalidate);
@@ -157,6 +164,20 @@ export function PlanningDiagramPage({
     })
   );
   useEffect(() => store.adoptDatabase(seed), [store, seed]);
+  const [placementStore] = useState(() =>
+    createPlacementStore({
+      saved: placements,
+      database: planningPlacementDatabase(courseId),
+      onFailed: (error) => {
+        log.error("Couldn't save a box's position", error);
+        toast.error("Couldn't save where that box is.");
+      },
+    })
+  );
+  useEffect(
+    () => placementStore.adoptDatabase(placements),
+    [placementStore, placements]
+  );
   const diagramRef = useRef(diagram);
   diagramRef.current = diagram;
   const documentsRef = useRef<PlanningDocumentStore | null>(null);
@@ -366,6 +387,7 @@ export function PlanningDiagramPage({
           onLessonDeleteRefused: (message) => toast.error(message),
           descriptions,
           videos: lessonVideos,
+          placements: placementStore,
         });
         runtimeRef.current = created;
         setRuntime(created);
@@ -377,7 +399,12 @@ export function PlanningDiagramPage({
           const running = runtimeRef.current;
           running?.dispose();
           try {
-            loadCanvasDocument(editor, document);
+            loadPlacedCanvas(
+              editor,
+              document,
+              store.getState(),
+              placementStore
+            );
           } catch (error) {
             log.error("Couldn't load the saved Planning Diagram", error);
             toast.error("Couldn't load the saved Planning Diagram.");
@@ -395,9 +422,12 @@ export function PlanningDiagramPage({
         revalidate: () => revalidateRef.current(),
       });
       documentsRef.current = documents;
+      if (!diagramRef.current.document) {
+        loadPlacedCanvas(editor, null, store.getState(), placementStore);
+      }
       startRuntime();
       editor.clearHistory();
-      const stopSaving = autosaveCanvas(editor, documents);
+      const stopSaving = autosaveCanvas(editor, documents, placementStore);
       return () => {
         stopSaving();
         documentsRef.current = null;
@@ -407,7 +437,7 @@ export function PlanningDiagramPage({
         setRuntime(null);
       };
     },
-    [courseId, store, dispatch, descriptions, lessonVideos]
+    [courseId, store, placementStore, dispatch, descriptions, lessonVideos]
   );
 
   const paletteHandlers = useMemo<PaletteHandlers>(

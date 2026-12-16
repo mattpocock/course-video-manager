@@ -9,7 +9,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0076_commit_made_by";
+const TAG = "0077_commit_made_by";
 const COMMIT = `"course-video-manager_commit"`;
 
 const RESTORE_SQL_IN_PR_BODY = `

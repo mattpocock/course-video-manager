@@ -18,6 +18,7 @@ import { activeTimeCommand } from "./commands/active-time";
 import { pitchCommand } from "./commands/pitch";
 import { deliverableCommand } from "./commands/deliverable";
 import { diagramCommand } from "./commands/diagram";
+import { placementCommand } from "./commands/placement";
 import { searchCommand } from "./commands/search";
 import { whoamiCommand } from "./commands/whoami";
 import { loginCommand, logoutCommand } from "./commands/login";
@@ -39,8 +40,8 @@ Read-mostly: most verbs are READS. A growing set of nouns has WRITE verbs —
 (create/rename/move/archive), 'lesson'
 (create/update/move/archive), 'video'
 (create/move/update/archive/unarchive), 'short' (create/render), 'file' (add/delete), 'footage' (transcribe), 'pitch'
-(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add) and
-'course' (publish).
+(create/update), 'deliverable' (create/update/archive), 'diagram' (create/snapshot add),
+'placement' (set/colour) and 'course' (publish).
 Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
 
@@ -317,7 +318,7 @@ EDIT LOG
 NOUNS
   course commit section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
-  active-time pitch deliverable diagram
+  active-time pitch deliverable diagram placement
 
   active-time stats --days <n>: Active Time (the stretches Matt works in the
   CVM, from UI focus and Recording Sessions, with a strict 2-minute idle
@@ -363,6 +364,7 @@ export const rootCommand = Command.make("cvm").pipe(
     pitchCommand,
     deliverableCommand,
     diagramCommand,
+    placementCommand,
     searchCommand,
     whoamiCommand,
     loginCommand,
