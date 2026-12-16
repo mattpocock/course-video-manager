@@ -86,6 +86,7 @@ function openPage() {
                 lessonRevs: {},
               }}
               diagram={{ document: null, rev: 0 }}
+              placements={[]}
               revalidate={() => {}}
             />
           </div>

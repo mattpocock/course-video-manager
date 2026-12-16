@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { SECTION_COLOUR_NAMES } from "@cvm/core/lib/planning-placements";
 import type {
   DependencyWrite,
   GoalWrite,
@@ -71,3 +72,26 @@ export const LegacyImportSchema = Schema.Struct({
   document: Schema.NullOr(PlanningDocument),
   rev: Rev,
 });
+
+const BoxKind = Schema.Literal("goal", "lesson");
+const Finite = Schema.Number.pipe(Schema.finite());
+const Size = Finite.pipe(Schema.positive());
+
+export const PlacementWriteSchema = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("place"),
+    kind: BoxKind,
+    id: Schema.String,
+    spot: Schema.Struct({ x: Finite, y: Finite, w: Size, h: Size }),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("remove"),
+    kind: BoxKind,
+    id: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("colour"),
+    sectionId: Schema.String,
+    colour: Schema.Literal(...SECTION_COLOUR_NAMES),
+  })
+);

@@ -10,6 +10,26 @@ import {
 import type { PlanningDraft } from "./planning-goal-database";
 import type { VideosByLesson } from "./lesson-videos";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
+import type { SavedPlacement } from "@/packages/planning-diagram/placement-store";
+import type { Placement } from "@cvm/core/lib/planning-placements";
+
+const toSavedPlacements = (placements: readonly Placement[]) =>
+  placements.map((placement): SavedPlacement =>
+    placement.kind === "section"
+      ? {
+          kind: "section",
+          lineageId: placement.lineageId,
+          colour: placement.colour,
+        }
+      : {
+          kind: placement.kind,
+          lineageId: placement.lineageId,
+          x: placement.x,
+          y: placement.y,
+          w: placement.w,
+          h: placement.h,
+        }
+  );
 
 export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   courseId: string
@@ -24,6 +44,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   const sections = draftSections.map((section) => ({
     id: section.id,
     title: section.title,
+    lineageId: section.lineageId,
   }));
   const draftLessons = draftSections.flatMap((section) => section.lessons);
   const lessons = draftLessons.map((lesson) => ({
@@ -32,6 +53,7 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     title: lesson.title,
     dependencies: lesson.dependencies ?? [],
     priority: lesson.priority,
+    lineageId: lesson.lineageId,
   }));
   const videos: VideosByLesson = Object.fromEntries(
     draftLessons.map((lesson) => [
@@ -42,8 +64,12 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   const draftGoals = draftVersion
     ? yield* goalOps.listLearningGoalsByVersionId(draftVersion.id)
     : [];
+  const goalLineages = draftVersion
+    ? yield* diagramOps.goalLineages(draftVersion.id)
+    : {};
   const goals = draftGoals.map((goal) => ({
     id: goal.id,
+    lineageId: goalLineages[goal.id] ?? goal.id,
     lessonId: goal.lessonId,
     sectionId: goal.sectionId,
     title: goal.title,
@@ -85,11 +111,15 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     document: isPlanningDocument(saved.document) ? saved.document : null,
     rev: saved.rev,
   };
+  const placements = toSavedPlacements(
+    yield* diagramOps.listPlacements(courseId)
+  );
   return {
     course: { id: course.id, name: course.name },
     seed,
     videos,
     draft,
     diagram,
+    placements,
   };
 });

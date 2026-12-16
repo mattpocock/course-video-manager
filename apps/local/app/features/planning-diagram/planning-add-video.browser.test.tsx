@@ -56,6 +56,9 @@ beforeEach(async () => {
       server.videos.push(video);
       return Response.json({ videoId: video.id });
     }
+    if (url.endsWith("/planning-placements")) {
+      return Response.json({ ok: true });
+    }
     if (url.endsWith("/planning-diagram")) {
       const saved: unknown = JSON.parse(String(init?.body));
       const document =
@@ -104,6 +107,7 @@ function openPage(
                 lessonRevs: {},
               }}
               diagram={diagram}
+              placements={[]}
               revalidate={() => {
                 revalidations += 1;
               }}

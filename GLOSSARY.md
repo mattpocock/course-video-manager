@@ -50,7 +50,7 @@ A Course's one **Branch**, named `main`. It keeps the author's Draft, and its he
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
-What makes a **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** or **Thumbnail** "the same one" across Commits and the **Draft**, even though each has its own copy. A Commit and a **Revert** keep it; every other copy (Duplicate Course, a copied Video, a split) makes a new one. A Revert moves each **Planning Diagram** goal box onto the restored Learning Goal of the same Lineage, and a YouTube upload queued before it sends the restored Thumbnail of the same Lineage.
+What makes a **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** or **Thumbnail** "the same one" across Commits and the **Draft**, even though each has its own copy. A Commit and a **Revert** keep it; every other copy (Duplicate Course, a copied Video, a split) makes a new one. A **Placement** is keyed by it, so a goal a Revert restores is drawn where its Lineage was last placed, and a YouTube upload queued before it sends the restored Thumbnail of the same Lineage.
 _Avoid_: Stable id, Original id
 
 **Publish**:
@@ -607,8 +607,12 @@ A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose
 _Avoid_: Geometry error, Overlap warning
 
 **Planning Diagram**:
-A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Those arrows are drawn from the dependencies of the Draft it shows, never stored with its layout: drawing, deleting or re-ending one writes the dependency, and a dependency changed elsewhere redraws them. Only free arrows, to a note, a rectangle or nothing, are kept in the layout. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
+A Course's one canvas of its **Learning Goals**, each coloured by its Lesson's **Section** (a goal with no Lesson is grey), whose arrows between them are its **Learning Goal Dependencies**. Those arrows are drawn from the dependencies of the Draft it shows, never stored with its layout: drawing, deleting or re-ending one writes the dependency, and a dependency changed elsewhere redraws them. Only free arrows, to a note, a rectangle or nothing, are kept in the layout. Its **Lessons** can sit on it too, as boxes in their Section's colour, always behind the goals and arrows, each listing its Lesson's **Videos** with an "Add Video" that makes a new one there. Dropping a goal box puts its goal in the Lesson whose box holds its centre; dropped outside every box, it leaves its Lesson, unless that Lesson has no box on the canvas. Dragging a Lesson's box carries its goals. Editing it edits the goals, dependencies and Lesson titles themselves. Where each box sits is its **Placement**, and a Section's colour is kept by the Section's **Lineage**. It belongs to the Course, not to its Draft or a Commit, and is the same on every machine. A Commit doesn't copy its layout, which is the author's workspace, not course content.
 _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
+
+**Placement**:
+Where one goal's or Lesson's box sits on a Course's **Planning Diagram** (its x, y, width and height), or a **Section**'s colour there: one per box, keyed by the Course, the kind and the **Lineage** of the goal, Lesson or Section. Moving a box saves its Placement alone, and the last save wins: it has no **Rev**. A box is drawn only where the shown Draft has a goal or Lesson of that Lineage; a Placement whose Lineage the Draft lacks draws nothing and is kept, so the box comes back where it was if the Lineage does. Remove from Diagram deletes the box's Placement; deleting the goal or Lesson keeps it.
+_Avoid_: Position, Layout (the whole canvas)
 
 **Unplaced Goal**:
 A **Learning Goal** with no box on the **Planning Diagram**.
