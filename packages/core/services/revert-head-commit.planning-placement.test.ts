@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
-import { Effect, Exit } from "effect";
+import { Exit } from "effect";
 import * as schema from "../db/schema.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import { createPlanningPlacementOperations } from "./db-planning-placement-operations.server.js";
 import type { Placement } from "../lib/planning-placements.js";
 import {
   run,
+  runExit,
   only,
   commit,
   revert,
@@ -46,7 +47,7 @@ describe("Placements", () => {
     const goal = await addGoal(seed, "First", 1);
     const ops = placements();
 
-    const placed = await Effect.runPromise(
+    const placed = await run(
       ops.setPlacement(seed.course.id, "goal", goal.id, { x: 10, y: 20 })
     );
     expect(placed).toMatchObject({
@@ -55,7 +56,7 @@ describe("Placements", () => {
     });
     expect(at(placed)).toEqual({ x: 10, y: 20, w: 260, h: 112 });
 
-    await Effect.runPromise(
+    await run(
       ops.setPlacement(seed.course.id, "goal", goal.lineageId, {
         x: 1,
         y: 2,
@@ -63,31 +64,25 @@ describe("Placements", () => {
         h: 150,
       })
     );
-    await Effect.runPromise(
+    await run(
       ops.setPlacement(seed.course.id, "goal", goal.id, { x: 5, y: 6 })
     );
     expect(
-      at(
-        await Effect.runPromise(
-          ops.getPlacement(seed.course.id, "goal", goal.lineageId)
-        )
-      )
+      at(await run(ops.getPlacement(seed.course.id, "goal", goal.lineageId)))
     ).toEqual({ x: 5, y: 6, w: 300, h: 150 });
 
-    await Effect.runPromise(
+    await run(
       ops.setSectionColour(seed.course.id, seed.kept.sectionId, "teal")
     );
-    const listed = await Effect.runPromise(ops.listPlacements(seed.course.id));
+    const listed = await run(ops.listPlacements(seed.course.id));
     expect(listed.map((p) => [p.kind, p.lineageId])).toEqual([
       ["goal", goal.lineageId],
       ["section", expect.any(String)],
     ]);
     expect(listed[1]).toMatchObject({ colour: "teal" });
 
-    await Effect.runPromise(
-      ops.removePlacement(seed.course.id, "goal", goal.id)
-    );
-    const gone = await Effect.runPromiseExit(
+    await run(ops.removePlacement(seed.course.id, "goal", goal.id));
+    const gone = await runExit(
       ops.getPlacement(seed.course.id, "goal", goal.id)
     );
     expect(Exit.isFailure(gone)).toBe(true);
@@ -102,7 +97,7 @@ describe("Placements", () => {
       .returning();
     if (!other) throw new Error("no Course");
 
-    const refused = await Effect.runPromiseExit(
+    const refused = await runExit(
       placements().setPlacement(other.id, "goal", goal.id, { x: 0, y: 0 })
     );
     expect(Exit.isFailure(refused)).toBe(true);
@@ -113,7 +108,7 @@ describe("Placements", () => {
     const seed = await seedCourse();
     const first = await addGoal(seed, "First", 1);
     await commit(seed.course.id, "v1");
-    await Effect.runPromise(
+    await run(
       placements().setPlacement(seed.course.id, "goal", first.id, {
         x: 300,
         y: 40,
@@ -134,7 +129,7 @@ describe("Placements", () => {
     expect(restored.title).toBe("First");
     expect(
       at(
-        await Effect.runPromise(
+        await run(
           placements().getPlacement(seed.course.id, "goal", restored.id)
         )
       )

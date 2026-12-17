@@ -5,6 +5,7 @@ import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { recordEdit } from "./edit-log.server.js";
 import { Effect } from "effect";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
 import { clipRecordingSessionRelation } from "./clip-recording-session-relation.js";
@@ -77,6 +78,7 @@ const createPitchOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "pitch", id: pitch.id, action: "create" });
     return pitch;
   });
 
@@ -234,6 +236,11 @@ const createPitchOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "pitch",
+      id,
+      action: field !== "archived" ? "update" : value ? "archive" : "restore",
+    });
     return pitch;
   });
 
@@ -271,6 +278,7 @@ const createPitchOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "pitch", id, action: "update" });
     return pitch;
   });
 
@@ -310,10 +318,12 @@ const createPitchOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "video", id: video.id, action: "create" });
     return video;
   });
 
   const deletePitch = Effect.fn("deletePitch")(function* (id: string) {
+    yield* recordEdit(db, { kind: "pitch", id, action: "delete" });
     yield* makeDbCall(() =>
       db.update(videos).set({ pitchId: null }).where(eq(videos.pitchId, id))
     );
@@ -340,8 +350,11 @@ export class PitchOperationsService extends Effect.Service<PitchOperationsServic
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
       return transactionalizeWrites(db, createPitchOperations, [
+        "createPitch",
         "updatePitchField",
         "updatePitch",
+        "createVideoFromPitch",
+        "deletePitch",
       ]);
     }),
   }

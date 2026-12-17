@@ -9,6 +9,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { staleWriteMessage } from "./stale-write-message.js";
 import { createPlanningPlacementOperations } from "./db-planning-placement-operations.server.js";
+import { recordEdit } from "./edit-log.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -74,7 +76,7 @@ const createPlanningDiagramOperations = (db: Database) => {
               set: { document, rev: bumped, updatedAt: sql`CURRENT_TIMESTAMP` },
               setWhere: eq(planningDiagrams.rev, 0),
             })
-            .returning({ rev: planningDiagrams.rev })
+            .returning({ id: planningDiagrams.id, rev: planningDiagrams.rev })
         : db
             .update(planningDiagrams)
             .set({ document, rev: bumped, updatedAt: sql`CURRENT_TIMESTAMP` })
@@ -84,10 +86,15 @@ const createPlanningDiagramOperations = (db: Database) => {
                 eq(planningDiagrams.rev, expectedRev)
               )
             )
-            .returning({ rev: planningDiagrams.rev })
+            .returning({ id: planningDiagrams.id, rev: planningDiagrams.rev })
     );
     const [row] = saved;
     if (row) {
+      yield* recordEdit(db, {
+        kind: "planning-diagram",
+        id: row.id,
+        action: expectedRev === 0 ? "create" : "update",
+      });
       return {
         courseId,
         document,
@@ -116,7 +123,12 @@ export class PlanningDiagramOperationsService extends Effect.Service<PlanningDia
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createPlanningDiagramOperations(db);
+      return transactionalizeWrites(db, createPlanningDiagramOperations, [
+        "savePlanningDiagram",
+        "setPlacement",
+        "removePlacement",
+        "setSectionColour",
+      ]);
     }),
   }
 ) {}

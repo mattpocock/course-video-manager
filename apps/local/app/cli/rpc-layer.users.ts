@@ -45,6 +45,9 @@ export const editLogService = (client: RpcClient) =>
     listEdits: rpcMethod((json) =>
       client.rpc["edit-log"].listEdits.$post({ json })
     ),
+    recordVideoFileEdit: rpcMethod((json) =>
+      client.rpc["edit-log"].recordVideoFileEdit.$post({ json })
+    ),
   }) satisfies RemoteService<EditLogService>;
 
 export const courseMemberService = (client: RpcClient) =>

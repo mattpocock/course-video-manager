@@ -8,6 +8,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<PitchOperationsService>;
@@ -55,7 +56,7 @@ describe("effort field", () => {
         const list = yield* pitchOps.listPitches();
         expect(list[0]!.title).toBe("P2 low-effort");
         expect(list[1]!.title).toBe("P2 high-effort");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -87,7 +88,7 @@ describe("effort field", () => {
         const list = yield* pitchOps.listPitches();
         expect(list[0]!.title).toBe("P1 high-effort");
         expect(list[1]!.title).toBe("P3 low-effort");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("filters by effort", () =>
@@ -111,7 +112,7 @@ describe("effort field", () => {
 
       const lowAndMed = yield* pitchOps.listPitches({ effort: [1, 2] });
       expect(lowAndMed).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("effort filter ANDs with priority and status", () =>
@@ -139,7 +140,7 @@ describe("effort field", () => {
       });
       expect(result).toHaveLength(1);
       expect(result[0]!.id).toBe(p1.id);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("treats empty effort array as no effort filter", () =>
@@ -155,6 +156,6 @@ describe("effort field", () => {
 
       const list = yield* pitchOps.listPitches({ effort: [] });
       expect(list).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

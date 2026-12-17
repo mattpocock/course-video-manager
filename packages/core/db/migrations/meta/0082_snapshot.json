@@ -1,5 +1,5 @@
 {
-  "id": "cc12d86e-ddf1-4ce5-8c0e-78c7b135ea5f",
+  "id": "0c17b152-fc25-4abe-a182-71f65a26f757",
   "prevId": "ad204efd-6520-4d4d-9c7f-c9391bab64db",
   "version": "7",
   "dialect": "postgresql",
@@ -2699,19 +2699,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "started_by_id": {
-          "name": "started_by_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "started_by_backfilled": {
-          "name": "started_by_backfilled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -2788,15 +2775,6 @@
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "course-video-manager_job_started_by_id_course-video-manager_user_id_fk": {
-          "name": "course-video-manager_job_started_by_id_course-video-manager_user_id_fk",
-          "tableFrom": "course-video-manager_job",
-          "tableTo": "course-video-manager_user",
-          "columnsFrom": ["started_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2810,10 +2788,6 @@
         "job_attempts_valid": {
           "name": "job_attempts_valid",
           "value": "\"course-video-manager_job\".\"attempt\" >= 1 AND \"course-video-manager_job\".\"max_attempts\" >= 1 AND \"course-video-manager_job\".\"attempt\" <= \"course-video-manager_job\".\"max_attempts\""
-        },
-        "job_backfilled_has_starter": {
-          "name": "job_backfilled_has_starter",
-          "value": "NOT \"course-video-manager_job\".\"started_by_backfilled\" OR \"course-video-manager_job\".\"started_by_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -5081,7 +5055,7 @@
       "checkConstraints": {
         "edit_entity_kind_valid": {
           "name": "edit_entity_kind_valid",
-          "value": "\"course-video-manager_edit\".\"entity_kind\" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member')"
+          "value": "\"course-video-manager_edit\".\"entity_kind\" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member', 'course', 'pitch', 'diagram', 'diagram-component', 'thumbnail', 'clip-mockup-comment', 'video-file', 'learning-goal-dependency', 'planning-diagram', 'placement')"
         },
         "edit_action_valid": {
           "name": "edit_action_valid",

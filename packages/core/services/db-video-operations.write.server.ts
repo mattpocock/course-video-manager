@@ -377,6 +377,7 @@ export const createVideoWriteOps = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "video", id: videoId, action: "move" });
     return updated;
   });
 
@@ -507,6 +508,8 @@ export const createVideoWriteOps = (db: Database) => {
  */
 export const videoWriteMethods = [
   "createVideo",
+  "createStandaloneVideo",
+  "unlinkVideoFromPitch",
   "deleteVideo",
   "unarchiveVideo",
   "updateVideoTitle",
