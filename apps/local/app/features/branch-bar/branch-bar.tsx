@@ -1,12 +1,11 @@
 import { ChevronDown, GitBranch, Lock } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { BranchBar as BranchBarData } from "@cvm/core/services/branch-bar";
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ActionMenuContent } from "@/features/action-menu/action-menu";
 import { cn } from "@/lib/utils";
 import {
   coursePageHref,
@@ -57,6 +56,7 @@ function BranchBarBody({
   switcher: boolean;
 }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   return (
     <>
       <Link
@@ -90,20 +90,19 @@ function BranchBarBody({
             Switch Branch
             <ChevronDown className="size-3" aria-hidden />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {bar.options.map((option) => (
-              <DropdownMenuItem key={option.param ?? ""} asChild>
-                <Link
-                  to={switchHref(bar, option, pathname)}
-                  aria-current={option.current ? "page" : undefined}
-                  className={cn(option.current && "font-semibold")}
-                >
-                  <GitBranch className="size-3.5" aria-hidden />
-                  {option.label}
-                </Link>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
+          <ActionMenuContent
+            menu="dropdown"
+            align="end"
+            groups={{
+              open: bar.options.map((option) => ({
+                label: option.label,
+                icon: GitBranch,
+                checked: option.current,
+                onSelect: () =>
+                  void navigate(switchHref(bar, option, pathname)),
+              })),
+            }}
+          />
         </DropdownMenu>
       )}
     </>
