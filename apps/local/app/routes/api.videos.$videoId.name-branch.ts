@@ -9,7 +9,7 @@ const paramsSchema = Schema.Struct({ videoId: Schema.String });
 
 export const action = makeAction({
   input: "formData",
-  errors: { NotFoundError: 404 },
+  errors: { NotFoundError: 404, BranchRefusedError: 409, NotAllowedError: 403 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
       const { name } = yield* Schema.decodeUnknown(nameBranchSchema)(payload);
