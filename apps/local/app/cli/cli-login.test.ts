@@ -12,6 +12,7 @@ import nodeFs from "node:fs";
 import os from "node:os";
 import nodePath from "node:path";
 import { sql } from "drizzle-orm";
+import { CurrentLogin } from "@cvm/core/services/current-login";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import { LOGIN_EXPIRED_MESSAGE } from "@cvm/core/rpc/rpc-errors";
 import { LoginOperationsService } from "@/services/db-login-operations.server";
@@ -101,7 +102,8 @@ const approveOnDesktop = async (userCode: string) =>
               Layer.succeed(DrizzleService, DrizzleService.make(testDb))
             )
           ),
-          ActingUser.matt
+          ActingUser.matt,
+          CurrentLogin.none
         )
       )
     )

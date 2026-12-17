@@ -241,6 +241,7 @@ cmd_launch() {
     # migration's own writes are not counted as the run's.
     migrate_run_clone "$(url_with_db "$template" "$clone")" "$clone" 2> >(tee "$dir/migrations.txt" >&2) ||
       die "could not apply this checkout's migrations to $clone — the server would run on a stale schema, so the run stops here"
+    mint_run_login "$dir" "$(url_with_db "$template" "$clone")" "$clone"
     # The Write Ledger's triggers go in before the server can write anything.
     install_write_ledger "$(url_with_db "$template" "$clone")" ||
       die "could not install the write ledger on $clone — the Ledger would be blind, so the run stops here"
@@ -305,9 +306,10 @@ cmd_launch() {
 
   local i
   for i in $(seq 1 30); do
-    if curl -sf -o /dev/null "http://localhost:$port/"; then
+    if curl -sf -o /dev/null "http://localhost:$port/sign-in"; then
       desk_isolated "$port" || { stop_server "$dir"; die "the server's pages still point at Matt's Stream Deck hub — refusing to run"; }
       launch_sidecar "$dir" "$id" "$mode"
+      sign_in_run_browser "$dir" "$port" "$mode"
       trap - EXIT
       rm -f "$dir/launch.pid"
       log "$db_line"
@@ -350,8 +352,8 @@ cmd_doctor() {
     *)      log "ok   port $port owned by this run (pid $owner, a direct child of $pid)" ;;
   esac
 
-  curl -sf -o /dev/null "http://localhost:$port/" &&
-    log "ok   / answers 200" || { log "FAIL / does not answer"; ok=1; }
+  curl -sf -o /dev/null "http://localhost:$port/sign-in" &&
+    log "ok   /sign-in answers 200" || { log "FAIL /sign-in does not answer"; ok=1; }
   desk_isolated "$port" &&
     log "ok   off Matt's desk: the Stream Deck hub points at a dead port" ||
     { log "FAIL this run's pages can reach Matt's Stream Deck hub (5172) — cleanup now"; ok=1; }
@@ -433,20 +435,6 @@ drop_run_clone() {
   else
     log "cleanup: could not drop test clone $name — rerun cleanup once the template's server is up"
   fi
-}
-
-stop_run() {
-  local dir="$1"
-  stop_api "$dir"
-  stop_sidecar "$dir"
-  stop_server "$dir"
-  if [ -f "$dir/browser-session" ]; then
-    agent-browser --session "$(cat "$dir/browser-session")" close 2>/dev/null &&
-      log "cleanup: closed browser session $(cat "$dir/browser-session")" || true
-  fi
-  drop_run_clone "$dir"
-  log "cleanup: done — evidence kept at $dir"
-  echo "$dir"
 }
 
 cmd_cleanup() {
