@@ -298,6 +298,14 @@ describe("copy paths — table-level guard", () => {
     }
   });
 
+  it("no path reaches the Branches or the Commit graph: they point at Commits from outside them", () => {
+    for (const spec of Object.values(COPY_PATHS)) {
+      expect(tablesBelow(spec.root)).not.toContain(schema.branches);
+      expect(tablesBelow(spec.root)).not.toContain(schema.branchEditors);
+      expect(tablesBelow(spec.root)).not.toContain(schema.commitParents);
+    }
+  });
+
   for (const [path, spec] of Object.entries(COPY_PATHS) as Array<
     [PathName, (typeof COPY_PATHS)[PathName]]
   >) {

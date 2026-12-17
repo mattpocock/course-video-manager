@@ -18,7 +18,8 @@ import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { authorize } from "./authorize.server.js";
 import { recordEdit } from "./edit-log.server.js";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { mainBranchHeadId } from "./db-branch-operations.server.js";
 import { Effect } from "effect";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -59,21 +60,12 @@ export const startPublishIn = (
         message: `No Commit ${input.commitId}`,
       });
     }
-    const head = yield* makeDbCall(() =>
-      transaction.query.commits.findFirst({
-        where: and(
-          eq(commits.repoId, input.courseId),
-          ne(commits.commitState, "draft")
-        ),
-        orderBy: desc(commits.createdAt),
-        columns: { id: true },
-      })
-    );
+    const headId = yield* mainBranchHeadId(transaction, input.courseId);
     const refuse = (reason: NotHeadCommitReason) =>
       new NotHeadCommitError({
         courseId: input.courseId,
         commitId: input.commitId,
-        headCommitId: head?.id ?? null,
+        headCommitId: headId,
         reason,
       });
     if (target.repoId !== input.courseId) {
@@ -82,7 +74,7 @@ export const startPublishIn = (
     if (!isCommit(target)) {
       return yield* refuse("draft");
     }
-    if (head?.id !== target.id) {
+    if (headId !== target.id) {
       return yield* refuse("older-commit");
     }
     const inProgress = yield* makeDbCall(() =>

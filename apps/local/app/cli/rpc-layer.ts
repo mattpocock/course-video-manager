@@ -16,6 +16,7 @@ import { videoService } from "./rpc-layer.video";
 import { LoginClient, loginClientLayer, loginService } from "./rpc-layer.login";
 import {
   agentService,
+  branchService,
   courseMemberService,
   editLogService,
   userService,
@@ -35,6 +36,7 @@ import { UserOperationsService } from "@/services/db-user-operations.server";
 import { AgentOperationsService } from "@/services/db-agent-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import { CurrentLogin } from "@cvm/core/services/current-login";
 import {
@@ -388,6 +390,7 @@ export type RemoteServices =
   | LoginClient
   | EditLogService
   | CourseMemberOperationsService
+  | BranchOperationsService
   | SearchOperationsService
   | CourseOperationsService
   | CommitOperationsService
@@ -439,6 +442,7 @@ export const makeRemoteLayer = (
     loginClientLayer(config, client),
     remoteLayer(EditLogService, editLogService, client),
     remoteLayer(CourseMemberOperationsService, courseMemberService, client),
+    remoteLayer(BranchOperationsService, branchService, client),
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
     remoteLayer(CommitOperationsService, commitService, client),

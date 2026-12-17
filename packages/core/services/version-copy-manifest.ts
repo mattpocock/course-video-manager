@@ -239,6 +239,13 @@ export type FkEdge = {
   toColumn: string;
 };
 
+const HISTORY_LINKS: ReadonlySet<string> = new Set([
+  "branch.head_commit_id",
+  "branch.merge_base_commit_id",
+  "commit_parent.commit_id",
+  "commit_parent.parent_id",
+]);
+
 export const parentEdges = (table: PgTable): FkEdge[] => {
   const keyOf = new Map(
     Object.entries(getTableColumns(table)).map(([key, col]) => [col.name, key])
@@ -246,7 +253,8 @@ export const parentEdges = (table: PgTable): FkEdge[] => {
   return getTableConfig(table).foreignKeys.flatMap((fk) => {
     const ref = fk.reference();
     const column = ref.columns[0]!;
-    return ref.foreignTable === table
+    return ref.foreignTable === table ||
+      HISTORY_LINKS.has(`${shortName(table)}.${column.name}`)
       ? []
       : [
           {

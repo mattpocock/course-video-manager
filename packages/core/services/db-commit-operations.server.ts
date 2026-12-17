@@ -5,10 +5,12 @@ import {
   chapters,
   lessons,
   courses,
+  commitParents,
   commits,
   sections,
   videos,
 } from "../db/schema.js";
+import { mainBranchHeadId } from "./db-branch-operations.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, desc, eq, isNull } from "drizzle-orm";
 import { isDraftRow } from "./draft-row.js";
@@ -37,6 +39,11 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
 
 const madeByColumns = { columns: { id: true, name: true } } as const;
 
+const parentsRelation = {
+  columns: { parentId: true, position: true },
+  orderBy: asc(commitParents.position),
+} as const;
+
 const createCommitOperations = (db: Database) => {
   const successorOps = createVersionSuccessorOps(db);
   const getDraftAndCommits = Effect.fn("getDraftAndCommits")(function* (
@@ -46,7 +53,7 @@ const createCommitOperations = (db: Database) => {
       db.query.commits.findMany({
         where: eq(commits.repoId, repoId),
         orderBy: desc(commits.createdAt),
-        with: { madeBy: madeByColumns },
+        with: { madeBy: madeByColumns, parents: parentsRelation },
       })
     );
     return versions;
@@ -206,6 +213,7 @@ const createCommitOperations = (db: Database) => {
         where: eq(commits.id, versionId),
         with: {
           madeBy: madeByColumns,
+          parents: parentsRelation,
           repo: true,
           sections: {
             where: isNull(sections.archivedAt),
@@ -313,6 +321,7 @@ const createCommitOperations = (db: Database) => {
       findDraftRow,
       getDraftOrCommitById,
       getVersionWithSections,
+      findMainBranchHeadId: (courseId) => mainBranchHeadId(db, courseId),
       findVersionSuccessor: successorOps.findVersionSuccessor,
     }),
     getDraftAndCommits,

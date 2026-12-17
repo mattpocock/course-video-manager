@@ -33,7 +33,7 @@ _Avoid_: Objective, Outcome
 ### Commits and the Draft
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, made on a **Branch**, with a parent Commit: the Branch's head when it was made. The Course's first Commit has none. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
@@ -42,11 +42,11 @@ A Course's one mutable working copy, and the only thing that accepts writes. It 
 _Avoid_: Working tree, Workspace, Draft Version, Current version, Working version
 
 **Branch**:
-A name, a head **Commit** and a **Draft**. Every Course has exactly one Branch, its **Main Branch**.
+A Course's line of **Commits**: a name, an owner, a state (open, merged or deleted) and a head Commit, its newest, which each Commit made on it moves forward. A name is unique among a Course's open Branches, and `main` is reserved. A Branch is never deleted: closing one keeps its name, owner and history. For now every Course has exactly one, its **Main Branch**.
 _Avoid_: Ref, Fork, Stream
 
 **Main Branch**:
-A Course's one **Branch**, named `main`. It keeps the author's Draft, and its head is the Course's newest Commit.
+A Course's **Branch** named `main`, open forever and owned by nobody. It keeps the author's **Draft**, and its head is the Course's newest Commit, or nothing while the Course has none.
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
