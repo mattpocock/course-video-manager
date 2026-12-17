@@ -1,6 +1,6 @@
 import { ClipMockupOperationsService } from "@cvm/core/services/db-clip-mockup-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -19,12 +19,17 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
         runtime,
         ClipMockupOperationsService,
         "listClipMockupsByVideoId",
-        "admin"
+        reads(["video", 0])
       )
     )
     .post(
       "/readAnimatic",
-      forward(runtime, ClipMockupOperationsService, "readAnimatic", "admin")
+      forward(
+        runtime,
+        ClipMockupOperationsService,
+        "readAnimatic",
+        reads(["video", 0])
+      )
     )
     .post(
       "/listAnimaticOrder",
@@ -32,7 +37,7 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
         runtime,
         ClipMockupOperationsService,
         "listAnimaticOrder",
-        "admin"
+        reads(["video", 0])
       )
     )
     .post(
@@ -41,7 +46,7 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
         runtime,
         ClipMockupOperationsService,
         "getClipMockupById",
-        "admin"
+        reads(["clip-mockup", 0])
       )
     )
     .post(
@@ -50,7 +55,7 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
         runtime,
         ClipMockupOperationsService,
         "getClipMockupsByIds",
-        "admin"
+        reads(["clip-mockup", 0])
       )
     )
     .post(
@@ -95,7 +100,7 @@ export const clipMockupRoutes = (runtime: RemoteRuntime) =>
         runtime,
         ClipMockupOperationsService,
         "countActiveClipMockupsByVideoIds",
-        "admin"
+        reads(["video", 0])
       )
     )
     .post(

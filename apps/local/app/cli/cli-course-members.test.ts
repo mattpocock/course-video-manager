@@ -162,7 +162,7 @@ describe("cvm course member", () => {
         "renamed.mp4",
         s.lessonVideoId,
       ]),
-      { action: "course.read", courseId: null }
+      { action: "course.read", courseId: s.courseId }
     );
     expectNotAllowed(
       await asRobot(["course", "commit", "--name", "v1", s.courseId]),
@@ -195,7 +195,7 @@ describe("cvm course member", () => {
         "renamed.mp4",
         s.standaloneActiveId,
       ]),
-      { action: "draft.edit", courseId: null }
+      { action: "course.read", courseId: null }
     );
   });
 

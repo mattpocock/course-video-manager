@@ -306,6 +306,12 @@ const resolveTarget = (
   }
 };
 
+export const courseOfEntity = (
+  db: Database,
+  target: EditTarget
+): Effect.Effect<string | null | undefined, UnknownDBServiceError> =>
+  resolveTarget(db, target).pipe(Effect.map((resolved) => resolved?.courseId));
+
 class EditRecordedByComposite extends Context.Tag("EditRecordedByComposite")<
   EditRecordedByComposite,
   true

@@ -1,7 +1,7 @@
 import { LearningGoalDependencyOperationsService } from "@cvm/core/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@cvm/core/services/db-learning-goal-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -28,7 +28,7 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LearningGoalOperationsService,
         "listLearningGoalsByVersionId",
-        "admin"
+        reads(["version", 0])
       )
     )
     .post(
@@ -37,7 +37,7 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LearningGoalOperationsService,
         "listLearningGoalsBySectionId",
-        "admin"
+        reads(["section", 0])
       )
     )
     .post(
@@ -46,7 +46,7 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LearningGoalOperationsService,
         "getLearningGoalById",
-        "admin"
+        reads(["learning-goal", 0])
       )
     )
     .post(
@@ -100,7 +100,7 @@ export const learningGoalRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LearningGoalDependencyOperationsService,
         "listDependencies",
-        "admin"
+        reads(["learning-goal", 0])
       )
     )
     .post(

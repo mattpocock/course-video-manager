@@ -1,7 +1,7 @@
 import { CourseWriteService } from "@cvm/core/services/course-write-service";
 import { LessonSectionOperationsService } from "@cvm/core/services/db-lesson-section-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -21,12 +21,17 @@ export const lessonRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LessonSectionOperationsService,
         "getLessonsBySectionId",
-        "admin"
+        reads(["section", 0])
       )
     )
     .post(
       "/getLessonById",
-      forward(runtime, LessonSectionOperationsService, "getLessonById", "admin")
+      forward(
+        runtime,
+        LessonSectionOperationsService,
+        "getLessonById",
+        reads(["lesson", 0])
+      )
     )
     .post(
       "/getLessonWithHierarchyById",
@@ -34,7 +39,7 @@ export const lessonRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LessonSectionOperationsService,
         "getLessonWithHierarchyById",
-        "admin"
+        reads(["lesson", 0])
       )
     )
     .post(
@@ -79,7 +84,7 @@ export const lessonRoutes = (runtime: RemoteRuntime) =>
         runtime,
         LessonSectionOperationsService,
         "getArchivedLessonsBySectionId",
-        "admin"
+        reads(["section", 0])
       )
     )
     .post(
