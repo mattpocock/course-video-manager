@@ -20,6 +20,7 @@ import { nowMs, toDate } from "@/packages/clock";
 import { writePlanningGoal } from "./planning-goal-writes.server";
 import { loadPlanningSeed } from "./planning-seed.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 
 const CHANGED_ELSEWHERE =
   "This Learning Goal changed elsewhere. Reload to see the latest.";
@@ -32,6 +33,7 @@ let testLayer: Layer.Layer<
   | LearningGoalDependencyOperationsService
   | LessonSectionOperationsService
   | PlanningDiagramOperationsService
+  | BranchBarService
   | NodeContext.NodeContext
   | ActingUser
 >;
@@ -46,6 +48,7 @@ beforeAll(async () => {
     LearningGoalDependencyOperationsService.Default,
     LessonSectionOperationsService.Default,
     PlanningDiagramOperationsService.Default,
+    BranchBarService.Default,
     NodeContext.layer
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))

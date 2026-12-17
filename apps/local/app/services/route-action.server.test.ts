@@ -1,9 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
-import { Data, Effect, Layer, ManagedRuntime, Runtime } from "effect";
+import { Data, Effect, Layer, ManagedRuntime, Option, Runtime } from "effect";
+import { targetBranch } from "@cvm/core/services/target-branch";
 import { createStaticHandler } from "react-router";
 import { SystemError } from "@effect/platform/Error";
 import { offlineRootMessage } from "@/packages/storage";
-import { makeAction, makeLoader } from "./route-action.server";
+import {
+  MAIN_IS_READ_ONLY,
+  makeAction,
+  makeLoader,
+} from "./route-action.server";
 import { readEnv } from "@/packages/env";
 
 // The app's layer refuses to load without STORAGE_ROOTS (its startup check);
@@ -603,6 +608,69 @@ describe("makeLoader", () => {
         expect(defect.init.status).toBe(404);
         expect(defect.data).toBe("Commit not found");
       }
+    });
+  });
+});
+
+describe("the Branch a request names (#3031)", () => {
+  const branchSeen = Effect.map(targetBranch, (target) =>
+    Option.match(target, {
+      onNone: () => "none",
+      onSome: (t) => t.name,
+    })
+  );
+
+  it("a loader reads the `branch` parameter as its Target Branch", async () => {
+    const loader = makeLoader({ effect: () => branchSeen }, makeTestRuntime());
+    const on = (url: string) =>
+      loader({ request: new Request(url), params: {} });
+
+    expect(await on("http://test.local/courses/c1?branch=rework")).toBe(
+      "rework"
+    );
+    expect(await on("http://test.local/courses/c1")).toBe("none");
+  });
+
+  it("an action reads it too, so a Course-addressed write lands on that Branch", async () => {
+    const action = makeAction({ effect: () => branchSeen }, makeTestRuntime());
+    const result = await action({
+      request: new Request(
+        "http://test.local/api/course-editor?branch=rework",
+        {
+          method: "POST",
+        }
+      ),
+      params: {},
+    });
+    expect(result).toBe("rework");
+  });
+
+  it("an action sent from main's read-only page is refused before it runs", async () => {
+    let ran = false;
+    const action = makeAction(
+      {
+        effect: () =>
+          Effect.sync(() => {
+            ran = true;
+          }),
+      },
+      makeTestRuntime()
+    );
+
+    const refusal = await action({
+      request: new Request("http://test.local/api/course-editor?branch=main", {
+        method: "POST",
+      }),
+      params: {},
+    }).then(
+      () => undefined,
+      (thrown: unknown) => extractDieDefect(thrown)
+    );
+
+    expect(ran).toBe(false);
+    expect(refusal).toMatchObject({
+      data: { ok: false, refused: MAIN_IS_READ_ONLY },
+      init: { status: 409 },
     });
   });
 });

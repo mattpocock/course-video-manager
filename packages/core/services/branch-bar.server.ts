@@ -1,0 +1,226 @@
+import { and, eq, isNull } from "drizzle-orm";
+import { Effect } from "effect";
+import {
+  branches,
+  commits,
+  courses,
+  lessons,
+  sections,
+  videos,
+} from "../db/schema.js";
+import { authorize } from "./authorize.server.js";
+import { mainBranchHeadId } from "./branch-lookup.server.js";
+import { branchStatus } from "./branch-status.server.js";
+import { MAIN_BRANCH_NAME } from "./commit.js";
+import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
+import { DrizzleService, type Database } from "./drizzle-service.server.js";
+import { TargetBranch } from "./target-branch.js";
+import {
+  MAIN_DRAFT_LABEL,
+  type BranchBar,
+  type BranchBarOption,
+  type VideoBranchBar,
+} from "./branch-bar.js";
+
+const tryDb = <A>(fn: () => Promise<A>) =>
+  Effect.tryPromise({
+    try: fn,
+    catch: (cause) => new UnknownDBServiceError({ cause }),
+  });
+
+const openBranchesOf = (db: Database, courseId: string) =>
+  tryDb(() =>
+    db
+      .select({ id: branches.id, name: branches.name })
+      .from(branches)
+      .where(and(eq(branches.courseId, courseId), eq(branches.state, "open")))
+      .orderBy(branches.createdAt, branches.name)
+  );
+
+type OpenBranch = { readonly id: string; readonly name: string };
+
+const optionsOf = (
+  open: readonly OpenBranch[],
+  current: string | null | undefined
+): BranchBarOption[] => {
+  const options = [
+    { param: null, label: MAIN_DRAFT_LABEL },
+    { param: MAIN_BRANCH_NAME, label: MAIN_BRANCH_NAME },
+    ...open
+      .filter((b) => b.name !== MAIN_BRANCH_NAME)
+      .map((b) => ({ param: b.name, label: b.name })),
+  ];
+  return options.map((o) => ({ ...o, current: o.param === current }));
+};
+
+const courseNameOf = Effect.fn("courseNameOf")(function* (
+  db: Database,
+  courseId: string
+) {
+  const [course] = yield* tryDb(() =>
+    db
+      .select({ name: courses.name })
+      .from(courses)
+      .where(eq(courses.id, courseId))
+  );
+  if (course === undefined) {
+    return yield* new NotFoundError({
+      type: "branchBar",
+      params: { courseId },
+      message: `No Course ${courseId}`,
+    });
+  }
+  return course.name;
+});
+
+const uncommittedOn = (db: Database, courseId: string, branch: string) =>
+  Effect.map(
+    Effect.provideService(
+      branchStatus(db, courseId),
+      TargetBranch,
+      TargetBranch.named(branch)
+    ),
+    (status) => status.uncommittedChanges
+  );
+
+export const branchBarOfCourse = Effect.fn("branchBarOfCourse")(function* (
+  db: Database,
+  courseId: string,
+  param: string | null
+) {
+  yield* authorize(db, "course.read", courseId);
+  const courseName = yield* courseNameOf(db, courseId);
+  const open = yield* openBranchesOf(db, courseId);
+  const readOnly = param === MAIN_BRANCH_NAME;
+  const branch = param ?? MAIN_BRANCH_NAME;
+  const uncommittedChanges = readOnly
+    ? null
+    : yield* uncommittedOn(db, courseId, branch);
+  const bar: BranchBar = {
+    courseId,
+    courseName,
+    param,
+    branch,
+    readOnly,
+    uncommittedChanges,
+    options: optionsOf(open, param),
+  };
+  return bar;
+});
+
+const versionOfVideo = (db: Database, videoId: string) =>
+  tryDb(() =>
+    db
+      .select({
+        lineageId: videos.lineageId,
+        versionId: commits.id,
+        courseId: commits.repoId,
+        commitState: commits.commitState,
+        branchName: branches.name,
+      })
+      .from(videos)
+      .innerJoin(lessons, eq(lessons.id, videos.lessonId))
+      .innerJoin(sections, eq(sections.id, lessons.sectionId))
+      .innerJoin(commits, eq(commits.id, sections.commitId))
+      .leftJoin(branches, eq(branches.id, commits.branchId))
+      .where(eq(videos.id, videoId))
+  ).pipe(Effect.map(([row]) => row));
+
+const rowsOfLineage = (db: Database, courseId: string, lineageId: string) =>
+  tryDb(() =>
+    db
+      .select({
+        videoId: videos.id,
+        versionId: commits.id,
+        commitState: commits.commitState,
+        branchId: commits.branchId,
+      })
+      .from(videos)
+      .innerJoin(lessons, eq(lessons.id, videos.lessonId))
+      .innerJoin(sections, eq(sections.id, lessons.sectionId))
+      .innerJoin(commits, eq(commits.id, sections.commitId))
+      .where(
+        and(
+          eq(commits.repoId, courseId),
+          eq(videos.lineageId, lineageId),
+          eq(videos.archived, false),
+          eq(lessons.archived, false),
+          isNull(sections.archivedAt)
+        )
+      )
+  );
+
+const paramOf = (video: {
+  readonly commitState: string;
+  readonly branchName: string | null;
+}): string | null => {
+  if (video.commitState !== "draft") return MAIN_BRANCH_NAME;
+  const name = video.branchName ?? MAIN_BRANCH_NAME;
+  return name === MAIN_BRANCH_NAME ? null : name;
+};
+
+export const branchParamOfVideo = Effect.fn("branchParamOfVideo")(function* (
+  db: Database,
+  videoId: string
+) {
+  const video = yield* versionOfVideo(db, videoId);
+  return video === undefined ? null : paramOf(video);
+});
+
+export const branchBarOfVideo = Effect.fn("branchBarOfVideo")(function* (
+  db: Database,
+  videoId: string
+) {
+  const video = yield* versionOfVideo(db, videoId);
+  if (video === undefined) return null;
+  const { courseId } = video;
+  yield* authorize(db, "course.read", courseId);
+  const isDraft = video.commitState === "draft";
+  const branchName = video.branchName ?? MAIN_BRANCH_NAME;
+  const open = yield* openBranchesOf(db, courseId);
+  const mainHead = yield* mainBranchHeadId(db, courseId);
+  const param = paramOf(video);
+  const isCurrent = isDraft || video.versionId === mainHead;
+  const course = yield* branchBarOfCourse(db, courseId, param);
+  const rows = yield* rowsOfLineage(db, courseId, video.lineageId);
+  const idOf = new Map(open.map((b) => [b.name, b.id]));
+  const rowFor = (option: string | null) => {
+    const row = rows.find((r) =>
+      option === MAIN_BRANCH_NAME
+        ? r.versionId === mainHead
+        : r.commitState === "draft" &&
+          r.branchId === idOf.get(option ?? MAIN_BRANCH_NAME)
+    );
+    return row?.videoId ?? null;
+  };
+  const bar: VideoBranchBar = {
+    ...course,
+    branch: branchName,
+    options: course.options.map((o) => ({
+      ...o,
+      current: isCurrent && o.param === param,
+      videoId: rowFor(o.param),
+    })),
+  };
+  return bar;
+});
+
+export class BranchBarService extends Effect.Service<BranchBarService>()(
+  "BranchBarService",
+  {
+    effect: Effect.gen(function* () {
+      const db = yield* DrizzleService;
+      return {
+        ofCourse: (courseId: string, param: string | null) =>
+          branchBarOfCourse(db, courseId, param),
+        ofVideo: (videoId: string) => branchBarOfVideo(db, videoId),
+        paramOfVideo: (videoId: string) => branchParamOfVideo(db, videoId),
+
+        mainHeadId: Effect.fn("mainHeadId")(function* (courseId: string) {
+          yield* authorize(db, "course.read", courseId);
+          return yield* mainBranchHeadId(db, courseId);
+        }),
+      };
+    }),
+  }
+) {}

@@ -1,4 +1,5 @@
 import { Either, Schema } from "effect";
+import { withBranch } from "@/features/branch-bar/branch-param";
 import {
   getSnapshot,
   loadSnapshot,
@@ -152,9 +153,13 @@ const ImportAnswer = Schema.Union(
 
 export async function importLegacy(
   courseId: string,
-  request: LegacyImport
+  request: LegacyImport,
+  branchParam: string | null = null
 ): Promise<LegacyImportAnswer> {
-  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-import`;
+  const url = withBranch(
+    `/api/courses/${encodeURIComponent(courseId)}/planning-import`,
+    branchParam
+  );
   const response = await httpRequest(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

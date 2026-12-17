@@ -20,10 +20,36 @@ import {
   toChapterGoalOption,
 } from "@/services/chapter-learning-goal-warnings";
 import { runtimeLive } from "@/services/layer.server";
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
+import { isMainParam } from "@/features/branch-bar/branch-param";
 import {
   toTranscriptItems,
   formatProseTranscript,
 } from "@/lib/transcript-builder";
+
+const isEditable = (
+  onMain: boolean,
+  version: DraftOrCommitRow | undefined
+): boolean => !onMain && version?.commitState === "draft";
+
+const versionOnBranch = (
+  courseId: string,
+  branchParam: string | null,
+  picked: string | null
+) =>
+  Effect.gen(function* () {
+    const onMain = isMainParam(branchParam);
+    const mainHead = onMain
+      ? yield* Effect.flatMap(BranchBarService, (bars) =>
+          bars.mainHeadId(courseId)
+        )
+      : null;
+    return {
+      onMain,
+      noHead: onMain && mainHead === null && !picked,
+      selectedVersionId: picked ?? mainHead,
+    };
+  });
 
 /**
  * The shared course-view loader Effect, used by both the full course page and
@@ -38,9 +64,15 @@ export function courseViewEffect(input: {
   courseId: string;
   selectedVersionId: string | null;
   viewMode: "expanded" | "compact";
+  branchParam?: string | null;
 }) {
   return Effect.gen(function* () {
-    const { courseId: selectedCourseId, selectedVersionId, viewMode } = input;
+    const { courseId: selectedCourseId, viewMode } = input;
+    const { onMain, noHead, selectedVersionId } = yield* versionOnBranch(
+      selectedCourseId,
+      input.branchParam ?? null,
+      input.selectedVersionId
+    );
     const courseOps = yield* CourseOperationsService;
     const commitOps = yield* CommitOperationsService;
     const learningGoalOps = yield* LearningGoalOperationsService;
@@ -69,9 +101,10 @@ export function courseViewEffect(input: {
             return undefined;
           }
 
+          const shown = noHead ? { ...course, versions: [] } : course;
           return {
-            ...course,
-            sections: course.versions[0]?.sections ?? [],
+            ...shown,
+            sections: shown.versions[0]?.sections ?? [],
           };
         })
       );
@@ -194,7 +227,7 @@ export function courseViewEffect(input: {
       )
     );
 
-    const isDraft = selectedVersion?.commitState === "draft";
+    const isDraft = isEditable(onMain, selectedVersion);
 
     return {
       courses,
@@ -206,6 +239,7 @@ export function courseViewEffect(input: {
       lessonFsMaps,
       videoTranscripts,
       viewMode,
+      branchParam: input.branchParam ?? null,
     };
   });
 }

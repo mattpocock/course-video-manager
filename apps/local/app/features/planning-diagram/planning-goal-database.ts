@@ -1,4 +1,6 @@
 import { Either, Option, Schema } from "effect";
+import { withBranch } from "@/features/branch-bar/branch-param";
+import { announceBranchWrite } from "@/features/branch-bar/branch-writes";
 import { httpRequest } from "@/packages/http";
 import type {
   DependencyWriteAnswer,
@@ -153,10 +155,17 @@ const refusedRowNoun = (write: SectionWrite) =>
 
 export function planningGoalDatabase(
   courseId: string,
-  draft: () => PlanningDraft | null
+  draft: () => PlanningDraft | null,
+  branchParam: string | null = null
 ): GoalDatabase {
   const course = `/api/courses/${encodeURIComponent(courseId)}`;
-  const url = `${course}/planning-goals`;
+  const onBranch = (path: string) => withBranch(path, branchParam);
+  const url = onBranch(`${course}/planning-goals`);
+  const send = async (to: string, init: RequestInit) => {
+    const response = await httpRequest(to, init);
+    if (response.ok) announceBranchWrite();
+    return response;
+  };
   const answeredRevs = new Map<string, number>();
   const readRev = (write: RevCheckedWrite) => {
     const current = draft();
@@ -168,7 +177,7 @@ export function planningGoalDatabase(
     Math.max(readRev(write) ?? 0, answeredRevs.get(rowKey(write)) ?? 0);
   return {
     async writeDependency(write): Promise<DependencyWriteAnswer> {
-      const response = await httpRequest(`${course}/planning-dependencies`, {
+      const response = await send(onBranch(`${course}/planning-dependencies`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(write),
@@ -181,7 +190,7 @@ export function planningGoalDatabase(
       throw new Error(`Saving the arrow failed (${response.status})`);
     },
     async write(write): Promise<GoalWriteAnswer> {
-      const response = await httpRequest(url, {
+      const response = await send(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(write),
@@ -196,7 +205,7 @@ export function planningGoalDatabase(
     async writeSection(write): Promise<SectionWriteAnswer> {
       const current = draft();
       if (!current) return { ok: false, refused: VERSION_NOT_DRAFT_MESSAGE };
-      const response = await httpRequest("/api/course-editor", {
+      const response = await send(onBranch("/api/course-editor"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(courseEditorEvent(write, current, rev)),

@@ -41,6 +41,7 @@ const PLANNING_SURFACES: readonly {
       "/api/courses/:id/planning-dependencies",
       "/api/courses/:id/planning-diagram",
       "/api/courses/:id/planning-import",
+      "/api/courses/:id/branch-bar",
       "/api/lessons/:id/unarchive",
       "/api/videos/delete",
       "/api/videos/:id/script",
