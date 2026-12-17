@@ -44,12 +44,15 @@ const worked = (
   daysAgo: number,
   minutes: number,
   courseId: string | null = null,
-  route: string | null = null
+  route: string | null = null,
+  by: { branchId?: string; userId?: string } = {}
 ) =>
   testDb.execute(sql`
     INSERT INTO "course-video-manager_active_time_span"
-      (id, activity, course_id, route, started_at, ended_at)
-    SELECT gen_random_uuid(), ${activity}, ${courseId}, ${route}, noon, noon + make_interval(mins => ${minutes}::int)
+      (id, activity, course_id, route, branch_id, user_id, started_at, ended_at)
+    SELECT gen_random_uuid(), ${activity}, ${courseId}, ${route},
+           ${by.branchId ?? null}, ${by.userId ?? null},
+           noon, noon + make_interval(mins => ${minutes}::int)
     FROM (SELECT date_trunc('day', now()) - make_interval(days => ${daysAgo}::int)
                  + interval '12 hours' AS noon) AS day
   `);
@@ -60,6 +63,27 @@ const course = async (id: string, name: string, role: string | null) => {
     VALUES (${id}, ${name}, ${role})
   `);
   return id;
+};
+
+const person = async (handle: string) => {
+  const name = `${handle}-${crypto.randomUUID().slice(0, 8)}`;
+  const id = crypto.randomUUID();
+  await testDb.execute(sql`
+    INSERT INTO "course-video-manager_user" (id, name, display_name, kind)
+    VALUES (${id}, ${name}, ${name}, 'person')
+  `);
+  return { id, name };
+};
+
+const branch = async (courseId: string, name: string, ownerId?: string) => {
+  const result = await testDb.execute<{ id: string }>(sql`
+    INSERT INTO "course-video-manager_branch" (id, course_id, name, owner_id)
+    VALUES (gen_random_uuid(), ${courseId}, ${name}, ${ownerId ?? null})
+    ON CONFLICT (course_id, name) WHERE state = 'open'
+      DO UPDATE SET name = EXCLUDED.name
+    RETURNING id
+  `);
+  return result.rows[0]?.id ?? "";
 };
 
 interface Window {
@@ -240,12 +264,132 @@ describe("cvm active-time stats", () => {
     ]);
   });
 
+  it("splits each window by Branch with --by branch and by User with --by user, most first, with older spans as unknown", async () => {
+    const courseId = await course("course-a", "Course A", null);
+    const someone = await person("someone");
+    const other = await person("other");
+    const main = await branch(courseId, "main");
+    const rework = await branch(courseId, "rework", someone.id);
+    await worked("planning", 1, 30, courseId, null, {
+      branchId: main,
+      userId: other.id,
+    });
+    await worked("video-review", 2, 13, courseId, null, {
+      branchId: rework,
+      userId: someone.id,
+    });
+    await worked("planning", 3, 18, courseId, null, {
+      branchId: rework,
+      userId: someone.id,
+    });
+    await worked("other", 4, 6);
+    const stats = async (by: string) => {
+      const result = await run([
+        "active-time",
+        "stats",
+        "--days",
+        "30",
+        "--time-zone",
+        "UTC",
+        "--by",
+        by,
+      ]);
+      expect(result.stderr).toBe("");
+      expect(result.exitCode).toBe(0);
+      return one<
+        Stats & {
+          current: Window & {
+            branches?: Array<{
+              branchId: string | null;
+              name: string;
+              courseId: string | null;
+              courseName: string | null;
+              minutes: Record<string, number>;
+            }>;
+            users?: Array<{
+              userId: string | null;
+              name: string;
+              minutes: Record<string, number>;
+            }>;
+          };
+        }
+      >(result.stdout);
+    };
+
+    const byBranch = await stats("branch");
+
+    expect(byBranch.current.minutes.total).toBe(67);
+    expect(byBranch.current).not.toHaveProperty("users");
+    expect(
+      byBranch.current.branches?.map(
+        ({ branchId, name, courseId, courseName, minutes }) => ({
+          branchId,
+          name,
+          courseId,
+          courseName,
+          planning: minutes.planning,
+          videoReview: minutes.videoReview,
+          other: minutes.other,
+          total: minutes.total,
+        })
+      )
+    ).toEqual([
+      {
+        branchId: rework,
+        name: "rework",
+        courseId,
+        courseName: "Course A",
+        planning: 18,
+        videoReview: 13,
+        other: 0,
+        total: 31,
+      },
+      {
+        branchId: main,
+        name: "main",
+        courseId,
+        courseName: "Course A",
+        planning: 30,
+        videoReview: 0,
+        other: 0,
+        total: 30,
+      },
+      {
+        branchId: null,
+        name: "unknown",
+        courseId: null,
+        courseName: null,
+        planning: 0,
+        videoReview: 0,
+        other: 6,
+        total: 6,
+      },
+    ]);
+
+    const byUser = await stats("user");
+
+    expect(byUser.current).not.toHaveProperty("branches");
+    expect(
+      byUser.current.users?.map(({ userId, name, minutes }) => [
+        userId,
+        name,
+        minutes.total,
+      ])
+    ).toEqual([
+      [someone.id, someone.name, 31],
+      [other.id, other.name, 30],
+      [null, "unknown", 6],
+    ]);
+  });
+
   it("prints no Course or route split without --by", async () => {
     const stats = one<Record<string, Record<string, unknown>>>(
       (await run(["active-time", "stats", "--days", "7"])).stdout
     );
     expect(stats.current).not.toHaveProperty("courses");
     expect(stats.current).not.toHaveProperty("routes");
+    expect(stats.current).not.toHaveProperty("branches");
+    expect(stats.current).not.toHaveProperty("users");
   });
 
   it("defaults to UK time, whatever this machine's zone", async () => {

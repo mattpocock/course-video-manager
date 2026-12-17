@@ -39,11 +39,13 @@ const record = (
     route?: string | null;
     startedAgoMs: number;
     endedAgoMs: number;
-  }>
+  }>,
+  userId: string | null = null
 ) =>
   Effect.runPromise(
     recordActiveTimeSpans(testDb, {
       nowMs,
+      userId,
       spans: spans.map((span) => ({
         id: crypto.randomUUID(),
         courseId: null,
@@ -58,11 +60,14 @@ const span = (
   activity: Activity,
   fromMs: number,
   toMs: number,
-  subject: { courseId?: string; videoId?: string; route?: string } = {}
+  subject: { courseId?: string; videoId?: string; route?: string } = {},
+  userId: string | null = null
 ) =>
-  record(toMs, [
-    { activity, startedAgoMs: toMs - fromMs, endedAgoMs: 0, ...subject },
-  ]);
+  record(
+    toMs,
+    [{ activity, startedAgoMs: toMs - fromMs, endedAgoMs: 0, ...subject }],
+    userId
+  );
 
 const seedCourse = async (
   name: string,
@@ -318,6 +323,215 @@ describe("Active Time by route", () => {
       },
     ]);
     expect(result.previous.routes).toEqual([]);
+  });
+});
+
+const seedUser = async (handle: string) => {
+  const name = `${handle}-${crypto.randomUUID().slice(0, 8)}`;
+  const [user] = await testDb
+    .insert(schema.users)
+    .values({ name, displayName: name, kind: "person" })
+    .returning();
+  if (!user) throw new Error("no user");
+  return { id: user.id, name };
+};
+
+const mainOf = async (courseId: string) => {
+  const [main] = await testDb
+    .execute<{ id: string }>(
+      sql`
+    SELECT id FROM ${schema.branches}
+    WHERE course_id = ${courseId} AND name = 'main' AND state = 'open'
+  `
+    )
+    .then((result) => result.rows);
+  if (!main) throw new Error("no main");
+  return main.id;
+};
+
+const seedBranch = async (courseId: string, name: string, ownerId: string) => {
+  const [branch] = await testDb
+    .insert(schema.branches)
+    .values({ courseId, name, ownerId })
+    .returning();
+  const [draft] = await testDb
+    .insert(schema.commits)
+    .values({ repoId: courseId, name: "Draft", branchId: branch?.id })
+    .returning();
+  const [section] = await testDb
+    .insert(schema.sections)
+    .values({ commitId: draft?.id ?? "", order: 1 })
+    .returning();
+  const [lesson] = await testDb
+    .insert(schema.lessons)
+    .values({ sectionId: section?.id ?? "", order: 1 })
+    .returning();
+  const [video] = await testDb
+    .insert(schema.videos)
+    .values({ lessonId: lesson?.id, title: "V", originalFootagePath: "/f" })
+    .returning();
+  return { branchId: branch?.id ?? "", videoId: video?.id ?? "" };
+};
+
+const storedBranchesAndUsers = async () =>
+  (await testDb.select().from(schema.activeTimeSpans)).map((row) => ({
+    route: row.route,
+    branchId: row.branchId,
+    userId: row.userId,
+  }));
+
+describe("Active Time by Branch and by User", () => {
+  it("stores the Branch a page was on and the User who spent it: a Branch's Video its Branch, a Course's page `main`, and none where no Course is", async () => {
+    const course = await seedCourse("Course A");
+    const someone = await seedUser("someone");
+    const branch = await seedBranch(course.courseId, "rework", someone.id);
+    const main = await mainOf(course.courseId);
+    const at = (minutes: number) => NOW_MS - minutes * MINUTE;
+
+    await span(
+      "video-review",
+      at(50),
+      at(45),
+      { videoId: branch.videoId, route: "/videos/:videoId/edit" },
+      someone.id
+    );
+    await span(
+      "planning",
+      at(40),
+      at(35),
+      { courseId: course.courseId, route: "/courses/:courseId" },
+      someone.id
+    );
+    await span(
+      "video-review",
+      at(30),
+      at(25),
+      { videoId: course.videoId, route: "/videos/:id/edit" },
+      someone.id
+    );
+    await span("other", at(20), at(15), { route: "/" }, someone.id);
+    await span("other", at(10), at(5), { route: "/gone" }, "no-such-user");
+
+    expect(await storedBranchesAndUsers()).toEqual(
+      expect.arrayContaining([
+        {
+          route: "/videos/:videoId/edit",
+          branchId: branch.branchId,
+          userId: someone.id,
+        },
+        { route: "/courses/:courseId", branchId: main, userId: someone.id },
+        { route: "/videos/:id/edit", branchId: main, userId: someone.id },
+        { route: "/", branchId: null, userId: someone.id },
+        { route: "/gone", branchId: null, userId: null },
+      ])
+    );
+  });
+
+  it("splits each window by Branch and by User, most first, with older spans under none, and a Recording Session on its Video's Branch", async () => {
+    const course = await seedCourse("Course A");
+    const someone = await seedUser("someone");
+    const other = await seedUser("other");
+    const branch = await seedBranch(course.courseId, "rework", someone.id);
+    const main = await mainOf(course.courseId);
+    const at = (minutes: number) => london(2026, 12, 10, 10, minutes, 0);
+
+    await span(
+      "planning",
+      at(0),
+      at(20),
+      { courseId: course.courseId },
+      other.id
+    );
+    await span(
+      "video-review",
+      at(20),
+      at(25),
+      { videoId: branch.videoId },
+      someone.id
+    );
+    await span("other", at(25), at(28));
+    await recordingSession({
+      startedAtMs: at(30),
+      stoppedAtMs: at(40),
+      status: "stopped",
+      videoId: branch.videoId,
+    });
+
+    const result = await stats(1);
+
+    expect(result.current.branches).toEqual([
+      {
+        branchId: main,
+        name: "main",
+        courseId: course.courseId,
+        courseName: "Course A",
+        seconds: seconds({ planning: 20 * 60 }),
+      },
+      {
+        branchId: branch.branchId,
+        name: "rework",
+        courseId: course.courseId,
+        courseName: "Course A",
+        seconds: seconds({ "video-review": 5 * 60, filming: 10 * 60 }),
+      },
+      {
+        branchId: null,
+        name: null,
+        courseId: null,
+        courseName: null,
+        seconds: seconds({ other: 3 * 60 }),
+      },
+    ]);
+    expect(result.current.users).toEqual([
+      {
+        userId: other.id,
+        name: other.name,
+        seconds: seconds({ planning: 20 * 60 }),
+      },
+      {
+        userId: null,
+        name: null,
+        seconds: seconds({ other: 3 * 60, filming: 10 * 60 }),
+      },
+      {
+        userId: someone.id,
+        name: someone.name,
+        seconds: seconds({ "video-review": 5 * 60 }),
+      },
+    ]);
+    expect(result.previous.branches).toEqual([]);
+    expect(result.previous.users).toEqual([]);
+  });
+
+  it("gives an instant two stretches of the same Activity share to the one with a Branch and a User, so filming on the Video Editor names who filmed", async () => {
+    const course = await seedCourse("Course A");
+    const someone = await seedUser("someone");
+    const branch = await seedBranch(course.courseId, "rework", someone.id);
+    const at = (minutes: number) => london(2026, 12, 10, 10, minutes, 0);
+    await recordingSession({
+      startedAtMs: at(0),
+      stoppedAtMs: at(10),
+      status: "stopped",
+      videoId: branch.videoId,
+    });
+    await span(
+      "filming",
+      at(0),
+      at(10),
+      { videoId: branch.videoId },
+      someone.id
+    );
+
+    const result = await stats(1);
+
+    expect(result.current.users).toEqual([
+      {
+        userId: someone.id,
+        name: someone.name,
+        seconds: seconds({ filming: 10 * 60 }),
+      },
+    ]);
+    expect(result.current.branches.map((b) => b.name)).toEqual(["rework"]);
   });
 });
 

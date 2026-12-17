@@ -1,5 +1,6 @@
 import { Clock, Effect, Schema } from "effect";
 import { ACTIVITIES_BY_PRECEDENCE } from "@cvm/core/features/active-time/activity";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { recordActiveTimeSpans } from "@cvm/core/services/db-active-time.server";
 import type { Database } from "@cvm/core/services/drizzle-service.server";
 
@@ -39,7 +40,12 @@ export const recordActiveTimeRequest = Effect.fn("recordActiveTimeRequest")(
       onExcessProperty: "error",
     });
     const nowMs = yield* Clock.currentTimeMillis;
-    yield* recordActiveTimeSpans(db, { nowMs, spans: request.spans });
+    const user = yield* ActingUser;
+    yield* recordActiveTimeSpans(db, {
+      nowMs,
+      userId: user.id,
+      spans: request.spans,
+    });
     return { recorded: request.spans.length };
   }
 );
