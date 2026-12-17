@@ -12,6 +12,7 @@ keeps each overlap as a CONFLICT, resolved on the Branch, never on main. Until
 it is resolved the Draft holds the Branch's side ("ours"). A Commit on the
 Branch is refused while any Conflict is unresolved; the Commit after the last
 resolution is the Merge Commit (two parents) and moves the Merge Base.
+In the app, the Conflicts view is /courses/<course id>/conflicts?branch=<name>.
 
 The Merge is stricter than git. Each Conflict has a RULE:
   field      the same field changed on both sides
