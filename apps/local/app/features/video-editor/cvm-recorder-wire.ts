@@ -186,6 +186,7 @@ export type CvmRecorderMessage =
       /** The recorder service refused a command, or saving its events failed. */
       type: "recorder-failed";
       message: string;
+      toast?: true;
     };
 
 export const CVM_RECORDER_MESSAGE_TYPES = [

@@ -41,6 +41,7 @@ import {
 import type { RecorderCapture } from "./recorder-capture";
 import { toFrontendSpeechDetectorState } from "./speech-detector-reducer";
 import { log } from "@/packages/log";
+import { toast } from "@/components/ui/toast";
 import { after } from "@/packages/clock";
 
 export type CvmRecorderStore = EffectStore<
@@ -334,6 +335,8 @@ export const useCvmRecorder = (o: {
   );
 
   useRecorderEvents(videoId, o.filming, holds, (message) => {
+    if (message.type === "recorder-failed" && message.toast)
+      toast.error(message.message);
     dispatch({ type: "recorder-message-heard", message });
   });
 

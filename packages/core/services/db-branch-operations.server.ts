@@ -16,6 +16,7 @@ import {
   openBranchNamed,
 } from "./branch-lookup.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
+import { refuseWhileRecording } from "./branch-recording-guard.server.js";
 import { branchDiff, branchStatus } from "./branch-status.server.js";
 import { updateBranchFromMain } from "./branch-update.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
@@ -203,11 +204,12 @@ export const createBranchOperations = (db: Database) => {
       Effect.gen(function* () {
         yield* authorize(tx, "course.read", courseId);
         yield* lockCourseForVersionMutation(tx, courseId);
-        const { branch } = yield* openBranchNamed(tx, courseId, name);
+        const { branch, draftId } = yield* openBranchNamed(tx, courseId, name);
         if (branch.name === MAIN_BRANCH_NAME) {
           return yield* branchRefused(tx, courseId, name, "main");
         }
         yield* authorizeBranch(tx, "branch.delete", branch);
+        yield* refuseWhileRecording(tx, branch, draftId);
         yield* tryDb(() =>
           tx
             .delete(commits)

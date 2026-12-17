@@ -20,10 +20,7 @@ import {
   createRecorderClient,
   type RecorderClientOptions,
 } from "./client.server";
-import {
-  ingestRecorderEvent,
-  unfinishedRecordingSessions,
-} from "./ingest.server";
+import { ingestAndReport, unfinishedRecordingSessions } from "./ingest.server";
 import { toDate } from "@/packages/clock";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
@@ -59,7 +56,7 @@ export type Ingest = RecorderClientOptions["ingest"];
 /** The real ingest, on the test database. */
 export const saveEvent: Ingest = (event, askEditor) =>
   Effect.runPromise(
-    ingestRecorderEvent(testDb as never, event, askEditor).pipe(
+    ingestAndReport(testDb as never, event, askEditor).pipe(
       Effect.provide(
         JobOperationsService.Default.pipe(
           Layer.provide(Layer.succeed(DrizzleService, testDb as never))
