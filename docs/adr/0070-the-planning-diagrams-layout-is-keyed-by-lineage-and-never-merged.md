@@ -26,5 +26,5 @@ A box is drawn only where the shown Draft has its Lineage. A free arrow bound to
 - A Revert leaves the layout alone. A goal it restores keeps its Lineage, so it is drawn at its last Placement: no repointing. The repointing service is gone.
 - "Deleted goal box" and "deleted Lesson box" drift are gone, and so is Restore to Database: no box can point at a missing row. A box whose row vanished from the shown Draft is taken off the canvas, and its Placement is kept.
 - Ambiguity Flags and Planning Flags read geometry from Placements, not from the document.
-- Migration 0082 rewrote every stored document to Scribbles. It first copied each document into `legacy_document` (and any goal Placement it turned relative into `legacy_placements`), so the restore SQL in its PR puts the old document back byte for byte. Those columns are not in `schema.ts`, and a later contract migration drops them.
+- Migration 0084 rewrote every stored document to Scribbles. It first copied each document into `legacy_document` (and any goal Placement it turned relative into `legacy_placements`), so the restore SQL in its PR puts the old document back byte for byte. Those columns are not in `schema.ts`, and a later contract migration drops them.
 - Placements of Lineages no Branch, Draft or Commit holds pile up. They are harmless, and can be cleared later.

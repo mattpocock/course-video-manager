@@ -1,6 +1,7 @@
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { Database } from "./drizzle-service.server.js";
+import { recordEdit } from "./edit-log.server.js";
 import {
   commits,
   learningGoals,
@@ -197,6 +198,12 @@ export const createPlanningPlacementOperations = (db: Database) => {
         cause: "No Placement was returned from the database",
       });
     }
+    yield* recordEdit(db, {
+      kind: "placement",
+      lineage: lineageId,
+      courseId,
+      action: "update",
+    });
     return toPlacement(row);
   });
 
@@ -217,6 +224,12 @@ export const createPlanningPlacementOperations = (db: Database) => {
           )
         )
     );
+    yield* recordEdit(db, {
+      kind: "placement",
+      lineage: lineageId,
+      courseId,
+      action: "delete",
+    });
     return { courseId, kind, lineageId };
   });
 
@@ -245,6 +258,12 @@ export const createPlanningPlacementOperations = (db: Database) => {
         cause: "No Placement was returned from the database",
       });
     }
+    yield* recordEdit(db, {
+      kind: "placement",
+      lineage: lineageId,
+      courseId,
+      action: "update",
+    });
     return toPlacement(row);
   });
 

@@ -14,6 +14,7 @@ import { LocalWhisperEngineLive } from "./local-whisper-engine";
 import { recorderGpuGateLayer } from "@/services/gpu-gate";
 import { stillGateRecorderUrl } from "@/services/recorder-still-gate";
 import { SIDECAR_TIMING } from "./sidecar-timing";
+import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
  * The work only the **Sidecar** does: the encodes (`FFmpegEncodeService`,
@@ -58,6 +59,7 @@ export const sidecarLayer = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(encodeLayer),
   Layer.provideMerge(layerLiveOn(jobDatabase)),
+  Layer.provideMerge(ActingUser.matt),
   Layer.provideMerge(SidecarContextLive),
   // Local Whisper: its env made ready when the Sidecar starts, and one
   // worker shared by every WhisperTranscriptionService built above.

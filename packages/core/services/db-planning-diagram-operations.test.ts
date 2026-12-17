@@ -9,6 +9,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<PlanningDiagramOperationsService>;
@@ -48,7 +49,7 @@ describe("Planning Diagram document", () => {
         document: null,
         rev: 0,
       });
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("each save carries the Rev it read, and bumps it", () =>
@@ -70,7 +71,7 @@ describe("Planning Diagram document", () => {
         document: documentB,
         rev: 2,
       });
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -112,7 +113,7 @@ describe("Planning Diagram document", () => {
         expect((yield* diagrams.getPlanningDiagram(courseId)).document).toEqual(
           scribbles
         );
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("refuses a save from a stale copy, and writes nothing", () =>
@@ -136,7 +137,7 @@ describe("Planning Diagram document", () => {
         document: documentA,
         rev: 1,
       });
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("names a missing Course as not found", () =>
@@ -150,6 +151,6 @@ describe("Planning Diagram document", () => {
 
       expect(read._tag).toBe("NotFoundError");
       expect(save._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

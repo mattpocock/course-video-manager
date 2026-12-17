@@ -1,5 +1,5 @@
 {
-  "id": "e3202345-cf30-4fc7-b7cf-7922ab610c3d",
+  "id": "0c17b152-fc25-4abe-a182-71f65a26f757",
   "prevId": "ad204efd-6520-4d4d-9c7f-c9391bab64db",
   "version": "7",
   "dialect": "postgresql",
@@ -5055,7 +5055,7 @@
       "checkConstraints": {
         "edit_entity_kind_valid": {
           "name": "edit_entity_kind_valid",
-          "value": "\"course-video-manager_edit\".\"entity_kind\" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member')"
+          "value": "\"course-video-manager_edit\".\"entity_kind\" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member', 'course', 'pitch', 'diagram', 'diagram-component', 'thumbnail', 'clip-mockup-comment', 'video-file', 'learning-goal-dependency', 'planning-diagram', 'placement')"
         },
         "edit_action_valid": {
           "name": "edit_action_valid",

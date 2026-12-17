@@ -8,6 +8,7 @@ const THE_GATE = [
   "packages/core/db/schema.ts",
   "packages/core/services/db-planning-diagram-operations.server.ts",
 ];
+const READS_ROW_KEYS_ONLY = ["packages/core/services/edit-log.server.ts"];
 
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -30,6 +31,16 @@ describe("the stored Planning Diagram document", () => {
       })
       .map((path) => relative(REPO, path));
 
-    expect(readers.sort()).toEqual(THE_GATE);
+    expect(readers.sort()).toEqual(
+      [...THE_GATE, ...READS_ROW_KEYS_ONLY].sort()
+    );
+  });
+
+  it("is never read by the Edit Log, which reads only a row's id and Course", () => {
+    for (const path of READS_ROW_KEYS_ONLY) {
+      const text = readFileSync(join(REPO, path), "utf-8");
+      expect(text).not.toMatch(/planningDiagrams\.document\b/);
+      expect(text).not.toMatch(/select\(\)\s*\.from\(planningDiagrams\)/);
+    }
   });
 });
