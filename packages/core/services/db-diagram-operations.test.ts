@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<DiagramOperationsService>;
@@ -41,7 +42,7 @@ describe("createDiagram", () => {
       expect(diagram.archived).toBe(false);
       expect(diagram.createdAt).toBeInstanceOf(Date);
       expect(diagram.updatedAt).toBeInstanceOf(Date);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("auto-increments Untitled N avoiding used numbers", () =>
@@ -55,7 +56,7 @@ describe("createDiagram", () => {
 
       const d3 = yield* diagramOps.createDiagram();
       expect(d3.name).toBe("Untitled 3");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fills gaps in Untitled N numbering", () =>
@@ -69,7 +70,7 @@ describe("createDiagram", () => {
 
       const d4 = yield* diagramOps.createDiagram();
       expect(d4.name).toBe("Untitled 1");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -82,7 +83,7 @@ describe("createDiagram", () => {
 
         const d2 = yield* diagramOps.createDiagram();
         expect(d2.name).toBe("Untitled 1");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("does not count archived Untitled N names toward numbering", () =>
@@ -95,7 +96,7 @@ describe("createDiagram", () => {
 
       const d2 = yield* diagramOps.createDiagram();
       expect(d2.name).toBe("Untitled 1");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -117,7 +118,7 @@ describe("listDiagrams", () => {
       expect(list).toHaveLength(2);
       expect(list[0]!.id).toBe(d1.id);
       expect(list[1]!.id).toBe(d2.id);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("includes archived diagrams when requested", () =>
@@ -130,7 +131,7 @@ describe("listDiagrams", () => {
 
       const list = yield* diagramOps.listDiagrams({ includeArchived: true });
       expect(list).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("filters by name substring case-insensitively", () =>
@@ -150,7 +151,7 @@ describe("listDiagrams", () => {
         nameFilter: "architecture",
       });
       expect(list).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -185,7 +186,7 @@ describe("listDiagrams", () => {
         });
         expect(withoutArchived).toHaveLength(1);
         expect(withoutArchived[0]!.name).toBe("Architecture Overview");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -204,7 +205,7 @@ describe("listDiagrams payload", () => {
         "name",
         "updatedAt",
       ]);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -222,7 +223,7 @@ describe("getDiagramHead", () => {
         headScene: scene,
         updatedAt: updated.updatedAt,
       });
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fails with NotFoundError for missing id", () =>
@@ -232,7 +233,7 @@ describe("getDiagramHead", () => {
         .getDiagramHead("nonexistent-id")
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -245,7 +246,7 @@ describe("getDiagram", () => {
         .pipe(Effect.flip);
 
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -265,7 +266,7 @@ describe("updateDiagram", () => {
         originalUpdatedAt.getTime()
       );
       expect((yield* diagramOps.getDiagram(created.id)).name).toBe("New Name");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("archives a diagram", () =>
@@ -277,7 +278,7 @@ describe("updateDiagram", () => {
         archived: true,
       });
       expect(updated.archived).toBe(true);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("empty fields object still bumps updatedAt", () =>
@@ -293,7 +294,7 @@ describe("updateDiagram", () => {
       expect(updated.updatedAt.getTime()).toBeGreaterThan(
         created.updatedAt.getTime()
       );
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -314,7 +315,7 @@ describe("updateDiagramHead", () => {
       expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(
         created.updatedAt.getTime()
       );
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("clears headScene when set to null", () =>
@@ -327,7 +328,7 @@ describe("updateDiagramHead", () => {
 
       const cleared = yield* diagramOps.updateDiagramHead(created.id, null);
       expect(cleared.headScene).toBeNull();
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -361,7 +362,7 @@ describe("updateDiagramHead", () => {
           expectedHash: hashHead(theirs),
         });
         expect(stored.headScene).toEqual(later);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -388,7 +389,7 @@ describe("createSnapshot", () => {
       expect(snapshot.contentHash.length).toBe(64);
       expect(snapshot.preserved).toBe(true);
       expect(snapshot.createdAt).toBeInstanceOf(Date);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("deduplicates by contentHash — returns existing row", () =>
@@ -404,7 +405,7 @@ describe("createSnapshot", () => {
       expect(first.preserved).toBe(false);
       expect(second.id).toBe(first.id);
       expect(second.contentHash).toBe(first.contentHash);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("dedup does not flip preserved:true back to false", () =>
@@ -419,7 +420,7 @@ describe("createSnapshot", () => {
       });
 
       expect(second.preserved).toBe(true);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -440,7 +441,7 @@ describe("createSnapshot", () => {
         });
         expect(second.id).toBe(first.id);
         expect(second.preserved).toBe(true);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("different headScene content produces a new snapshot row", () =>
@@ -461,7 +462,7 @@ describe("createSnapshot", () => {
       expect(second.id).not.toBe(first.id);
       expect(second.contentHash).not.toBe(first.contentHash);
       expect(second.scene).toEqual(scene2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fails with NotFoundError when diagram does not exist", () =>
@@ -471,7 +472,7 @@ describe("createSnapshot", () => {
         .createSnapshot("nonexistent-id", {})
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fails when headScene is null", () =>
@@ -483,6 +484,6 @@ describe("createSnapshot", () => {
         .createSnapshot(diagram.id, {})
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

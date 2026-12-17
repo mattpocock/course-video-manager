@@ -6,7 +6,7 @@ export const editsOfClipServiceEvent = (
   result: unknown
 ): RecordEditInput[] => {
   const each = (
-    kind: RecordEditInput["kind"],
+    kind: Exclude<RecordEditInput["kind"], "placement">,
     ids: readonly string[],
     action: RecordEditInput["action"]
   ): RecordEditInput[] => [...new Set(ids)].map((id) => ({ kind, id, action }));

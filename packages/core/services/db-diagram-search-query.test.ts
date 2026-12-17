@@ -9,6 +9,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<DiagramOperationsService>;
@@ -64,7 +65,7 @@ describe("searchDiagrams", () => {
         const results = yield* diagramOps.searchDiagrams("boundary");
         expect(results).toHaveLength(2);
         expect(results.every((r) => r.diagramId === diagram.id)).toBe(true);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("AND across terms: multi-word requires all words", () =>
@@ -82,7 +83,7 @@ describe("searchDiagrams", () => {
 
       const noMatch = yield* diagramOps.searchDiagrams("boundary unrelated");
       expect(noMatch).toHaveLength(0);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("OR widens the search across terms", () =>
@@ -97,7 +98,7 @@ describe("searchDiagrams", () => {
 
       const results = yield* diagramOps.searchDiagrams("boundary or crossing");
       expect(results).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("stemming matches word forms (boundary → boundaries)", () =>
@@ -111,7 +112,7 @@ describe("searchDiagrams", () => {
 
       const results = yield* diagramOps.searchDiagrams("boundary");
       expect(results).toHaveLength(1);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -130,7 +131,7 @@ describe("searchDiagrams", () => {
         expect(results[0]!.source).toBe("current");
         expect(results[0]!.snapshotId).toBeNull();
         expect(results[0]!.diagramId).toBe(diagram.id);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("head↔snapshot dedup: identical head shows only snapshot", () =>
@@ -150,7 +151,7 @@ describe("searchDiagrams", () => {
       expect(results).toHaveLength(1);
       expect(results[0]!.snapshotId).toBe(snapshot.id);
       expect(results[0]!.source).toBe("snapshot");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("results ordered by GREATEST(lastClipPinAt, updatedAt) desc", () =>
@@ -169,7 +170,7 @@ describe("searchDiagrams", () => {
       expect(results).toHaveLength(2);
       expect(results[0]!.diagramId).toBe(d2.id);
       expect(results[1]!.diagramId).toBe(d1.id);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("name-only match returns current head, not all snapshots", () =>
@@ -201,7 +202,7 @@ describe("searchDiagrams", () => {
       expect(results).toHaveLength(1);
       expect(results[0]!.source).toBe("current");
       expect(results[0]!.diagramName).toBe("Architecture Overview");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("excludes archived diagrams", () =>
@@ -216,7 +217,7 @@ describe("searchDiagrams", () => {
 
       const results = yield* diagramOps.searchDiagrams("boundary");
       expect(results).toHaveLength(0);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("excludes archived snapshots", () =>
@@ -239,7 +240,7 @@ describe("searchDiagrams", () => {
 
       const results = yield* diagramOps.searchDiagrams("boundary");
       expect(results.every((r) => r.snapshotId !== snapshot.id)).toBe(true);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("head with null headScene does not appear", () =>
@@ -250,6 +251,6 @@ describe("searchDiagrams", () => {
 
       const results = yield* diagramOps.searchDiagrams("boundary");
       expect(results.filter((r) => r.source === "current")).toHaveLength(0);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

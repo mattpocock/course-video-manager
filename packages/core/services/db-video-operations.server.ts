@@ -473,6 +473,11 @@ const createVideoOperationsUnwrapped = (db: Database, deps: VideoOpsDeps) => {
         });
       }
 
+      yield* recordEdit(db, {
+        kind: "video",
+        id: videoResult.id,
+        action: "create",
+      });
       return videoResult;
     }
   );

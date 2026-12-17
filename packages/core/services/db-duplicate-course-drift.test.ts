@@ -10,6 +10,7 @@ import {
 import * as schema from "../db/schema.js";
 import { eq, getTableColumns } from "drizzle-orm";
 import { toDate } from "../features/time/clock.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CourseOperationsService>;
@@ -26,8 +27,12 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, CourseOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, CourseOperationsService | ActingUser>
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 describe("duplicateCourse — schema-drift guard", () => {
   const COPY_SPEC = {

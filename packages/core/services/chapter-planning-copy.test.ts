@@ -231,7 +231,10 @@ describe("Chapter-based planning in a copy", () => {
     const { course, video } = await seedPlannedVideo();
 
     const { version } = await Effect.runPromise(
-      makeDuplicateCourse(db())({ sourceCourseId: course.id, name: "Copy" })
+      makeDuplicateCourse(db())({
+        sourceCourseId: course.id,
+        name: "Copy",
+      }).pipe(Effect.provide(ActingUser.test))
     );
 
     const source = await planOf(video.id);
