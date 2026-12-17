@@ -96,7 +96,11 @@ function Editors({ branch }: { branch: OpenBranchRow }) {
         </span>
       ))}
       {branch.canManageEditors && (
-        <fetcher.Form method="post" className="flex items-center gap-1">
+        <fetcher.Form
+          key={branch.editors.join(",")}
+          method="post"
+          className="flex items-center gap-1"
+        >
           <input type="hidden" name="intent" value="add-editor" />
           <input type="hidden" name="name" value={branch.name} />
           <Input
@@ -285,7 +289,7 @@ export function BranchesPage({ page }: { page: BranchesPageData }) {
           Member sees every Branch; only its owner, its Branch Editors and
           Admins edit it, and only its owner and Admins delete it.
         </p>
-        {page.canCreate && <CreateBranchForm />}
+        {page.canCreate && <CreateBranchForm key={open.length} />}
         <h2 className="mb-2 text-lg font-semibold">Open</h2>
         {open.length === 0 ? (
           <p className="mb-8 text-muted-foreground">No open Branches.</p>

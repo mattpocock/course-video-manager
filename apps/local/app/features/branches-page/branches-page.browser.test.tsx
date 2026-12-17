@@ -154,6 +154,7 @@ describe("the Branches page", () => {
     await page.getByRole("button", { name: "Create Branch" }).click();
 
     await expect.element(row("rework")).toBeVisible();
+    await expect.element(page.getByLabelText("New Branch")).toHaveValue("");
     await expect
       .element(row("rework").getByLabelText("Uncommitted changes"))
       .toHaveTextContent("0 uncommitted changes");
@@ -185,6 +186,9 @@ describe("the Branches page", () => {
         })
       )
       .toBeVisible();
+    await expect
+      .element(page.getByLabelText("Branch Editor to add to rework"))
+      .toHaveValue("");
 
     await row("rework").getByRole("button", { name: "Delete" }).click();
     const dialog = page.getByRole("dialog");
