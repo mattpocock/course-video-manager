@@ -54,7 +54,6 @@ export interface PlanningRuntime {
   acknowledgeRename(shapeId: TLShapeId): void;
   acknowledgeAllRenames(): void;
   removeFromDiagram(shapeIds: readonly TLShapeId[]): void;
-  restoreBox(shapeId: TLShapeId): void;
   setPriority(shapeIds: readonly TLShapeId[], priority: number): void;
   unplace(shapeIds: readonly TLShapeId[]): void;
   placeGoal(goalId: string, at?: { x: number; y: number }): void;

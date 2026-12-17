@@ -8,6 +8,7 @@ import {
   type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import { PlanningTray } from "./planning-tray";
+import { goalBoxes } from "./canvas-facts";
 import { createTrayFolding } from "./tray-folding";
 import {
   arrowCount,
@@ -95,22 +96,20 @@ describe("while an arrow is being dragged", () => {
   });
 });
 
-describe("restoring a goal an agent deleted", () => {
-  it("says which of them would now close a loop, and leaves that one out", async () => {
+describe("a goal an agent deleted", () => {
+  it("has its box taken off the canvas, and is never deleted again by it", async () => {
     const store = await openDiagram();
-    store.addDependency({ prerequisiteId: "b", dependentId: "c" });
+
     store.deleteGoal("b");
-    store.addDependency({ prerequisiteId: "c", dependentId: "a" });
+    await nextFrame();
+    await nextFrame();
 
-    runtime?.restoreBox(boxOf("b").id);
-
-    expect(loops).toEqual([
-      "Write a synthetic generic → Infer a synthetic return → Read a synthetic annotation → Write a synthetic generic",
-    ]);
-    expect(store.getState().dependencies).toEqual([
-      { prerequisiteId: "c", dependentId: "a" },
-      { prerequisiteId: "a", dependentId: "b" },
-    ]);
+    expect(
+      goalBoxes(editor)
+        .map((box) => box.props.goalId)
+        .sort()
+    ).toEqual(["a", "c"]);
+    expect(store.getState().goals.map((goal) => goal.id)).toEqual(["a", "c"]);
   });
 });
 
@@ -153,21 +152,6 @@ describe("the right-click menu on a box", () => {
     expect(page.getByTestId("context-menu.delete").elements()).toHaveLength(0);
   });
 
-  it("offers only Remove from Diagram, no Delete, on a box whose goal was deleted", async () => {
-    const store = await openDiagram();
-    store.deleteGoal("c");
-    await nextFrame();
-
-    await rightClick("Infer a synthetic return");
-    await expect
-      .element(page.getByText("Remove from Diagram", { exact: true }))
-      .toBeVisible();
-
-    expect(page.getByText("Delete", { exact: true }).elements()).toHaveLength(
-      0
-    );
-  });
-
   it("leaves tldraw's Delete on a note", async () => {
     await openDiagram();
     const { x, y } = editor.getViewportPageBounds();
@@ -186,17 +170,6 @@ describe("the right-click menu on a box", () => {
     expect(page.getByText("Delete", { exact: true }).elements()).toHaveLength(
       1
     );
-  });
-
-  it("offers Restore to Database on a box whose goal was deleted", async () => {
-    const store = await openDiagram();
-    store.deleteGoal("c");
-    await nextFrame();
-
-    await rightClick("Infer a synthetic return");
-    await page.getByText("Restore to Database").click();
-
-    expect(store.getState().goals.map((goal) => goal.id)).toContain("c");
   });
 
   it("changes the box's Section colour", async () => {

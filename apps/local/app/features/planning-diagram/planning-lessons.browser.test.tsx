@@ -8,7 +8,7 @@ import {
 import { lessonBoxes } from "./canvas-facts";
 import { isLessonShape } from "./lesson-shape-type";
 import { planningPaletteCommands } from "./planning-palette";
-import { loadCanvasDocument, readCanvasDocument } from "./planning-persistence";
+import { readCanvasDocument } from "./planning-persistence";
 import { SECTION_COLOURS } from "./section-colours";
 import { createTrayFolding } from "./tray-folding";
 import {
@@ -211,7 +211,7 @@ describe("a Lesson box", () => {
     );
   });
 
-  it("keeps its position and size through a reload of the saved document", async () => {
+  it("keeps its position, and at least its size (the canvas only grows a box to fit), through a reload from its Placement", async () => {
     await openLessons();
     runCommand("add-missing-lessons");
     const box = lessonBoxOf("lesson-of-section-1");
@@ -224,18 +224,15 @@ describe("a Lesson box", () => {
     });
     const saved = structuredClone(readCanvasDocument(editor));
 
-    current().dispose();
-    editor.run(
-      () => editor.deleteShapes([...editor.getCurrentPageShapeIds()]),
-      { history: "ignore" }
+    await openDiagramOn(
+      createInMemoryPlanningStore(lessonSeed, { newId: nextId }),
+      { document: saved }
     );
-    loadCanvasDocument(editor, saved);
 
-    expect(lessonBoxOf("lesson-of-section-1")).toMatchObject({
-      x: 1234,
-      y: -567,
-      props: { w: 640, h: 360, lessonId: "lesson-of-section-1" },
-    });
+    const reloaded = lessonBoxOf("lesson-of-section-1");
+    expect(reloaded).toMatchObject({ x: 1234, y: -567 });
+    expect(reloaded.props.w).toBeGreaterThanOrEqual(640);
+    expect(reloaded.props.h).toBeGreaterThanOrEqual(360);
   });
 });
 
@@ -314,49 +311,33 @@ describe("a Lesson that was archived", () => {
     });
   };
 
-  it("shows its box as deleted, and the Ctrl+K fix removes it", async () => {
+  it("has its box taken off the canvas, and keeps its Placement for when it comes back", async () => {
     const store = await openLessons();
     runCommand("add-missing-lessons");
+    const box = lessonBoxOf("lesson-of-section-1");
+    const before = store.snapshot();
 
     archive(store);
     await nextFrame();
-
-    expect(current().drift.get().deletedLessonBoxes).toEqual([
-      {
-        shapeId: lessonBoxOf("lesson-of-section-1").id,
-        lessonId: "lesson-of-section-1",
-      },
-    ]);
-    await expect.element(page.getByText("Lesson deleted")).toBeVisible();
-    runCommand("remove-deleted-lessons");
+    await nextFrame();
 
     expect(lessonBoxes(editor).map((b) => b.props.lessonId)).toEqual([
       "lesson-of-section-2",
     ]);
-    expect(current().drift.get().deletedLessonBoxes).toEqual([]);
-  });
+    expect(
+      planningPaletteCommands(current(), createTrayFolding("course")).map(
+        (c) => c.id
+      )
+    ).not.toContain("remove-deleted-lessons");
 
-  it("its box's menu offers Remove from Diagram and no Rename", async () => {
-    const store = await openLessons();
-    runCommand("add-missing-lessons");
-    archive(store);
-    await nextFrame();
+    const saved = structuredClone(readCanvasDocument(editor));
+    const back = createInMemoryPlanningStore(lessonSeed, { newId: nextId });
+    back.adopt(before);
+    await openDiagramOn(back, { document: saved });
 
-    editor.selectNone();
-    await userEvent.click(page.getByText("Synthetic Lesson"), {
-      button: "right",
+    expect(lessonBoxOf("lesson-of-section-1")).toMatchObject({
+      x: box.x,
+      y: box.y,
     });
-    const remove = page.getByTestId(
-      "context-menu.planning-remove-lesson-from-diagram"
-    );
-    await expect.element(remove).toHaveTextContent(/^Remove from Diagram$/);
-    await expect
-      .element(page.getByTestId("context-menu.planning-rename-lesson"))
-      .not.toBeInTheDocument();
-    await remove.click();
-
-    expect(lessonBoxes(editor).map((b) => b.props.lessonId)).toEqual([
-      "lesson-of-section-2",
-    ]);
   });
 });

@@ -22,8 +22,6 @@ export interface CanvasFacts<ShapeId extends string = string> {
 export interface DriftReport<ShapeId extends string = string> {
   /** Goals with no box: the unplaced tray, in the store's order. */
   unplacedGoals: PlanningGoal[];
-  /** Boxes whose goal the store no longer has. */
-  deletedGoalBoxes: { shapeId: ShapeId; goalId: string }[];
   /** Boxes whose goal's title changed since the box last accepted it. */
   renamedBoxes: {
     shapeId: ShapeId;
@@ -33,8 +31,6 @@ export interface DriftReport<ShapeId extends string = string> {
   }[];
   /** Live Lessons with no box, in the store's order. */
   unplacedLessons: PlanningLesson[];
-  /** Lesson boxes whose Lesson the store no longer has (archived). */
-  deletedLessonBoxes: { shapeId: ShapeId; lessonId: string }[];
 }
 
 /**
@@ -46,15 +42,11 @@ export function computeDrift<ShapeId extends string>(
   store: PlanningState
 ): DriftReport<ShapeId> {
   const goals = new Map(store.goals.map((goal) => [goal.id, goal]));
-  const lessons = new Map(store.lessons.map((lesson) => [lesson.id, lesson]));
   const placedLessons = new Set(canvas.lessonBoxes.map((b) => b.lessonId));
   const placed = new Set(canvas.boxes.map((b) => b.goalId));
 
   return {
     unplacedGoals: store.goals.filter((goal) => !placed.has(goal.id)),
-    deletedGoalBoxes: canvas.boxes
-      .filter((b) => !goals.has(b.goalId))
-      .map(({ shapeId, goalId }) => ({ shapeId, goalId })),
     renamedBoxes: canvas.boxes.flatMap(({ shapeId, goalId, seenTitle }) => {
       const goal = goals.get(goalId);
       if (!goal || goal.title === seenTitle) return [];
@@ -63,8 +55,5 @@ export function computeDrift<ShapeId extends string>(
     unplacedLessons: store.lessons.filter(
       (lesson) => !placedLessons.has(lesson.id)
     ),
-    deletedLessonBoxes: canvas.lessonBoxes
-      .filter((b) => !lessons.has(b.lessonId))
-      .map(({ shapeId, lessonId }) => ({ shapeId, lessonId })),
   };
 }

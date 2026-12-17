@@ -156,68 +156,54 @@ describe("course validate", () => {
     ]);
   });
 
-  it("prints the Ambiguity Flags from the stored Planning Diagram beside the data flags; a goal box over another Lesson's box, or outside its own, raises none", async () => {
+  it("prints the Ambiguity Flags from the Placements beside the data flags; a goal box over another Lesson's box, or outside its own, raises none", async () => {
     const inBoth = await goal("In both", s.lessonId);
     const covered = await goal("Covered", null);
     const strayed = await goal("Strayed", laterSectionLessonId);
     await setLessonDependencies(laterSectionLessonId, []);
-    const box = (
+    const lineageOfLesson = async (id: string) => {
+      const [row] = await testDb
+        .select({ lineageId: schema.lessons.lineageId })
+        .from(schema.lessons)
+        .where(eq(schema.lessons.id, id));
+      if (!row) throw new Error(`no Lesson ${id}`);
+      return row.lineageId;
+    };
+    const lineageOfGoal = async (id: string) => {
+      const [row] = await testDb
+        .select({ lineageId: schema.learningGoals.lineageId })
+        .from(schema.learningGoals)
+        .where(eq(schema.learningGoals.id, id));
+      if (!row) throw new Error(`no goal ${id}`);
+      return row.lineageId;
+    };
+    const box = async (
+      kind: "goal" | "lesson",
       id: string,
-      type: string,
       x: number,
       y: number,
-      props: object
+      w: number,
+      h: number
     ) => ({
-      [`shape:${id}`]: {
-        typeName: "shape",
-        id: `shape:${id}`,
-        type,
-        x,
-        y,
-        rotation: 0,
-        parentId: "page:page",
-        props,
-      },
-    });
-    await testDb.insert(schema.planningDiagrams).values({
       courseId: s.courseId,
-      rev: 1,
-      document: {
-        schema: { schemaVersion: 2, sequences: {} },
-        store: {
-          ...box("l1", "cvm-lesson", 0, 0, {
-            lessonId: s.lessonId,
-            w: 500,
-            h: 300,
-          }),
-          ...box("l2", "cvm-lesson", 400, 0, {
-            lessonId: laterLessonId,
-            w: 500,
-            h: 300,
-          }),
-          ...box("l3", "cvm-lesson", 0, 1000, {
-            lessonId: laterSectionLessonId,
-            w: 500,
-            h: 300,
-          }),
-          ...box("g1", "cvm-learning-goal", 320, 100, {
-            goalId: inBoth,
-            w: 160,
-            h: 100,
-          }),
-          ...box("g2", "cvm-learning-goal", 700, 100, {
-            goalId: covered,
-            w: 100,
-            h: 100,
-          }),
-          ...box("g3", "cvm-learning-goal", 2000, 2000, {
-            goalId: strayed,
-            w: 100,
-            h: 100,
-          }),
-        },
-      },
+      kind,
+      lineageId:
+        kind === "goal" ? await lineageOfGoal(id) : await lineageOfLesson(id),
+      x,
+      y,
+      w,
+      h,
     });
+    await testDb
+      .insert(schema.planningPlacements)
+      .values([
+        await box("lesson", s.lessonId, 0, 0, 500, 300),
+        await box("lesson", laterLessonId, 400, 0, 500, 300),
+        await box("lesson", laterSectionLessonId, 0, 1000, 500, 300),
+        await box("goal", inBoth, 320, 100, 160, 100),
+        await box("goal", covered, 700, 100, 100, 100),
+        await box("goal", strayed, 2000, 1000, 100, 100),
+      ]);
 
     const { stdout, exitCode } = await validate();
 

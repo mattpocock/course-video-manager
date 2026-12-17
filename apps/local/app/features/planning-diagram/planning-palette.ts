@@ -25,24 +25,6 @@ export function planningPaletteCommands(
       icon: "square-dashed",
       run: () => runtime.placeMissingLessons(),
     },
-    drift.deletedGoalBoxes.length > 0 && {
-      id: "remove-deleted-goals",
-      label: `Remove deleted goals from diagram${count(drift.deletedGoalBoxes.length)}`,
-      hint: "Take the red boxes off the canvas",
-      icon: "eraser",
-      run: () =>
-        runtime.removeFromDiagram(drift.deletedGoalBoxes.map((b) => b.shapeId)),
-    },
-    drift.deletedLessonBoxes.length > 0 && {
-      id: "remove-deleted-lessons",
-      label: `Remove deleted Lessons from diagram${count(drift.deletedLessonBoxes.length)}`,
-      hint: "Take the boxes of archived Lessons off the canvas",
-      icon: "eraser",
-      run: () =>
-        runtime.removeFromDiagram(
-          drift.deletedLessonBoxes.map((b) => b.shapeId)
-        ),
-    },
     sync.length > 0 && {
       id: "sync-lesson-dependencies",
       label: `Sync Lesson Dependencies${count(sync.length)}`,

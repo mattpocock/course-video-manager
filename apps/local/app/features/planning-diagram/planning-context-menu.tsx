@@ -467,14 +467,6 @@ function GoalBoxMenu({
             onSelect={() => runtime.acknowledgeRename(target.shapeId)}
           />
         )}
-        {target.deleted && (
-          <TldrawUiMenuItem
-            id="planning-restore-goal"
-            label="Restore to Database"
-            iconLeft={menuIcon(STANDARD_ACTIONS.unarchive.icon)}
-            onSelect={() => runtime.restoreBox(target.shapeId)}
-          />
-        )}
         {target.sectionId !== null && (
           <SectionColourMenu
             runtime={runtime}

@@ -20,10 +20,14 @@ import { log } from "@/packages/log";
 import { createDatabasePlanningStore } from "@/packages/planning-diagram/database-store";
 import {
   createPlanningDocumentStore,
+  type PlanningDocument,
   type PlanningDocumentStore,
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
-import type { PlanningSeed } from "@/packages/planning-diagram/store";
+import type {
+  PlanningSeed,
+  PlanningState,
+} from "@/packages/planning-diagram/store";
 import {
   createPlacementStore,
   type SavedPlacement,
@@ -46,6 +50,7 @@ import {
   planningPageReducer,
 } from "./planning-page-reducer";
 import { planningPaletteCommands } from "./planning-palette";
+import { legacyBoxPlacements } from "./box-placements";
 import {
   autosaveCanvas,
   forgetReadLegacyStorage,
@@ -300,8 +305,10 @@ export function PlanningDiagramPage({
     const documents = documentsRef.current;
     documents?.flush();
     await documents?.settled();
+    const layout = legacyLayout(diff.request.document, store.getState());
     const answer = await importLegacy(courseId, {
       ...diff.request,
+      document: layout.scribbles,
       rev: documents?.rev() ?? diagramRef.current.rev,
     });
     if (!answer.ok) {
@@ -310,25 +317,19 @@ export function PlanningDiagramPage({
       return false;
     }
     forgetReadLegacyStorage(courseId, legacy);
-    if (answer.rev !== null && diff.request.document) {
+    for (const { box, spot } of layout.placements)
+      placementStore.place(box, spot);
+    if (answer.rev !== null && layout.scribbles) {
       documents?.adoptDatabase({
-        document: diff.request.document,
+        document: layout.scribbles,
         rev: answer.rev,
       });
     }
     revalidateRef.current();
-    const describe = (loop: readonly string[]) =>
-      runtimeRef.current?.describeLoop(loop) ?? "";
-    const left = [
-      ...answer.refusedLoops.map(
-        (loop) => `Not saved, it would close a loop: ${describe(loop)}`
-      ),
-      ...(answer.notImported.length > 0
-        ? [
-            `${plural(answer.notImported.length, "dependency", "dependencies")} not saved: a goal changed elsewhere.`,
-          ]
-        : []),
-    ];
+    const left = leftUnsaved(
+      answer,
+      (loop) => runtimeRef.current?.describeLoop(loop) ?? ""
+    );
     if (left.length === 0) toast.success("Saved this browser's diagram.");
     else toast.warning(`Saved this browser's diagram. ${left.join(" ")}`);
     return true;
@@ -573,4 +574,34 @@ function PlanningHeader({
       <h1 className="text-sm font-semibold">Planning diagram</h1>
     </header>
   );
+}
+
+function legacyLayout(
+  document: PlanningDocument | null,
+  state: PlanningState
+): Pick<ReturnType<typeof legacyBoxPlacements>, "placements"> & {
+  scribbles: PlanningDocument | null;
+} {
+  return document
+    ? legacyBoxPlacements(document, state)
+    : { scribbles: null, placements: [] };
+}
+
+function leftUnsaved(
+  answer: {
+    refusedLoops: readonly (readonly string[])[];
+    notImported: readonly unknown[];
+  },
+  describe: (loop: readonly string[]) => string
+): string[] {
+  return [
+    ...answer.refusedLoops.map(
+      (loop) => `Not saved, it would close a loop: ${describe(loop)}`
+    ),
+    ...(answer.notImported.length > 0
+      ? [
+          `${plural(answer.notImported.length, "dependency", "dependencies")} not saved: a goal changed elsewhere.`,
+        ]
+      : []),
+  ];
 }

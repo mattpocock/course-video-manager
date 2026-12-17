@@ -8,10 +8,9 @@ import {
   useEditor,
   useValue,
   type RecordProps,
-  type TLShapeId,
 } from "tldraw";
 import { useLayoutEffect, useRef } from "react";
-import { AlertTriangle, Check, RotateCcw, Trash2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AmbiguityFlag } from "@/packages/planning-diagram/flags";
 import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
@@ -262,9 +261,6 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
               </p>
             )
           )}
-          {deleted && (
-            <DeletedGoalActions shapeId={shape.id} runtime={runtime} />
-          )}
         </div>
       </div>
     </HTMLContainer>
@@ -337,42 +333,5 @@ function RenamedBadge({
       Renamed
       <Check className="size-3" />
     </button>
-  );
-}
-
-function DeletedGoalActions({
-  shapeId,
-  runtime,
-}: {
-  shapeId: TLShapeId;
-  runtime: PlanningRuntime;
-}) {
-  return (
-    <div className="mt-auto flex items-center gap-1.5 text-[11px]">
-      <AlertTriangle className="size-3.5 shrink-0 text-red-400" />
-      <span className="mr-auto truncate text-red-300">
-        Deleted from database
-      </span>
-      <button
-        type="button"
-        title="Remove from diagram"
-        onPointerDown={stopEventPropagation}
-        onClick={() => runtime.removeFromDiagram([shapeId])}
-        className="inline-flex items-center gap-1 rounded-md bg-zinc-800 px-1.5 py-1 text-zinc-200 hover:bg-zinc-700"
-      >
-        <Trash2 className="size-3" />
-        Remove
-      </button>
-      <button
-        type="button"
-        title="Restore to database"
-        onPointerDown={stopEventPropagation}
-        onClick={() => runtime.restoreBox(shapeId)}
-        className="inline-flex items-center gap-1 rounded-md bg-red-500/90 px-1.5 py-1 text-white hover:bg-red-500"
-      >
-        <RotateCcw className="size-3" />
-        Restore
-      </button>
-    </div>
   );
 }

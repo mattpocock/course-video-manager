@@ -1,10 +1,17 @@
 import { Either, Schema } from "effect";
 import {
+  getArrowBindings,
+  getArrowTerminalsInArrowSpace,
   getSnapshot,
+  isShapeId,
   loadSnapshot,
   type Editor,
+  type TLArrowShape,
+  type TLBinding,
+  type TLShape,
   type TLStoreSnapshot,
 } from "tldraw";
+import { scribblesOf } from "@cvm/core/lib/planning-scribbles";
 import { httpRequest } from "@/packages/http";
 import { readStored, removeStoredByPrefix } from "@/hooks/use-local-storage";
 import {
@@ -19,8 +26,9 @@ import type {
   PlacementStore,
 } from "@/packages/planning-diagram/placement-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
-import { withoutGoalArrows } from "./stored-goal-arrows";
-import { placeBoxes, rekeyBoxes } from "./box-placements";
+import { placeBoxes } from "./box-placements";
+import { isLearningGoalShape } from "./learning-goal-shape-type";
+import { isLessonShape } from "./lesson-shape-type";
 import type {
   LegacyData,
   LegacyImport,
@@ -54,17 +62,103 @@ export function planningDocumentDatabase(courseId: string): DocumentDatabase {
   };
 }
 
+const parkedBindings = new WeakMap<Editor, TLBinding[]>();
+
+const isArrowShape = (shape: TLShape | undefined): shape is TLArrowShape =>
+  shape?.type === "arrow";
+
+function withArrowEndsWhereTheyAre(
+  editor: Editor,
+  document: PlanningDocument
+): PlanningDocument {
+  const boundToBox = new Set(
+    Object.values(document.store).flatMap((record) => {
+      if (!isRecord(record) || record["typeName"] !== "binding") return [];
+      const toId = record["toId"];
+      const fromId = record["fromId"];
+      if (typeof toId !== "string" || typeof fromId !== "string") return [];
+      const target = isShapeId(toId) ? editor.getShape(toId) : undefined;
+      return target && (isLearningGoalShape(target) || isLessonShape(target))
+        ? [fromId]
+        : [];
+    })
+  );
+  if (boundToBox.size === 0) return document;
+  const store = { ...document.store };
+  for (const arrowId of boundToBox) {
+    const arrow = isShapeId(arrowId) ? editor.getShape(arrowId) : undefined;
+    const record = store[arrowId];
+    if (!isArrowShape(arrow) || !isRecord(record)) continue;
+    const ends = getArrowTerminalsInArrowSpace(
+      editor,
+      arrow,
+      getArrowBindings(editor, arrow)
+    );
+    const props = isRecord(record["props"]) ? record["props"] : {};
+    store[arrowId] = {
+      ...record,
+      props: {
+        ...props,
+        start: { x: ends.start.x, y: ends.start.y },
+        end: { x: ends.end.x, y: ends.end.y },
+      },
+    };
+  }
+  return { ...document, store };
+}
+
+function withParkedBindings(
+  editor: Editor,
+  document: PlanningDocument
+): PlanningDocument {
+  const parked = parkedBindings.get(editor) ?? [];
+  if (parked.length === 0) return document;
+  const boundEnds = new Set(
+    Object.values(document.store).flatMap((record) =>
+      isRecord(record) && record["typeName"] === "binding"
+        ? [`${String(record["fromId"])}:${terminalOf(record)}`]
+        : []
+    )
+  );
+  const back = parked.filter(
+    (binding) =>
+      binding.fromId in document.store &&
+      !boundEnds.has(`${binding.fromId}:${terminalOf(binding)}`)
+  );
+  if (back.length === 0) return document;
+  return {
+    ...document,
+    store: {
+      ...document.store,
+      ...Object.fromEntries(back.map((binding) => [binding.id, binding])),
+    },
+  };
+}
+
+const terminalOf = (record: unknown) => {
+  const props = isRecord(record) ? record["props"] : undefined;
+  return isRecord(props) ? String(props["terminal"]) : "";
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 export const readCanvasDocument = (editor: Editor): PlanningDocument =>
-  withoutGoalArrows(getSnapshot(editor.store).document);
+  withParkedBindings(
+    editor,
+    scribblesOf(
+      withArrowEndsWhereTheyAre(editor, getSnapshot(editor.store).document)
+    )
+  );
 
 const isStoreSnapshot = (value: unknown): value is TLStoreSnapshot =>
   isPlanningDocument(value);
 
-export function loadCanvasDocument(editor: Editor, document: PlanningDocument) {
-  const stripped = withoutGoalArrows(document);
-  if (!isStoreSnapshot(stripped)) return;
-  loadSnapshot(editor.store, { document: stripped });
-}
+const isBindingRecord = (record: unknown): record is TLBinding =>
+  isRecord(record) &&
+  record["typeName"] === "binding" &&
+  typeof record["fromId"] === "string" &&
+  typeof record["toId"] === "string";
 
 export function loadPlacedCanvas(
   editor: Editor,
@@ -72,12 +166,35 @@ export function loadPlacedCanvas(
   state: PlanningState,
   placements: PlacementStore
 ) {
+  let toBoxes: TLBinding[] = [];
   if (document) {
-    const rekeyed = rekeyBoxes(withoutGoalArrows(document), state);
-    if (isStoreSnapshot(rekeyed))
-      loadSnapshot(editor.store, { document: rekeyed });
+    const scribbles = scribblesOf(document);
+    toBoxes = Object.values(scribbles.store).flatMap((record) =>
+      isBindingRecord(record) && !(record.toId in scribbles.store)
+        ? [record]
+        : []
+    );
+    const toBoxIds = new Set<string>(toBoxes.map((binding) => binding.id));
+    const loadable = {
+      ...scribbles,
+      store: Object.fromEntries(
+        Object.entries(scribbles.store).filter(([id]) => !toBoxIds.has(id))
+      ),
+    };
+    if (isStoreSnapshot(loadable))
+      loadSnapshot(editor.store, { document: loadable });
   }
-  placeBoxes(editor, state, placements, { adoptUnplaced: true });
+  placeBoxes(editor, state, placements);
+  const drawn = toBoxes.filter(
+    (binding) =>
+      editor.getShape(binding.toId) && editor.getShape(binding.fromId)
+  );
+  if (drawn.length > 0)
+    editor.run(() => editor.store.put(drawn), { history: "ignore" });
+  parkedBindings.set(
+    editor,
+    toBoxes.filter((binding) => !drawn.includes(binding))
+  );
 }
 
 export function planningPlacementDatabase(courseId: string): PlacementDatabase {
