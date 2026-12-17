@@ -5,7 +5,7 @@ import {
 } from "./posting-jobs.js";
 
 // ===========================================================================
-// A Posting Queue entry's failed channels (#2618, ADR 0057 item 9): what
+// A Posting Queue entry's failed channels (#2618, ADR 0057 (mattpocock/personal-wiki#1037) item 9): what
 // the post checks' answers do to the entry. The Sidecar's tick gathers the
 // failures and their checks; this decides; one transaction applies it.
 // ===========================================================================

@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
  * lives in a workspace package and is run by `turbo run test`.
  *
  * Isolated by default (vitest's default) because the `.sandcastle` tests mock
- * modules — see ADR 0014 for why that matters.
+ * modules — see ADR 0014 (mattpocock/personal-wiki#992) for why that matters.
  */
 export default defineConfig({
   test: {

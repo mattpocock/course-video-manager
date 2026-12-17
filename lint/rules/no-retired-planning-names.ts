@@ -26,9 +26,9 @@ const rule: Rule = {
     schema: [],
     messages: {
       identifier:
-        "'{{name}}' names a retired planning noun. Beats and Clip Mockup Chapters are gone (ADR 0065): a Video is planned as its real Chapters, and each Clip Mockup lives inside one.",
+        "'{{name}}' names a retired planning noun. Beats and Clip Mockup Chapters are gone (ADR 0065, mattpocock/personal-wiki#1046): a Video is planned as its real Chapters, and each Clip Mockup lives inside one.",
       string:
-        "This string names a retired planning noun ('{{name}}'). Beats and Clip Mockup Chapters are gone (ADR 0065): a Video is planned as its real Chapters.",
+        "This string names a retired planning noun ('{{name}}'). Beats and Clip Mockup Chapters are gone (ADR 0065, mattpocock/personal-wiki#1046): a Video is planned as its real Chapters.",
     },
   },
   create(context) {

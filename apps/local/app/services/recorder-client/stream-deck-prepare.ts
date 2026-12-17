@@ -8,7 +8,7 @@ import { log } from "@/packages/log";
  * client (`client.server.ts`) tells the recorder service: the Video's editor's
  * Silence Length, the recordings folder, and the latest AV Calibration
  * passed under today's rules, read when the recorder is prepared. The service
- * gates the press itself (ADR 0038), so a calibration that expires while the
+ * gates the press itself (ADR 0038, mattpocock/personal-wiki#1016), so a calibration that expires while the
  * recorder stays prepared still stops a Record. Sent again whenever
  * the Video or its Silence Length changes, the connection is new, or an AV
  * Calibration is stored (`forget`, then `prepare`).

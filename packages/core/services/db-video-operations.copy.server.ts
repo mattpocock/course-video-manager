@@ -260,7 +260,7 @@ export const copyVideoImpl = (
         );
 
         // Each live Thumbnail, its Thumbnail Diagram recording the original
-        // as its source (ADR 0060). An archived one was deleted by the author:
+        // as its source (ADR 0060, mattpocock/personal-wiki#1041). An archived one was deleted by the author:
         // it stays behind. The route copies the Video Files these point at.
         const sourceThumbnails = await tx.query.thumbnails.findMany({
           where: and(

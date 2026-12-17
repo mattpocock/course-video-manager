@@ -61,7 +61,7 @@ import {
  * changes and whenever the recorder reports in.
  *
  * The Recording Session, its speech, Attaching and the clip effects are the
- * `recorderSessionReducer` (ADR 0050): this reducer turns the recorder's
+ * `recorderSessionReducer` (ADR 0050, mattpocock/personal-wiki#1030): this reducer turns the recorder's
  * messages into its events, and keeps the device (camera, scenes, screen, frames lost) and where a Take saves.
  *
  * Speech: the recorder's silence detection, fed to the shared speech state
@@ -82,7 +82,7 @@ import {
  * when it lands after the status.
  *
  * Clips: this is an adapter onto the clip reducer's clip logic, which does
- * all the placing (`clip-state-reducer-recording.ts`; ADR 0044). At a Take's
+ * all the placing (`clip-state-reducer-recording.ts`; ADR 0044 (mattpocock/personal-wiki#1023)). At a Take's
  * end the editor tells the app server where to save it, and hears back the
  * saved Clips (`place-take`). The app server's
  * status can say a Recording Session stopped before its last speech is
@@ -106,7 +106,7 @@ export namespace cvmRecorderReducer {
     format: VideoFormat;
     /** Null until the app server first says. */
     reachable: boolean | null;
-    /** The app server is starting the recorder service (ADR 0053). */
+    /** The app server is starting the recorder service (ADR 0053, mattpocock/personal-wiki#1033). */
     starting: boolean;
     /** Why the recorder cannot record at all (a wrong ffmpeg). */
     problem: string | null;
@@ -119,7 +119,7 @@ export namespace cvmRecorderReducer {
     scene: Scene | null;
     /** A Short's screen; null while not open for this Video, and for Landscape. */
     screen: ScreenStatus | null;
-    /** The Live Stream (ADR 0054); null while the recorder is not open for this Video. */
+    /** The Live Stream (ADR 0054, mattpocock/personal-wiki#1034); null while the recorder is not open for this Video. */
     stream: StreamStatus | null;
     /** The Live Stream's latest health; null until it says, and while not open for this Video. */
     streamHealth: StreamHealth | null;
@@ -345,7 +345,7 @@ const sessionEventOf = (
         silenceLength: state.silenceLength ?? DEFAULT_SILENCE_LENGTH,
       };
     case "recording-started":
-      // The recorder service gates a CVM Record before it starts (ADR 0038).
+      // The recorder service gates a CVM Record before it starts (ADR 0038, mattpocock/personal-wiki#1016).
       return {
         type: "recording-started",
         recordingSessionId: message.recordingSessionId,

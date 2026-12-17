@@ -105,7 +105,7 @@ export {
  * reason the sessions are gone is that Matt is recording, which is exactly
  * when a libx264 encode would fight the recorder for the CPU; and a landscape
  * pass encoded on libx264 has different bytes, so a Byte Hash moves and a
- * Publish re-sends that Video (ADR 0027). A failed Job can be re-run once the
+ * Publish re-sends that Video (ADR 0027, mattpocock/personal-wiki#1005). A failed Job can be re-run once the
  * GPU is free.
  *
  * And it is where the process-wide limit on heavy encodes is kept: a run

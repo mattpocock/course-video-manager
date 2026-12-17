@@ -44,7 +44,7 @@ export { planStorageMove } from "./move-plan.server";
 export { startStorageMove } from "./move-start.server";
 
 /**
- * MOVING A STORAGE BUCKET BETWEEN DRIVES (#2109, ADR 0041). Raw Footage is
+ * MOVING A STORAGE BUCKET BETWEEN DRIVES (#2109, ADR 0041 (mattpocock/personal-wiki#1019)). Raw Footage is
  * copied here, so every rule leans towards never losing a take:
  *
  * - Nothing is ever deleted, renamed or written on the SOURCE. Originals stay
@@ -58,7 +58,7 @@ export { startStorageMove } from "./move-start.server";
  * - Every folder written is checked to really be `<root>/<folder>` (no
  *   symlinked folder), and every file path to stay inside it.
  * - No database row and no Export Hash changes: paths are root-relative
- *   (ADR 0040), so the copy is found as soon as the original goes.
+ *   (ADR 0040, mattpocock/personal-wiki#1018), so the copy is found as soon as the original goes.
  * - Every partial is RECORDED by the Job (a `move-partial` Job Event) before
  *   it is created, and only recorded partials are ever deleted (#2169). Every
  *   end but an interruption (Cancel, a full drive, a refusal, a failure,

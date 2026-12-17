@@ -488,7 +488,7 @@ attaches** the sub-issues deterministically.
 **Agent-runner contract.**
 
 - _Inputs:_ `PRD_NUMBER`, `PRD_TITLE`, `GH_REPO`. The agent fetches the PRD with
-  `gh issue view`, reads `GLOSSARY.md`/ADRs, optionally explores the codebase. Read-only —
+  `gh issue view`, reads `GLOSSARY.md`/decisions, optionally explores the codebase. Read-only —
   it creates nothing.
 - _Output:_ this task is side-effect-free, so use the **single-pass** strategy
   (`runWithRetry`). Schema:
@@ -981,7 +981,7 @@ issue — ready to be fed to [To Issues](#41-to-issues).
 
 **Agent-runner contract.**
 
-- _Inputs:_ `OUTPUT_DIR`. The agent reads `GLOSSARY.md` + ADRs (binding — must not contradict a
+- _Inputs:_ `OUTPUT_DIR`. The agent reads `GLOSSARY.md` + recorded decisions (binding — must not contradict a
   recorded decision), lists prior `source:architecture-review` proposals (open and closed) to
   avoid duplicates, explores, and picks one candidate. It is **fully read-only on the repo and
   the tracker** — it makes no commits and creates nothing. It only _drafts_ the PRD (title +

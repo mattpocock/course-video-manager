@@ -54,7 +54,7 @@ export const syncCommitBundleIntoDropbox = Effect.fn(
    * position, so every caller states which release it wants rather than leaving
    * it to whatever `undefined` does here. The floor is a per-browser,
    * per-Course preference and is deliberately not recorded on the Commit
-   * (ADR 0029), which is why the caller, not this function, decides.
+   * (ADR 0029, mattpocock/personal-wiki#1007), which is why the caller, not this function, decides.
    */
   placeholderFloor: PlaceholderFloor;
   /**

@@ -258,7 +258,7 @@ const TextLessonSchema = Schema.Struct({
     "A Text Lesson: a lesson whose Video has no clips and has a body, so it ships as text alone. No video entry, and no .mp4 in the Bundle.",
 });
 
-// TWO VERSIONS OF THE DOCUMENT, chosen per manifest (ADR 0059). Version 4 is
+// TWO VERSIONS OF THE DOCUMENT, chosen per manifest (ADR 0059, mattpocock/personal-wiki#1040). Version 4 is
 // exactly the contract every published Course already speaks, and a manifest
 // that needs nothing newer is still stamped and described by it, byte for
 // byte. Version 5 is a strict superset: version 4 plus the Text Lesson and

@@ -7,7 +7,7 @@ import { readDiagramSourcesField } from "@/features/thumbnail-editor/thumbnail-d
  * Records insert sources on a Thumbnail, and nothing else. The thumbnail page
  * sends this as it goes away (`pagehide`, a keepalive request): a whole save
  * carries PNGs too big to outlive the page, and the sources live nowhere
- * else (ADR 0060).
+ * else (ADR 0060, mattpocock/personal-wiki#1041).
  */
 export const action = makeAction({
   input: "json",

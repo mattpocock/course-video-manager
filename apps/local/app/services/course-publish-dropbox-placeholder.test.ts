@@ -1,5 +1,5 @@
 /**
- * ADR 0029, end to end: what the Placeholder Floor does to a real landing.
+ * ADR 0029 (mattpocock/personal-wiki#1007), end to end: what the Placeholder Floor does to a real landing.
  *
  * Two things are worth the price of a real landing. A Placeholder Lesson
  * must ship no bytes — it is announced, not filmed — and a SYLLABUS-ONLY

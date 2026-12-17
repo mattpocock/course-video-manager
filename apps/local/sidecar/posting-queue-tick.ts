@@ -5,7 +5,7 @@ import { isMainCheckout } from "../live-desk/live-desk";
 import { settlePostingFailures } from "./posting-queue-failures";
 
 /**
- * THE POSTING QUEUE TICK (ADR 0057): the Sidecar's own loop, every
+ * THE POSTING QUEUE TICK (ADR 0057, mattpocock/personal-wiki#1037): the Sidecar's own loop, every
  * `POSTING_QUEUE_TICK_MS`, that posts the head of the Posting Queue at its
  * Posting Slot.
  *

@@ -4,7 +4,7 @@
 // an identical copy (same size, SHA-256 read again from both just before the
 // delete) on another root. The only way CVM ever deletes raw Footage, and
 // only as a duplicate: a file with no identical copy elsewhere is kept, so the
-// last copy is never deleted (ADR 0041). Always Matt's click, never automatic.
+// last copy is never deleted (ADR 0041, mattpocock/personal-wiki#1019). Always Matt's click, never automatic.
 //
 // `planStorageOriginals` is the confirmation (a count; deletes nothing).
 // `startDeleteOriginals` checks the refusals that need no drive and enqueues

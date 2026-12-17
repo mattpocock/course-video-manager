@@ -17,7 +17,7 @@ import type {
 /**
  * THE RECORDER SERVICE'S WIRE: what a client (the app server's recorder
  * client, the Stream Deck forwarder) sends over the one WebSocket, and what
- * the service sends back. Why the service exists at all is ADR 0034.
+ * the service sends back. Why the service exists at all is ADR 0034 (mattpocock/personal-wiki#1012).
  *
  * Two kinds of message come back:
  *
@@ -50,7 +50,7 @@ export const RECORDER_SERVICE_PORT = 5177;
 
 /**
  * The app server's idle stop, sent to its child service over the IPC
- * channel (ADR 0053). The service refuses it while it records or a take is
+ * channel (ADR 0053, mattpocock/personal-wiki#1033). The service refuses it while it records or a take is
  * still closing its files (`stopCleanlyOn`, #2383).
  */
 export const IDLE_STOP = { type: "idle-stop" } as const;
@@ -77,7 +77,7 @@ export const IDLE_STOP = { type: "idle-stop" } as const;
  * `chat-highlight-protocol.ts`; 20: `live-stream-stopped`, which End Stream
  * waits for before it completes the Broadcast; 21: End Stream's wait,
  * `start-stream`'s `endWaitMs` and the stream status `ending`). The app server reloads on a change and the service does not
- * (ADR 0035), so after a pull mid-session the app may meet a service started
+ * (ADR 0035, mattpocock/personal-wiki#1013), so after a pull mid-session the app may meet a service started
  * from older code; `hello` says which wire it speaks (none before 2).
  */
 export const RECORDER_PROTOCOL_VERSION = 21;
@@ -138,7 +138,7 @@ export type StreamDeckPress =
 /**
  * A Short's screen: the Spacedesk virtual display. `waking` while the service
  * looks for it and, when it is not listed, wakes Spacedesk; `ready` once it is
- * listed and square or 16:9 (1080x1080, ADR 0043; a Short shows its left
+ * listed and square or 16:9 (1080x1080, ADR 0043 (mattpocock/personal-wiki#1021); a Short shows its left
  * square, all of a square display);
  * `unavailable` otherwise, saying why. Unavailable,
  * a Short records camera and mic only, in scenes that do not draw the screen.
@@ -170,7 +170,7 @@ export type RecorderCommand =
    * Start a Recording Session in a new folder under `folder` (a WSL path),
    * its silencedetect cutting with the threshold of `calibration`, the
    * latest AV Calibration passed under today's rules (null: none). THE
-   * GATE (ADR 0038): refused unless that calibration is less than 7 days old
+   * GATE (ADR 0038, mattpocock/personal-wiki#1016): refused unless that calibration is less than 7 days old
    * by the service's clock and was taken on the camera + mic pair the
    * service records now (`calibrationValidity`). Refused without the field at all
    * (`CALIBRATION_REQUIRED`). Checked only here, at the start: a Recording

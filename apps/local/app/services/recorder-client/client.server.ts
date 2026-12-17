@@ -33,7 +33,7 @@ import { after } from "@/packages/clock";
 
 /**
  * THE RECORDER CLIENT: the app server's one WebSocket to the recorder service
- * (ADR 0034, 0035). It sends Record and Stop for the editor, saves what the
+ * (ADRs 0034 and 0035: mattpocock/personal-wiki#1012, #1013). It sends Record and Stop for the editor, saves what the
  * recorder's events mean (`ingest.server.ts`) one at a time and in order,
  * and passes what was saved on to the editors open on that Video.
  *
@@ -47,7 +47,7 @@ import { after } from "@/packages/clock";
  *
  * Something listening (an editor, or an AV Calibration page's meter) is
  * also what starts the recorder service, when the client has a `launcher`
- * (`service-on-demand.ts`, ADR 0053), and its going what lets it idle out.
+ * (`service-on-demand.ts`, ADR 0053 (mattpocock/personal-wiki#1033)), and its going what lets it idle out.
  *
  * An editor listening is what keeps the recorder open: the first editor on a
  * CVM recorder Video opens the recorder for it (the Cam Link and the
@@ -333,7 +333,7 @@ export const createRecorderClient = (o: RecorderClientOptions) => {
         reconcile();
         prepare();
         watch.changed();
-        // Stop lets a take go at the press (ADR 0048): the editors hear the
+        // Stop lets a take go at the press (ADR 0048, mattpocock/personal-wiki#1028): the editors hear the
         // take's events so far, still being saved, before they hear it is over.
         if (letGo) return void (ingesting = ingesting.then(publishStatus));
         return publishStatus();

@@ -194,9 +194,9 @@ Schema changes are managed with **drizzle-kit generate / migrate** (versioned SQ
 
 1. Edit `packages/core/db/schema.ts`.
 2. `pnpm db:generate` — creates a new numbered `.sql` file under `packages/core/db/migrations/`.
-3. Commit it and open a PR. Matt merges it, and merging runs it: the `apps/remote` **production** build backs production up on PlanetScale, waits, then migrates (#2655). Preview builds never migrate. See `apps/remote/README.md` and [ADR 0026](docs/adr/0026-migrations-applied-by-hand.md).
+3. Commit it and open a PR. Matt merges it, and merging runs it: the `apps/remote` **production** build backs production up on PlanetScale, waits, then migrates (#2655). Preview builds never migrate. See `apps/remote/README.md` and [ADR 0026](https://github.com/mattpocock/personal-wiki/issues/1004).
 
-Against any non-local host, `pnpm db:migrate` (and `drizzle-kit push`) refuses unless you are on a clean `main` at exactly `origin/main` — an unmerged branch once migrated production out of order. Merge first, then migrate from the main checkout. Local databases are never checked. See the ADR 0026 addendum.
+Against any non-local host, `pnpm db:migrate` (and `drizzle-kit push`) refuses unless you are on a clean `main` at exactly `origin/main` — an unmerged branch once migrated production out of order. Merge first, then migrate from the main checkout. Local databases are never checked. See the [ADR 0026](https://github.com/mattpocock/personal-wiki/issues/1004) addendum.
 
 Migrations are **additive-only**: no dropped or renamed columns without a two-step release. A `cvm` invocation may be in flight while a deploy lands, and it is the additive rule — not the version gate — that keeps that from breaking. The version gate refuses the box's _next_ command, naming both migration counts and telling it to pull (`packages/core/rpc/schema-version.ts`).
 

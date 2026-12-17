@@ -203,24 +203,19 @@ describe("compare", () => {
   });
 });
 
-// ADR 0032 section 7 names every file the guards let start a process, stream
-// or loop outside the Sidecar. This holds the ADR to the guards' own lists:
-// add a file to either list and the ADR must say why it stays.
-describe("ADR 0032 names every allowed entry point", () => {
+// docs/BACKGROUND_WORK_OUTSIDE_SIDECAR.md names every file the guards let start
+// a process, stream or loop outside the Sidecar. This holds the register to the
+// guards' own lists: add a file to either list and the register must say why it
+// stays.
+describe("the register names every allowed entry point", () => {
   const root = path.resolve(import.meta.dirname, "..");
-  const adr = readFileSync(
-    path.join(root, "docs/adr/0032-background-work-runs-in-the-sidecar.md"),
+  const register = readFileSync(
+    path.join(root, "docs/BACKGROUND_WORK_OUTSIDE_SIDECAR.md"),
     "utf8"
-  );
-  // Section 7 only, up to the next heading: a path named elsewhere in the
-  // ADR does not count as a reason the file stays.
-  const section7 = adr.slice(
-    adr.indexOf("7. **What stays outside the Sidecar"),
-    adr.indexOf("\n## ", adr.indexOf("7. **What stays outside the Sidecar"))
   );
   // The repo-relative path, whole, in backticks: `…/client.ts` alone would
   // let any new client.ts through.
-  const named = (file: string) => section7.includes(`\`${file}\``);
+  const named = (file: string) => register.includes(`\`${file}\``);
 
   const allowlist = JSON.parse(
     readFileSync(path.join(root, ALLOWLIST_PATH), "utf8")
@@ -256,7 +251,7 @@ describe("ADR 0032 names every allowed entry point", () => {
 
   it("reads both lists", () => {
     expect(allowlisted.length).toBeGreaterThan(0);
-    expect(section7.length).toBeGreaterThan(0);
+    expect(register.length).toBeGreaterThan(0);
     expect(childProcessEntryPoints).toContain(
       "apps/local/app/routes/api.feedback.ts"
     );

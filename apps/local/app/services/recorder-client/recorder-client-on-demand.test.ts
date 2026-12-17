@@ -18,7 +18,7 @@ import {
 import { delay } from "@/packages/clock";
 
 /**
- * The recorder service on demand (ADR 0053), end to end without hardware:
+ * The recorder service on demand (ADR 0053, mattpocock/personal-wiki#1033), end to end without hardware:
  * the app server's recorder client starting the real recorder service, on a
  * scripted Windows, when an editor opens, and stopping it once no editor
  * has been open for the idle time — never mid-take.

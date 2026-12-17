@@ -24,7 +24,7 @@ This is deliberately manual rather than diff-derived — no `turbo --affected`, 
 
 ## The test database: one Postgres container, a database per test file
 
-Every DB-backed test (`createTestDb()` from `test-utils/test-db.ts`) gets a database of its own on one shared Postgres server (ADR 0046): the `cvm-test-postgres` Docker container, on `127.0.0.1:54329`, data on a tmpfs. The global setup starts it the first time (and whenever it is stopped), pushes the schema into a per-run TEMPLATE database, and every test file clones that with `CREATE DATABASE … TEMPLATE`. The file's databases are dropped when it finishes; a run's are dropped at teardown; a killed run's are swept by the next run.
+Every DB-backed test (`createTestDb()` from `test-utils/test-db.ts`) gets a database of its own on one shared Postgres server ([ADR 0046](https://github.com/mattpocock/personal-wiki/issues/1025)): the `cvm-test-postgres` Docker container, on `127.0.0.1:54329`, data on a tmpfs. The global setup starts it the first time (and whenever it is stopped), pushes the schema into a per-run TEMPLATE database, and every test file clones that with `CREATE DATABASE … TEMPLATE`. The file's databases are dropped when it finishes; a run's are dropped at teardown; a killed run's are swept by the next run.
 
 - **Docker Desktop must be running** (with WSL integration on). Without it the run stops at once with `Docker is not running.` and what to do.
 - Point the suite at another local server with `CVM_TEST_DATABASE_URL` (admin URL, database `postgres`). Only `127.0.0.1`, `localhost`, `::1` and `host.docker.internal` are accepted. Sandcastle sandboxes set it to the host's container.

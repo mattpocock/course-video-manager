@@ -10,12 +10,12 @@ import {
  * after reserving room for the presenter's face-cam (the safe area). Answers
  * false for an empty page, with nothing to centre.
  *
- * Camera state is deliberately not persisted (ADR 0003), so loading a scene
+ * Camera state is deliberately not persisted (ADR 0003, mattpocock/personal-wiki#980), so loading a scene
  * leaves the camera wherever the last one left it — routinely pointing at
  * empty space, which reads as "the restore did nothing". Every load of a
  * scene calls this so the content is always where the author is looking.
  *
- * This window doubles as the literal screen-recording surface (ADR 0004),
+ * This window doubles as the literal screen-recording surface (ADR 0004, mattpocock/personal-wiki#981),
  * and the presenter's face-cam is composited on top of that recording by
  * external software — invisible to tldraw/CVM entirely. So how much room to
  * leave for it is not something that can be computed, only tuned by eye.

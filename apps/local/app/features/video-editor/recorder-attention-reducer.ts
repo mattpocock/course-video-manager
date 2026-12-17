@@ -3,7 +3,7 @@ import type { EffectReducer, EffectEntity } from "use-effect-reducer";
 /**
  * WHETHER AN EDITOR STILL NEEDS THE RECORDER (#2383). Hearing a Video's
  * recorder events is what keeps the recorder open for it and the recorder
- * service running (ADR 0053), so an editor left in a window Matt has not
+ * service running (ADR 0053, mattpocock/personal-wiki#1033), so an editor left in a window Matt has not
  * focused for `RECORDER_AWAY_MS` stops hearing them: it lets the recorder go.
  * The app server then closes the recorder (the Cam Link goes) and, once
  * nothing else needs it for its idle time, stops the recorder service.

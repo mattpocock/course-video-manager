@@ -103,7 +103,7 @@ export const setThumbnailOnBroadcast = Effect.fn("setThumbnailOnBroadcast")(
         "the thumbnail has no image yet: save it in the thumbnail creator."
       );
     }
-    // Root-relative on whichever Storage Root has it (ADR 0040).
+    // Root-relative on whichever Storage Root has it (ADR 0040, mattpocock/personal-wiki#1018).
     return yield* setBroadcastThumbnail(
       o.broadcastId,
       locateStoredVideoFile(row.filePath) ?? row.filePath

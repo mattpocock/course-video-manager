@@ -10,7 +10,7 @@ import {
 } from "@cvm/core/features/videos/clip-layer";
 
 /**
- * A Clip's picture is its Layers, drawn bottom to top (ADR 0056). Overlays
+ * A Clip's picture is its Layers, drawn bottom to top (ADR 0056, mattpocock/personal-wiki#1036). Overlays
  * and captions always draw above every Layer.
  *
  * - The **Scene Layer** is the Clip's own source drawn in its scene layout

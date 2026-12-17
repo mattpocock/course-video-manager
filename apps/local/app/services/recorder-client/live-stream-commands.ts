@@ -65,7 +65,7 @@ const refuseUnlessLive = (state: RecorderState, videoId: string) => {
 };
 
 /**
- * The recorder client's Live Stream commands (`client.server.ts`, ADR 0054):
+ * The recorder client's Live Stream commands (`client.server.ts`, ADR 0054 (mattpocock/personal-wiki#1034)):
  * Go Live and End Stream, each one command that waits until the recorder
  * service has carried it out.
  */
@@ -77,7 +77,7 @@ export const liveStreamCommands = (
       done: (message: RecorderMessage) => boolean,
       extraMs?: number
     ) => Promise<void>;
-    /** What a Record goes by (ADR 0038). */
+    /** What a Record goes by (ADR 0038, mattpocock/personal-wiki#1016). */
     calibration: () => Promise<LastPassedCalibration | null>;
     /** The recorder service as the client last heard it. */
     recorder: () => {
@@ -101,7 +101,7 @@ export const liveStreamCommands = (
   /**
    * The Live Stream as the recorder last said, and the Video it is open
    * for; null while it is closed or not running. Read by every page, for
-   * the Live indicator (ADR 0055), after every change of the recorder's
+   * the Live indicator (ADR 0055, mattpocock/personal-wiki#1035), after every change of the recorder's
    * state.
    */
   liveStream(): RecorderLiveStream | null {
@@ -137,7 +137,7 @@ export const liveStreamCommands = (
   },
 
   /**
-   * GO LIVE (ADR 0054): `start-stream`, which arms the streamed writer,
+   * GO LIVE (ADR 0054, mattpocock/personal-wiki#1034): `start-stream`, which arms the streamed writer,
    * starts the Live Stream and records, as one command. Answers once the
    * streamed Recording Session records. The Stream Key leaves its
    * `Redacted` only here, for the loopback socket.

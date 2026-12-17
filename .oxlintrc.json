@@ -84,7 +84,7 @@
     // directives pass, plus interface JSDoc on an entry point, which the
     // entry-point override at the bottom allows. No exemption for tests.
     "local/no-comments": "error",
-    // ADR 0059 (#2831, #2832): the code says Commit and Draft. No identifier,
+    // ADR 0059 (mattpocock/personal-wiki#1039) (#2831, #2832): the code says Commit and Draft. No identifier,
     // string or comment names a CourseVersion (CourseVersion, courseVersion,
     // repoVersion, or the old table and column names, course_version).
     // Migration tests seed history, so they are exempt in the override below.
@@ -95,7 +95,7 @@
       "error",
       { "allowedKeys": ["courseVersionId"] }
     ],
-    // Beats and Clip Mockup Chapters are gone (ADR 0065, #2845): a Video is
+    // Beats and Clip Mockup Chapters are gone (ADR 0065 (mattpocock/personal-wiki#1046), #2845): a Video is
     // planned as its real Chapters. The schema no longer declares
     // them (the contract migration drops the tables), and no code may name
     // them again.
@@ -1452,7 +1452,7 @@
         // (GitHub's main, cloned); the worktree guard has nothing to say
         // about a Vercel clone.
         "apps/remote/scripts/migrate-on-deploy.mjs",
-        // The test Postgres (ADR 0046): builds every test client, and refuses
+        // The test Postgres (ADR 0046, mattpocock/personal-wiki#1025): builds every test client, and refuses
         // any server but a local one before it connects.
         "packages/core/test-utils/test-postgres.ts",
         // verify-cvm: migrates the run's clone; refuses anything but
@@ -1632,7 +1632,7 @@
     },
     {
       // Migration tests seed a database at an earlier migration, where the
-      // table was still course_version (ADR 0059, #2832). The rule and its
+      // table was still course_version (ADR 0059 (mattpocock/personal-wiki#1039), #2832). The rule and its
       // test spell the names they reject.
       "files": [
         "packages/core/db/migrations*.test.ts",

@@ -10,7 +10,7 @@
 // Lesson has no active Video, a Video has no Clips, a Video has no `body`.
 // One exception to the second: a TEXT LESSON — a Lesson whose only active
 // Video has no Clips and has a `body` — is not missing its Clips. It is a
-// written lesson by design, and it ships with no .mp4 (ADR 0059). A
+// written lesson by design, and it ships with no .mp4 (ADR 0059, mattpocock/personal-wiki#1040). A
 // missing `description` and missing Chapters are NOT hard gaps, because
 // Autofill writes both — a gap Autofill can close never makes a Lesson a
 // Placeholder Lesson. An Unexported Video is not a gap either, because Publish

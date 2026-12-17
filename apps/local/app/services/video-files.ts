@@ -24,7 +24,7 @@ import { readStorageRootsSync } from "./storage-roots";
  * The per-Video scratch file store.
  *
  * Files live on disk at `video-files/{video.lineageId}/{relativePath}` on a
- * Storage Root (ADR 0040): written to the first root, read from the first
+ * Storage Root (ADR 0040, mattpocock/personal-wiki#1018): written to the first root, read from the first
  * store that has them. They are NOT rows in any table — the directory listing
  * IS the state. They are fed to the Article Writer as context alongside the
  * derived Transcript. The one row that names a Video File is a Thumbnail's,
@@ -81,7 +81,7 @@ function findPackageRoot(start: string): string | undefined {
 
 /**
  * Where new Video Files are written: `video-files/` on the first Storage
- * Root (ADR 0040). Reads look in every store ({@link videoFilesStores}).
+ * Root (ADR 0040, mattpocock/personal-wiki#1018). Reads look in every store ({@link videoFilesStores}).
  * Throws, naming `STORAGE_ROOTS`, when that setting is missing.
  */
 export function getVideoFilesBaseDir(): string {

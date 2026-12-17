@@ -44,7 +44,7 @@ import {
  *   invalidLessonCombos   Not checked at the gate; they fail the later
  *                         course.json build, so the publish still cannot land.
  *   incompleteVideos      Enumerated over the SHIPPING Lessons only, so since
- *                         ADR 0029 this means a missing `description`. It still
+ *                         ADR 0029 (mattpocock/personal-wiki#1007) this means a missing `description`. It still
  *                         FAILS the course.json build (see
  *                         IncompleteShippingVideoError), and the courseViewLints
  *                         gate above refuses it earlier, before any byte is

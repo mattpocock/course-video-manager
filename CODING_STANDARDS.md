@@ -404,7 +404,7 @@ Can I simplify the parameters? Can I hide more complexity inside?
 
 ## Comments
 
-Only entry-point interface JSDoc (`local/no-comments`). ADRs hold decisions.
+Only entry-point interface JSDoc (`local/no-comments`). Decisions live in the home repo (`docs/agents/decisions.md`).
 
 ## Testing
 

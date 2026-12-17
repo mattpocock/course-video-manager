@@ -3,7 +3,7 @@
 //
 // Unused Footage (no Clip, live or archived, uses it; no Recording Session
 // still recording or under 7 days old; changed over 7 days ago) is deleted
-// for good, after the author's confirmation. There is no trash (ADR 0043 is
+// for good, after the author's confirmation. There is no trash (ADR 0043 (mattpocock/personal-wiki#1022) is
 // superseded). Every path's real location is checked, links are never
 // followed, and every delete refuses while an export, a Publish, a move, a
 // transcription, another delete or a recording is queued or running.

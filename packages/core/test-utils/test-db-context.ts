@@ -1,6 +1,6 @@
 /**
  * The vitest context key the test database travels on: the server, this run's
- * name prefix and its TEMPLATE database (ADR 0046).
+ * name prefix and its TEMPLATE database (ADR 0046, mattpocock/personal-wiki#1025).
  *
  * Its own module because both ends need the augmentation in scope — the global
  * setup that provides it, and `createTestDb` in any workspace that injects it —

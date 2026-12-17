@@ -28,7 +28,7 @@ LEDGER_APP_API=cvm-verify-api
 # (run_files_env: a run's files never touch Matt's drives) and the offline
 # services.
 #
-# scratch/ is the run's one Storage Root (ADR 0040), and every folder under it
+# scratch/ is the run's one Storage Root (ADR 0040, mattpocock/personal-wiki#1018), and every folder under it
 # — the four Storage Folders included — is a fresh, EMPTY, real directory of
 # this run's. A run never links to Matt's drives: scratch/raw-footage was once
 # a symlink to /mnt/d/raw-footage, and a test that seeded files there with

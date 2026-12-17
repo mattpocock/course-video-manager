@@ -30,7 +30,7 @@ export type PaletteSelection = {
  * What the palette knows when it opens: the selection, and whether the editor
  * it is mounted in edits a Diagram. The playground does; the thumbnail editor
  * edits a Thumbnail Diagram, which has no snapshots, name or tuned camera
- * (ADR 0060), so every action on the Diagram is absent there.
+ * (ADR 0060, mattpocock/personal-wiki#1041), so every action on the Diagram is absent there.
  */
 export type PaletteConditions = PaletteSelection & {
   hostsDiagram: boolean;
@@ -62,7 +62,7 @@ export function hostCommandId(row: RootAction): string | null {
 
 /**
  * The v1 action list, grouped rather than flat-and-frequency-ordered: the
- * grouped root list IS the discovery surface, because ADR 0004 rules out any
+ * grouped root list IS the discovery surface, because ADR 0004 (mattpocock/personal-wiki#981) rules out any
  * persistent on-canvas hint pointing at Cmd+K.
  *
  * The Snapshot and Diagram groups MIRROR the surrounding chrome — each is wired

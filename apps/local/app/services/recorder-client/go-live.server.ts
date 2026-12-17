@@ -37,7 +37,7 @@ import { requireRecordableVideo } from "./record-guard.server";
 import { recorderCommand } from "./recorder-command";
 
 /**
- * GO LIVE on the app server (ADR 0054): everything Record checks, and what
+ * GO LIVE on the app server (ADR 0054, mattpocock/personal-wiki#1034): everything Record checks, and what
  * only a Live Stream needs, gathered so the refusal names every reason that
  * applies at once. The recorder's own reasons come from its state here; the
  * recorder service adds what only it knows when the command reaches it.

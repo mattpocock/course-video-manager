@@ -309,7 +309,7 @@ export const createChapterOperationsUnwrapped = (db: Database) => {
     }
 
     // Its Clip Mockups stay where they are, now under the Chapter above, as
-    // its Clips do (ADR 0066).
+    // its Clips do (ADR 0066, mattpocock/personal-wiki#1048).
     yield* makeDbCall(() =>
       db
         .update(chapters)

@@ -140,7 +140,7 @@ export const recordAVCalibration = Effect.fn("recordAVCalibration")(function* (
         thresholdDb,
         recorderMic: measured.mic,
         scriptVersion: SCRIPT_VERSION,
-        // Relative to its Storage Root, as every stored path is (ADR 0040).
+        // Relative to its Storage Root, as every stored path is (ADR 0040, mattpocock/personal-wiki#1018).
         micFilePath: toRootRelative(micFile, storageRoots),
         scriptFilePath: toRootRelative(scriptFilePath, storageRoots),
         cameraDevice: measured.camera,
@@ -417,7 +417,7 @@ export const silenceThresholdOf = (
     ? { thresholdDb: lastPassed.thresholdDb, avCalibrationId: lastPassed.id }
     : UNCALIBRATED_SILENCE_THRESHOLD;
 
-/** Record refused by the gate: no fresh AV Calibration (ADR 0038). */
+/** Record refused by the gate: no fresh AV Calibration (ADR 0038, mattpocock/personal-wiki#1016). */
 export class AVCalibrationRequiredError extends Data.TaggedError(
   "AVCalibrationRequiredError"
 )<{ readonly message: string; readonly reason: CalibrationInvalidReason }> {}

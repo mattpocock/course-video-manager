@@ -49,7 +49,7 @@ copy of a signature TypeScript already checks twice is the copy that drifts.
 
 **The production build runs the migrations, backup first (#2655).** Merging a
 migration to `main` runs it. Only a `VERCEL_ENV=production` build migrates;
-preview builds never do (an unmerged PR once could, ADR 0026). If nothing is
+preview builds never do (an unmerged PR once could, [ADR 0026](https://github.com/mattpocock/personal-wiki/issues/1004)). If nothing is
 pending, the build takes no backup and does nothing. Otherwise it takes a
 PlanetScale backup, waits until it is ready, prints its ID, then migrates under
 a Postgres advisory lock, so two concurrent builds cannot both migrate. Any

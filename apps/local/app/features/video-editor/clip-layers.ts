@@ -13,7 +13,7 @@ import {
 } from "@/features/videos/video-format";
 
 /**
- * The editor's read-only view of a Clip's Layers (ADR 0056), on both Video
+ * The editor's read-only view of a Clip's Layers (ADR 0056, mattpocock/personal-wiki#1036), on both Video
  * Formats (the Portrait Studio's and the Landscape editor's list): each Layer
  * as the list shows it, and what looks wrong with them. Editing stays in the
  * CLI (`cvm clip layer`); this only reads.

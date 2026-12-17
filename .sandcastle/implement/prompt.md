@@ -8,7 +8,7 @@ parent PRD, pull that in too.
 
 # CONTEXT
 
-Read `GLOSSARY.md` and any relevant ADRs under `docs/adr/` before
+Read `GLOSSARY.md` and the decisions recorded for the area (`docs/agents/decisions.md`) before
 starting. Explore the repo and fill your context with the parts
 relevant to this issue — especially test files that touch the area
 you'll change.

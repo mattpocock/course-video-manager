@@ -14,7 +14,7 @@ import {
  * need the AUTHOR'S MACHINE rather than the data: `cvm file` (the Video Files
  * directory), `cvm course readiness` (the finished videos directory) and
  * `cvm course publish` (this machine's Sidecar runs it, with ffmpeg). On a Remote Box they can never
- * work. They are refused rather than ported — see the ADR.
+ * work. They are refused rather than ported — see ADR 0025 (mattpocock/personal-wiki#1003).
  *
  * TWO PROPERTIES MAKE THIS WORTH HAVING, and both are about what an agent does
  * next:

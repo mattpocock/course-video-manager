@@ -10,12 +10,12 @@ import type {
 import { log } from "@/packages/log";
 
 /**
- * Matt's recorder service as the app server's child (ADR 0053): started on
+ * Matt's recorder service as the app server's child (ADR 0053, mattpocock/personal-wiki#1033): started on
  * demand (`service-on-demand.ts`), only by the app server whose recorder
  * client gets the real service (`recorder-service-url.ts`, #2292), so a
  * worktree's, an agent's or a verify-cvm clone's server never starts one.
  *
- * As under ADR 0035, it runs in a process group of its own, out of reach of
+ * As under ADR 0035 (mattpocock/personal-wiki#1013), it runs in a process group of its own, out of reach of
  * turbo's SIGKILL, and stops cleanly on SIGTERM or when its IPC channel to
  * the app server closes: it never outlives `pnpm dev` / `pnpm start` by more
  * than closing a take's files. Its idle stop is a request over that channel

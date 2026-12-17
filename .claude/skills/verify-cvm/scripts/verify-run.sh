@@ -137,7 +137,7 @@ evidence_name() {
 }
 
 # --- signing the run's browser in -------------------------------------------
-# Every desktop page needs a Login (ADR 0069). A test-clone run's browser gets
+# Every desktop page needs a Login (ADR 0069 (mattpocock/personal-wiki#1054)). A test-clone run's browser gets
 # one for `matt`, made in the clone by apps/local/scripts/verify-sign-in.ts,
 # which refuses anything but this run's loopback clone. The secret sits in the
 # run directory (mode 0600) only until it is set as the browser's cookie.

@@ -31,7 +31,7 @@ import { SidecarContext } from "@/services/sidecar-context";
  * **Video**'s missing `description` and missing **Chapters** in one go.
  *
  * It is deliberately a JOB OF ITS OWN, not a stage of a **Publish** (ADR
- * 0024). **Missing Chapters** is a blocking lint, so the Publish button is
+ * 0024 (mattpocock/personal-wiki#1002)). **Missing Chapters** is a blocking lint, so the Publish button is
  * disabled in exactly the situation the Autofill exists to fix — a stage
  * inside a Publish would be unreachable. And a Publish is long, holds a global
  * mutation semaphore and has a Publish in progress to settle; a rate limit

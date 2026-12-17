@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
  * every time, and several at once ran the card out of memory and slowed every
  * one of them ~8x. So one long-lived process holds ONE model and ONE browser,
  * every `cvm clip-mockup` call on this machine sends it its work, and it stops
- * itself after five idle minutes. See ADR 0031.
+ * itself after five idle minutes. See ADR 0031 (mattpocock/personal-wiki#1009).
  *
  * It is NOT a second path to the database. The daemon never reads or writes a
  * row; it turns HTML into PNGs and lines into WAVs, and `cvm` still writes

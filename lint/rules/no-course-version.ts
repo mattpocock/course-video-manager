@@ -59,11 +59,11 @@ const rule: Rule = {
     ],
     messages: {
       identifier:
-        "'{{name}}' names a CourseVersion. Say Commit or Draft (GLOSSARY.md, ADR 0059): the Drizzle table is `commits`, its relation `commit`, and the owner key `commitId`.",
+        "'{{name}}' names a CourseVersion. Say Commit or Draft (GLOSSARY.md, ADR 0059 (mattpocock/personal-wiki#1039)): the Drizzle table is `commits`, its relation `commit`, and the owner key `commitId`.",
       comment:
-        "This comment names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059).",
+        "This comment names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059 (mattpocock/personal-wiki#1039)).",
       string:
-        "This string names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059): the table is `commit`, its owner key `commit_id`.",
+        "This string names a CourseVersion ('{{name}}'). Say Commit or Draft (GLOSSARY.md, ADR 0059 (mattpocock/personal-wiki#1039)): the table is `commit`, its owner key `commit_id`.",
     },
   },
   create(context) {

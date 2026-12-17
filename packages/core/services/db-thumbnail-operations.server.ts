@@ -54,7 +54,7 @@ const createThumbnailOperations = (db: Database) => {
     videoId: string;
     layers: unknown;
     filePath: string | null;
-    /** A tldraw `document`; null for a pasted-PNG Thumbnail (ADR 0060). */
+    /** A tldraw `document`; null for a pasted-PNG Thumbnail (ADR 0060, mattpocock/personal-wiki#1041). */
     thumbnailDiagram: ThumbnailDiagramDocument | null;
     /** Where its inserts came from; empty when nothing was inserted. */
     diagramSources: readonly ThumbnailDiagramSource[];
@@ -192,7 +192,7 @@ const createThumbnailOperations = (db: Database) => {
       thumbnailDiagram: ThumbnailDiagramDocument | null;
       /**
        * Sources of inserts since the page opened the Thumbnail. Added to the
-       * recorded ones, never replacing them: a link is never lost (ADR 0060).
+       * recorded ones, never replacing them: a link is never lost (ADR 0060, mattpocock/personal-wiki#1041).
        */
       diagramSources: readonly ThumbnailDiagramSource[];
     }
@@ -217,7 +217,7 @@ const createThumbnailOperations = (db: Database) => {
   /**
    * Adds insert sources to a Thumbnail and writes nothing else: the page
    * sends these alone as it goes away, when a whole save (its PNGs) is too
-   * big to outlive it (ADR 0060: a link is never lost).
+   * big to outlive it (ADR 0060 (mattpocock/personal-wiki#1041): a link is never lost).
    */
   const recordThumbnailDiagramSources = Effect.fn(
     "recordThumbnailDiagramSources"
@@ -240,7 +240,7 @@ const createThumbnailOperations = (db: Database) => {
 
   /**
    * The author's Delete. The row and its files stay, so the Thumbnail still
-   * resolves by id wherever it was recorded as a source (ADR 0060); it drops
+   * resolves by id wherever it was recorded as a source (ADR 0060, mattpocock/personal-wiki#1041); it drops
    * out of `getThumbnailsByVideoId` and can no longer be uploaded. Archiving
    * an archived Thumbnail keeps its first `archivedAt`.
    */

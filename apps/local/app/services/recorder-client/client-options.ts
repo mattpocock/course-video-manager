@@ -31,7 +31,7 @@ export type RecorderClientOptions = {
   retryMs: number;
   /** The folder (WSL path) a Stream Deck Record's Recording Session goes in. */
   folder: string;
-  /** What a Record goes by (ADR 0038): `lastPassedCalibration`. */
+  /** What a Record goes by (ADR 0038, mattpocock/personal-wiki#1016): `lastPassedCalibration`. */
   calibration: () => Promise<LastPassedCalibration | null>;
   /** `whisper-warmth.ts` */
   keepWhisperWarm?: (ms: number) => void;
@@ -41,7 +41,7 @@ export type RecorderClientOptions = {
   idleMs?: number;
   /**
    * The Live Stream, each time what the recorder says of it changes (the
-   * Live indicator on every page, ADR 0055): `liveStream()`'s answer.
+   * Live indicator on every page, ADR 0055 (mattpocock/personal-wiki#1035)): `liveStream()`'s answer.
    */
   onLiveStreamChanged: (liveStream: RecorderLiveStream | null) => void;
   /**

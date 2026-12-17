@@ -193,7 +193,7 @@ const enqueueShortPosts = (
   });
 
 /**
- * The Posting Queue as only the Sidecar uses it (ADR 0057): the tick that
+ * The Posting Queue as only the Sidecar uses it (ADR 0057, mattpocock/personal-wiki#1037): the tick that
  * settles and claims Posting Slots, and the posting Jobs that read the Short
  * they post. Never reached over HTTP: `cvm` and the app use
  * `PostingQueueOperationsService`.
@@ -412,7 +412,7 @@ export const createPostingQueueSidecarOperations = (db: Database) => {
 
   /**
    * Act on what the post checks said about an entry's failed channels, in
-   * ONE transaction under the claim's lock (#2618, ADR 0057):
+   * ONE transaction under the claim's lock (#2618, ADR 0057 (mattpocock/personal-wiki#1037)):
    * - `posted`: the channel's Video Post is recorded as posted; nothing new;
    * - `unknown`: the entry is Held, nothing retried, with the check's words;
    * - `not-posted`: one more failure on that channel. The third marks the

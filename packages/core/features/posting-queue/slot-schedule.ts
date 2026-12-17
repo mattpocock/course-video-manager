@@ -9,7 +9,7 @@ import {
 
 /**
  * The Slot Schedule: the rule that turns the Posting Queue's length at 00:00
- * UK time, and the date, into a UK day's Posting Slots (ADR 0057).
+ * UK time, and the date, into a UK day's Posting Slots (ADR 0057, mattpocock/personal-wiki#1037).
  *
  * Pure: it is GIVEN `now`, the entries and the patterns, and reads no clock
  * and no database. It answers two questions from the same rules, so the

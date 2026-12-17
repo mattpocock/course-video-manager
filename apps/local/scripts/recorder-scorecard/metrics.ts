@@ -6,7 +6,7 @@
  *
  * Evidence (OBS_SOURCES): the obs-free-recorder rig's 30-minute OBS baseline
  * (#1993, rig @5506e214, `/mnt/d/obs-rig/runs/2026-10-11T16-20-09-baseline`),
- * ADR 0042 (OBS's repeated camera frames), PR #2208 / issue #2207 (the CVM
+ * ADR 0042 (mattpocock/personal-wiki#1020) (OBS's repeated camera frames), PR #2208 / issue #2207 (the CVM
  * numbers before and after long-lived capture).
  */
 
@@ -202,9 +202,9 @@ export const METRICS: readonly MetricDef[] = [
     target: 0.1,
     obs: 0.1,
     obsSource:
-      "ADR 0042: OBS repeats about 0.1 per 100 at 1080p59.94 (real Cam Link)",
+      "ADR 0042 (mattpocock/personal-wiki#1020): OBS repeats about 0.1 per 100 at 1080p59.94 (real Cam Link)",
     scale: 0.1,
-    note: "The synthetic camera never repeats a frame itself; the real Cam Link at 4K does (ADR 0042, ~11 per 100).",
+    note: "The synthetic camera never repeats a frame itself; the real Cam Link at 4K does (ADR 0042 (mattpocock/personal-wiki#1020), ~11 per 100).",
   },
   {
     id: "screen_dropped_frames",

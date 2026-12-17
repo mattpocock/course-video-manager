@@ -93,7 +93,7 @@ export const courses = createTable(
 );
 
 /**
- * The stored lifecycle of a Draft or Commit row (ADR 0059): the Draft, or a
+ * The stored lifecycle of a Draft or Commit row (ADR 0059, mattpocock/personal-wiki#1039): the Draft, or a
  * Commit and its Publish.
  * - `draft`: the single mutable working copy per course — the only state
  *   that accepts section/lesson/video/clip writes.
@@ -375,7 +375,7 @@ export const lessons = createTable(
  * A Learning Goal — what a learner is expected to come away knowing,
  * authored BEFORE lessons, videos or Chapters are scaffolded. It belongs to a
  * Course's Draft, or a Commit's copy of it, and to at most one Lesson
- * (ADR 0063); its Section is derived from that Lesson.
+ * (ADR 0063, mattpocock/personal-wiki#1044); its Section is derived from that Lesson.
  *
  * Expand phase: `sectionId` is still written and read, and `commitId`
  * is nullable only because code from before 0060 inserts goals without it.
@@ -652,14 +652,14 @@ export const clips = createTable(
 );
 
 /**
- * A Clip's Layers (ADR 0056), bottom (`position` 0) to top. A Clip with no
+ * A Clip's Layers (ADR 0056, mattpocock/personal-wiki#1036), bottom (`position` 0) to top. A Clip with no
  * rows is one Scene Layer at full volume, so an untouched Clip has none and
  * every Clip from before Layers needs no backfill. Written whole, a Clip at a
  * time (`setClipLayers`); read through `clipLayersRelation` and
  * `features/videos/clip-layer.ts`, never raw.
  *
  * A Footage Layer draws either a file (`footage_path`, root-relative, ADR
- * 0040, from `footage_start` seconds in) or its Clip's own Recording
+ * 0040 (mattpocock/personal-wiki#1018), from `footage_start` seconds in) or its Clip's own Recording
  * Session's `camera` or `screen` (`session_file`), which plays on the Clip's
  * own clock. The Source Crop is fractions of the Footage's frame, the
  * Placement output pixels of the Video's frame. The span (`span_at`,
@@ -1016,7 +1016,7 @@ export const chatHighlights = createTable(
  * Web pages that were on screen (in a focused Chrome window) while a clip was
  * being recorded. Captured live during the optimistic-clip lifecycle from the
  * browser link-capture extension, one row per distinct URL shown during the
- * clip. See docs/adr/0020-clip-web-links-over-websocket.md and the
+ * clip. See mattpocock/personal-wiki#998 and the
  * `chrome-extension/` directory.
  */
 export const clipWebLinks = createTable("clip_web_link", {
@@ -1297,7 +1297,7 @@ export const writerChats = createTable(
 
 /**
  * A Posting Queue entry: one time a Short was added to the Posting Queue
- * (ADR 0057). Its state is one of POSTING_QUEUE_ENTRY_STATES
+ * (ADR 0057, mattpocock/personal-wiki#1037). Its state is one of POSTING_QUEUE_ENTRY_STATES
  * (features/posting-queue/slot-schedule.ts); Queued, Posting and Held are
  * live, and a Short has at most one live entry. Rows are never deleted: the
  * Slot Schedule reads past days' queue lengths and claims from them. Like a
@@ -1381,7 +1381,7 @@ export const chapters = createTable(
 
 /**
  * Clip Mockup — one still image and one spoken line planned for a moment of a
- * Video's timeline, keyed among its Clips and Chapters (ADR 0066).
+ * Video's timeline, keyed among its Clips and Chapters (ADR 0066, mattpocock/personal-wiki#1048).
  *
  * A Video's Clip Mockups, in order, are its Animatic — there is no Animatic
  * record, the name is for the playback and nothing else.
@@ -2104,7 +2104,7 @@ export const thumbnails = createTable("thumbnail", {
   /**
    * The Thumbnail Diagram: the drawing edited in place on the thumbnail page,
    * a tldraw `document` in the same format as a Diagram's `headScene` (ADR
-   * 0060). Drawing only: the face is in `layers`. Null on a Thumbnail saved
+   * 0060 (mattpocock/personal-wiki#1041)). Drawing only: the face is in `layers`. Null on a Thumbnail saved
    * before Thumbnail Diagrams, which keeps its pasted diagram PNG layer.
    */
   thumbnailDiagram:
@@ -2117,7 +2117,7 @@ export const thumbnails = createTable("thumbnail", {
   diagramSearchText: text("diagram_search_text"),
   /**
    * Where the Thumbnail Diagram's inserted shapes came from, each once, in
-   * the order first recorded (ADR 0060). Only ever added to: see
+   * the order first recorded (ADR 0060, mattpocock/personal-wiki#1041). Only ever added to: see
    * `mergeThumbnailDiagramSources`.
    */
   diagramSources: jsonb("diagram_sources")
@@ -2127,7 +2127,7 @@ export const thumbnails = createTable("thumbnail", {
   selectedForUpload: boolean("selected_for_upload").notNull().default(false),
   /**
    * Set when the author deletes the Thumbnail: the row and its files stay so
-   * a recorded source keeps resolving (ADR 0060), but it leaves every list.
+   * a recorded source keeps resolving (ADR 0060, mattpocock/personal-wiki#1041), but it leaves every list.
    */
   archivedAt: timestamp("archived_at", {
     mode: "date",

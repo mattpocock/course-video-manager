@@ -51,7 +51,7 @@ export function filterLessons(
 // dependency on any member of the current running group (lessons groupStart..i-1).
 // A lesson with no such link closes the current group and starts a fresh one.
 // Directed-backward, contiguous-only, within-section. The caller must suppress
-// grouping when a search/filter is active. See GLOSSARY.md / docs/adr/0010.
+// grouping when a search/filter is active. See GLOSSARY.md / mattpocock/personal-wiki#988.
 export function computeDependencyGroupConnections(
   lessons: Lesson[]
 ): Record<string, { connectsToPrev: boolean }> {
@@ -118,7 +118,7 @@ export function computeSectionDependencyRuns(
   // Hash of the full rendered items. The measured spine re-validates whenever
   // this changes, so any edit that moves an icon re-measures even when it leaves
   // spinePairs identical and the container's box unchanged: an in-place reorder,
-  // a title edit that rewraps a row, a dependency change, etc. See docs/adr/0010.
+  // a title edit that rewraps a row, a dependency change, etc. See mattpocock/personal-wiki#988.
   const revalidateKey = JSON.stringify(filteredLessons);
   return { runs, spinePairs, revalidateKey };
 }

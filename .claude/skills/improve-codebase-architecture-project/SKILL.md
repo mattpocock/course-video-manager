@@ -26,7 +26,7 @@ You are looking for **deepening opportunities** — refactors that turn shallow 
 - **The interface is the test surface.**
 - **One adapter = hypothetical seam. Two adapters = real seam.**
 
-Use `GLOSSARY.md` vocabulary for **domain** language. Do not re-litigate decisions recorded under `docs/adr/`.
+Use `GLOSSARY.md` vocabulary for **domain** language. Do not re-litigate recorded decisions (`docs/agents/decisions.md`).
 
 ## Process
 
@@ -43,7 +43,7 @@ If a prior proposal was closed-without-merge with a comment giving a load-bearin
 
 ### 2. Explore the codebase
 
-Read `GLOSSARY.md` and any relevant ADRs under `docs/adr/` first.
+Read `GLOSSARY.md` and the decisions recorded for the area (`docs/agents/decisions.md`) first.
 
 Then use the Agent tool with `subagent_type=Explore` to walk the repo. Note friction organically:
 
@@ -127,6 +127,6 @@ If every reasonable candidate was already proposed:
 
 ## Rules
 
-- **Read-only everywhere.** No commits, no edits to `GLOSSARY.md` / ADRs / source files, no `gh issue create`, no `gh issue edit`. The workflow does the publish. If you spot a stale doc, mention it inside the PRD body — don't edit it.
+- **Read-only everywhere.** No commits, no edits to `GLOSSARY.md` / decisions / source files, no `gh issue create`, no `gh issue edit`. The workflow does the publish. If you spot a stale doc, mention it inside the PRD body — don't edit it.
 - **One proposal per run.** Never publish more than one PRD in a single invocation.
 - **No grilling, no questions.** There is no user. Make the call and emit the `<output>` block.

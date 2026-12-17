@@ -35,7 +35,7 @@ database.
 - **Schema**: Drizzle, `packages/core/db/schema*.ts`, 30 tables, all prefixed
   `course-video-manager_` (`table-creator.ts`). 28 SQL migrations in
   `packages/core/db/migrations`, applied **by hand** with `pnpm db:migrate`
-  (ADR 0026). The schema uses `COLLATE "C"`, generated `STORED tsvector`
+  ([ADR 0026](https://github.com/mattpocock/personal-wiki/issues/1004)). The schema uses `COLLATE "C"`, generated `STORED tsvector`
   columns, GIN indexes, partial unique indexes and `text[]`. All of these run
   on stock Postgres 17 and on PGlite: the test suite already pushes the full
   schema into PGlite.

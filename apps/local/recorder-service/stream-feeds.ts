@@ -1,7 +1,7 @@
 import { lineSplitter, type Launcher } from "./launcher";
 
 /**
- * THE LIVE STREAM'S FEEDS (spec #2445, ADR 0054): what a streamed Recording
+ * THE LIVE STREAM'S FEEDS (spec #2445, ADR 0054 (mattpocock/personal-wiki#1034)): what a streamed Recording
  * Session's own processes send the stream process, beside their files. Only
  * a streamed Recording Session has them; every other one runs today's args
  * exactly, and nothing runs while Matt is not streaming. The long-lived
@@ -85,7 +85,7 @@ const FEED_QUEUE = { screen: 240, camera: 120, mic: 200 } as const;
  * global-header flag: without it the tee writes each slave's header before
  * the first packet, Matroska refuses, and the file itself got no frames
  * (spike, 2026-10-30). Never a second GPU stream in a take's process (ADR
- * 0047 point 5, #1992): the tee is on the CPU, after the encoder.
+ * 0047 (mattpocock/personal-wiki#1027) point 5, #1992): the tee is on the CPU, after the encoder.
  */
 const teedFile = (file: string, port: number, queue: number): string[] => [
   "-flags",

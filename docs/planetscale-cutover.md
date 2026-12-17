@@ -39,7 +39,7 @@ must bypass it. `DIRECT_DATABASE_URL` is optional and falls back to
 
 2. **Run the migrations** against the new branch with `DIRECT_DATABASE_URL` set.
    This is applied by hand, and stays that way — see
-   [ADR 0026](adr/0026-migrations-applied-by-hand.md):
+   [ADR 0026](https://github.com/mattpocock/personal-wiki/issues/1004):
 
    ```sh
    pnpm db:migrate

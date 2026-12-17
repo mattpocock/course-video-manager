@@ -170,7 +170,7 @@ export default defineConfig(({ command, mode }) => ({
     // always false; the tests decide local-or-not with CVM_LOCAL_MACHINE alone.
     setupFiles: [
       "./app/test-utils/not-a-worktree.setup.ts",
-      // Drops the test databases a file created when it finishes (ADR 0046).
+      // Drops the test databases a file created when it finishes (ADR 0046, mattpocock/personal-wiki#1025).
       "../../packages/core/test-utils/release-test-dbs.setup.ts",
     ],
     pool: "forks",

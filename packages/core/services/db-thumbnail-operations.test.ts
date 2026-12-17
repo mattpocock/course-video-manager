@@ -12,7 +12,7 @@ import {
 import { ActingUser } from "./acting-user.js";
 
 /**
- * Deleting a Thumbnail archives it (ADR 0060): its row and files stay, so a
+ * Deleting a Thumbnail archives it (ADR 0060, mattpocock/personal-wiki#1041): its row and files stay, so a
  * Thumbnail Diagram that recorded it as a source keeps resolving, but it
  * drops out of every list the author picks a Thumbnail from.
  */
@@ -133,7 +133,7 @@ describe("archiveThumbnail", () => {
 
 /**
  * A Thumbnail Diagram is a tldraw `document`, the same format as a Diagram's
- * head (ADR 0060). A small one, as the editor's `getSnapshot().document` gives it.
+ * head (ADR 0060, mattpocock/personal-wiki#1041). A small one, as the editor's `getSnapshot().document` gives it.
  */
 const drawing = (text: string) => ({
   store: {

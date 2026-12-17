@@ -64,9 +64,9 @@ const rule: Rule = {
     ],
     messages: {
       comment:
-        'Comments are not allowed: say it with a name, a type or a test, and move a decision record into an ADR (docs/adr/). The only comment allowed is interface JSDoc on an entry point (CODING_STANDARDS.md, "Comments").',
+        'Comments are not allowed: say it with a name, a type or a test, and record a decision as a decision issue (docs/agents/decisions.md). The only comment allowed is interface JSDoc on an entry point (CODING_STANDARDS.md, "Comments").',
       jsdoc:
-        'JSDoc is allowed only on an entry point\'s interface (entry points: CLAUDE.md, "Deep-module packages"): its file-leading block, and the last JSDoc block before an export or a member of one. Anywhere else, say it with a name, a type or a test, and move a decision record into an ADR (docs/adr/).',
+        'JSDoc is allowed only on an entry point\'s interface (entry points: CLAUDE.md, "Deep-module packages"): its file-leading block, and the last JSDoc block before an export or a member of one. Anywhere else, say it with a name, a type or a test, and record a decision as a decision issue (docs/agents/decisions.md).',
       remove: "Delete the comment.",
     },
   },

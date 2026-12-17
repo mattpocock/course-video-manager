@@ -181,7 +181,7 @@ finish() {
 
 # ──────────────────────────────────────────────────────────────────────────
 # STAGES — the PlanetScale + Vercel cutover for the local/remote split.
-# Spec #1536, PR #1542, runbook docs/planetscale-cutover.md, ADR 0025.
+# Spec #1536, PR #1542, runbook docs/planetscale-cutover.md, ADR 0025 (mattpocock/personal-wiki#1003).
 # ──────────────────────────────────────────────────────────────────────────
 
 TOTAL_STAGES=12
@@ -741,12 +741,12 @@ step "Set CVM_API_URL and CVM_API_TOKEN there as real environment variables."
 step "There is no .env on that box, and NO CVM_LOCAL_MACHINE."
 printf '\n'
 warn "Tokens are unscoped in version one. A token grants every operation the"
-note "  RPC surface exposes. ADR 0025: the day a token is handed to something"
+note "  RPC surface exposes. ADR 0025 (mattpocock/personal-wiki#1003): the day a token is handed to something"
 note "  you did not write, scoping becomes urgent."
 pause "Press Enter to finish"
 
 finish
 say "Runbook:  docs/planetscale-cutover.md"
-say "Decision: docs/adr/0025-local-remote-split-one-http-transport.md"
+say "Decision: mattpocock/personal-wiki#1003"
 say "The API:  apps/remote/README.md"
 printf '\n'

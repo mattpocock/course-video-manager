@@ -77,7 +77,7 @@ const isFraction = (n: unknown): n is number =>
 /**
  * The screen the recorder captures for each Video Format, in the CSS pixels
  * of a full-screen playground on it: the DELL for a Landscape Video, the
- * 1080x1080 Spacedesk display for a Short (ADR 0043).
+ * 1080x1080 Spacedesk display for a Short (ADR 0043, mattpocock/personal-wiki#1021).
  */
 export const RECORDED_SCREENS: Record<
   VideoFormat,

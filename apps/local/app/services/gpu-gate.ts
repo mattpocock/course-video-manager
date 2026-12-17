@@ -13,7 +13,7 @@ import { untilRecordingIs, type RecordingSignal } from "./still-gate";
  * So each Footage file's Whisper pass (one chunk) starts only while nothing
  * records. A Clip's pass does not wait (Matt, 2026-11-04): his recording
  * workflow needs each Clip's text as it arrives, a Live Stream's too, and a
- * Clip's pass is short (`whisper-transcription-service.ts`). A Live Stream always records (ADR 0055), so one
+ * Clip's pass is short (`whisper-transcription-service.ts`). A Live Stream always records (ADR 0055, mattpocock/personal-wiki#1035), so one
  * signal covers both. A gated pass asked for during a Recording Session
  * waits for the Stop, then runs. A pass already on the GPU when Record is pressed
  * finishes: the worker cannot be told to stop mid-file without unloading

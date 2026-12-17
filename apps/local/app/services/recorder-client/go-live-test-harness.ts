@@ -38,7 +38,7 @@ import { nowMs, toDate } from "@/packages/clock";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
- * The Go Live end-to-end harness (ADR 0054), without hardware: the real
+ * The Go Live end-to-end harness (ADR 0054, mattpocock/personal-wiki#1034), without hardware: the real
  * recorder service on a scripted Windows, whose launcher also stands in for
  * the Live Stream's ffmpeg.exe; the app server's recorder client and Go Live;
  * the test database; and YouTube faked at the HTTP boundary.
@@ -362,7 +362,7 @@ export const ready = async (
     port,
     /** The client's connection to the service, if `linked`. */
     link,
-    /** The service's busy check, which its idle stop asks (ADR 0053). */
+    /** The service's busy check, which its idle stop asks (ADR 0053, mattpocock/personal-wiki#1033). */
     busy,
     goLive: goLiveWith,
     endClock,

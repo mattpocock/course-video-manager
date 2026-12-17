@@ -1,6 +1,6 @@
 # Background jobs move to a sidecar
 
-**Status:** Done. Batches 1-8 have landed (batch 4, posting: section 7.7; batch 5, Course Autofill: section 7.8; batch 6, Publish: section 7.9; batch 7, Clip transcription: section 7.10; batch 8, the browser Upload Manager deleted and ETA from Job Events: section 7.11). The decision is recorded in [ADR 0032](../adr/0032-background-work-runs-in-the-sidecar.md). Matt's decisions are in section 6;
+**Status:** Done. Batches 1-8 have landed (batch 4, posting: section 7.7; batch 5, Course Autofill: section 7.8; batch 6, Publish: section 7.9; batch 7, Clip transcription: section 7.10; batch 8, the browser Upload Manager deleted and ETA from Job Events: section 7.11). The decision is recorded in [ADR 0032](https://github.com/mattpocock/personal-wiki/issues/1010). Matt's decisions are in section 6;
 where they differ from the recommendations in sections 3 and 5, section 6 wins,
 and section 7 records the existing behaviour the sidecar copies, with file and
 line, as found on 2026-10-08.
@@ -9,8 +9,8 @@ Move every **background job** (work the author starts and walks away from) out o
 HTTP request that runs it today. A **sidecar** process takes the jobs from a durable job table, runs them,
 logs each one, and publishes **job events**. The UI subscribes to those events through a reducer.
 
-ADR 0024 already names this as "the intended next step" ("A durable background worker. Deferred, not rejected
-… A real job queue is the intended next step"). ADR 0031's Clip Mockup daemon is the in-repo precedent for a
+[ADR 0024](https://github.com/mattpocock/personal-wiki/issues/1002) already names this as "the intended next step" ("A durable background worker. Deferred, not rejected
+… A real job queue is the intended next step"). [ADR 0031](https://github.com/mattpocock/personal-wiki/issues/1009)'s Clip Mockup daemon is the in-repo precedent for a
 long-lived process tied to its checkout.
 
 Paths are under `apps/local/app/` unless stated. `S/` = `services/`, `R/` = `routes/`, `UM/` = `features/upload-manager/`.
@@ -42,7 +42,7 @@ no server-side `setInterval` and no file watcher. Every long job is one HTTP req
 | 14  | AI streaming (Article Writer, completions, suggest-next-clip)                                                            | `useChat` / stream                                          | Memory                                                               | Lost                                                                                                        | Manual regenerate                                                                   | Inline                                                                                               | `features/article-writer/use-writer-turn.ts`, `R/videos.$videoId.completions.ts`                                                                                                                      |
 | 15  | `cvm course publish`                                                                                                     | CLI, in-process                                             | Same as #9                                                           | Same as #9                                                                                                  | Same as #9                                                                          | Exit 3/4 + JSON                                                                                      | `cli/commands/course-publish.ts`                                                                                                                                                                      |
 | 16  | Footage transcription                                                                                                    | CLI                                                         | Files                                                                | Lost                                                                                                        | —                                                                                   | CLI                                                                                                  | `cli/commands/footage.ts`, `S/footage-transcription.ts`                                                                                                                                               |
-| 17  | Clip Mockup daemon (Kokoro + Chromium)                                                                                   | Detached daemon, Unix socket                                | Memory, lock file                                                    | CLI restarts it on demand                                                                                   | Ping retry                                                                          | Daemon log file                                                                                      | `S/clip-mockup-daemon/*`, ADR 0031                                                                                                                                                                    |
+| 17  | Clip Mockup daemon (Kokoro + Chromium)                                                                                   | Detached daemon, Unix socket                                | Memory, lock file                                                    | CLI restarts it on demand                                                                                   | Ping retry                                                                          | Daemon log file                                                                                      | `S/clip-mockup-daemon/*`, [ADR 0031](https://github.com/mattpocock/personal-wiki/issues/1009)                                                                                                         |
 
 These are not jobs, but each is a loop: `use-focus-revalidate.ts` (every 5 s on the section page, every 2 s on the animatic page), teleprompter polls, the diagram heartbeat, the 1 s ETA tick, and the Stream Deck forwarder (a separate process; main checkout only).
 
@@ -54,7 +54,7 @@ These are not jobs, but each is a loop: `use-focus-revalidate.ts` (every 5 s on 
    - **Today's case:** an Overlay render failure showed only as a toast. Which path it came from is not yet known; today's `start-*.log` files have no Overlay error line, and no Video log has an `export-stage-failed` entry.
      - **If it was a vertical Shorts render (#8):** `RenderVerticalError` carries the renderer's stderr straight to the SSE event, and nothing reaches `.data/logs`.
      - **If it was a normal export (#6):** the cause is logged, but the toast shows only the generic `ExportError("Failed to composite Overlays…")`. The cause is in the Video's own log, which nobody opens from a toast.
-2. **Closing the tab is cancelling the job.** Navigating away, a reload or a crashed tab interrupts a 20-minute Publish halfway. "Away from keyboard" means "leave the browser open" (ADR 0024).
+2. **Closing the tab is cancelling the job.** Navigating away, a reload or a crashed tab interrupts a 20-minute Publish halfway. "Away from keyboard" means "leave the browser open" ([ADR 0024](https://github.com/mattpocock/personal-wiki/issues/1002)).
 3. **A server restart strands state.** `pnpm dev` restarts on every server edit.
    - A Publish leaves a Pending Version that only a human can reconcile.
    - Clips stay stuck in `transcribing` forever.
@@ -78,7 +78,7 @@ browser ──(enqueue: POST action)──► app server ──INSERT job──�
 
 ### 3.1 The durable job table: in Postgres, the same database as the data
 
-- **Tables:** `job` and `job_event` in `packages/core/db/schema.ts`, added by an additive migration (ADRs 0025 and 0026). All SQL stays in `packages/core`, behind a `db-job` service.
+- **Tables:** `job` and `job_event` in `packages/core/db/schema.ts`, added by an additive migration ([ADR 0025](https://github.com/mattpocock/personal-wiki/issues/1003) and [ADR 0026](https://github.com/mattpocock/personal-wiki/issues/1004)). All SQL stays in `packages/core`, behind a `db-job` service.
   - `job`: `id`, `kind`, `params jsonb`, `status` (`queued | running | succeeded | failed | interrupted | cancelled`), `lane`, `depends_on`, `attempt`, `max_attempts`, `lease_until`, `progress jsonb`, `error jsonb` (the full cause from `formatFailureCause`, not a summary), `subject_type` / `subject_id` (Video / Course / CourseVersion), and timestamps.
   - `job_event`: append-only `id bigserial`, `job_id`, `type`, `data`, `at`. It is the event log the UI replays from (`Last-Event-ID`).
 - **Why this database:** apps/local already runs on production PlanetScale.
@@ -168,7 +168,7 @@ browser ──(enqueue: POST action)──► app server ──INSERT job──�
    - The CLI and tests provide a fake or a test layer.
 3. **One way in:** `enqueueJob(kind, params)` is the only API, and `kind` is a closed union checked against the handler registry. A new job type is a new handler file plus one registry line. There is no other path.
 4. **The front-end guard** (`check-frontend-state.ts`) gains a rule: no `AbortController` map, retry counter or job queue in a reducer outside `features/jobs/`.
-5. **Docs:** a `CODING_STANDARDS.md` section, "Background work runs in the sidecar", plus a new ADR (0032) that supersedes ADR 0024's "deferred" note. Add **Job**, **Sidecar**, **Lane** and **Job Event** to `GLOSSARY.md`.
+5. **Docs:** a `CODING_STANDARDS.md` section, "Background work runs in the sidecar", plus a new ADR (0032) that supersedes [ADR 0024](https://github.com/mattpocock/personal-wiki/issues/1002)'s "deferred" note. Add **Job**, **Sidecar**, **Lane** and **Job Event** to `GLOSSARY.md`.
 
 ## 4. Migration order
 
@@ -184,7 +184,7 @@ Each batch is one PR. Each can be merged on its own, and each leaves the app wor
 | 5 ✅  | **Done.** Course Autofill (#10), in the default lane: no `ai` lane (section 7.8).                                                                                                                                                                                                                                                     | —                                                                                                        |
 | 6 ✅  | **Publish (#9).** The `publish` lane replaces the semaphore. An interrupted Publish is never re-run; Promote/Discard stay by hand (section 7.2, 7.9). `cvm course publish` enqueues and follows it (`--wait`).                                                                                                                        | A restart mid-Publish ends `interrupted`, never re-run; the publish page offers Promote/Discard.         |
 | 7 ✅  | **Done.** Transcription (#12) is a `transcribe-clips` Job; a sweep fails Clips stuck in `transcribing` (section 7.10).                                                                                                                                                                                                                | No clip stays stuck in `transcribing` after a restart.                                                   |
-| 8 ✅  | **Done.** **Delete** `upload-reducer.ts`, the `sse-*-client.ts` files, `planUploadReactions` and the localStorage ETA history. Allowlist at 0 except the listed interactive streams. Write ADR 0032.                                                                                                                                  | `check` is green with the guard at 0.                                                                    |
+| 8 ✅  | **Done.** **Delete** `upload-reducer.ts`, the `sse-*-client.ts` files, `planUploadReactions` and the localStorage ETA history. Allowlist at 0 except the listed interactive streams. Write [ADR 0032](https://github.com/mattpocock/personal-wiki/issues/1010).                                                                       | `check` is green with the guard at 0.                                                                    |
 
 Later, and optional: OBS ingestion (#13) and a `cvm job` noun.
 
@@ -691,7 +691,7 @@ the last background job that spawned from the app server, so the guard is on:
   holds to `JOB_KINDS`. `child_process` is imported only by the named
   interactive entry points: `api.feedback.ts` (`gh issue create`),
   `api.videos.$videoId.reveal.ts` and `open-folder-service.ts` (Explorer,
-  VS Code), and the Clip Mockup daemon's client (ADR 0031).
+  VS Code), and the Clip Mockup daemon's client ([ADR 0031](https://github.com/mattpocock/personal-wiki/issues/1009)).
 - **`@effect/platform`'s `Command.make`** (which dependency-cruiser cannot
   see): the `spawn` guard in `scripts/check-background-jobs.ts`, a
   shrink-only allowlist with a reason per file. The Sidecar's four spawners
@@ -767,7 +767,7 @@ No migration.
   the chapter Autofill modal and its route, OBS ingestion (#13) and the
   virtual-camera wait, and the interactive and CLI spawns, each with a reason.
   The Sidecar's spawners are listed as Sidecar-only.
-- **ADR 0032** records the decision and supersedes ADR 0024's "deferred" note.
+- **[ADR 0032](https://github.com/mattpocock/personal-wiki/issues/1010)** records the decision and supersedes [ADR 0024](https://github.com/mattpocock/personal-wiki/issues/1002)'s "deferred" note.
 
 Nothing in batch 8 touches the retry policy, `neverRequeued` or `retryJob`: a
 post or a Publish still never runs again on its own. No migration.

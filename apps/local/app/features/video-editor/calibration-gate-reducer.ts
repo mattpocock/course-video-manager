@@ -6,7 +6,7 @@ import {
 } from "@/av-calibration-constants";
 
 /**
- * THE GATE, as the editor shows it (ADR 0038): whether the CVM recorder may
+ * THE GATE, as the editor shows it (ADR 0038, mattpocock/personal-wiki#1016): whether the CVM recorder may
  * start now, so the banner on its Record controls says why not before Record
  * is pressed. The latest AV Calibration passed under today's rules comes
  * from the loader; the clock ticks in as an event, so a calibration that
