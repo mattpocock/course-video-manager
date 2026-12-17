@@ -218,23 +218,6 @@ describe("cvm branch update (Update from main)", () => {
     expect(await goalTitles("rework")).toEqual([]);
   });
 
-  it("refuses an update whose Merge has a Conflict, and lists it", async () => {
-    await commit("v1");
-    ok(await cvm(["branch", "create", "--course", s.courseId, "rework"]));
-    await renameVideo("ours.mp4", "rework");
-    await commit("Ours", "rework");
-    await renameVideo("theirs.mp4");
-    await commit("v2");
-
-    const refused = await update("rework");
-    expect(refused.exitCode).toBe(3);
-    expect(refused.stderr).toContain("BranchUpdateRefusedError");
-    expect(refused.stderr).toContain(`"reason":"conflicts"`);
-    expect(refused.stderr).toContain(`"field":"title"`);
-    expect(await titles("rework")).toContain("video:ours.mp4");
-    expect((await status("rework")).mainMoved).toBe(true);
-  });
-
   it("refuses on main", async () => {
     await commit("v1");
     const refused = await cvm(["branch", "update", "--course", s.courseId]);

@@ -58,15 +58,19 @@ The **Commit** a **Branch** forked from or last merged in: the **Main Branch**'s
 _Avoid_: Fork point
 
 **Merge**:
-Combining two trees of a Course, "ours" and "theirs", against the **Merge Base** they share, entity by entity and field by field, matched by **Lineage**. A field one side changed takes that side's value; a field both changed the same way takes it once. Position (parent and order) is one field, so a move on one side and an edit on the other both apply. Text fields merge line by line, so edits to different lines both apply. An entity one side added is added, and one a side archived while the other left it alone is archived. A row with no Lineage merges as one field of its owner. Anything else is a conflict: both sides changing one field differently, the same lines of text, archiving what the other changed, or placing entities at the same spot among the same siblings. A Merge with a conflict changes nothing.
+Combining two trees of a Course, "ours" and "theirs", against the **Merge Base** they share, entity by entity and field by field, matched by **Lineage**. A field one side changed takes that side's value; a field both changed the same way takes it once. Position (parent and order) is one field, so a move on one side and an edit on the other both apply. Text fields merge line by line, so edits to different lines both apply. An entity one side added is added, and one a side archived while the other left it alone is archived. A row with no Lineage merges as one field of its owner. Anything else is a **Conflict**.
 _Avoid_: Rebase, Sync
 
+**Conflict**:
+A change a **Merge** can't settle by itself, recorded on the **Branch** it merges into with the Base, ours and theirs values, by one of its rules: a field both sides changed differently (field), the same lines of a text field (text), a move against a move (move), an insert beside an entity the other side moved or archived (neighbour), inserts from both sides into the same gap (gap), an archive against a change (archive), a row whose parent the other side archived (parent), a dependency whose end the other side archived (end), or dependencies that loop only when combined (cycle). Until it is resolved the Branch's **Draft** holds ours, an insert from main held out. `cvm conflict list --branch <name>` lists them; `cvm conflict resolve <id> --take ours|theirs`, or `--value <json>` for a field, text or position, resolves one on the Branch, never on main, recording an Edit; so does the Conflicts view (`/courses/<id>/conflicts?branch=<name>`). A resolution that would close a loop or share an order is refused. While any is unresolved the Branch refuses to Commit; the Commit after the last is the **Merge Commit**.
+_Avoid_: Merge conflict, Clash
+
 **Merge Commit**:
-A **Commit** with two parents: its **Branch**'s head, then the **Main Branch**'s head it merged in. Every **Merge** makes one, even when only one side changed.
+A **Commit** with two parents: its **Branch**'s head, then the **Main Branch**'s head it merged in. Every **Merge** makes one, even when only one side changed; a Merge with **Conflicts** makes it at the first Commit after they are all resolved.
 _Avoid_: Sync commit
 
 **Update from main**:
-A **Merge** of the **Main Branch**'s head into a **Branch**: `cvm branch update --branch <name>`. It refuses while the Branch has **Uncommitted changes**, when main's head is already its **Merge Base**, or on any conflict. Otherwise it writes the merged tree to the Branch's **Draft**, recording Edits, Commits it as a **Merge Commit** named "Update <branch> from main", and moves the Merge Base to main's head.
+A **Merge** of the **Main Branch**'s head into a **Branch**: `cvm branch update --branch <name>`. It refuses while the Branch has **Uncommitted changes**, when main's head is already its **Merge Base**, or while an earlier one's **Conflicts** are unresolved. It writes the merged tree to the Branch's **Draft**, recording Edits. With no Conflict it Commits that as a **Merge Commit** named "Update <branch> from main" and moves the Merge Base to main's head; with Conflicts it records them and leaves the Merge Commit, and the move, to the Branch's next Commit.
 _Avoid_: Pull, Rebase, Sync
 
 **Tree Diff**:

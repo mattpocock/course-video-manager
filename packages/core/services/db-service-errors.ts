@@ -496,9 +496,10 @@ export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
 }
 
 export type BranchUpdateRefusedReason =
-  "main" | "up-to-date" | "uncommitted-changes" | "conflicts";
+  "main" | "up-to-date" | "uncommitted-changes" | "pending-merge";
 
 export interface BranchUpdateConflict {
+  readonly id: string;
   readonly kind: string;
   readonly lineageId: string;
   readonly label: string;
@@ -525,9 +526,48 @@ export class BranchUpdateRefusedError extends Data.TaggedError(
         return `Branch "${this.branch}" is up to date: main has not moved since its Merge Base.`;
       case "uncommitted-changes":
         return `Branch "${this.branch}" has ${this.uncommittedChanges} uncommitted change(s). Commit them first ('cvm course commit --branch ${this.branch}'), then update from main.`;
-      case "conflicts":
-        return `Update from main refused: main and Branch "${this.branch}" both changed ${this.conflicts.length} thing(s) (listed in conflicts). Nothing was written.`;
+      case "pending-merge":
+        return `Branch "${this.branch}" is still merging an earlier Update from main: ${this.conflicts.length} Conflict(s) unresolved (listed in conflicts). Resolve them ('cvm conflict resolve'), Commit, then update again.`;
     }
+  }
+}
+
+export type ConflictRefusedReason =
+  "main" | "unknown" | "resolved" | "value" | "unwritable";
+
+export class ConflictRefusedError extends Data.TaggedError(
+  "ConflictRefusedError"
+)<{
+  courseId: string;
+  branch: string;
+  conflictId: string;
+  reason: ConflictRefusedReason;
+  detail: string;
+}> {
+  override get message() {
+    switch (this.reason) {
+      case "main":
+        return `Conflicts live on a Branch, never on main: name one with --branch.`;
+      case "unknown":
+        return `Branch "${this.branch}" has no unresolved merge with a Conflict ${this.conflictId}: 'cvm conflict list --branch ${this.branch}' lists them.`;
+      case "resolved":
+        return `Conflict ${this.conflictId} on Branch "${this.branch}" is already resolved.`;
+      case "value":
+      case "unwritable":
+        return `Conflict ${this.conflictId} can't be resolved that way: ${this.detail}. Nothing was written.`;
+    }
+  }
+}
+
+export class UnresolvedConflictsError extends Data.TaggedError(
+  "UnresolvedConflictsError"
+)<{
+  courseId: string;
+  branch: string;
+  unresolved: number;
+}> {
+  override get message() {
+    return `Branch "${this.branch}" has ${this.unresolved} unresolved Conflict(s) from Update from main. Resolve each ('cvm conflict list --branch ${this.branch}', then 'cvm conflict resolve'), then Commit: that Commit is the merge.`;
   }
 }
 

@@ -114,6 +114,7 @@ const lineageOf = async (kind: Kind, id: string): Promise<string> => {
     case "diagram-component":
     case "clip-mockup-comment":
     case "planning-diagram":
+    case "conflict":
       return id;
     case "thumbnail":
     case "video-file":

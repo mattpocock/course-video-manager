@@ -1,11 +1,27 @@
 import { and, eq, ne } from "drizzle-orm";
 import { Effect } from "effect";
-import { branches, commitParents, commits } from "../db/schema.js";
+import {
+  branches,
+  commitParents,
+  commits,
+  conflicts as conflictRows,
+} from "../db/schema.js";
 import { ActingUser } from "./acting-user.js";
+import { authorizeBranch } from "./authorize.server.js";
 import { mainBranchHeadId, openBranchNamed } from "./branch-lookup.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
-import { commitDraftThen } from "./db-version-mutation.server.js";
+import {
+  commitDraftThen,
+  lockCourseForVersionMutation,
+} from "./db-version-mutation.server.js";
+import {
+  conflictValues,
+  pendingConflicts,
+  type ConflictView,
+} from "./conflict-operations.server.js";
+import { recordEdit } from "./edit-log.server.js";
+import { withDbTransaction } from "./with-db-transaction.server.js";
 import {
   BranchUpdateRefusedError,
   type BranchUpdateRefusedReason,
@@ -66,7 +82,7 @@ const freeCommitName = (db: Database, courseId: string, wanted: string) =>
     }
   );
 
-const mergeMainIntoDraft = (
+const mergeOf = (
   transaction: Database,
   courseId: string,
   name: string,
@@ -78,6 +94,23 @@ const mergeMainIntoDraft = (
       courseId,
       name
     );
+    const pending = yield* pendingConflicts(transaction, branch.id);
+    if (pending.length > 0) {
+      return yield* refused(courseId, name, "pending-merge", {
+        conflicts: pending
+          .filter((c) => c.resolution === null)
+          .map((c) => ({
+            id: c.id,
+            kind: c.kind,
+            lineageId: c.lineageId,
+            label: c.label,
+            field: c.field,
+            base: JSON.stringify(c.base),
+            ours: JSON.stringify(c.ours),
+            theirs: JSON.stringify(c.theirs),
+          })),
+      });
+    }
     const mainHead = yield* mainBranchHeadId(transaction, courseId);
     if (mainHead === null || mainHead === branch.mergeBaseCommitId) {
       return yield* refused(courseId, name, "up-to-date");
@@ -93,18 +126,52 @@ const mergeMainIntoDraft = (
     const base = yield* snapshotOf(transaction, branch.mergeBaseCommitId);
     const theirs = yield* loadTreeSnapshot(transaction, mainHead);
     const { merged, conflicts } = mergeTrees(base, ours, theirs);
-    if (conflicts.length > 0) {
-      return yield* refused(courseId, name, "conflicts", { conflicts });
-    }
-    const { edits } = yield* applyMergedTree(transaction, {
+    const apply = applyMergedTree(transaction, {
       draftId,
       ours,
       theirs,
       theirsVersionId: mainHead,
       merged,
     });
-    return { branchId: branch.id, mainHead, edits };
+    return { branch, mainHead, conflicts, apply };
   });
+
+const storeConflicts = (db: Database, courseId: string, name: string) =>
+  withDbTransaction(db, (tx) =>
+    Effect.gen(function* () {
+      yield* lockCourseForVersionMutation(tx, courseId);
+      const { branch } = yield* openBranchNamed(tx, courseId, name);
+      yield* authorizeBranch(tx, "branch.edit", branch);
+      const merge = yield* mergeOf(tx, courseId, name, branch.headCommitId);
+      if (merge.conflicts.length === 0) return null;
+      const { edits } = yield* merge.apply;
+      const rows = yield* tryDb(() =>
+        tx
+          .insert(conflictRows)
+          .values(
+            merge.conflicts.map((c) => ({
+              ...conflictValues(c),
+              branchId: branch.id,
+              mergedCommitId: merge.mainHead,
+            }))
+          )
+          .returning({ id: conflictRows.id })
+      );
+      for (const row of rows) {
+        yield* recordEdit(tx, {
+          kind: "conflict",
+          id: row.id,
+          action: "create",
+        });
+      }
+      return {
+        mergeBase: branch.mergeBaseCommitId,
+        merging: merge.mainHead,
+        changes: edits,
+        conflicts: yield* pendingConflicts(tx, branch.id),
+      };
+    })
+  );
 
 export interface BranchUpdate {
   readonly branch: string;
@@ -112,9 +179,11 @@ export interface BranchUpdate {
     readonly id: string;
     readonly name: string;
     readonly parents: readonly string[];
-  };
-  readonly mergeBase: string;
+  } | null;
+  readonly mergeBase: string | null;
+  readonly merging: string;
   readonly changes: number;
+  readonly conflicts: readonly ConflictView[];
 }
 
 export const updateBranchFromMain = Effect.fn("updateBranchFromMain")(
@@ -124,6 +193,11 @@ export const updateBranchFromMain = Effect.fn("updateBranchFromMain")(
       return yield* refused(courseId, name, "main");
     }
     yield* openBranchNamed(db, courseId, name);
+    const stored = yield* storeConflicts(db, courseId, name);
+    if (stored !== null) {
+      const update: BranchUpdate = { branch: name, commit: null, ...stored };
+      return update;
+    }
     const commitName = yield* freeCommitName(
       db,
       courseId,
@@ -139,12 +213,23 @@ export const updateBranchFromMain = Effect.fn("updateBranchFromMain")(
       },
       (transaction, copy) =>
         Effect.gen(function* () {
-          const merged = yield* mergeMainIntoDraft(
+          const merge = yield* mergeOf(
             transaction,
             courseId,
             name,
             copy.parentCommitId
           );
+          if (merge.conflicts.length > 0) {
+            return yield* Effect.die(
+              new Error("main moved into Conflicts mid-update; run it again")
+            );
+          }
+          const { edits } = yield* merge.apply;
+          const merged = {
+            branchId: merge.branch.id,
+            mainHead: merge.mainHead,
+            edits,
+          };
           const copied = yield* copyVersionIntoCommit(transaction, copy);
           yield* tryDb(() =>
             transaction.insert(commitParents).values({
@@ -178,7 +263,9 @@ export const updateBranchFromMain = Effect.fn("updateBranchFromMain")(
         parents: parents.map((p) => p.parentId),
       },
       mergeBase: merge.mainHead,
+      merging: merge.mainHead,
       changes: merge.edits,
+      conflicts: [],
     };
     return update;
   }

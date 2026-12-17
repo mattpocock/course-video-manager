@@ -214,7 +214,16 @@ function OpenBranch({
           {branch.name}
         </Link>
         <div className="text-xs text-muted-foreground">
-          created {dateOf(branch.createdAt)}
+          created {dateOf(branch.createdAt)} ·{" "}
+          <Link
+            to={withBranch(
+              `/courses/${encodeURIComponent(courseId)}/conflicts`,
+              branch.name
+            )}
+            className="hover:underline"
+          >
+            Conflicts
+          </Link>
         </div>
       </td>
       <td className="py-2 pr-4">{branch.owner ?? "nobody"}</td>

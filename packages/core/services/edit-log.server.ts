@@ -8,6 +8,7 @@ import {
   clipMockupComments,
   clipWebLinks,
   commits,
+  conflicts,
   courseMembers,
   courses,
   diagramComponents,
@@ -352,6 +353,20 @@ const resolveTarget = (
           row.commitId
             ? walk.ofVersion(row.commitId)
             : walk.ofSection(row.sectionId)
+      );
+    case "conflict":
+      return resolved(
+        db
+          .select({
+            id: conflicts.id,
+            courseId: branches.courseId,
+            branch: branches.name,
+          })
+          .from(conflicts)
+          .innerJoin(branches, eq(branches.id, conflicts.branchId))
+          .where(eq(conflicts.id, id)),
+        (row) => row.id,
+        (row) => Effect.succeed({ courseId: row.courseId, branch: row.branch })
       );
     case "planning-diagram":
       return resolved(
