@@ -1,24 +1,37 @@
-import { Args, Command } from "@effect/cli";
+import { Args, Command, Options } from "@effect/cli";
 import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
-import { detail, emitGet, emitNdjson } from "@/cli/helpers";
+import { detail, emitGet, emitNdjson, emitObject } from "@/cli/helpers";
 import {
   BranchOperationsService,
   type BranchView,
 } from "@cvm/core/services/db-branch-operations.server";
 
-export const BRANCH_HELP = `Read Branches — a Course's lines of Commits.
+export const BRANCH_HELP = `Branches — a Course's lines of Commits, each with its own Draft.
 
-A Branch has a name, an owner, a state and a head Commit: its newest Commit,
-which every Commit made on it moves forward. Every Course has one MAIN BRANCH,
-named "main": open forever, owned by nobody, holding the Course's Draft, with
-the Course's newest Commit as its head ('cvm commit list' marks it isHead). A
-Course never Committed has an empty main (head null). For now main is the
-Course's only Branch.
+A Branch has a name, an owner, a state, a Draft and a head Commit: its newest
+Commit, which every Commit made on it moves forward. Every Course has one MAIN
+BRANCH, named "main": open forever, owned by nobody, with the Course's newest
+Commit as its head ('cvm commit list' marks it isHead). A Course never
+Committed has an empty main (head null).
+
+'cvm branch create' starts a Branch from main's head: its Draft is a copy of
+that Commit, every row keeping its Lineage, and its Merge Base is that Commit.
+The person who creates it owns it. Its owner, its BRANCH EDITORS and Admins
+edit it; its owner and Admins delete it and manage its Branch Editors.
+
+WRITING TO A BRANCH. Any verb takes the global --branch <name>, on every
+invocation (it is never remembered): writes go to that Branch's Draft, reads
+read it, and 'cvm course commit --branch <name>' Commits it and moves ITS head,
+not main's. Without --branch, reads read main and writes land where they did
+before Branches. An id read from main is redirected to the row of the same
+Lineage on the Branch, with a note on stderr naming both; a row with no such
+Lineage there is refused. Every write prints "branch: <name>" on stderr.
 
 A Branch is never deleted: closing one ("merged" or "deleted") keeps its name,
-owner and history. A name is unique among a Course's open Branches, and "main"
-is reserved.
+owner and history; 'cvm branch delete' drops its Draft and leaves Footage and
+files alone. A closed Branch takes no writes. A name is unique among a
+Course's open Branches, and "main" is reserved.
 
 OUTPUT FIELDS
   id          Branch id.
@@ -34,11 +47,55 @@ OUTPUT FIELDS
 VERBS
   list --course <courseId>     The Course's Branches, main first (NDJSON).
   get <id...>                  One or more Branches by id.
+  create --course <courseId> <name>
+                               Start a Branch from main's head.
+  delete --course <courseId> <name>
+                               Close an open Branch as "deleted".
+  editor add|remove --course <courseId> --person <name> <branch>
+                               Grant or take back Branch Editor.
+
+EXIT CODES
+  3   BranchRefusedError: no open Branch of that name, a closed one, a taken,
+      reserved or malformed name, or main (never deleted). Lists the open
+      Branches. OffTargetBranchError: a row with no Lineage on the Branch.
+  10  NotAllowedError: not allowed on that Branch.
 
 EXAMPLES
   cvm branch list --course course_123
   cvm branch list --course course_123 | jq -r 'select(.name == "main").head.id'
-  cvm branch get br_abc`;
+  cvm branch get br_abc
+  cvm branch create --course course_123 rework-intro
+  cvm --branch rework-intro video update --title "New title" vid_abc
+  cvm course commit --branch rework-intro --name "Rework intro" course_123
+  cvm branch editor add --course course_123 --person ada rework-intro
+  cvm branch delete --course course_123 rework-intro`;
+
+const CREATE_HELP = `Start a Branch of a Course from main's head Commit.
+
+Its Draft is a copy of that Commit (every row keeps its Lineage), its head
+and Merge Base are that Commit, and you own it. A Course never Committed gets
+a Branch with an empty Draft. Any Member of the Course may create one.
+
+EXAMPLES
+  cvm branch create --course course_123 rework-intro`;
+
+const DELETE_HELP = `Close an open Branch as "deleted".
+
+Its Draft is deleted; the Branch row, its Commits and its history stay, and
+Footage and files are never touched. Its owner or an Admin may delete it;
+main is never deleted.
+
+EXAMPLES
+  cvm branch delete --course course_123 rework-intro`;
+
+const EDITOR_HELP = `Grant or take back Branch Editor on a Branch.
+
+A Branch Editor edits and Commits the Branch as its owner does. Its owner or
+an Admin manages them. Prints the Branch's Editors after the change.
+
+EXAMPLES
+  cvm branch editor add --course course_123 --person ada rework-intro
+  cvm branch editor remove --course course_123 --person ada rework-intro`;
 
 const LIST_HELP = `List a Course's Branches: main first, then open Branches, then closed
 ones, each by name.
@@ -95,7 +152,55 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
   })
 ).pipe(Command.withDescription(detail(GET_HELP)));
 
+const name = Args.text({ name: "name" }).pipe(
+  Args.withDescription("The Branch's name.")
+);
+
+const createCmd = Command.make(
+  "create",
+  { course: courseOpt, name },
+  ({ course, name }) =>
+    Effect.gen(function* () {
+      const svc = yield* BranchOperationsService;
+      yield* emitObject(toBranchJson(yield* svc.createBranch(course, name)));
+    })
+).pipe(Command.withDescription(detail(CREATE_HELP)));
+
+const deleteCmd = Command.make(
+  "delete",
+  { course: courseOpt, name },
+  ({ course, name }) =>
+    Effect.gen(function* () {
+      const svc = yield* BranchOperationsService;
+      yield* emitObject(toBranchJson(yield* svc.deleteBranch(course, name)));
+    })
+).pipe(Command.withDescription(detail(DELETE_HELP)));
+
+const person = Options.text("person").pipe(
+  Options.withDescription("The Person, by name or id.")
+);
+
+const editorCmd = (verb: "add" | "remove") =>
+  Command.make(
+    verb,
+    { course: courseOpt, person, name },
+    ({ course, person, name }) =>
+      Effect.gen(function* () {
+        const svc = yield* BranchOperationsService;
+        yield* emitObject(
+          yield* verb === "add"
+            ? svc.addBranchEditor(course, name, person)
+            : svc.removeBranchEditor(course, name, person)
+        );
+      })
+  ).pipe(Command.withDescription(detail(EDITOR_HELP)));
+
+const editorGroup = Command.make("editor").pipe(
+  Command.withDescription(detail(EDITOR_HELP)),
+  Command.withSubcommands([editorCmd("add"), editorCmd("remove")])
+);
+
 export const branchCommand = Command.make("branch").pipe(
   Command.withDescription(detail(BRANCH_HELP)),
-  Command.withSubcommands([listCmd, getCmd])
+  Command.withSubcommands([listCmd, getCmd, createCmd, deleteCmd, editorGroup])
 );

@@ -1,5 +1,6 @@
 import type { Database } from "./drizzle-service.server.js";
 import {
+  branches,
   chapters,
   clips,
   clipWebLinks,
@@ -11,10 +12,17 @@ import {
   sections,
   videos,
 } from "../db/schema.js";
-import { UnknownDBServiceError, NotDraftError } from "./db-service-errors.js";
+import {
+  NotDraftError,
+  OffTargetBranchError,
+  UnknownDBServiceError,
+} from "./db-service-errors.js";
 import { eq, inArray } from "drizzle-orm";
-import { Effect } from "effect";
-import { authorize } from "./authorize.server.js";
+import { Effect, Option } from "effect";
+import { authorize, authorizeBranch } from "./authorize.server.js";
+import { MAIN_BRANCH_NAME } from "./commit.js";
+import { openBranchNamed } from "./branch-lookup.server.js";
+import { reportLanding, targetBranch } from "./target-branch.js";
 
 /**
  * Write-closure guards for the Draft and its Commits (issues #1348/#1403).
@@ -51,6 +59,15 @@ import { authorize } from "./authorize.server.js";
  * asks `authorize` for `draft.edit` on that Course (#3009), before it says
  * anything about the Draft. A Video outside any Course (standalone, a Short)
  * is work outside a Course, which only an Admin may edit.
+ *
+ * Branches (#3029). Every Draft belongs to a Branch. `main`'s is edited under
+ * `draft.edit`; any other Branch's under `branch.edit` (its owner, its Branch
+ * Editors, Admins). When the request names a Target Branch (`cvm --branch`),
+ * a row outside that Branch's Draft fails with OffTargetBranchError, which
+ * the remote app answers by redirecting the request's ids to the rows of the
+ * same Lineage on the Target Branch (`branch-redirect.server.ts`) and trying
+ * once more. A write that lands records its Branch on the request, which
+ * `cvm` prints.
  */
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
@@ -74,13 +91,42 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
         courseId: commits.repoId,
         commitState: commits.commitState,
         hasChanges: commits.hasChanges,
+        branchId: commits.branchId,
       })
       .from(commits)
       .where(eq(commits.id, versionId))
       .for("update")
   );
   if (!version) return;
-  yield* authorize(db, "draft.edit", version.courseId);
+  const branchId = version.branchId;
+  const branch =
+    branchId === null
+      ? undefined
+      : yield* makeDbCall(() =>
+          db.query.branches.findFirst({ where: eq(branches.id, branchId) })
+        );
+  const target = yield* targetBranch;
+  if (Option.isSome(target)) {
+    const onTarget = yield* openBranchNamed(
+      db,
+      version.courseId,
+      target.value.name
+    );
+    if (branch?.id !== onTarget.branch.id) {
+      return yield* new OffTargetBranchError({
+        courseId: version.courseId,
+        versionId: version.id,
+        fromBranch: branch?.name ?? MAIN_BRANCH_NAME,
+        branch: onTarget.branch.name,
+        targetDraftId: onTarget.draftId,
+      });
+    }
+  }
+  if (branch === undefined || branch.name === MAIN_BRANCH_NAME) {
+    yield* authorize(db, "draft.edit", version.courseId);
+  } else {
+    yield* authorizeBranch(db, "branch.edit", branch);
+  }
   if (version.commitState !== "draft") {
     return yield* new NotDraftError({
       versionId: version.id,
@@ -90,6 +136,7 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
   if (!version.hasChanges) {
     yield* markVersionChanged(db, version.id);
   }
+  yield* reportLanding(branch?.name ?? MAIN_BRANCH_NAME);
 });
 
 /** Flip a Draft's `hasChanges` flag on, once, inside the caller's transaction. */

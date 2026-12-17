@@ -28,6 +28,7 @@ import type { Database } from "./drizzle-service.server.js";
 export type CopyDecision = "copied" | { notCopied: string };
 export type CopyPathName =
   | "commit"
+  | "branchCreate"
   | "duplicateCourse"
   | "videoCopy"
   | "createVideoFromSelection"
@@ -146,6 +147,11 @@ export type CopyPath = {
 
 export const COPY_PATHS: Record<CopyPathName, CopyPath> = {
   commit: {
+    root: schema.commits,
+    tables: VERSION_TABLES,
+    keepsArchived: KEEPS_ARCHIVED_CLIPS,
+  },
+  branchCreate: {
     root: schema.commits,
     tables: VERSION_TABLES,
     keepsArchived: KEEPS_ARCHIVED_CLIPS,

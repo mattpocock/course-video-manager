@@ -10,7 +10,7 @@ import { Effect } from "effect";
 import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
 import { Hono } from "hono";
 import { actingUserOf } from "../auth.js";
-import { declare, runRpc } from "../rpc.js";
+import { branchOf, declare, runRpc } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -112,7 +112,9 @@ export const searchRoutes = (runtime: RemoteRuntime) =>
                   keepReadableHits(db, hits)
                 )
           )
-        )
+        ),
+        null,
+        branchOf(c)
       );
       return c.json(body);
     })

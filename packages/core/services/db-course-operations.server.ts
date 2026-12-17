@@ -36,7 +36,7 @@ import {
   recordingSessionExportColumns,
 } from "./db-recording-session-relations.server.js";
 import { toSlug } from "./lesson-path-service.js";
-import { isDraftRow } from "./draft-row.js";
+import { readCommitOrDraftRow, readDraftRow } from "./draft-row.js";
 import { recordEdit } from "./edit-log.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
@@ -104,11 +104,13 @@ const createCourseOperations = (db: Database) => {
 
   const getCourseWithSectionsById = Effect.fn("getCourseWithSectionsById")(
     function* (id: string) {
+      const listed = yield* readCommitOrDraftRow;
       const course = yield* makeDbCall(() =>
         db.query.courses.findFirst({
           where: eq(courses.id, id),
           with: {
             versions: {
+              where: listed,
               orderBy: desc(commits.createdAt),
               with: {
                 sections: {
@@ -152,12 +154,13 @@ const createCourseOperations = (db: Database) => {
 
   const getCourseNavigationData = Effect.fn("getCourseNavigationData")(
     function* (id: string) {
+      const draftRow = yield* readDraftRow;
       const course = yield* makeDbCall(() =>
         db.query.courses.findFirst({
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: isDraftRow,
+              where: draftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -196,12 +199,14 @@ const createCourseOperations = (db: Database) => {
   const getCourseStructureById = Effect.fn("getCourseStructureById")(function* (
     id: string
   ) {
+    const listed = yield* readCommitOrDraftRow;
     const course = yield* makeDbCall(() =>
       db.query.courses.findFirst({
         where: eq(courses.id, id),
         columns: { id: true, name: true, memory: true },
         with: {
           versions: {
+            where: listed,
             orderBy: desc(commits.createdAt),
             columns: { id: true, commitState: true },
             with: {
@@ -245,12 +250,13 @@ const createCourseOperations = (db: Database) => {
 
   const getCourseWithSlimClipsById = Effect.fn("getCourseWithSlimClipsById")(
     function* (id: string, versionId?: string) {
+      const draftRow = yield* readDraftRow;
       const course = yield* makeDbCall(() =>
         db.query.courses.findFirst({
           where: eq(courses.id, id),
           with: {
             versions: {
-              where: versionId ? eq(commits.id, versionId) : isDraftRow,
+              where: versionId ? eq(commits.id, versionId) : draftRow,
               with: {
                 sections: {
                   where: isNull(sections.archivedAt),
@@ -380,6 +386,7 @@ const createCourseOperations = (db: Database) => {
   const getVideoTranscripts = Effect.fn("getVideoTranscripts")(function* (
     courseId: string
   ) {
+    const draftRow = yield* readDraftRow;
     const course = yield* makeDbCall(() =>
       db.query.courses.findFirst({
         where: eq(courses.id, courseId),
@@ -387,7 +394,7 @@ const createCourseOperations = (db: Database) => {
         with: {
           versions: {
             columns: { id: true },
-            where: isDraftRow,
+            where: draftRow,
             with: {
               sections: {
                 where: isNull(sections.archivedAt),

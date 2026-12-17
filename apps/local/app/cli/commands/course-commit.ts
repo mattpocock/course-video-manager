@@ -31,6 +31,8 @@ OPTIONS
   --name <name>           Required, non-empty. Unique among the Course's
                           Commits (a Published Commit's name counts).
   --description <text>    Optional; defaults to "".
+  --branch <name>         Global. Commit that Branch's Draft instead of
+                          main's: its head moves, main's does not.
 
 OUTPUT
   The new Commit as one pretty JSON object, in 'cvm commit get' fields:
@@ -41,8 +43,11 @@ EXIT CODES
   0  Committed.
   2  NotFoundError: no such Course, or it has no Draft.
   3  ParseError: --name missing or blank.
+  3  BranchRefusedError: --branch names no open Branch of the Course.
   4  CommitNameTakenError: another Commit of the Course wears that name.
      Nothing was written.
+  10 NotAllowedError: not yours to Commit (main: Can Merge; a Branch: its
+     owner, its Branch Editors, Admins).
 
 EXAMPLES
   cvm course commit --name "before the big reorder" course_123

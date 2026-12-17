@@ -17,7 +17,7 @@ import {
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { copiedThumbnailValues } from "./thumbnail-path-rebase.js";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { isDraftRow } from "./draft-row.js";
+import { isMainDraftRow } from "./draft-row.js";
 import { recordEdit } from "./edit-log.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { Data, Effect } from "effect";
@@ -113,7 +113,7 @@ export const makeDuplicateCourse = (db: Database) =>
     // The source's Draft, by its state: never the newest row (#2820).
     const draft = yield* makeDbCall(() =>
       db.query.commits.findFirst({
-        where: and(eq(commits.repoId, input.sourceCourseId), isDraftRow),
+        where: and(eq(commits.repoId, input.sourceCourseId), isMainDraftRow),
       })
     );
 

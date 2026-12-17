@@ -21,7 +21,18 @@ export interface RpcErrorPayload {
   readonly [key: string]: unknown;
 }
 
-export type RpcSuccess<A> = { readonly ok: true; readonly value: A };
+export const BRANCH_HEADER = "x-cvm-branch";
+
+export interface RpcBranchEcho {
+  readonly landedOn: ReadonlyArray<string>;
+  readonly notes: ReadonlyArray<string>;
+}
+
+export type RpcSuccess<A> = {
+  readonly ok: true;
+  readonly value: A;
+  readonly branch?: RpcBranchEcho;
+};
 export type RpcFailure = {
   readonly ok: false;
   readonly error: RpcErrorPayload;
@@ -78,6 +89,8 @@ const ERROR_CONSTRUCTORS: Record<
   LoginRequestLimitError: DomainErrors.LoginRequestLimitError,
   AgentRefusedError: DomainErrors.AgentRefusedError,
   UserRefusedError: DomainErrors.UserRefusedError,
+  BranchRefusedError: DomainErrors.BranchRefusedError,
+  OffTargetBranchError: DomainErrors.OffTargetBranchError,
 };
 
 /**
