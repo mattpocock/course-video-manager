@@ -154,7 +154,7 @@ export const useRecorderEvents = (
 /**
  * The effect runner for `cvmRecorderReducer`, and the bridge from the app
  * server's recorder events (`GET /api/videos/:id/recorder/events`) into it.
- * Its clip effects are the clip reducer's recording events (ADR 0044). Its
+ * Its clip effects are the clip reducer's recording events (ADR 0044, mattpocock/personal-wiki#1023). Its
  * listening is what opens the recorder (and the Cam Link) for the Video.
  *
  * The recorder lives in a store (`hooks/effect-store.ts`), and the editor

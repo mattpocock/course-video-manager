@@ -149,15 +149,17 @@ describe("createComponent", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
-  it.effect("rejects a non-empty assets array — ADR 0003 leaked upstream", () =>
-    Effect.gen(function* () {
-      const failure = yield* Effect.flip(
-        create("Has assets", {
-          sceneFragment: { ...fragment(), assets: [{ id: "asset:1" }] },
-        })
-      );
-      expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+  it.effect(
+    "rejects a non-empty assets array — ADR 0003 (mattpocock/personal-wiki#980) leaked upstream",
+    () =>
+      Effect.gen(function* () {
+        const failure = yield* Effect.flip(
+          create("Has assets", {
+            sceneFragment: { ...fragment(), assets: [{ id: "asset:1" }] },
+          })
+        );
+        expect(failure._tag).toBe("InvalidComponentError");
+      }).pipe(Effect.provide(testLayer))
   );
 });
 

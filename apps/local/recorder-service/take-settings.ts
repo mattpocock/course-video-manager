@@ -12,7 +12,7 @@ export type TakeSettings = {
   /** The camera capture's writer relay it listens on. */
   relayPort: number;
   /**
-   * A streamed Recording Session's (Go Live, ADR 0054): where the Live
+   * A streamed Recording Session's (Go Live, ADR 0054 (mattpocock/personal-wiki#1034)): where the Live
    * Stream listens for its feeds. The camera writer and the screen recorder
    * then also feed it (`stream-feeds.ts`); null: neither does, and their
    * args are today's exactly.

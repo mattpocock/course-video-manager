@@ -5,7 +5,7 @@ import { CANVASES } from "@/packages/scene-layout";
 /**
  * The presenter's face-cam is composited onto the recording by external
  * software (OBS) in the bottom-right corner of the screen — this window has
- * no visibility into it at all (ADR 0004: the diagram playground doubles as
+ * no visibility into it at all (ADR 0004 (mattpocock/personal-wiki#981): the diagram playground doubles as
  * the recording surface, but the camera itself lives outside tldraw/CVM).
  *
  * The first three of these four numbers are how `centreCameraOnContent`
@@ -117,7 +117,7 @@ export interface SafeAreaInsets {
  * reach right now — e.g. because the Snapshot Timeline / Diagram Rail
  * sidebar is open (Focus Mode hides it, which is when this is zero).
  *
- * The face-cam is composited by OBS onto the window (ADR 0004), not onto
+ * The face-cam is composited by OBS onto the window (ADR 0004, mattpocock/personal-wiki#981), not onto
  * whatever fraction of it tldraw happens to be rendering into — so the strip
  * reserved for it has to be measured from the window's edge, and this is the
  * piece of that measurement `getViewportScreenBounds()` alone can't give,
@@ -139,7 +139,7 @@ export function getRightOffscreenWidth(
  * 1:1 at the top-left of its canvas, so it shows only the window's left
  * canvas-width square, and Matt's face sits below the diagram, not beside
  * it: everything right of that square is reserved instead, and there is no
- * face-cam strip. On the 1080x1080 Spacedesk screen (ADR 0043) the window is
+ * face-cam strip. On the 1080x1080 Spacedesk screen (ADR 0043, mattpocock/personal-wiki#1021) the window is
  * that square, so nothing is reserved and the diagram centres in the full
  * viewport; a 1920x1080 one still reserves the strip right of 1080. The
  * padding is the same for both.

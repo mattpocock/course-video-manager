@@ -114,7 +114,7 @@ export type VideoEditorContextType = {
   insertionPoint: FrontendInsertionPoint;
   /** The CVM recorder: its state, Record and Stop. */
   cvmRecorder: CvmRecorderControls;
-  /** Whether the CVM recorder may start, by the AV Calibration gate (ADR 0038). */
+  /** Whether the CVM recorder may start, by the AV Calibration gate (ADR 0038, mattpocock/personal-wiki#1016). */
   calibrationGate: CalibrationGate;
   speechDetectorState: FrontendSpeechDetectorState;
   silenceLength: SilenceLength;

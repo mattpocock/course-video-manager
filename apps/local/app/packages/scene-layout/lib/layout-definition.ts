@@ -7,7 +7,7 @@
 // Short: copied from OBS's TikTok Face / TikTok Code / TikTok Code No Face
 // (profile TikTok, canvas 1080x1920), as the visible part of each item (PRD
 // #2052, "Layout module"). The screen is the Spacedesk display, 1080x1080
-// (ADR 0043), drawn whole and 1:1 at the top of the canvas. A 1920x1080
+// (ADR 0043, mattpocock/personal-wiki#1021), drawn whole and 1:1 at the top of the canvas. A 1920x1080
 // Spacedesk display is still accepted while Matt switches: OBS drew it 1:1 at
 // (0,0), so a Short shows its left 1080x1080 square and the rest falls off
 // the canvas. Both are the screen's left square (`"left-square"`).
@@ -109,7 +109,7 @@ const SHORT = {
   // the whole frame stretched to 1080x1920.
   // 3: items scaled bilinear, as OBS draws them (was ffmpeg's bicubic).
   // (The screen's crop became "left-square" for a 1080x1080 Spacedesk display,
-  // ADR 0043, with no bump: a 1920x1080 screen draws exactly as in 3, and no
+  // ADR 0043 (mattpocock/personal-wiki#1021), with no bump: a 1920x1080 screen draws exactly as in 3, and no
   // square screen was ever recorded before.)
   version: 3,
   canvas: { width: 1080, height: 1920 },

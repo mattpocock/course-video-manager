@@ -44,7 +44,7 @@ const NOT_CARRIED: Record<string, string> = {
   "section.createdAt": "a copy is a new row",
   "learning_goal.createdAt": "a copy is a new row",
   "learning_goal.sectionId":
-    "retired: a goal's Section is its Lesson's (ADR 0063), so no copy writes it",
+    "retired: a goal's Section is its Lesson's (ADR 0063, mattpocock/personal-wiki#1044), so no copy writes it",
   "learning_goal_dependency.createdAt": "a copy is a new row",
   "lesson.createdAt": "a copy is a new row",
   "lesson.dependencies":
@@ -54,7 +54,7 @@ const NOT_CARRIED: Record<string, string> = {
   "chapter.createdAt": "a copy is a new row",
   "clip_mockup.createdAt": "a copy is a new row",
   "clip_mockup.chapterId":
-    "unread since ADR 0066 (a Clip Mockup's Chapter is the one above it); copies leave it NULL until #2846 drops it",
+    "unread since ADR 0066 (mattpocock/personal-wiki#1048) (a Clip Mockup's Chapter is the one above it); copies leave it NULL until #2846 drops it",
   "thumbnail.createdAt": "a copy is a new row",
   "thumbnail.diagramSources":
     "records the original as a source (db-thumbnail-diagram-copy.test.ts)",

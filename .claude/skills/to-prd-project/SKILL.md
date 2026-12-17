@@ -9,7 +9,7 @@ Do NOT interview the user — just synthesize what you already know from the con
 
 ## Process
 
-1. **Explore the repo** to understand the current state of the codebase, if you haven't already. Use the project's domain glossary (`GLOSSARY.md`) and respect ADRs under `docs/adr/` for areas you're touching.
+1. **Explore the repo** to understand the current state of the codebase, if you haven't already. Use the project's domain glossary (`GLOSSARY.md`) and respect the decisions recorded for the area (`docs/agents/decisions.md`) for areas you're touching.
 
 2. **Sketch the major modules** you'd build or modify. Actively look for opportunities to extract deep modules that can be tested in isolation. A deep module encapsulates a lot of functionality behind a simple, testable interface that rarely changes.
 

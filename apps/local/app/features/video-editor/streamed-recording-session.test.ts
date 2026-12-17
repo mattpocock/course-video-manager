@@ -10,8 +10,8 @@ import type { CvmRecorderMessage } from "./cvm-recorder-wire";
 
 /**
  * A streamed Recording Session (Go Live's) survives leaving the page (ADR
- * 0055): the Streaming tab, or any page on its Video, never stops it, on
- * leaving or on Attaching. One that is not streamed keeps ADR 0050's rules.
+ * 0055 (mattpocock/personal-wiki#1035)): the Streaming tab, or any page on its Video, never stops it, on
+ * leaving or on Attaching. One that is not streamed keeps ADR 0050 (mattpocock/personal-wiki#1030)'s rules.
  */
 
 const heard = (message: CvmRecorderMessage) =>
@@ -50,7 +50,7 @@ describe("a streamed Recording Session and the page following it", () => {
       },
     ]);
 
-    // One that is not streamed is still stopped (ADR 0050 point 4).
+    // One that is not streamed is still stopped (ADR 0050 (mattpocock/personal-wiki#1030) point 4).
     const plain = tester().send(status("s1", false));
     expect(stops(plain)).toHaveLength(1);
   });

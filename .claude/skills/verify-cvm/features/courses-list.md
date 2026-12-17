@@ -1,6 +1,6 @@
 # Courses list
 
-The home page: every Course, with an Active / Archived filter (ADR 0067).
+The home page: every Course, with an Active / Archived filter ([ADR 0067](https://github.com/mattpocock/personal-wiki/issues/1049)).
 
 ## Sub-features
 

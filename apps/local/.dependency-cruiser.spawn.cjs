@@ -17,7 +17,7 @@
 //
 // 2. Outside the Sidecar (`sidecar/`), `child_process` is imported only by
 //    the entry points named below, each with why it stays: none is work the
-//    author walks away from. ADR 0032 section 7 lists the same files, and
+//    author walks away from. docs/BACKGROUND_WORK_OUTSIDE_SIDECAR.md lists the same files, and
 //    tests/background-jobs-guard.test.ts fails if one is missing there.
 //    Anything else that needs to start a process is either one of
 //    these, or a Job. The rule covers every module the graph reaches, not
@@ -48,7 +48,7 @@ const SIDECAR_SPAWNERS = [
 /**
  * The entry points to `child_process` outside the Sidecar. Most are something
  * the author clicks and waits on; the rest start no background work either
- * (ADR 0032 section 7).
+ * (docs/BACKGROUND_WORK_OUTSIDE_SIDECAR.md).
  */
 const INTERACTIVE_CHILD_PROCESS = [
   // "Send feedback": `gh issue create`, while the dialog waits.
@@ -56,10 +56,10 @@ const INTERACTIVE_CHILD_PROCESS = [
   // "Reveal in Explorer": `wslpath` and `explorer.exe` on one file.
   // "Open folder" / "Open in VS Code".
   "^app/services/open-folder-service\\.ts$",
-  // Starts the Clip Mockup daemon (ADR 0031): a long-lived process of its
+  // Starts the Clip Mockup daemon (ADR 0031, mattpocock/personal-wiki#1009): a long-lived process of its
   // own that the CLI restarts on demand — not a Job, and not run by a request.
   "^app/services/clip-mockup-daemon/client\\.ts$",
-  // The recorder service (ADR 0034, 0035, 0053): its own process that spawns
+  // The recorder service (ADRs 0034, 0035 and 0053: mattpocock/personal-wiki#1012, #1013, #1033): its own process that spawns
   // ffmpeg.exe, nvidia-smi.exe and PowerShell on Windows for a live Recording
   // Session — not a Job. Its launcher, its Windows clock, and the app
   // server's start of it while an editor is open (idling out after).

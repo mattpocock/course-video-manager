@@ -122,7 +122,9 @@ describe("local/no-comments in the repo config", () => {
 
   it("names where the meaning goes instead", () => {
     expect(diagnostics[0]?.message).toContain("a name, a type or a test");
-    expect(diagnostics[0]?.message).toContain("ADR (docs/adr/)");
+    expect(diagnostics[0]?.message).toContain(
+      "decision issue (docs/agents/decisions.md)"
+    );
   });
 
   it("has one override, which allows interface JSDoc and stays an error", () => {

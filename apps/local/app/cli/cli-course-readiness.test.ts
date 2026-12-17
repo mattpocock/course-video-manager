@@ -118,7 +118,7 @@ describe("course readiness", () => {
     expect(out.unexportedVideos).toEqual([
       // The title is the DERIVED section/lesson path, not the raw titles.
       // The section's literal title happens to be "01-intro" (chosen so the
-      // pre-ADR-0028 double-numbered path — "01-01-intro" — was
+      // pre-ADR 0028 (mattpocock/personal-wiki#1006) double-numbered path — "01-01-intro" — was
       // distinguishable from a coincidence); its slug is unchanged either way.
       { id: s.lessonVideoId, title: "01-intro/welcome/intro.mp4" },
     ]);

@@ -69,7 +69,7 @@ DOMAIN MODEL
   it ('video update --setup-instructions'; never published). An Overlay is a visual layer composited on
   top of the footage, anchored to a Clip at an offset in seconds and carrying a
   Definition Card (a title + description shown on screen). Pitches are video ideas
-  (deprecated, ADR 0064: read them, don't author new ones).
+  (deprecated, ADR 0064 (mattpocock/personal-wiki#1045): read them, don't author new ones).
 
 ADDRESSING (output is for agents)
   All 'get' arguments are IDs only. 'list' output is identity-rich (id, name/

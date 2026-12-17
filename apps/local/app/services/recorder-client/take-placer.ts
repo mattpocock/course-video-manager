@@ -19,7 +19,7 @@ const NONE: PlacedTake = { clips: [], transcriptionJobId: null };
 
 /**
  * The recorder client holds no insertion point: the editor owns it (ADR
- * 0044). When speech ends the editors open on the Video are asked where to
+ * 0044 (mattpocock/personal-wiki#1023)). When speech ends the editors open on the Video are asked where to
  * save it (`speech-ended`); it is saved where one answers (`placeTake`), and
  * that editor hears back the Clips. With no answer by `timeoutMs` (no editor open, or
  * none following that Recording Session) the speech is saved after the

@@ -110,7 +110,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
   const recordingSessionId = event.recordingSessionId;
   if (event.type === "recording-started") {
     // Stored relative to its Storage Root (`raw-footage/<session>/mic.mkv`),
-    // as every path is (ADR 0040); a folder under no root as it is.
+    // as every path is (ADR 0040, mattpocock/personal-wiki#1018); a folder under no root as it is.
     const roots = yield* storageRootsConfig;
     // A Recording Session hangs off its Video, so the Video's Version must
     // be the Draft (docs/DRAFT_GUARD.md). Refused, it is never saved, and

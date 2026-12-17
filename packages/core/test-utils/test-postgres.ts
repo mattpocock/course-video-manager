@@ -9,7 +9,7 @@ import { readEnv } from "../features/env/read-env.js";
 import { delay, nowMs } from "../features/time/clock.js";
 
 /**
- * The one Postgres server every DB-backed test talks to (ADR 0046).
+ * The one Postgres server every DB-backed test talks to (ADR 0046, mattpocock/personal-wiki#1025).
  *
  * Locally it is a Docker container, `cvm-test-postgres`, started on first use
  * and reused by every later run — from any worktree, concurrently. Its data
@@ -98,7 +98,7 @@ const docker = (args: string[]): string =>
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 
-const DOCKER_HELP = `The CVM test suite runs its database tests against one Postgres container, "${CONTAINER_NAME}" (ADR 0046).
+const DOCKER_HELP = `The CVM test suite runs its database tests against one Postgres container, "${CONTAINER_NAME}" (ADR 0046, mattpocock/personal-wiki#1025).
 
 Start Docker Desktop (and turn on WSL integration for this distro), then run the tests again — the container is created on first use and reused afterwards.
 

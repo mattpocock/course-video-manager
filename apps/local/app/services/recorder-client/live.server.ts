@@ -31,7 +31,7 @@ import {
  * Only Matt's own app server, in his main checkout, talks to his recorder
  * service; an agent's server (any checkout) and every other checkout get the
  * dead address (`recorder-service-url.ts`). So only Matt's own app server
- * starts his recorder service, on demand (`service-on-demand.ts`, ADR 0053).
+ * starts his recorder service, on demand (`service-on-demand.ts`, ADR 0053 (mattpocock/personal-wiki#1033)).
  */
 
 const KEY = RECORDER_CLIENT_KEY;
@@ -39,7 +39,7 @@ const KEY = RECORDER_CLIENT_KEY;
 /**
  * The folder (WSL path) each Recording Session's folder goes in:
  * `raw-footage/` on the first Storage Root, beside the old OBS recordings (ADR
- * 0040), never `~/Videos` on C:. AV Calibration runs go in its
+ * 0040 (mattpocock/personal-wiki#1018)), never `~/Videos` on C:. AV Calibration runs go in its
  * `av-calibrations/`.
  */
 export const recordingFolder = () =>

@@ -30,7 +30,7 @@ let runPrefix: string | undefined;
  * Once per run: make sure the test Postgres is up, then build this run's
  * TEMPLATE database — the schema pushed once. Every `createTestDb()` is then a
  * `CREATE DATABASE … TEMPLATE` clone of it, which copies files rather than
- * replaying DDL (ADR 0046).
+ * replaying DDL (ADR 0046, mattpocock/personal-wiki#1025).
  */
 export default async function setup(project: TestProject) {
   serverUrl = await startTestServer();

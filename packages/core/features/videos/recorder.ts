@@ -1,7 +1,7 @@
 /**
  * A Recorder: what filmed a Clip.
  *
- * - `cvm` — CVM's own recorder, the only Recorder (ADR 0051). It writes a
+ * - `cvm` — CVM's own recorder, the only Recorder (ADR 0051, mattpocock/personal-wiki#1031). It writes a
  *   Recording Session: camera, screen and mic as three Footage files plus a
  *   scene timeline, so the picture is drawn at export and a Clip can carry a
  *   Scene Override.

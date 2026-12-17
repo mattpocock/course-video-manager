@@ -77,9 +77,9 @@ Only a real-device take (#2463's ship gate) proves those.
 ## Reading it
 
 - **Bar and gap.** A metric's **bar** is the stricter of its target and its OBS value. **Gap** is how far past the bar it is, measured in the metric's own `scale` (`metrics.ts`), so gaps in ms, frames and % rank together.
-- **OBS values.** These come only from evidence in the repo: the #1993 rig's 30-minute OBS baseline, ADR 0042, #2207 and #2208. Everywhere else the OBS value is `unknown`, never a guess. Add one to `metrics.ts` only with its source.
+- **OBS values.** These come only from evidence in the repo: the #1993 rig's 30-minute OBS baseline, [ADR 0042](https://github.com/mattpocock/personal-wiki/issues/1020), #2207 and #2208. Everywhere else the OBS value is `unknown`, never a guess. Add one to `metrics.ts` only with its source.
 - **Not simulated.** Disk-full and slow-disk are not simulated: either would need root for a size-limited filesystem, and could fill the footage drive. The scorecard does simulate a disk write failure, by making the event log read-only.
-- **Synthetic sources.** The synthetic camera never repeats frames, but the real Cam Link does (ADR 0042). CPU figures include the cost of making the synthetic pictures.
+- **Synthetic sources.** The synthetic camera never repeats frames, but the real Cam Link does ([ADR 0042](https://github.com/mattpocock/personal-wiki/issues/1020)). CPU figures include the cost of making the synthetic pictures.
 - **Drops and repeats.** These are read from each frame's index, never its clock (#2239). The source runs inside the capture process at Idle priority; when it is starved it makes its late frames back to back, so the clock jumps and bunches with no frame lost. Those jumps are reported as `sourceStalls` in the details: on a real Cam Link a capture stall sits in dshow's buffer.
 - **Footage location.** Footage goes to WSL's own disk, while Matt's real footage goes to a Windows drive. Finalisation times therefore include the `\\wsl.localhost` share.
 

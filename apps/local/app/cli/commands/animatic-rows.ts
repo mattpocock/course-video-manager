@@ -23,7 +23,7 @@ export const listClipMockupRows = (videoId: string) =>
 
 /**
  * Read a Video's whole Animatic — its Chapters and Clip Mockups in timeline
- * order, its Clips left out — as one stream of rows (ADR 0066). Every row
+ * order, its Clips left out — as one stream of rows (ADR 0066, mattpocock/personal-wiki#1048). Every row
  * carries `type`; `position`, 1..N over the Clip Mockups only, the number the
  * badge shows and `--at` takes, and `null` on a Chapter; and
  * `timelinePosition`, counted over Clips too.

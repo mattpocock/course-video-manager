@@ -1,5 +1,5 @@
 /**
- * The posting Jobs a claimed Posting Slot enqueues (ADR 0057): one per
+ * The posting Jobs a claimed Posting Slot enqueues (ADR 0057, mattpocock/personal-wiki#1037): one per
  * channel the Short is not Posted on yet, of the existing posting kinds.
  * `youtube-shorts` posts to YouTube direct; `buffer` hands the Short to
  * Buffer with "share now", Buffer being TikTok's pipe only. Each carries the
@@ -11,7 +11,7 @@ export const SHORT_POSTING_JOB_KINDS = ["youtube-shorts", "buffer"] as const;
 export type ShortPostingJobKind = (typeof SHORT_POSTING_JOB_KINDS)[number];
 
 /**
- * The posting kinds' policy (ADR 0032 decision 5): one attempt, never
+ * The posting kinds' policy (ADR 0032 (mattpocock/personal-wiki#1010) decision 5): one attempt, never
  * re-queued. The Sidecar's registry gives both kinds this same policy
  * (`apps/local/sidecar/retry-policy.ts`, `POSTING_JOB_POLICY`).
  */

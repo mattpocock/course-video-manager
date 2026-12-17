@@ -50,7 +50,7 @@ export type VideoEditorWiring = Omit<VideoEditorProps, "layout" | "replay">;
 
 /**
  * The video editor's wiring for one Video: the clip reducer and its effects,
- * the CVM recorder adapter (ADR 0044) with its Recording Session (ADR 0050),
+ * the CVM recorder adapter (ADR 0044, mattpocock/personal-wiki#1023) with its Recording Session (ADR 0050, mattpocock/personal-wiki#1030),
  * the AV Calibration gate, speech detection and the Silence Length. Spread it
  * into `VideoEditor` and give it a layout. The edit route does; so may any
  * route that loads `loadVideoEditor`. Mount the caller with `key` set to the
@@ -132,7 +132,7 @@ export const useVideoEditorWiring = (
     }
   });
 
-  // The CVM recorder's takes (it adapts onto the clip reducer: ADR 0044).
+  // The CVM recorder's takes (it adapts onto the clip reducer: ADR 0044 (mattpocock/personal-wiki#1023)).
   const onNewClipOptimisticallyAdded = (take: {
     scene: string | null;
     profile: string | null;

@@ -1,7 +1,7 @@
 /**
  * The hits diagram search returns, in either editor, and what "go to" and
  * "Insert diagram" make of each: a Diagram's head, a DiagramSnapshot, or a
- * past Thumbnail's Thumbnail Diagram (ADR 0060).
+ * past Thumbnail's Thumbnail Diagram (ADR 0060, mattpocock/personal-wiki#1041).
  */
 
 import type { ThumbnailDiagramHit } from "@cvm/core/lib/thumbnail-diagram";

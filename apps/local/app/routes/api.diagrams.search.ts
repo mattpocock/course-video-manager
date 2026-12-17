@@ -50,7 +50,7 @@ export const loader = makeLoader({
       }
 
       // Past Thumbnail Diagrams are found too, labelled with their Video
-      // (ADR 0060), in one recency order with the Diagrams. Only here:
+      // (ADR 0060, mattpocock/personal-wiki#1041), in one recency order with the Diagrams. Only here:
       // Playground Home calls `searchDiagrams` alone and never lists them.
       const thumbnailOps = yield* ThumbnailOperationsService;
       const [drawings, thumbnailDiagrams] = yield* Effect.all(

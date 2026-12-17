@@ -23,7 +23,7 @@ import { log } from "../app/packages/log";
 import { nowMs } from "../app/packages/clock";
 
 /**
- * THE STREAM SIDE (spec #2445, ADR 0054): the one Live Stream process, built
+ * THE STREAM SIDE (spec #2445, ADR 0054 (mattpocock/personal-wiki#1034)): the one Live Stream process, built
  * like the screen side and the level meter. It starts at Go Live, before the
  * streamed Recording Session's Record, and ends with it.
  *

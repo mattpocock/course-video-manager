@@ -24,7 +24,7 @@ Do not touch work that belongs to a different sub-issue.
 
 # CONTEXT
 
-Read `GLOSSARY.md` and any relevant ADRs under `docs/adr/` before starting.
+Read `GLOSSARY.md` and the decisions recorded for the area (`docs/agents/decisions.md`) before starting.
 Explore the repo and fill your context with the parts relevant to this
 sub-issue — especially test files that touch the area you'll change.
 

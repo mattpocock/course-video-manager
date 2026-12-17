@@ -7,7 +7,7 @@ import { readLog, recordOnce } from "./test-utils/service-harness";
 import { delay } from "../app/packages/clock";
 
 /**
- * Stopping `pnpm dev` mid-take (ADR 0035): the service gets SIGINT/SIGTERM
+ * Stopping `pnpm dev` mid-take (ADR 0035, mattpocock/personal-wiki#1013): the service gets SIGINT/SIGTERM
  * (or loses `pnpm dev` from under it) while recording, and must close the
  * take's files before it exits. The signals are an emitter standing in for
  * `process`; the ffmpeg.exe is the fake one, which finishes its files and

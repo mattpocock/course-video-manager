@@ -1,7 +1,7 @@
 import { VIDEO_FORMAT_DIMENSIONS, type VideoFormat } from "./video-format.js";
 
 /**
- * A Clip's Layers as they are stored and written (ADR 0056): bottom to top,
+ * A Clip's Layers as they are stored and written (ADR 0056, mattpocock/personal-wiki#1036): bottom to top,
  * each a **Scene Layer** or a **Footage Layer**. A Clip with none stored is
  * one Scene Layer at full volume ({@link UNTOUCHED_LAYER_SPECS}), so an
  * untouched Clip has no rows at all.
@@ -24,7 +24,7 @@ export const SESSION_FOOTAGE_FILES = ["camera", "screen"] as const;
 export type SessionFootageFile = (typeof SESSION_FOOTAGE_FILES)[number];
 
 /**
- * The Footage a Footage Layer draws: a file (root-relative, ADR 0040) from
+ * The Footage a Footage Layer draws: a file (root-relative, ADR 0040 (mattpocock/personal-wiki#1018)) from
  * `start` seconds in, or the camera or screen of the Clip's own Recording
  * Session, which shares the Clip's clock, so it needs no start and stays in
  * sync when the Clip is retimed or its Layers are copied to another Clip.

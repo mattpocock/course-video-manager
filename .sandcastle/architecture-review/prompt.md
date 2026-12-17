@@ -20,13 +20,13 @@ schema — is documented in the project skill
 
 # CONTEXT
 
-Read `GLOSSARY.md` and any relevant ADRs under `docs/adr/` before proposing
-anything. Treat ADRs as binding — do not propose changes that contradict a
+Read `GLOSSARY.md` and the decisions recorded for the area (`docs/agents/decisions.md`) before proposing
+anything. Treat recorded decisions as binding — do not propose changes that contradict a
 recorded decision.
 
 # RULES
 
-- Read-only on the repo. No commits. No edits to `GLOSSARY.md`, ADRs, or
+- Read-only on the repo. No commits. No edits to `GLOSSARY.md`, decisions, or
   source files. The only mutations allowed are creating the PRD issue (via
   `/to-prd-project`) and applying the `source:architecture-review` label.
 - One PRD per run. If every reasonable candidate is already covered by a

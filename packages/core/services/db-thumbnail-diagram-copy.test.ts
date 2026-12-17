@@ -13,7 +13,7 @@ import * as schema from "../db/schema.js";
 
 /**
  * A copied Video's Thumbnails keep their Thumbnail Diagrams and record the
- * originals as their source (ADR 0060), through Commit and Duplicate Course.
+ * originals as their source (ADR 0060, mattpocock/personal-wiki#1041), through Commit and Duplicate Course.
  * Duplicate Video does the same: db-video-copy.thumbnails.test.ts.
  */
 

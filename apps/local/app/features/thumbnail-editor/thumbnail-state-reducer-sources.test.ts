@@ -6,7 +6,7 @@ import {
 import { ReducerTester } from "@/test-utils/reducer-tester";
 
 /**
- * Every insert into a Thumbnail Diagram records its source (ADR 0060). The
+ * Every insert into a Thumbnail Diagram records its source (ADR 0060, mattpocock/personal-wiki#1041). The
  * page holds the sources of its inserts and sends them with each save; the
  * server adds them to the ones already recorded.
  */

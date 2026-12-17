@@ -1,7 +1,7 @@
 /**
  * The thumbnail editor: the shared Diagram Editor clipped to the 16:9 frame,
  * with the camera fixed on the 1280×720 Thumbnail (no pan, no zoom), editing
- * the Thumbnail's Thumbnail Diagram in place (ADR 0060).
+ * the Thumbnail's Thumbnail Diagram in place (ADR 0060, mattpocock/personal-wiki#1041).
  *
  * The face is drawn around the canvas, never inside it (the editor stays
  * vector and text only): the background photo is tldraw's Background, behind
@@ -306,7 +306,7 @@ export function ThumbnailDiagramEditor({
   onFaceRestored: (face: ThumbnailFace) => void;
   /** Set while the editor is mounted: face changes go on its history here. */
   historyRef: React.RefObject<ThumbnailEditorHistory | null>;
-  /** A palette insert landed: where it came from (ADR 0060). */
+  /** A palette insert landed: where it came from (ADR 0060, mattpocock/personal-wiki#1041). */
   onInsertSource: (source: ThumbnailDiagramSource) => void;
   /** The host's controls, directly under the frame (the face slider). */
   children: React.ReactNode;

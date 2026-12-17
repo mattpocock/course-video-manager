@@ -3,7 +3,7 @@
  * not have: `undefined_table` and `undefined_column`. Against the author's
  * database that means it is BEHIND this checkout — a migration that adds the
  * table or column has not been applied (production is migrated by hand,
- * ADR 0026) — not a bug in the page.
+ * ADR 0026 (mattpocock/personal-wiki#1004)) — not a bug in the page.
  */
 const SCHEMA_BEHIND_CODES = new Set(["42P01", "42703"]);
 

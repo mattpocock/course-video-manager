@@ -361,7 +361,7 @@ export const setupPublishableCourse = async (opts?: {
     const lessonPath = `01.${String(index + 1).padStart(2, "0")}-welcome`;
     // Every lesson's fixture path parses to the same title ("welcome") once
     // stripped, so the derived path (title-only, no number — see
-    // docs/adr/0028-drop-numbered-path-prefix) disambiguates same-titled
+    // mattpocock/personal-wiki#1006) disambiguates same-titled
     // siblings by rank order: bare "welcome" for the first, "welcome-2" for
     // the second, and so on.
     const derivedLessonPath = index === 0 ? "welcome" : `welcome-${index + 1}`;

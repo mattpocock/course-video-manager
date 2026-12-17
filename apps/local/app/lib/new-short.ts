@@ -22,7 +22,7 @@ export const returnToVideoUrl = (search: URLSearchParams): string | null => {
 /**
  * The form `POST /api/videos/create` takes for a new Short. With
  * `returnToVideoId`, the Short's editor opens with a back button to that
- * Video. No Recorder: a Short records with the CVM recorder only (ADR 0037).
+ * Video. No Recorder: a Short records with the CVM recorder only (ADR 0037, mattpocock/personal-wiki#1015).
  */
 export const newShortFormData = (
   opts: { returnToVideoId?: string } = {}

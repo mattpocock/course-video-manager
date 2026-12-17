@@ -40,7 +40,7 @@ interface StoredThumbnailLayers {
 interface Thumbnail {
   id: string;
   layers: unknown;
-  /** The stored tldraw `document`, or null (ADR 0060). */
+  /** The stored tldraw `document`, or null (ADR 0060, mattpocock/personal-wiki#1041). */
   thumbnailDiagram: ThumbnailDiagramDocument | null;
 }
 

@@ -133,7 +133,7 @@ const feedSlave = (port: number, format: string) =>
   `[f=${format}:onfail=ignore]tcp://127.0.0.1:${port}?timeout=2000000&tcp_nodelay=1`;
 
 /**
- * What each raw relay is muxed as (#2211, ADR 0048). Its consumer comes and
+ * What each raw relay is muxed as (#2211, ADR 0048 (mattpocock/personal-wiki#1028)). Its consumer comes and
  * goes (a writer per take, a preview started again), and the fifo opens the
  * relay again for the next. NUT cannot be opened twice: it took the whole
  * capture down. The writer's is Matroska, for the mic and the stamps. The

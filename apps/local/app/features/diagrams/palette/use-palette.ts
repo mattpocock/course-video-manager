@@ -34,7 +34,7 @@ import { after } from "@/packages/clock";
 
 /**
  * The actions on the Diagram the editor edits. Only the playground has one:
- * the thumbnail editor edits a Thumbnail Diagram (ADR 0060), and the palette
+ * the thumbnail editor edits a Thumbnail Diagram (ADR 0060, mattpocock/personal-wiki#1041), and the palette
  * leaves these rows out there.
  */
 export type DiagramPaletteHandlers = {
@@ -63,7 +63,7 @@ export type PaletteHandlers = {
   keysFrom: "anywhere" | "canvas";
   /**
    * Told where each landed insert came from, in an editor whose drawing
-   * records its sources (a Thumbnail Diagram, ADR 0060); null in one that
+   * records its sources (a Thumbnail Diagram, ADR 0060 (mattpocock/personal-wiki#1041)); null in one that
    * doesn't. With it, inserting a Diagram's head first pins the head as an
    * unpreserved DiagramSnapshot, and that snapshot is the source.
    */

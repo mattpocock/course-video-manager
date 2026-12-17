@@ -47,7 +47,7 @@ import {
  *
  * - `not-purgeable`: only a Course's, Standalone Videos' and Shorts'
  *   Exported Videos can be Purged. Footage of any kind, Clip Mockups and the
- *   Other buckets never can be from here (ADR 0041).
+ *   Other buckets never can be from here (ADR 0041, mattpocock/personal-wiki#1019).
  * - `export-running`: an export, a vertical render or a Publish is queued or
  *   running. It writes into `finished-videos/`, and a Publish reads the very
  *   files a Purge would delete.

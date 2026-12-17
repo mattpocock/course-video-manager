@@ -116,7 +116,7 @@ WHAT ACTUALLY BLOCKS A PUBLISH
     invalidLessonCombos   Not checked at the gate, but they fail the later
                           course.json build — so the publish cannot land.
     incompleteVideos      Counted over the SHIPPING Lessons only, and no longer
-                          fail the build (ADR 0029); the lint gate above is what
+                          fail the build (ADR 0029, mattpocock/personal-wiki#1007); the lint gate above is what
                           refuses such a release.
     unexportedVideos      Do NOT block. 'course publish' RENDERS them itself as
                           its exporting stage and carries on. They are pending
@@ -179,7 +179,7 @@ OUTPUT (one pretty JSON object)
   incompleteVideos[]    Shipping Videos missing a required field, and narrowed
                         the same way. A Video with no Clips or no Body is a hard
                         gap instead, so its Lesson does not ship and it is not
-                        named here (ADR 0029).
+                        named here (ADR 0029, mattpocock/personal-wiki#1007).
   placeholderLessons[]  Only with --placeholders. The Lessons this floor
                         announces by title alone:
                         { sectionPath, lessonPath, title, priority, hardGaps[] }.

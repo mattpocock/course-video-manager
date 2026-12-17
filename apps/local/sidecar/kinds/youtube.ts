@@ -47,7 +47,7 @@ export const youtubeJobKind = definePostingJobKind({
         });
       }
       const publish = yield* CoursePublishService;
-      // Root-relative on whichever Storage Root has it (ADR 0040).
+      // Root-relative on whichever Storage Root has it (ADR 0040, mattpocock/personal-wiki#1018).
       const thumbnailFile =
         locateStoredVideoFile(thumbnail.filePath) ?? thumbnail.filePath;
       const filePath = yield* publish.resolveExportPath(params.videoId);

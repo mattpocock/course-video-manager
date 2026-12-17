@@ -3,7 +3,7 @@ import { log } from "../app/packages/log";
 
 /**
  * The recorder service's own process, spawned on demand by the app server
- * (ADR 0053). The only place the service calls process.exit.
+ * (ADR 0053, mattpocock/personal-wiki#1033). The only place the service calls process.exit.
  */
 try {
   await runRecorderService();

@@ -14,7 +14,7 @@ import { computeVideoWarnings, type AutofillField } from "./video-warnings";
  *
  *   No **Body**       → never reaches this walk at all. A Body that is absent
  *                       OR blank is a hard gap, so its Lesson is announced or
- *                       withheld and never ships (ADR 0029). The rule survives
+ *                       withheld and never ships (ADR 0029, mattpocock/personal-wiki#1007). The rule survives
  *                       — the description is written from the Body, and a Video
  *                       with no Body is Matt's work, not the Autofill's — it is
  *                       simply enforced one level up, by the classifier, so

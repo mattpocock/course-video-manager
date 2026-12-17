@@ -4,7 +4,7 @@ import { after } from "@/packages/clock";
 
 /**
  * Wakes the spacedesk virtual display (the 1080x1080 monitor a Short is
- * filmed on, ADR 0043) with no browser, no viewer window and nothing on
+ * filmed on, ADR 0043 (mattpocock/personal-wiki#1021)) with no browser, no viewer window and nothing on
  * screen.
  *
  * Plain Node (`net`, `crypto`) and Promise-based, with no Effect and no `@/`

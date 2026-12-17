@@ -2,7 +2,7 @@ import { createIdleStop } from "@/services/idle-stop";
 import { log } from "@/packages/log";
 
 /**
- * THE RECORDER SERVICE ON DEMAND (ADR 0053). The app server starts Matt's
+ * THE RECORDER SERVICE ON DEMAND (ADR 0053, mattpocock/personal-wiki#1033). The app server starts Matt's
  * recorder service when something needs it — a video editor (Shorts
  * included) or an AV Calibration page listening — and stops it once nothing
  * has for `RECORDER_IDLE_MINUTES`, so it holds no Windows processes the rest

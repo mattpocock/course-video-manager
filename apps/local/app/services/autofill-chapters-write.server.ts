@@ -19,7 +19,7 @@ export type WrittenChapter = typeof chapters.$inferSelect & {
  * before the Clip it names. Proposals naming a Clip this Video does not have —
  * or naming one twice — are dropped: an id the model invented must never reach
  * the timeline. The Video's Clip Mockups stay where they are, under whichever
- * new Chapter now sits above them (ADR 0066); with no valid proposal and Clip
+ * new Chapter now sits above them (ADR 0066, mattpocock/personal-wiki#1048); with no valid proposal and Clip
  * Mockups to keep, the Chapters are left as they are.
  *
  * Takes a `Database` rather than reaching for one, so a caller can hand it a

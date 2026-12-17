@@ -39,7 +39,7 @@ import {
 
 /**
  * DELETING UNUSED FOOTAGE (#2157, #2423): deleted for good, after the
- * author's confirmation. There is no trash (ADR 0043 is superseded).
+ * author's confirmation. There is no trash (ADR 0043 (mattpocock/personal-wiki#1022) is superseded).
  *
  * Raw Footage is the one thing that can't be made again, so every check
  * leans towards keeping it:

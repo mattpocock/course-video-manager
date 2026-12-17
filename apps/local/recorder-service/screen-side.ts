@@ -15,7 +15,7 @@ import { log } from "../app/packages/log";
  * and previewed. Landscape records the DELL, found by its EDID name and
  * checked at Record. A Short records the Spacedesk virtual display, found by
  * its display adapter's name (its monitor has no EDID name), woken only when
- * it is not listed. It is square, 1080x1080 (ADR 0043): the Short layout
+ * it is not listed. It is square, 1080x1080 (ADR 0043, mattpocock/personal-wiki#1021): the Short layout
  * draws the screen's left square, which is all of it. A 16:9 display is still
  * accepted while Matt switches Spacedesk over, and the Short shows its left
  * square; any other shape is refused. Its preview is the display at its
@@ -31,7 +31,7 @@ export const SPACEDESK_ADAPTER = "spacedesk";
  * Why the Spacedesk display cannot be a Short's screen, if it cannot. The
  * Short layout draws the screen's left square: all of a square display, the
  * left part of a 16:9 one (accepted until Matt has switched to 1080x1080, ADR
- * 0043). A portrait display has no left square as tall as it is.
+ * 0043 (mattpocock/personal-wiki#1021)). A portrait display has no left square as tall as it is.
  */
 const unusableSize = (screen: Screen) =>
   screen.width === screen.height || screen.width * 9 === screen.height * 16

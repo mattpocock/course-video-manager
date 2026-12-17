@@ -5,7 +5,7 @@ import {
 
 /**
  * A recorder service running older code than the app. The service starts and
- * stops with `pnpm dev` and is never watched (ADR 0035), while the app server
+ * stops with `pnpm dev` and is never watched (ADR 0035, mattpocock/personal-wiki#1013), while the app server
  * reloads on a change: after a pull mid-session the app can meet a service
  * that speaks an older wire. Nothing works reliably against it, so it is a
  * `problem` that says to restart `pnpm dev`.

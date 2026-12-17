@@ -45,7 +45,7 @@ export type CvmRecorderMessage =
       reachable: boolean;
       /**
        * Not reachable yet because the app server is starting the recorder
-       * service for this editor (ADR 0053): a cold start, not a fault.
+       * service for this editor (ADR 0053, mattpocock/personal-wiki#1033): a cold start, not a fault.
        */
       starting: boolean;
       /** Why the recorder cannot record (a wrong ffmpeg), when it cannot. */
@@ -55,7 +55,7 @@ export type CvmRecorderMessage =
       /**
        * That Recording Session is streamed (Go Live's), its Live Stream on:
        * only End Stream ends it, so leaving the page or Attaching never
-       * stops it (ADR 0055).
+       * stops it (ADR 0055, mattpocock/personal-wiki#1035).
        */
       streamed: boolean;
       /** Where the browser watches the raw camera and screen (H.264 streams, `latest-frame.ts`). */
@@ -87,7 +87,7 @@ export type CvmRecorderMessage =
    */
   | { type: "screen-changed"; screen: ScreenStatus }
   /**
-   * The Live Stream (ADR 0054), while the recorder is open for this Video:
+   * The Live Stream (ADR 0054, mattpocock/personal-wiki#1034), while the recorder is open for this Video:
    * sent when the editor starts listening and whenever it changes.
    */
   | { type: "stream-changed"; stream: StreamStatus }

@@ -46,14 +46,14 @@ import { createScreenSide, refuseScreenlessScene } from "./screen-side";
 import { createPreviewEncoders } from "./preview-encoders";
 
 /**
- * THE RECORDER SERVICE (ADR 0034): a long-running process of its own in WSL
- * that records camera, screen and mic for one Video at a time, through
+ * THE RECORDER SERVICE (ADR 0034, mattpocock/personal-wiki#1012): its own long-running process in WSL
+ * recording camera, screen and mic for one Video at a time, through
  * ffmpeg.exe on Windows. It never touches the database. Its interface is one
  * WebSocket (`protocol.ts`); its durable record is each Recording Session's
  * `events.jsonl`, beside the Footage.
  *
- * Commands are handled one at a time, in the order they arrive, so a `stop`
- * can never overtake the `record` it stops.
+ * Commands run one at a time, in arrival order, so a `stop` never overtakes
+ * the `record` it stops.
  *
  * It holds the Cam Link and the mic only while the recorder is open for a
  * Video, in the camera capture (`camera.ts`); Record is refused until it is

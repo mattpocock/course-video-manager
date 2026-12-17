@@ -47,7 +47,7 @@ import { recordEdit, recordEdits } from "./edit-log.server.js";
  * keys, so a Clip Mockup can be placed `--before`/`--after` any item of its
  * Video's timeline.
  *
- * A CLIP MOCKUP IS A PLACEHOLDER IN ITS VIDEO'S TIMELINE (ADR 0066), keyed
+ * A CLIP MOCKUP IS A PLACEHOLDER IN ITS VIDEO'S TIMELINE (ADR 0066, mattpocock/personal-wiki#1048), keyed
  * among its Clips and Chapters under `lockAnimatic`, so two writers on one
  * Video never compute the same key. `chapter_id` is not read or written.
  * Every write goes through the Draft guard.
@@ -519,7 +519,7 @@ export const createClipMockupOperations = (db: Database) => {
 
   /**
    * CLEAR ANIMATIC: archive every active Clip Mockup of one Video, once it is
-   * filmed (ADR 0065). Archived, not deleted, like `archiveClipMockups`, and
+   * filmed (ADR 0065, mattpocock/personal-wiki#1046). Archived, not deleted, like `archiveClipMockups`, and
    * the Video's Chapters and Clips are left exactly as they are. Draft only:
    * a Commit's Video is refused. A Video with none left is a no-op (0).
    */

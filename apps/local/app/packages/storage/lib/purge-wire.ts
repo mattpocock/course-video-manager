@@ -5,7 +5,7 @@ import type { StorageBucket } from "./buckets";
  * Course, Standalone Videos and Shorts (uploaded Shorts included). Shared
  * and Unused Footage hold no Exported Videos; the Exported Videos of no
  * current Video are #2112's Other bucket. Raw Footage is never deletable
- * (ADR 0041).
+ * (ADR 0041, mattpocock/personal-wiki#1019).
  */
 export const PURGEABLE_STORAGE_BUCKET_KINDS = [
   "course",

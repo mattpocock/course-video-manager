@@ -4,7 +4,7 @@ import type { SilenceLength } from "../app/silence-detection-constants";
 import { RECORD_WHILE_METERING } from "./protocol";
 
 /**
- * THE LIVE STREAM ON THE RECORDER'S WIRE (ADR 0054, protocol 18): its two
+ * THE LIVE STREAM ON THE RECORDER'S WIRE (ADR 0054 (mattpocock/personal-wiki#1034), protocol 18): its two
  * commands, its status in the recorder's state, and why Go Live is refused.
  */
 
@@ -89,7 +89,7 @@ export const isStreamOn = (status: StreamStatus | null | undefined) =>
   status.kind !== "ended";
 
 /**
- * BUSY STREAMING (ADR 0055): while live, only End Stream ends the streamed
+ * BUSY STREAMING (ADR 0055, mattpocock/personal-wiki#1035): while live, only End Stream ends the streamed
  * Recording Session. Stop, close, opening the recorder for another Video
  * and the idle stop are refused, and the Stream Deck's Record and Stop do
  * nothing; scene presses still act.
@@ -120,7 +120,7 @@ export const GO_LIVE_REFUSALS = {
 } as const;
 
 /**
- * GO LIVE (ADR 0054): a streamed Recording Session and the Live Stream it
+ * GO LIVE (ADR 0054, mattpocock/personal-wiki#1034): a streamed Recording Session and the Live Stream it
  * feeds, in this order: the camera writer is armed again as a streamed
  * writer, the stream process starts listening for its feeds, then Record
  * as `record` (gated the same), waiting for the stream only
@@ -153,6 +153,6 @@ export type StreamCommand =
    * END STREAM: the Live Stream says it is `ending` and goes on for Go
    * Live's `endWaitMs`, then the push and the streamed Recording Session
    * stop together, the last Take let go exactly as Stop lets it go (ADR
-   * 0048). A second one while ending is answered with the first.
+   * 0048 (mattpocock/personal-wiki#1028)). A second one while ending is answered with the first.
    */
   | { type: "end-stream" };

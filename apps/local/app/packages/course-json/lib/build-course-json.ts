@@ -63,7 +63,7 @@ export type IncompleteVideo = {
 
 // Everything wrong with the Lessons that SHIP, enumerated in full. The
 // pre-publish page reads this to warn (and block) before a doomed publish is
-// ever started, and `buildCourseJson` refuses on either list (ADR 0029): a
+// ever started, and `buildCourseJson` refuses on either list (ADR 0029, mattpocock/personal-wiki#1007): a
 // Lesson that does not ship in full is silent here, and one that does must be
 // whole.
 export type PublishBlockers = {
@@ -78,7 +78,7 @@ export class InvalidLessonRoleComboError extends Data.TaggedError(
 )<InvalidLessonCombo> {}
 
 // A shipping Video that is not whole. NARROWER than the retired
-// `IncompleteVideosError` it replaces (ADR 0029): a HARD GAP — no active Video,
+// `IncompleteVideosError` it replaces (ADR 0029, mattpocock/personal-wiki#1007): a HARD GAP — no active Video,
 // no Clips, no `body` — decides the Lesson's Lesson Publish Status instead of
 // reaching here, so the Lesson ships as a Placeholder Lesson or is withheld and
 // is listed on the publish page rather than throwing.
@@ -176,7 +176,7 @@ export type BuildCourseJsonInput = {
   // left with no shippable Lessons disappear.
   includeTodoLessons: boolean;
   // The lowest Lesson Priority band whose unshippable Lessons are announced as
-  // Placeholder Lessons. `ANNOUNCE_NOTHING` reproduces the pre-ADR-0029
+  // Placeholder Lessons. `ANNOUNCE_NOTHING` reproduces the pre-ADR 0029 (mattpocock/personal-wiki#1007)
   // release exactly: every unshippable Lesson is withheld.
   placeholderFloor: PlaceholderFloor;
   // The Storage Roots: a Video's `hash` is its Export Hash, which names each
@@ -247,7 +247,7 @@ function shippingVideos(selected: SelectedLessonVideos): InputVideo[] {
 // — and returns every blocker: Lessons with an invalid role combo, and shipping
 // Videos missing a required field. A Lesson that does not ship is silent here,
 // because a Placeholder Lesson's half-planned Video must not refuse a
-// pre-launch release (ADR 0029); it is reported as its Lesson Publish Status
+// pre-launch release (ADR 0029, mattpocock/personal-wiki#1007); it is reported as its Lesson Publish Status
 // instead. The shipping walk needs no floor — see computeShippingSections.
 export const collectPublishBlockers = (
   sections: readonly InputSection[],
@@ -299,7 +299,7 @@ export const collectPublishBlockers = (
 
 /**
  * The manifest version this release needs: the lowest version that can say
- * everything in it (ADR 0059). A release holding a Text Lesson or an Optional
+ * everything in it (ADR 0059, mattpocock/personal-wiki#1040). A release holding a Text Lesson or an Optional
  * Lesson needs 5; every
  * other release is stamped 4 and is byte-for-byte the manifest it was before
  * version 5 existed. The Dropbox publish reads this to pick the sidecar (and
@@ -331,8 +331,8 @@ export const courseJsonSchemaVersion = (
 // by the classifier — those are two of the three hard gaps — and its
 // `description` by the `IncompleteShippingVideoError` gate at the top of
 // `buildCourseJson`, which has already refused this build if any shipping Video
-// lacks one. Every emitted field is therefore non-null: ADR 0019's no-null rule
-// for a shipping Video survives ADR 0029 intact.
+// lacks one. Every emitted field is therefore non-null: ADR 0019 (mattpocock/personal-wiki#997)'s no-null rule
+// for a shipping Video survives ADR 0029 (mattpocock/personal-wiki#1007) intact.
 function toVideoEntry(
   video: InputVideo,
   sectionPath: string,
@@ -375,7 +375,7 @@ export const buildCourseJson = (
     //
     // An invalid role combo makes roles ambiguous, so there is no honest node
     // to emit. An incomplete shipping Video is narrower than it was before ADR
-    // 0029: a hard gap decides a Lesson Publish Status instead of arriving
+    // 0029 (mattpocock/personal-wiki#1007): a hard gap decides a Lesson Publish Status instead of arriving
     // here, so what is left is a missing `description` — which the schema types
     // as a string and which no floor can announce its way out of.
     const blockers = collectPublishBlockers(

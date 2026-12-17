@@ -3,7 +3,7 @@ import { log } from "../app/packages/log";
 import { nowMs } from "../app/packages/clock";
 
 /**
- * TAKES STOPPING (#2211, ADR 0048). Stop lets a take go at the press, as OBS
+ * TAKES STOPPING (#2211, ADR 0048 (mattpocock/personal-wiki#1028)). Stop lets a take go at the press, as OBS
  * does: the recorder is open again at once, and the take closes its files
  * in the background (`RecordingSession.stop`), keeping everything up to the
  * press. Until its writer has quit, it holds the capture's writer relay,
