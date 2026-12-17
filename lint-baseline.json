@@ -8020,7 +8020,7 @@
   },
   "packages/core/services/db-diagram-operations.server.ts": {
     "eslint(no-restricted-globals)": 2,
-    "local(no-comments)": 21,
+    "local(no-comments)": 20,
     "typescript(no-non-null-assertion)": 2
   },
   "packages/core/services/db-diagram-operations.test.ts": {

@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { isMainCheckout } from "live-desk/live-desk";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { runtimeLive } from "@/services/layer.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { STORAGE_FOLDERS, writeFolder } from "@/packages/storage";
 import { readStorageRootsSync } from "@/services/storage-roots";
 import { lastPassedCalibrationNow } from "@/services/av-calibration.server";
@@ -69,7 +70,7 @@ export const recorderClient = (): RecorderClient => {
         Effect.gen(function* () {
           const db = yield* DrizzleService;
           return yield* ingestRecorderEvent(db, event, askEditor);
-        })
+        }).pipe(Effect.provide(ActingUser.matt))
       ),
     // An editor answers at once (its SSE, then one POST); one that has not
     // in this long is not there.

@@ -76,5 +76,11 @@ Lineage and Course), before it for a hard delete. A write made of several
 smaller writes wraps them in `asOneEdit`, so its parts record nothing and the
 whole act records one Edit per entity. A reorder records a `move` for the
 entity the caller says it moved, or, from a drag that does not say, for those
-outside the longest run that kept its order. The Edit Log's coverage of the
-rest of the write surface is #3008.
+outside the longest run that kept its order.
+
+Writes outside the Draft record Edits the same way: Courses, Pitches,
+Diagrams, Thumbnails, standalone Videos and Shorts, Video Files (recorded
+through `recordVideoFileEdit` once the file is on disk) and the planning
+diagram. `apps/local/app/cli/cli-edit-log-coverage.test.ts` names every RPC
+route as a write, an unrecorded identity write, or a read, and calls each
+write to prove it appends an Edit; a new route fails it until it is named.

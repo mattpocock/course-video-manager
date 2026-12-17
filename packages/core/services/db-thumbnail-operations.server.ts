@@ -11,6 +11,8 @@ import {
 } from "../lib/thumbnail-diagram-sources.js";
 import { extractSceneText } from "../lib/extract-scene-text/index.js";
 import { requireDraftForVideo } from "./draft-guard.server.js";
+import { recordEdit } from "./edit-log.server.js";
+import type { EditAction } from "../db/schema-edit.js";
 import {
   collapseVersionCopies,
   type ThumbnailDiagramDocument,
@@ -76,6 +78,13 @@ const createThumbnailOperations = (db: Database) => {
             })
             .returning()
         );
+        if (row) {
+          yield* recordEdit(tx, {
+            kind: "thumbnail",
+            id: row.id,
+            action: "create",
+          });
+        }
         return row;
       })
     );
@@ -136,6 +145,7 @@ const createThumbnailOperations = (db: Database) => {
    */
   const writeThumbnail = (
     type: string,
+    action: EditAction,
     thumbnailId: string,
     set: (existing: {
       diagramSources: ThumbnailDiagramSource[];
@@ -163,6 +173,7 @@ const createThumbnailOperations = (db: Database) => {
               .where(eq(thumbnails.id, thumbnailId))
               .returning()
           );
+          yield* recordEdit(tx, { kind: "thumbnail", id: thumbnailId, action });
           return row;
         })
       );
@@ -188,6 +199,7 @@ const createThumbnailOperations = (db: Database) => {
   ) {
     return yield* writeThumbnail(
       "updateThumbnail",
+      "update",
       thumbnailId,
       (existing) => ({
         layers: params.layers,
@@ -215,6 +227,7 @@ const createThumbnailOperations = (db: Database) => {
   ) {
     return yield* writeThumbnail(
       "recordThumbnailDiagramSources",
+      "update",
       thumbnailId,
       (existing) => ({
         diagramSources: mergeThumbnailDiagramSources(
@@ -234,9 +247,14 @@ const createThumbnailOperations = (db: Database) => {
   const archiveThumbnail = Effect.fn("archiveThumbnail")(function* (
     thumbnailId: string
   ) {
-    return yield* writeThumbnail("archiveThumbnail", thumbnailId, () => ({
-      archivedAt: sql`COALESCE(${thumbnails.archivedAt}, now())`,
-    }));
+    return yield* writeThumbnail(
+      "archiveThumbnail",
+      "archive",
+      thumbnailId,
+      () => ({
+        archivedAt: sql`COALESCE(${thumbnails.archivedAt}, now())`,
+      })
+    );
   });
 
   /**

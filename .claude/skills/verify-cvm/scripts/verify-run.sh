@@ -136,6 +136,57 @@ evidence_name() {
   printf '%s/%s%s\n' "$(run_dir)" "$name" "$ext"
 }
 
+# --- signing the run's browser in -------------------------------------------
+# Every desktop page needs a Login (ADR 0069 (mattpocock/personal-wiki#1054)). A test-clone run's browser gets
+# one for `matt`, made in the clone by apps/local/scripts/verify-sign-in.ts,
+# which refuses anything but this run's loopback clone. The secret sits in the
+# run directory (mode 0600) only until it is set as the browser's cookie.
+# Made before the Ledger's triggers go in, so it is not counted as the run's
+# write. A --production run gets none: its server is read-only and cannot sign
+# anyone in, so its pages show the sign-in page.
+mint_run_login() {
+  local dir="$1" url="$2" clone="$3"
+  ( cd "$REPO_ROOT/apps/local" &&
+    env "DATABASE_URL=$url" "DIRECT_DATABASE_URL=$url" "CVM_VERIFY_CLONE=$clone" \
+      "CVM_API_URL=http://127.0.0.1/" \
+      "PGAPPNAME=cvm-verify-sign-in" \
+      "TSX_TSCONFIG_PATH=$REPO_ROOT/apps/local/tsconfig.json" \
+      node --import tsx scripts/verify-sign-in.ts "$dir/sign-in.json" ) >> "$dir/sign-in.log" 2>&1 ||
+    die "could not make this run's Login in $clone — see $dir/sign-in.log"
+}
+
+sign_in_run_browser() {
+  local dir="$1" port="$2" mode="$3" secret
+  [ "$mode" = test-clone ] || return 0
+  sign_in_cookie "$dir" "$port" ||
+    { stop_server "$dir"; die "could not sign this run's browser in — see $dir/sign-in.log"; }
+}
+
+sign_in_cookie() {
+  local dir="$1" port="$2" secret
+  secret="$(sed -n 's/.*"secret":"\([^"]*\)".*/\1/p' "$dir/sign-in.json" 2>/dev/null)"
+  rm -f "$dir/sign-in.json"
+  [ -n "$secret" ] || return 1
+  env -u AGENT_BROWSER_SESSION -u AGENT_BROWSER_SESSION_NAME -u AGENT_BROWSER_PROFILE -u AGENT_BROWSER_STATE \
+    agent-browser --session "$(cat "$dir/browser-session")" cookies set cvm_login "$secret" \
+      --url "http://localhost:$port" --httpOnly --sameSite Lax >> "$dir/sign-in.log" 2>&1 || return 1
+  log "browser:  signed in as matt (a Login in this run's clone only)"
+}
+
+stop_run() {
+  local dir="$1"
+  stop_api "$dir"
+  stop_sidecar "$dir"
+  stop_server "$dir"
+  if [ -f "$dir/browser-session" ]; then
+    agent-browser --session "$(cat "$dir/browser-session")" close 2>/dev/null &&
+      log "cleanup: closed browser session $(cat "$dir/browser-session")" || true
+  fi
+  drop_run_clone "$dir"
+  log "cleanup: done — evidence kept at $dir"
+  echo "$dir"
+}
+
 cmd_shot() {
   local f; f="$(evidence_name "${1:-}" .png)"; shift || true
   run_ab screenshot "$f" "$@" >&2

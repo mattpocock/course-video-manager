@@ -13,6 +13,8 @@ import { diagramComponents } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { desc, eq, sql } from "drizzle-orm";
 import { Data, Effect } from "effect";
+import { recordEdit } from "./edit-log.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import {
   DiagramThumbnailStore,
   type DiagramThumbnailStoreApi,
@@ -125,6 +127,11 @@ const createDiagramComponentOperations = (
         cause: "No component was returned from the database",
       });
     }
+    yield* recordEdit(db, {
+      kind: "diagram-component",
+      id: row.id,
+      action: "create",
+    });
     return { id: row.id, name: row.name, createdAt: row.createdAt };
   });
 
@@ -211,11 +218,13 @@ const createDiagramComponentOperations = (
         params: { id },
       });
     }
+    yield* recordEdit(db, { kind: "diagram-component", id, action: "update" });
     return { id: row.id, name: row.name };
   });
 
   /** Hard DELETE — permanent, by design. See the table comment. */
   const deleteComponent = Effect.fn("deleteComponent")(function* (id: string) {
+    yield* recordEdit(db, { kind: "diagram-component", id, action: "delete" });
     const rows = yield* makeDbCall(() =>
       db
         .delete(diagramComponents)
@@ -253,7 +262,11 @@ export class DiagramComponentOperationsService extends Effect.Service<DiagramCom
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
       const thumbnails = yield* DiagramThumbnailStore;
-      return createDiagramComponentOperations(db, thumbnails);
+      return transactionalizeWrites(
+        db,
+        (tx) => createDiagramComponentOperations(tx, thumbnails),
+        ["createComponent", "renameComponent", "deleteComponent"]
+      );
     }),
   }
 ) {}

@@ -9,6 +9,10 @@ and only to look. It needs `.env` (`ln -s ../../.env .env` from a
 DB: PRODUCTION (read-only: the server cannot write)
 ```
 
+- **Its pages show the sign-in page, and you cannot sign in.** Every desktop
+  page needs a Login, and resolving one renews it, which is a write (ADR
+  0069). Until a Login can be resolved without renewing it, a production run
+  cannot show any other page.
 - **The server cannot write.** Its connections run with
   `default_transaction_read_only`, so any write — yours or a stray click — comes
   back a 500 (`PreventCommandIfReadOnly`). A write path you need to verify goes

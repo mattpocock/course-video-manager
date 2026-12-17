@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { makeAction } from "@/services/route-action.server";
+import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { videoFileExists, writeVideoFile } from "@/services/video-files";
 import { data } from "react-router";
 
@@ -79,6 +80,7 @@ export const action = makeAction({
       }
 
       yield* writeVideoFile(video.lineageId, relativePath, fileData);
+      yield* (yield* EditLogService).recordVideoFileEdit(video.id, "create");
 
       return { success: true, path: relativePath };
     }),

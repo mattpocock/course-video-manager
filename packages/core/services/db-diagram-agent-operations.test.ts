@@ -288,7 +288,7 @@ describe("addSnapshotToHead", () => {
         Effect.flatMap((ops) =>
           ops.addSnapshotToHead(created.diagram.id, scene2)
         ),
-        Effect.provide(loggedLayer)
+        Effect.provide(Layer.merge(loggedLayer, ActingUser.test))
       )
     );
 

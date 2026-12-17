@@ -29,8 +29,14 @@ import {
   type DiagramThumbnailStoreApi,
 } from "./diagram-thumbnail-store.js";
 import { listDiagramSummariesIn } from "./db-diagram-summaries.server.js";
-import { lockDiagram } from "./lock-diagram.server.js";
-import { withDbTransaction } from "./with-db-transaction.server.js";
+import {
+  transactionalizeWrites,
+  withDbTransaction,
+} from "./with-db-transaction.server.js";
+import { archiveAction, asOneEdit, recordEdit } from "./edit-log.server.js";
+import type { EditAction } from "../db/schema-edit.js";
+import { clipDiagramPinOperations } from "./db-clip-diagram-pin.server.js";
+import { restoreFromSearchIn } from "./db-diagram-restore-from-search.server.js";
 import { now } from "../features/time/clock.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
@@ -40,48 +46,12 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
   });
 };
 
-/** `restoreFromSearch`'s body; `db` must be its transaction. */
-const restoreFromSearchIn = (
-  db: Database,
-  { storeSnapshot, restoreSnapshotToHead }: DiagramPrimitives
-) =>
-  Effect.fn("restoreFromSearch")(function* (
-    diagramId: string,
-    snapshotId: string
-  ) {
-    const diagram = yield* lockDiagram(db, diagramId, "restoreFromSearch");
-
-    const snapshot = yield* makeDbCall(() =>
-      db.query.diagramSnapshots.findFirst({
-        where: and(
-          eq(diagramSnapshots.id, snapshotId),
-          eq(diagramSnapshots.diagramId, diagramId)
-        ),
-      })
-    );
-
-    if (!snapshot) {
-      return yield* new NotFoundError({
-        type: "restoreFromSearch",
-        params: { diagramId, snapshotId },
-      });
-    }
-
-    if (hashHead(diagram.headScene) === snapshot.contentHash) {
-      return diagram;
-    }
-
-    if (diagram.headScene != null) {
-      yield* storeSnapshot(diagramId, diagram.headScene, { preserved: true });
-    }
-
-    return yield* restoreSnapshotToHead(diagramId, snapshotId);
-  });
-
 const createDiagramOperations = (
   db: Database,
   thumbnails: DiagramThumbnailStoreApi
 ) => {
+  const diagramEdit = (id: string, action: EditAction) =>
+    recordEdit(db, { kind: "diagram", id, action });
   /** The lowest "Untitled N" no live Diagram is already called. */
   const nextUntitledName = Effect.fn("nextUntitledName")(function* () {
     const existing = yield* makeDbCall(() =>
@@ -126,6 +96,7 @@ const createDiagramOperations = (
         cause: "No diagram was returned from the database",
       });
     }
+    yield* diagramEdit(diagram.id, "create");
     return diagram;
   });
 
@@ -358,6 +329,7 @@ const createDiagramOperations = (
         params: { id },
       });
     }
+    yield* diagramEdit(id, archiveAction(fields.archived));
     return diagram;
   });
 
@@ -402,7 +374,7 @@ const createDiagramOperations = (
           .where(eq(diagrams.id, id))
           .returning();
         return diagram
-          ? { kind: "stored" as const, diagram }
+          ? { kind: "written" as const, diagram }
           : { kind: "not-found" as const };
       })
     );
@@ -420,6 +392,9 @@ const createDiagramOperations = (
           storedHash: outcome.storedHash,
         });
       case "stored":
+        return outcome.diagram;
+      case "written":
+        yield* diagramEdit(id, "update");
         return outcome.diagram;
     }
   });
@@ -471,6 +446,7 @@ const createDiagramOperations = (
             .where(eq(diagramSnapshots.id, existing.id))
             .returning()
         );
+        yield* diagramEdit(diagramId, "update");
         return updated[0]!;
       }
       return existing;
@@ -500,6 +476,7 @@ const createDiagramOperations = (
         cause: "No snapshot was returned from the database",
       });
     }
+    yield* diagramEdit(diagramId, "update");
     return snapshot;
   });
 
@@ -625,6 +602,7 @@ const createDiagramOperations = (
         params: { snapshotId },
       });
     }
+    yield* diagramEdit(snapshot.diagramId, "update");
     return snapshot;
   });
 
@@ -669,6 +647,7 @@ const createDiagramOperations = (
         params: { diagramId },
       });
     }
+    yield* diagramEdit(diagramId, "update");
     return diagram;
   });
 
@@ -684,49 +663,12 @@ const createDiagramOperations = (
    */
   const restoreFromSearch = (diagramId: string, snapshotId: string) =>
     withDbTransaction(db, (tx) =>
-      restoreFromSearchIn(tx, primitivesFor(tx))(diagramId, snapshotId)
+      asOneEdit(
+        tx,
+        restoreFromSearchIn(tx, primitivesFor(tx))(diagramId, snapshotId),
+        () => [{ kind: "diagram", id: diagramId, action: "update" }]
+      )
     );
-
-  const createSnapshotForClip = Effect.fn("createSnapshotForClip")(function* (
-    diagramId: string,
-    clipId: string,
-    opts: { thumbnailPng?: Buffer } = {}
-  ) {
-    const snapshot = yield* createSnapshot(diagramId, {
-      thumbnailPng: opts.thumbnailPng,
-    });
-
-    yield* makeDbCall(() =>
-      db
-        .update(clips)
-        .set({ diagramSnapshotId: snapshot.id })
-        .where(eq(clips.id, clipId))
-    );
-
-    return snapshot;
-  });
-
-  const updateClipDiagramPin = Effect.fn("updateClipDiagramPin")(function* (
-    clipId: string,
-    diagramSnapshotId: string | null
-  ) {
-    const results = yield* makeDbCall(() =>
-      db
-        .update(clips)
-        .set({ diagramSnapshotId })
-        .where(eq(clips.id, clipId))
-        .returning()
-    );
-
-    const clip = results[0];
-    if (!clip) {
-      return yield* new NotFoundError({
-        type: "updateClipDiagramPin",
-        params: { clipId },
-      });
-    }
-    return clip;
-  });
 
   return {
     createDiagram,
@@ -746,8 +688,7 @@ const createDiagramOperations = (
     restoreSnapshotToHead,
     restoreFromSearch,
     ...agentDiagramOperations(db, primitivesFor),
-    createSnapshotForClip,
-    updateClipDiagramPin,
+    ...clipDiagramPinOperations(db, createSnapshot),
     /** What the agent writes are built from; bound to this `db`. */
     primitives: {
       createDiagram,
@@ -764,7 +705,20 @@ export class DiagramOperationsService extends Effect.Service<DiagramOperationsSe
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
       const thumbnails = yield* DiagramThumbnailStore;
-      return createDiagramOperations(db, thumbnails);
+      return transactionalizeWrites(
+        db,
+        (tx) => createDiagramOperations(tx, thumbnails),
+        [
+          "createDiagram",
+          "updateDiagram",
+          "updateDiagramHead",
+          "createSnapshot",
+          "setSnapshotArchived",
+          "restoreSnapshotToHead",
+          "createSnapshotForClip",
+          "updateClipDiagramPin",
+        ]
+      );
     }),
   }
 ) {}

@@ -9,6 +9,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<DiagramComponentOperationsService>;
@@ -73,7 +74,7 @@ describe("createComponent", () => {
 
       const taken = yield* ops.takeComponentForInsert(created.id);
       expect(taken.sceneFragment).toEqual(fragment());
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("stores the thumbnail before the row exists", () =>
@@ -81,21 +82,21 @@ describe("createComponent", () => {
       const created = yield* create("With a thumbnail");
       // A row must never reference a missing thumbnail.
       expect(thumbnails.written.has(`_components/${created.id}`)).toBe(true);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects an empty name", () =>
     Effect.gen(function* () {
       const failure = yield* Effect.flip(create(""));
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects a whitespace-only name", () =>
     Effect.gen(function* () {
       const failure = yield* Effect.flip(create("   "));
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects a missing thumbnail", () =>
@@ -104,7 +105,7 @@ describe("createComponent", () => {
         create("No thumbnail", { thumbnailPng: undefined })
       );
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects a zero-byte thumbnail", () =>
@@ -116,7 +117,7 @@ describe("createComponent", () => {
         create("Empty thumbnail", { thumbnailPng: Buffer.alloc(0) })
       );
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects a fragment with no shapes", () =>
@@ -127,7 +128,7 @@ describe("createComponent", () => {
         })
       );
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects a fragment with no schema", () =>
@@ -137,7 +138,7 @@ describe("createComponent", () => {
         create("Schemaless", { sceneFragment: noSchema })
       );
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects a fragment that is not an object at all", () =>
@@ -146,7 +147,7 @@ describe("createComponent", () => {
         create("Nonsense", { sceneFragment: "not an object" })
       );
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -159,7 +160,7 @@ describe("createComponent", () => {
           })
         );
         expect(failure._tag).toBe("InvalidComponentError");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -175,7 +176,7 @@ describe("listComponents", () => {
 
         const list = yield* ops.listComponents();
         expect(list.map((c) => c.id)).toEqual([second.id, first.id]);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -195,7 +196,7 @@ describe("takeComponentForInsert", () => {
       // whole point of the column.
       const list = yield* ops.listComponents();
       expect(list.map((c) => c.id)).toEqual([first.id, second.id]);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("404s for an id that is not there", () =>
@@ -205,7 +206,7 @@ describe("takeComponentForInsert", () => {
         ops.takeComponentForInsert(crypto.randomUUID())
       );
       expect(failure._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -216,7 +217,7 @@ describe("renameComponent", () => {
       const created = yield* create("Hasty name");
       const renamed = yield* ops.renameComponent(created.id, "  Better name  ");
       expect(renamed.name).toBe("Better name");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects an empty name, like diagram rename does", () =>
@@ -225,7 +226,7 @@ describe("renameComponent", () => {
       const created = yield* create("Named");
       const failure = yield* Effect.flip(ops.renameComponent(created.id, "  "));
       expect(failure._tag).toBe("InvalidComponentError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("does NOT bump recency — curation is not use", () =>
@@ -240,7 +241,7 @@ describe("renameComponent", () => {
 
       const list = yield* ops.listComponents();
       expect(list.map((c) => c.id)).toEqual([second.id, first.id]);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -256,7 +257,7 @@ describe("deleteComponent", () => {
         ops.takeComponentForInsert(created.id)
       );
       expect(failure._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("removes the thumbnail, after the row", () =>
@@ -265,6 +266,6 @@ describe("deleteComponent", () => {
       const created = yield* create("Doomed");
       yield* ops.deleteComponent(created.id);
       expect(thumbnails.written.has(`_components/${created.id}`)).toBe(false);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

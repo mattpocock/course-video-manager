@@ -35,6 +35,7 @@ import { ThumbnailOperationsService } from "@/services/db-thumbnail-operations.s
 import { LinkAuthOperationsService } from "@/services/db-link-auth-operations.server";
 import { AgentOperationsService } from "@/services/db-agent-operations.server";
 import { CourseMemberOperationsService } from "@/services/db-course-member-operations.server";
+import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { LoginOperationsService } from "@/services/db-login-operations.server";
 import { VideoPostOperationsService } from "@/services/db-video-post-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
@@ -47,7 +48,6 @@ import { JobOperationsService } from "@cvm/core/services/db-job-operations.serve
 import { assertServiceUrlOverrides } from "./service-url-guard";
 import { assertStorageRoots } from "./storage-roots";
 import { readProfile } from "@/packages/env/profile";
-import { ActingUser } from "@cvm/core/services/acting-user";
 
 const CloudinaryMarkdownLayer = CloudinaryMarkdownService.Default.pipe(
   Layer.provide(CloudinaryService.Default)
@@ -82,6 +82,7 @@ const coreLayerOn = (
     LinkAuthOperationsService.Default,
     AgentOperationsService.Default,
     CourseMemberOperationsService.Default,
+    EditLogService.Default,
     LoginOperationsService.Default,
     // Background Jobs: the app enqueues them; the Sidecar runs them.
     JobOperationsService.Default,
@@ -142,9 +143,9 @@ const stillGateLayer = Layer.sync(StillGate, () => ({
 /**
  * `layerLive` on another database client: the Sidecar's patient one.
  *
- * The desktop app and the Sidecar act as Matt for now (#3004): nobody signs
- * in to either yet. Later tickets give each request the signed-in Person and
- * each Job the User who started it (#3003).
+ * It has no **Acting User**: the app's is each request's own, the Person
+ * signed in on that device (`makeLoader`/`makeAction`, from the sign-in
+ * gate), and the Sidecar's is its own (`sidecar-layer.ts`).
  */
 export const layerLiveOn = (
   drizzle: Layer.Layer<DrizzleService, never, GitWorktreeProbe>
@@ -154,8 +155,7 @@ export const layerLiveOn = (
     coreLayer,
     publishReadLayerOn(coreLayer),
     autofillLayerOn(coreLayer),
-    stillGateLayer,
-    ActingUser.matt
+    stillGateLayer
   );
 };
 

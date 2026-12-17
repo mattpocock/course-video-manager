@@ -18,6 +18,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import { requireDraftForLearningGoal } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { recordEdit } from "./edit-log.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -230,6 +231,11 @@ const createLearningGoalDependencyOperations = (db: Database) => {
           .values({ dependentId, prerequisiteId })
           .onConflictDoNothing()
       );
+      yield* recordEdit(db, {
+        kind: "learning-goal-dependency",
+        id: dependentId,
+        action: "create",
+      });
     }
     return yield* listDependencies(dependentId);
   });
@@ -241,7 +247,7 @@ const createLearningGoalDependencyOperations = (db: Database) => {
     yield* goalRow(dependentId);
     yield* goalRow(prerequisiteId);
     yield* requireDraftForLearningGoal(db, dependentId);
-    yield* makeDbCall(() =>
+    const removed = yield* makeDbCall(() =>
       db
         .delete(learningGoalDependencies)
         .where(
@@ -250,7 +256,15 @@ const createLearningGoalDependencyOperations = (db: Database) => {
             eq(learningGoalDependencies.prerequisiteId, prerequisiteId)
           )
         )
+        .returning({ dependentId: learningGoalDependencies.dependentId })
     );
+    if (removed.length > 0) {
+      yield* recordEdit(db, {
+        kind: "learning-goal-dependency",
+        id: dependentId,
+        action: "delete",
+      });
+    }
     return yield* listDependencies(dependentId);
   });
 

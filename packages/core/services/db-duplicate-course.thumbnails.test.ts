@@ -9,6 +9,7 @@ import {
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
 import { now } from "../features/time/clock.js";
+import { ActingUser } from "./acting-user.js";
 
 /**
  * Where a duplicated Course's Thumbnails POINT.
@@ -39,8 +40,12 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(eff: Effect.Effect<A, E, CourseOperationsService>) =>
-  Effect.runPromise(eff.pipe(Effect.provide(testLayer)));
+const run = <A, E>(
+  eff: Effect.Effect<A, E, CourseOperationsService | ActingUser>
+) =>
+  Effect.runPromise(
+    eff.pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+  );
 
 /** One Course → Section → Lesson → Video, carrying one realistic Thumbnail. */
 async function createCourseWithThumbnail() {
