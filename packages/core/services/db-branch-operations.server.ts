@@ -21,6 +21,7 @@ import { updateBranchFromMain } from "./branch-update.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
+import { recordEdit } from "./edit-log.server.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 
@@ -190,6 +191,11 @@ export const createBranchOperations = (db: Database) => {
             parentCommitId: null,
           });
         }
+        yield* recordEdit(tx, {
+          kind: "branch",
+          id: branch.id,
+          action: "create",
+        });
         return yield* viewOf(tx, branch.id);
       })
     );
@@ -224,6 +230,11 @@ export const createBranchOperations = (db: Database) => {
             .set({ state: "deleted", closedAt: sql`now()` })
             .where(eq(branches.id, branch.id))
         );
+        yield* recordEdit(tx, {
+          kind: "branch",
+          id: branch.id,
+          action: "delete",
+        });
         return yield* viewOf(tx, branch.id);
       })
     );
@@ -276,12 +287,13 @@ export const createBranchOperations = (db: Database) => {
         }
         yield* authorizeBranch(tx, "branch.editor.manage", branch);
         const userId = yield* userNamed(tx, person);
-        yield* tryDb(() =>
+        const changed = yield* tryDb(() =>
           change === "add"
             ? tx
                 .insert(branchEditors)
                 .values({ branchId: branch.id, userId, addedById: actor.id })
                 .onConflictDoNothing()
+                .returning({ userId: branchEditors.userId })
             : tx
                 .delete(branchEditors)
                 .where(
@@ -290,7 +302,16 @@ export const createBranchOperations = (db: Database) => {
                     eq(branchEditors.userId, userId)
                   )
                 )
+                .returning({ userId: branchEditors.userId })
         );
+        if (changed.length > 0) {
+          yield* recordEdit(tx, {
+            kind: "branch-editor",
+            branchId: branch.id,
+            userId,
+            action: change === "add" ? "grant" : "revoke",
+          });
+        }
         const editors = yield* editorsOf(tx, branch.id);
         const result: BranchEditorsView = {
           branchId: branch.id,

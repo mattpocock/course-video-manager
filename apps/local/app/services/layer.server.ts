@@ -37,6 +37,8 @@ import { AgentOperationsService } from "@/services/db-agent-operations.server";
 import { CourseMemberOperationsService } from "@/services/db-course-member-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { BranchBarService } from "@cvm/core/services/branch-bar.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
+import { BranchesPageService } from "@cvm/core/services/branches-page.server";
 import { LoginOperationsService } from "@/services/db-login-operations.server";
 import { VideoPostOperationsService } from "@/services/db-video-post-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
@@ -85,6 +87,8 @@ const coreLayerOn = (
     CourseMemberOperationsService.Default,
     EditLogService.Default,
     BranchBarService.Default,
+    BranchesPageService.Default,
+    BranchOperationsService.Default,
     LoginOperationsService.Default,
     // Background Jobs: the app enqueues them; the Sidecar runs them.
     JobOperationsService.Default,

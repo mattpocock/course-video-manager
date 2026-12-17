@@ -52,6 +52,8 @@ export function ActionsDropdown({
         return void navigate(`/courses/${currentCourse.id}/archived-lessons`);
       case "view-members":
         return void navigate(`/courses/${currentCourse.id}/members`);
+      case "view-branches":
+        return void navigate(`/courses/${currentCourse.id}/branches`);
       case "publish":
         return void navigate(`/courses/${currentCourse.id}/publish`);
       case "export":

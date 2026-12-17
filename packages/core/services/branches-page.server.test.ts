@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import { Effect, Exit } from "effect";
+import { and, asc, eq } from "drizzle-orm";
+import * as schema from "../db/schema.js";
+import { edits } from "../db/schema-edit.js";
+import { ActingUser, type User } from "./acting-user.js";
+import { branchesPage } from "./branches-page.server.js";
+import { createBranchOperations } from "./db-branch-operations.server.js";
+import {
+  commit,
+  only,
+  seedCourse,
+  testDb,
+  useRevertTestDb,
+} from "./revert-head-commit-test-harness.js";
+
+useRevertTestDb();
+
+const person = (name: string, isAdmin = false): User => ({
+  id: `user_${name}`,
+  name,
+  displayName: name,
+  kind: "person",
+  owner: null,
+  isAdmin,
+});
+
+const ALICE = person("alice");
+const BOB = person("bob");
+const ADMIN = person("admin", true);
+
+const as = <A, E>(user: User, effect: Effect.Effect<A, E, ActingUser>) =>
+  Effect.runPromise(Effect.provideService(effect, ActingUser, user));
+
+const asExit = <A, E>(user: User, effect: Effect.Effect<A, E, ActingUser>) =>
+  Effect.runPromiseExit(Effect.provideService(effect, ActingUser, user));
+
+const ops = () => createBranchOperations(testDb);
+const page = (user: User, courseId: string) =>
+  as(user, branchesPage(testDb, courseId));
+
+const seedMembers = async () => {
+  const seed = await seedCourse();
+  await testDb
+    .insert(schema.users)
+    .values(
+      [ALICE, BOB, ADMIN].map(({ owner: _owner, ...u }) => ({
+        ...u,
+        ownerId: null,
+      }))
+    )
+    .onConflictDoNothing();
+  await testDb.insert(schema.courseMembers).values(
+    [ALICE, BOB].map((u) => ({
+      courseId: seed.course.id,
+      userId: u.id,
+      canMerge: false,
+      canPublish: false,
+      grantedById: ADMIN.id,
+    }))
+  );
+  const v1 = await commit(seed.course.id, "v1");
+  return { ...seed, v1 };
+};
+
+const draftOf = async (branchId: string) =>
+  only(
+    await testDb
+      .select({ id: schema.commits.id })
+      .from(schema.commits)
+      .where(
+        and(
+          eq(schema.commits.branchId, branchId),
+          eq(schema.commits.commitState, "draft")
+        )
+      )
+  ).id;
+
+const renameVideosIn = (draftId: string, title: string) =>
+  testDb.execute(
+    `UPDATE "course-video-manager_video" SET title = '${title}' WHERE lesson_id IN (SELECT l.id FROM "course-video-manager_lesson" l JOIN "course-video-manager_section" s ON s.id = l.section_id WHERE s.commit_id = '${draftId}') AND title = 'welcome'`
+  );
+
+const branchEdits = () =>
+  testDb
+    .select({
+      userId: edits.userId,
+      courseId: edits.courseId,
+      branch: edits.branch,
+      entityKind: edits.entityKind,
+      entityLineage: edits.entityLineage,
+      action: edits.action,
+    })
+    .from(edits)
+    .orderBy(asc(edits.at));
+
+describe("Branch writes record Edits", () => {
+  it("create, editor add and remove, and delete each append an Edit naming who did it", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    const branch = await as(ALICE, ops().createBranch(courseId, "rework"));
+    await as(ALICE, ops().addBranchEditor(courseId, "rework", "bob"));
+    await as(ALICE, ops().addBranchEditor(courseId, "rework", "bob"));
+    await as(ALICE, ops().removeBranchEditor(courseId, "rework", "bob"));
+    await as(ADMIN, ops().deleteBranch(courseId, "rework"));
+
+    const onBranch = { courseId, branch: "rework" };
+    expect(
+      (await branchEdits()).filter((e) => e.entityKind.startsWith("branch"))
+    ).toEqual([
+      {
+        ...onBranch,
+        userId: ALICE.id,
+        entityKind: "branch",
+        entityLineage: branch.id,
+        action: "create",
+      },
+      {
+        ...onBranch,
+        userId: ALICE.id,
+        entityKind: "branch-editor",
+        entityLineage: BOB.id,
+        action: "grant",
+      },
+      {
+        ...onBranch,
+        userId: ALICE.id,
+        entityKind: "branch-editor",
+        entityLineage: BOB.id,
+        action: "revoke",
+      },
+      {
+        ...onBranch,
+        userId: ADMIN.id,
+        entityKind: "branch",
+        entityLineage: branch.id,
+        action: "delete",
+      },
+    ]);
+  });
+});
+
+describe("the Branches page", () => {
+  it("lists each open Branch with its owner, editors and counts", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    const rework = await as(ALICE, ops().createBranch(courseId, "rework"));
+    await as(ALICE, ops().addBranchEditor(courseId, "rework", "bob"));
+    await renameVideosIn(await draftOf(rework.id), "welcome, reworked");
+
+    const before = await page(ALICE, courseId);
+    expect(before.course).toEqual({ id: courseId, name: "Course" });
+    expect(before.canCreate).toBe(true);
+    expect(before.open).toEqual([
+      expect.objectContaining({
+        name: "rework",
+        owner: "alice",
+        editors: ["bob"],
+        uncommittedChanges: 1,
+        commitsAhead: 0,
+        mainMoved: false,
+        changeRequest: null,
+        canEdit: true,
+        canDelete: true,
+        canManageEditors: true,
+      }),
+    ]);
+    expect(before.open[0]?.uncommitted).toEqual([
+      'Video "welcome, reworked": changed title',
+    ]);
+    expect(before.closed).toEqual([]);
+
+    await commit(courseId, "v2");
+    const after = await page(ALICE, courseId);
+    expect(after.open[0]).toMatchObject({
+      name: "rework",
+      uncommittedChanges: 1,
+      commitsAhead: 0,
+      mainMoved: true,
+    });
+  });
+
+  it("is read-only for a Member who doesn't own the Branch, and an Admin may delete it", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    await as(ALICE, ops().createBranch(courseId, "rework"));
+
+    const bobsView = await page(BOB, courseId);
+    expect(bobsView.open[0]).toMatchObject({
+      name: "rework",
+      owner: "alice",
+      canEdit: false,
+      canDelete: false,
+      canManageEditors: false,
+    });
+    const refused = await asExit(BOB, ops().deleteBranch(courseId, "rework"));
+    expect(Exit.isFailure(refused)).toBe(true);
+
+    expect((await page(ADMIN, courseId)).open[0]).toMatchObject({
+      canDelete: true,
+      canManageEditors: true,
+    });
+  });
+
+  it("lists a deleted Branch under closed Branches, with who closed it and when", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    await as(ALICE, ops().createBranch(courseId, "rework"));
+    await as(ALICE, ops().deleteBranch(courseId, "rework"));
+
+    const view = await page(BOB, courseId);
+    expect(view.open).toEqual([]);
+    expect(view.closed).toMatchObject([
+      { name: "rework", owner: "alice", state: "deleted", closedBy: "alice" },
+    ]);
+    expect(view.closed[0]?.closedAt.valueOf()).toBeGreaterThan(0);
+  });
+
+  it("refuses someone who isn't a Member of the Course", async () => {
+    const seed = await seedMembers();
+    const outsider = person("outsider");
+    await testDb
+      .insert(schema.users)
+      .values({
+        id: outsider.id,
+        name: outsider.name,
+        displayName: outsider.displayName,
+        kind: outsider.kind,
+        isAdmin: false,
+      })
+      .onConflictDoNothing();
+    const exit = await asExit(outsider, branchesPage(testDb, seed.course.id));
+    expect(Exit.isFailure(exit)).toBe(true);
+  });
+});

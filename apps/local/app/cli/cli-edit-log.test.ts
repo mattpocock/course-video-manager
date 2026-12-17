@@ -119,7 +119,11 @@ const lineageOf = async (kind: Kind, id: string): Promise<string> => {
     case "video-file":
     case "learning-goal-dependency":
     case "placement":
-      throw new Error(`${kind} Edits are checked in cli-edit-log-coverage`);
+    case "branch":
+    case "branch-editor":
+      throw new Error(
+        `${kind} Edits are checked in cli-edit-log-coverage or branches-page`
+      );
     case "course-member":
       return (
         await firstOf(
