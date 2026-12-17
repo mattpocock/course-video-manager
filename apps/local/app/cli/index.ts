@@ -57,6 +57,10 @@ DOMAIN MODEL
   Course). The Course's Main Branch ('cvm branch --help') holds its Draft,
   and its head is the newest Commit; each Commit names its parents.
   Structure reads default to the Draft.
+  Other Branches each hold their own Draft, started from main's head
+  ('cvm branch create'). The global --branch <name>, given on each
+  invocation and never remembered, points every read and write at that
+  Branch's Draft, and every write it makes prints "branch: <name>" on stderr.
   The Draft and each Commit contain Learning Goals (the first planning
   artifact — what a learner should come away knowing, authored before the
   Lessons/Videos that teach it) and Sections (directory-backed groupings),

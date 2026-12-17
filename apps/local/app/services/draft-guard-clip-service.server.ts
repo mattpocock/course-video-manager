@@ -3,7 +3,9 @@ import type { Database } from "@/services/drizzle-service.server";
 import {
   UnknownDBServiceError,
   NotDraftError,
+  type BranchRefusedError,
   type NotAllowedError,
+  type OffTargetBranchError,
 } from "@/services/db-service-errors";
 import { withDbTransaction } from "@/services/with-db-transaction.server";
 import {
@@ -168,6 +170,8 @@ export const withClipServiceWriteClosure = <A, E, R>(
   | E
   | NotDraftError
   | NotAllowedError
+  | BranchRefusedError
+  | OffTargetBranchError
   | MicOffsetSharedWithFrozenVersionError
   | UnknownDBServiceError,
   R | ActingUser

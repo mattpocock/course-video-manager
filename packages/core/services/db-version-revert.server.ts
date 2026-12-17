@@ -1,7 +1,8 @@
+import { isMainDraftRow } from "./draft-row.js";
 import { Effect } from "effect";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { commitParents, commits } from "../db/schema.js";
-import { mainBranchHeadId } from "./db-branch-operations.server.js";
+import { mainBranchHeadId } from "./branch-lookup.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   CommitNameTakenError,
@@ -50,9 +51,7 @@ const lockDraft = (transaction: Database, courseId: string) =>
           hasChanges: commits.hasChanges,
         })
         .from(commits)
-        .where(
-          and(eq(commits.repoId, courseId), eq(commits.commitState, "draft"))
-        )
+        .where(and(eq(commits.repoId, courseId), isMainDraftRow))
         .for("update")
     );
     if (!draft) {

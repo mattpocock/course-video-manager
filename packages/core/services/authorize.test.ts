@@ -5,6 +5,7 @@ import { ACTIONS, type Action } from "../features/users/actions.js";
 import { ActingUser, type User } from "./acting-user.js";
 import {
   authorize,
+  authorizeBranch,
   authorizeOnAnyCourse,
   readableCourseIds,
 } from "./authorize.server.js";
@@ -66,6 +67,10 @@ const ALLOWED: Record<Action, Subject[]> = {
   publish: withAgents(PUBLISHERS),
   "change-request.open": withAgents(MEMBERS),
   "change-request.merge": withAgents(MERGERS),
+  "branch.create": withAgents(MEMBERS),
+  "branch.edit": withAgents(MEMBERS),
+  "branch.delete": withAgents(MEMBERS),
+  "branch.editor.manage": withAgents(MEMBERS),
   "members.manage": ["admin"],
   "users.manage": ["admin"],
   "login-link.create": ["admin"],
@@ -258,4 +263,50 @@ describe("authorize", () => {
       message: `merger is not allowed to publish on Course ${COURSE}`,
     });
   });
+});
+
+describe("authorizeBranch", () => {
+  const BRANCH = {
+    id: "branch_authorize",
+    courseId: COURSE,
+    name: "ada-work",
+    ownerId: idOf("member"),
+  };
+  const OWNERS: Subject[] = withAgents(["admin", "member"]);
+  const EDITORS: Subject[] = [...OWNERS, ...withAgents(["publisher"])];
+
+  beforeAll(async () => {
+    await testDb.insert(schema.branches).values(BRANCH);
+    await testDb.insert(schema.branchEditors).values({
+      branchId: BRANCH.id,
+      userId: idOf("publisher"),
+      addedById: idOf("member"),
+    });
+  });
+
+  it.each([
+    ["branch.edit", EDITORS],
+    ["branch.delete", OWNERS],
+    ["branch.editor.manage", OWNERS],
+  ] as const)(
+    "decides %s: its owner, Admins, and for edits its Branch Editors",
+    async (action, expectedAllowed) => {
+      const decisions = Object.fromEntries(
+        await Promise.all(
+          ALL.map(
+            async (subject) =>
+              [
+                subject,
+                await allowed(subject, authorizeBranch(db, action, BRANCH)),
+              ] as const
+          )
+        )
+      );
+      expect(decisions).toEqual(
+        Object.fromEntries(
+          ALL.map((subject) => [subject, expectedAllowed.includes(subject)])
+        )
+      );
+    }
+  );
 });

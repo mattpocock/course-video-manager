@@ -1,5 +1,9 @@
 import { TransportError } from "@cvm/core/rpc/rpc-errors";
-import { encodeRpcError, type RpcResponse } from "@cvm/core/rpc/wire";
+import {
+  BRANCH_HEADER,
+  encodeRpcError,
+  type RpcResponse,
+} from "@cvm/core/rpc/wire";
 import { Cause, Context, Effect, Exit } from "effect";
 import type { Context as HonoContext } from "hono";
 import type { DomainServices } from "@cvm/core/layer";
@@ -19,10 +23,18 @@ import {
   type ReadKind,
   type ReadTarget,
 } from "@cvm/core/services/course-read.server";
-import type {
-  NotAllowedError,
-  UnknownDBServiceError,
+import {
+  type OffTargetBranchError,
+  type NotAllowedError,
+  type UnknownDBServiceError,
 } from "@cvm/core/services/db-service-errors";
+import { MAIN_BRANCH_NAME } from "@cvm/core/services/commit";
+import { redirectToBranch } from "@cvm/core/services/branch-redirect.server";
+import {
+  reportNote,
+  TargetBranch,
+  type TargetBranchRequest,
+} from "@cvm/core/services/target-branch";
 import type { RemoteRuntime } from "./runtime.js";
 import { actingUserOf, currentLoginOf } from "./auth.js";
 
@@ -88,6 +100,13 @@ export const readsThenNarrows = <A>(
   read: CourseRead<A> = reads<A>()
 ): CourseRead<A> => ({ ...read, narrow });
 
+const onBranch = (access: RouteAccess, branch: string | null): RouteAccess =>
+  branch !== null &&
+  branch !== MAIN_BRANCH_NAME &&
+  (access === "draft.edit" || access === "commit.create")
+    ? "branch.edit"
+    : access;
+
 const authorizeRoute = (access: RouteAccess) =>
   Effect.flatMap(DrizzleService, (db) =>
     typeof access !== "string"
@@ -126,6 +145,9 @@ const narrowed = <A, E, R>(
  * asks `authorize` for the route's declared Action before anything runs; a
  * Course read asks about the Courses of the entities it names, and narrows
  * its answer after.
+ *
+ * A request that names a Target Branch (`cvm --branch`, #3029) runs with it
+ * provided, and its answer carries back where its writes landed.
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
@@ -136,16 +158,70 @@ export const runRpc = async <A, E>(
     E,
     DomainServices | DrizzleService | ActingUser | CurrentLogin
   >,
-  loginId: string | null = null
+  loginId: string | null = null,
+  branch: string | null = null
 ): Promise<RpcResponse<unknown>> => {
-  const exit = await runtime.runPromiseExit(
-    Effect.zipRight(authorizeRoute(access), narrowed(access, effect)).pipe(
-      Effect.provideService(ActingUser, actingUser),
-      Effect.provideService(CurrentLogin, { loginId })
-    )
+  const target = branch === null ? null : TargetBranch.named(branch);
+  const run = Effect.zipRight(
+    authorizeRoute(onBranch(access, branch)),
+    narrowed(access, effect)
+  ).pipe(
+    Effect.provideService(ActingUser, actingUser),
+    Effect.provideService(CurrentLogin, { loginId })
   );
-  return toRpcResponse(exit);
+  const exit = await runtime.runPromiseExit(
+    target === null ? run : Effect.provideService(run, TargetBranch, target)
+  );
+  return withBranchEcho(toRpcResponse(exit), target);
 };
+
+export const branchOf = (c: HonoContext): string | null => {
+  const named = c.req.header(BRANCH_HEADER)?.trim();
+  return named ? named : null;
+};
+
+const withBranchEcho = (
+  response: RpcResponse<unknown>,
+  target: TargetBranchRequest | null
+): RpcResponse<unknown> =>
+  target === null || !response.ok
+    ? response
+    : {
+        ...response,
+        branch: {
+          landedOn: [...target.report.landedOn],
+          notes: target.report.notes,
+        },
+      };
+
+const MAX_REDIRECTS = 2;
+
+const redirecting = <E, R>(
+  call: (args: ReadonlyArray<unknown>) => Effect.Effect<unknown, E, R>,
+  args: ReadonlyArray<unknown>,
+  attemptsLeft = MAX_REDIRECTS
+): Effect.Effect<unknown, E | UnknownDBServiceError, R | DrizzleService> =>
+  Effect.catchIf(
+    call(args),
+    (error): error is E & OffTargetBranchError =>
+      attemptsLeft > 0 &&
+      typeof error === "object" &&
+      error !== null &&
+      (error as { _tag?: unknown })._tag === "OffTargetBranchError",
+    (refused) =>
+      Effect.flatMap(DrizzleService, (db) =>
+        redirectToBranch(db, args, refused)
+      ).pipe(
+        Effect.flatMap((redirected) =>
+          redirected === undefined
+            ? Effect.fail(refused)
+            : Effect.zipRight(
+                Effect.forEach(redirected.notes, reportNote),
+                redirecting(call, redirected.args, attemptsLeft - 1)
+              )
+        )
+      )
+  );
 
 export const runPublicRpc = async <A, E>(
   runtime: RemoteRuntime,
@@ -215,14 +291,19 @@ export const forward = <S extends DomainServices, K extends MethodsOf<S>>(
       runtime,
       actingUserOf(c),
       accessOf(action, args),
-      Effect.flatMap(tag, (service) =>
-        (
-          service[method] as (
-            ...a: ReadonlyArray<unknown>
-          ) => Effect.Effect<unknown, unknown, ActingUser | CurrentLogin>
-        )(...args)
+      redirecting(
+        (redirected) =>
+          Effect.flatMap(tag, (service) =>
+            (
+              service[method] as (
+                ...a: ReadonlyArray<unknown>
+              ) => Effect.Effect<unknown, unknown, ActingUser | CurrentLogin>
+            )(...redirected)
+          ),
+        args
       ),
-      currentLoginOf(c)
+      currentLoginOf(c),
+      branchOf(c)
     );
     return c.json(body);
   };

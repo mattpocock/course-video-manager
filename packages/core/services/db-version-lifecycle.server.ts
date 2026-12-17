@@ -19,7 +19,7 @@ import { withDbTransaction } from "./with-db-transaction.server.js";
 import { authorize } from "./authorize.server.js";
 import { recordEdit } from "./edit-log.server.js";
 import { and, eq, inArray } from "drizzle-orm";
-import { mainBranchHeadId } from "./db-branch-operations.server.js";
+import { mainBranchHeadId } from "./branch-lookup.server.js";
 import { Effect } from "effect";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
