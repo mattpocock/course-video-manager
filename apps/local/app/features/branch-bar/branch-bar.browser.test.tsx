@@ -321,4 +321,23 @@ describe("the switcher", () => {
     expect(router.state.location.pathname).toBe(`/courses/${COURSE}`);
     expect(router.state.location.search).toBe("");
   });
+
+  it("opens the Course's Branches page", async () => {
+    open("/videos/video-on-rework/edit", [
+      {
+        path: "/courses/:courseId/branches",
+        element: <h1>Branches of {COURSE}</h1>,
+      },
+    ]);
+    await expect.element(count()).toBeVisible();
+
+    await userEvent.click(page.getByRole("button", { name: "Switch Branch" }));
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Manage Branches" })
+    );
+
+    await expect
+      .element(page.getByRole("heading", { name: `Branches of ${COURSE}` }))
+      .toBeVisible();
+  });
 });

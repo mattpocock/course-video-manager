@@ -21,7 +21,6 @@ import { CourseMemberOperationsService } from "@cvm/core/services/db-course-memb
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import type { TestDb } from "@/test-utils/test-db";
 import type { RemoteServices } from "./rpc-layer";
-import { BRANCH_WRITES } from "./cli-edit-log-coverage-branch-writes";
 import { seedWrite, type WriteSeed } from "./cli-write-test-harness";
 
 export interface World extends WriteSeed {
@@ -230,7 +229,6 @@ export const WRITES: Record<string, Write> = {
       c.commitDraft({ courseId: w.courseId, name: "v1", description: "" })
     ),
   },
-  ...BRANCH_WRITES,
   "/rpc/commit/revertHeadCommit": {
     setup: call(CommitOperationsService, (c, w) =>
       Effect.zipRight(

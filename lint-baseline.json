@@ -8815,7 +8815,7 @@
     "local(no-unsafe-as)": 2
   },
   "tests/background-jobs-guard.test.ts": {
-    "local(no-comments)": 9,
+    "local(no-comments)": 8,
     "local(no-unsafe-as)": 2
   },
   "tests/frontend-state-guard.test.ts": {

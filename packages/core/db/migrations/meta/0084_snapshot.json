@@ -1,5 +1,5 @@
 {
-  "id": "583915ae-5998-4b43-a238-21c1684cfadb",
+  "id": "b56d4fdc-afeb-4bbc-91a2-9fe98dcda698",
   "prevId": "0b881536-6678-44f0-884d-45419e0d53f3",
   "version": "7",
   "dialect": "postgresql",
@@ -5085,11 +5085,11 @@
       "checkConstraints": {
         "edit_entity_kind_valid": {
           "name": "edit_entity_kind_valid",
-          "value": "\"course-video-manager_edit\".\"entity_kind\" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member', 'course', 'pitch', 'diagram', 'diagram-component', 'thumbnail', 'clip-mockup-comment', 'video-file', 'learning-goal-dependency', 'planning-diagram', 'placement', 'conflict')"
+          "value": "\"course-video-manager_edit\".\"entity_kind\" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member', 'course', 'pitch', 'diagram', 'diagram-component', 'thumbnail', 'clip-mockup-comment', 'video-file', 'learning-goal-dependency', 'planning-diagram', 'placement', 'branch', 'branch-editor')"
         },
         "edit_action_valid": {
           "name": "edit_action_valid",
-          "value": "\"course-video-manager_edit\".\"action\" IN ('create', 'update', 'move', 'archive', 'restore', 'delete', 'commit', 'revert', 'publish', 'grant', 'revoke', 'resolve')"
+          "value": "\"course-video-manager_edit\".\"action\" IN ('create', 'update', 'move', 'archive', 'restore', 'delete', 'commit', 'revert', 'publish', 'grant', 'revoke')"
         }
       },
       "isRLSEnabled": false
@@ -5710,184 +5710,6 @@
         "commit_parent_not_itself": {
           "name": "commit_parent_not_itself",
           "value": "\"course-video-manager_commit_parent\".\"commit_id\" <> \"course-video-manager_commit_parent\".\"parent_id\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.course-video-manager_conflict": {
-      "name": "course-video-manager_conflict",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(255)",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "branch_id": {
-          "name": "branch_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rule": {
-          "name": "rule",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_kind": {
-          "name": "entity_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lineage_id": {
-          "name": "lineage_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "field": {
-          "name": "field",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base": {
-          "name": "base",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ours": {
-          "name": "ours",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "theirs": {
-          "name": "theirs",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "merged_commit_id": {
-          "name": "merged_commit_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "resolution": {
-          "name": "resolution",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_value": {
-          "name": "resolved_value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_by_id": {
-          "name": "resolved_by_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "merge_commit_id": {
-          "name": "merge_commit_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {
-        "conflict_branch_id_idx": {
-          "name": "conflict_branch_id_idx",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "conflict_branch_fk": {
-          "name": "conflict_branch_fk",
-          "tableFrom": "course-video-manager_conflict",
-          "tableTo": "course-video-manager_branch",
-          "columnsFrom": ["branch_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "conflict_merged_commit_fk": {
-          "name": "conflict_merged_commit_fk",
-          "tableFrom": "course-video-manager_conflict",
-          "tableTo": "course-video-manager_commit",
-          "columnsFrom": ["merged_commit_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "conflict_merge_commit_fk": {
-          "name": "conflict_merge_commit_fk",
-          "tableFrom": "course-video-manager_conflict",
-          "tableTo": "course-video-manager_commit",
-          "columnsFrom": ["merge_commit_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "conflict_resolved_by_fk": {
-          "name": "conflict_resolved_by_fk",
-          "tableFrom": "course-video-manager_conflict",
-          "tableTo": "course-video-manager_user",
-          "columnsFrom": ["resolved_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "conflict_rule_valid": {
-          "name": "conflict_rule_valid",
-          "value": "\"course-video-manager_conflict\".\"rule\" IN ('field', 'text', 'move', 'neighbour', 'gap', 'archive', 'parent', 'end', 'cycle')"
-        },
-        "conflict_resolution_valid": {
-          "name": "conflict_resolution_valid",
-          "value": "\"course-video-manager_conflict\".\"resolution\" IS NULL OR \"course-video-manager_conflict\".\"resolution\" IN ('ours', 'theirs', 'edited')"
         }
       },
       "isRLSEnabled": false

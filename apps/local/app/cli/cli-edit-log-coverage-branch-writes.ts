@@ -3,11 +3,41 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { CliBranch } from "./branch-flag";
-import type { Write } from "./cli-edit-log-coverage-test-harness";
+import {
+  PERSON,
+  type Write,
+  type World,
+} from "./cli-edit-log-coverage-test-harness";
 
 const lessons = LessonSectionOperationsService;
 
+const work = (w: World) =>
+  Effect.flatMap(BranchOperationsService, (b) =>
+    b.createBranch(w.courseId, "work")
+  );
+
+const addEditor = (w: World) =>
+  Effect.flatMap(BranchOperationsService, (b) =>
+    b.addBranchEditor(w.courseId, "work", PERSON.name)
+  );
+
 export const BRANCH_WRITES: Record<string, Write> = {
+  "/rpc/branch/createBranch": { write: work },
+  "/rpc/branch/deleteBranch": {
+    setup: work,
+    write: (w) =>
+      Effect.flatMap(BranchOperationsService, (b) =>
+        b.deleteBranch(w.courseId, "work")
+      ),
+  },
+  "/rpc/branch/addBranchEditor": { setup: work, write: addEditor },
+  "/rpc/branch/removeBranchEditor": {
+    setup: (w) => Effect.zipRight(work(w), addEditor(w)),
+    write: (w) =>
+      Effect.flatMap(BranchOperationsService, (b) =>
+        b.removeBranchEditor(w.courseId, "work", PERSON.name)
+      ),
+  },
   "/rpc/branch/updateFromMain": {
     setup: (w) =>
       Effect.gen(function* () {

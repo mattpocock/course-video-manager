@@ -34,6 +34,8 @@ export const EDIT_ENTITY_KINDS = [
   "learning-goal-dependency",
   "planning-diagram",
   "placement",
+  "branch",
+  "branch-editor",
   "conflict",
 ] as const;
 

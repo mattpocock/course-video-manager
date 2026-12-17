@@ -1,4 +1,4 @@
-import { ChevronDown, GitBranch, Lock } from "lucide-react";
+import { ChevronDown, GitBranch, Lock, Settings2 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { BranchBar as BranchBarData } from "@cvm/core/services/branch-bar";
 import {
@@ -8,6 +8,7 @@ import {
 import { ActionMenuContent } from "@/features/action-menu/action-menu";
 import { cn } from "@/lib/utils";
 import {
+  branchesPageHref,
   coursePageHref,
   switchHref,
   type BranchBarAddress,
@@ -101,6 +102,13 @@ function BranchBarBody({
                 onSelect: () =>
                   void navigate(switchHref(bar, option, pathname)),
               })),
+              edit: [
+                {
+                  label: "Manage Branches",
+                  icon: Settings2,
+                  onSelect: () => void navigate(branchesPageHref(bar)),
+                },
+              ],
             }}
           />
         </DropdownMenu>
