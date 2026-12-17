@@ -37,6 +37,8 @@ import {
 } from "./db-recording-session-relations.server.js";
 import { toSlug } from "./lesson-path-service.js";
 import { readCommitOrDraftRow, readDraftRow } from "./draft-row.js";
+import { recordEdit } from "./edit-log.server.js";
+import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -493,6 +495,7 @@ const createCourseOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "course", id: course.id, action: "create" });
     return course;
   });
 
@@ -518,6 +521,7 @@ const createCourseOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "course", id: repoId, action: "update" });
     return updated;
   });
 
@@ -541,6 +545,7 @@ const createCourseOperations = (db: Database) => {
       });
     }
 
+    yield* recordEdit(db, { kind: "course", id: repoId, action: "update" });
     return updated;
   });
 
@@ -562,11 +567,17 @@ const createCourseOperations = (db: Database) => {
         });
       }
 
+      yield* recordEdit(db, {
+        kind: "course",
+        id: repoId,
+        action: archived ? "archive" : "restore",
+      });
       return updated;
     }
   );
 
   const deleteCourse = Effect.fn("deleteCourse")(function* (repoId: string) {
+    yield* recordEdit(db, { kind: "course", id: repoId, action: "delete" });
     yield* makeDbCall(() => db.delete(courses).where(eq(courses.id, repoId)));
   });
 
@@ -663,7 +674,14 @@ export class CourseOperationsService extends Effect.Service<CourseOperationsServ
   {
     effect: Effect.gen(function* () {
       const db = yield* DrizzleService;
-      return createCourseOperations(db);
+      return transactionalizeWrites(db, createCourseOperations, [
+        "createCourse",
+        "updateCourseName",
+        "updateCourseMemory",
+        "updateCourseArchiveStatus",
+        "updateCourseRole",
+        "deleteCourse",
+      ]);
     }),
   }
 ) {}

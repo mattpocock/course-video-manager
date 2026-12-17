@@ -575,6 +575,13 @@
       "when": 1797446544443,
       "tag": "0081_branch_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797447144443,
+      "tag": "0082_edit_log_every_write",
+      "breakpoints": true
     }
   ]
 }

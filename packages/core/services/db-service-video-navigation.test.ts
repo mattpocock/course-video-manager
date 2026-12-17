@@ -9,6 +9,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import * as schema from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<VideoOperationsService>;
@@ -106,7 +107,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const nextId = yield* vOps.getNextVideoId(fetched);
         expect(nextId).toBeNull();
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("returns null for previous when video has no lesson", () =>
@@ -120,7 +121,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const prevId = yield* vOps.getPreviousVideoId(fetched);
         expect(prevId).toBeNull();
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
   });
 
@@ -154,7 +155,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const nextId = yield* vOps.getNextVideoId(fetched);
         expect(nextId).toBe(videoC.id);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("returns previous video in same lesson sorted by title", () =>
@@ -186,7 +187,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const prevId = yield* vOps.getPreviousVideoId(fetched);
         expect(prevId).toBe(videoA.id);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
   });
 
@@ -223,7 +224,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
           const nextId = yield* vOps.getNextVideoId(fetched);
           expect(nextId).toBe(videoB.id);
-        }).pipe(Effect.provide(testLayer))
+        }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect(
@@ -258,7 +259,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
           const prevId = yield* vOps.getPreviousVideoId(fetched);
           expect(prevId).toBe(videoB.id);
-        }).pipe(Effect.provide(testLayer))
+        }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("navigates through all lessons regardless of origin", () =>
@@ -298,7 +299,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const nextId = yield* vOps.getNextVideoId(fetched);
         expect(nextId).toBe(videoMiddle.id);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("crosses section boundaries", () =>
@@ -343,7 +344,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
         const fetchedB = yield* vOps.getVideoWithClipsById(videoB.id);
         const prevId = yield* vOps.getPreviousVideoId(fetchedB);
         expect(prevId).toBe(videoA.id);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("returns null for next at last video in course", () =>
@@ -370,7 +371,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const nextId = yield* vOps.getNextVideoId(fetched);
         expect(nextId).toBeNull();
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("returns null for previous at first video in course", () =>
@@ -397,7 +398,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const prevId = yield* vOps.getPreviousVideoId(fetched);
         expect(prevId).toBeNull();
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     it.effect("skips archived videos in next lesson", () =>
@@ -435,7 +436,7 @@ describe("getNextVideoId / getPreviousVideoId", () => {
 
         const nextId = yield* vOps.getNextVideoId(fetched);
         expect(nextId).toBe(videoC.id);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
   });
 });
@@ -452,7 +453,7 @@ describe("getNextLessonWithoutVideo", () => {
 
       const result = yield* vOps.getNextLessonWithoutVideo(fetched);
       expect(result).toBeNull();
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("returns next lesson in same section that has no videos", () =>
@@ -486,7 +487,7 @@ describe("getNextLessonWithoutVideo", () => {
       expect(result).not.toBeNull();
       expect(result!.lessonTitle).toBe("Lesson 2 (empty)");
       expect(result!.sectionPath).toBe("section-01");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("returns null when all subsequent lessons have videos", () =>
@@ -518,7 +519,7 @@ describe("getNextLessonWithoutVideo", () => {
 
       const result = yield* vOps.getNextLessonWithoutVideo(fetched);
       expect(result).toBeNull();
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("finds empty lesson in a subsequent section", () =>
@@ -563,7 +564,7 @@ describe("getNextLessonWithoutVideo", () => {
       expect(result).not.toBeNull();
       expect(result!.lessonTitle).toBe("Lesson 3 (empty)");
       expect(result!.sectionPath).toBe("section-02");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -592,7 +593,7 @@ describe("getNextLessonWithoutVideo", () => {
 
         const result = yield* vOps.getNextLessonWithoutVideo(fetched);
         expect(result).toBeNull();
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("skips lessons with videos to find first empty one", () =>
@@ -630,7 +631,7 @@ describe("getNextLessonWithoutVideo", () => {
       const result = yield* vOps.getNextLessonWithoutVideo(fetched);
       expect(result).not.toBeNull();
       expect(result!.lessonTitle).toBe("Lesson 3 (empty)");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("treats lesson with only archived videos as having no videos", () =>
@@ -664,6 +665,6 @@ describe("getNextLessonWithoutVideo", () => {
       expect(result).not.toBeNull();
       expect(result!.lessonTitle).toBe("Lesson 2 (all archived)");
       expect(result!.sectionPath).toBe("section-01");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

@@ -25,6 +25,7 @@ import {
   FileVideo,
   HardDrive,
   KeyRound,
+  UserRound,
   List,
   Menu,
   Mic,
@@ -311,6 +312,14 @@ export function AppSidebar({ variant }: AppSidebarProps) {
         shown={shown("agents")}
         href="/agents"
         active={location.pathname.startsWith("/agents")}
+      />
+
+      <EntityCard
+        icon={<UserRound className="w-4 h-4 text-muted-foreground" />}
+        label="Account"
+        shown={shown("account")}
+        href="/account"
+        active={location.pathname.startsWith("/account")}
       />
     </div>
   );

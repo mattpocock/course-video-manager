@@ -15,6 +15,7 @@ import {
   useRevertTestDb,
   type Seed,
 } from "./revert-head-commit-test-harness.js";
+import { ActingUser } from "./acting-user.js";
 
 useRevertTestDb();
 
@@ -27,7 +28,8 @@ const duplicate = (sourceCourseId: string, name: string) =>
         CourseOperationsService.Default.pipe(
           Layer.provide(
             Layer.succeed(DrizzleService, DrizzleService.make(testDb))
-          )
+          ),
+          Layer.merge(ActingUser.test)
         )
       )
     )

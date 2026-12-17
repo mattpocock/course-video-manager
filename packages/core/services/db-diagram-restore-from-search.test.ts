@@ -11,6 +11,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import type { TestDbClient } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let client: TestDbClient;
@@ -71,7 +72,7 @@ describe("restoreFromSearch", () => {
         );
         expect(scene2Snapshot).toBeDefined();
         expect(scene2Snapshot!.preserved).toBe(true);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("no-op when head already matches the target snapshot", () =>
@@ -95,7 +96,7 @@ describe("restoreFromSearch", () => {
 
       const snapshotsAfter = yield* diagramOps.listSnapshots(diagram.id);
       expect(snapshotsAfter).toHaveLength(snapshotsBefore.length);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -122,7 +123,7 @@ describe("restoreFromSearch", () => {
         const snapshots = yield* diagramOps.listSnapshots(diagram.id);
         expect(snapshots).toHaveLength(2);
         expect(snapshots.find((s) => s.id === snap1.id)!.preserved).toBe(true);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("promotes a non-preserved matching snapshot to preserved", () =>
@@ -148,7 +149,7 @@ describe("restoreFromSearch", () => {
       const snapshots = yield* diagramOps.listSnapshots(diagram.id);
       const promotedSnap = snapshots.find((s) => s.id === unpinnedSnap.id)!;
       expect(promotedSnap.preserved).toBe(true);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fails with NotFoundError for non-existent snapshot", () =>
@@ -160,7 +161,7 @@ describe("restoreFromSearch", () => {
         .restoreFromSearch(diagram.id, "nonexistent-snapshot-id")
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   // PGlite has one connection, so two transactions cannot interleave here:
@@ -179,7 +180,7 @@ describe("restoreFromSearch", () => {
         });
         yield* diagramOps.updateDiagramHead(diagram.id, scene2);
         return { diagramId: diagram.id, snapshotId: snapshot.id };
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
     const queries: string[] = [];
@@ -191,7 +192,7 @@ describe("restoreFromSearch", () => {
     await Effect.runPromise(
       DiagramOperationsService.pipe(
         Effect.flatMap((ops) => ops.restoreFromSearch(diagramId, snapshotId)),
-        Effect.provide(loggedLayer)
+        Effect.provide(Layer.merge(loggedLayer, ActingUser.test))
       )
     );
 

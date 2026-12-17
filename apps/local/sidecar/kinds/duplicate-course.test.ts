@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Exit, Layer } from "effect";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { NodeContext } from "@effect/platform-node";
 import fs from "node:fs";
 import os from "node:os";
@@ -30,7 +31,10 @@ import { readEnv } from "@/packages/env";
 
 let testDb: TestDb;
 let dbLayer: Layer.Layer<
-  CourseOperationsService | ClipMockupOperationsService | JobOperationsService
+  | CourseOperationsService
+  | ClipMockupOperationsService
+  | JobOperationsService
+  | ActingUser
 >;
 let frames: { dir: string };
 let filesDir: string;
@@ -45,7 +49,10 @@ beforeAll(async () => {
     CourseOperationsService.Default,
     ClipMockupOperationsService.Default,
     JobOperationsService.Default
-  ).pipe(Layer.provide(Layer.succeed(DrizzleService, testDb as never)));
+  ).pipe(
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
+  );
   storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "duplicate-mockups-"));
   frames = { dir: path.join(storageRoot, "clip-mockups") };
   fs.mkdirSync(frames.dir);

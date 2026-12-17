@@ -21,6 +21,7 @@ import {
   type TranscriptWordInput,
 } from "./db-transcript-word-operations.server.js";
 import type { Database } from "./drizzle-service.server.js";
+import { asOneEdit } from "./edit-log.server.js";
 
 /**
  * `cvm short create`: a Standalone Short (no Lesson, Short format) made of
@@ -140,7 +141,7 @@ export const createShortOperationsUnwrapped = (db: Database) => {
     return clip!.id;
   });
 
-  const createShortFromRanges = Effect.fn("createShortFromRanges")(
+  const createShortFromRangesParts = Effect.fn("createShortFromRanges")(
     function* (input: {
       readonly name: string;
       readonly parts: ReadonlyArray<ShortPart>;
@@ -260,6 +261,13 @@ export const createShortOperationsUnwrapped = (db: Database) => {
       return { ...short!, clipIds };
     }
   );
+
+  const createShortFromRanges = (
+    input: Parameters<typeof createShortFromRangesParts>[0]
+  ) =>
+    asOneEdit(db, createShortFromRangesParts(input), (short) => [
+      { kind: "video", id: short.id, action: "create" },
+    ]);
 
   return { getRecordingSessionForCut, createShortFromRanges };
 };

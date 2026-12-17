@@ -10,6 +10,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<PitchOperationsService>;
@@ -46,7 +47,7 @@ describe("createPitch", () => {
       expect(pitch.archived).toBe(false);
       expect(pitch.createdAt).toBeInstanceOf(Date);
       expect(pitch.updatedAt).toBeInstanceOf(Date);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -77,7 +78,7 @@ describe("listPitches", () => {
         expect(list).toHaveLength(2);
         expect(list[0]!.title).toBe("Second");
         expect(list[1]!.title).toBe("First");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("excludes pitches with empty titles", () =>
@@ -97,7 +98,7 @@ describe("listPitches", () => {
       const list = yield* pitchOps.listPitches();
       expect(list).toHaveLength(1);
       expect(list[0]!.title).toBe("Has a title");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -110,7 +111,7 @@ describe("getPitch", () => {
         .pipe(Effect.flip);
 
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -133,7 +134,7 @@ describe("updatePitchField", () => {
       expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(
         originalUpdatedAt.getTime()
       );
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fails with NotFoundError for non-existent pitch", () =>
@@ -143,7 +144,7 @@ describe("updatePitchField", () => {
         .updatePitchField("nonexistent-id", "title", "Nope", "unchecked")
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("updating one field does not clobber another", () =>
@@ -174,7 +175,7 @@ describe("updatePitchField", () => {
       expect(fetched.title).toBe("My Pitch");
       expect(fetched.description).toBe("A description");
       expect(fetched.youtubeTitle).toBe("YT Title");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -200,7 +201,7 @@ describe("listPitches with filters", () => {
 
       const highAndMed = yield* pitchOps.listPitches({ priority: [1, 2] });
       expect(highAndMed).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("filters by archived flag", () =>
@@ -218,7 +219,7 @@ describe("listPitches with filters", () => {
 
       const archivedOnly = yield* pitchOps.listPitches({ archived: true });
       expect(archivedOnly).toHaveLength(1);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("treats empty priority array as no priority filter", () =>
@@ -234,7 +235,7 @@ describe("listPitches with filters", () => {
 
       const list = yield* pitchOps.listPitches({ priority: [] });
       expect(list).toHaveLength(2);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -247,14 +248,14 @@ describe("deletePitch", () => {
 
       const result = yield* pitchOps.getPitch(created.id).pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("does not error when deleting a non-existent pitch", () =>
     Effect.gen(function* () {
       const pitchOps = yield* PitchOperationsService;
       yield* pitchOps.deletePitch("nonexistent-id");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("sets pitchId to NULL on linked videos", () =>
@@ -283,7 +284,7 @@ describe("deletePitch", () => {
         })
       );
       expect(updatedVideo!.pitchId).toBeNull();
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -316,7 +317,7 @@ describe("listPitchesWithVideos", () => {
       expect(withVideos.videos[0]!.pitchId).toBe(pitch.id);
       // A pitch with no videos is still listed.
       expect(list.find((p) => p.id === bare.id)!.videos).toEqual([]);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -336,7 +337,7 @@ describe("listPitchesWithVideos", () => {
 
         const list = yield* pitchOps.listPitchesWithVideos();
         expect(list[0]!.videos[0]!.clips).toEqual([]);
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("excludes archived videos from results", () =>
@@ -362,7 +363,7 @@ describe("listPitchesWithVideos", () => {
       const list = yield* pitchOps.listPitchesWithVideos();
       expect(list).toHaveLength(1);
       expect(list[0]!.videos).toHaveLength(1);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -374,7 +375,7 @@ describe("getPitchWithVideos", () => {
         .getPitchWithVideos("nonexistent-id")
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("excludes archived videos", () =>
@@ -392,7 +393,7 @@ describe("getPitchWithVideos", () => {
 
       const result = yield* pitchOps.getPitchWithVideos(pitch.id);
       expect(result.videos).toHaveLength(0);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("lists a Video's active Chapters in timeline order", () =>
@@ -415,7 +416,7 @@ describe("getPitchWithVideos", () => {
         "Hook",
         "Payoff",
       ]);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -431,7 +432,7 @@ describe("createVideoFromPitch", () => {
       expect(video.lessonId).toBeNull();
       expect(video.title).toBe("");
       expect(video.originalFootagePath).toBe("");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("fails with NotFoundError for non-existent pitch", () =>
@@ -441,6 +442,6 @@ describe("createVideoFromPitch", () => {
         .createVideoFromPitch("nonexistent-pitch-id")
         .pipe(Effect.flip);
       expect(result._tag).toBe("NotFoundError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

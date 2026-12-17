@@ -18,6 +18,8 @@ import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { copiedThumbnailValues } from "./thumbnail-path-rebase.js";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { isMainDraftRow } from "./draft-row.js";
+import { recordEdit } from "./edit-log.server.js";
+import { withDbTransaction } from "./with-db-transaction.server.js";
 import { Data, Effect } from "effect";
 import { copiedVoice } from "../features/clip-mockups/voice-status.js";
 import {
@@ -359,9 +361,9 @@ export const makeDuplicateCourse = (db: Database) =>
       name: input.name,
       message: "A course with this name already exists",
     });
-    const { newCourse, newVersion } = yield* Effect.tryPromise({
-      try: () =>
-        db.transaction(async (tx) => {
+    const { newCourse, newVersion } = yield* withDbTransaction(db, (tx) =>
+      Effect.tryPromise({
+        try: async () => {
           // Two copies under one name take turns here; the second then sees
           // the first's committed Course and stops.
           await tx.execute(
@@ -412,10 +414,15 @@ export const makeDuplicateCourse = (db: Database) =>
           await insertInChunks(tx, learningGoalDependencies, dependencyValues);
 
           return { newCourse: newCourse!, newVersion: newVersion! };
-        }),
-      catch: (e) =>
-        e === nameTaken ? nameTaken : new UnknownDBServiceError({ cause: e }),
-    });
+        },
+        catch: (e) =>
+          e === nameTaken ? nameTaken : new UnknownDBServiceError({ cause: e }),
+      }).pipe(
+        Effect.tap(() =>
+          recordEdit(tx, { kind: "course", id: newCourseId, action: "create" })
+        )
+      )
+    );
 
     return {
       course: newCourse,

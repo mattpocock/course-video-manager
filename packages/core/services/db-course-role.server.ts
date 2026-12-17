@@ -4,6 +4,7 @@ import { courses } from "../db/schema.js";
 import type { CourseRole } from "../features/courses/course-role.js";
 import type { Database } from "./drizzle-service.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
+import { recordEdit } from "./edit-log.server.js";
 
 export const makeUpdateCourseRole = (db: Database) =>
   Effect.fn("updateCourseRole")(function* (opts: {
@@ -27,5 +28,10 @@ export const makeUpdateCourseRole = (db: Database) =>
       });
     }
 
+    yield* recordEdit(db, {
+      kind: "course",
+      id: opts.repoId,
+      action: "update",
+    });
     return updated;
   });

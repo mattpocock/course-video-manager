@@ -5,6 +5,7 @@ import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { requireDraftForVideo } from "./draft-guard.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { recordEdit } from "./edit-log.server.js";
 
 /**
  * Row-level operations for Clip Mockup Comments — the notes the author pins to
@@ -137,6 +138,11 @@ const createClipMockupCommentOperations = (db: Database) => {
           cause: "No clip mockup comment was returned from the database",
         });
       }
+      yield* recordEdit(db, {
+        kind: "clip-mockup-comment",
+        id: row.id,
+        action: "create",
+      });
       return row;
     }
   );
@@ -152,6 +158,11 @@ const createClipMockupCommentOperations = (db: Database) => {
           .set({ body: values.body, updatedAt: sql`CURRENT_TIMESTAMP` })
           .where(eq(clipMockupComments.id, id))
       );
+      yield* recordEdit(db, {
+        kind: "clip-mockup-comment",
+        id,
+        action: "update",
+      });
       return yield* requireClipMockupComment(id);
     }
   );
@@ -161,6 +172,11 @@ const createClipMockupCommentOperations = (db: Database) => {
     function* (id: string) {
       const comment = yield* requireClipMockupComment(id);
       yield* requireDraftForVideo(db, comment.videoId);
+      yield* recordEdit(db, {
+        kind: "clip-mockup-comment",
+        id,
+        action: "delete",
+      });
       yield* makeDbCall(() =>
         db.delete(clipMockupComments).where(eq(clipMockupComments.id, id))
       );

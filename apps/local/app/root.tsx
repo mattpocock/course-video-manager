@@ -48,7 +48,7 @@ import {
   serverProfile,
 } from "@/features/profile/profile-route-middleware.server";
 import { surfaceShown } from "@/features/profile/profile-surfaces";
-import { makeLoader } from "@/services/route-action.server";
+import { makeLoader, signInGate } from "@/services/route-action.server";
 import { readTldrawLicenseKey } from "@/features/diagrams/tldraw-license-key.server";
 import type { RootLoaderData } from "@/features/diagrams/use-tldraw-license-key";
 import { Effect } from "effect";
@@ -60,6 +60,7 @@ import { after } from "@/packages/clock";
 export const middleware: Route.MiddlewareFunction[] = [
   slowRequestMiddleware,
   profileRouteMiddleware,
+  signInGate,
 ];
 
 // The tldraw licence key, for every tldraw component (useTldrawLicenseKey). It

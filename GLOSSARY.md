@@ -633,11 +633,11 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app, the **Sidecar** and the database-backed **Local-only Commands** act as `matt` until sign-in exists. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app from the signed-in Person's desktop **Login** (ADR 0069); the **Sidecar**, the recorder's ingest and the database-backed **Local-only Commands** act as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
-One device or machine a **Person** is signed in on, each its own credential, revoked on its own: logging one out leaves the others working. It renews on every use and ends after 90 days unused, which is refused once with "This login ended after 90 days unused. Run `cvm login`." `cvm login` makes one for the CLI and saves it, mode 0600, in the user's config directory, keyed by API URL; `CVM_API_TOKEN`, when set, wins over it.
+One device or machine a **Person** is signed in on, each its own credential, revoked on its own: logging one out leaves the others working. It renews on every use and ends after 90 days unused, which is refused once with "This login ended after 90 days unused. Run `cvm login`." `cvm login` makes one for the CLI and saves it, mode 0600, in the user's config directory, keyed by API URL; `CVM_API_TOKEN`, when set, wins over it. The desktop app signs in once per device and keeps its Login in an `HttpOnly` cookie; the Account page lists a Person's Logins and revokes any.
 _Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in token
 
 **Login Request**:
@@ -657,11 +657,11 @@ What a **Member** may do on their Course beyond reading it: **Can Merge** (edit 
 _Avoid_: Permissions, Roles, Scopes
 
 **Edit Log**:
-The append-only record of who changed what, when: one **Edit** per write to the **Draft**, per Commit, Revert and Publish, and per change to a **Member**'s **Rights**. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
+The append-only record of who changed what, when: one **Edit** per write: to the **Draft**, to a Course, Pitch, Diagram, Thumbnail, standalone Video, Short or Video File, per Commit, Revert and Publish, and per change to a **Member**'s **Rights**. Only identity writes (Users, Agent Keys, Logins) record none. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
 _Avoid_: Audit log, History, Activity feed
 
 **Edit**:
-One entry in the **Edit Log**: the **Acting User**, the time, the Course, the **Branch** it landed on, the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit; the Person's id, for a **Member**) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
+One entry in the **Edit Log**: the **Acting User**, the time, the Course, the **Branch** it landed on, the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry, Commit, Pitch, Diagram, Diagram Component or Clip Mockup Comment; the Person's id, for a **Member**; the owner's Lineage, for a Thumbnail, Video File, Learning Goal Dependency or planning-diagram Placement) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). A write outside any Course (a Pitch, a Diagram, a standalone Video) records a null Course. It is written in the same transaction as the write it records, so a failed write leaves none; a Video File's Edit, whose write is to disk, follows it. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
 _Avoid_: Change, Event, Revision
 
 ### Remote access

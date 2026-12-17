@@ -11,6 +11,7 @@ import {
   type TestDb,
 } from "../test-utils/test-db.js";
 import { diagrams } from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<DiagramOperationsService>;
@@ -50,7 +51,7 @@ describe("createSnapshot searchText", () => {
 
       const snapshot = yield* diagramOps.createSnapshot(diagram.id, {});
       expect(snapshot.searchText).toBe("boundary crossing");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("dedup/preserve-flip does not overwrite searchText", () =>
@@ -77,7 +78,7 @@ describe("createSnapshot searchText", () => {
         preserved: true,
       });
       expect(second.searchText).toBe("hello world");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -106,7 +107,7 @@ describe("updateDiagramHead searchText", () => {
           .where(eq(diagrams.id, diagram.id))
       );
       expect(rows[0]!.searchText).toBe("architecture overview");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("sets searchText to empty string for null head", () =>
@@ -134,7 +135,7 @@ describe("updateDiagramHead searchText", () => {
           .where(eq(diagrams.id, diagram.id))
       );
       expect(rows[0]!.searchText).toBe("");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("does not recompute searchText when scene hash is unchanged", () =>
@@ -155,7 +156,7 @@ describe("updateDiagramHead searchText", () => {
       yield* diagramOps.updateDiagramHead(diagram.id, scene1);
       const result = yield* diagramOps.updateDiagramHead(diagram.id, scene1);
       expect(result.id).toBe(diagram.id);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("search_vector is generated and queryable via tsvector", () =>
@@ -182,6 +183,6 @@ describe("updateDiagramHead searchText", () => {
       );
       expect(rows.rows).toHaveLength(1);
       expect((rows.rows[0] as any).id).toBe(diagram.id);
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });

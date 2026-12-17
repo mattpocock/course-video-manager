@@ -91,6 +91,10 @@ const RUN_BOUNDARIES: ReadonlyArray<readonly [RegExp, string]> = [
     "verify-cvm's local apps/remote: its entry point mints the run's token",
   ],
   [
+    /^apps\/local\/scripts\/verify-sign-in\.ts$/,
+    "verify-cvm's browser sign-in: its entry point makes the run's Login in the clone",
+  ],
+  [
     /^apps\/local\/scripts\/storage-rename-exports\.ts$/,
     "the one-off Exported Video rename (#2104): its entry point runs the plan",
   ],

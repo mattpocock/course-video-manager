@@ -313,7 +313,7 @@ describe("Duplicate Course round trip — the copy's Draft is the source's, row 
       makeDuplicateCourse(DrizzleService.make(testDb))({
         sourceCourseId: course.id,
         name: "Copy",
-      })
+      }).pipe(Effect.provide(ActingUser.test))
     );
 
     const of = await signaturesBelow(

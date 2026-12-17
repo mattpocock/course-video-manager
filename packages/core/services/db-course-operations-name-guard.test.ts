@@ -8,6 +8,7 @@ import {
   truncateAllTables,
   type TestDb,
 } from "../test-utils/test-db.js";
+import { ActingUser } from "./acting-user.js";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<CourseOperationsService>;
@@ -33,7 +34,7 @@ describe("createCourse uniqueness guard", () => {
         name: "My Course",
       });
       expect(course.slug).toBe("my-course");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects duplicate course name among active courses", () =>
@@ -48,7 +49,7 @@ describe("createCourse uniqueness guard", () => {
         .pipe(Effect.flip);
 
       expect(error._tag).toBe("CourseNameTakenError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect(
@@ -63,7 +64,7 @@ describe("createCourse uniqueness guard", () => {
           .pipe(Effect.flip);
 
         expect(error._tag).toBe("CourseNameTakenError");
-      }).pipe(Effect.provide(testLayer))
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("allows same name when existing course is archived", () =>
@@ -81,7 +82,7 @@ describe("createCourse uniqueness guard", () => {
         name: "My Course",
       });
       expect(second.slug).toBe("my-course");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects empty-slug names", () =>
@@ -92,7 +93,7 @@ describe("createCourse uniqueness guard", () => {
         .pipe(Effect.flip);
 
       expect(error._tag).toBe("CourseNameTakenError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
 
@@ -109,7 +110,7 @@ describe("updateCourseName uniqueness guard", () => {
         name: "Renamed",
       });
       expect(updated.slug).toBe("renamed");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("rejects rename to a taken slug", () =>
@@ -125,7 +126,7 @@ describe("updateCourseName uniqueness guard", () => {
         .pipe(Effect.flip);
 
       expect(error._tag).toBe("CourseNameTakenError");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 
   it.effect("allows renaming a course to its own current name", () =>
@@ -140,6 +141,6 @@ describe("updateCourseName uniqueness guard", () => {
         name: "Same Name",
       });
       expect(updated.slug).toBe("same-name");
-    }).pipe(Effect.provide(testLayer))
+    }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 });
