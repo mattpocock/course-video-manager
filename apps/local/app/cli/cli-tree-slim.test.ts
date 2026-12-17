@@ -105,7 +105,6 @@ describe("pitch tree", () => {
       id: s.pitchActiveId,
       kind: "pitch",
       name: "Active pitch",
-      state: "idle",
       priority: expect.any(Number),
       effort: expect.any(Number),
       videoCount: 1,

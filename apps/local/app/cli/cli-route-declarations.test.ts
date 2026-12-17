@@ -25,7 +25,7 @@ describe("remote route declarations", () => {
     expect(undeclared).toEqual([]);
   });
 
-  it("opens only the routes a Member's writes need, and keeps the rest Admin-only", () => {
+  it("opens only the routes a Member's reads and writes need, and keeps the rest Admin-only", () => {
     const byAction = new Map<string, string[]>();
     for (const route of rpcRoutes()) {
       const action = declaredActionOf(route.handler) ?? "undeclared";
@@ -63,7 +63,49 @@ describe("remote route declarations", () => {
       "/rpc/course-member/listMembers",
     ]);
     expect(byAction.get("admin")).toContain("/rpc/edit-log/listEdits");
-    expect(byAction.get("admin")).toContain("/rpc/search/search");
+    expect(byAction.get("course.read")).toEqual([
+      "/rpc/search/search",
+      "/rpc/course/getCourses",
+      "/rpc/course/getArchivedCourses",
+      "/rpc/course/getVersionGraph",
+      "/rpc/course/getCourseById",
+      "/rpc/course/getCourseWithSlimClipsById",
+      "/rpc/course/getVideoTranscripts",
+      "/rpc/commit/getDraftOrCommitById",
+      "/rpc/commit/getVersionWithSections",
+      "/rpc/commit/resolveEntityRef",
+      "/rpc/commit/getCommits",
+      "/rpc/commit/getCommitWithSections",
+      "/rpc/commit/getDraft",
+      "/rpc/branch/listBranches",
+      "/rpc/branch/getBranch",
+      "/rpc/section/getSectionsByDraftOrCommitId",
+      "/rpc/section/getSectionWithHierarchyById",
+      "/rpc/learning-goal/listLearningGoalsByVersionId",
+      "/rpc/learning-goal/listLearningGoalsBySectionId",
+      "/rpc/learning-goal/getLearningGoalById",
+      "/rpc/learning-goal/listDependencies",
+      "/rpc/lesson/getLessonsBySectionId",
+      "/rpc/lesson/getLessonById",
+      "/rpc/lesson/getLessonWithHierarchyById",
+      "/rpc/lesson/getArchivedLessonsBySectionId",
+      "/rpc/video/getVideoRowById",
+      "/rpc/video/getVideoWithClipsById",
+      "/rpc/clip/getClipsByIds",
+      "/rpc/clip/listTimelineOrder",
+      "/rpc/clip/listTranscriptWords",
+      "/rpc/clip/listClipLayers",
+      "/rpc/clip-mockup/listClipMockupsByVideoId",
+      "/rpc/clip-mockup/readAnimatic",
+      "/rpc/clip-mockup/listAnimaticOrder",
+      "/rpc/clip-mockup/getClipMockupById",
+      "/rpc/clip-mockup/getClipMockupsByIds",
+      "/rpc/clip-mockup/countActiveClipMockupsByVideoIds",
+      "/rpc/chapter/getChaptersByIds",
+      "/rpc/chapter/listChaptersByVideoId",
+      "/rpc/chapter/listVideoChapterPlans",
+    ]);
+    expect(byAction.get("admin")).toContain("/rpc/course/getPlanningDiagram");
     expect(byAction.get("admin")).toContain("/rpc/user/listUsers");
     expect(byAction.get("admin")).toContain("/rpc/video/createStandaloneVideo");
     expect(byAction.get("draft.edit")).toContain(

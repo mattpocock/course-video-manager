@@ -1,6 +1,7 @@
 import type { AgentOperationsService } from "@/services/db-agent-operations.server";
 import type { UserOperationsService } from "@/services/db-user-operations.server";
 import type { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
+import type { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import type { EditLogService } from "@cvm/core/services/edit-log.server";
 import { rpcMethod, type RemoteService, type RpcClient } from "./rpc-client";
 
@@ -62,3 +63,12 @@ export const courseMemberService = (client: RpcClient) =>
       client.rpc["course-member"].listMembers.$post({ json })
     ),
   }) satisfies RemoteService<CourseMemberOperationsService>;
+
+export const branchService = (client: RpcClient) =>
+  ({
+    _tag: "BranchOperationsService",
+    listBranches: rpcMethod((json) =>
+      client.rpc.branch.listBranches.$post({ json })
+    ),
+    getBranch: rpcMethod((json) => client.rpc.branch.getBranch.$post({ json })),
+  }) satisfies RemoteService<BranchOperationsService>;

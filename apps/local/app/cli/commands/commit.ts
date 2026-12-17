@@ -3,7 +3,9 @@ import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { detail, emitGet, emitNdjson } from "@/cli/helpers";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import {
+  MAIN_BRANCH_NAME,
   publishStatusOf,
   type Commit,
   type WithMaker,
@@ -13,9 +15,11 @@ export const COMMIT_HELP = `Read Commits — the immutable, named copies of a Co
 
 A Commit captures a whole Course tree (Sections, Lessons, Videos) and never
 changes. The DRAFT is the Course's one mutable working copy, and it is NOT a
-Commit: these verbs never show it (read it with 'cvm course get'). Every Course has one Branch, its MAIN BRANCH: the Draft,
-with the newest Commit as its head. History is linear: a Commit's parent is
-the Course's previous Commit.
+Commit: these verbs never show it (read it with 'cvm course get'). Every
+Course has a MAIN BRANCH ('cvm branch --help'), which holds the Draft and
+whose head is the newest Commit. Commits form a graph: each Commit names its
+parents, and a Commit made on a Branch has that Branch's previous head as its
+parent. Today history is a line, so every Commit but the first has exactly one.
 
 A Commit is made by 'cvm course commit' (or the publish page's Commit), and
 by every Commit and Publish, which Commits the Draft and then releases that
@@ -40,7 +44,10 @@ OUTPUT FIELDS
   madeByBackfilled
                true when madeBy was filled in afterwards rather than recorded:
                every Commit made before Users is Matt's, backfilled.
-  isHead       true for the Main Branch's head, the newest Commit (list only).
+  parents      The ids of the Commits it was made on top of, first parent
+               first; [] for the Course's first Commit (list and get only).
+  isHead       true for the Main Branch's head, read from 'cvm branch' (list
+               only).
 
 VERBS
   list --course <courseId>     The Course's Commits, newest first (NDJSON).
@@ -54,7 +61,7 @@ EXAMPLES
 const LIST_HELP = `List a Course's Commits, newest first.
 
 Requires --course <courseId>. Output is NDJSON (one compact Commit per line).
-The Draft is not a Commit and is never listed. The first line, isHead true, is
+The Draft is not a Commit and is never listed. The line with isHead true is
 the Main Branch's head. A Course never Committed prints nothing and exits 0.
 
 EXAMPLES
@@ -76,6 +83,10 @@ EXAMPLES
 
 const courseOpt = entityIdOption("course", "course");
 
+const parentsOf = (commit: {
+  readonly parents: ReadonlyArray<{ readonly parentId: string }>;
+}) => commit.parents.map((p) => p.parentId);
+
 export const toCommitJson = (commit: WithMaker<Commit>) => ({
   id: commit.id,
   courseId: commit.repoId,
@@ -92,8 +103,17 @@ const listCmd = Command.make("list", { course: courseOpt }, ({ course }) =>
     const commits = yield* Effect.flatMap(CommitOperationsService, (svc) =>
       svc.getCommits(course)
     );
+    if (commits.length === 0) return;
+    const branches = yield* Effect.flatMap(BranchOperationsService, (svc) =>
+      svc.listBranches(course)
+    );
+    const headId = branches.find((b) => b.name === MAIN_BRANCH_NAME)?.head?.id;
     yield* emitNdjson(
-      commits.map((commit, i) => ({ ...toCommitJson(commit), isHead: i === 0 }))
+      commits.map((commit) => ({
+        ...toCommitJson(commit),
+        parents: parentsOf(commit),
+        isHead: commit.id === headId,
+      }))
     );
   })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
@@ -114,6 +134,7 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
             ? undefined
             : {
                 ...toCommitJson(commit),
+                parents: parentsOf(commit),
                 sections: commit.sections.map((s) => ({
                   id: s.id,
                   path: s.path,

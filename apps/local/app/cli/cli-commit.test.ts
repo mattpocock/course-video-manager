@@ -56,6 +56,7 @@ describe("cvm commit list", () => {
         createdAt: "2020-01-01T00:00:00.000Z",
         madeBy: "matt",
         madeByBackfilled: true,
+        parents: [],
         isHead: true,
       },
     ]);

@@ -561,6 +561,20 @@
       "when": 1797439344443,
       "tag": "0079_course_members",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797440362468,
+      "tag": "0080_archive_deliverables",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797446544443,
+      "tag": "0081_branch_storage",
+      "breakpoints": true
     }
   ]
 }

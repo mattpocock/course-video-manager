@@ -1,6 +1,6 @@
 import { VideoOperationsService } from "@cvm/core/services/db-video-operations.server";
 import { Hono } from "hono";
-import { forward } from "../rpc.js";
+import { forward, reads } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
 
 /**
@@ -35,11 +35,21 @@ export const videoRoutes = (runtime: RemoteRuntime) =>
     )
     .post(
       "/getVideoRowById",
-      forward(runtime, VideoOperationsService, "getVideoRowById", "course.read")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "getVideoRowById",
+        reads(["video", 0])
+      )
     )
     .post(
       "/getVideoWithClipsById",
-      forward(runtime, VideoOperationsService, "getVideoWithClipsById", "admin")
+      forward(
+        runtime,
+        VideoOperationsService,
+        "getVideoWithClipsById",
+        reads(["video", 0])
+      )
     )
     .post(
       "/getVideoDeepById",

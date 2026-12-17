@@ -5,12 +5,24 @@ import type { Context as HonoContext } from "hono";
 import type { DomainServices } from "@cvm/core/layer";
 import { ActingUser, type User } from "@cvm/core/services/acting-user";
 import { CurrentLogin } from "@cvm/core/services/current-login";
-import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
+import {
+  DrizzleService,
+  type Database,
+} from "@cvm/core/services/drizzle-service.server";
 import {
   authorize,
   authorizeOnAnyCourse,
 } from "@cvm/core/services/authorize.server";
 import { isCourseAction, type Action } from "@cvm/core/features/users/actions";
+import {
+  authorizeRead,
+  type ReadKind,
+  type ReadTarget,
+} from "@cvm/core/services/course-read.server";
+import type {
+  NotAllowedError,
+  UnknownDBServiceError,
+} from "@cvm/core/services/db-service-errors";
 import type { RemoteRuntime } from "./runtime.js";
 import { actingUserOf, currentLoginOf } from "./auth.js";
 
@@ -28,12 +40,77 @@ export const declare = <H extends object>(
   return handler;
 };
 
-const authorizeRoute = (action: Action) =>
+export type Narrow<A> = (
+  db: Database,
+  value: A,
+  args: ReadonlyArray<unknown>
+) => Effect.Effect<A, UnknownDBServiceError | NotAllowedError, ActingUser>;
+
+export interface CourseRead<A = unknown> {
+  readonly _tag: "CourseRead";
+  readonly targets: (args: ReadonlyArray<unknown>) => ReadonlyArray<ReadTarget>;
+  readonly narrow?: Narrow<A>;
+}
+
+export type RouteAccess =
+  | Action
+  | {
+      readonly targets: ReadonlyArray<ReadTarget>;
+      readonly narrow?: (
+        db: Database,
+        value: unknown
+      ) => Effect.Effect<
+        unknown,
+        UnknownDBServiceError | NotAllowedError,
+        ActingUser
+      >;
+    };
+
+type SuccessOf<F> = F extends (
+  ...args: never[]
+) => Effect.Effect<infer A, unknown, unknown>
+  ? A
+  : never;
+
+const idsAt = (value: unknown): ReadonlyArray<unknown> =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
+
+export const reads = <A = unknown>(
+  ...named: ReadonlyArray<readonly [kind: ReadKind, at: number]>
+): CourseRead<A> => ({
+  _tag: "CourseRead",
+  targets: (args) =>
+    named.flatMap(([kind, at]) => idsAt(args[at]).map((id) => ({ kind, id }))),
+});
+
+export const readsThenNarrows = <A>(
+  narrow: Narrow<A>,
+  read: CourseRead<A> = reads<A>()
+): CourseRead<A> => ({ ...read, narrow });
+
+const authorizeRoute = (access: RouteAccess) =>
   Effect.flatMap(DrizzleService, (db) =>
-    isCourseAction(action)
-      ? authorizeOnAnyCourse(db, action)
-      : authorize(db, action, null)
+    typeof access !== "string"
+      ? authorizeRead(db, access.targets)
+      : isCourseAction(access)
+        ? authorizeOnAnyCourse(db, access)
+        : authorize(db, access, null)
   );
+
+const narrowed = <A, E, R>(
+  access: RouteAccess,
+  effect: Effect.Effect<A, E, R>
+): Effect.Effect<
+  unknown,
+  E | UnknownDBServiceError | NotAllowedError,
+  R | DrizzleService | ActingUser
+> => {
+  if (typeof access === "string" || access.narrow === undefined) return effect;
+  const narrow = access.narrow;
+  return Effect.flatMap(effect, (value) =>
+    Effect.flatMap(DrizzleService, (db) => narrow(db, value))
+  );
+};
 
 /**
  * Run one domain Effect and turn BOTH of its channels into the wire envelope.
@@ -46,21 +123,23 @@ const authorizeRoute = (action: Action) =>
  * It is also where a request's Acting User is provided: the User its token
  * authenticated as, so every write the call makes knows who made it. Beside
  * it, the Login the request was made with (null for an Agent Key). And it
- * asks `authorize` for the route's declared Action before anything runs.
+ * asks `authorize` for the route's declared Action before anything runs; a
+ * Course read asks about the Courses of the entities it names, and narrows
+ * its answer after.
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
   actingUser: User,
-  action: Action,
+  access: RouteAccess,
   effect: Effect.Effect<
     A,
     E,
     DomainServices | DrizzleService | ActingUser | CurrentLogin
   >,
   loginId: string | null = null
-): Promise<RpcResponse<A>> => {
+): Promise<RpcResponse<unknown>> => {
   const exit = await runtime.runPromiseExit(
-    Effect.zipRight(authorizeRoute(action), effect).pipe(
+    Effect.zipRight(authorizeRoute(access), narrowed(access, effect)).pipe(
       Effect.provideService(ActingUser, actingUser),
       Effect.provideService(CurrentLogin, { loginId })
     )
@@ -125,7 +204,7 @@ export const forward = <S extends DomainServices, K extends MethodsOf<S>>(
   runtime: RemoteRuntime,
   tag: Context.Tag<S, S>,
   method: K,
-  action?: Action
+  action?: Exclude<Action, "course.read"> | CourseRead<SuccessOf<S[K]>>
 ) => {
   const handler = async (c: HonoContext) => {
     const parsed = await argumentsOf(c, method);
@@ -135,7 +214,7 @@ export const forward = <S extends DomainServices, K extends MethodsOf<S>>(
     const body: RpcResponse<unknown> = await runRpc(
       runtime,
       actingUserOf(c),
-      action ?? "admin",
+      accessOf(action, args),
       Effect.flatMap(tag, (service) =>
         (
           service[method] as (
@@ -147,8 +226,27 @@ export const forward = <S extends DomainServices, K extends MethodsOf<S>>(
     );
     return c.json(body);
   };
-  return action === undefined ? handler : declare(action, handler);
+  return action === undefined
+    ? handler
+    : declare(typeof action === "string" ? action : "course.read", handler);
 };
+
+const accessOf = <A>(
+  action: Exclude<Action, "course.read"> | CourseRead<A> | undefined,
+  args: ReadonlyArray<unknown>
+): RouteAccess =>
+  action === undefined
+    ? "admin"
+    : typeof action === "string"
+      ? action
+      : { targets: action.targets(args), narrow: bindNarrow(action, args) };
+
+const bindNarrow =
+  <A>(action: CourseRead<A>, args: ReadonlyArray<unknown>) =>
+  (db: Database, value: unknown) =>
+    action.narrow === undefined
+      ? Effect.succeed(value)
+      : action.narrow(db, value as A, args);
 
 export const forwardPublic = <
   S extends DomainServices,

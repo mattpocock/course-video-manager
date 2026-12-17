@@ -9,7 +9,6 @@ import { ClipMockupCommentOperationsService } from "@/services/db-clip-mockup-co
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
-import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { OverlayOperationsService } from "@/services/db-overlay-operations.server";
 import { PitchOperationsService } from "@/services/db-pitch-operations.server";
@@ -173,14 +172,6 @@ const GROUPS = [
     method: "listPitches",
     args: [],
     path: "/rpc/pitch/listPitches",
-    body: [],
-  },
-  {
-    group: "deliverable",
-    tag: DeliverableOperationsService,
-    method: "listDeliverables",
-    args: [],
-    path: "/rpc/deliverable/listDeliverables",
     body: [],
   },
 ] as const;

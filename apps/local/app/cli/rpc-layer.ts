@@ -5,7 +5,6 @@ import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operation
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CourseWriteService } from "@/services/course-write-service";
-import { DeliverableOperationsService } from "@/services/db-deliverable-operations.server";
 import { DiagramOperationsService } from "@/services/db-diagram-operations.server";
 import { DiagramComponentOperationsService } from "@/services/db-diagram-component-operations.server";
 import { diagramComponentService, diagramService } from "./rpc-layer.diagram";
@@ -17,6 +16,7 @@ import { videoService } from "./rpc-layer.video";
 import { LoginClient, loginClientLayer, loginService } from "./rpc-layer.login";
 import {
   agentService,
+  branchService,
   courseMemberService,
   editLogService,
   userService,
@@ -36,6 +36,7 @@ import { UserOperationsService } from "@/services/db-user-operations.server";
 import { AgentOperationsService } from "@/services/db-agent-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import { CurrentLogin } from "@cvm/core/services/current-login";
 import {
@@ -361,26 +362,6 @@ const learningGoalDependencyService = (client: RpcClient) =>
     ),
   }) satisfies RemoteService<LearningGoalDependencyOperationsService>;
 
-const deliverableService = (client: RpcClient) =>
-  ({
-    _tag: "DeliverableOperationsService",
-    listDeliverables: rpcMethod((json) =>
-      client.rpc.deliverable.listDeliverables.$post({ json })
-    ),
-    getDeliverableById: rpcMethod((json) =>
-      client.rpc.deliverable.getDeliverableById.$post({ json })
-    ),
-    createDeliverable: rpcMethod((json) =>
-      client.rpc.deliverable.createDeliverable.$post({ json })
-    ),
-    updateDeliverable: rpcMethod((json) =>
-      client.rpc.deliverable.updateDeliverable.$post({ json })
-    ),
-    archiveDeliverable: rpcMethod((json) =>
-      client.rpc.deliverable.archiveDeliverable.$post({ json })
-    ),
-  }) satisfies RemoteService<DeliverableOperationsService>;
-
 const searchService = (client: RpcClient) =>
   ({
     _tag: "SearchOperationsService",
@@ -409,6 +390,7 @@ export type RemoteServices =
   | LoginClient
   | EditLogService
   | CourseMemberOperationsService
+  | BranchOperationsService
   | SearchOperationsService
   | CourseOperationsService
   | CommitOperationsService
@@ -423,7 +405,6 @@ export type RemoteServices =
   | AgentSessionOperationsService
   | PlanningDiagramOperationsService
   | PitchOperationsService
-  | DeliverableOperationsService
   | PostingQueueOperationsService
   | DiagramOperationsService
   | DiagramComponentOperationsService
@@ -461,6 +442,7 @@ export const makeRemoteLayer = (
     loginClientLayer(config, client),
     remoteLayer(EditLogService, editLogService, client),
     remoteLayer(CourseMemberOperationsService, courseMemberService, client),
+    remoteLayer(BranchOperationsService, branchService, client),
     remoteLayer(SearchOperationsService, searchService, client),
     remoteLayer(CourseOperationsService, courseService, client),
     remoteLayer(CommitOperationsService, commitService, client),
@@ -487,7 +469,6 @@ export const makeRemoteLayer = (
       client
     ),
     remoteLayer(PitchOperationsService, pitchService, client),
-    remoteLayer(DeliverableOperationsService, deliverableService, client),
     remoteLayer(PostingQueueOperationsService, postingQueueService, client),
     remoteLayer(DiagramOperationsService, diagramService, client),
     remoteLayer(

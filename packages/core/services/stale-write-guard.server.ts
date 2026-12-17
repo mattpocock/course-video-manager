@@ -5,7 +5,6 @@ import type { Database } from "./drizzle-service.server.js";
 import {
   chapters,
   clipMockups,
-  deliverables,
   lessons,
   pitches,
   sections,
@@ -20,7 +19,6 @@ export const REV_TABLES = {
   clipMockup: { table: clipMockups, name: "Clip Mockup" },
   chapter: { table: chapters, name: "Chapter" },
   pitch: { table: pitches, name: "Pitch" },
-  deliverable: { table: deliverables, name: "Deliverable" },
 } as const;
 
 export type RevNoun = keyof typeof REV_TABLES;

@@ -7,7 +7,6 @@ import { ClipMockupOperationsService } from "./services/db-clip-mockup-operation
 import { ClipOperationsService } from "./services/db-clip-operations.server.js";
 import { CourseOperationsService } from "./services/db-course-operations.server.js";
 import { CourseWriteService } from "./services/course-write-service.js";
-import { DeliverableOperationsService } from "./services/db-deliverable-operations.server.js";
 import { DiagramComponentOperationsService } from "./services/db-diagram-component-operations.server.js";
 import { DiagramOperationsService } from "./services/db-diagram-operations.server.js";
 import { DiagramThumbnailStore } from "./services/diagram-thumbnail-store.js";
@@ -25,6 +24,7 @@ import { UserOperationsService } from "./services/db-user-operations.server.js";
 import { LoginOperationsService } from "./services/db-login-operations.server.js";
 import { EditLogService } from "./services/edit-log.server.js";
 import { CourseMemberOperationsService } from "./services/db-course-member-operations.server.js";
+import { BranchOperationsService } from "./services/db-branch-operations.server.js";
 
 /**
  * Every domain service the RPC surface is allowed to expose, as ONE layer.
@@ -57,7 +57,6 @@ export const domainServicesLayer = Layer.mergeAll(
   ClipMockupCommentOperationsService.Default,
   OverlayOperationsService.Default,
   PitchOperationsService.Default,
-  DeliverableOperationsService.Default,
   PostingQueueOperationsService.Default,
   // No disk on the deployed box: a Diagram written through the API is stored
   // without a snapshot thumbnail, which is only ever a cache of its scene.
@@ -72,7 +71,8 @@ export const domainServicesLayer = Layer.mergeAll(
   AgentSessionOperationsService.Default,
   CourseWriteService.Default,
   EditLogService.Default,
-  CourseMemberOperationsService.Default
+  CourseMemberOperationsService.Default,
+  BranchOperationsService.Default
 );
 
 /** The services `domainServicesLayer` provides. */

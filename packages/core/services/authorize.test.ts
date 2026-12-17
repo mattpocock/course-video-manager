@@ -3,7 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as schema from "../db/schema.js";
 import { ACTIONS, type Action } from "../features/users/actions.js";
 import { ActingUser, type User } from "./acting-user.js";
-import { authorize, authorizeOnAnyCourse } from "./authorize.server.js";
+import {
+  authorize,
+  authorizeOnAnyCourse,
+  readableCourseIds,
+} from "./authorize.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import { createTestDb, type TestDb } from "../test-utils/test-db.js";
 import { toDate } from "../features/time/clock.js";
@@ -214,6 +218,29 @@ describe("authorize", () => {
     expect(await allowed("gone/bot", authorizeOnAnyCourse(db, "self"))).toBe(
       false
     );
+  });
+
+  it("reads all Courses as an Admin, otherwise only the Member's own", async () => {
+    const readable = async (subject: Subject) => {
+      const ids = await Effect.runPromise(
+        readableCourseIds(db).pipe(
+          Effect.provideService(ActingUser, userOf(subject))
+        )
+      );
+      return ids === "all" ? ids : [...ids];
+    };
+    const expected = (subject: Subject) =>
+      subject === "admin" || subject === "admin/bot"
+        ? "all"
+        : ALLOWED["course.read"].includes(subject)
+          ? [COURSE]
+          : [];
+    for (const subject of ALL) {
+      expect({ subject, readable: await readable(subject) }).toEqual({
+        subject,
+        readable: expected(subject),
+      });
+    }
   });
 
   it("names the action, the Course and the User when it refuses", async () => {

@@ -4,7 +4,6 @@ import { expectedRevOf, expectedRevOption } from "../expected-rev";
 import { Effect, Option } from "effect";
 import {
   PitchOperationsService,
-  type PitchState,
   type PitchFields,
 } from "@/services/db-pitch-operations.server";
 import {
@@ -31,8 +30,7 @@ DEPRECATED (ADR 0064). CVM is being reoriented around the Planning Diagram
 Pitches stay readable: 'list', 'get' and 'tree' work as before, silently.
 Every write ('create', 'update') still works but prints one deprecation
 warning on stderr first; stdout and the exit code are unchanged. The app no
-longer links to Pitches (no sidebar entry, no Search results); a Pitch's page
-still opens by its URL.
+longer has Pitch pages (ADR 0067).
 
 A Pitch is the YouTube/newsletter/tweet copy and thumbnail concept for a video
 idea, authored BEFORE the video itself is recorded. It is independent of the
@@ -40,16 +38,10 @@ Course hierarchy; a Pitch relates only to Standalone Videos (videos with no
 parent Lesson). Pitches are a triage surface: you collect ideas, rank them, and
 decide which to make next.
 
-PITCH STATE (derived, never stored)
-  Each pitch carries a 'state' field derived from the Deliverable Status of its
-  linked Deliverables (a Deliverable is a dated entry on the Deliverables
-  Calendar that may link to Pitches and/or Courses):
-    - idle      — no linked Deliverable.
-    - scheduled — at least one linked Deliverable, NOT all terminal.
-    - shipped   — at least one linked Deliverable, ALL terminal (done/cancelled).
-  Abandonment is a SEPARATE axis: a pitch is hidden by Archive, never by state.
+ARCHIVE
   Archived pitches are deleted-equivalent here and are ALWAYS filtered out (no
-  --archived flag on pitch).
+  --archived flag on pitch). There is no Pitch State any more: it was derived
+  from Deliverables, which are gone (ADR 0067).
 
 RANKING FIELDS
   - priority — integer triage rank (lower sorts first).
@@ -66,19 +58,18 @@ COPY FIELDS
   create/update.
 
 VERBS
-  list   — every active pitch (optionally filtered by --state). Identity-rich.
+  list   — every active pitch. Identity-rich.
   get    — one or more pitches by id, deep (linked Standalone Videos + their
            Clips and Chapters). Large: use 'tree' first.
   tree   — one pitch as a slim skeleton: pitch -> linked Standalone Videos,
-           with state and counts, no copy and no Clip rows (--full = 'get').
+           with counts, no copy and no Clip rows (--full = 'get').
   create — create a Pitch (WRITE). --title required; other copy/ranking fields
            optional. (A pitch needs a title to appear in list/get.)
   update — patch a Pitch's copy/ranking fields (WRITE). Rename = --title.
 
 EXAMPLES
   cvm pitch list
-  cvm pitch list --state scheduled
-  cvm pitch list | jq -r '.id + "\\t" + .title + "\\t" + .state'
+  cvm pitch list | jq -r '.id + "\\t" + .title'
   cvm pitch tree <id>                    # structure first
   cvm pitch get <id>
   cvm pitch get <id-a> <id-b>            # NDJSON, one object per line
@@ -87,13 +78,11 @@ EXAMPLES
 const LIST_HELP = `List the FULL set of active (non-archived) pitches.
 
 Output: NDJSON — one compact JSON object per line (nothing at all when empty).
-Each line is identity-rich and carries the derived Pitch State, so an agent can
-map title -> id and read state in a single call:
+Each line is identity-rich, so an agent can map title -> id in a single call:
   - id          — pitch id (use with 'cvm pitch get').
   - name        — uniform display label (mirrors title); every noun's 'list'
                   carries 'name' so you never need to guess the label field.
   - title       — the pitch title (packaging headline).
-  - state       — derived Pitch State: idle | scheduled | shipped (see below).
   - priority    — triage rank (integer; lower sorts first).
   - effort      — 1 low | 2 medium | 3 high.
   - description, contentPlan, youtubeTitle, youtubeThumbnailDescription,
@@ -103,21 +92,9 @@ map title -> id and read state in a single call:
 
 Sorted by priority asc, then effort asc, then createdAt desc.
 
-PITCH STATE is derived from the Deliverable Status of the pitch's linked
-Deliverables:
-  idle      — no linked Deliverable.
-  scheduled — at least one linked Deliverable, not all terminal.
-  shipped   — at least one linked Deliverable, all terminal (done/cancelled).
-
---state idle|scheduled|shipped   keep only pitches in that derived state. The UI
-                                 default (Idle + Scheduled, hiding Shipped) is a
-                                 UI concern; this command shows ALL states unless
-                                 you pass --state.
-
 EXAMPLES
   cvm pitch list
-  cvm pitch list --state idle
-  cvm pitch list --state shipped | jq -r '.title'`;
+  cvm pitch list | jq -r '.title'`;
 
 const GET_HELP = `Get one or more pitches by id (ID-only, variadic), deep.
 
@@ -125,8 +102,7 @@ A single id prints one pretty-printed JSON object. Multiple ids print NDJSON
 (one compact object per line) of the pitches that were found; any missing ids
 are reported on stderr and the exit code is 2 (stdout stays pure data).
 
-Each pitch includes its derived 'state' (idle | scheduled | shipped) plus the
-deep relations:
+Each pitch includes the deep relations:
   - videos   — the linked Standalone Videos (active only), each with:
                  * clips    — recorded-timeline Clips (active, ordered).
                  * chapters — the video's Chapters (active, in timeline
@@ -137,16 +113,16 @@ youtubeThumbnailDescription, newsletterTitle, tweet) and ranking fields
 
 EXAMPLES
   cvm pitch get <id>
-  cvm pitch get <id> | jq '{title, state, videos: [.videos[].title]}'
+  cvm pitch get <id> | jq '{title, videos: [.videos[].title]}'
   cvm pitch get <id-a> <id-b> > pitches.ndjson
-  cvm pitch list --state idle | jq -r .id | xargs cvm pitch get`;
+  cvm pitch list | jq -r .id | xargs cvm pitch get`;
 
 const TREE_HELP = `Print the SKELETON of one Pitch: the pitch and its linked Standalone Videos.
 
-The default output is SLIM: identity, state and counts, never content. It has
+The default output is SLIM: identity and counts, never content. It has
 no packaging copy, no Video script or body, and no Clip rows. Use it to see a
 pitch's shape, then 'cvm video tree <videoId>' or 'cvm video get <videoId>'.
-  pitch  { id, kind:"pitch", name, state, priority, effort, videoCount,
+  pitch  { id, kind:"pitch", name, priority, effort, videoCount,
            children }
   video  { id, kind:"video", name, format, clipCount, chapterCount, children:[] }
 'name' is the pitch title / the video title. Archived Videos are left out.
@@ -213,24 +189,10 @@ Examples:
 // Verbs
 // ---------------------------------------------------------------------------
 
-const stateOption = Options.choice("state", [
-  "idle",
-  "scheduled",
-  "shipped",
-]).pipe(
-  Options.withDescription(
-    "Filter by derived Pitch State (idle | scheduled | shipped)."
-  ),
-  Options.optional
-);
-
-const listCmd = Command.make("list", { state: stateOption }, ({ state }) =>
+const listCmd = Command.make("list", {}, () =>
   Effect.gen(function* () {
     const svc = yield* PitchOperationsService;
-    const stateFilter = Option.getOrUndefined(state) as PitchState | undefined;
-    const rows = yield* svc.listPitches(
-      stateFilter ? { state: [stateFilter] } : undefined
-    );
+    const rows = yield* svc.listPitches();
     yield* emitNdjson(rows.map(withName));
   })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
@@ -273,14 +235,13 @@ const treeCmd = Command.make(
       if (full) {
         return yield* emitObject(pitch);
       }
-      // The skeleton: identity, state and counts only. The packaging copy,
+      // The skeleton: identity and counts only. The packaging copy,
       // each Video's script/body and every Clip row stay out. On a pitch with
       // one filmed Video, those are almost all of the bytes.
       yield* emitObject({
         id: pitch.id,
         kind: "pitch",
         name: pitch.title,
-        state: pitch.state,
         priority: pitch.priority,
         effort: pitch.effort,
         videoCount: pitch.videos.length,

@@ -3,9 +3,11 @@ import type {
   SearchKind,
   SearchRoot,
 } from "@cvm/core/services/db-search-operations.server";
+import { keepReadableHits } from "@cvm/core/services/course-read.server";
 import { TransportError } from "@cvm/core/rpc/rpc-errors";
 import { encodeRpcError, type RpcResponse } from "@cvm/core/rpc/wire";
 import { Effect } from "effect";
+import { DrizzleService } from "@cvm/core/services/drizzle-service.server";
 import { Hono } from "hono";
 import { actingUserOf } from "../auth.js";
 import { declare, runRpc } from "../rpc.js";
@@ -21,6 +23,9 @@ import type { RemoteRuntime } from "../runtime.js";
  * set travels as an array and this route is where it becomes a Set again. If
  * another verb ever grows a parameter JSON cannot carry, it joins this file;
  * until then this is the exception that shows why the rule holds elsewhere.
+ *
+ * It is a Course read (#3014): a scoped search is checked against its root's
+ * Course, and every search answers only hits in Courses the caller may read.
  */
 
 /** The `search` verb group's single argument, as JSON can carry it. */
@@ -74,12 +79,10 @@ const parseSearchRequest = (body: unknown): SearchRequest | null => {
   return { root: parsedRoot, query, types: types as ReadonlyArray<SearchKind> };
 };
 
-const SEARCH_ACTION = "admin";
-
 export const searchRoutes = (runtime: RemoteRuntime) =>
   new Hono().post(
     "/search",
-    declare(SEARCH_ACTION, async (c) => {
+    declare("course.read", async (c) => {
       const request = parseSearchRequest(await c.req.json().catch(() => null));
       if (request === null) {
         const body: RpcResponse<never> = {
@@ -94,13 +97,21 @@ export const searchRoutes = (runtime: RemoteRuntime) =>
       const body: RpcResponse<unknown> = await runRpc(
         runtime,
         actingUserOf(c),
-        SEARCH_ACTION,
+        { targets: request.root === null ? [] : [request.root] },
         Effect.flatMap(SearchOperationsService, (svc) =>
           svc.search({
             root: request.root,
             query: request.query,
             types: new Set(request.types),
           })
+        ).pipe(
+          Effect.flatMap((hits) =>
+            hits === null
+              ? Effect.succeed(hits)
+              : Effect.flatMap(DrizzleService, (db) =>
+                  keepReadableHits(db, hits)
+                )
+          )
         )
       );
       return c.json(body);
