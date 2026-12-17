@@ -129,7 +129,7 @@ const excludeTodoOpt = Options.boolean("exclude-todo").pipe(
 // The Placeholder Floor, spelled as a band. Options.choice rejects any other
 // spelling in the PARSER, so a malformed floor never reaches the machine gate,
 // let alone a write. The default is the announce-nothing band, so omitting the
-// flag publishes exactly what it published before ADR 0029 — and the band's
+// flag publishes exactly what it published before ADR 0029 (mattpocock/personal-wiki#1007) — and the band's
 // meaning is shared with `cvm course readiness` through one module, so the two
 // verbs can never disagree about what `--placeholders p2` announces.
 const waitOpt = Options.boolean("wait").pipe(

@@ -65,7 +65,7 @@ describe("computeEffectiveSections", () => {
 
   // The floor is the whole difference between a withheld Lesson and an
   // announced one, so it has to reach this walk rather than being fixed inside
-  // it (ADR 0029).
+  // it (ADR 0029, mattpocock/personal-wiki#1007).
   it("withholds a lesson with a hard gap when the floor announces nothing", () => {
     const gapped = lesson("done", [video(), { ...video(), clips: [] }]);
     expect(computeEffectiveSections([section([gapped])], true, NONE)).toEqual(

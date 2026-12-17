@@ -309,7 +309,7 @@ describe("applyOptimisticEvent — reorders", () => {
     it("moves the lesson without touching any other lesson's or section's path", () => {
       // Neither section's title changes, so neither section's path changes,
       // and the moved lesson's path is just its own (unchanged) title's slug.
-      // See docs/adr/0028-drop-numbered-path-prefix.
+      // See mattpocock/personal-wiki#1006.
       const section1 = makeSection(
         { id: "s1", path: "intro", title: "intro" },
         [

@@ -98,7 +98,7 @@ const outcomeOf = (failure: ChannelFailure) =>
   );
 
 /**
- * POSTING QUEUE FAILURES (#2618, ADR 0057): for each Posting or Held entry,
+ * POSTING QUEUE FAILURES (#2618, ADR 0057 (mattpocock/personal-wiki#1037)): for each Posting or Held entry,
  * every channel whose latest posting Job ended failed, interrupted or
  * cancelled is looked for at its service, read-only, and settled on the
  * answer: posted is recorded, unknown Holds the entry, not-posted counts a

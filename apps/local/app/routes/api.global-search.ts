@@ -6,7 +6,7 @@ import {
 import { makeLoader } from "@/services/route-action.server";
 import type { globalSearchReducer } from "@/features/global-search/global-search-reducer";
 
-/** Every kind Global Search shows. Pitches (ADR 0064) are left out. */
+/** Every kind Global Search shows. Pitches (ADR 0064, mattpocock/personal-wiki#1045) are left out. */
 const GLOBAL_SEARCH_KINDS: ReadonlySet<SearchKind> = new Set<SearchKind>([
   "course",
   "section",

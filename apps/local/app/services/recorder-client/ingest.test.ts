@@ -647,7 +647,7 @@ describe("recorder ingest", () => {
     const video = await clipService.createVideo("CVM recorder");
     expect(await canRecord(video.id)).toBe("ok");
 
-    // A Video that stored OBS records with the CVM recorder too (ADR 0051).
+    // A Video that stored OBS records with the CVM recorder too (ADR 0051, mattpocock/personal-wiki#1031).
     await testDb
       .update(videos)
       .set({ recorder: "obs" })

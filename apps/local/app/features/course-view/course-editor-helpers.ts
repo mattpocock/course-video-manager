@@ -14,7 +14,7 @@ type DragItem = {
 /**
  * Section reorder handler. Dependency-order violations are not blocked or
  * toasted here — the per-lesson order-violation lint surfaces them after the
- * fact. See docs/adr/0011-shared-lesson-move-planner.md (harmonised channel).
+ * fact. See mattpocock/personal-wiki#989 (harmonised channel).
  */
 export function createSectionDragHandler(
   submitEvent: (event: CourseEditorEvent) => void

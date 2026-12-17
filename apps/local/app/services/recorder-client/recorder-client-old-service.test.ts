@@ -11,7 +11,7 @@ import {
 /**
  * The app after a pull mid-session, against the recorder service `pnpm dev`
  * started from the code before it (the app server reloads, the service does
- * not, ADR 0035). The "old service" is the real one behind a proxy that drops
+ * not, ADR 0035 (mattpocock/personal-wiki#1013)). The "old service" is the real one behind a proxy that drops
  * fields it never sent.
  */
 

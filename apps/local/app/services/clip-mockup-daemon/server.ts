@@ -35,7 +35,7 @@ import { now } from "@/packages/clock";
  * that turns HTML into frames and lines into speech for every `cvm
  * clip-mockup` call. `cvm` starts it on first use; it stops itself after
  * `DAEMON_IDLE_MS` with nothing to do. Why it exists is in `protocol.ts` and
- * ADR 0031.
+ * ADR 0031 (mattpocock/personal-wiki#1009).
  *
  * ONE KOKORO WORKER. Every line of every call goes through one queue to one
  * model, first come first served. A second model was measured: two worker

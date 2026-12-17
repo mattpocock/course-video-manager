@@ -13,7 +13,7 @@ import { globalSearchRows, hitEntity } from "./global-search-selectors";
  * opens it. See docs/FRONTEND_STATE.md.
  */
 export namespace globalSearchReducer {
-  /** What Global Search searches: every kind but Pitches (ADR 0064). */
+  /** What Global Search searches: every kind but Pitches (ADR 0064, mattpocock/personal-wiki#1045). */
   export type Hit = Exclude<SearchHit, { kind: "pitch" }>;
 
   export interface State {

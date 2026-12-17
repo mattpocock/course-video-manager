@@ -5,7 +5,7 @@ import {
 } from "./speech-detector-reducer";
 
 /**
- * The Recording Session as the editor follows it (ADR 0050, ADR 0051). The
+ * The Recording Session as the editor follows it (ADR 0050 (mattpocock/personal-wiki#1030), ADR 0051 (mattpocock/personal-wiki#1031)). The
  * CVM recorder's adapter (`cvm-recorder-reducer.ts`) runs the recorder's
  * signals through this reducer, and keeps the device (camera, scenes,
  * screen, frames lost) to itself.
@@ -14,7 +14,7 @@ import {
  *   one it heard start, or the one the Recorder names as recording. One the
  *   Recorder has said is over is never followed again (#2163).
  * - **The gate.** The recorder service refuses a Record the AV Calibration
- *   gate does not let through before it starts (ADR 0038), so the editor
+ *   gate does not let through before it starts (ADR 0038, mattpocock/personal-wiki#1016), so the editor
  *   never hears it start.
  * - **Speech** runs through `speechDetectorReducer`, for the followed
  *   Recording Session only. A new Take shows as an Optimistic Clip
@@ -25,7 +25,7 @@ import {
  *   it going. A later report (a reconnect) of the Recording Session followed
  *   re-attaches to it and stops nothing (#2198). A streamed Recording
  *   Session (Go Live's) is never stopped this way: a page that first hears
- *   it re-attaches to it, as the Streaming tab does on return (ADR 0055).
+ *   it re-attaches to it, as the Streaming tab does on return (ADR 0055, mattpocock/personal-wiki#1035).
  * - **Leaving.** As the page goes away (New Short, any other page, a
  *   reload, closing the tab) it hands the Recording Session it follows,
  *   recording or stopping (`followedOnLeave`), back to the Recorder: it is
@@ -37,7 +37,7 @@ import {
  *   save, #2163) and ignored quietly; a device event that cannot happen in
  *   its state is logged (`log-unexpected`).
  *
- * The clip effects are the clip reducer's events (ADR 0044): `start-session`
+ * The clip effects are the clip reducer's events (ADR 0044, mattpocock/personal-wiki#1023): `start-session`
  * is its `recording-started`, `stop-session` its `recording-stopped`,
  * `start-take` its `new-optimistic-clip-detected`, `close-take-window` its
  * `clip-audio-window-closed`.
@@ -122,7 +122,7 @@ export const canPressStop = (state: recorderSessionReducer.State) =>
 /**
  * The Recording Session a page going away hands back to the Recorder: the
  * one it follows, still recording or stopping; null when idle, and for a
- * streamed one, which leaving never stops (ADR 0055).
+ * streamed one, which leaving never stops (ADR 0055, mattpocock/personal-wiki#1035).
  */
 export const followedOnLeave = (
   state: recorderSessionReducer.State

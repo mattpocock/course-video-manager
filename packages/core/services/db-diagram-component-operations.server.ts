@@ -61,13 +61,14 @@ function checkSceneFragment(fragment: unknown) {
         message: "sceneFragment must carry a schema",
       });
     }
-    // ADR 0003 bans image/video/embed shapes in v1, so assets are always empty
+    // ADR 0003 (mattpocock/personal-wiki#980) bans image/video/embed shapes in v1, so assets are always empty
     // in practice; a non-empty array means the ban leaked upstream. Two lines
     // that turn a silent ADR violation into a loud one. Delete this check when
     // the ban lifts.
     if (Array.isArray(f.assets) && f.assets.length > 0) {
       return yield* new InvalidComponentError({
-        message: "Components cannot carry assets (ADR 0003 bans asset shapes)",
+        message:
+          "Components cannot carry assets (ADR 0003, mattpocock/personal-wiki#980, bans asset shapes)",
       });
     }
   });

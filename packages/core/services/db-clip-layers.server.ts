@@ -32,7 +32,7 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
   });
 
 /**
- * A Clip's Layers (ADR 0056): read whole and written whole. A Clip with none
+ * A Clip's Layers (ADR 0056, mattpocock/personal-wiki#1036): read whole and written whole. A Clip with none
  * stored reads as one Scene Layer; writing that back stores nothing, so the
  * Clip is untouched again and hashes as it always did.
  */

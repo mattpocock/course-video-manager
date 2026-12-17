@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import type { StreamStatus } from "recorder-service/stream-protocol";
 
 /**
- * THE LIVE STREAM ON EVERY PAGE (ADR 0055): what the app server's recorder
+ * THE LIVE STREAM ON EVERY PAGE (ADR 0055, mattpocock/personal-wiki#1035): what the app server's recorder
  * client says of it, sent on the tab's one app-wide stream
  * (`/api/jobs/events`) as `live-stream-changed` when the stream opens and
  * each time it changes, so the Live indicator follows a Live Stream that

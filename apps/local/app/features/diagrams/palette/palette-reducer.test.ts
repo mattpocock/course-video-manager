@@ -576,7 +576,7 @@ describe("insert diagram", () => {
 
 describe("the root list in an editor with no Diagram of its own", () => {
   // The thumbnail editor edits a Thumbnail Diagram, which has no snapshots,
-  // no name and no tuned camera (ADR 0060).
+  // no name and no tuned camera (ADR 0060, mattpocock/personal-wiki#1041).
   const DIAGRAM_ONLY = [
     "preserve-snapshot",
     "restore-head",

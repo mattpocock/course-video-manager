@@ -3,7 +3,7 @@
 //
 // Only the Overlay Render Cache, export scratch, the Exported Videos of no
 // current Video and unused Thumbnail images can be deleted; every other bucket is refused, and raw
-// Footage never can be (ADR 0041). Refused while an export or a Storage move
+// Footage never can be (ADR 0041, mattpocock/personal-wiki#1019). Refused while an export or a Storage move
 // runs (or a move is being started); orphaned
 // exports are refused until the Export Hash rename has been recorded. Every
 // file's real path is checked inside its bucket's real folder, and outside

@@ -3,7 +3,7 @@
  * server share. Browser-safe.
  *
  * Unused Footage is deleted for good, straight away, after a confirmation:
- * there is no trash (ADR 0043 is superseded). Every check that decides a
+ * there is no trash (ADR 0043 (mattpocock/personal-wiki#1022) is superseded). Every check that decides a
  * file is Unused is made again by the server when the delete starts, and by
  * the Sidecar Job just before each file goes.
  */

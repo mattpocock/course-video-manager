@@ -35,13 +35,13 @@ import { log } from "../app/packages/log";
 import { delay } from "../app/packages/clock";
 
 /**
- * GO LIVE AND END STREAM in the recorder service (ADR 0054): a streamed
+ * GO LIVE AND END STREAM in the recorder service (ADR 0054, mattpocock/personal-wiki#1034): a streamed
  * Recording Session and the Live Stream it feeds (`stream-side.ts`), started
  * together and ended together. End Stream, or the streamed Recording Session
  * ending in any way, ends the Live Stream. The Live Stream never stops or
  * delays the recording: nothing here stops a take but End Stream.
  *
- * Busy streaming (ADR 0055): from Go Live until its streamed Recording
+ * Busy streaming (ADR 0055, mattpocock/personal-wiki#1035): from Go Live until its streamed Recording
  * Session ends, only End Stream ends it. Stop, close and open (for another
  * Video, or anything) are refused, and the service counts as busy, so its
  * idle stop is refused too.

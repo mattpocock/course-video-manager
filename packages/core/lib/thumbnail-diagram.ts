@@ -2,14 +2,14 @@ import type { ThumbnailDiagramSource } from "./thumbnail-diagram-sources.js";
 
 /**
  * A Thumbnail Diagram as saved: a tldraw `document` (`getSnapshot(store)
- * .document`), the same format as a Diagram's head (ADR 0060). Validated only
+ * .document`), the same format as a Diagram's head (ADR 0060, mattpocock/personal-wiki#1041). Validated only
  * this deep, as a Diagram save is.
  */
 export type ThumbnailDiagramDocument = { store: object; schema: object };
 
 /**
  * A Thumbnail Diagram found by diagram search, labelled with its Video. It is
- * not a Diagram (ADR 0060): it opens in, and is inserted from, its Thumbnail.
+ * not a Diagram (ADR 0060, mattpocock/personal-wiki#1041): it opens in, and is inserted from, its Thumbnail.
  */
 export type ThumbnailDiagramHit = {
   source: "thumbnail-diagram";

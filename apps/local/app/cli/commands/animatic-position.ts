@@ -5,7 +5,7 @@ import { notFound, parseError } from "@/cli/helpers";
 
 /**
  * Resolve `clip-mockup add` / `move`'s `--before`, `--after` or `--chapter`
- * into where the Clip Mockups go on their Video's timeline (ADR 0066), which
+ * into where the Clip Mockups go on their Video's timeline (ADR 0066, mattpocock/personal-wiki#1048), which
  * Clips, Chapters and Clip Mockups share. `--before X` lands right before X;
  * `--after X` right after X, before whatever follows X; X may be any Clip,
  * Chapter or Clip Mockup of the Video. `--chapter C` lands after Chapter C's

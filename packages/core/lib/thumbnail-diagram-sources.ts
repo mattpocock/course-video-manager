@@ -1,5 +1,5 @@
 /**
- * Where a Thumbnail Diagram's inserted shapes came from (ADR 0060: the model
+ * Where a Thumbnail Diagram's inserted shapes came from (ADR 0060 (mattpocock/personal-wiki#1041): the model
  * is not lossy). A Diagram's head is never a source: inserting it first pins
  * it as an unpreserved DiagramSnapshot, and the snapshot is recorded. Shapes
  * pasted through tldraw's clipboard record nothing, deliberately.

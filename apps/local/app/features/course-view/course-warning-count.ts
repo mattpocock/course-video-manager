@@ -24,7 +24,7 @@ type WarningBearingSection = {
  *
  * This badge deliberately reads LOWER than the publish page's blocker count:
  * the missing description and the missing Chapters are still blocking there,
- * they are just no longer Matt's work (ADR 0024).
+ * they are just no longer Matt's work (ADR 0024, mattpocock/personal-wiki#1002).
  */
 export function countCourseWarnings(
   sections: readonly WarningBearingSection[]

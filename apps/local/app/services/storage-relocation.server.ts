@@ -53,7 +53,7 @@ export {
  *   repaired: it points at the file where it actually is (the legacy store,
  *   or the worktree, copied in), or is reported if it is gone.
  * - Moving a Recording Session changes its Clips' Export Hash (the hash names
- *   Footage by its root-relative path, ADR 0040), so each affected Video's
+ *   Footage by its root-relative path, ADR 0040 (mattpocock/personal-wiki#1018)), so each affected Video's
  *   Exported Video is renamed to its new address rather than re-encoded.
  *
  * {@link planRelocation} reads and writes nothing. {@link applyRelocation}

@@ -16,7 +16,7 @@
 // `sceneOverrideScenes` says which scenes a Scene Override may pick (only
 // Camera on a session that captured no screen).
 //
-// A Clip's picture is its Layers (ADR 0056): `clipLayers` lists them, bottom
+// A Clip's picture is its Layers (ADR 0056, mattpocock/personal-wiki#1036): `clipLayers` lists them, bottom
 // to top, and every picture function here draws from them. A Clip with none
 // stored is one Scene Layer, and draws, plays and hashes as it always did.
 //

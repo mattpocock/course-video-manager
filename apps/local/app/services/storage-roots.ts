@@ -174,7 +174,7 @@ export const judgeStorageRoots = (
       return { refusal: undefined, offline: [] };
     }
     return {
-      refusal: `${STORAGE_ROOTS_ENV_KEY} is not set. Add it to .env — the drives CVM's files are on, in order, e.g. ${STORAGE_ROOTS_ENV_KEY}=/mnt/d (see .env.example and ADR 0040).`,
+      refusal: `${STORAGE_ROOTS_ENV_KEY} is not set. Add it to .env — the drives CVM's files are on, in order, e.g. ${STORAGE_ROOTS_ENV_KEY}=/mnt/d (see .env.example and ADR 0040 (mattpocock/personal-wiki#1018)).`,
       offline: [],
     };
   }

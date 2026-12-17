@@ -23,7 +23,7 @@ import type {
  * current zoom (so 48 at 100%).
  *
  * Continuous `48 / zoom` was rejected: it scatters values like 137.4 through
- * the document, and ADR 0003 deliberately persists `document` while discarding
+ * the document, and ADR 0003 (mattpocock/personal-wiki#980) deliberately persists `document` while discarding
  * `session` because camera state "has no place in a Diagram's identity" —
  * continuous sizing smuggles it straight back in. Fixed-48 was rejected for the
  * opposite reason: at 25% zoom it inserts a 12px speck. Quantising keeps the

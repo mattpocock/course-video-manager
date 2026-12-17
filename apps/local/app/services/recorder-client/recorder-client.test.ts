@@ -458,7 +458,7 @@ const guard = (now: number) =>
     Effect.either(requireFreshAVCalibration(testDb as never, new Date(now)))
   );
 
-describe("the recorder client, gated on the AV Calibration (ADR 0038)", () => {
+describe("the recorder client, gated on the AV Calibration (ADR 0038, mattpocock/personal-wiki#1016)", () => {
   it("refuses Record with no calibration passed under today's rules (an old -21 LUFS pass, or one from before the clap step, does not count), or an expired one; allows a fresh one", async () => {
     expect(await guard(T0_MS)).toMatchObject({
       _tag: "Left",

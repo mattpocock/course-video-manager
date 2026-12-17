@@ -6,7 +6,7 @@
  * before any encoding or reading happens — which is what lets export and upload
  * overlap. Two files at one address are asserted identical because they came
  * from identical Clips and Video Format; the Export Version Key is the manual
- * lever for invalidating that assertion (ADR 0023).
+ * lever for invalidating that assertion (ADR 0023, mattpocock/personal-wiki#1001).
  *
  * Split out of `course-publish-dropbox.ts` so the address can be read — and
  * tested — on its own. What goes into the hash is a published decision; how the
@@ -26,7 +26,7 @@ export type BundleAddressInput = {
   readonly includeTodoLessons: boolean;
   /**
    * The Placeholder Floor. Belt and braces beside the to-do setting, for the
-   * same reason (ADR 0023): the floor genuinely changes the shipped asset set,
+   * same reason (ADR 0023, mattpocock/personal-wiki#1001): the floor genuinely changes the shipped asset set,
    * because a Lesson holding one sound Video and one gapped Video becomes a
    * Placeholder Lesson and ships neither. The Videos below would move anyway,
    * but naming the control means two floor positions on one Commit can

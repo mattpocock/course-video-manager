@@ -290,7 +290,7 @@ export const clipSource = (
 /**
  * The Clip's picture: its Layers, drawn bottom to top. Every reader of the
  * picture (the export, editor playback, stills and the Export Hash) asks the
- * functions below, which draw it from these (ADR 0056).
+ * functions below, which draw it from these (ADR 0056, mattpocock/personal-wiki#1036).
  */
 export const clipLayers = (source: ClipSource): readonly Layer[] =>
   source.layers;

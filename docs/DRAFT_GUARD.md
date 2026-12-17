@@ -45,7 +45,7 @@ not part of the published artifact" is not the test; "no row above this one
 reaches the Draft or a Commit" is.
 
 The one deliberate exception is the one-off path migration to root-relative
-paths (`packages/core/services/storage-path-migration.server.ts`, ADR 0040),
+paths (`packages/core/services/storage-path-migration.server.ts`, [ADR 0040](https://github.com/mattpocock/personal-wiki/issues/1018)),
 which Matt runs by hand. It rewrites the Footage path on every Clip, Published
 Versions' included, with plain UPDATEs: a frozen Version names the same files
 as its Draft, and the rewrite changes no Export Hash, so nothing a frozen

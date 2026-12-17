@@ -19,7 +19,7 @@ import type { CvmRecorderMessage } from "@/features/video-editor/cvm-recorder-wi
  * The recorder's status, as an editor on `videoId` hears it: what records
  * for it, and whether that is a streamed Recording Session. While another
  * Video is live, the recorder is busy streaming: this editor can neither
- * open nor stop it, and is told so (ADR 0055).
+ * open nor stop it, and is told so (ADR 0055, mattpocock/personal-wiki#1035).
  */
 export const recorderStatus = (
   videoId: string,

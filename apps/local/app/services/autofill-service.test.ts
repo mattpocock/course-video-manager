@@ -69,7 +69,7 @@ const runAutofill = async (
 };
 
 describe("AutofillService — candidate rules", () => {
-  // ADR 0029: no Body is a hard gap — ABSENT or BLANK alike — so the Lesson does
+  // ADR 0029 (mattpocock/personal-wiki#1007): no Body is a hard gap — ABSENT or BLANK alike — so the Lesson does
   // not ship at all and the Autofill never sees it. That is why there is no
   // "no-body" skip reason any more: a Video the Autofill cannot write from is
   // withheld one level up, by the classifier, rather than reaching this walk and

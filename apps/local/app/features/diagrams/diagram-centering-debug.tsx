@@ -9,7 +9,7 @@ import {
 } from "./diagram-centering-settings";
 
 /**
- * A prototype tuning UI (see `docs/adr` — none written yet on purpose: this
+ * A prototype tuning UI (no decision recorded for it, on purpose: this
  * is deliberately a debug tool, not a finished setting screen). It's how the
  * four numbers `centreCameraOnContent` reads get found in the first place:
  * open it, drag the values until the guide boxes, the zoom readout, and the

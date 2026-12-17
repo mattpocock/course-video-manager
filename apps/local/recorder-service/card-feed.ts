@@ -24,7 +24,7 @@ import {
  * same frame again, so the composite never waits on it. A slot it reaches
  * late (`LATE_MS`) carries the last frame sent again, so it is back on the
  * clock at once: the stream's overlay pairs every picture frame with a card
- * frame, so a feed that fell behind would hold the picture (ADR 0054,
+ * frame, so a feed that fell behind would hold the picture (ADR 0054 (mattpocock/personal-wiki#1034),
  * amended 2026-10-31).
  *
  * It never skips a frame (their count is their time): while the stream is

@@ -8,7 +8,7 @@ import type { StorageBucketFile } from "./bucket-files";
  * file by file, and only where an identical copy (same size, SHA-256 read
  * again from both files just before the delete) is on another root. A file
  * on `from` with no identical copy elsewhere is kept, so the last copy of
- * anything, raw Footage included, is never deleted (ADR 0041).
+ * anything, raw Footage included, is never deleted (ADR 0041, mattpocock/personal-wiki#1019).
  */
 
 /** Why "Delete originals" did not start. Nothing was deleted. */

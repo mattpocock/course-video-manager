@@ -15,7 +15,7 @@ import {
 
 /**
  * Moving a Recording Session changes its Clips' Export Hash (the hash names
- * Footage by its root-relative path, ADR 0040). For each Video it changes,
+ * Footage by its root-relative path, ADR 0040 (mattpocock/personal-wiki#1018)). For each Video it changes,
  * plan renaming its Exported Video (and `.sha256` digest) from the old
  * address to the new one, rather than re-encoding it.
  *

@@ -265,7 +265,7 @@ describe("buildCourseJson – validation and filtering", () => {
 
   // ── A hard gap decides a status rather than failing ────────────────
   //
-  // ADR 0029: `IncompleteVideosError` is gone. A Video with no Clips or no
+  // ADR 0029 (mattpocock/personal-wiki#1007): `IncompleteVideosError` is gone. A Video with no Clips or no
   // `body` is a HARD GAP — a gap Autofill cannot close — so it decides the
   // Lesson's Lesson Publish Status instead of stopping the release. A missing
   // `description` is the one gap that still stops it; see below.
@@ -338,7 +338,7 @@ describe("buildCourseJson – validation and filtering", () => {
   // `description` as a string, and no floor position can turn this Lesson into a
   // node that omits it.
   //
-  // THIS GATE IS THE NO-NULL GUARANTEE (ADR 0019, ADR 0029). It lives inside the
+  // THIS GATE IS THE NO-NULL GUARANTEE (ADR 0019 (mattpocock/personal-wiki#997), ADR 0029 (mattpocock/personal-wiki#1007)). It lives inside the
   // builder, so it holds on EVERY path into a manifest — including one that runs
   // no lint gate and would otherwise overwrite a live course.json with
   // `"description": null`.
@@ -517,7 +517,7 @@ describe("buildCourseJson – validation and filtering", () => {
 
 // The pre-publish page reads collectPublishBlockers to warn and block before a
 // doomed publish; buildCourseJson reads the same result as its backstop. The
-// walk is the SHIPPING output (ADR 0029): a Lesson that is withheld or merely
+// walk is the SHIPPING output (ADR 0029, mattpocock/personal-wiki#1007): a Lesson that is withheld or merely
 // announced is silent here, because a half-planned Video must not refuse a
 // pre-launch release.
 describe("collectPublishBlockers", () => {

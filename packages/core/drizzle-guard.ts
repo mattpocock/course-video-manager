@@ -10,7 +10,7 @@ import { log } from "./features/log/log.js";
  * Its `0004` migration carried a later timestamp than `main`'s real `0004`, so
  * Drizzle — which only applies migrations newer than the last one it recorded —
  * skipped `main`'s for months (PR #1836). Migrations are applied by hand
- * (ADR 0026), so the only thing that can stop that is the command itself.
+ * (ADR 0026, mattpocock/personal-wiki#1004), so the only thing that can stop that is the command itself.
  *
  * The rule: a remote target is migrated only from `main`, with a clean working
  * tree, at exactly the commit `origin/main` is at right now. A local target
@@ -108,7 +108,7 @@ export const formatRefusal = (
     "Merge the migration first, then run it from the main checkout:",
     "  git switch main && git pull --ff-only && pnpm db:migrate",
     "Local databases (localhost, 127.0.0.1, sockets, host.docker.internal) are never checked.",
-    "See docs/adr/0026-migrations-applied-by-hand.md.",
+    "See mattpocock/personal-wiki#1004.",
   ].join("\n");
 
 const git = (args: readonly string[], cwd: string): string =>

@@ -66,7 +66,7 @@ export const rebaseLineagePathsDeep = (
  * The row a copy of `thumbnail` on a Video with a fresh lineage inserts
  * (Duplicate Course, Duplicate Video): its paths rebased onto the copy's
  * lineage, its Thumbnail Diagram verbatim (vector and text, no paths), and
- * the original recorded as its source (ADR 0060).
+ * the original recorded as its source (ADR 0060, mattpocock/personal-wiki#1041).
  */
 export const copiedThumbnailValues = (
   thumbnail: typeof thumbnails.$inferSelect,

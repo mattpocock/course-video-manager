@@ -44,7 +44,7 @@ function cardFace(hit: DiagramHit): { src: string | null; label: string } {
       };
     case "thumbnail-diagram":
       // The rendered Thumbnail, face and all: it is how the author knows it.
-      // Only the drawing is inserted (ADR 0060).
+      // Only the drawing is inserted (ADR 0060, mattpocock/personal-wiki#1041).
       return {
         src: `/api/thumbnails/${hit.thumbnailId}/image`,
         label: hit.videoTitle,

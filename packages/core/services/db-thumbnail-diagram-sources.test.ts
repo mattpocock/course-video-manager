@@ -16,7 +16,7 @@ import { ActingUser } from "./acting-user.js";
 
 /**
  * Every insert into a Thumbnail Diagram records its source, so the link
- * between a thumbnail and the drawing it came from is never lost (ADR 0060).
+ * between a thumbnail and the drawing it came from is never lost (ADR 0060, mattpocock/personal-wiki#1041).
  */
 
 let testDb: TestDb;

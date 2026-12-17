@@ -26,7 +26,7 @@ const provided = async (): Promise<ProvidedTestDatabase> => {
   const value = inject("testDatabase");
   if (!value) {
     throw new Error(
-      "No test database: this vitest config has no globalSetup for it. Add packages/core/test-utils/global-setup.ts to `globalSetup` and test-utils/release-test-dbs.setup.ts to `setupFiles` (ADR 0046)."
+      "No test database: this vitest config has no globalSetup for it. Add packages/core/test-utils/global-setup.ts to `globalSetup` and test-utils/release-test-dbs.setup.ts to `setupFiles` (ADR 0046, mattpocock/personal-wiki#1025)."
     );
   }
   return value;
@@ -119,7 +119,7 @@ export const withQueryLog = (
 /**
  * A database of its own for one test file, with the schema already in it: a
  * `CREATE DATABASE … TEMPLATE` clone of the database the global setup pushed
- * the schema into once (ADR 0046). Call it in `beforeAll`, and reset between
+ * the schema into once (ADR 0046, mattpocock/personal-wiki#1025). Call it in `beforeAll`, and reset between
  * tests with {@link truncateAllTables}. It is dropped when the file finishes.
  */
 export const createTestDb = async () => {

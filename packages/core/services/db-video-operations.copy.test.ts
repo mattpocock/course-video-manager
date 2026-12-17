@@ -353,7 +353,7 @@ describe("copyVideoImpl — clip mockups", () => {
       },
     ]);
 
-    // Clips, Chapters and Clip Mockups share one key space (ADR 0066): the
+    // Clips, Chapters and Clip Mockups share one key space (ADR 0066, mattpocock/personal-wiki#1048): the
     // copy keeps each key, so each keeps its place among the others.
     expect(copied.map((m) => m.order)).toEqual(["a1", "a2"]);
   });

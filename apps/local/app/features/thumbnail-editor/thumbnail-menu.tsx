@@ -28,7 +28,7 @@ function download(thumbnailId: string) {
  * A Thumbnail's actions, the same on the Thumbnails page and the post page's
  * selector. `onEdit` is the surface's own way in (load it into the editor,
  * or go to the Thumbnails page). Deleting archives the Thumbnail (its row and
- * image files stay, ADR 0060) but takes it out of every picker, so it
+ * image files stay, ADR 0060 (mattpocock/personal-wiki#1041)) but takes it out of every picker, so it
  * confirms first; render `deleteDialog` once beside the menus.
  */
 export function useThumbnailMenu({

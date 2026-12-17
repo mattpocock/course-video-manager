@@ -1,6 +1,6 @@
 // Dependency Group spine — the dashed icon-to-icon lines drawn in the compact
 // course view to mark contiguous runs of dependency-linked lessons (see the
-// "Dependency Group" entry in GLOSSARY.md and docs/adr/0010).
+// "Dependency Group" entry in GLOSSARY.md and mattpocock/personal-wiki#988).
 //
 // The lines are MEASURED from the rendered icon positions rather than drawn at a
 // fixed pixel height: a lesson's row height changes when its title wraps to two
@@ -12,7 +12,7 @@
 // per-frame settle loop that re-measures until every pair resolves and holds
 // steady, then a ResizeObserver re-measures on later reflows, plus a
 // document.fonts.ready re-measure so the web-font swap (which can reflow rows
-// without growing the container) can never leave a line dropped. See docs/adr/0010.
+// without growing the container) can never leave a line dropped. See mattpocock/personal-wiki#988.
 
 import { cn } from "@/lib/utils";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -181,7 +181,7 @@ function MeasuredSpine({
     // The effect re-runs (restarting the settle loop) on any change to the
     // section's rendered items via revalidateKey — an in-place reorder leaves
     // spinePairs and the container box unchanged, so neither pairsKey nor the
-    // ResizeObserver would otherwise fire. See docs/adr/0010.
+    // ResizeObserver would otherwise fire. See mattpocock/personal-wiki#988.
   }, [pairsKey, revalidateKey]);
 
   return (

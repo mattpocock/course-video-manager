@@ -19,7 +19,7 @@ export const shortUrl = (youtubeVideoId: string) =>
  * rendered vertical Short, uploaded public without notifying subscribers,
  * and recorded as a `video_post` — the same steps the `post-youtube-shorts`
  * route ran. Only the Posting Queue enqueues it, at a Posting Slot (ADR
- * 0057). A POSTING kind (decision 5): one attempt, never re-queued, and only
+ * 0057 (mattpocock/personal-wiki#1037)). A POSTING kind (decision 5): one attempt, never re-queued, and only
  * the author's Retry runs it again.
  */
 export const youtubeShortsJobKind = definePostingJobKind({

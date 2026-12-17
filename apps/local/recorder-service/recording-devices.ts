@@ -34,7 +34,7 @@ export const createRecordingDevices = (launch: Launcher) => {
       listing.devices.filter((d) => d.kind === kind).map((d) => d.name);
     const camera = findByName(names("video"), (n) => n, RECORDER_CAMERA_NAME);
     const mic = findByName(names("audio"), (n) => n, MIC_NAME);
-    // THE GATE (ADR 0038), at the one moment it applies: the start. The
+    // THE GATE (ADR 0038, mattpocock/personal-wiki#1016), at the one moment it applies: the start. The
     // camera + mic pair is compared here because only the service knows
     // which pair it records.
     const gate =

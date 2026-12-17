@@ -358,8 +358,8 @@ function applyMoveLessonsToSection(
  * (see `lesson-move-planner.ts`) — `attachDerivedPaths` at the end just
  * re-projects every path fresh from title + membership. Untouched sections
  * keep their reference so the measured dep-group spine avoids re-measuring.
- * See docs/adr/0011-shared-lesson-move-planner.md and
- * docs/adr/0012-bulk-lesson-reorder-within-section.md.
+ * See mattpocock/personal-wiki#989 and
+ * mattpocock/personal-wiki#990.
  */
 function applyMovePlanToLoader(
   loaderData: LoaderData,

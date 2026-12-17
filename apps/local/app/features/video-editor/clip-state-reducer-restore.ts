@@ -59,7 +59,7 @@ const restoreClipMockup = (
 
 /**
  * Restore an archived Clip, optimistically. Any Clip restores, whichever
- * Recorder filmed it: a Clip's Recorder is its own (ADR 0036).
+ * Recorder filmed it: a Clip's Recorder is its own (ADR 0036, mattpocock/personal-wiki#1014).
  */
 export const handleRestoreClip = (
   state: clipStateReducer.State,

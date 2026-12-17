@@ -13,7 +13,7 @@ import { ActingUser } from "./acting-user.js";
 
 /**
  * Past Thumbnail Diagrams show up in diagram search, labelled with their
- * Video, so next week's thumbnail can start from this week's (ADR 0060).
+ * Video, so next week's thumbnail can start from this week's (ADR 0060, mattpocock/personal-wiki#1041).
  */
 
 let testDb: TestDb;

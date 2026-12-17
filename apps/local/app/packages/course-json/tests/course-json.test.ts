@@ -489,7 +489,7 @@ describe("buildCourseJson", () => {
   });
 });
 
-// ADR 0029. The Placeholder Lesson is the third member of the Lesson union: a
+// ADR 0029 (mattpocock/personal-wiki#1007). The Placeholder Lesson is the third member of the Lesson union: a
 // title and nothing else, so a learner can read the name of a Lesson nobody has
 // filmed. These state the emitted shape, because prose cannot state it exactly.
 describe("buildCourseJson — Placeholder Lessons", () => {

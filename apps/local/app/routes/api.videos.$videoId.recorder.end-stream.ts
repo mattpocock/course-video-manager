@@ -9,7 +9,7 @@ const endStreamSchema = Schema.Struct({
 });
 
 /**
- * End Stream (ADR 0054): the push and the streamed Recording Session stop
+ * End Stream (ADR 0054, mattpocock/personal-wiki#1034): the push and the streamed Recording Session stop
  * together, the last Take let go as Stop lets it go. The app server stops
  * reading the Broadcast's chat when it hears the streamed Recording Session
  * end (`live.server.ts`), as it does however it ends. With `unlistWhenEnded`

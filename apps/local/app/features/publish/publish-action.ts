@@ -4,7 +4,7 @@
  * The publish page releases by Commit and Publish, or by Publishing the head
  * Commit as it stands. These pure functions decide what each button says and
  * whether it can be pressed. The **Autofill** is a
- * hidden part of Commit and Publish (ADR 0024, amended): pressing Publish starts the Autofill
+ * hidden part of Commit and Publish (ADR 0024 (mattpocock/personal-wiki#1002), amended): pressing Publish starts the Autofill
  * first when there are **Autofill Candidates**, and the Publish waits on it.
  * So the blockers the Autofill will clear never disable the button — only the
  * ones it leaves behind do, and those are the author's work.

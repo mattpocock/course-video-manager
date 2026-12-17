@@ -14,7 +14,7 @@ import { ready, setupGoLiveTests } from "./go-live-test-harness";
 import { delay } from "@/packages/clock";
 
 /**
- * Busy streaming (ADR 0055), end to end (`go-live-test-harness.ts`): while
+ * Busy streaming (ADR 0055, mattpocock/personal-wiki#1035), end to end (`go-live-test-harness.ts`): while
  * live, only End Stream ends the streamed Recording Session. Nothing else
  * that talks to the recorder service (another Video's editor, the app
  * server's idle stop, the Stream Deck) can stop it or take the recorder.

@@ -173,7 +173,7 @@ const near = (rgb: number[], expected: number[]) =>
   rgb.every((v, i) => Math.abs(v - expected[i]!) <= 40);
 
 /**
- * The Spacedesk display at the two sizes a Short accepts (ADR 0043): its left
+ * The Spacedesk display at the two sizes a Short accepts (ADR 0043, mattpocock/personal-wiki#1021): its left
  * 1080x1080 square red with a white 100 px marker at (900,100), and any strip
  * right of the square blue.
  */

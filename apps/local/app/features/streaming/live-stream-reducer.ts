@@ -43,9 +43,9 @@ import {
  * (`chat-highlight-reducer.ts`) (spec #2445). The app server reads the chat (`services/
  * broadcast-chat.ts`); this buffer is what the Streaming tab has heard of
  * it. Go Live is sent whatever is missing: the app server answers with every
- * reason that applies at once (ADR 0054).
+ * reason that applies at once (ADR 0054, mattpocock/personal-wiki#1034).
  *
- * The Live Stream outlives the Streaming tab (ADR 0055): every page hears
+ * The Live Stream outlives the Streaming tab (ADR 0055, mattpocock/personal-wiki#1035): every page hears
  * it from the app server (`live-stream-heard`), and the Live indicator
  * links back to its Streaming tab while it is on.
  */
