@@ -91,6 +91,7 @@ const ERROR_CONSTRUCTORS: Record<
   UserRefusedError: DomainErrors.UserRefusedError,
   BranchRefusedError: DomainErrors.BranchRefusedError,
   OffTargetBranchError: DomainErrors.OffTargetBranchError,
+  BranchUpdateRefusedError: DomainErrors.BranchUpdateRefusedError,
 };
 
 /**

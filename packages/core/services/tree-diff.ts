@@ -69,7 +69,8 @@ export type TreeChange =
       readonly to: string;
     };
 
-const entityKey = (kind: string, lineageId: string) => `${kind}:${lineageId}`;
+export const entityKey = (kind: string, lineageId: string) =>
+  `${kind}:${lineageId}`;
 
 export const matchByLineage = <
   B extends { readonly lineageId: string },
@@ -151,14 +152,14 @@ const PARENT_KIND: Record<TreeEntityKind, TreeEntityKind | null> = {
   thumbnail: "video",
 };
 
-const parentKeyOf = (entity: TreeEntity) => {
+export const parentKeyOf = (entity: TreeEntity) => {
   const kind = PARENT_KIND[entity.kind];
   return kind === null || entity.parent === null
     ? null
     : entityKey(kind, entity.parent);
 };
 
-const liveByKey = (tree: TreeSnapshot) => {
+export const liveByKey = (tree: TreeSnapshot) => {
   const byKey = new Map<string, TreeEntity>();
   for (const entity of tree.entities) {
     byKey.set(entityKey(entity.kind, entity.lineageId), entity);
@@ -253,9 +254,9 @@ const byKindThenChange = (a: TreeChange, b: TreeChange) => {
   return ka - kb || ca - cb || (la < lb ? -1 : la > lb ? 1 : 0);
 };
 
-const relationKey = (r: TreeRelation) => `${r.kind}:${r.from}:${r.to}`;
+export const relationKey = (r: TreeRelation) => `${r.kind}:${r.from}:${r.to}`;
 
-const RELATION_ENDS: Record<
+export const RELATION_ENDS: Record<
   TreeRelationKind,
   readonly [TreeEntityKind, TreeEntityKind]
 > = {
@@ -264,7 +265,7 @@ const RELATION_ENDS: Record<
   chapterLearningGoal: ["chapter", "learningGoal"],
 };
 
-const liveRelations = (
+export const liveRelations = (
   relations: ReadonlyArray<TreeRelation>,
   live: ReadonlyMap<string, TreeEntity>
 ) =>

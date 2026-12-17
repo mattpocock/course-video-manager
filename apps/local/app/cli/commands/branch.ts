@@ -59,11 +59,16 @@ VERBS
   diff --course <courseId> [--branch <name>]
                                The Branch's head against main's, per entity
                                (NDJSON).
+  update --course <courseId> --branch <name>
+                               Update from main: merge main's head into the
+                               Branch as a Merge Commit.
 
 EXIT CODES
   3   BranchRefusedError: no open Branch of that name, a closed one, a taken,
       reserved or malformed name, or main (never deleted). Lists the open
       Branches. OffTargetBranchError: a row with no Lineage on the Branch.
+      BranchUpdateRefusedError: 'branch update' on main, with main unmoved,
+      with uncommitted changes, or with Conflicts (listed).
   10  NotAllowedError: not allowed on that Branch.
 
 EXAMPLES
@@ -76,6 +81,7 @@ EXAMPLES
   cvm branch editor add --course course_123 --person ada rework-intro
   cvm branch status --course course_123 --branch rework-intro
   cvm branch diff --course course_123 --branch rework-intro
+  cvm branch update --course course_123 --branch rework-intro
   cvm branch delete --course course_123 rework-intro`;
 
 const CREATE_HELP = `Start a Branch of a Course from main's head Commit.
@@ -180,6 +186,37 @@ EXAMPLES
   cvm branch diff --course course_123 --branch rework-intro
   cvm branch diff --course course_123 --branch rework-intro | jq -c 'select(.change == "changed")'`;
 
+const UPDATE_HELP = `Update from main: bring main's new Commits into a Branch.
+
+A MERGE, three-way: for each entity, matched by Lineage, the Merge compares
+the Branch's head and main's head with their MERGE BASE (the Commit the Branch
+forked from or last updated to), field by field. A change on one side applies.
+A move (another parent or a new place among siblings) and an edit of the same
+entity both apply. Text fields both sides changed merge line by line. Rows
+with no Lineage (a Clip's Layers, Transcript Words...) are one field of their
+owner. The result is written into the Branch's Draft, each changed entity
+recorded in the Edit Log, and Committed as a MERGE COMMIT with two parents:
+the Branch's head, then main's head. The Merge Base becomes main's head.
+
+Refused, with nothing written (exit 3, BranchUpdateRefusedError):
+  - on main (name the Branch with the global --branch);
+  - when main has not moved since the Merge Base ("up-to-date");
+  - while the Branch has uncommitted changes: Commit them first;
+  - when both sides changed the same thing ("conflicts"): each Conflict names
+    the entity (kind, lineageId, label), the field ("position" for a move,
+    "archived" for an archive against a change, "parent" for a row whose
+    parent the other side archived, "end" for a relation) and its base, ours
+    (the Branch) and theirs (main) values.
+
+OUTPUT FIELDS
+  branch      The Branch updated.
+  commit      The Merge Commit: { id, name, parents: [Branch head, main head] }.
+  mergeBase   The new Merge Base (main's head).
+  changes     How many entities and relations the Merge wrote to the Draft.
+
+EXAMPLES
+  cvm branch update --course course_123 --branch rework-intro`;
+
 const courseOpt = entityIdOption("course", "course");
 
 export const toBranchJson = (branch: BranchView) => ({
@@ -281,6 +318,13 @@ const diffCmd = Command.make("diff", { course: courseOpt }, ({ course }) =>
   })
 ).pipe(Command.withDescription(detail(DIFF_HELP)));
 
+const updateCmd = Command.make("update", { course: courseOpt }, ({ course }) =>
+  Effect.gen(function* () {
+    const svc = yield* BranchOperationsService;
+    yield* emitObject(yield* svc.updateFromMain(course));
+  })
+).pipe(Command.withDescription(detail(UPDATE_HELP)));
+
 export const branchCommand = Command.make("branch").pipe(
   Command.withDescription(detail(BRANCH_HELP)),
   Command.withSubcommands([
@@ -291,5 +335,6 @@ export const branchCommand = Command.make("branch").pipe(
     editorGroup,
     statusCmd,
     diffCmd,
+    updateCmd,
   ])
 );
