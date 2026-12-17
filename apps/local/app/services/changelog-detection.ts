@@ -3,6 +3,7 @@ import {
   isTodoLesson,
 } from "@cvm/core/lib/authoring-status";
 import type { DraftOrCommitState } from "@cvm/core/db/schema";
+import { matchByLineage } from "@cvm/core/services/tree-diff";
 import type { TranscriptItem } from "@/lib/transcript-builder";
 import { toDiffArray } from "@/lib/transcript-builder";
 
@@ -183,12 +184,16 @@ export function detectChanges(
   };
 
   const prevLessonLookup = buildLessonLookup(older);
-  const prevSectionPaths = new Map(
-    older.sections.map((s) => [s.lineageId, s.path])
+  const sectionMatch = matchByLineage(older.sections, newer.sections);
+  const lessonMatch = matchByLineage(
+    older.sections.flatMap((s) => s.lessons),
+    newer.sections.flatMap((s) => s.lessons)
   );
 
   for (const section of newer.sections) {
-    const prevSectionPath = prevSectionPaths.get(section.lineageId);
+    const prevSectionPath = sectionMatch.beforeByLineage.get(
+      section.lineageId
+    )?.path;
     if (
       prevSectionPath !== undefined &&
       hasNameChanged(prevSectionPath, section.path)
@@ -289,20 +294,14 @@ export function detectChanges(
     }
   }
 
-  const currentSectionLineages = new Set(
-    newer.sections.map((s) => s.lineageId)
-  );
-  const currentLessonLineages = new Set(
-    newer.sections.flatMap((s) => s.lessons.map((l) => l.lineageId))
-  );
-
+  const removedSections = new Set(sectionMatch.removed);
   for (const prevSection of older.sections) {
-    if (!currentSectionLineages.has(prevSection.lineageId)) {
+    if (removedSections.has(prevSection)) {
       changes.deletedSections.push({ sectionPath: prevSection.path });
     } else {
       for (const prevLesson of prevSection.lessons) {
         if (
-          !currentLessonLineages.has(prevLesson.lineageId) &&
+          !lessonMatch.afterByLineage.has(prevLesson.lineageId) &&
           lessonHasContent(prevLesson)
         ) {
           changes.deletedLessons.push({

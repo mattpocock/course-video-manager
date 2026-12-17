@@ -53,6 +53,12 @@ VERBS
                                Close an open Branch as "deleted".
   editor add|remove --course <courseId> --person <name> <branch>
                                Grant or take back Branch Editor.
+  status --course <courseId> [--branch <name>]
+                               Uncommitted changes, Commits ahead of main,
+                               and whether main has moved.
+  diff --course <courseId> [--branch <name>]
+                               The Branch's head against main's, per entity
+                               (NDJSON).
 
 EXIT CODES
   3   BranchRefusedError: no open Branch of that name, a closed one, a taken,
@@ -68,6 +74,8 @@ EXAMPLES
   cvm --branch rework-intro video update --title "New title" vid_abc
   cvm course commit --branch rework-intro --name "Rework intro" course_123
   cvm branch editor add --course course_123 --person ada rework-intro
+  cvm branch status --course course_123 --branch rework-intro
+  cvm branch diff --course course_123 --branch rework-intro
   cvm branch delete --course course_123 rework-intro`;
 
 const CREATE_HELP = `Start a Branch of a Course from main's head Commit.
@@ -112,6 +120,65 @@ with any missing ids reported on stderr and exit code 2.
 
 EXAMPLES
   cvm branch get br_abc`;
+
+const TREE_DIFF_FIELDS = `Each change names one entity, matched across the two trees by Lineage:
+  entity      "section" | "lesson" | "video" | "learningGoal" | "clip" |
+              "chapter" | "clipMockup" | "thumbnail".
+  lineageId   Its Lineage.
+  id          Its row id in the newer tree (the older one, if archived).
+  label       Its title, name or line, cut to 60 characters.
+  change      "added" | "archived" | "moved" | "changed". A restored row is
+              "added". Inside an added or archived entity, its own rows are
+              part of that one change.
+  how         On "moved": "parent" (another Section, Lesson or Video) or
+              "order" (among the same siblings).
+  from, to    On "moved": the parent's Lineage before and after.
+  fields      On "changed": the names of the fields that differ. Rows with no
+              Lineage are one field of their owner: a Clip's "layers",
+              "overlays", "transcriptWords", "webLinks" and
+              "agentSessionEntries", a Video's "clipMockupComments".
+or one relation, by its Lineage pair:
+  relation    "learningGoalDependency" | "lessonDependency" |
+              "chapterLearningGoal".
+  change      "added" | "removed".
+  from, to    The dependent (or the Chapter) and the prerequisite (or the
+              Learning Goal).`;
+
+const STATUS_HELP = `Where a Branch stands: what to do next.
+
+Reads the Branch named by the global --branch (main without it). Prints one
+JSON object.
+
+OUTPUT FIELDS
+  branchId, courseId, name
+  head                The Branch's head Commit id (null: never Committed).
+  mergeBase           The Commit it forked from or last merged in.
+  mainHead            main's head Commit id.
+  uncommittedChanges  How many entities and relations differ between the
+                      Branch's Draft and its head: an edit undone stops
+                      counting.
+  commitsAhead        Commits on the Branch that main does not have.
+  mainMoved           true when main's head is no longer the Merge Base.
+  uncommitted         Those changes, as 'cvm branch diff' prints them.
+
+${TREE_DIFF_FIELDS}
+
+EXAMPLES
+  cvm branch status --course course_123 --branch rework-intro
+  cvm branch status --course course_123 --branch rework-intro | jq .uncommittedChanges`;
+
+const DIFF_HELP = `The Tree Diff of a Branch: every change from main's head Commit to the
+Branch's head Commit, one per line (NDJSON). Commit first: the Draft's
+uncommitted changes are not in it ('cvm branch status' lists those).
+
+Reads the Branch named by the global --branch (main without it, which prints
+nothing).
+
+${TREE_DIFF_FIELDS}
+
+EXAMPLES
+  cvm branch diff --course course_123 --branch rework-intro
+  cvm branch diff --course course_123 --branch rework-intro | jq -c 'select(.change == "changed")'`;
 
 const courseOpt = entityIdOption("course", "course");
 
@@ -200,7 +267,29 @@ const editorGroup = Command.make("editor").pipe(
   Command.withSubcommands([editorCmd("add"), editorCmd("remove")])
 );
 
+const statusCmd = Command.make("status", { course: courseOpt }, ({ course }) =>
+  Effect.gen(function* () {
+    const svc = yield* BranchOperationsService;
+    yield* emitObject(yield* svc.getBranchStatus(course));
+  })
+).pipe(Command.withDescription(detail(STATUS_HELP)));
+
+const diffCmd = Command.make("diff", { course: courseOpt }, ({ course }) =>
+  Effect.gen(function* () {
+    const svc = yield* BranchOperationsService;
+    yield* emitNdjson(yield* svc.getBranchDiff(course));
+  })
+).pipe(Command.withDescription(detail(DIFF_HELP)));
+
 export const branchCommand = Command.make("branch").pipe(
   Command.withDescription(detail(BRANCH_HELP)),
-  Command.withSubcommands([listCmd, getCmd, createCmd, deleteCmd, editorGroup])
+  Command.withSubcommands([
+    listCmd,
+    getCmd,
+    createCmd,
+    deleteCmd,
+    editorGroup,
+    statusCmd,
+    diffCmd,
+  ])
 );

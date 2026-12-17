@@ -86,4 +86,10 @@ export const branchService = (client: RpcClient) =>
     removeBranchEditor: rpcMethod((json) =>
       client.rpc.branch.removeBranchEditor.$post({ json })
     ),
+    getBranchStatus: rpcMethod((json) =>
+      client.rpc.branch.getBranchStatus.$post({ json })
+    ),
+    getBranchDiff: rpcMethod((json) =>
+      client.rpc.branch.getBranchDiff.$post({ json })
+    ),
   }) satisfies RemoteService<BranchOperationsService>;
