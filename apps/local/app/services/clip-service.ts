@@ -11,6 +11,7 @@
  */
 
 import { Schema } from "effect";
+import { announceBranchWrite } from "@/features/branch-bar/branch-writes";
 import type { InferSelectModel } from "drizzle-orm";
 import type { clips, chapters, videos } from "@/db/schema";
 import { parse409Message } from "@/services/version-not-draft-message";
@@ -630,6 +631,11 @@ export class ClipServiceRefusal extends Error {
 
 export const CLIP_SERVICE_REFUSAL_STATUS = 422;
 
+const CLIP_SERVICE_READS: ReadonlySet<ClipServiceEvent["type"]> = new Set([
+  "get-timeline",
+  "get-footage-stats",
+]);
+
 /**
  * Creates a ClipService that sends events to the /api/clip-service route.
  * This is the transport used in production by the frontend.
@@ -658,6 +664,7 @@ export function createHttpClipService(): ClipService {
       throw new Error(`ClipService request failed: ${response.status} ${text}`);
     }
 
+    if (!CLIP_SERVICE_READS.has(event.type)) announceBranchWrite();
     return response.json();
   };
 

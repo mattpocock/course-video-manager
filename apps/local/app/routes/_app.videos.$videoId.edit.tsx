@@ -14,6 +14,7 @@ import { Effect } from "effect";
 import { makeLoader } from "@/services/route-action.server";
 import { useRouteLoaderData } from "react-router";
 import { getBackButtonUrl } from "@/features/video-editor/video-editor-selectors";
+import { BranchBar } from "@/features/branch-bar/branch-bar";
 import type { loader as parentLoader } from "./_app.videos.$videoId";
 import type { Route } from "./+types/_app.videos.$videoId.edit";
 
@@ -49,7 +50,8 @@ export const ComponentInner = (props: Route.ComponentProps) => {
       backButtonUrl: getBackButtonUrl(
         parentData.repoId,
         parentData.lessonId,
-        parentData.format
+        parentData.format,
+        parentData.branchParam
       ),
       breadcrumb,
       nextVideoId: parentData.nextVideoId,
@@ -76,7 +78,19 @@ export const ComponentInner = (props: Route.ComponentProps) => {
           {...wiring}
           replay
           layout={({ sidePanel }) => (
-            <EditorLayout navigation={navigation} sidePanel={sidePanel} />
+            <EditorLayout
+              navigation={navigation}
+              sidePanel={sidePanel}
+              banner={
+                <BranchBar
+                  address={{
+                    kind: "video",
+                    videoId: props.loaderData.video.id,
+                  }}
+                  className="rounded-md border"
+                />
+              }
+            />
           )}
         />
       </SectionReviewProvider>

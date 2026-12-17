@@ -2,6 +2,8 @@ import { Cause, Console, Effect, Exit, type ManagedRuntime } from "effect";
 import { data, type RouterContextProvider } from "react-router";
 import type { ActingUser } from "@cvm/core/services/acting-user";
 import type { CurrentLogin } from "@cvm/core/services/current-login";
+import { TargetBranch } from "@cvm/core/services/target-branch";
+import { branchParamOf, isMainParam } from "@/features/branch-bar/branch-param";
 import {
   asSignedIn,
   makeSignInGate,
@@ -67,6 +69,28 @@ const answerSchemaBehind = <E>(error: E): Effect.Effect<never, E> => {
   return message === undefined
     ? Effect.fail(error)
     : Effect.die(data(message, { status: 503 }));
+};
+
+const onBranchOf = <A, E, R>(
+  request: Request,
+  effect: Effect.Effect<A, E, R>
+): Effect.Effect<A, E, R> => {
+  const param = branchParamOf(request.url);
+  return param === null
+    ? effect
+    : Effect.provideService(effect, TargetBranch, TargetBranch.named(param));
+};
+
+export const MAIN_IS_READ_ONLY =
+  "main is read-only: its head Commit changes only by merging a Change Request. Switch to a Branch to edit.";
+
+const refuseOnMain = (request: Request) => {
+  if (isMainParam(branchParamOf(request.url))) {
+    throw data(
+      { ok: false as const, refused: MAIN_IS_READ_ONLY },
+      { status: 409 }
+    );
+  }
 };
 
 function buildErrorPipeline<A, E, R>(
@@ -149,16 +173,20 @@ export function makeLoader<A, E, R extends RouteRequirements>(
   const errorMap: Record<string, number> = {
     ParseError: 400,
     NotFoundError: 404,
+    BranchRefusedError: 404,
     ...config.errors,
   };
 
   return (args) => {
     const effect = asSignedIn(
       args.context,
-      config.effect({
-        request: args.request,
-        params: args.params,
-      })
+      onBranchOf(
+        args.request,
+        config.effect({
+          request: args.request,
+          params: args.params,
+        })
+      )
     );
     return runRouteEffect(
       runtime,
@@ -176,10 +204,13 @@ export function makeAction<A, E, R extends RouteRequirements>(
 ): (args: RouteArgs) => Promise<A> {
   const errorMap: Record<string, number> = {
     ParseError: 400,
+    BranchRefusedError: 409,
+    OffTargetBranchError: 409,
     ...config.errors,
   };
 
   return async (args) => {
+    refuseOnMain(args.request);
     let payload: unknown;
     try {
       if (config.input === "json") {
@@ -196,11 +227,14 @@ export function makeAction<A, E, R extends RouteRequirements>(
 
     const effect = asSignedIn(
       args.context,
-      config.effect({
-        params: args.params,
-        payload,
-        request: args.request,
-      })
+      onBranchOf(
+        args.request,
+        config.effect({
+          params: args.params,
+          payload,
+          request: args.request,
+        })
+      )
     );
 
     return runRouteEffect(

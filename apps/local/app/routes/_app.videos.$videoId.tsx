@@ -15,6 +15,7 @@ import { postSubTabs } from "@/features/video-posting/post-sub-tabs";
 import { type VideoFormat } from "@/features/videos/video-format";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { makeLoader } from "@/services/route-action.server";
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 import { Effect } from "effect";
 import {
   ChevronLeftIcon,
@@ -67,6 +68,7 @@ export const loader = makeLoader({
           previousVideoId,
           videoCount: 1,
           hasExplainerFolder: false,
+          branchParam: null,
         };
       }
 
@@ -87,6 +89,9 @@ export const loader = makeLoader({
         previousVideoId,
         videoCount: lesson.videos.length,
         hasExplainerFolder: false,
+        branchParam: yield* Effect.flatMap(BranchBarService, (bars) =>
+          bars.paramOfVideo(videoId)
+        ),
       };
     }),
 });
@@ -140,6 +145,7 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
     previousVideoId,
     videoCount,
     hasExplainerFolder,
+    branchParam,
   } = loaderData;
 
   const location = useLocation();
@@ -171,7 +177,7 @@ export default function VideoLayout({ loaderData }: Route.ComponentProps) {
               ? "newsletter"
               : "edit";
 
-  const backButtonUrl = getBackButtonUrl(repoId, lessonId, format);
+  const backButtonUrl = getBackButtonUrl(repoId, lessonId, format, branchParam);
 
   // The Video's menu on the breadcrumb, for every tab outside the editor (the
   // editor's own breadcrumb carries its fuller list). Only what this page

@@ -46,7 +46,7 @@ A Course's line of **Commits** with its own **Draft**: a name, an owner, a state
 _Avoid_: Ref, Fork, Stream
 
 **Target Branch**:
-The **Branch** a request names, `cvm --branch <name>`: given on every invocation and never remembered. Its writes land on that Branch's **Draft** and its reads read it; an id from another Branch is written as the row of the same **Lineage** on the Target Branch, and a row with no such Lineage there is refused. Without one, reads read the **Main Branch**.
+The **Branch** a request names, `cvm --branch <name>`, or the `branch` parameter of an app page's URL: given on every request and never remembered. Its writes land on that Branch's **Draft** and its reads read it; an id from another Branch is written as the row of the same **Lineage** on the Target Branch (the CLI), or refused (the app), and a row with no such Lineage there is refused. Without one, reads read the **Main Branch**.
 _Avoid_: Current branch, Checked-out branch
 
 **Branch Editor**:
@@ -80,6 +80,10 @@ _Avoid_: Changeset, Delta
 **Uncommitted changes**:
 How many entities and relations a **Branch**'s **Draft** differs in from its head **Commit**, by **Tree Diff**: one moved and changed counts once. `cvm branch status` prints it, with the Branch's Commits ahead of the **Main Branch** (on its head, not on main's) and whether main's head is still its **Merge Base**.
 _Avoid_: Dirty count, Pending changes
+
+**Branch Bar**:
+The strip on every page that edits a Course (the course page, the Video Editor, the **Diagram** and the teleprompter) naming where its edits land: Course · **Branch** · "N **uncommitted changes**" · a switcher to the same page on another Branch, keeping the **Video** by **Lineage** where that Branch has it. A Course page names its Branch in its URL (`?branch=<name>`; none is the **Main Branch**'s Draft); a Video page reads it from the Video's row. With `?branch=main` it shows main's head **Commit**, read-only, in amber.
+_Avoid_: Branch header, Branch indicator
 
 **Main Branch**:
 A Course's **Branch** named `main`, open forever and owned by nobody. It keeps the author's **Draft**, and its head is the Course's newest Commit, or nothing while the Course has none.

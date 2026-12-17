@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRevalidator } from "react-router";
 import { toast } from "@/components/ui/toast";
 import { makeLoader } from "@/services/route-action.server";
+import { branchParamOf } from "@/features/branch-bar/branch-param";
 import type { Route } from "./+types/_app.courses.$courseId.planning";
 
 export const handle = { fullscreen: true };
@@ -13,7 +14,8 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [
 ];
 
 export const loader = makeLoader({
-  effect: ({ params }) => loadPlanningSeed(params.courseId ?? ""),
+  effect: ({ params, request }) =>
+    loadPlanningSeed(params.courseId ?? "", branchParamOf(request.url)),
 });
 
 function useRevalidateOnFocus(revalidate: () => Promise<void>) {
@@ -36,7 +38,7 @@ export default function Component({ loaderData }: Route.ComponentProps) {
   useRevalidateOnFocus(revalidate);
   return (
     <PlanningDiagramPage
-      key={loaderData.course.id}
+      key={`${loaderData.course.id}:${loaderData.branchParam ?? ""}`}
       revalidate={() => void revalidate()}
       courseId={loaderData.course.id}
       courseName={loaderData.course.name}
@@ -45,6 +47,8 @@ export default function Component({ loaderData }: Route.ComponentProps) {
       draft={loaderData.draft}
       diagram={loaderData.diagram}
       placements={loaderData.placements}
+      branchParam={loaderData.branchParam}
+      readOnly={loaderData.readOnly}
     />
   );
 }

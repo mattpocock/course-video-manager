@@ -55,6 +55,8 @@ import {
   useCourseEditorFailureToast,
 } from "@/features/course-view/use-optimistic-course";
 import { DivergenceReportModal } from "@/features/course-view/divergence-report-modal";
+import { BranchBar } from "@/features/branch-bar/branch-bar";
+import { branchParamOf, withBranch } from "@/features/branch-bar/branch-param";
 
 /** Which sections of the course grid are folded away, remembered per browser. */
 const COLLAPSED_SECTIONS_KEY = "collapsed-sections";
@@ -80,6 +82,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
 export const loader = async (args: Route.LoaderArgs) => {
   const url = new URL(args.request.url);
   const selectedVersionId = url.searchParams.get("versionId");
+  const branchParam = branchParamOf(url);
 
   const viewMode =
     readCookie(args.request.headers.get("Cookie"), "view-mode") === "compact"
@@ -92,6 +95,7 @@ export const loader = async (args: Route.LoaderArgs) => {
         courseId: params.courseId!,
         selectedVersionId,
         viewMode,
+        branchParam,
       }),
   })(args);
 };
@@ -108,18 +112,19 @@ export default function Component(props: Route.ComponentProps) {
   );
 
   const submit = useSubmit();
+  const { branchParam } = loaderData;
 
   const submitEvent = useCallback(
     (event: CourseEditorEvent) => {
       submit(event, {
         method: "post",
         encType: "application/json",
-        action: "/api/course-editor",
+        action: withBranch("/api/course-editor", branchParam),
         navigate: false,
         fetcherKey: courseEditorFetcherKeyForEvent(event),
       });
     },
-    [submit]
+    [submit, branchParam]
   );
 
   const optimisticData = useOptimisticCourse(loaderData);
@@ -266,6 +271,13 @@ export default function Component(props: Route.ComponentProps) {
         <AutofillChaptersProvider>
           <div className="flex flex-1 min-h-0">
             <div className="flex flex-1 min-w-0 flex-col bg-background text-foreground">
+              <BranchBar
+                address={{
+                  kind: "course",
+                  courseId: selectedCourseId,
+                  param: branchParam,
+                }}
+              />
               <div className="flex-1 overflow-y-auto">
                 <div className="p-6">
                   {currentCourse ? (

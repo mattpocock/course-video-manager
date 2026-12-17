@@ -153,8 +153,11 @@ const createCourseOperations = (db: Database) => {
   );
 
   const getCourseNavigationData = Effect.fn("getCourseNavigationData")(
-    function* (id: string) {
-      const draftRow = yield* readDraftRow;
+    function* (id: string, versionId?: string) {
+      const draftRow =
+        versionId === undefined
+          ? yield* readDraftRow
+          : eq(commits.id, versionId);
       const course = yield* makeDbCall(() =>
         db.query.courses.findFirst({
           where: eq(courses.id, id),

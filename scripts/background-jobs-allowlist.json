@@ -107,8 +107,13 @@
   ],
   "network": [
     {
+      "file": "apps/local/app/features/branch-bar/use-branch-bar.ts",
+      "count": 1,
+      "reason": "Browser: GETs the open page's Branch Bar (Branch, switcher options, uncommitted-change count) from the app's own branch-bar resource route while the author is on an editing page, after each write, on focus and every 30 seconds. Quick, watched, not outbound."
+    },
+    {
       "file": "apps/local/app/features/planning-diagram/planning-goal-database.ts",
-      "count": 2,
+      "count": 1,
       "reason": "Browser: POSTs one Planning Diagram goal edit, or one arrow between goal boxes, to the app's own planning-goals or planning-dependencies route action while the author is on the diagram, and answers its refusal. Not outbound."
     },
     {

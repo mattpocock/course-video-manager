@@ -1,4 +1,5 @@
 import { formatDuration } from "@/lib/format-duration";
+import { withBranch } from "@/features/branch-bar/branch-param";
 import type {
   Clip,
   ClipOnDatabase,
@@ -462,9 +463,11 @@ export const getSelectedClipMockup = (
 export const getBackButtonUrl = (
   repoId: string | null,
   lessonId: string | null,
-  format: string
+  format: string,
+  branchParam: string | null = null
 ): string => {
-  if (repoId && lessonId) return `/courses/${repoId}#${lessonId}`;
+  if (repoId && lessonId)
+    return `${withBranch(`/courses/${repoId}`, branchParam)}#${lessonId}`;
   return format === "short" ? "/shorts" : "/videos";
 };
 

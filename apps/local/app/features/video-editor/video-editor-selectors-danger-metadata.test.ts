@@ -256,6 +256,12 @@ describe("getBackButtonUrl", () => {
     );
   });
 
+  it("names the Branch the Video's row belongs to", () => {
+    expect(getBackButtonUrl("repo-1", "lesson-1", "landscape", "rework")).toBe(
+      "/courses/repo-1?branch=rework#lesson-1"
+    );
+  });
+
   it("returns /videos when repoId is missing", () => {
     expect(getBackButtonUrl(null, "lesson-1", "landscape")).toBe("/videos");
   });

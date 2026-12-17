@@ -88,8 +88,15 @@ import {
 import { PlanningAddVideoDialog } from "./planning-add-video-dialog";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
+import { BranchBar } from "@/features/branch-bar/branch-bar";
+import { withBranch } from "@/features/branch-bar/branch-param";
 
 const DROPPED_LESSON_GRAB_OFFSET_Y = 24;
+
+const READ_ONLY_PLACEMENTS = { write: async () => {} };
+const READ_ONLY_DOCUMENT = {
+  save: async (_document: unknown, rev: number) => ({ ok: true as const, rev }),
+};
 
 const PLANNING_SHAPE_UTILS = [LessonShapeUtil, LearningGoalShapeUtil];
 
@@ -124,6 +131,8 @@ export function PlanningDiagramPage({
   diagram,
   placements,
   revalidate,
+  branchParam = null,
+  readOnly = false,
 }: {
   courseId: string;
   courseName: string;
@@ -133,6 +142,8 @@ export function PlanningDiagramPage({
   diagram: SavedPlanningDocument;
   placements: readonly SavedPlacement[];
   revalidate: () => void;
+  branchParam?: string | null;
+  readOnly?: boolean;
 }) {
   const revalidateRef = useRef(revalidate);
   revalidateRef.current = revalidate;
@@ -150,7 +161,11 @@ export function PlanningDiagramPage({
     createDatabasePlanningStore({
       seed,
       newId: () => crypto.randomUUID(),
-      database: planningGoalDatabase(courseId, () => draftRef.current),
+      database: planningGoalDatabase(
+        courseId,
+        () => draftRef.current,
+        branchParam
+      ),
       onRefused: toastStaleWrite,
       onLoopRefused: (loop) =>
         toastLoopRefused(runtimeRef.current?.describeLoop(loop)),
@@ -167,7 +182,9 @@ export function PlanningDiagramPage({
   const [placementStore] = useState(() =>
     createPlacementStore({
       saved: placements,
-      database: planningPlacementDatabase(courseId),
+      database: readOnly
+        ? READ_ONLY_PLACEMENTS
+        : planningPlacementDatabase(courseId),
       onFailed: (error) => {
         log.error("Couldn't save a box's position", error);
         toast.error("Couldn't save where that box is.");
@@ -300,10 +317,14 @@ export function PlanningDiagramPage({
     const documents = documentsRef.current;
     documents?.flush();
     await documents?.settled();
-    const answer = await importLegacy(courseId, {
-      ...diff.request,
-      rev: documents?.rev() ?? diagramRef.current.rev,
-    });
+    const answer = await importLegacy(
+      courseId,
+      {
+        ...diff.request,
+        rev: documents?.rev() ?? diagramRef.current.rev,
+      },
+      branchParam
+    );
     if (!answer.ok) {
       toastStaleWrite(answer.refused);
       revalidateRef.current();
@@ -413,7 +434,9 @@ export function PlanningDiagramPage({
           editor.zoomToFit();
           if (running) startRuntime();
         },
-        database: planningDocumentDatabase(courseId),
+        database: readOnly
+          ? READ_ONLY_DOCUMENT
+          : planningDocumentDatabase(courseId),
         onRefused: toastStaleWrite,
         onFailed: (error) => {
           log.error("Couldn't save the Planning Diagram", error);
@@ -427,7 +450,10 @@ export function PlanningDiagramPage({
       }
       startRuntime();
       editor.clearHistory();
-      const stopSaving = autosaveCanvas(editor, documents, placementStore);
+      if (readOnly) editor.updateInstanceState({ isReadonly: true });
+      const stopSaving = readOnly
+        ? () => {}
+        : autosaveCanvas(editor, documents, placementStore);
       return () => {
         stopSaving();
         documentsRef.current = null;
@@ -437,7 +463,15 @@ export function PlanningDiagramPage({
         setRuntime(null);
       };
     },
-    [courseId, store, placementStore, dispatch, descriptions, lessonVideos]
+    [
+      courseId,
+      store,
+      placementStore,
+      dispatch,
+      descriptions,
+      lessonVideos,
+      readOnly,
+    ]
   );
 
   const paletteHandlers = useMemo<PaletteHandlers>(
@@ -476,7 +510,11 @@ export function PlanningDiagramPage({
       <PlanningRuntimeProvider value={runtime}>
         <PlanningCourseProvider value={courseId}>
           <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
-            <PlanningHeader courseId={courseId} courseName={courseName} />
+            <PlanningHeader
+              courseId={courseId}
+              courseName={courseName}
+              branchParam={branchParam}
+            />
             <div className="flex min-h-0 flex-1">
               {runtime && <PlanningTray runtime={runtime} folding={folding} />}
               <div
@@ -494,6 +532,7 @@ export function PlanningDiagramPage({
                   const lessonId = e.dataTransfer.getData(LESSON_DRAG_TYPE);
                   const editor = editorRef.current;
                   if ((!goalId && !lessonId) || !editor || !runtime) return;
+                  if (readOnly) return;
                   e.preventDefault();
                   e.stopPropagation();
                   const point = editor.screenToPage({
@@ -556,21 +595,29 @@ export function PlanningDiagramPage({
 function PlanningHeader({
   courseId,
   courseName,
+  branchParam,
 }: {
   courseId: string;
   courseName: string;
+  branchParam: string | null;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 px-3">
-      <Link
-        to={`/courses/${courseId}`}
-        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-      >
-        <ArrowLeft className="size-4" />
-        <span className="max-w-48 truncate">{courseName}</span>
-      </Link>
-      <span className="text-zinc-700">/</span>
-      <h1 className="text-sm font-semibold">Planning diagram</h1>
-    </header>
+    <>
+      <BranchBar
+        address={{ kind: "course", courseId, param: branchParam }}
+        className="dark"
+      />
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 px-3">
+        <Link
+          to={withBranch(`/courses/${courseId}`, branchParam)}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <ArrowLeft className="size-4" />
+          <span className="max-w-48 truncate">{courseName}</span>
+        </Link>
+        <span className="text-zinc-700">/</span>
+        <h1 className="text-sm font-semibold">Planning diagram</h1>
+      </header>
+    </>
   );
 }
