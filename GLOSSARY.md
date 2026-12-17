@@ -57,6 +57,14 @@ _Avoid_: Collaborator, Branch member
 The **Commit** a **Branch** forked from or last merged in: the **Main Branch**'s head when the Branch was created.
 _Avoid_: Fork point
 
+**Tree Diff**:
+What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, Lesson Dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.
+_Avoid_: Changeset, Delta
+
+**Uncommitted changes**:
+How many entities and relations a **Branch**'s **Draft** differs in from its head **Commit**, by **Tree Diff**: one moved and changed counts once. `cvm branch status` prints it, with the Branch's Commits ahead of the **Main Branch** (on its head, not on main's) and whether main's head is still its **Merge Base**.
+_Avoid_: Dirty count, Pending changes
+
 **Main Branch**:
 A Course's **Branch** named `main`, open forever and owned by nobody. It keeps the author's **Draft**, and its head is the Course's newest Commit, or nothing while the Course has none.
 _Avoid_: Trunk, Master, Default branch
