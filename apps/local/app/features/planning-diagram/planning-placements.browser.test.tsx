@@ -10,7 +10,6 @@ import {
   type SavedPlacement,
 } from "@/packages/planning-diagram/placement-store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
-import { readCanvasDocument } from "./planning-persistence";
 import {
   boxOf,
   centreOf,
@@ -222,8 +221,6 @@ describe("Placements on the Planning Diagram", () => {
     ).toEqual(["a", "b"]);
     expect(lessonBoxes(editor)).toHaveLength(1);
     const drift = runtime?.drift.get();
-    expect(drift?.deletedGoalBoxes).toEqual([]);
-    expect(drift?.deletedLessonBoxes).toEqual([]);
     expect(drift?.unplacedGoals).toEqual([]);
     expect(routes.writes).toEqual([]);
   });
@@ -375,52 +372,5 @@ describe("a goal's box inside its Lesson's box", () => {
     expect(
       routes.rows().find((p) => p.lineageId === "goal-c-lineage")
     ).toMatchObject({ x: 200, y: 250 });
-  });
-
-  it("saved on the page before goals were children is turned relative on first open", async () => {
-    const routes = fakePlacementRoutes(away);
-    await open(routes);
-    editor.run(
-      () => editor.reparentShapes([boxOf("a").id], editor.getCurrentPageId()),
-      { history: "ignore" }
-    );
-    const legacy = readCanvasDocument(editor);
-    const onPage = { x: boxOf("a").x, y: boxOf("a").y };
-    expect(onPage).toEqual({ x: 1040, y: 580 });
-    const legacyRoutes = fakePlacementRoutes(
-      away.map((p) =>
-        p.lineageId === "goal-a-lineage" ? { ...p, ...onPage } : p
-      )
-    );
-
-    const placements = createPlacementStore({
-      saved: legacyRoutes.rows(),
-      database: legacyRoutes.database,
-      onFailed: (error) => {
-        throw error;
-      },
-      delayMs: 0,
-    });
-    await openDiagramOn(createInMemoryPlanningStore(draft, { newId: nextId }), {
-      placements,
-      document: legacy,
-    });
-    await nextFrame();
-    await nextFrame();
-    await saved(placements);
-
-    expect(boxOf("a")).toMatchObject({
-      parentId: lessonBox().id,
-      x: 40,
-      y: 80,
-    });
-    expect(legacyRoutes.writes).toEqual([
-      {
-        type: "place",
-        kind: "goal",
-        id: "a",
-        spot: { x: 40, y: 80, w: 260, h: 112 },
-      },
-    ]);
   });
 });

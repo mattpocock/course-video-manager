@@ -8,7 +8,7 @@ import {
   planLessonDependencySync,
   type PlanningFlagsInput,
 } from "@/packages/planning-diagram/flags";
-import { planningGeometryFromDocument } from "./document-geometry";
+import { planningGeometryFromPlacements } from "./placement-geometry";
 
 export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
   function* (draftId: string) {
@@ -39,16 +39,31 @@ export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
       })),
     };
     const revs = new Map(lessonRows.flat().map((l) => [l.id, l.rev]));
-    return { input, revs };
+    const lessons = lessonRows
+      .flat()
+      .map((l) => ({ id: l.id, lineageId: l.lineageId }));
+    return { input, revs, goals, lessons };
   }
 );
 
 export const loadCoursePlanningFlags = Effect.fn("loadCoursePlanningFlags")(
   function* (courseId: string, draftId: string) {
     const diagrams = yield* PlanningDiagramOperationsService;
-    const { input } = yield* loadPlanningFlagsInput(draftId);
-    const { document } = yield* diagrams.getPlanningDiagram(courseId);
-    return computePlanningFlags(input, planningGeometryFromDocument(document));
+    const { input, goals, lessons } = yield* loadPlanningFlagsInput(draftId);
+    const placements = yield* diagrams.listPlacements(courseId);
+    const placedGoals = yield* Effect.forEach(goals, (goal) =>
+      diagrams.getPlacement(courseId, "goal", goal.id).pipe(
+        Effect.map((placed) => [
+          { id: goal.id, lineageId: placed.lineageId, lessonId: goal.lessonId },
+        ]),
+        Effect.catchTag("NotFoundError", () => Effect.succeed([]))
+      )
+    );
+    const rows = { lessons, goals: placedGoals.flat() };
+    return computePlanningFlags(
+      input,
+      planningGeometryFromPlacements(placements, rows)
+    );
   }
 );
 

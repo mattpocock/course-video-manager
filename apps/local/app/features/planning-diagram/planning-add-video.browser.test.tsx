@@ -9,6 +9,10 @@ import {
   type PlanningDocument,
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
+import type {
+  PlacementWrite,
+  SavedPlacement,
+} from "@/packages/planning-diagram/placement-store";
 import type { PlanningVideo, VideosByLesson } from "./lesson-videos";
 import { PlanningDiagramPage } from "./planning-diagram-page";
 
@@ -30,16 +34,25 @@ const seed: PlanningSeed = {
   dependencies: [],
 };
 
+const isPlaceWrite = (
+  write: unknown
+): write is Extract<PlacementWrite, { type: "place" }> =>
+  typeof write === "object" &&
+  write !== null &&
+  "type" in write &&
+  write.type === "place";
+
 let server: {
   videos: PlanningVideo[];
   document: PlanningDocument | null;
   rev: number;
+  placements: SavedPlacement[];
 };
 let revalidations = 0;
 
 beforeEach(async () => {
   await page.viewport(1440, 900);
-  server = { videos: [], document: null, rev: 0 };
+  server = { videos: [], document: null, rev: 0, placements: [] };
   revalidations = 0;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
@@ -57,6 +70,15 @@ beforeEach(async () => {
       return Response.json({ videoId: video.id });
     }
     if (url.endsWith("/planning-placements")) {
+      const write: unknown = JSON.parse(String(init?.body));
+      if (isPlaceWrite(write)) {
+        server.placements = [
+          ...server.placements.filter(
+            (p) => p.kind !== write.kind || p.lineageId !== write.id
+          ),
+          { kind: write.kind, lineageId: write.id, ...write.spot },
+        ];
+      }
       return Response.json({ ok: true });
     }
     if (url.endsWith("/planning-diagram")) {
@@ -83,7 +105,8 @@ afterEach(() => {
 
 function openPage(
   videos: VideosByLesson,
-  diagram: SavedPlanningDocument = { document: null, rev: 0 }
+  diagram: SavedPlanningDocument = { document: null, rev: 0 },
+  placements: SavedPlacement[] = []
 ) {
   const router = createMemoryRouter(
     [
@@ -107,7 +130,7 @@ function openPage(
                 lessonRevs: {},
               }}
               diagram={diagram}
-              placements={[]}
+              placements={placements}
               revalidate={() => {
                 revalidations += 1;
               }}
@@ -175,10 +198,13 @@ it("Add Video creates a Video in the Lesson, listed in its box and still there a
   expect(revalidations).toBeGreaterThan(0);
 
   cleanup();
-  await expect.poll(() => JSON.stringify(server.document)).toContain(LESSON);
+  await expect
+    .poll(() => server.placements.map((p) => p.lineageId))
+    .toContain(LESSON);
   openPage(
     { [LESSON]: server.videos },
-    { document: server.document, rev: server.rev }
+    { document: server.document, rev: server.rev },
+    server.placements
   );
 
   await expect
