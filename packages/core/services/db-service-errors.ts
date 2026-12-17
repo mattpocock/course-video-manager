@@ -461,3 +461,50 @@ export class AgentRefusedError extends Data.TaggedError("AgentRefusedError")<{
 export class UserRefusedError extends Data.TaggedError("UserRefusedError")<{
   message: string;
 }> {}
+
+export type BranchRefusedReason =
+  | "unknown"
+  | "closed"
+  | "name-taken"
+  | "reserved-name"
+  | "invalid-name"
+  | "main";
+
+export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
+  courseId: string;
+  branch: string;
+  reason: BranchRefusedReason;
+  openBranches: readonly string[];
+}> {
+  override get message() {
+    const open = `Open Branches: ${this.openBranches.join(", ") || "none"}`;
+    switch (this.reason) {
+      case "unknown":
+        return `Course ${this.courseId} has no Branch named "${this.branch}". ${open}.`;
+      case "closed":
+        return `Branch "${this.branch}" of Course ${this.courseId} is closed, so it takes no writes. ${open}.`;
+      case "name-taken":
+        return `Course ${this.courseId} already has an open Branch named "${this.branch}". ${open}.`;
+      case "reserved-name":
+        return `"${this.branch}" is reserved for the Main Branch; name your Branch something else.`;
+      case "invalid-name":
+        return `"${this.branch}" is not a Branch name: use 1 to 100 letters, digits, ".", "_", "-" or "/", starting with a letter or digit.`;
+      case "main":
+        return `The Main Branch of Course ${this.courseId} is never deleted.`;
+    }
+  }
+}
+
+export class OffTargetBranchError extends Data.TaggedError(
+  "OffTargetBranchError"
+)<{
+  courseId: string;
+  versionId: string;
+  fromBranch: string;
+  branch: string;
+  targetDraftId: string;
+}> {
+  override get message() {
+    return `This write names a row of Branch "${this.fromBranch}" (in ${this.versionId}), and Branch "${this.branch}" has no row of the same Lineage to write instead. Nothing was written.`;
+  }
+}

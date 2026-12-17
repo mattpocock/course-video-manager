@@ -21,6 +21,7 @@ import {
   type CopyPathName as PathName,
 } from "./version-copy-manifest.js";
 import { ActingUser } from "./acting-user.js";
+import { createBranchOperations } from "./db-branch-operations.server.js";
 
 const runAsTestUser = <A, E>(effect: Effect.Effect<A, E, ActingUser>) =>
   Effect.runPromise(Effect.provide(effect, ActingUser.test));
@@ -226,6 +227,28 @@ const RUN_PATH: Record<
       }).pipe(Effect.provide(versionLayer))
     );
     return result.commit.id;
+  },
+  branchCreate: async ({ course }) => {
+    const branch = await Effect.runPromise(
+      Effect.gen(function* () {
+        const versionOps = yield* CommitOperationsService;
+        yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
+        });
+        return yield* createBranchOperations(db()).createBranch(
+          course.id,
+          "work"
+        );
+      }).pipe(Effect.provide(versionLayer))
+    );
+    const [draft] = await testDb
+      .select({ id: schema.commits.id })
+      .from(schema.commits)
+      .where(eq(schema.commits.branchId, branch.id));
+    if (draft === undefined) throw new Error("the Branch has no Draft");
+    return draft.id;
   },
   duplicateCourse: async ({ course }) => {
     const result = await Effect.runPromise(

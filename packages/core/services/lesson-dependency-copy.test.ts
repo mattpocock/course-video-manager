@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../db/schema.js";
 import { CourseOperationsService } from "./db-course-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
+import { createBranchOperations } from "./db-branch-operations.server.js";
 import {
   run,
   only,
@@ -121,6 +122,27 @@ describe("Lesson Dependencies across copies", () => {
     const v2 = await commit(seed.course.id, "v2");
 
     expect(await dependencyTitlesByLessonTitle(v2.id)).toEqual({
+      "01.01-welcome": [],
+      "01.02-setup": ["01.01-welcome"],
+    });
+  });
+
+  it("a Branch points each dependency at the Branch's own copy of the Lesson", async () => {
+    const seed = await seedWhereSetupDependsOnWelcome();
+    const v1 = await commit(seed.course.id, "v1");
+
+    const branch = await run(
+      createBranchOperations(testDb).createBranch(seed.course.id, "work")
+    );
+    const draft = only(
+      await testDb
+        .select({ id: schema.commits.id })
+        .from(schema.commits)
+        .where(eq(schema.commits.branchId, branch.id))
+    );
+
+    expect(draft.id).not.toBe(v1.id);
+    expect(await dependencyTitlesByLessonTitle(draft.id)).toEqual({
       "01.01-welcome": [],
       "01.02-setup": ["01.01-welcome"],
     });

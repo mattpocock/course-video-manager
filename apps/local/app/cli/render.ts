@@ -88,6 +88,8 @@ const EXIT_CODES: Record<string, number> = {
   VideoFileInCommitError: 3,
   LearningGoalDependencyLoopError: 9,
   NotAllowedError: 10,
+  BranchRefusedError: 3,
+  OffTargetBranchError: 3,
   UserRefusedError: 3,
   LoginRequestLimitError: 4,
   AgentRefusedError: 3,

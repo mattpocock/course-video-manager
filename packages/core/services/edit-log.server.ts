@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, lte, or } from "drizzle-orm";
 import { Context, Effect, Option } from "effect";
 import {
+  branches,
   chapters,
   clipMockups,
   clips,
@@ -45,20 +46,37 @@ export interface RecordEditInput extends EditTarget {
 interface Resolved {
   readonly lineage: string;
   readonly courseId: string | null;
+  readonly branch: string;
 }
+
+interface Place {
+  readonly courseId: string | null;
+  readonly branch: string;
+}
+
+const NOWHERE: Place = { courseId: null, branch: MAIN_BRANCH };
 
 const createCourseWalk = (db: Database) => {
   const first = <A>(query: Promise<A[]>) =>
     tryDb(() => query).pipe(Effect.map((rows) => rows[0]));
-  const ofVersion = (versionId: string | null | undefined) =>
+  const ofVersion = (
+    versionId: string | null | undefined
+  ): Effect.Effect<Place, UnknownDBServiceError> =>
     versionId
       ? first(
           db
-            .select({ courseId: commits.repoId })
+            .select({ courseId: commits.repoId, branch: branches.name })
             .from(commits)
+            .leftJoin(branches, eq(branches.id, commits.branchId))
             .where(eq(commits.id, versionId))
-        ).pipe(Effect.map((row) => row?.courseId ?? null))
-      : Effect.succeed(null);
+        ).pipe(
+          Effect.map((row): Place =>
+            row === undefined
+              ? NOWHERE
+              : { courseId: row.courseId, branch: row.branch ?? MAIN_BRANCH }
+          )
+        )
+      : Effect.succeed(NOWHERE);
   const ofSection = (sectionId: string | null | undefined) =>
     sectionId
       ? first(
@@ -67,7 +85,7 @@ const createCourseWalk = (db: Database) => {
             .from(sections)
             .where(eq(sections.id, sectionId))
         ).pipe(Effect.flatMap((row) => ofVersion(row?.commitId)))
-      : Effect.succeed(null);
+      : Effect.succeed(NOWHERE);
   const ofLesson = (lessonId: string | null | undefined) =>
     lessonId
       ? first(
@@ -76,7 +94,7 @@ const createCourseWalk = (db: Database) => {
             .from(lessons)
             .where(eq(lessons.id, lessonId))
         ).pipe(Effect.flatMap((row) => ofSection(row?.sectionId)))
-      : Effect.succeed(null);
+      : Effect.succeed(NOWHERE);
   const ofVideo = (videoId: string | null | undefined) =>
     videoId
       ? first(
@@ -85,7 +103,7 @@ const createCourseWalk = (db: Database) => {
             .from(videos)
             .where(eq(videos.id, videoId))
         ).pipe(Effect.flatMap((row) => ofLesson(row?.lessonId)))
-      : Effect.succeed(null);
+      : Effect.succeed(NOWHERE);
   const ofClip = (clipId: string | null | undefined) =>
     clipId
       ? first(
@@ -94,7 +112,7 @@ const createCourseWalk = (db: Database) => {
             .from(clips)
             .where(eq(clips.id, clipId))
         ).pipe(Effect.flatMap((row) => ofVideo(row?.videoId)))
-      : Effect.succeed(null);
+      : Effect.succeed(NOWHERE);
   return { first, ofVersion, ofSection, ofLesson, ofVideo, ofClip };
 };
 
@@ -106,16 +124,16 @@ const resolveTarget = (
   const resolved = <A>(
     query: Promise<A[]>,
     lineageOf: (row: A) => string,
-    courseOf: (row: A) => Effect.Effect<string | null, UnknownDBServiceError>
+    placeOf: (row: A) => Effect.Effect<Place, UnknownDBServiceError>
   ) =>
     walk.first(query).pipe(
       Effect.flatMap((row) =>
         row === undefined
           ? Effect.succeed(undefined)
-          : courseOf(row).pipe(
-              Effect.map((courseId): Resolved => ({
+          : placeOf(row).pipe(
+              Effect.map((place): Resolved => ({
                 lineage: lineageOf(row),
-                courseId,
+                ...place,
               }))
             )
       )
@@ -191,13 +209,13 @@ const resolveTarget = (
       return resolved(
         db.select().from(commits).where(eq(commits.id, id)),
         (row) => row.id,
-        (row) => Effect.succeed(row.repoId)
+        (row) => walk.ofVersion(row.id)
       );
     case "course-member":
       return resolved(
         db.select().from(courseMembers).where(eq(courseMembers.id, id)),
         (row) => row.userId,
-        (row) => Effect.succeed(row.courseId)
+        (row) => Effect.succeed({ courseId: row.courseId, branch: MAIN_BRANCH })
       );
   }
 };
@@ -227,7 +245,7 @@ export const recordEdit = Effect.fn("recordEdit")(function* (
     db.insert(edits).values({
       userId: user.id,
       courseId: resolved.courseId,
-      branch: MAIN_BRANCH,
+      branch: resolved.branch,
       entityKind: input.kind,
       entityLineage: resolved.lineage,
       action: input.action,

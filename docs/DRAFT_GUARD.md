@@ -78,3 +78,16 @@ whole act records one Edit per entity. A reorder records a `move` for the
 entity the caller says it moved, or, from a drag that does not say, for those
 outside the longest run that kept its order. The Edit Log's coverage of the
 rest of the write surface is #3008.
+
+## Branches
+
+Every Draft belongs to a Branch (#3029). The guard asks `authorize` for
+`draft.edit` on `main`'s Draft and `branch.edit` on any other Branch's (its
+owner, its Branch Editors, Admins). When the request names a Target Branch
+(`cvm --branch <name>`, the `x-cvm-branch` header), a row outside that Branch's
+Draft fails with `OffTargetBranchError`, even another Draft's: a write to the
+wrong Branch is a stranded write too. The remote app then swaps each id in the
+request for the row of the same Lineage on the Target Branch
+(`branch-redirect.server.ts`) and runs it again, noting each swap; a row with
+no such Lineage is refused. A closed Branch, or a name no open Branch has,
+fails with `BranchRefusedError`.

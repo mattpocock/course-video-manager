@@ -34,7 +34,7 @@ OUTPUT FIELDS (one JSON object per line)
   at          When it was made (ISO).
   user        The Acting User's name.
   courseId    The Course it touched; null for none (e.g. a standalone Video).
-  branch      Always "main" until Branches exist.
+  branch      The Branch it landed on ("main" unless written with --branch).
   kind        section | lesson | video | clip | chapter | learning-goal |
               clip-mockup | overlay | clip-web-link | posting-queue-entry |
               commit | course-member

@@ -1,12 +1,15 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
-import { courseMembers } from "../db/schema.js";
+import { branchEditors, courseMembers } from "../db/schema.js";
 import { users } from "../db/schema-user.js";
 import {
   decide,
+  decideOnBranch,
   isCourseAction,
   type Action,
+  type BranchAction,
+  type BranchRole,
   type Rights,
   type Subject,
 } from "../features/users/actions.js";
@@ -110,6 +113,71 @@ export const authorize = (
 
 export const authorizeOnAnyCourse = (db: Database, action: Action) =>
   decideFor(db, action, "any");
+
+export interface BranchToAuthorize {
+  readonly id: string;
+  readonly courseId: string;
+  readonly name: string;
+  readonly ownerId: string | null;
+}
+
+const personOf = (db: Database, userId: string | null) =>
+  userId === null
+    ? Effect.succeed(null)
+    : tryDb(() =>
+        db
+          .select({ id: users.id, ownerId: users.ownerId })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1)
+      ).pipe(Effect.map(([row]) => (row ? (row.ownerId ?? row.id) : null)));
+
+const roleOn = (db: Database, branch: BranchToAuthorize, personId: string) =>
+  Effect.gen(function* () {
+    if ((yield* personOf(db, branch.ownerId)) === personId) {
+      const owner: BranchRole = "owner";
+      return owner;
+    }
+    const editors = yield* tryDb(() =>
+      db
+        .select({ userId: branchEditors.userId })
+        .from(branchEditors)
+        .innerJoin(users, eq(users.id, branchEditors.userId))
+        .where(
+          and(
+            eq(branchEditors.branchId, branch.id),
+            sql`coalesce(${users.ownerId}, ${users.id}) = ${personId}`
+          )
+        )
+        .limit(1)
+    );
+    const role: BranchRole = editors.length > 0 ? "editor" : null;
+    return role;
+  });
+
+export const authorizeBranch = Effect.fn("authorizeBranch")(function* (
+  db: Database,
+  action: BranchAction,
+  branch: BranchToAuthorize
+) {
+  const user = yield* ActingUser;
+  const refused = new NotAllowedError({
+    action,
+    courseId: branch.courseId,
+    user: user.name,
+    reason:
+      action === "branch.edit"
+        ? `${user.name} may not edit Branch "${branch.name}" of Course ${branch.courseId}: only its owner, its Branch Editors and Admins may`
+        : `${user.name} may not ${action === "branch.delete" ? "delete Branch" : "manage the Branch Editors of"} "${branch.name}" of Course ${branch.courseId}: only its owner and Admins may`,
+  });
+  const facts = yield* factsOf(db, user.id);
+  if (facts === null) return yield* refused;
+  const membership = yield* membershipOf(db, facts.personId, branch.courseId);
+  const role = yield* roleOn(db, branch, facts.personId);
+  if (!decideOnBranch(facts.subject, action, membership, role)) {
+    return yield* refused;
+  }
+});
 
 export const readableCourseIds = Effect.fn("readableCourseIds")(function* (
   db: Database

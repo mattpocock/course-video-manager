@@ -38,12 +38,24 @@ As a verb, to Commit is to record the **Draft** as a new Commit with a name and 
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
 **Draft**:
-A Course's one mutable working copy, and the only thing that accepts writes. It is never a Commit.
+A **Branch**'s one mutable working copy, and the only thing that accepts writes. It is never a Commit. Each Branch has its own; "the Course's Draft" is its **Main Branch**'s.
 _Avoid_: Working tree, Workspace, Draft Version, Current version, Working version
 
 **Branch**:
-A Course's line of **Commits**: a name, an owner, a state (open, merged or deleted) and a head Commit, its newest, which each Commit made on it moves forward. A name is unique among a Course's open Branches, and `main` is reserved. A Branch is never deleted: closing one keeps its name, owner and history. For now every Course has exactly one, its **Main Branch**.
+A Course's line of **Commits** with its own **Draft**: a name, an owner, a state (open, merged or deleted) and a head Commit, its newest, which each Commit made on it moves forward. Any **Member** may create one from the **Main Branch**'s head: its Draft is a copy of that Commit, every row keeping its **Lineage**, and that Commit is its **Merge Base**. Whoever creates it owns it. Its owner, its **Branch Editors** and **Admins** edit and Commit it; its owner and Admins delete it and manage its Branch Editors. A name is unique among a Course's open Branches, and `main` is reserved. A Branch is never deleted: closing one keeps its name, owner and history, and drops its Draft; a closed Branch takes no writes.
 _Avoid_: Ref, Fork, Stream
+
+**Target Branch**:
+The **Branch** a request names, `cvm --branch <name>`: given on every invocation and never remembered. Its writes land on that Branch's **Draft** and its reads read it; an id from another Branch is written as the row of the same **Lineage** on the Target Branch, and a row with no such Lineage there is refused. Without one, reads read the **Main Branch**.
+_Avoid_: Current branch, Checked-out branch
+
+**Branch Editor**:
+A **User** a **Branch**'s owner (or an **Admin**) lets edit and Commit that Branch as the owner does. An **Agent** acts as its owner's Branch Editor. `cvm branch editor` manages them.
+_Avoid_: Collaborator, Branch member
+
+**Merge Base**:
+The **Commit** a **Branch** forked from or last merged in: the **Main Branch**'s head when the Branch was created.
+_Avoid_: Fork point
 
 **Main Branch**:
 A Course's **Branch** named `main`, open forever and owned by nobody. It keeps the author's **Draft**, and its head is the Course's newest Commit, or nothing while the Course has none.
@@ -649,7 +661,7 @@ The append-only record of who changed what, when: one **Edit** per write to the 
 _Avoid_: Audit log, History, Activity feed
 
 **Edit**:
-One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit; the Person's id, for a **Member**) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
+One entry in the **Edit Log**: the **Acting User**, the time, the Course, the **Branch** it landed on, the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit; the Person's id, for a **Member**) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
 _Avoid_: Change, Event, Revision
 
 ### Remote access

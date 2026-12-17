@@ -8,6 +8,7 @@ import { cliRuntime, type CliServices } from "./layer";
 import { CliOutput } from "./output";
 import { renderToExitCode } from "./render";
 import { retiredNounRefusal } from "./retired-nouns";
+import { onBranch, takeBranchFlag } from "./branch-flag";
 
 /**
  * A Console implementation that routes @effect/cli's built-in writes through the
@@ -92,26 +93,34 @@ const cliRun = Command.run(rootCommand, {
  * const code = await cliRuntime.runPromise(
  *   buildProgram(["video", "list"]).pipe(Effect.provide(out.layer))
  * );
+ *
+ * The global `--branch <name>` is taken off `argv` first and names the
+ * invocation's Target Branch (see ./branch-flag.ts).
  */
 export const buildProgram = (
-  argv: ReadonlyArray<string>
-): Effect.Effect<number, never, CliServices | CliOutput> =>
+  userArgv: ReadonlyArray<string>
+): Effect.Effect<number, never, CliServices | CliOutput> => {
+  const { argv, branch } = takeBranchFlag(userArgv);
   // @effect/cli's `run` always drops the first two argv entries (it assumes
   // `node <script> ...`). `argv` here is the USER args (everything after
   // `cvm`), so prepend two placeholder tokens to keep them intact.
-  renderToExitCode(
-    retiredNounRefusal(argv) ??
-      Effect.flatMap(CliOutput, (out) =>
-        cliRun(["node", CLI_NAME, ...argv]).pipe(
-          Effect.provide(CliConfig.layer({ showBuiltIns: false })),
-          Effect.provide(NodeContext.layer),
-          // Route @effect/cli's built-in Console writes through the CliOutput seam
-          // so validation prose never leaks onto the real stderr (contract: STDERR
-          // is a single JSON object emitted by renderToExitCode).
-          Effect.withConsole(makeCliConsole(out))
+  return onBranch(
+    branch,
+    renderToExitCode(
+      retiredNounRefusal(argv) ??
+        Effect.flatMap(CliOutput, (out) =>
+          cliRun(["node", CLI_NAME, ...argv]).pipe(
+            Effect.provide(CliConfig.layer({ showBuiltIns: false })),
+            Effect.provide(NodeContext.layer),
+            // Route @effect/cli's built-in Console writes through the CliOutput seam
+            // so validation prose never leaks onto the real stderr (contract: STDERR
+            // is a single JSON object emitted by renderToExitCode).
+            Effect.withConsole(makeCliConsole(out))
+          )
         )
-      )
+    )
   );
+};
 
 const runsWithNoCredential = (argv: ReadonlyArray<string>): boolean => {
   const [noun, verb] = argv;
