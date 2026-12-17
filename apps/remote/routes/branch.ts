@@ -54,4 +54,22 @@ export const branchRoutes = (runtime: RemoteRuntime) =>
         "removeBranchEditor",
         "branch.editor.manage"
       )
+    )
+    .post(
+      "/getBranchStatus",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "getBranchStatus",
+        reads(["course", 0])
+      )
+    )
+    .post(
+      "/getBranchDiff",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "getBranchDiff",
+        reads(["course", 0])
+      )
     );

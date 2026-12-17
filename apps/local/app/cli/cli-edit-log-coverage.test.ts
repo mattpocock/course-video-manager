@@ -81,6 +81,7 @@ const READS = new Set(
     "diagram/searchDiagrams diagram/listSnapshotsWithClips",
     "diagram-component/listComponentFragments",
     "branch/listBranches branch/getBranch",
+    "branch/getBranchStatus branch/getBranchDiff",
   ]
     .flatMap((line) => line.split(" "))
     .map((path) => `/rpc/${path}`)
