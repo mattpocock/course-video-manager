@@ -29,6 +29,7 @@ const PLANNING_SURFACES: readonly {
       "/courses/:id/planning",
       "/courses/:id/archived-lessons",
       "/courses/:id/members",
+      "/courses/:id/branches",
       "/courses/:id/changelog",
       "/archived-courses",
       "/api/course-editor",

@@ -4,7 +4,15 @@ import {
 } from "@/features/action-menu/action-menu";
 import type { ActionMenuGroups } from "@/features/action-menu/action-menu-model";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
-import { Archive, FileText, FileX, Network, Upload, Users } from "lucide-react";
+import {
+  Archive,
+  FileText,
+  FileX,
+  GitBranch,
+  Network,
+  Upload,
+  Users,
+} from "lucide-react";
 
 /** Every action the Course menu offers. The door that renders the menu decides how each one runs. */
 export type CourseMenuAction =
@@ -12,6 +20,7 @@ export type CourseMenuAction =
   | "preview-changelog"
   | "view-archived-lessons"
   | "view-members"
+  | "view-branches"
   | "rename"
   | "unarchive"
   | "duplicate"
@@ -65,6 +74,11 @@ export function courseMenuGroups(
         label: "Members",
         icon: Users,
         onSelect: () => run("view-members"),
+      },
+      {
+        label: "Branches",
+        icon: GitBranch,
+        onSelect: () => run("view-branches"),
       },
     ],
     edit: [

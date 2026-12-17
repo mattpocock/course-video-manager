@@ -34,6 +34,8 @@ export const EDIT_ENTITY_KINDS = [
   "learning-goal-dependency",
   "planning-diagram",
   "placement",
+  "branch",
+  "branch-editor",
 ] as const;
 
 export type EditEntityKind = (typeof EDIT_ENTITY_KINDS)[number];

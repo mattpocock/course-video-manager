@@ -11,7 +11,7 @@ import {
   thumbnails,
   videos,
 } from "../db/schema.js";
-import type { EditEntityKind } from "../db/schema-edit.js";
+import type { RowEditKind } from "./edit-log.server.js";
 import { type ClipChildField } from "./copy-child-rows.js";
 import {
   loadVersionTree,
@@ -82,10 +82,7 @@ export const PARENT_KIND: Record<TreeEntityKind, TreeEntityKind | null> = {
   thumbnail: "video",
 };
 
-export const EDIT_KIND: Record<
-  TreeEntityKind,
-  Exclude<EditEntityKind, "placement">
-> = {
+export const EDIT_KIND: Record<TreeEntityKind, RowEditKind> = {
   section: "section",
   lesson: "lesson",
   video: "video",

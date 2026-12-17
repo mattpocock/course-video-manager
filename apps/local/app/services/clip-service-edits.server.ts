@@ -1,4 +1,7 @@
-import type { RecordEditInput } from "@cvm/core/services/edit-log.server";
+import type {
+  RecordEditInput,
+  RowEditKind,
+} from "@cvm/core/services/edit-log.server";
 import type { ClipServiceEvent } from "./clip-service";
 
 export const editsOfClipServiceEvent = (
@@ -6,7 +9,7 @@ export const editsOfClipServiceEvent = (
   result: unknown
 ): RecordEditInput[] => {
   const each = (
-    kind: Exclude<RecordEditInput["kind"], "placement">,
+    kind: RowEditKind,
     ids: readonly string[],
     action: RecordEditInput["action"]
   ): RecordEditInput[] => [...new Set(ids)].map((id) => ({ kind, id, action }));

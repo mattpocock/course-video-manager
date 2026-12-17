@@ -152,7 +152,7 @@ export const buildWorld = (db: TestDb) =>
     } satisfies World;
   });
 
-type Write = {
+export type Write = {
   readonly setup?: (
     w: World
   ) => Effect.Effect<unknown, unknown, RemoteServices>;

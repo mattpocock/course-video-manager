@@ -24,6 +24,9 @@ export const branchBarUrl = (address: BranchBarAddress): string =>
 export const coursePageHref = (bar: BranchBar): string =>
   withBranch(`/courses/${encodeURIComponent(bar.courseId)}`, bar.param);
 
+export const branchesPageHref = (bar: BranchBar): string =>
+  `/courses/${encodeURIComponent(bar.courseId)}/branches`;
+
 const hasVideo = (
   option: BranchBarOption | VideoBranchBarOption
 ): option is VideoBranchBarOption => "videoId" in option;
