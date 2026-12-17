@@ -28,4 +28,30 @@ export const branchRoutes = (runtime: RemoteRuntime) =>
           )
         )
       )
+    )
+    .post(
+      "/createBranch",
+      forward(runtime, BranchOperationsService, "createBranch", "branch.create")
+    )
+    .post(
+      "/deleteBranch",
+      forward(runtime, BranchOperationsService, "deleteBranch", "branch.delete")
+    )
+    .post(
+      "/addBranchEditor",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "addBranchEditor",
+        "branch.editor.manage"
+      )
+    )
+    .post(
+      "/removeBranchEditor",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "removeBranchEditor",
+        "branch.editor.manage"
+      )
     );

@@ -1,8 +1,9 @@
 import { type Database } from "./drizzle-service.server.js";
 import { commits, lessons, sections } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
-import { and, eq } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 import { Effect } from "effect";
+import { readDraftRow } from "./draft-row.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -92,6 +93,16 @@ export const createVersionSuccessorOps = (db: Database) => {
     repoId: string,
     lineageId: string
   ) =>
+    Effect.flatMap(readDraftRow, (draftRow) =>
+      draftByLineageIn(entity, repoId, lineageId, draftRow)
+    );
+
+  const draftByLineageIn = (
+    entity: SuccessorEntity,
+    repoId: string,
+    lineageId: string,
+    draftRow: SQL
+  ) =>
     entity === "section"
       ? makeDbCall(() =>
           db
@@ -106,7 +117,7 @@ export const createVersionSuccessorOps = (db: Database) => {
             .where(
               and(
                 eq(commits.repoId, repoId),
-                eq(commits.commitState, "draft"),
+                draftRow,
                 eq(sections.lineageId, lineageId)
               )
             )
@@ -126,7 +137,7 @@ export const createVersionSuccessorOps = (db: Database) => {
             .where(
               and(
                 eq(commits.repoId, repoId),
-                eq(commits.commitState, "draft"),
+                draftRow,
                 eq(lessons.lineageId, lineageId)
               )
             )

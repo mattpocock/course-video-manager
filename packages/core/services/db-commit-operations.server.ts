@@ -10,10 +10,10 @@ import {
   sections,
   videos,
 } from "../db/schema.js";
-import { mainBranchHeadId } from "./db-branch-operations.server.js";
+import { mainBranchHeadId } from "./branch-lookup.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, desc, eq, isNull } from "drizzle-orm";
-import { isDraftRow } from "./draft-row.js";
+import { readCommitOrDraftRow, readDraftRow } from "./draft-row.js";
 import { Effect } from "effect";
 import { attachDerivedPaths } from "./path-projection.js";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
@@ -49,9 +49,10 @@ const createCommitOperations = (db: Database) => {
   const getDraftAndCommits = Effect.fn("getDraftAndCommits")(function* (
     repoId: string
   ) {
+    const listed = yield* readCommitOrDraftRow;
     const versions = yield* makeDbCall(() =>
       db.query.commits.findMany({
-        where: eq(commits.repoId, repoId),
+        where: and(eq(commits.repoId, repoId), listed),
         orderBy: desc(commits.createdAt),
         with: { madeBy: madeByColumns, parents: parentsRelation },
       })
@@ -60,9 +61,10 @@ const createCommitOperations = (db: Database) => {
   });
 
   const findDraftRow = Effect.fn("findDraftRow")(function* (repoId: string) {
+    const draftRow = yield* readDraftRow;
     const draft = yield* makeDbCall(() =>
       db.query.commits.findFirst({
-        where: and(eq(commits.repoId, repoId), isDraftRow),
+        where: and(eq(commits.repoId, repoId), draftRow),
         with: { madeBy: madeByColumns },
       })
     );

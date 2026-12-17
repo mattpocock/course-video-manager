@@ -11,6 +11,8 @@ import {
 import * as schema from "../db/schema.js";
 import { COPY_PATHS } from "./version-copy-manifest.js";
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
+import { createBranchOperations } from "./db-branch-operations.server.js";
+import { eq } from "drizzle-orm";
 import {
   columnNamesBelow,
   generateTreeBelow,
@@ -211,6 +213,64 @@ describe("Commit round trip — the Commit is the Draft, row for row", () => {
         );
       } else {
         expect(copy.get(name), `"${name}" is notCopied`).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("Branch create round trip — the Branch's Draft is main's head Commit, row for row", () => {
+  it("carries every column of every copied table, Lineage kept, with ids remapped", async () => {
+    const { course } = await generateVersionTree();
+
+    const { commit, draftId } = await Effect.runPromise(
+      Effect.gen(function* () {
+        const versionOps = yield* CommitOperationsService;
+        const { commit } = yield* versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
+        });
+        const branch = yield* createBranchOperations(
+          DrizzleService.make(testDb)
+        ).createBranch(course.id, "work");
+        expect(branch.head?.id).toBe(commit.id);
+        expect(branch.mergeBase).toBe(commit.id);
+        const [draft] = yield* Effect.promise(() =>
+          testDb
+            .select({
+              id: schema.commits.id,
+              state: schema.commits.commitState,
+            })
+            .from(schema.commits)
+            .where(eq(schema.commits.branchId, branch.id))
+        );
+        if (draft === undefined) throw new Error("the Branch has no Draft");
+        expect(draft.state).toBe("draft");
+        return { commit, draftId: draft.id };
+      }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
+    );
+
+    const of = await signaturesBelow(
+      testDb,
+      ROOT,
+      NOT_CARRIED,
+      COPY_PATHS.branchCreate.tables
+    );
+    const head = of(commit.id);
+    const branchDraft = of(draftId);
+    for (const [name, decision] of Object.entries(
+      COPY_PATHS.branchCreate.tables
+    )) {
+      if (decision === "copied") {
+        expect(
+          head.get(name)?.length ?? 0,
+          `the head Commit has no "${name}"`
+        ).toBeGreaterThan(0);
+        expect(branchDraft.get(name), `"${name}" did not round-trip`).toEqual(
+          head.get(name)
+        );
+      } else {
+        expect(branchDraft.get(name), `"${name}" is notCopied`).toEqual([]);
       }
     }
   });

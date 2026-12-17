@@ -10,8 +10,14 @@ import {
   SCHEMA_VERSION,
   SCHEMA_VERSION_HEADER,
 } from "@cvm/core/rpc/schema-version";
-import { decodeRpcError, isRpcFailure } from "@cvm/core/rpc/wire";
-import { Effect } from "effect";
+import {
+  BRANCH_HEADER,
+  decodeRpcError,
+  isRpcFailure,
+  type RpcBranchEcho,
+} from "@cvm/core/rpc/wire";
+import { Effect, FiberRef } from "effect";
+import { CliBranch, requestBranch } from "./branch-flag";
 import { hc } from "hono/client";
 import type { ClientResponse } from "hono/client";
 
@@ -66,14 +72,18 @@ export const makeRpcClient = (config: RpcClientConfig): RpcClient => {
 
   return hc<RemoteApp>(config.baseUrl, {
     ...(config.fetch ? { fetch: config.fetch } : {}),
-    headers: {
-      authorization: `Bearer ${config.token}`,
-      // Stated on EVERY request rather than negotiated once: there is no
-      // session here, and a per-request header is what lets a deploy that
-      // lands mid-command be caught by the next one.
-      ...(claim === "unstated"
-        ? {}
-        : { [SCHEMA_VERSION_HEADER]: String(claim) }),
+    headers: () => {
+      const branch = requestBranch.getStore();
+      return {
+        authorization: `Bearer ${config.token}`,
+        // Stated on EVERY request rather than negotiated once: there is no
+        // session here, and a per-request header is what lets a deploy that
+        // lands mid-command be caught by the next one.
+        ...(claim === "unstated"
+          ? {}
+          : { [SCHEMA_VERSION_HEADER]: String(claim) }),
+        ...(branch === undefined ? {} : { [BRANCH_HEADER]: branch }),
+      };
     },
   });
 };
@@ -174,8 +184,12 @@ export const callRpc = <A>(
   ...args: ReadonlyArray<unknown>
 ): Effect.Effect<A, WireError> =>
   Effect.gen(function* () {
+    const branch = yield* FiberRef.get(CliBranch);
     const response = yield* Effect.tryPromise({
-      try: () => send(wireArgs(args)),
+      try: () =>
+        branch === null
+          ? send(wireArgs(args))
+          : requestBranch.run(branch.name, () => send(wireArgs(args))),
       catch: (cause) =>
         new TransportError({
           message: `could not reach the Course Video Manager API: ${String(cause)}`,
@@ -211,6 +225,9 @@ export const callRpc = <A>(
         message: "the Course Video Manager API answered in an unknown shape",
       });
     }
+
+    const echo = (body as { branch?: RpcBranchEcho }).branch;
+    if (branch !== null && echo !== undefined) branch.echoes.push(echo);
 
     return (body as { value: A }).value;
   });

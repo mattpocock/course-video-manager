@@ -6,6 +6,10 @@ export const ACTIONS = [
   "publish",
   "change-request.open",
   "change-request.merge",
+  "branch.create",
+  "branch.edit",
+  "branch.delete",
+  "branch.editor.manage",
   "members.manage",
   "users.manage",
   "login-link.create",
@@ -28,6 +32,10 @@ const COURSE_ACTIONS = {
   publish: "can-publish",
   "change-request.open": "member",
   "change-request.merge": "can-merge",
+  "branch.create": "member",
+  "branch.edit": "member",
+  "branch.delete": "member",
+  "branch.editor.manage": "member",
 } as const satisfies Record<string, CourseNeed>;
 
 export type CourseAction = keyof typeof COURSE_ACTIONS;
@@ -102,4 +110,23 @@ export const decide = (
   if (subject.kind === "person" && ANY_PERSON_ACTIONS.has(action)) return true;
   if (actsAsAdmin(subject)) return true;
   return holdsCourseRight(action, membership);
+};
+
+export type BranchRole = "owner" | "editor" | null;
+
+export type BranchAction = Extract<
+  Action,
+  "branch.edit" | "branch.delete" | "branch.editor.manage"
+>;
+
+export const decideOnBranch = (
+  subject: Subject,
+  action: BranchAction,
+  membership: Rights | null,
+  role: BranchRole
+): boolean => {
+  if (!mayAct(subject, action)) return false;
+  if (actsAsAdmin(subject)) return true;
+  if (membership === null || role === null) return false;
+  return action === "branch.edit" ? true : role === "owner";
 };

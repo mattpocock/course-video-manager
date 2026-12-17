@@ -21,6 +21,13 @@ import {
 
 const NOT_RECORDED: Record<string, string> = {
   "/rpc/agent/createAgent": "identity: Users are not Course material",
+  "/rpc/branch/createBranch":
+    "no Edit kind for a Branch yet: its row keeps owner, state and times",
+  "/rpc/branch/deleteBranch":
+    "no Edit kind for a Branch yet: its row keeps owner, state and times",
+  "/rpc/branch/addBranchEditor":
+    "no Edit kind for a Branch yet: branch_editor keeps who added whom",
+  "/rpc/branch/removeBranchEditor": "no Edit kind for a Branch yet",
   "/rpc/agent/createKey": "identity: an Agent Key is a credential",
   "/rpc/agent/revokeKey": "identity: an Agent Key is a credential",
   "/rpc/login/approveRequest": "identity: a Login is a credential",

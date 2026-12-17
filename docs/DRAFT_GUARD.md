@@ -84,3 +84,16 @@ through `recordVideoFileEdit` once the file is on disk) and the planning
 diagram. `apps/local/app/cli/cli-edit-log-coverage.test.ts` names every RPC
 route as a write, an unrecorded identity write, or a read, and calls each
 write to prove it appends an Edit; a new route fails it until it is named.
+
+## Branches
+
+Every Draft belongs to a Branch (#3029). The guard asks `authorize` for
+`draft.edit` on `main`'s Draft and `branch.edit` on any other Branch's (its
+owner, its Branch Editors, Admins). When the request names a Target Branch
+(`cvm --branch <name>`, the `x-cvm-branch` header), a row outside that Branch's
+Draft fails with `OffTargetBranchError`, even another Draft's: a write to the
+wrong Branch is a stranded write too. The remote app then swaps each id in the
+request for the row of the same Lineage on the Target Branch
+(`branch-redirect.server.ts`) and runs it again, noting each swap; a row with
+no such Lineage is refused. A closed Branch, or a name no open Branch has,
+fails with `BranchRefusedError`.

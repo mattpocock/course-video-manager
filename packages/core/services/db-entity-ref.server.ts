@@ -5,6 +5,7 @@ import { type VersionSuccessor } from "./db-version-successor.server.js";
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 import { type AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
+import { readDraftRow } from "./draft-row.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -86,20 +87,30 @@ export const createEntityRefOps = (
     where: Where,
     draftOnly: { repoId?: string } | undefined
   ): Effect.Effect<Row | undefined, UnknownDBServiceError> => {
-    const scope = (extra: SQL | undefined) =>
+    const scope = (extra: SQL | undefined, draftRow: SQL) =>
       draftOnly === undefined
         ? extra
         : and(
             extra,
             // A Standalone Video has no version, and is always current.
             entity === "video" && draftOnly.repoId === undefined
-              ? or(eq(commits.commitState, "draft"), isNull(commits.id))
-              : eq(commits.commitState, "draft"),
+              ? or(draftRow, isNull(commits.id))
+              : draftRow,
             draftOnly.repoId === undefined
               ? undefined
               : eq(commits.repoId, draftOnly.repoId)
           );
-    return makeDbCall(async (): Promise<Row | undefined> => {
+    return Effect.flatMap(readDraftRow, (draftRow) =>
+      findRowWhere(entity, (extra) => scope(extra, draftRow), where)
+    );
+  };
+
+  const findRowWhere = (
+    entity: RefEntity,
+    scope: (extra: SQL | undefined) => SQL | undefined,
+    where: Where
+  ): Effect.Effect<Row | undefined, UnknownDBServiceError> =>
+    makeDbCall(async (): Promise<Row | undefined> => {
       if (entity === "section") {
         const [row] = await db
           .select({
@@ -146,7 +157,6 @@ export const createEntityRefOps = (
         .limit(1);
       return row;
     });
-  };
 
   const inDraft = (
     row: Row,
