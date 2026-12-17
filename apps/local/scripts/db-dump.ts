@@ -5,6 +5,10 @@
  *
  * - The connection string reaches `pg_dump` only through libpq environment
  *   variables, never argv, where `ps` would show it.
+ * - `sslmode=verify-full` with no `sslrootcert` gets `sslrootcert=system`, the
+ *   OS's CA store (libpq 16+). Node trusts that store by default, but libpq
+ *   looks for `~/.postgresql/root.crt` instead and fails without it. The URL
+ *   itself cannot say `system`: node-postgres reads `sslrootcert` as a file.
  * - `pg_dump` must be at least the server's major version. An older one
  *   refuses a newer server, and this says so before it starts.
  * - The dump is custom format (`-Fc`: compressed, and `pg_restore -t` can
@@ -68,6 +72,9 @@ export const pgEnvFromUrl = (url: string): Record<string, string> => {
       );
     }
     env[name] = value;
+  }
+  if (env.PGSSLMODE === "verify-full" && env.PGSSLROOTCERT === undefined) {
+    env.PGSSLROOTCERT = "system";
   }
   return env;
 };
