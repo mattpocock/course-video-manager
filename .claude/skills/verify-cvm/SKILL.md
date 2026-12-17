@@ -62,6 +62,11 @@ back. Nothing you do can reach Matt's data, his files or the outside world:
   Dropbox, YouTube, Anthropic and AI Hero all fail closed. A feature
   whose point is an external call shows its error path here, not its success.
 - No `.env` is needed. Do not link one.
+- The run's browser starts **signed in as `matt`**, with a desktop Login made
+  in the clone at launch (ADR 0069). To see the sign-in page, sign out on
+  `/account`; `$V cvm <run> admin login-link matt` mints a Login Link to sign
+  back in. `cvm login approve` refuses the run's CLI (it is an Agent), so
+  approve a code from a second browser session signed in with a Login Link.
 
 **Never write to production.** Production is reachable only by asking for it
 by name — `$V launch --production` — and even then the server's own connections

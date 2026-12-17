@@ -16,6 +16,7 @@ import { LessonSectionOperationsService } from "@/services/db-lesson-section-ope
 import { CourseWriteService } from "@/services/course-write-service";
 import { runtimeLive } from "@/services/layer.server";
 import { makeLoader, runRouteEffect } from "@/services/route-action.server";
+import { asSignedIn } from "@/features/sign-in/desktop-login.server";
 import { Console, Effect, Schema } from "effect";
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -99,7 +100,7 @@ export const action = async (args: Route.ActionArgs) => {
     Effect.catchAll(() => {
       return Effect.die(data("Internal server error", { status: 500 }));
     }),
-    (effect) => runRouteEffect(runtimeLive, effect)
+    (effect) => runRouteEffect(runtimeLive, asSignedIn(args.context, effect))
   );
 };
 

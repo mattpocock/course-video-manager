@@ -11,6 +11,7 @@ export type SidebarEntry =
   | "imported-footage"
   | "storage"
   | "agents"
+  | "account"
   | "footage-stats"
   | "feedback";
 
@@ -46,6 +47,16 @@ const PLANNING_SURFACES: readonly {
     ],
   },
   { entry: "agents", routes: ["/agents"] },
+  {
+    entry: "account",
+    routes: [
+      "/account",
+      "/sign-in",
+      "/sign-out",
+      "/login-links/:secret",
+      "/login-requests/:code",
+    ],
+  },
 ];
 
 const PLANNING_ENTRIES: ReadonlySet<SidebarEntry> = new Set(
@@ -94,4 +105,4 @@ export const surfaceShown = (
 export const PLANNING_404_TITLE = "Not available on the planning profile";
 
 export const planningNotFoundMessage = (pathname: string): string =>
-  `${PLANNING_404_TITLE}: ${pathname}. This machine (CVM_PROFILE=planning) runs Courses, Learning Goals, the Planning Diagram and Agents only.`;
+  `${PLANNING_404_TITLE}: ${pathname}. This machine (CVM_PROFILE=planning) runs Courses, Learning Goals, the Planning Diagram, Agents and sign-in only.`;
