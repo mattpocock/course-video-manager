@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { Deferred, Effect, Fiber, Layer, Logger, LogLevel } from "effect";
 import { NodeContext } from "@effect/platform-node";
@@ -55,7 +56,7 @@ const fakeRender = Layer.succeed(
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
-let jobsLayer: Layer.Layer<JobOperationsService>;
+let jobsLayer: Layer.Layer<JobOperationsService | ActingUser>;
 let stopSidecar: Deferred.Deferred<string>;
 let sidecarFiber: Fiber.RuntimeFiber<unknown, unknown>;
 const originalLocalMachine = readEnv(LOCAL_MACHINE_ENV_KEY);
@@ -63,7 +64,8 @@ const originalLocalMachine = readEnv(LOCAL_MACHINE_ENV_KEY);
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   jobsLayer = JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(
     Layer.mergeAll(buildWriteLayer(testDb), jobsLayer) as ReturnType<

@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -67,6 +68,7 @@ const claimRepliesAfter = (replyDelayMs: number) =>
 
 const layer = (claimReplyDelayMs = 0) =>
   Layer.mergeAll(
+    ActingUser.test,
     claimReplyDelayMs > 0
       ? claimRepliesAfter(claimReplyDelayMs)
       : realJobOperations(),

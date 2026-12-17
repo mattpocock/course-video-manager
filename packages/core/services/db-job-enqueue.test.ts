@@ -2,7 +2,14 @@ import { describe, expect, it } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { JobOperationsService, type Job } from "./db-job-operations.server.js";
+import { ActingUser } from "./acting-user.js";
 import { DrizzleService } from "./drizzle-service.server.js";
+import {
+  LEGACY_AGENT_USER_ID,
+  LEGACY_AGENT_USER_NAME,
+  MATT_USER_ID,
+  MATT_USER_NAME,
+} from "../features/users/backfilled-users.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -10,14 +17,14 @@ import {
 } from "../test-utils/test-db.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<JobOperationsService>;
+let testLayer: Layer.Layer<JobOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = JobOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
-  );
+  ).pipe(Layer.merge(ActingUser.test));
 });
 
 beforeEach(async () => {
@@ -82,5 +89,49 @@ describe("enqueueJob, named by the caller", () => {
       const other = yield* Effect.flip(enqueue({ kind: "buffer" }));
       expect(other).toMatchObject({ _tag: "JobIdTakenError", jobId: ID });
     }).pipe(Effect.provide(testLayer))
+  );
+});
+
+describe("enqueueJob, started by the Acting User", () => {
+  it.effect(
+    "records the Acting User as the Job's starter, not backfilled",
+    () =>
+      Effect.gen(function* () {
+        const ops = yield* JobOperationsService;
+        yield* enqueue().pipe(
+          Effect.provideService(ActingUser, {
+            ...ActingUser.mattUser,
+            id: LEGACY_AGENT_USER_ID,
+            name: LEGACY_AGENT_USER_NAME,
+            kind: "agent",
+            owner: { id: MATT_USER_ID, name: MATT_USER_NAME },
+            isAdmin: false,
+          })
+        );
+        const job = yield* ops.getJob(ID);
+        expect(job).toMatchObject({
+          startedById: LEGACY_AGENT_USER_ID,
+          startedByBackfilled: false,
+        });
+        expect(yield* ops.findJobStarter(LEGACY_AGENT_USER_ID)).toMatchObject({
+          name: LEGACY_AGENT_USER_NAME,
+          owner: { id: MATT_USER_ID },
+        });
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "a request that joins a live Job leaves that Job's starter as it was",
+    () =>
+      Effect.gen(function* () {
+        const ops = yield* JobOperationsService;
+        yield* enqueue();
+        yield* enqueue().pipe(
+          Effect.provideService(ActingUser, ActingUser.mattUser)
+        );
+        expect((yield* ops.getJob(ID))?.startedById).toBe(
+          ActingUser.testUser.id
+        );
+      }).pipe(Effect.provide(testLayer))
   );
 });

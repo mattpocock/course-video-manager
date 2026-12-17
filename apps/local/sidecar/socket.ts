@@ -7,6 +7,7 @@ import {
   type JobEventWithJob,
   type JobSummary,
 } from "@cvm/core/services/db-job-operations.server";
+import type { ActingUser } from "@cvm/core/services/acting-user";
 import { assertUnderEffect } from "@/services/assert-under";
 import {
   JOB_STREAM_EVENTS,
@@ -230,7 +231,7 @@ export const serveSidecarSocket = (opts: {
       fs.rmSync(socket, { force: true });
     }
 
-    const runtime = yield* Effect.runtime<JobOperationsService>();
+    const runtime = yield* Effect.runtime<JobOperationsService | ActingUser>();
     const run = Runtime.runPromiseExit(runtime);
 
     const route = (
@@ -238,7 +239,7 @@ export const serveSidecarSocket = (opts: {
     ): Effect.Effect<
       { status: number; body: unknown },
       unknown,
-      JobOperationsService
+      JobOperationsService | ActingUser
     > =>
       Effect.gen(function* () {
         const url = req.url ?? "/";

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigserial,
+  boolean,
   check,
   index,
   integer,
@@ -11,6 +12,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { createTable } from "./table-creator.js";
+import { users } from "./schema-user.js";
 
 /**
  * Background work, as rows: the durable queue the **Sidecar** takes **Jobs**
@@ -88,8 +90,18 @@ export const jobs = createTable(
       .default(sql`CURRENT_TIMESTAMP`),
     startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
     finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
+    startedById: varchar("started_by_id", { length: 255 }).references(
+      () => users.id
+    ),
+    startedByBackfilled: boolean("started_by_backfilled")
+      .notNull()
+      .default(false),
   },
   (table) => [
+    check(
+      "job_backfilled_has_starter",
+      sql`NOT ${table.startedByBackfilled} OR ${table.startedById} IS NOT NULL`
+    ),
     index("job_lane_status_created_idx").on(
       table.lane,
       table.status,

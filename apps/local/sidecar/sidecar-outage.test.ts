@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -74,6 +75,7 @@ const outage = () => {
       })
     );
   const layer = Layer.mergeAll(
+    ActingUser.test,
     Layer.effect(
       JobOperationsService,
       Effect.map(
@@ -105,7 +107,8 @@ const outage = () => {
 /** The real Job operations, always reachable: a second sidecar's view. */
 const reachable = () =>
   JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 
 const startNamedSidecar = (name: string, timing: SidecarTiming = TIMING) =>

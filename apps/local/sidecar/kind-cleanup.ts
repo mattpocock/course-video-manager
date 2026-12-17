@@ -1,6 +1,7 @@
 import { Cause, Effect } from "effect";
 import type { Job } from "@cvm/core/services/db-job-operations.server";
-import type { EnqueueJob, JobKind } from "./job-kind";
+import type { JobKind } from "./job-kind";
+import type { RunAsStarter } from "./job-starter";
 
 /**
  * What a kind is told once a Job of it has gone wrong for good or been lost:
@@ -25,25 +26,28 @@ const storedFailureMessage = (error: unknown): string =>
 
 export const makeKindCleanup = <R>(opts: {
   readonly kindOf: (name: string) => JobKind<R> | undefined;
-  readonly enqueue: EnqueueJob;
+  readonly runAsStarter: RunAsStarter;
 }) => {
-  const { kindOf, enqueue } = opts;
+  const { kindOf, runAsStarter } = opts;
 
   /**
    * A run of `job` was lost — not stopped on purpose — and has been
    * settled as a failed attempt: let its kind clean up after it.
    */
-  const afterLostRun = (job: { id: string; kind: string; title: string }) => {
+  const afterLostRun = (
+    job: Pick<Job, "id" | "kind" | "title" | "startedById">
+  ) => {
     const kind = kindOf(job.kind);
     if (!kind || !("afterLostRun" in kind) || !kind.afterLostRun) {
       return Effect.void;
     }
-    return kind
-      .afterLostRun({ id: job.id, title: job.title }, { enqueue })
-      .pipe(
-        Effect.annotateLogs({ jobId: job.id, kind: job.kind }),
-        logCause("job: its kind could not clean up after a lost run")
-      );
+    const hook = kind.afterLostRun;
+    return runAsStarter(job)((enqueue) =>
+      hook({ id: job.id, title: job.title }, { enqueue })
+    ).pipe(
+      Effect.annotateLogs({ jobId: job.id, kind: job.kind }),
+      logCause("job: its kind could not clean up after a lost run")
+    );
   };
 
   /**
@@ -52,14 +56,16 @@ export const makeKindCleanup = <R>(opts: {
    * sidecar's `settle` and its recovery after a crash — comes here.
    */
   const afterFinalFailure = (
-    job: { id: string; kind: string; params: unknown },
+    job: Pick<Job, "id" | "kind" | "params" | "startedById">,
     message: string
   ) => {
     const kind = kindOf(job.kind);
     if (!kind || !("afterFinalFailureRaw" in kind)) return Effect.void;
     const hook = kind.afterFinalFailureRaw;
     if (!hook) return Effect.void;
-    return hook(job.params, { jobId: job.id, message }).pipe(
+    return runAsStarter(job)(() =>
+      hook(job.params, { jobId: job.id, message })
+    ).pipe(
       Effect.annotateLogs({ jobId: job.id, kind: job.kind }),
       logCause("job: its kind could not clean up after a final failure")
     );
@@ -71,7 +77,10 @@ export const makeKindCleanup = <R>(opts: {
 
   /** A Job recovery settled after its sidecar died: both hooks, as they apply. */
   const afterRecovered = (
-    job: Pick<Job, "id" | "kind" | "title" | "params" | "error">,
+    job: Pick<
+      Job,
+      "id" | "kind" | "title" | "params" | "error" | "startedById"
+    >,
     outcome: string
   ) =>
     afterLostRun(job).pipe(

@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect } from "vitest";
 import * as schema from "../db/schema.js";
 import { ActingUser } from "./acting-user.js";
 import { DrizzleService } from "./drizzle-service.server.js";
+import { RunningJob } from "./running-job.js";
 import {
   EditLogService,
   movedByReorder,
@@ -100,6 +101,33 @@ describe("the Edit Log", () => {
             action: "update",
             backfilled: false,
           },
+        ]);
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "an Edit made while a Job runs carries its id; one made outside a Job carries none",
+    () =>
+      Effect.gen(function* () {
+        const { video } = yield* Effect.promise(seedVideo);
+
+        yield* recordEdit(db, {
+          kind: "video",
+          id: video.id,
+          action: "update",
+        }).pipe(Effect.provideService(RunningJob, { id: "job-1" }));
+        yield* recordEdit(db, {
+          kind: "video",
+          id: video.id,
+          action: "archive",
+        });
+
+        const listed = yield* Effect.flatMap(EditLogService, (log) =>
+          log.listEdits({ lineage: video.lineageId })
+        );
+        expect(listed.map(({ action, jobId }) => ({ action, jobId }))).toEqual([
+          { action: "archive", jobId: null },
+          { action: "update", jobId: "job-1" },
         ]);
       }).pipe(Effect.provide(testLayer))
   );
