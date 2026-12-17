@@ -21,6 +21,7 @@ import {
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import { now } from "../features/time/clock.js";
 import type { Database } from "./drizzle-service.server.js";
+import { bumpRev, type RevNoun } from "./stale-write-guard.server.js";
 import {
   entityKey,
   type TreeEntity,
@@ -95,80 +96,75 @@ export const EDIT_KIND: Record<
   thumbnail: "thumbnail",
 };
 
+const REV_NOUN: Record<TreeEntityKind, RevNoun | null> = {
+  section: "section",
+  lesson: "lesson",
+  video: "video",
+  learningGoal: null,
+  clip: null,
+  chapter: "chapter",
+  clipMockup: "clipMockup",
+  thumbnail: null,
+};
+
 export const updateRow = (
   tx: Database,
   kind: TreeEntityKind,
   id: string,
   values: Values
 ) =>
-  tryDb(async () => {
-    switch (kind) {
-      case "section":
-        return tx
-          .update(sections)
-          .set(
-            assign<PgUpdateSetSource<typeof sections>>(
-              { rev: sql`${sections.rev} + 1` },
-              values
+  Effect.gen(function* () {
+    const noun = REV_NOUN[kind];
+    if (noun !== null) yield* bumpRev(tx, noun, id, "unchecked");
+    yield* tryDb(async () => {
+      switch (kind) {
+        case "section":
+          return tx
+            .update(sections)
+            .set(assign<PgUpdateSetSource<typeof sections>>({}, values))
+            .where(eq(sections.id, id));
+        case "lesson":
+          return tx
+            .update(lessons)
+            .set(assign<PgUpdateSetSource<typeof lessons>>({}, values))
+            .where(eq(lessons.id, id));
+        case "video":
+          return tx
+            .update(videos)
+            .set(
+              assign<PgUpdateSetSource<typeof videos>>(
+                { updatedAt: sql`now()` },
+                values
+              )
             )
-          )
-          .where(eq(sections.id, id));
-      case "lesson":
-        return tx
-          .update(lessons)
-          .set(
-            assign<PgUpdateSetSource<typeof lessons>>(
-              { rev: sql`${lessons.rev} + 1` },
-              values
-            )
-          )
-          .where(eq(lessons.id, id));
-      case "video":
-        return tx
-          .update(videos)
-          .set(
-            assign<PgUpdateSetSource<typeof videos>>(
-              { rev: sql`${videos.rev} + 1`, updatedAt: sql`now()` },
-              values
-            )
-          )
-          .where(eq(videos.id, id));
-      case "learningGoal":
-        return tx
-          .update(learningGoals)
-          .set(assign<PgUpdateSetSource<typeof learningGoals>>({}, values))
-          .where(eq(learningGoals.id, id));
-      case "clip":
-        return tx
-          .update(clips)
-          .set(assign<PgUpdateSetSource<typeof clips>>({}, values))
-          .where(eq(clips.id, id));
-      case "chapter":
-        return tx
-          .update(chapters)
-          .set(
-            assign<PgUpdateSetSource<typeof chapters>>(
-              { rev: sql`${chapters.rev} + 1` },
-              values
-            )
-          )
-          .where(eq(chapters.id, id));
-      case "clipMockup":
-        return tx
-          .update(clipMockups)
-          .set(
-            assign<PgUpdateSetSource<typeof clipMockups>>(
-              { rev: sql`${clipMockups.rev} + 1` },
-              values
-            )
-          )
-          .where(eq(clipMockups.id, id));
-      case "thumbnail":
-        return tx
-          .update(thumbnails)
-          .set(assign<PgUpdateSetSource<typeof thumbnails>>({}, values))
-          .where(eq(thumbnails.id, id));
-    }
+            .where(eq(videos.id, id));
+        case "learningGoal":
+          return tx
+            .update(learningGoals)
+            .set(assign<PgUpdateSetSource<typeof learningGoals>>({}, values))
+            .where(eq(learningGoals.id, id));
+        case "clip":
+          return tx
+            .update(clips)
+            .set(assign<PgUpdateSetSource<typeof clips>>({}, values))
+            .where(eq(clips.id, id));
+        case "chapter":
+          return tx
+            .update(chapters)
+            .set(assign<PgUpdateSetSource<typeof chapters>>({}, values))
+            .where(eq(chapters.id, id));
+        case "clipMockup":
+          return tx
+            .update(clipMockups)
+            .set(assign<PgUpdateSetSource<typeof clipMockups>>({}, values))
+            .where(eq(clipMockups.id, id));
+        case "thumbnail":
+          return tx
+            .update(thumbnails)
+            .set(assign<PgUpdateSetSource<typeof thumbnails>>({}, values))
+            .where(eq(thumbnails.id, id));
+      }
+    });
   });
 
 export const archivedValues = (

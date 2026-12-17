@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import {
   chapterLearningGoals,
@@ -297,7 +297,10 @@ const writeRelations = (tx: Database, plan: Plan, written: TreeSnapshot) =>
           return to === undefined ? [] : [to];
         });
       yield* tryDb(() =>
-        tx.update(lessons).set({ dependencies }).where(eq(lessons.id, id))
+        tx
+          .update(lessons)
+          .set({ dependencies, rev: sql`${lessons.rev} + 1` })
+          .where(eq(lessons.id, id))
       );
     }
   });
