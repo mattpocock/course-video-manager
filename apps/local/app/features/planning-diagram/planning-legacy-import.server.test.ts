@@ -21,6 +21,7 @@ import { savePlanningDiagramDocument } from "./planning-diagram-writes.server";
 import { importPlanningLegacy } from "./planning-legacy-import.server";
 import { loadPlanningSeed } from "./planning-seed.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 
 let testDb: TestDb;
 let testLayer: Layer.Layer<
@@ -30,6 +31,7 @@ let testLayer: Layer.Layer<
   | LearningGoalDependencyOperationsService
   | LessonSectionOperationsService
   | PlanningDiagramOperationsService
+  | BranchBarService
   | NodeContext.NodeContext
   | ActingUser
 >;
@@ -44,6 +46,7 @@ beforeAll(async () => {
     LearningGoalDependencyOperationsService.Default,
     LessonSectionOperationsService.Default,
     PlanningDiagramOperationsService.Default,
+    BranchBarService.Default,
     NodeContext.layer
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))

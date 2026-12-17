@@ -12,6 +12,8 @@ import type { VideosByLesson } from "./lesson-videos";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 import type { SavedPlacement } from "@/packages/planning-diagram/placement-store";
 import type { Placement } from "@cvm/core/lib/planning-placements";
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
+import { isMainParam } from "@/features/branch-bar/branch-param";
 
 const toSavedPlacements = (placements: readonly Placement[]) =>
   placements.map((placement): SavedPlacement =>
@@ -32,13 +34,23 @@ const toSavedPlacements = (placements: readonly Placement[]) =>
   );
 
 export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
-  courseId: string
+  courseId: string,
+  branchParam: string | null = null
 ) {
   const courseOps = yield* CourseOperationsService;
   const goalOps = yield* LearningGoalOperationsService;
   const dependencyOps = yield* LearningGoalDependencyOperationsService;
   const diagramOps = yield* PlanningDiagramOperationsService;
-  const course = yield* courseOps.getCourseNavigationData(courseId);
+  const readOnly = isMainParam(branchParam);
+  const head = readOnly
+    ? yield* Effect.flatMap(BranchBarService, (bars) =>
+        bars.mainHeadId(courseId)
+      )
+    : null;
+  const course = yield* courseOps.getCourseNavigationData(
+    courseId,
+    readOnly ? (head ?? "") : undefined
+  );
   const draftVersion = course.versions[0];
   const draftSections = draftVersion?.sections ?? [];
   const sections = draftSections.map((section) => ({
@@ -96,16 +108,19 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
           x.dependentId.localeCompare(y.dependentId)
       ),
   };
-  const draft: PlanningDraft | null = draftVersion
-    ? {
-        id: draftVersion.id,
-        maxSectionOrder: Math.max(0, ...draftSections.map((s) => s.order)),
-        sectionRevs: Object.fromEntries(
-          draftSections.map((s) => [s.id, s.rev])
-        ),
-        lessonRevs: Object.fromEntries(draftLessons.map((l) => [l.id, l.rev])),
-      }
-    : null;
+  const draft: PlanningDraft | null =
+    draftVersion && !readOnly
+      ? {
+          id: draftVersion.id,
+          maxSectionOrder: Math.max(0, ...draftSections.map((s) => s.order)),
+          sectionRevs: Object.fromEntries(
+            draftSections.map((s) => [s.id, s.rev])
+          ),
+          lessonRevs: Object.fromEntries(
+            draftLessons.map((l) => [l.id, l.rev])
+          ),
+        }
+      : null;
   const saved = yield* diagramOps.getPlanningDiagram(courseId);
   const diagram: SavedPlanningDocument = {
     document: isPlanningDocument(saved.document) ? saved.document : null,
@@ -115,6 +130,8 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     yield* diagramOps.listPlacements(courseId)
   );
   return {
+    branchParam,
+    readOnly,
     course: { id: course.id, name: course.name },
     seed,
     videos,

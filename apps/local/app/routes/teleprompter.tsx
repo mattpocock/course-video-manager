@@ -31,6 +31,7 @@ import { VideoLength } from "@/features/teleprompter/video-length";
 import { NO_TOASTS } from "@/lib/route-toasts";
 import type { Route } from "./+types/teleprompter";
 import { every, nowMs } from "@/packages/clock";
+import { BranchBar } from "@/features/branch-bar/branch-bar";
 
 const PING_INTERVAL_MS = 2000;
 const POLL_INTERVAL_MS = 3000;
@@ -157,6 +158,13 @@ export default function Teleprompter() {
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-black">
+      {videoId && (
+        <BranchBar
+          address={{ kind: "video", videoId }}
+          switcher={false}
+          className="dark absolute inset-x-0 top-0 z-10 opacity-80"
+        />
+      )}
       <CaptureIndicator
         status={state.capture}
         editorConnected={state.editorConnected}

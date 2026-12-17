@@ -2,6 +2,7 @@ import { httpRequest } from "@/packages/http";
 import { parse409Message } from "@/services/version-not-draft-message";
 import { isStaleWriteMessage } from "@/services/stale-write-message";
 import { rowSaves, type RowKey } from "./row-saves";
+import { announceBranchWrite } from "@/features/branch-bar/branch-writes";
 
 export class RowSaveFailed extends Error {
   constructor(
@@ -69,6 +70,8 @@ export function postRowSave(save: RowSave): Promise<RowSaveAnswer> {
       }
       throw new RowSaveFailed(message || "Save failed", response.status);
     }
-    return withRev(await response.json());
+    const answer = withRev(await response.json());
+    announceBranchWrite();
+    return answer;
   });
 }

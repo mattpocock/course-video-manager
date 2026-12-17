@@ -36,6 +36,8 @@ const PICKERS: Record<string, string> = {
  * Only these files may use `ActionMenuContent`.
  */
 const NOT_ENTITY_MENUS: Record<string, string> = {
+  "features/branch-bar/branch-bar.tsx":
+    "switches the page to another Branch, not an action on an entity",
   "features/planning-diagram/planning-tray.tsx":
     "acts on a Section in the Planning Diagram's tray, which has no page link",
   "features/article-writer/write-toolbar.tsx":

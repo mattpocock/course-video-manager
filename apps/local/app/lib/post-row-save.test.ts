@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { httpRequest } from "@/packages/http";
+import { announceBranchWrite } from "@/features/branch-bar/branch-writes";
 import { postRowSave, StaleWriteRefused } from "./post-row-save";
 
 vi.mock("@/packages/http", () => ({ httpRequest: vi.fn() }));
+vi.mock("@/features/branch-bar/branch-writes", () => ({
+  announceBranchWrite: vi.fn(),
+}));
 
 const answer = (body: unknown, status: number) => {
   vi.mocked(httpRequest).mockResolvedValue(
@@ -100,5 +104,27 @@ describe("postRowSave", () => {
       message: "That name is already taken in this lesson.",
       status: 409,
     });
+  });
+
+  it("announces a saved write to the Branch Bar, and not a refused one", async () => {
+    answer({ ok: true, rev: 2 }, 200);
+    await postRowSave({
+      key: "video:announce",
+      baseRev: 1,
+      action: "/api/videos/1/setup-instructions",
+      fields: { setupInstructions: "Saved" },
+    });
+    expect(announceBranchWrite).toHaveBeenCalledTimes(1);
+
+    answer("main is read-only", 409);
+    await expect(
+      postRowSave({
+        key: "video:refused",
+        baseRev: 1,
+        action: "/api/videos/1/setup-instructions",
+        fields: { setupInstructions: "Refused" },
+      })
+    ).rejects.toThrow();
+    expect(announceBranchWrite).toHaveBeenCalledTimes(1);
   });
 });

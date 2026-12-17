@@ -14,6 +14,7 @@ import {
   type CourseMenuAction,
   type CourseMenuFacts,
 } from "./course-menu";
+import { withBranch } from "@/features/branch-bar/branch-param";
 
 export function ActionsDropdown({
   currentCourse,
@@ -42,7 +43,9 @@ export function ActionsDropdown({
   const run = (action: CourseMenuAction) => {
     switch (action) {
       case "open-planning-diagram":
-        return void navigate(`/courses/${currentCourse.id}/planning`);
+        return void navigate(
+          withBranch(`/courses/${currentCourse.id}/planning`, data.branchParam)
+        );
       case "preview-changelog":
         return void navigate(`/courses/${currentCourse.id}/changelog`);
       case "view-archived-lessons":

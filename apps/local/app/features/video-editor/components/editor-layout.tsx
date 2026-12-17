@@ -16,6 +16,7 @@ export const EditorLayout = (props: {
   /** The header's breadcrumb and tabs; none outside a Video's route. */
   navigation: ComponentProps<typeof EditorCompactHeader> | undefined;
   sidePanel: ReactNode;
+  banner?: ReactNode;
 }) => {
   const isShort = useContextSelector(
     VideoEditorContext,
@@ -24,6 +25,7 @@ export const EditorLayout = (props: {
 
   return (
     <div className="flex flex-col h-full p-2 gap-2">
+      {props.banner}
       {props.navigation && (
         <EditorCompactHeader
           {...props.navigation}

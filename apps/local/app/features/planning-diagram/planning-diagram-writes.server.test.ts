@@ -2,6 +2,7 @@ import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "@cvm/core/services/acting-user";
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 import { NodeContext } from "@effect/platform-node";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
@@ -23,6 +24,7 @@ let testLayer: Layer.Layer<
   | LearningGoalOperationsService
   | LearningGoalDependencyOperationsService
   | PlanningDiagramOperationsService
+  | BranchBarService
   | NodeContext.NodeContext
   | ActingUser
 >;
@@ -34,6 +36,7 @@ beforeAll(async () => {
     LearningGoalOperationsService.Default,
     LearningGoalDependencyOperationsService.Default,
     PlanningDiagramOperationsService.Default,
+    BranchBarService.Default,
     NodeContext.layer
   ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb))),
