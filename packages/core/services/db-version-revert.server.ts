@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { and, desc, eq, ne } from "drizzle-orm";
-import { commits } from "../db/schema.js";
+import { commitParents, commits } from "../db/schema.js";
+import { mainBranchHeadId } from "./db-branch-operations.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   CommitNameTakenError,
@@ -67,9 +68,9 @@ const lockDraft = (transaction: Database, courseId: string) =>
 const refusalOf = (
   input: RevertHeadCommitInput,
   commits: ReadonlyArray<Commit>,
+  [head, parent]: readonly [Commit | undefined, Commit | undefined],
   draftHasChanges: boolean
 ): RevertRefusedReason | null => {
-  const [head, parent] = commits;
   if (input.commitId !== undefined && input.commitId !== head?.id) {
     return "not-head";
   }
@@ -119,8 +120,29 @@ export const revertHeadCommit = (db: Database, input: RevertHeadCommitInput) =>
         })
       );
       const history = rows.filter(isCommit);
-      const [head, parent] = history;
-      const reason = refusalOf(input, history, draft.hasChanges);
+      const headId = yield* mainBranchHeadId(transaction, input.courseId);
+      const head = history.find((c) => c.id === headId);
+      const [link] =
+        head === undefined
+          ? []
+          : yield* makeDbCall(() =>
+              transaction
+                .select({ parentId: commitParents.parentId })
+                .from(commitParents)
+                .where(
+                  and(
+                    eq(commitParents.commitId, head.id),
+                    eq(commitParents.position, 0)
+                  )
+                )
+            );
+      const parent = history.find((c) => c.id === link?.parentId);
+      const reason = refusalOf(
+        input,
+        history,
+        [head, parent],
+        draft.hasChanges
+      );
       if (reason !== null || head === undefined || parent === undefined) {
         return yield* new RevertRefusedError({
           courseId: input.courseId,

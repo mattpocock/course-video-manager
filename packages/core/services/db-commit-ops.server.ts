@@ -14,10 +14,14 @@ import {
 
 type Row = WithMaker<DraftOrCommitRow>;
 
-interface DraftAndCommitReaders<WithSections extends Row, Successor> {
+interface DraftAndCommitReaders<
+  WithSections extends Row,
+  Successor,
+  Listed extends Row = Row,
+> {
   readonly getDraftAndCommits: (
     repoId: string
-  ) => Effect.Effect<Row[], UnknownDBServiceError>;
+  ) => Effect.Effect<Listed[], UnknownDBServiceError>;
   readonly findDraftRow: (
     repoId: string
   ) => Effect.Effect<Row | undefined, UnknownDBServiceError>;
@@ -27,6 +31,9 @@ interface DraftAndCommitReaders<WithSections extends Row, Successor> {
   readonly getVersionWithSections: (
     versionId: string
   ) => Effect.Effect<WithSections, NotFoundError | UnknownDBServiceError>;
+  readonly findMainBranchHeadId: (
+    courseId: string
+  ) => Effect.Effect<string | null, UnknownDBServiceError>;
   readonly findVersionSuccessor: Successor;
 }
 
@@ -37,8 +44,12 @@ const notACommit = (type: string, commitId: string) =>
     message: `${commitId} is not a Commit (it may be the Draft)`,
   });
 
-export const createCommitOps = <WithSections extends Row, Successor>(
-  readers: DraftAndCommitReaders<WithSections, Successor>
+export const createCommitOps = <
+  WithSections extends Row,
+  Successor,
+  Listed extends Row = Row,
+>(
+  readers: DraftAndCommitReaders<WithSections, Successor, Listed>
 ) => {
   const getCommits = Effect.fn("getCommits")(function* (courseId: string) {
     const rows = yield* readers.getDraftAndCommits(courseId);
@@ -82,7 +93,8 @@ export const createCommitOps = <WithSections extends Row, Successor>(
       });
     }
     const commits = yield* getCommits(courseId);
-    const branch: Branch = mainBranchOf(draft, commits);
+    const headId = yield* readers.findMainBranchHeadId(courseId);
+    const branch: Branch = mainBranchOf(draft, commits, headId);
     return branch;
   });
 
