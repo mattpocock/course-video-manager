@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Clock, Effect } from "effect";
 import { apiTokens } from "../db/schema-api-token.js";
@@ -43,7 +43,7 @@ export interface AgentKeySummary {
   readonly name: string;
   readonly createdAt: Date;
   readonly lastUsedAt: Date | null;
-  readonly expiresAt: Date;
+  readonly expiresAt: Date | null;
   readonly revokedAt: Date | null;
 }
 
@@ -59,7 +59,7 @@ export interface CreateAgentParams {
 export interface CreateAgentKeyParams {
   readonly agent: string;
   readonly name: string;
-  readonly expiresInDays?: number;
+  readonly expiresInDays?: number | "never";
 }
 
 const owners = alias(users, "owner");
@@ -232,9 +232,12 @@ export const createAgentOperations = (db: Database) => {
           });
         }
         const days = params.expiresInDays ?? API_TOKEN_DEFAULT_EXPIRY_DAYS;
-        if (!Number.isInteger(days) || days < 1 || days > EXPIRY_DAYS_MAX) {
+        if (
+          days !== "never" &&
+          (!Number.isInteger(days) || days < 1 || days > EXPIRY_DAYS_MAX)
+        ) {
           return yield* new AgentRefusedError({
-            message: `A key expires in 1 to ${EXPIRY_DAYS_MAX} days; got ${days}.`,
+            message: `A key expires in 1 to ${EXPIRY_DAYS_MAX} days, or never; got ${days}.`,
           });
         }
 
@@ -248,7 +251,7 @@ export const createAgentOperations = (db: Database) => {
                 eq(apiTokens.ownerId, agent.id),
                 eq(apiTokens.name, name),
                 isNull(apiTokens.revokedAt),
-                gt(apiTokens.expiresAt, at)
+                or(isNull(apiTokens.expiresAt), gt(apiTokens.expiresAt, at))
               )
             )
             .limit(1)
@@ -263,7 +266,8 @@ export const createAgentOperations = (db: Database) => {
           ownerId: agent.id,
           name,
           createdAt: at,
-          expiresAt: toDate(at.getTime() + days * DAY_MS),
+          expiresAt:
+            days === "never" ? null : toDate(at.getTime() + days * DAY_MS),
         });
         return {
           id: minted.id,
