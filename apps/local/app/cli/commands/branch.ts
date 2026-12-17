@@ -65,7 +65,8 @@ VERBS
 
 EXIT CODES
   3   BranchRefusedError: no open Branch of that name, a closed one, a taken,
-      reserved or malformed name, or main (never deleted). Lists the open
+      reserved or malformed name, main (never deleted), or a 'branch
+      delete' while one of its Videos is recording. Lists the open
       Branches. OffTargetBranchError: a row with no Lineage on the Branch.
       BranchUpdateRefusedError: 'branch update' on main, with main unmoved,
       with uncommitted changes, or with Conflicts (listed).

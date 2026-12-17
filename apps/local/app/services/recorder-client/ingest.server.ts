@@ -49,7 +49,17 @@ export type IngestResult = {
   placed?: PlacedTake;
   /** The Recording Session was refused: nothing of it is saved. */
   refused?: boolean;
+  everyEditor?: boolean;
 };
+
+export class TakeVideoGoneError extends Data.TaggedError("TakeVideoGoneError")<{
+  readonly recordingSessionId: string;
+  readonly micFilePath: string;
+}> {
+  override get message() {
+    return `A take was not saved: the Video it was filmed for is gone (its Branch was merged or deleted, or the Video was deleted). Its Footage is kept on disk (Recording Session ${this.recordingSessionId}, ${this.micFilePath}).`;
+  }
+}
 
 /**
  * Asks the editors open on a Video where to save a Recording Session's
@@ -100,6 +110,61 @@ const sceneAt = Effect.fn("sceneAt")(function* (
     clip: { startSeconds: pictureTime, endSeconds: pictureTime },
   });
   return first!.scene;
+});
+
+const micSpeechInPictureTime = (
+  event: Extract<SequencedEvent, { type: "speech-ended" }>,
+  session: { readonly micOffsetMs: number }
+) => {
+  const offset = session.micOffsetMs / 1000;
+  return {
+    startTime: event.startFileTime + offset,
+    endTime: event.fileTime + offset,
+  };
+};
+
+const markEnded = (
+  db: Database,
+  event: Extract<
+    SequencedEvent,
+    { type: "recording-stopped" | "recording-crashed" }
+  >
+) =>
+  dbCall(() =>
+    db
+      .update(recordingSessions)
+      .set(
+        event.type === "recording-crashed"
+          ? { status: "crashed" }
+          : {
+              status: "stopped",
+              stoppedAt: sql`${recordingSessions.startedAt} + make_interval(secs => ${event.fileTime}::double precision)`,
+              cameraFramesLost: event.framesLost.camera,
+              // Not measured yet (null): the column keeps its default 0.
+              screenFramesLost: event.framesLost.screen ?? undefined,
+            }
+      )
+      .where(eq(recordingSessions.id, event.recordingSessionId))
+  );
+
+const onVideoGone = Effect.fn("onVideoGone")(function* (
+  db: Database,
+  event: SequencedEvent,
+  session: { readonly micOffsetMs: number; readonly micFilePath: string }
+) {
+  if (event.type === "recording-stopped" || event.type === "recording-crashed")
+    yield* markEnded(db, event);
+  const isTake =
+    event.type === "speech-ended" &&
+    speechToClipBounds(
+      [micSpeechInPictureTime(event, session)],
+      CVM_RECORDER_FPS
+    ).length > 0;
+  if (!isTake) return nothing;
+  return yield* new TakeVideoGoneError({
+    recordingSessionId: event.recordingSessionId,
+    micFilePath: session.micFilePath,
+  });
 });
 
 export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
@@ -177,8 +242,9 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
       where: eq(recordingSessions.id, recordingSessionId),
     })
   );
-  const videoId = session?.videoId;
-  if (!session || !videoId) return nothing;
+  if (!session) return nothing;
+  const videoId = session.videoId;
+  if (!videoId) return yield* onVideoGone(db, event, session);
 
   switch (event.type) {
     case "screen-recorder-tuned":
@@ -226,13 +292,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
         ],
       } satisfies IngestResult;
     case "speech-ended": {
-      // Speech is heard in mic file time; Clips are cut in the picture's,
-      // which the mic runs ahead of by its offset.
-      const offset = session.micOffsetMs / 1000;
-      const speech = {
-        startTime: event.startFileTime + offset,
-        endTime: event.fileTime + offset,
-      };
+      const speech = micSpeechInPictureTime(event, session);
       // The span its Clip is cut to, told for the frames-lost alert (#2227).
       const [clip] = speechToClipBounds([speech], CVM_RECORDER_FPS);
       // Not a Take (no `take-started` came for it, by the same rule,
@@ -320,18 +380,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
         ],
       } satisfies IngestResult;
     case "recording-stopped":
-      yield* dbCall(() =>
-        db
-          .update(recordingSessions)
-          .set({
-            status: "stopped",
-            stoppedAt: sql`${recordingSessions.startedAt} + make_interval(secs => ${event.fileTime}::double precision)`,
-            cameraFramesLost: event.framesLost.camera,
-            // Not measured yet (null): the column keeps its default 0.
-            screenFramesLost: event.framesLost.screen ?? undefined,
-          })
-          .where(eq(recordingSessions.id, recordingSessionId))
-      );
+      yield* markEnded(db, event);
       return {
         videoId,
         messages: [
@@ -348,12 +397,7 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
     case "recording-crashed":
       // Its Clips so far are already saved; a take still going at the crash
       // came in just before, ended where the repaired mic file ends.
-      yield* dbCall(() =>
-        db
-          .update(recordingSessions)
-          .set({ status: "crashed" })
-          .where(eq(recordingSessions.id, recordingSessionId))
-      );
+      yield* markEnded(db, event);
       return {
         videoId,
         messages: [
@@ -369,6 +413,23 @@ export const ingestRecorderEvent = Effect.fn("ingestRecorderEvent")(function* (
       } satisfies IngestResult;
   }
 });
+
+export const ingestAndReport = (
+  db: Database,
+  event: SequencedEvent,
+  askEditor: AskEditor
+) =>
+  ingestRecorderEvent(db, event, askEditor).pipe(
+    Effect.catchTag("TakeVideoGoneError", (error) =>
+      Effect.succeed<IngestResult>({
+        videoId: null,
+        messages: [
+          { type: "recorder-failed", message: error.message, toast: true },
+        ],
+        everyEditor: true,
+      })
+    )
+  );
 
 /**
  * The Recording Sessions not yet seen to stop or crash: rows still

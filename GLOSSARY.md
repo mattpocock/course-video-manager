@@ -358,7 +358,7 @@ _Avoid_: Cleanup, Finish the move, Delete source
 ### Recording
 
 **Recording Session**:
-A period of time, from start to stop, during which clips are captured for one **Video**.
+A period of time, from start to stop, during which clips are captured for one **Video**. Its takes land on that Video's row, so on the **Branch** whose **Draft** holds it; a Video on the **Main Branch** is never filmed. A Branch is not closed while one of its Videos has a Recording Session recording, and a take that lands after its Video is gone is refused, its Footage kept.
 _Avoid_: Session, Take session, Recording
 
 **Recorder**:
