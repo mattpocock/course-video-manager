@@ -14,6 +14,15 @@ describe("routeAllowed on the planning profile", () => {
     expect(allowed("/agents")).toBe(true);
   });
 
+  it("serves sign-in, sign-out and the account page", () => {
+    expect(allowed("/sign-in")).toBe(true);
+    expect(allowed("/sign-in.data")).toBe(true);
+    expect(allowed("/sign-out")).toBe(true);
+    expect(allowed("/login-links/cvmlink_abc_def")).toBe(true);
+    expect(allowed("/login-requests/BCDF-GHJK")).toBe(true);
+    expect(allowed("/account")).toBe(true);
+  });
+
   it("serves the actions those pages post to", () => {
     expect(allowed("/api/course-editor")).toBe(true);
     expect(allowed("/api/courses/c1/rename-course")).toBe(true);

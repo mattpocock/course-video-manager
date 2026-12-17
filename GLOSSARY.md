@@ -33,7 +33,7 @@ _Avoid_: Objective, Outcome
 ### Commits and the Draft
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, with a parent Commit: the Course's previous Commit. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
+An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, made on a **Branch**, with a parent Commit: the Branch's head when it was made. The Course's first Commit has none. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
 As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
@@ -42,11 +42,11 @@ A Course's one mutable working copy, and the only thing that accepts writes. It 
 _Avoid_: Working tree, Workspace, Draft Version, Current version, Working version
 
 **Branch**:
-A name, a head **Commit** and a **Draft**. Every Course has exactly one Branch, its **Main Branch**.
+A Course's line of **Commits**: a name, an owner, a state (open, merged or deleted) and a head Commit, its newest, which each Commit made on it moves forward. A name is unique among a Course's open Branches, and `main` is reserved. A Branch is never deleted: closing one keeps its name, owner and history. For now every Course has exactly one, its **Main Branch**.
 _Avoid_: Ref, Fork, Stream
 
 **Main Branch**:
-A Course's one **Branch**, named `main`. It keeps the author's Draft, and its head is the Course's newest Commit.
+A Course's **Branch** named `main`, open forever and owned by nobody. It keeps the author's **Draft**, and its head is the Course's newest Commit, or nothing while the Course has none.
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
@@ -621,11 +621,11 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app and the database-backed **Local-only Commands** act as `matt` until sign-in exists. The **Sidecar** runs each **Job** as the User who started it, and work nobody started (its scheduled sweeps and ticks) as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app from the signed-in Person's desktop **Login** (ADR 0069); the recorder's ingest and the database-backed **Local-only Commands** act as `matt`. The **Sidecar** runs each **Job** as the User who started it, and work nobody started (its scheduled sweeps and ticks) as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
-One device or machine a **Person** is signed in on, each its own credential, revoked on its own: logging one out leaves the others working. It renews on every use and ends after 90 days unused, which is refused once with "This login ended after 90 days unused. Run `cvm login`." `cvm login` makes one for the CLI and saves it, mode 0600, in the user's config directory, keyed by API URL; `CVM_API_TOKEN`, when set, wins over it.
+One device or machine a **Person** is signed in on, each its own credential, revoked on its own: logging one out leaves the others working. It renews on every use and ends after 90 days unused, which is refused once with "This login ended after 90 days unused. Run `cvm login`." `cvm login` makes one for the CLI and saves it, mode 0600, in the user's config directory, keyed by API URL; `CVM_API_TOKEN`, when set, wins over it. The desktop app signs in once per device and keeps its Login in an `HttpOnly` cookie; the Account page lists a Person's Logins and revokes any.
 _Avoid_: Session (an **Agent Session** is a filmed Claude Code session), Sign-in token
 
 **Login Request**:

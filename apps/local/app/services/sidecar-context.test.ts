@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { Effect } from "effect";
 import type { LayerLive } from "./layer.server";
+import type { ActingUser } from "@cvm/core/services/acting-user";
 import { AutofillService } from "./autofill-service";
 import { CoursePublishService } from "./course-publish-service";
 import type { CoursePublishReadService } from "./course-publish-reads";
@@ -122,7 +123,10 @@ describe("SidecarContext", () => {
         includeTodoLessons: true,
       })
     );
-    type Missing = Exclude<Effect.Effect.Context<typeof autofill>, LayerLive>;
+    type Missing = Exclude<
+      Effect.Effect.Context<typeof autofill>,
+      LayerLive | ActingUser
+    >;
     expectTypeOf<Missing>().toEqualTypeOf<SidecarContext>();
   });
 });

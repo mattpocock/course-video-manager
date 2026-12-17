@@ -149,6 +149,46 @@ describe("Login Requests", () => {
   );
 
   it.effect(
+    "collected on the desktop, make a desktop Login that resolves as the approving Person",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(START);
+        const logins = yield* LoginOperationsService;
+        const started = yield* logins.startRequest({
+          host: "Chrome on Windows",
+        });
+        expect(
+          yield* logins.collectRequestOnDesktop(started.requestId)
+        ).toEqual({ status: "pending" });
+        yield* logins
+          .approveRequest(started.userCode)
+          .pipe(Effect.provide(as(ActingUser.mattUser)));
+
+        const collected = yield* logins.collectRequestOnDesktop(
+          started.requestId
+        );
+        if (collected.status !== "collected") throw new Error("pending");
+        expect(collected.user.name).toBe(ActingUser.mattUser.name);
+        expect(collected.login).toMatchObject({
+          kind: "desktop",
+          where: "Chrome on Windows",
+        });
+        expect(
+          yield* logins.resolveLogin(collected.login.secret)
+        ).toMatchObject({
+          status: "active",
+          user: { name: ActingUser.mattUser.name },
+          loginId: collected.login.id,
+        });
+        expect(
+          (yield* Effect.flip(
+            logins.collectRequestOnDesktop(started.requestId)
+          ))._tag
+        ).toBe("NotFoundError");
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
     `cap the number waiting at ${MAX_WAITING_LOGIN_REQUESTS}, and free a place as one expires`,
     () =>
       Effect.gen(function* () {

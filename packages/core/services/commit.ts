@@ -62,11 +62,12 @@ export const isCommit = <Row extends DraftOrCommitRow>(
   row: Row
 ): row is Row & Commit => row.commitState !== "draft";
 
-export const mainBranchOf = (
+export const mainBranchOf = <C extends Commit>(
   draft: Draft,
-  commitsNewestFirst: ReadonlyArray<Commit>
+  commits: ReadonlyArray<C>,
+  headId: string | null
 ): Branch => ({
   name: MAIN_BRANCH_NAME,
   draft,
-  head: commitsNewestFirst[0],
+  head: commits.find((commit) => commit.id === headId),
 });

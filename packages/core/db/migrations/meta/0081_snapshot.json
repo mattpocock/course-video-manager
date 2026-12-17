@@ -1,5 +1,5 @@
 {
-  "id": "3004a6ca-1fc9-4114-98c5-7d8b1ed0c676",
+  "id": "ad204efd-6520-4d4d-9c7f-c9391bab64db",
   "prevId": "f90689a7-7aba-4162-b2a2-3b6ae3d4daf6",
   "version": "7",
   "dialect": "postgresql",
@@ -1899,6 +1899,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "branch_id": {
+          "name": "branch_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1932,6 +1938,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "commit_branch_id_idx": {
+          "name": "commit_branch_id_idx",
+          "columns": [
+            {
+              "expression": "branch_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1949,6 +1970,15 @@
           "tableFrom": "course-video-manager_commit",
           "tableTo": "course-video-manager_user",
           "columnsFrom": ["made_by_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "commit_branch_fk": {
+          "name": "commit_branch_fk",
+          "tableFrom": "course-video-manager_commit",
+          "tableTo": "course-video-manager_branch",
+          "columnsFrom": ["branch_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2669,19 +2699,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "started_by_id": {
-          "name": "started_by_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "started_by_backfilled": {
-          "name": "started_by_backfilled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -2758,15 +2775,6 @@
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "course-video-manager_job_started_by_id_course-video-manager_user_id_fk": {
-          "name": "course-video-manager_job_started_by_id_course-video-manager_user_id_fk",
-          "tableFrom": "course-video-manager_job",
-          "tableTo": "course-video-manager_user",
-          "columnsFrom": ["started_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2780,10 +2788,6 @@
         "job_attempts_valid": {
           "name": "job_attempts_valid",
           "value": "\"course-video-manager_job\".\"attempt\" >= 1 AND \"course-video-manager_job\".\"max_attempts\" >= 1 AND \"course-video-manager_job\".\"attempt\" <= \"course-video-manager_job\".\"max_attempts\""
-        },
-        "job_backfilled_has_starter": {
-          "name": "job_backfilled_has_starter",
-          "value": "NOT \"course-video-manager_job\".\"started_by_backfilled\" OR \"course-video-manager_job\".\"started_by_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -5354,6 +5358,330 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_branch": {
+      "name": "course-video-manager_branch",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(255)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "course_id": {
+          "name": "course_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "head_commit_id": {
+          "name": "head_commit_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "merge_base_commit_id": {
+          "name": "merge_base_commit_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "branch_open_name_uniq": {
+          "name": "branch_open_name_uniq",
+          "columns": [
+            {
+              "expression": "course_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"course-video-manager_branch\".\"state\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "branch_course_id_idx": {
+          "name": "branch_course_id_idx",
+          "columns": [
+            {
+              "expression": "course_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "branch_course_fk": {
+          "name": "branch_course_fk",
+          "tableFrom": "course-video-manager_branch",
+          "tableTo": "course-video-manager_course",
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "branch_owner_fk": {
+          "name": "branch_owner_fk",
+          "tableFrom": "course-video-manager_branch",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "branch_head_commit_fk": {
+          "name": "branch_head_commit_fk",
+          "tableFrom": "course-video-manager_branch",
+          "tableTo": "course-video-manager_commit",
+          "columnsFrom": ["head_commit_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "branch_merge_base_commit_fk": {
+          "name": "branch_merge_base_commit_fk",
+          "tableFrom": "course-video-manager_branch",
+          "tableTo": "course-video-manager_commit",
+          "columnsFrom": ["merge_base_commit_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "branch_state_valid": {
+          "name": "branch_state_valid",
+          "value": "\"course-video-manager_branch\".\"state\" IN ('open', 'merged', 'deleted')"
+        },
+        "branch_closed_when_not_open": {
+          "name": "branch_closed_when_not_open",
+          "value": "(\"course-video-manager_branch\".\"state\" = 'open') = (\"course-video-manager_branch\".\"closed_at\" IS NULL)"
+        },
+        "branch_main_has_no_owner": {
+          "name": "branch_main_has_no_owner",
+          "value": "\"course-video-manager_branch\".\"name\" <> 'main' OR \"course-video-manager_branch\".\"owner_id\" IS NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_branch_editor": {
+      "name": "course-video-manager_branch_editor",
+      "schema": "",
+      "columns": {
+        "branch_id": {
+          "name": "branch_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by_id": {
+          "name": "added_by_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {
+        "branch_editor_user_id_idx": {
+          "name": "branch_editor_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "branch_editor_branch_fk": {
+          "name": "branch_editor_branch_fk",
+          "tableFrom": "course-video-manager_branch_editor",
+          "tableTo": "course-video-manager_branch",
+          "columnsFrom": ["branch_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "branch_editor_user_fk": {
+          "name": "branch_editor_user_fk",
+          "tableFrom": "course-video-manager_branch_editor",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "branch_editor_added_by_fk": {
+          "name": "branch_editor_added_by_fk",
+          "tableFrom": "course-video-manager_branch_editor",
+          "tableTo": "course-video-manager_user",
+          "columnsFrom": ["added_by_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "course-video-manager_branch_editor_branch_id_user_id_pk": {
+          "name": "course-video-manager_branch_editor_branch_id_user_id_pk",
+          "columns": ["branch_id", "user_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.course-video-manager_commit_parent": {
+      "name": "course-video-manager_commit_parent",
+      "schema": "",
+      "columns": {
+        "commit_id": {
+          "name": "commit_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "commit_parent_parent_id_idx": {
+          "name": "commit_parent_parent_id_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "commit_parent_commit_fk": {
+          "name": "commit_parent_commit_fk",
+          "tableFrom": "course-video-manager_commit_parent",
+          "tableTo": "course-video-manager_commit",
+          "columnsFrom": ["commit_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "commit_parent_parent_fk": {
+          "name": "commit_parent_parent_fk",
+          "tableFrom": "course-video-manager_commit_parent",
+          "tableTo": "course-video-manager_commit",
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "course-video-manager_commit_parent_commit_id_position_pk": {
+          "name": "course-video-manager_commit_parent_commit_id_position_pk",
+          "columns": ["commit_id", "position"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "commit_parent_position_valid": {
+          "name": "commit_parent_position_valid",
+          "value": "\"course-video-manager_commit_parent\".\"position\" IN (0, 1)"
+        },
+        "commit_parent_not_itself": {
+          "name": "commit_parent_not_itself",
+          "value": "\"course-video-manager_commit_parent\".\"commit_id\" <> \"course-video-manager_commit_parent\".\"parent_id\""
+        }
+      },
       "isRLSEnabled": false
     }
   },
