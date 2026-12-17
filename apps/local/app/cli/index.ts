@@ -61,6 +61,7 @@ DOMAIN MODEL
   ('cvm branch create'). The global --branch <name>, given on each
   invocation and never remembered, points every read and write at that
   Branch's Draft, and every write it makes prints "branch: <name>" on stderr.
+  'cvm branch update' merges main's head into a Branch as a Merge Commit.
   The Draft and each Commit contain Learning Goals (the first planning
   artifact — what a learner should come away knowing, authored before the
   Lessons/Videos that teach it) and Sections (directory-backed groupings),

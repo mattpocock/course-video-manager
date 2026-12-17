@@ -17,6 +17,7 @@ import {
 } from "./branch-lookup.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
 import { branchDiff, branchStatus } from "./branch-status.server.js";
+import { updateBranchFromMain } from "./branch-update.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
@@ -329,6 +330,12 @@ export const createBranchOperations = (db: Database) => {
     return yield* branchDiff(db, courseId);
   });
 
+  const updateFromMain = Effect.fn("updateFromMain")(function* (
+    courseId: string
+  ) {
+    return yield* updateBranchFromMain(db, courseId);
+  });
+
   return {
     listBranches,
     getBranch,
@@ -338,6 +345,7 @@ export const createBranchOperations = (db: Database) => {
     removeBranchEditor,
     getBranchStatus,
     getBranchDiff,
+    updateFromMain,
   };
 };
 

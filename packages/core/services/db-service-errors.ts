@@ -495,6 +495,42 @@ export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
   }
 }
 
+export type BranchUpdateRefusedReason =
+  "main" | "up-to-date" | "uncommitted-changes" | "conflicts";
+
+export interface BranchUpdateConflict {
+  readonly kind: string;
+  readonly lineageId: string;
+  readonly label: string;
+  readonly field: string;
+  readonly base: string | null;
+  readonly ours: string | null;
+  readonly theirs: string | null;
+}
+
+export class BranchUpdateRefusedError extends Data.TaggedError(
+  "BranchUpdateRefusedError"
+)<{
+  courseId: string;
+  branch: string;
+  reason: BranchUpdateRefusedReason;
+  uncommittedChanges: number;
+  conflicts: readonly BranchUpdateConflict[];
+}> {
+  override get message() {
+    switch (this.reason) {
+      case "main":
+        return `Update from main runs on a Branch, not on main itself: name one with --branch.`;
+      case "up-to-date":
+        return `Branch "${this.branch}" is up to date: main has not moved since its Merge Base.`;
+      case "uncommitted-changes":
+        return `Branch "${this.branch}" has ${this.uncommittedChanges} uncommitted change(s). Commit them first ('cvm course commit --branch ${this.branch}'), then update from main.`;
+      case "conflicts":
+        return `Update from main refused: main and Branch "${this.branch}" both changed ${this.conflicts.length} thing(s) (listed in conflicts). Nothing was written.`;
+    }
+  }
+}
+
 export class OffTargetBranchError extends Data.TaggedError(
   "OffTargetBranchError"
 )<{
