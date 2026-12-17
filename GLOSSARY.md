@@ -645,11 +645,11 @@ What a **Member** may do on their Course beyond reading it: **Can Merge** (edit 
 _Avoid_: Permissions, Roles, Scopes
 
 **Edit Log**:
-The append-only record of who changed what, when: one **Edit** per write to the **Draft**, per Commit, Revert and Publish, and per change to a **Member**'s **Rights**. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
+The append-only record of who changed what, when: one **Edit** per write: to the **Draft**, to a Course, Pitch, Diagram, Thumbnail, standalone Video, Short or Video File, per Commit, Revert and Publish, and per change to a **Member**'s **Rights**. Only identity writes (Users, Agent Keys, Logins) record none. Nothing updates or deletes an Edit; the database refuses both. Commits made before it existed carry one backfilled `commit` Edit each, attributed to `matt`. `cvm edit-log` lists it.
 _Avoid_: Audit log, History, Activity feed
 
 **Edit**:
-One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry or Commit; the Person's id, for a **Member**) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). It is written in the same transaction as the write it records, so a failed write leaves none. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
+One entry in the **Edit Log**: the **Acting User**, the time, the Course, the Branch (`main` until Branches exist), the kind of entity, its **Lineage** (or its id, for an Overlay, Clip Web Link, Posting Queue entry, Commit, Pitch, Diagram, Diagram Component or Clip Mockup Comment; the Person's id, for a **Member**; the owner's Lineage, for a Thumbnail, Video File, Learning Goal Dependency or planning-diagram Placement) and the action (create, update, move, archive, restore, delete, commit, revert, publish, grant, revoke). A write outside any Course (a Pitch, a Diagram, a standalone Video) records a null Course. It is written in the same transaction as the write it records, so a failed write leaves none; a Video File's Edit, whose write is to disk, follows it. A write made of several smaller writes, such as a move that renumbers its siblings, records one Edit per entity the author acted on.
 _Avoid_: Change, Event, Revision
 
 ### Remote access
