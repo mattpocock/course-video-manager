@@ -35,7 +35,9 @@ const lines = (text: string) => text.split("\n").filter((l) => l.length > 0);
 const expectOnlyTheWarning = (stderr: string) => {
   const all = lines(stderr);
   expect(all).toHaveLength(1);
-  expect(all[0]).toMatch(/^warning: Pitches are deprecated \(ADR 0064\)/);
+  expect(all[0]).toMatch(
+    /^warning: Pitches are deprecated \(ADR 0064, mattpocock\/personal-wiki#1045\)/
+  );
   expect(all[0]).toContain("Planning Diagram");
   expect(all[0]).toContain("Animatic");
 };
@@ -126,7 +128,9 @@ describe("cvm pitch --help", () => {
   it("says Pitches are deprecated and names what replaces them", async () => {
     const { stdout, exitCode } = await run(["pitch", "--help"]);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain("DEPRECATED (ADR 0064)");
+    expect(stdout).toContain(
+      "DEPRECATED (ADR 0064, mattpocock/personal-wiki#1045)"
+    );
     expect(stdout).toContain("Planning Diagram");
     expect(stdout).toContain("Animatic");
   });

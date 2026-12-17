@@ -475,12 +475,12 @@ _Avoid_: Effect Clip, Bumper, Wipe
 ### Pitches
 
 **Pitch**:
-_Deprecated_ (ADR 0064): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable through `cvm pitch`; their pages are gone (ADR 0067).
+_Deprecated_ ([ADR 0064](https://github.com/mattpocock/personal-wiki/issues/1045)): plan a Course on the **Planning Diagram** and a Video in its **Animatic**. Existing Pitches stay readable through `cvm pitch`; their pages are gone ([ADR 0067](https://github.com/mattpocock/personal-wiki/issues/1049)).
 The packaging for a video (the YouTube, newsletter and tweet copy, plus the thumbnail idea), written before the video is recorded.
 _Avoid_: Idea, Concept, Draft
 
 **Effort**:
-_Deprecated_ (ADR 0064), with the **Pitch**.
+_Deprecated_ ([ADR 0064](https://github.com/mattpocock/personal-wiki/issues/1045)), with the **Pitch**.
 An estimate on a **Pitch** of how much work the video will be: low, medium or high.
 _Avoid_: Estimate, Cost, Size, Complexity
 
@@ -641,7 +641,7 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app from the signed-in Person's desktop **Login** (ADR 0069); the **Sidecar**, the recorder's ingest and the database-backed **Local-only Commands** act as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app from the signed-in Person's desktop **Login** ([ADR 0069](https://github.com/mattpocock/personal-wiki/issues/1054)); the **Sidecar**, the recorder's ingest and the database-backed **Local-only Commands** act as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
@@ -693,7 +693,7 @@ _Avoid_: Mode, Flavour, Environment
 ### Time tracking
 
 **Active Time**:
-The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or a Clip or **Clip Mockup** playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Each stretch is tied to the **Course** it was about where there is one (a Course's pages; a Video's tabs, its Streaming tab and its Recording Sessions, through the Video's Lesson), and to the **Video** when there is one. A UI stretch also names its page's route, with each id replaced by its param's name (`/courses/:courseId`); moving to another route starts a new stretch. Only the spans, their Activity, their route and those two ids are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it, by Course with `--by course` and by route with `--by route`. See ADR 0066.
+The stretches Matt is working in the CVM, each labelled with one **Activity**: while a CVM tab is visible and focused and he is interacting with it (an input, or a Clip or **Clip Mockup** playing), ending at his last interaction once he has been idle for 2 minutes; and every **Recording Session**, from start to stop, whatever has focus. Each stretch is tied to the **Course** it was about where there is one (a Course's pages; a Video's tabs, its Streaming tab and its Recording Sessions, through the Video's Lesson), and to the **Video** when there is one. A UI stretch also names its page's route, with each id replaced by its param's name (`/courses/:courseId`); moving to another route starts a new stretch. Only the spans, their Activity, their route and those two ids are kept, never what was on screen. Overlapping stretches count once. `cvm active-time stats` reports it, by Course with `--by course` and by route with `--by route`. See [ADR 0066](https://github.com/mattpocock/personal-wiki/issues/1047).
 _Avoid_: Screen time, Session time, Tracked time, Work time
 
 **Activity**:

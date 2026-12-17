@@ -32,7 +32,7 @@ import {
 } from "./clip.layer.help";
 
 /**
- * `cvm clip layer`: a Clip's Layers (ADR 0056), addressed by their index,
+ * `cvm clip layer`: a Clip's Layers (ADR 0056, mattpocock/personal-wiki#1036), addressed by their index,
  * bottom (0) to top. Each verb reads the Clip's Layers, changes the list and
  * writes it back whole (`setClipLayers`), which judges it against the one
  * Layer shape rule and the Clip's Recording Session. The write carries the Layers it read,

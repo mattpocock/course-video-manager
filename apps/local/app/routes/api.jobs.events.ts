@@ -24,7 +24,7 @@ import {
  * type always `text/event-stream`, because an EventSource that gets anything
  * else stops reconnecting for good.
  *
- * It is also the tab's one word on the LIVE STREAM (ADR 0055,
+ * It is also the tab's one word on the LIVE STREAM (ADR 0055 (mattpocock/personal-wiki#1035),
  * `live-stream-wire.ts`): the app server's own `live-stream-changed` events,
  * at once and on each change, between whole Job events (never inside one),
  * with no `id:` so the Last-Event-ID stays the last Job Event's.

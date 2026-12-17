@@ -74,7 +74,7 @@ export const reasonsToRefuse = (running: RunningProcesses): string[] => {
     )
   )
     reasons.push(
-      "The CVM recorder service is running: it holds the Cam Link, the mic and the screen. A video editor started it; it stops once none has been open for a while (ADR 0053)."
+      "The CVM recorder service is running: it holds the Cam Link, the mic and the screen. A video editor started it; it stops once none has been open for a while (ADR 0053, mattpocock/personal-wiki#1033)."
     );
   if (running.linux.some((c) => /\.exe\b.*\bcvm-recorder-/i.test(c)))
     reasons.push("A CVM recorder ffmpeg.exe is running.");

@@ -27,7 +27,7 @@ import "./command-palette.css";
 /**
  * The Cmd+K command palette, mounted by the shared Diagram Editor
  * (`diagram-editor.tsx`) over its canvas. It is invisible until summoned, which is what lets it
- * coexist with ADR 0004's requirement that "every pixel of chrome must
+ * coexist with ADR 0004 (mattpocock/personal-wiki#981)'s requirement that "every pixel of chrome must
  * disappear" in tldraw Focus Mode. Cmd+F summons it too, straight onto the
  * diagram search — see `palette-shortcuts`.
  *

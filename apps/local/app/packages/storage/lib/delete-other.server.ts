@@ -49,7 +49,7 @@ import {
  * - `not-deletable`: only the Overlay Render Cache, export scratch, unused Thumbnail images and
  *   Exported Videos of no current Video can be deleted here. Footage of any
  *   kind, Clip Mockups and a Course's, Standalone Videos' or Shorts' buckets
- *   never can be (ADR 0041); Unused Footage has its own delete
+ *   never can be (ADR 0041, mattpocock/personal-wiki#1019); Unused Footage has its own delete
  *   (`./unused-delete.server.ts`).
  * - `export-running`: an export, a vertical render or a Publish is queued or
  *   running; it writes export scratch, reads Overlay renders and writes into
@@ -122,7 +122,7 @@ const inBucket = (
  *
  * Every other bucket is refused outright: raw Footage is never deleted here
  * (Unused Footage has its own delete, `./unused-delete.server.ts`), and Clip Mockups are only
- * viewed and moved (ADR 0041). What owns each file is read fresh from the database here, never
+ * viewed and moved (ADR 0041, mattpocock/personal-wiki#1019). What owns each file is read fresh from the database here, never
  * taken from the page. Each file is checked on disk first (`refusalFor`);
  * one that fails the check, or that Windows won't let go of, is left and
  * reported, and the rest still go.

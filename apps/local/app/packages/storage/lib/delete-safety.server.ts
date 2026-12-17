@@ -38,7 +38,7 @@ export const cancelledOr = <E>(cause: unknown, otherwise: () => E) =>
  * deleted only when it is a regular file (never a link), its real path is
  * strictly inside its bucket's real folder, and it is under no root's
  * `raw-footage/`. A folder that is not really where it is named is left
- * whole. Raw Footage is never deleted (ADR 0041).
+ * whole. Raw Footage is never deleted (ADR 0041, mattpocock/personal-wiki#1019).
  */
 
 /**

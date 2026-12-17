@@ -28,7 +28,7 @@ export const meta: Route.MetaFunction = () => [
  * (#2079), which measures the mic, sets the silence threshold and stores the
  * AV Calibration, passed or failed, and its review timeline (#2081),
  * which opens again for any past calibration. CVM only listens; it never changes a
- * Windows, OBS or Voicemeeter setting. Recording is gated on it (ADR 0038):
+ * Windows, OBS or Voicemeeter setting. Recording is gated on it (ADR 0038, mattpocock/personal-wiki#1016):
  * the page says when the last pass expires.
  */
 export const loader = makeLoader({

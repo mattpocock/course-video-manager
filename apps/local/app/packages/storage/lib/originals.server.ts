@@ -39,7 +39,7 @@ export {
 } from "./originals-check.server";
 
 /**
- * DELETE ORIGINALS (#2110, ADR 0041). The one place CVM deletes raw Footage,
+ * DELETE ORIGINALS (#2110, ADR 0041 (mattpocock/personal-wiki#1019)). The one place CVM deletes raw Footage,
  * and only ever as a duplicate. For each of the bucket's files on `from`:
  *
  * - The copy is the same root-relative path on ANOTHER Storage Root. Both are
@@ -59,7 +59,7 @@ export {
  *   delete or a move is being started; looked for again before each delete,
  *   so one that starts part-way stops the run.
  *
- * No row and no Export Hash changes: paths are root-relative (ADR 0040), so
+ * No row and no Export Hash changes: paths are root-relative (ADR 0040, mattpocock/personal-wiki#1018), so
  * every file is found on the other root as soon as its original goes.
  */
 

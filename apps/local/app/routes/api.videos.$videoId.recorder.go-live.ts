@@ -15,7 +15,7 @@ const goLiveSchema = Schema.Struct({
 });
 
 /**
- * Go Live (ADR 0054): a streamed Recording Session and its Live Stream,
+ * Go Live (ADR 0054, mattpocock/personal-wiki#1034): a streamed Recording Session and its Live Stream,
  * started together. Answers once it records; a refusal is a 409 naming every
  * reason that applies, never the Stream Key.
  */

@@ -115,7 +115,7 @@ const coreLayerOn = (
 const publishReadLayerOn = (coreLayer: ReturnType<typeof coreLayerOn>) =>
   CoursePublishReadService.Default.pipe(Layer.provide(coreLayer));
 
-// The Autofill is a job of its own, not a stage of a Publish (ADR 0024), so
+// The Autofill is a job of its own, not a stage of a Publish (ADR 0024, mattpocock/personal-wiki#1002), so
 // it sits beside the publish layer rather than inside it.
 const autofillLayerOn = (coreLayer: ReturnType<typeof coreLayerOn>) =>
   AutofillService.DefaultWithoutDependencies.pipe(Layer.provide(coreLayer));

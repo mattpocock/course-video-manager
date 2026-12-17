@@ -41,7 +41,7 @@ import {
 import { delay, toDate } from "@/packages/clock";
 
 /**
- * Go Live and End Stream end to end (ADR 0054), without hardware
+ * Go Live and End Stream end to end (ADR 0054, mattpocock/personal-wiki#1034), without hardware
  * (`go-live-test-harness.ts`).
  */
 

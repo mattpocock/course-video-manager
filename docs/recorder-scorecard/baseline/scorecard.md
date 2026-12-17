@@ -115,7 +115,7 @@ The bar is the stricter of the target and OBS's value (CVM must be at least as g
 - `av_drift_ms`: #1993 rig, OBS 30-min baseline (2026-10-11): OBS audio − camera trend 0.3 ms over 30 min
 - `preview_screen_take_p50_ms`: #1993 rig, OBS 30-min baseline (2026-10-11): OBS Virtual Camera screen path p50 89 ms, recording
 - `preview_screen_take_p95_ms`: #1993 rig, OBS 30-min baseline (2026-10-11): p95 111 ms
-- `camera_repeated_per_100`: ADR 0042: OBS repeats about 0.1 per 100 at 1080p59.94 (real Cam Link)
+- `camera_repeated_per_100`: [ADR 0042](https://github.com/mattpocock/personal-wiki/issues/1020): OBS repeats about 0.1 per 100 at 1080p59.94 (real Cam Link)
 
 Every other OBS value is unknown: the repo has no measurement of it (no OBS start/stop latency, finalisation time, idle preview latency, crash recovery, cycle or disk-full data).
 
@@ -144,7 +144,7 @@ Every other OBS value is unknown: the repo has no measurement of it (no OBS star
 - `gpu_recording_delta_pct`: Whole-GPU reading less the reading before the service started; anything else on the GPU moves it.
 - `vram_recording_delta_mb`: OBS's rig run used 1662 MiB of VRAM on the whole GPU (not a delta), so it is not a reference here.
 - `camera_dropped_frames`: Read from each frame's burned-in index, never its clock: a starved synthetic source stamps late frames back to back (`sourceStalls` in the details).
-- `camera_repeated_per_100`: The synthetic camera never repeats a frame itself; the real Cam Link at 4K does (ADR 0042, ~11 per 100).
+- `camera_repeated_per_100`: The synthetic camera never repeats a frame itself; the real Cam Link at 4K does ([ADR 0042](https://github.com/mattpocock/personal-wiki/issues/1020), ~11 per 100).
 - `screen_dropped_frames`: Read from each frame's burned-in index, never its clock: a starved synthetic source stamps late frames back to back (`sourceStalls` in the details).
 - `preview_kill_pass_rate_pct`: A run passes when the take stops cleanly on request with no frame of camera.mkv lost.
 - Footage is written to WSL's own disk (ffmpeg.exe reaches it over \\wsl.localhost), never to a Windows drive; Matt's footage goes to a Windows drive, so finalisation times here include the WSL file share.

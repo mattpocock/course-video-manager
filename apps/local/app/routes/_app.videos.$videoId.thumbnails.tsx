@@ -51,7 +51,7 @@ export const loader = makeLoader({
       const db = yield* ThumbnailOperationsService;
       const thumbnails = yield* db.getThumbnailsByVideoId(videoId);
       // Feature flag, ON by default: whether a new Thumbnail is drawn in the
-      // editor (ADR 0060) or pasted onto as before. A Thumbnail that already
+      // editor (ADR 0060, mattpocock/personal-wiki#1041) or pasted onto as before. A Thumbnail that already
       // has a Thumbnail Diagram opens in the editor either way. A later PR
       // removes the flag.
       const drawsNewThumbnails = yield* Config.boolean(

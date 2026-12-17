@@ -298,7 +298,7 @@ export const runMeasurementWindows = (
 });
 
 /**
- * THE GATE (ADR 0038). A Recorder starts only under a passed AV
+ * THE GATE (ADR 0038, mattpocock/personal-wiki#1016). A Recorder starts only under a passed AV
  * Calibration less than this old, taken on the current camera + mic pair.
  */
 export const CALIBRATION_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000;

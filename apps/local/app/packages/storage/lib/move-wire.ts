@@ -23,7 +23,7 @@ export const STORAGE_MOVE_KIND_LABELS: Record<StorageMoveKind, string> = {
  * their Footage or their Exported Videos; Shared Footage, Unused Footage and
  * Used and Unused Imported Footage are Footage only; Clip Mockups move as themselves. The rest (the Overlay
  * Render Cache, export scratch, Exported Videos of no current Video, unused
- * Thumbnail images) are deleted, not moved (ADR 0041).
+ * Thumbnail images) are deleted, not moved (ADR 0041, mattpocock/personal-wiki#1019).
  */
 export const movableKindsOf = (bucket: StorageBucket): StorageMoveKind[] => {
   switch (bucket.kind) {

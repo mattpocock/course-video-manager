@@ -207,7 +207,7 @@ export const insertVideoChildren = (
       );
     }
 
-    // Clip Mockups copy with shared `order` verbatim (ADR 0066), and
+    // Clip Mockups copy with shared `order` verbatim (ADR 0066, mattpocock/personal-wiki#1048), and
     // `imagePath` stays valid because the snapshot keeps lineageId.
     const sourceClipMockups = sourceVideo.clipMockups;
     const clipMockupIds = newIdsFor(sourceClipMockups);

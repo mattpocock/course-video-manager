@@ -236,7 +236,7 @@ function BlockerLists({ lists }: { lists: PublishBlockerLists }) {
 
       {/* Incomplete Videos — a shipping video missing clips, body, or
           description. Every field in course.json is required, so publishing
-          one would fail the build; block it here (see ADR 0019). */}
+          one would fail the build; block it here (see ADR 0019 (mattpocock/personal-wiki#997)). */}
       {incompleteVideos.length > 0 && (
         <BlockerPanel
           heading={`${incompleteVideos.length} incomplete video${

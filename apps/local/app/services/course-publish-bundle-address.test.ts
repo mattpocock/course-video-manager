@@ -1,5 +1,5 @@
 /**
- * ADR 0023, amended by ADR 0029. Every input the Bundle address is computed
+ * ADR 0023 (mattpocock/personal-wiki#1001), amended by ADR 0029 (mattpocock/personal-wiki#1007). Every input the Bundle address is computed
  * over is named here once, so a new one cannot be added without a test saying
  * what it changes. Two releases of one Commit that ship different bytes
  * must never land at one address.

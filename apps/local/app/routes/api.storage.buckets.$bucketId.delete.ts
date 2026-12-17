@@ -35,7 +35,7 @@ const deleteSchema = Schema.Struct({
  * bucket or (per-file) the files named. `dryRun`: what would go. Otherwise
  * every refusal is checked again (409) and a `storage-delete` Sidecar Job
  * does the delete (#2157); answers `{ jobId }`. Every other bucket is
- * refused (ADR 0041).
+ * refused (ADR 0041, mattpocock/personal-wiki#1019).
  */
 export const action = makeAction({
   input: "json",

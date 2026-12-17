@@ -8,7 +8,7 @@ const ffmpegExe =
   "/init /mnt/c/Users/me/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg/bin/ffmpeg.exe";
 
 describe("the Windows guard", () => {
-  it("lets Windows processes start under `pnpm dev` / `pnpm start` once the recorder service has idled out (ADR 0053)", () => {
+  it("lets Windows processes start under `pnpm dev` / `pnpm start` once the recorder service has idled out (ADR 0053, mattpocock/personal-wiki#1033)", () => {
     expect(
       reasonsToRefuse({
         linux: [

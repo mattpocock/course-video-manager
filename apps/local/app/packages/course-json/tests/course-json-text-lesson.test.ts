@@ -1,7 +1,7 @@
 /**
  * A TEXT LESSON in course.json: a Lesson whose only active Video has no Clips
  * and has a Body ships as `type: "text"`, carrying its Body and description
- * inline and no video entry, in a `schemaVersion: 5` manifest (ADR 0059).
+ * inline and no video entry, in a `schemaVersion: 5` manifest (ADR 0059, mattpocock/personal-wiki#1040).
  */
 import { describe, expect, it } from "vitest";
 import {

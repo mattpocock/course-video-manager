@@ -14,7 +14,7 @@ import {
 } from "./test-utils/service-harness";
 
 /**
- * THE GATE (ADR 0038), where it bites: the recorder service refuses to start
+ * THE GATE (ADR 0038, mattpocock/personal-wiki#1016), where it bites: the recorder service refuses to start
  * a Recording Session, from the editor or the Stream Deck, without a fresh
  * AV Calibration on the camera + mic pair it records. It never stops one running.
  */

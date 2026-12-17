@@ -6,7 +6,7 @@ Unlike a review, your job is **not** to compare the code against a spec or codin
 
 # CONTEXT
 
-Read `GLOSSARY.md` and any relevant ADRs under `docs/adr/` if you need domain context for a comment. Don't go deeper than the comments demand.
+Read `GLOSSARY.md` and the decisions recorded for the area (`docs/agents/decisions.md`) if you need domain context for a comment. Don't go deeper than the comments demand.
 
 <linked-issue>
 

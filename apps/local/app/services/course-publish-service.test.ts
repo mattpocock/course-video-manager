@@ -154,7 +154,7 @@ describe("CoursePublishService", () => {
 
     // A missing `description` is the only gap a SHIPPING Video can still have:
     // a missing `body` or missing Clips is a hard gap, which withholds the
-    // Lesson instead of blocking the release (ADR 0029).
+    // Lesson instead of blocking the release (ADR 0029, mattpocock/personal-wiki#1007).
     it("surfaces a shipping video missing its description", async () => {
       const { version, video, run } = await setup();
       await testDb

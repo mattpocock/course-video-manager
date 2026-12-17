@@ -33,7 +33,7 @@ import {
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
- * A Clip's Recorder is its own (ADR 0036, ADR 0051): a Video holding an old
+ * A Clip's Recorder is its own (ADR 0036 (mattpocock/personal-wiki#1014), ADR 0051 (mattpocock/personal-wiki#1031)): a Video holding an old
  * OBS Clip records with the CVM recorder, and exports both Clips, each drawn
  * from its own Footage. No hardware: the recorder service runs on a scripted
  * Windows with a fake ffmpeg, and the export's ffmpeg is a fake that records

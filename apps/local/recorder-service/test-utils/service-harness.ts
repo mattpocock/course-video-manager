@@ -26,7 +26,7 @@ export const T0_MS = 1_760_000_000_000;
 export const FAKE_MIC = "Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO)";
 
 /**
- * An AV Calibration that lets a Record through (ADR 0038): taken a day
+ * An AV Calibration that lets a Record through (ADR 0038, mattpocock/personal-wiki#1016): taken a day
  * before the service's clock, on its mic, at the fixed default threshold.
  */
 export const CALIBRATION: LastPassedCalibration = {

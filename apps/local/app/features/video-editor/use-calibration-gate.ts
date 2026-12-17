@@ -13,7 +13,7 @@ import { every, nowMs } from "@/packages/clock";
 /** How often the gate looks at the clock again. */
 const TICK_MS = 30_000;
 
-/** Whether the CVM recorder may start now (ADR 0038). */
+/** Whether the CVM recorder may start now (ADR 0038, mattpocock/personal-wiki#1016). */
 export type CalibrationGate = CalibrationValidity;
 
 /**

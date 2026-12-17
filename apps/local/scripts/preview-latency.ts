@@ -21,7 +21,7 @@
  *   screen     the screen preview process (`screenPreviewArgs`), the
  *              DELL's 1080p BGRA in at 60 fps, previewed unscaled
  *   screen-square  the same for a Short's 1080x1080 Spacedesk display
- *              (ADR 0043)
+ *              (ADR 0043, mattpocock/personal-wiki#1021)
  *   recording  the same, with a take's armed writer (`cameraWriterArgs`)
  *              started (`takeStartCommand`) as measuring starts: it writes
  *              camera.mkv and mic.mkv to a temporary folder, deleted after.

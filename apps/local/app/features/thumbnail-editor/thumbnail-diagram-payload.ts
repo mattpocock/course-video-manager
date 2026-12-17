@@ -8,7 +8,7 @@ import type { ThumbnailDiagramDocument } from "@cvm/core/lib/thumbnail-diagram";
 
 /**
  * Reads the `thumbnailDiagram` field the thumbnail page saves: a tldraw
- * `document` (`{ store, schema }`, the format of a Diagram's head, ADR 0060)
+ * `document` (`{ store, schema }`, the format of a Diagram's head, ADR 0060 (mattpocock/personal-wiki#1041))
  * or null for a Thumbnail that keeps its pasted diagram PNG. Anything else is
  * a malformed request: undefined.
  */
@@ -47,7 +47,7 @@ export const readThumbnailDiagramField = (
 
 /**
  * Reads the `diagramSources` field the thumbnail page saves: where its
- * inserts came from (ADR 0060). Missing records nothing; anything that isn't
+ * inserts came from (ADR 0060, mattpocock/personal-wiki#1041). Missing records nothing; anything that isn't
  * a list of sources dies with a 400.
  */
 export const readDiagramSourcesField = (

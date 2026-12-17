@@ -72,7 +72,7 @@ export namespace publishPageReducer {
         placeholders: PlaceholderFloorBand;
         /**
          * Start the Autofill on this Version first, and queue the Publish
-         * behind it (ADR 0024). `null` when there is nothing to fill.
+         * behind it (ADR 0024, mattpocock/personal-wiki#1002). `null` when there is nothing to fill.
          */
         autofillVersionId: string | null;
         commitId: string | null;

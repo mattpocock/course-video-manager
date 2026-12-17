@@ -9,7 +9,7 @@ import { ReducerTester } from "@/test-utils/reducer-tester";
 /**
  * An edit waits 500 ms for its autosave. Leaving the Thumbnail before then
  * (opening another, New, leaving the page) saves it at once, the sources of
- * its inserts included: they live nowhere else (ADR 0060: not lossy).
+ * its inserts included: they live nowhere else (ADR 0060 (mattpocock/personal-wiki#1041): not lossy).
  */
 
 const component = {

@@ -30,7 +30,7 @@ const UNSUPPORTED_CONTENT =
 /**
  * The Diagram Editor: the one tldraw setup every CVM diagram surface mounts,
  * so the Diagram Playground and the thumbnail editor are the same editor, not
- * lookalikes (ADR 0060). It owns tldraw's configuration (dark, CVM's custom
+ * lookalikes (ADR 0060, mattpocock/personal-wiki#1041). It owns tldraw's configuration (dark, CVM's custom
  * shapes, the licence key), the vector-and-text-only rule (no image, video or
  * embed shape, and a pasted or dropped file is refused), pasted shapes it
  * can't draw turned into plain boxes, and the Cmd+K / Cmd+F

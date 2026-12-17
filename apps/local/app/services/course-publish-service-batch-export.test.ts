@@ -55,7 +55,7 @@ const addVideo = async (
       return clip;
     })
   );
-  // Complete, so the Lesson it joins keeps shipping (ADR 0029).
+  // Complete, so the Lesson it joins keeps shipping (ADR 0029, mattpocock/personal-wiki#1007).
   await testDb
     .update(videosTable)
     .set({ body: `${title} body`, description: `${title} description` })
@@ -175,7 +175,7 @@ describe("CoursePublishService", () => {
     // batch-export.server.ts suite, which asserted the same rule against a copy
     // of the roster that no route called.
     //
-    // ADR 0029 moved WHERE that is decided: no Clips is a hard gap, and a Lesson
+    // ADR 0029 (mattpocock/personal-wiki#1007) moved WHERE that is decided: no Clips is a hard gap, and a Lesson
     // is all-or-nothing, so the whole Lesson is withheld from the roster. Both
     // halves of that are asserted, because between them they are the rule: the
     // clip-less Video is never exported, and neither is the sound Video beside

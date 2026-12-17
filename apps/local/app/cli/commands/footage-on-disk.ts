@@ -31,7 +31,7 @@ export const footageOnDisk = (typed: string): string => {
 /**
  * The path a Clip stores for Footage found at `onDisk`: root-relative when the
  * file is under a Storage Root, so moving it between drives changes no row and
- * no Export Hash; otherwise exactly as typed (ADR 0040).
+ * no Export Hash; otherwise exactly as typed (ADR 0040, mattpocock/personal-wiki#1018).
  */
 export const footagePathToStore = (typed: string, onDisk: string): string => {
   const stored = toRootRelative(path.resolve(onDisk), readStorageRootsOrNone());

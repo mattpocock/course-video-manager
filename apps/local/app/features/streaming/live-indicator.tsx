@@ -4,7 +4,7 @@ import { useLiveStream } from "./live-stream-context";
 import { liveIndicator } from "./live-stream-reducer";
 
 /**
- * The Live indicator, on every page while live (ADR 0055): a link back to
+ * The Live indicator, on every page while live (ADR 0055, mattpocock/personal-wiki#1035): a link back to
  * the Streaming tab of the Video that is live. The Live Stream surface
  * hears the app server's word on it as it changes (`live-stream-wire.ts`),
  * so it goes when a Live Stream ends on its own, and decides what shows.

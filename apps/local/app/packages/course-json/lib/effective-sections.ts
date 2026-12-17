@@ -23,7 +23,7 @@
 //
 //   computeAssetSections — the shipping Lessons that ship an .mp4: the asset
 //     set, the Videos exported and uploaded. It is the shipping walk less its
-//     Text Lessons (ADR 0059), which ship their Body alone.
+//     Text Lessons (ADR 0059, mattpocock/personal-wiki#1040), which ship their Body alone.
 //
 // The toggle never touches the frozen Commit — these
 // filters affect only what reaches Dropbox and course.json, so withholding is

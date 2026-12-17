@@ -9,7 +9,7 @@ import type { ThumbnailDiagramDocument } from "@cvm/core/lib/thumbnail-diagram";
 import { ReducerTester } from "@/test-utils/reducer-tester";
 
 /**
- * A Thumbnail's drawing is a Thumbnail Diagram, edited in place (ADR 0060);
+ * A Thumbnail's drawing is a Thumbnail Diagram, edited in place (ADR 0060, mattpocock/personal-wiki#1041);
  * a Thumbnail saved before that keeps its pasted diagram PNG.
  */
 

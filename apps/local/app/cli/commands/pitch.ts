@@ -24,13 +24,13 @@ import { warnPitchDeprecated } from "./pitch-deprecation";
 
 const PITCH_HELP = `Pitch — a reusable packaging artifact.
 
-DEPRECATED (ADR 0064). CVM is being reoriented around the Planning Diagram
+DEPRECATED (ADR 0064, mattpocock/personal-wiki#1045). CVM is being reoriented around the Planning Diagram
 (a Course's Learning Goals, grouped into Lessons) and a Video's Animatic
 ('cvm clip-mockup'). Don't collect new video ideas as Pitches. Existing
 Pitches stay readable: 'list', 'get' and 'tree' work as before, silently.
 Every write ('create', 'update') still works but prints one deprecation
 warning on stderr first; stdout and the exit code are unchanged. The app no
-longer has Pitch pages (ADR 0067).
+longer has Pitch pages (ADR 0067, mattpocock/personal-wiki#1049).
 
 A Pitch is the YouTube/newsletter/tweet copy and thumbnail concept for a video
 idea, authored BEFORE the video itself is recorded. It is independent of the
@@ -41,7 +41,7 @@ decide which to make next.
 ARCHIVE
   Archived pitches are deleted-equivalent here and are ALWAYS filtered out (no
   --archived flag on pitch). There is no Pitch State any more: it was derived
-  from Deliverables, which are gone (ADR 0067).
+  from Deliverables, which are gone (ADR 0067, mattpocock/personal-wiki#1049).
 
 RANKING FIELDS
   - priority — integer triage rank (lower sorts first).
@@ -53,7 +53,7 @@ RANKING FIELDS
 COPY FIELDS
   title, description, youtubeTitle, youtubeThumbnailDescription,
   newsletterTitle, tweet — the packaging copy authored ahead of recording.
-  contentPlan is retired (deprecated, ADR 0015): still surfaced in list/get
+  contentPlan is retired (deprecated, ADR 0015 (mattpocock/personal-wiki#993)): still surfaced in list/get
   output as a read-only transitional reference, but no longer writable via
   create/update.
 
@@ -139,7 +139,7 @@ EXAMPLES
   cvm pitch tree <id> | jq -r '.children[].id'
   cvm pitch tree --full <id>`;
 
-const CREATE_HELP = `Create a Pitch (deprecated, ADR 0064: prints one warning on stderr first;
+const CREATE_HELP = `Create a Pitch (deprecated, ADR 0064 (mattpocock/personal-wiki#1045): prints one warning on stderr first;
 stdout and the exit code are unchanged). Requires --title <t>; a pitch needs a non-empty title to appear
 in 'pitch list' / 'pitch get', so the title is mandatory.
 
@@ -160,7 +160,7 @@ Examples:
   cvm pitch create --title "Effect for React devs"
   cvm pitch create --title "Zod v4" --priority 1 --effort 2 --tweet "big news"`;
 
-const UPDATE_HELP = `Patch a Pitch's copy/ranking fields by id (deprecated, ADR 0064: prints one
+const UPDATE_HELP = `Patch a Pitch's copy/ranking fields by id (deprecated, ADR 0064 (mattpocock/personal-wiki#1045): prints one
 warning on stderr first; stdout and the exit code are unchanged). At least one field flag is required
 (an update with no fields is invalid input, exit 3). Only the flags you pass
 change; the rest are left untouched. Renaming is just --title.

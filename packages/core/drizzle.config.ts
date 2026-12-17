@@ -31,7 +31,7 @@ try {
  * machine. APPLYING one (`db:migrate`) is also done by hand, from the root
  * (`pnpm db:migrate`) — the `apps/remote` deploy no longer runs it, because
  * that ran on every Vercel build, previews included, and could land an
- * unmerged migration on the production schema. See ADR 0026 and
+ * unmerged migration on the production schema. See ADR 0026 (mattpocock/personal-wiki#1004) and
  * apps/remote/README.md.
  */
 const url = resolveMigrationDatabaseUrl();

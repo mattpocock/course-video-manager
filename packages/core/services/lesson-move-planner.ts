@@ -1,7 +1,7 @@
 /**
  * Pure planner for moving a Lesson between Sections.
  *
- * Since ADR 0018, a course has no filesystem presence and a section/lesson's
+ * Since ADR 0018 (mattpocock/personal-wiki#996), a course has no filesystem presence and a section/lesson's
  * display path is derived fresh from its title on every read (see
  * `path-projection.ts`) — never stored, never renamed. Moving a lesson
  * between sections is therefore nothing but an `order`/`sectionId`
@@ -13,8 +13,8 @@
  * `course-write-move-ops.ts`) runs the planner and applies `lessonUpdates`
  * to the database; the client optimistic applier runs the SAME planner and
  * applies the same updates to loader data. One algorithm, two consumers, no
- * drift. See docs/adr/0011-shared-lesson-move-planner.md and
- * docs/adr/0028-drop-numbered-path-prefix.md.
+ * drift. See mattpocock/personal-wiki#989 and
+ * mattpocock/personal-wiki#1006.
  */
 
 export type PlannerLesson = {
@@ -116,8 +116,8 @@ export type LessonsMoveInput = {
  * selected lessons one at a time, threading the post-move model into the next
  * step. Anchoring every lesson at the same `beforeLessonId` and iterating in
  * target order leaves them contiguous and in order just before the anchor.
- * See docs/adr/0012-bulk-lesson-reorder-within-section.md and
- * docs/adr/0013-cross-section-bulk-lesson-move.md.
+ * See mattpocock/personal-wiki#990 and
+ * mattpocock/personal-wiki#991.
  */
 export function planLessonsMove(input: LessonsMoveInput): LessonMovePlan {
   const { lessonIds, targetSectionId, beforeLessonId } = input;

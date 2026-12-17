@@ -9,7 +9,7 @@ import {
 import type { StreamFeedPorts } from "./stream-feeds";
 
 /**
- * THE LIVE STREAM PROCESS'S ARGUMENTS (spec #2445, ADR 0054). One
+ * THE LIVE STREAM PROCESS'S ARGUMENTS (spec #2445, ADR 0054 (mattpocock/personal-wiki#1034)). One
  * ffmpeg.exe that holds no device and writes no file: it listens for a
  * streamed Recording Session's three feeds (`stream-feeds.ts`), draws the
  * Landscape scene (`liveSceneFilterGraph`) on CUDA, encodes it on NVENC and

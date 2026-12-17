@@ -1,5 +1,5 @@
 /**
- * The one definition of silence (ADR 0034 §5), read by every silence detector:
+ * The one definition of silence (ADR 0034 (mattpocock/personal-wiki#1012) §5), read by every silence detector:
  * ffmpeg's silencedetect on old OBS files and in the CVM recorder's camera+mic
  * process. Change a value here and all of them move together.
  */

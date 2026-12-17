@@ -10,8 +10,8 @@ import { now } from "../app/packages/clock";
 
 /**
  * The recorder service's process (`service-process.ts`), started by the
- * app server on demand (`service-process.server.ts`, ADR 0053), and stopped
- * when it idles out or the app server stops (ADR 0035).
+ * app server on demand (`service-process.server.ts`, ADR 0053 (mattpocock/personal-wiki#1033)), and stopped
+ * when it idles out or the app server stops (ADR 0035, mattpocock/personal-wiki#1013).
  */
 
 /** `.data/` at the repository root: gitignored, beside the app's own logs. */

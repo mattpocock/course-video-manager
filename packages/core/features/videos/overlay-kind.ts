@@ -17,7 +17,7 @@
  * until the new kind is answered for.
  *
  * Overlays are graphics only. B-roll was a Kind until migration 0049 turned
- * every B-roll into Footage Layers (ADR 0056): footage over footage is part of
+ * every B-roll into Footage Layers (ADR 0056, mattpocock/personal-wiki#1036): footage over footage is part of
  * a Clip's picture now (`cvm clip layer`), and a stray row of that Kind would read
  * as the default.
  */
