@@ -137,7 +137,20 @@ describe("pgEnvFromUrl", () => {
       PGPASSWORD: "p/ss",
       PGDATABASE: "app",
       PGSSLMODE: "verify-full",
+      PGSSLROOTCERT: "system",
     });
+  });
+
+  it("verifies against the system CA store only when verify-full names no root certificate", () => {
+    const rootcert = (query: string) =>
+      pgEnvFromUrl(`postgresql://u:p@h/db${query}`).PGSSLROOTCERT;
+    expect(rootcert("?sslmode=verify-full")).toBe("system");
+    expect(rootcert("?sslmode=verify-full&sslrootcert=%2Fetc%2Fca.pem")).toBe(
+      "/etc/ca.pem"
+    );
+    expect(rootcert("?sslmode=require")).toBeUndefined();
+    expect(rootcert("?sslmode=verify-ca")).toBeUndefined();
+    expect(rootcert("")).toBeUndefined();
   });
 
   it("refuses a parameter it cannot pass on, naming it without its value", () => {
