@@ -77,6 +77,8 @@ describe("remote route declarations", () => {
       "/rpc/commit/getCommits",
       "/rpc/commit/getCommitWithSections",
       "/rpc/commit/getDraft",
+      "/rpc/branch/listBranches",
+      "/rpc/branch/getBranch",
       "/rpc/section/getSectionsByDraftOrCommitId",
       "/rpc/section/getSectionWithHierarchyById",
       "/rpc/learning-goal/listLearningGoalsByVersionId",

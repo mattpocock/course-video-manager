@@ -1,6 +1,7 @@
 import { Command } from "@effect/cli";
 import { courseCommand } from "./commands/course";
 import { commitCommand } from "./commands/commit";
+import { branchCommand } from "./commands/branch";
 import { sectionCommand } from "./commands/section";
 import { lessonCommand } from "./commands/lesson";
 import { videoCommand } from "./commands/video";
@@ -53,8 +54,9 @@ DOMAIN MODEL
   the only thing that accepts writes) and zero or more Commits (immutable,
   named copies of the Draft; see 'cvm commit --help'), each with a Publish
   Status (none, in progress, landed or failed; at most one in progress per
-  Course). The Course's Main Branch is its Draft with the newest Commit as
-  head. Structure reads default to the Draft.
+  Course). The Course's Main Branch ('cvm branch --help') holds its Draft,
+  and its head is the newest Commit; each Commit names its parents.
+  Structure reads default to the Draft.
   The Draft and each Commit contain Learning Goals (the first planning
   artifact — what a learner should come away knowing, authored before the
   Lessons/Videos that teach it) and Sections (directory-backed groupings),
@@ -304,7 +306,7 @@ WRITES
 
 ${WHO_YOU_ARE_HELP}
 NOUNS
-  course commit section learning-goal lesson video short clip clip-mockup
+  course commit branch section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
   active-time pitch diagram placement user admin agent agent-key
 
@@ -335,6 +337,7 @@ export const rootCommand = Command.make("cvm").pipe(
   Command.withSubcommands([
     courseCommand,
     commitCommand,
+    branchCommand,
     sectionCommand,
     lessonCommand,
     videoCommand,

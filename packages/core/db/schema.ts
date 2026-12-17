@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  type PgTableExtraConfigValue,
 } from "drizzle-orm/pg-core";
 import { createTable } from "./table-creator.js";
 import { users } from "./schema-user.js";
@@ -145,8 +146,15 @@ export const commits = createTable(
       .default(sql`CURRENT_TIMESTAMP`),
     madeById: varchar("made_by_id", { length: 255 }).references(() => users.id),
     madeByBackfilled: boolean("made_by_backfilled").notNull().default(false),
+    branchId: varchar("branch_id", { length: 255 }),
   },
-  (table) => [
+  (table): PgTableExtraConfigValue[] => [
+    foreignKey({
+      name: "commit_branch_fk",
+      columns: [table.branchId],
+      foreignColumns: [branches.id],
+    }),
+    index("commit_branch_id_idx").on(table.branchId),
     check(
       "commit_backfilled_has_maker",
       sql`NOT ${table.madeByBackfilled} OR ${table.madeById} IS NOT NULL`
@@ -161,6 +169,125 @@ export const commits = createTable(
     // lookup (e.g. finding the Draft or the head Commit), which otherwise
     // scans the whole commit table.
     index("commit_course_id_idx").on(table.repoId),
+  ]
+);
+
+export type BranchState = "open" | "merged" | "deleted";
+
+export const branches = createTable(
+  "branch",
+  {
+    id: varchar("id", { length: 255 })
+      .notNull()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    courseId: varchar("course_id", { length: 255 }).notNull(),
+    name: text("name").notNull(),
+    ownerId: varchar("owner_id", { length: 255 }),
+    state: text("state").$type<BranchState>().notNull().default("open"),
+    headCommitId: varchar("head_commit_id", { length: 255 }),
+    mergeBaseCommitId: varchar("merge_base_commit_id", { length: 255 }),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    closedAt: timestamp("closed_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      name: "branch_course_fk",
+      columns: [table.courseId],
+      foreignColumns: [courses.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "branch_owner_fk",
+      columns: [table.ownerId],
+      foreignColumns: [users.id],
+    }),
+    foreignKey({
+      name: "branch_head_commit_fk",
+      columns: [table.headCommitId],
+      foreignColumns: [commits.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "branch_merge_base_commit_fk",
+      columns: [table.mergeBaseCommitId],
+      foreignColumns: [commits.id],
+    }).onDelete("set null"),
+    check(
+      "branch_state_valid",
+      sql`${table.state} IN ('open', 'merged', 'deleted')`
+    ),
+    check(
+      "branch_closed_when_not_open",
+      sql`(${table.state} = 'open') = (${table.closedAt} IS NULL)`
+    ),
+    check(
+      "branch_main_has_no_owner",
+      sql`${table.name} <> 'main' OR ${table.ownerId} IS NULL`
+    ),
+    uniqueIndex("branch_open_name_uniq")
+      .on(table.courseId, table.name)
+      .where(sql`${table.state} = 'open'`),
+    index("branch_course_id_idx").on(table.courseId),
+  ]
+);
+
+export const branchEditors = createTable(
+  "branch_editor",
+  {
+    branchId: varchar("branch_id", { length: 255 }).notNull(),
+    userId: varchar("user_id", { length: 255 }).notNull(),
+    addedById: varchar("added_by_id", { length: 255 }).notNull(),
+    addedAt: timestamp("added_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.branchId, table.userId] }),
+    foreignKey({
+      name: "branch_editor_branch_fk",
+      columns: [table.branchId],
+      foreignColumns: [branches.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "branch_editor_user_fk",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }),
+    foreignKey({
+      name: "branch_editor_added_by_fk",
+      columns: [table.addedById],
+      foreignColumns: [users.id],
+    }),
+    index("branch_editor_user_id_idx").on(table.userId),
+  ]
+);
+
+export const commitParents = createTable(
+  "commit_parent",
+  {
+    commitId: varchar("commit_id", { length: 255 }).notNull(),
+    parentId: varchar("parent_id", { length: 255 }).notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.commitId, table.position] }),
+    foreignKey({
+      name: "commit_parent_commit_fk",
+      columns: [table.commitId],
+      foreignColumns: [commits.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "commit_parent_parent_fk",
+      columns: [table.parentId],
+      foreignColumns: [commits.id],
+    }).onDelete("cascade"),
+    check("commit_parent_position_valid", sql`${table.position} IN (0, 1)`),
+    check(
+      "commit_parent_not_itself",
+      sql`${table.commitId} <> ${table.parentId}`
+    ),
+    index("commit_parent_parent_id_idx").on(table.parentId),
   ]
 );
 
@@ -1741,8 +1868,24 @@ export const commitsRelations = relations(commits, ({ one, many }) => ({
     fields: [commits.madeById],
     references: [users.id],
   }),
+  parents: many(commitParents, { relationName: "commitParents" }),
   sections: many(sections),
   learningGoals: many(learningGoals),
+}));
+
+export const commitParentsRelations = relations(commitParents, ({ one }) => ({
+  commit: one(commits, {
+    fields: [commitParents.commitId],
+    references: [commits.id],
+    relationName: "commitParents",
+  }),
+}));
+
+export const branchesRelations = relations(branches, ({ one }) => ({
+  owner: one(users, {
+    fields: [branches.ownerId],
+    references: [users.id],
+  }),
 }));
 
 export const coursesRelations = relations(courses, ({ many }) => ({
