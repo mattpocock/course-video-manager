@@ -40,15 +40,25 @@ const tryDb = <A>(fn: () => Promise<A>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
+export type RowEditKind = Exclude<
+  EditEntityKind,
+  "placement" | "branch-editor"
+>;
+
 export type EditTarget =
   | {
-      readonly kind: Exclude<EditEntityKind, "placement">;
+      readonly kind: RowEditKind;
       readonly id: string;
     }
   | {
       readonly kind: "placement";
       readonly lineage: string;
       readonly courseId: string;
+    }
+  | {
+      readonly kind: "branch-editor";
+      readonly branchId: string;
+      readonly userId: string;
     };
 
 export type RecordEditInput = EditTarget & {
@@ -145,8 +155,36 @@ const resolveTarget = (
       branch: MAIN_BRANCH,
     });
   }
-  const { kind, id } = target;
   const walk = createCourseWalk(db);
+  const onBranch = (branchId: string, lineageOf: (id: string) => string) =>
+    walk
+      .first(
+        db
+          .select({
+            id: branches.id,
+            courseId: branches.courseId,
+            name: branches.name,
+          })
+          .from(branches)
+          .where(eq(branches.id, branchId))
+      )
+      .pipe(
+        Effect.map((row): Resolved | undefined =>
+          row === undefined
+            ? undefined
+            : {
+                lineage: lineageOf(row.id),
+                courseId: row.courseId,
+                branch: row.name,
+              }
+        )
+      );
+  if (target.kind === "branch-editor") {
+    const { userId } = target;
+    return onBranch(target.branchId, () => userId);
+  }
+  const { kind, id } = target;
+  if (kind === "branch") return onBranch(id, (branchId) => branchId);
   const resolved = <A>(
     query: Promise<A[]>,
     lineageOf: (row: A) => string,
@@ -366,7 +404,7 @@ export const recordEdit = Effect.fn("recordEdit")(function* (
 
 export const recordEdits = Effect.fn("recordEdits")(function* (
   db: Database,
-  kind: Exclude<EditEntityKind, "placement">,
+  kind: RowEditKind,
   ids: readonly string[],
   action: EditAction
 ) {

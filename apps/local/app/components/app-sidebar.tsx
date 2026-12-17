@@ -110,6 +110,8 @@ export function AppSidebar({ variant }: AppSidebarProps) {
         return void navigate(`/courses/${courseId}/archived-lessons`);
       case "view-members":
         return void navigate(`/courses/${courseId}/members`);
+      case "view-branches":
+        return void navigate(`/courses/${courseId}/branches`);
       case "publish":
         return void navigate(`/courses/${courseId}/publish`);
       case "archive":
