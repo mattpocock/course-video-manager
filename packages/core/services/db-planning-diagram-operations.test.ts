@@ -3,7 +3,7 @@ import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { PlanningDiagramOperationsService } from "./db-planning-diagram-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
-import { courses } from "../db/schema.js";
+import { courses, planningDiagrams } from "../db/schema.js";
 import {
   createTestDb,
   truncateAllTables,
@@ -71,6 +71,48 @@ describe("Planning Diagram document", () => {
         rev: 2,
       });
     }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect(
+    "keeps only the Scribbles: a box saved or already stored is never read back",
+    () =>
+      Effect.gen(function* () {
+        const courseId = yield* makeCourse();
+        const diagrams = yield* PlanningDiagramOperationsService;
+        const note = { typeName: "shape", type: "text", parentId: "page:page" };
+        const withBoxes = {
+          schema: { schemaVersion: 2 },
+          store: {
+            "shape:note": note,
+            "shape:goal": { typeName: "shape", type: "cvm-learning-goal" },
+            "shape:lesson": { typeName: "shape", type: "cvm-lesson" },
+          },
+        };
+        const scribbles = {
+          schema: { schemaVersion: 2 },
+          store: { "shape:note": note },
+        };
+
+        const saved = yield* diagrams.savePlanningDiagram(
+          courseId,
+          withBoxes,
+          0
+        );
+        expect(saved.document).toEqual(scribbles);
+        const [stored] = yield* Effect.promise(() =>
+          testDb
+            .select({ document: planningDiagrams.document })
+            .from(planningDiagrams)
+        );
+        expect(stored?.document).toEqual(scribbles);
+
+        yield* Effect.promise(() =>
+          testDb.update(planningDiagrams).set({ document: withBoxes })
+        );
+        expect((yield* diagrams.getPlanningDiagram(courseId)).document).toEqual(
+          scribbles
+        );
+      }).pipe(Effect.provide(testLayer))
   );
 
   it.effect("refuses a save from a stale copy, and writes nothing", () =>

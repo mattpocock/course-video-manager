@@ -1,6 +1,8 @@
 import type { TLBaseShape, TLShape } from "tldraw";
 
-export const LESSON_SHAPE_TYPE = "cvm-lesson";
+import { LESSON_SHAPE_TYPE } from "@cvm/core/lib/planning-scribbles";
+
+export { LESSON_SHAPE_TYPE };
 
 export const LESSON_BOX_WIDTH = 560;
 export const LESSON_BOX_HEIGHT = 320;
