@@ -111,6 +111,8 @@ const overrides = (ctx: {
   "recording_session.avCalibrationId": () => null,
   "active_time_span.activity": () => "editing",
   "active_time_span.courseId": () => null,
+  "active_time_span.branchId": () => null,
+  "active_time_span.userId": () => null,
   // Diagram Snapshots are shared per Diagram, not owned by a Version.
   "clip.diagramSnapshotId": () => ctx.snapshotId,
   // An Agent Session is shared by every copy of the Clips its entries are

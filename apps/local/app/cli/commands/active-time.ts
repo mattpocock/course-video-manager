@@ -13,23 +13,27 @@ import {
   toMinutes,
 } from "./stats-window";
 
-export const ACTIVE_TIME_HELP = `ACTIVE TIME is the stretches Matt works in the CVM, each labelled with one
-ACTIVITY, the ROUTE of the page in focus and, where that page was about one,
-its Course and Video.
+export const ACTIVE_TIME_HELP = `ACTIVE TIME is the stretches people work in the CVM, each labelled with one
+ACTIVITY, the ROUTE of the page in focus, the BRANCH that page was on, the
+USER who spent it and, where that page was about one, its Course and Video.
 Read-only: 'cvm active-time stats' is its only verb.
 
-  cvm active-time stats --days <n> [--time-zone <IANA name>] [--by course|route]
+  cvm active-time stats --days <n> [--time-zone <IANA name>]
+                        [--by course|route|branch|user]
 
-Only the spans, their Activity, their route and the ids of their Course and
-Video are stored, never what was on screen: no title, and a route names the
-page's params, never their ids ('/courses/:courseId'). There is no backfill:
-UI time counts from the day it shipped, and routes from the day they did.`;
+Only the spans, their Activity, their route and the ids of their Course,
+Video, Branch and User are stored, never what was on screen: no title, and a
+route names the page's params, never their ids ('/courses/:courseId'). There
+is no backfill: UI time counts from the day it shipped, routes from the day
+they did, and Branches and Users from the day they did.`;
 
 export const STATS_HELP = `Active Time over the last N days and the N days before, split by Activity,
 as one JSON object; with --by course, split by Course too; with --by route,
-split by the page's route.
+by the page's route; with --by branch, by the Branch; with --by user, by the
+User who spent it.
 
-  cvm active-time stats --days <n> [--time-zone <IANA name>] [--by course|route]
+  cvm active-time stats --days <n> [--time-zone <IANA name>]
+                        [--by course|route|branch|user]
 
 ACTIVE TIME is counted two ways:
   - while a CVM tab is visible and focused and Matt is interacting with it
@@ -85,12 +89,29 @@ starts a new stretch. A Recording Session, and every span from before routes
 were recorded, has none (null). Where two stretches of the winning Activity
 overlap, the instant goes to the one with a route.
 
+BRANCHES. A stretch names the Branch its page was on: a Video's tabs and its
+Streaming tab, the Branch of the Draft or Commit the Video is in; a Course's
+pages, the Course's main Branch; a Recording Session, its Video's Branch. A
+standalone Video and every page about no Course name none. A Branch is its
+row, kept after it is merged or deleted, so its name still reads. Spans from
+before Branches were recorded, and pages about no Course, are 'unknown'.
+Where two stretches of the winning Activity overlap, the instant goes to the
+one with a Branch.
+
+USERS. A stretch names the signed-in User whose tab it was. A Recording
+Session names none, and nor does a span from before Users were recorded:
+both are 'unknown'. Where two stretches of the winning Activity overlap, the
+instant goes to the one with a User, so filming on the Video Editor during a
+Recording Session names who filmed.
+
 OPTIONS
   --days <n>            Required: the window length, a whole number 1-366.
   --time-zone <name>    An IANA time zone (default: Europe/London, the
                         CVM's UK time, whatever this machine's zone is).
   --by course           Split each window by Course as well as Activity.
   --by route            Split each window by route as well as Activity.
+  --by branch           Split each window by Branch as well as Activity.
+  --by user             Split each window by User as well as Activity.
 
 OUTPUT
   { days, timeZone,
@@ -110,6 +131,19 @@ OUTPUT
       routes: [ { route, minutes: { ...as above } } ] }
   'routes' lists each route with Active Time in the window, most first;
   'route' is null for time no route claims.
+  With --by branch, each window instead holds:
+    { from, to, minutes: { ...as above },
+      branches: [ { branchId, name, courseId, courseName,
+                    minutes: { ...as above } } ] }
+  'branches' lists each Branch with Active Time in the window, most first;
+  every Course has its own 'main', so 'courseId' tells them apart. Time no
+  Branch claims is one entry named 'unknown', with null ids.
+  With --by user, each window instead holds:
+    { from, to, minutes: { ...as above },
+      users: [ { userId, name, minutes: { ...as above } } ] }
+  'users' lists each User with Active Time in the window, most first, by
+  their handle. Time no User claims is one entry named 'unknown', with a
+  null 'userId'.
   Minutes are rounded to one decimal place. Each 'total' is all the Active
   Time it covers, rounded once.
 
@@ -125,7 +159,9 @@ EXAMPLES
   cvm active-time stats --days 30 --time-zone America/New_York
   cvm active-time stats --days 7 | jq '.current.minutes.planning'
   cvm active-time stats --days 30 --by course | jq '.current.courses[0]'
-  cvm active-time stats --days 30 --by route | jq '.current.routes[:5]'`;
+  cvm active-time stats --days 30 --by route | jq '.current.routes[:5]'
+  cvm active-time stats --days 7 --by branch | jq '.current.branches'
+  cvm active-time stats --days 7 --by user | jq '.current.users'`;
 
 const minutesOf = (seconds: ActivitySeconds) => ({
   planning: toMinutes(seconds.planning),
@@ -165,13 +201,44 @@ const asMinutesByRoute = (window: ActiveTimeWindow) => ({
   })),
 });
 
+const UNKNOWN = "unknown";
+
+const asMinutesByBranch = (window: ActiveTimeWindow) => ({
+  ...asMinutes(window),
+  branches: window.branches.map((branch) => ({
+    branchId: branch.branchId,
+    name: branch.name ?? UNKNOWN,
+    courseId: branch.courseId,
+    courseName: branch.courseName,
+    minutes: minutesOf(branch.seconds),
+  })),
+});
+
+const asMinutesByUser = (window: ActiveTimeWindow) => ({
+  ...asMinutes(window),
+  users: window.users.map((user) => ({
+    userId: user.userId,
+    name: user.name ?? UNKNOWN,
+    minutes: minutesOf(user.seconds),
+  })),
+});
+
 const SHAPES = {
   course: asMinutesByCourse,
   route: asMinutesByRoute,
+  branch: asMinutesByBranch,
+  user: asMinutesByUser,
 } as const;
 
-const byOption = Options.choice("by", ["course", "route"]).pipe(
-  Options.withDescription("Split each window by Course, or by route, as well."),
+const byOption = Options.choice("by", [
+  "course",
+  "route",
+  "branch",
+  "user",
+]).pipe(
+  Options.withDescription(
+    "Split each window by Course, route, Branch or User as well."
+  ),
   Options.optional
 );
 

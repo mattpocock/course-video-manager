@@ -816,6 +816,8 @@ export const activeTimeSpans = createTable(
       onDelete: "set null",
     }),
     route: varchar("route", { length: 255 }),
+    branchId: varchar("branch_id", { length: 255 }),
+    userId: varchar("user_id", { length: 255 }),
     startedAt: timestamp("started_at", {
       mode: "date",
       withTimezone: true,
@@ -835,6 +837,16 @@ export const activeTimeSpans = createTable(
     index("active_time_span_started_at_idx").on(table.startedAt),
     index("active_time_span_course_id_idx").on(table.courseId),
     index("active_time_span_video_id_idx").on(table.videoId),
+    foreignKey({
+      name: "active_time_span_branch_fk",
+      columns: [table.branchId],
+      foreignColumns: [branches.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "active_time_span_user_fk",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
     check(
       "active_time_span_activity_valid",
       sql`${table.activity} IN (${sql.raw(ACTIVITIES_AS_SQL_LIST)})`
