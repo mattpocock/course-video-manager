@@ -2,6 +2,7 @@ import { Command } from "@effect/cli";
 import { courseCommand } from "./commands/course";
 import { commitCommand } from "./commands/commit";
 import { branchCommand } from "./commands/branch";
+import { conflictCommand } from "./commands/conflict";
 import { sectionCommand } from "./commands/section";
 import { lessonCommand } from "./commands/lesson";
 import { videoCommand } from "./commands/video";
@@ -61,7 +62,8 @@ DOMAIN MODEL
   ('cvm branch create'). The global --branch <name>, given on each
   invocation and never remembered, points every read and write at that
   Branch's Draft, and every write it makes prints "branch: <name>" on stderr.
-  'cvm branch update' merges main's head into a Branch as a Merge Commit.
+  'cvm branch update' merges main's head into a Branch as a Merge Commit;
+  what it can't merge are Conflicts, resolved on the Branch ('cvm conflict').
   The Draft and each Commit contain Learning Goals (the first planning
   artifact — what a learner should come away knowing, authored before the
   Lessons/Videos that teach it) and Sections (directory-backed groupings),
@@ -311,7 +313,7 @@ WRITES
 
 ${WHO_YOU_ARE_HELP}
 NOUNS
-  course commit branch section learning-goal lesson video short clip clip-mockup
+  course commit branch conflict section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
   active-time pitch diagram placement user admin agent agent-key
 
@@ -344,6 +346,7 @@ export const rootCommand = Command.make("cvm").pipe(
     courseCommand,
     commitCommand,
     branchCommand,
+    conflictCommand,
     sectionCommand,
     lessonCommand,
     videoCommand,

@@ -10,6 +10,7 @@ import {
   type TreeSnapshot,
 } from "./tree-diff.js";
 import { mergeLines, mergeTrees, type MergeResult } from "./tree-merge.js";
+import { findLoop } from "./tree-merge-choice.js";
 
 const text = (value: string) => JSON.stringify(value);
 
@@ -193,7 +194,9 @@ describe("mergeTrees: clean merges", () => {
   });
 
   it("keeps a relation both kept, adds one either added, drops one either removed", () => {
-    const goals = ["g1", "g2", "g3"].map((g) => entity("learningGoal", g));
+    const goals = ["g1", "g2", "g3", "g4"].map((g) =>
+      entity("learningGoal", g)
+    );
     const dep = (from: string, to: string): TreeRelation => ({
       kind: "learningGoalDependency",
       from,
@@ -204,13 +207,13 @@ describe("mergeTrees: clean merges", () => {
     const theirs = tree(goals, [
       dep("g1", "g2"),
       dep("g2", "g3"),
-      dep("g3", "g1"),
+      dep("g3", "g4"),
     ]);
     const result = mergeTrees(base, ours, theirs);
     expect(result.conflicts).toEqual([]);
     expect(
       result.merged.relations.map((r) => `${r.from}>${r.to}`).sort()
-    ).toEqual(["g1>g2", "g1>g3", "g3>g1"]);
+    ).toEqual(["g1>g2", "g1>g3", "g3>g4"]);
   });
 });
 
@@ -221,6 +224,7 @@ describe("mergeTrees: overlaps are Conflicts", () => {
     const theirs = tree([lesson("l1", { fields: { title: text("B") } })]);
     expect(mergeTrees(base, ours, theirs).conflicts).toEqual([
       {
+        rule: "field",
         kind: "lesson",
         lineageId: "l1",
         label: "l1",
@@ -237,7 +241,7 @@ describe("mergeTrees: overlaps are Conflicts", () => {
     const ours = tree([lesson("l1", { fields: { title: text("a\nB") } })]);
     const theirs = tree([lesson("l1", { fields: { title: text("a\nC") } })]);
     expect(mergeTrees(base, ours, theirs).conflicts).toMatchObject([
-      { lineageId: "l1", field: "title" },
+      { rule: "text", lineageId: "l1", field: "title" },
     ]);
   });
 
@@ -256,13 +260,14 @@ describe("mergeTrees: overlaps are Conflicts", () => {
     const theirs = tree([lesson("l1", { fields: { title: text("Edited") } })]);
     expect(mergeTrees(base, ours, theirs).conflicts).toEqual([
       {
+        rule: "archive",
         kind: "lesson",
         lineageId: "l1",
         label: "l1",
         field: "archived",
-        base: "live",
-        ours: "archived",
-        theirs: "changed",
+        base: text("live"),
+        ours: text("archived"),
+        theirs: text("changed"),
       },
     ]);
   });
@@ -456,12 +461,16 @@ const normal = (t: TreeSnapshot) => {
 
 const opsArb = fc.array(opArb, { maxLength: 6 });
 
+const acyclic = (...trees: TreeSnapshot[]) =>
+  trees.every((t) => findLoop(t) === null);
+
 describe("mergeTrees: properties", () => {
   it("returns the other side when one side is unchanged", () => {
     fc.assert(
       fc.property(opsArb, (ops) => {
         const base = baseTree();
         const changed = apply("x", base, ops);
+        fc.pre(acyclic(changed));
         const theirsChanged = mergeTrees(base, base, changed);
         const oursChanged = mergeTrees(base, changed, base);
         expect(theirsChanged.conflicts).toEqual([]);

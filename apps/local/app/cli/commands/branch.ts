@@ -61,14 +61,15 @@ VERBS
                                (NDJSON).
   update --course <courseId> --branch <name>
                                Update from main: merge main's head into the
-                               Branch as a Merge Commit.
+                               Branch as a Merge Commit, or store its
+                               Conflicts ('cvm conflict').
 
 EXIT CODES
   3   BranchRefusedError: no open Branch of that name, a closed one, a taken,
       reserved or malformed name, or main (never deleted). Lists the open
       Branches. OffTargetBranchError: a row with no Lineage on the Branch.
       BranchUpdateRefusedError: 'branch update' on main, with main unmoved,
-      with uncommitted changes, or with Conflicts (listed).
+      with uncommitted changes, or while earlier Conflicts wait (listed).
   10  NotAllowedError: not allowed on that Branch.
 
 EXAMPLES
@@ -194,25 +195,34 @@ forked from or last updated to), field by field. A change on one side applies.
 A move (another parent or a new place among siblings) and an edit of the same
 entity both apply. Text fields both sides changed merge line by line. Rows
 with no Lineage (a Clip's Layers, Transcript Words...) are one field of their
-owner. The result is written into the Branch's Draft, each changed entity
-recorded in the Edit Log, and Committed as a MERGE COMMIT with two parents:
-the Branch's head, then main's head. The Merge Base becomes main's head.
+owner. Each changed entity is recorded in the Edit Log.
+
+Clean: the result is written into the Branch's Draft and Committed as a MERGE
+COMMIT with two parents: the Branch's head, then main's head. The Merge Base
+becomes main's head.
+
+With CONFLICTS (stricter than git; 'cvm conflict --help' lists the rules):
+every clean change is written into the Draft, which keeps the Branch's side
+("ours") of each Conflict, and the Conflicts are stored on the Branch. No
+Commit is made yet. Resolve each ('cvm conflict resolve'); until then a
+Commit on the Branch is refused. The Commit after the last resolution is the
+Merge Commit, with main's head as its second parent, and moves the Merge Base.
 
 Refused, with nothing written (exit 3, BranchUpdateRefusedError):
   - on main (name the Branch with the global --branch);
   - when main has not moved since the Merge Base ("up-to-date");
   - while the Branch has uncommitted changes: Commit them first;
-  - when both sides changed the same thing ("conflicts"): each Conflict names
-    the entity (kind, lineageId, label), the field ("position" for a move,
-    "archived" for an archive against a change, "parent" for a row whose
-    parent the other side archived, "end" for a relation) and its base, ours
-    (the Branch) and theirs (main) values.
+  - while an earlier update's Conflicts wait ("pending-merge"): resolve them
+    and Commit first.
 
 OUTPUT FIELDS
   branch      The Branch updated.
-  commit      The Merge Commit: { id, name, parents: [Branch head, main head] }.
-  mergeBase   The new Merge Base (main's head).
+  commit      The Merge Commit: { id, name, parents: [Branch head, main head] };
+              null while Conflicts wait.
+  mergeBase   The Merge Base: main's head when clean, unchanged otherwise.
+  merging     main's head Commit, the one merged in.
   changes     How many entities and relations the Merge wrote to the Draft.
+  conflicts   The Conflicts stored (as 'cvm conflict list' prints them).
 
 EXAMPLES
   cvm branch update --course course_123 --branch rework-intro`;
