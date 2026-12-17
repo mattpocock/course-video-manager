@@ -1,6 +1,17 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { Effect, TestClock, TestContext } from "effect";
-import { activeTimeSpans } from "@/db/schema";
+import { Effect, Layer, TestClock, TestContext } from "effect";
+import { sql } from "drizzle-orm";
+import { ActingUser, type User } from "@cvm/core/services/acting-user";
+import {
+  activeTimeSpans,
+  branches,
+  commits,
+  courses,
+  lessons,
+  sections,
+  users,
+  videos,
+} from "@/db/schema";
 import {
   createTestDb,
   truncateAllTables,
@@ -21,13 +32,58 @@ beforeEach(async () => {
 const NOW_MS = 1_796_900_000_000;
 const ID = "aaaaaaaa-bbbb-4ccc-8ddd-000000000001";
 
-const post = (payload: unknown) =>
+const post = (payload: unknown, actingUser: User = ActingUser.testUser) =>
   Effect.runPromise(
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW_MS);
       return yield* recordActiveTimeRequest(testDb, payload);
-    }).pipe(Effect.provide(TestContext.TestContext), Effect.either)
+    }).pipe(
+      Effect.provide(
+        Layer.merge(
+          TestContext.TestContext,
+          Layer.succeed(ActingUser, actingUser)
+        )
+      ),
+      Effect.either
+    )
   );
+
+const seedCourseWithBranch = async (ownerId: string) => {
+  const [course] = await testDb
+    .insert(courses)
+    .values({ name: "Course" })
+    .returning();
+  const courseId = course?.id ?? "";
+  const [branch] = await testDb
+    .insert(branches)
+    .values({ courseId, name: "rework", ownerId })
+    .returning();
+  const [draft] = await testDb
+    .insert(commits)
+    .values({ repoId: courseId, name: "Draft", branchId: branch?.id })
+    .returning();
+  const [section] = await testDb
+    .insert(sections)
+    .values({ commitId: draft?.id ?? "", order: 1 })
+    .returning();
+  const [lesson] = await testDb
+    .insert(lessons)
+    .values({ sectionId: section?.id ?? "", order: 1 })
+    .returning();
+  const [video] = await testDb
+    .insert(videos)
+    .values({ lessonId: lesson?.id, title: "V", originalFootagePath: "/f" })
+    .returning();
+  const main = await testDb.execute<{ id: string }>(sql`
+    SELECT id FROM ${branches} WHERE course_id = ${courseId} AND name = 'main'
+  `);
+  return {
+    courseId,
+    branchId: branch?.id ?? "",
+    mainId: main.rows[0]?.id ?? "",
+    videoId: video?.id ?? "",
+  };
+};
 
 const stored = async () =>
   (await testDb.select().from(activeTimeSpans)).map((row) => ({
@@ -114,6 +170,61 @@ describe("POST /api/active-time", () => {
     expect(routes).toEqual([
       [ID, "/courses/:courseId"],
       ["aaaaaaaa-bbbb-4ccc-8ddd-000000000002", null],
+    ]);
+  });
+
+  it("stores the signed-in User and the page's Branch: a Branch's Video Editor its Branch, a Course's page `main`", async () => {
+    const name = `someone-${crypto.randomUUID().slice(0, 8)}`;
+    const [person] = await testDb
+      .insert(users)
+      .values({ name, displayName: name, kind: "person" })
+      .returning();
+    const signedIn = { ...ActingUser.testUser, id: person?.id ?? "", name };
+    const course = await seedCourseWithBranch(signedIn.id);
+    const span = {
+      startedAgoMs: 60_000,
+      endedAgoMs: 0,
+      courseId: null,
+      videoId: null,
+    };
+
+    const result = await post(
+      {
+        spans: [
+          {
+            ...span,
+            id: ID,
+            activity: "video-review",
+            videoId: course.videoId,
+            route: "/videos/:videoId/edit",
+          },
+          {
+            ...span,
+            id: "aaaaaaaa-bbbb-4ccc-8ddd-000000000002",
+            activity: "planning",
+            courseId: course.courseId,
+            route: "/courses/:courseId",
+          },
+        ],
+      },
+      signedIn
+    );
+
+    expect(result._tag).toBe("Right");
+    const rows = (await testDb.select().from(activeTimeSpans))
+      .map((row) => ({
+        id: row.id,
+        branchId: row.branchId,
+        userId: row.userId,
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    expect(rows).toEqual([
+      { id: ID, branchId: course.branchId, userId: signedIn.id },
+      {
+        id: "aaaaaaaa-bbbb-4ccc-8ddd-000000000002",
+        branchId: course.mainId,
+        userId: signedIn.id,
+      },
     ]);
   });
 
