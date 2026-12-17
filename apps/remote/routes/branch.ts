@@ -72,4 +72,8 @@ export const branchRoutes = (runtime: RemoteRuntime) =>
         "getBranchDiff",
         reads(["course", 0])
       )
+    )
+    .post(
+      "/updateFromMain",
+      forward(runtime, BranchOperationsService, "updateFromMain", "branch.edit")
     );

@@ -54,8 +54,20 @@ A **User** a **Branch**'s owner (or an **Admin**) lets edit and Commit that Bran
 _Avoid_: Collaborator, Branch member
 
 **Merge Base**:
-The **Commit** a **Branch** forked from or last merged in: the **Main Branch**'s head when the Branch was created.
+The **Commit** a **Branch** forked from or last merged in: the **Main Branch**'s head when the Branch was created, and main's head again after each **Update from main**.
 _Avoid_: Fork point
+
+**Merge**:
+Combining two trees of a Course, "ours" and "theirs", against the **Merge Base** they share, entity by entity and field by field, matched by **Lineage**. A field one side changed takes that side's value; a field both changed the same way takes it once. Position (parent and order) is one field, so a move on one side and an edit on the other both apply. Text fields merge line by line, so edits to different lines both apply. An entity one side added is added, and one a side archived while the other left it alone is archived. A row with no Lineage merges as one field of its owner. Anything else is a conflict: both sides changing one field differently, the same lines of text, archiving what the other changed, or placing entities at the same spot among the same siblings. A Merge with a conflict changes nothing.
+_Avoid_: Rebase, Sync
+
+**Merge Commit**:
+A **Commit** with two parents: its **Branch**'s head, then the **Main Branch**'s head it merged in. Every **Merge** makes one, even when only one side changed.
+_Avoid_: Sync commit
+
+**Update from main**:
+A **Merge** of the **Main Branch**'s head into a **Branch**: `cvm branch update --branch <name>`. It refuses while the Branch has **Uncommitted changes**, when main's head is already its **Merge Base**, or on any conflict. Otherwise it writes the merged tree to the Branch's **Draft**, recording Edits, Commits it as a **Merge Commit** named "Update <branch> from main", and moves the Merge Base to main's head.
+_Avoid_: Pull, Rebase, Sync
 
 **Tree Diff**:
 What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, Lesson Dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.

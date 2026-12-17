@@ -323,3 +323,50 @@ export const copyClipsOntoVideo = async (
   );
   return clipIds;
 };
+
+export type ClipChildField = keyof typeof clipChildrenWith;
+
+export const replaceClipChildren = async (
+  tx: Pick<Database, "insert" | "delete">,
+  targetClipId: string,
+  source: ClipWithChildren,
+  fields: ReadonlySet<ClipChildField>
+) => {
+  const onto = new Map([[source.id, targetClipId]]);
+  if (fields.has("webLinks")) {
+    await tx.delete(clipWebLinks).where(eq(clipWebLinks.clipId, targetClipId));
+    await insertInChunks(
+      tx,
+      clipWebLinks,
+      rebaseOntoClips(source.webLinks, onto)
+    );
+  }
+  if (fields.has("transcriptWords")) {
+    await tx
+      .delete(clipTranscriptWords)
+      .where(eq(clipTranscriptWords.clipId, targetClipId));
+    await insertInChunks(
+      tx,
+      clipTranscriptWords,
+      rebaseOntoClips(source.transcriptWords, onto)
+    );
+  }
+  if (fields.has("overlays")) {
+    await tx.delete(overlays).where(eq(overlays.clipId, targetClipId));
+    await insertInChunks(tx, overlays, rebaseOntoClips(source.overlays, onto));
+  }
+  if (fields.has("layers")) {
+    await tx.delete(clipLayers).where(eq(clipLayers.clipId, targetClipId));
+    await insertInChunks(tx, clipLayers, rebaseOntoClips(source.layers, onto));
+  }
+  if (fields.has("agentSessionEntries")) {
+    await tx
+      .delete(agentSessionEntries)
+      .where(eq(agentSessionEntries.clipId, targetClipId));
+    await insertInChunks(
+      tx,
+      agentSessionEntries,
+      rebaseOntoClips(source.agentSessionEntries, onto)
+    );
+  }
+};

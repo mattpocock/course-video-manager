@@ -17,10 +17,12 @@ import { PitchOperationsService } from "@/services/db-pitch-operations.server";
 import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { PostingQueueOperationsService } from "@/services/db-posting-queue-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { CourseMemberOperationsService } from "@cvm/core/services/db-course-member-operations.server";
 import { EditLogService } from "@cvm/core/services/edit-log.server";
 import type { TestDb } from "@/test-utils/test-db";
 import type { RemoteServices } from "./rpc-layer";
+import { CliBranch } from "./branch-flag";
 import { seedWrite, type WriteSeed } from "./cli-write-test-harness";
 
 export interface World extends WriteSeed {
@@ -228,6 +230,32 @@ export const WRITES: Record<string, Write> = {
     write: call(CommitOperationsService, (c, w) =>
       c.commitDraft({ courseId: w.courseId, name: "v1", description: "" })
     ),
+  },
+  "/rpc/branch/updateFromMain": {
+    setup: (w) =>
+      Effect.gen(function* () {
+        const commits = yield* CommitOperationsService;
+        yield* commits.commitDraft({
+          courseId: w.courseId,
+          name: "v1",
+          description: "",
+        });
+        yield* Effect.flatMap(BranchOperationsService, (b) =>
+          b.createBranch(w.courseId, "work")
+        );
+        yield* Effect.flatMap(lessons, (l) =>
+          l.updateSectionTitle(w.draftSectionId, "01-renamed", "unchecked")
+        );
+        yield* commits.commitDraft({
+          courseId: w.courseId,
+          name: "v2",
+          description: "",
+        });
+      }),
+    write: (w) =>
+      Effect.flatMap(BranchOperationsService, (b) =>
+        b.updateFromMain(w.courseId)
+      ).pipe(Effect.locally(CliBranch, { name: "work", echoes: [] })),
   },
   "/rpc/commit/revertHeadCommit": {
     setup: call(CommitOperationsService, (c, w) =>
