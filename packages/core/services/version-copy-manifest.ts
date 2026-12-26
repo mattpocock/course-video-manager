@@ -250,6 +250,8 @@ const HISTORY_LINKS: ReadonlySet<string> = new Set([
   "branch.merge_base_commit_id",
   "commit_parent.commit_id",
   "commit_parent.parent_id",
+  "conflict.merged_commit_id",
+  "conflict.merge_commit_id",
 ]);
 
 export const parentEdges = (table: PgTable): FkEdge[] => {

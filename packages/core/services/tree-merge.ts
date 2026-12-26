@@ -4,22 +4,24 @@ import {
   liveRelations,
   parentKeyOf,
   RELATION_ENDS,
+  relationKey,
   type TreeEntity,
-  type TreeEntityKind,
   type TreeRelation,
-  type TreeRelationKind,
   type TreeSnapshot,
 } from "./tree-diff.js";
+import {
+  conflictKey,
+  dependencyKeys,
+  findLoop,
+  loopEdges,
+  loopLabel,
+  positionOf,
+  takeSides,
+  type ConflictRule,
+  type MergeConflict,
+} from "./tree-merge-choice.js";
 
-export interface MergeConflict {
-  readonly kind: TreeEntityKind | TreeRelationKind;
-  readonly lineageId: string;
-  readonly label: string;
-  readonly field: string;
-  readonly base: string | null;
-  readonly ours: string | null;
-  readonly theirs: string | null;
-}
+export type { ConflictRule, MergeConflict } from "./tree-merge-choice.js";
 
 export interface MergeResult {
   readonly merged: TreeSnapshot;
@@ -135,26 +137,30 @@ const pick3 = (
   return { clean: false };
 };
 
-const positionOf = (entity: TreeEntity) =>
-  JSON.stringify([entity.parent, entity.order]);
-
 interface Sides {
   readonly base: TreeEntity | undefined;
   readonly ours: TreeEntity;
   readonly theirs: TreeEntity;
 }
 
+type Values = Readonly<Record<"base" | "ours" | "theirs", string | null>>;
+
 const conflictOn = (
   entity: TreeEntity,
+  rule: ConflictRule,
   field: string,
-  values: Readonly<Record<"base" | "ours" | "theirs", string | null>>
+  values: Values
 ): MergeConflict => ({
+  rule,
   kind: entity.kind,
   lineageId: entity.lineageId,
   label: entity.label,
   field,
   ...values,
 });
+
+const word = (value: string | null) =>
+  value === null ? null : JSON.stringify(value);
 
 const mergeField = (
   ours: TreeEntity,
@@ -164,12 +170,17 @@ const mergeField = (
   const { b, o, t } = values;
   const picked = pick3(b, o, t);
   if (picked.clean) return { value: picked.value, conflict: null };
+  const lines = [textOf(b), textOf(o), textOf(t)];
+  const hunks =
+    typeof lines[1] === "string" &&
+    typeof lines[2] === "string" &&
+    lines.some((line) => typeof line === "string" && line.includes("\n"));
   const text =
     o === undefined || t === undefined ? null : mergeTextField(b, o, t);
   if (text !== null) return { value: text, conflict: null };
   return {
-    value: undefined,
-    conflict: conflictOn(ours, name, {
+    value: o,
+    conflict: conflictOn(ours, hunks ? "text" : "field", name, {
       base: b ?? null,
       ours: o ?? null,
       theirs: t ?? null,
@@ -206,7 +217,7 @@ const mergePosition = (sides: Sides) => {
     position.clean && position.value === positionOf(theirs) ? theirs : ours;
   const conflict = position.clean
     ? null
-    : conflictOn(ours, "position", {
+    : conflictOn(ours, "move", "position", {
         base: before ?? null,
         ours: positionOf(ours),
         theirs: positionOf(theirs),
@@ -254,7 +265,18 @@ const presence = (entity: TreeEntity | undefined, base: TreeEntity) =>
       ? "unchanged"
       : "changed";
 
+type Live = Readonly<Record<"b" | "o" | "t", ReadonlyMap<string, TreeEntity>>>;
+
+const sideValues = (live: Live, key: string, of: (e: TreeEntity) => string) => {
+  const at = (side: ReadonlyMap<string, TreeEntity>) => {
+    const e = side.get(key);
+    return e === undefined ? null : of(e);
+  };
+  return { base: at(live.b), ours: at(live.o), theirs: at(live.t) };
+};
+
 const orderTies = (
+  live: Live,
   merged: ReadonlyMap<string, TreeEntity>,
   placedBy: ReadonlyMap<string, "ours" | "theirs">
 ) => {
@@ -269,14 +291,110 @@ const orderTies = (
     if (!sides.has("ours") || !sides.has("theirs")) return [];
     return held
       .filter(([key]) => placedBy.get(key) === "theirs")
-      .map(([, entity]) =>
-        conflictOn(entity, "position", {
-          base: null,
-          ours: positionOf(entity),
-          theirs: positionOf(entity),
-        })
+      .map(([key, entity]) =>
+        conflictOn(entity, "gap", "position", sideValues(live, key, positionOf))
       );
   });
+};
+
+const before = (a: string | number, b: string | number) =>
+  typeof a === "number" && typeof b === "number"
+    ? a < b
+    : String(a) < String(b);
+
+const baseNeighbours = (
+  live: Live,
+  entity: TreeEntity,
+  order: string | number
+) => {
+  const siblings = [...live.b.values()].filter(
+    (e) =>
+      e.kind === entity.kind && e.parent === entity.parent && e.order !== null
+  );
+  const prev = siblings
+    .filter((e) => e.order !== null && before(e.order, order))
+    .sort((x, y) => (before(x.order ?? 0, y.order ?? 0) ? 1 : -1))[0];
+  const next = siblings
+    .filter((e) => e.order !== null && before(order, e.order))
+    .sort((x, y) => (before(x.order ?? 0, y.order ?? 0) ? -1 : 1))[0];
+  return { prev, next };
+};
+
+const neighbourConflict = (
+  live: Live,
+  other: ReadonlyMap<string, TreeEntity>,
+  neighbour: TreeEntity
+): MergeConflict | null => {
+  const nKey = entityKey(neighbour.kind, neighbour.lineageId);
+  const there = other.get(nKey);
+  if (there === undefined) {
+    return conflictOn(neighbour, "neighbour", "archived", {
+      base: word("live"),
+      ours: word(live.o.has(nKey) ? "live" : "archived"),
+      theirs: word(live.t.has(nKey) ? "live" : "archived"),
+    });
+  }
+  if (positionOf(there) === positionOf(neighbour)) return null;
+  return conflictOn(
+    neighbour,
+    "neighbour",
+    "position",
+    sideValues(live, nKey, positionOf)
+  );
+};
+
+const gapConflicts = (
+  live: Live,
+  merged: ReadonlyMap<string, TreeEntity>,
+  gaps: ReadonlyMap<string, ReadonlyArray<readonly [string, "ours" | "theirs"]>>
+) => {
+  const conflicts: MergeConflict[] = [];
+  for (const inserts of gaps.values()) {
+    const sides = new Set(inserts.map(([, side]) => side));
+    if (sides.size < 2) continue;
+    for (const [key, side] of inserts) {
+      const entity = merged.get(key);
+      if (side !== "theirs" || entity === undefined) continue;
+      conflicts.push(
+        conflictOn(entity, "gap", "position", sideValues(live, key, positionOf))
+      );
+    }
+  }
+  return conflicts;
+};
+
+const insertConflicts = (
+  live: Live,
+  merged: ReadonlyMap<string, TreeEntity>
+) => {
+  const conflicts: MergeConflict[] = [];
+  const gaps = new Map<string, Array<readonly [string, "ours" | "theirs"]>>();
+  for (const [key, entity] of merged) {
+    if (live.b.has(key) || entity.order === null) continue;
+    const inOurs = live.o.has(key);
+    if (inOurs === live.t.has(key)) continue;
+    const { prev, next } = baseNeighbours(live, entity, entity.order);
+    for (const neighbour of [prev, next]) {
+      if (neighbour === undefined) continue;
+      const found = neighbourConflict(
+        live,
+        inOurs ? live.t : live.o,
+        neighbour
+      );
+      if (found !== null) conflicts.push(found);
+    }
+    const gap = JSON.stringify([
+      entity.kind,
+      entity.parent,
+      prev?.lineageId ?? null,
+      next?.lineageId ?? null,
+    ]);
+    gaps.set(gap, [
+      ...(gaps.get(gap) ?? []),
+      [key, inOurs ? "ours" : "theirs"],
+    ]);
+  }
+  return [...conflicts, ...gapConflicts(live, merged, gaps)];
 };
 
 const movedBy = (sides: Sides): "ours" | "theirs" | null => {
@@ -287,39 +405,8 @@ const movedBy = (sides: Sides): "ours" | "theirs" | null => {
   return oursMoved ? "ours" : "theirs";
 };
 
-const missingParents = (
-  trees: ReadonlyArray<TreeSnapshot>,
-  live: Readonly<Record<"b" | "o" | "t", ReadonlyMap<string, TreeEntity>>>,
-  merged: ReadonlyMap<string, TreeEntity>
-) => {
-  const known = new Set(
-    trees.flatMap((tree) =>
-      tree.entities.map((e) => entityKey(e.kind, e.lineageId))
-    )
-  );
-  return [...merged.values()].flatMap((entity) => {
-    const parentKey = parentKeyOf(entity);
-    if (parentKey === null || !known.has(parentKey) || merged.has(parentKey)) {
-      return [];
-    }
-    return [
-      conflictOn(entity, "parent", {
-        base: live.b.has(parentKey) ? "live" : null,
-        ours: live.o.has(parentKey) ? "live" : "archived",
-        theirs: live.t.has(parentKey) ? "live" : "archived",
-      }),
-    ];
-  });
-};
-
-const mergeEntities = (
-  base: TreeSnapshot,
-  ours: TreeSnapshot,
-  theirs: TreeSnapshot
-) => {
-  const b = liveByKey(base);
-  const o = liveByKey(ours);
-  const t = liveByKey(theirs);
+const mergeEntities = (live: Live) => {
+  const { b, o, t } = live;
   const merged = new Map<string, TreeEntity>();
   const placedBy = new Map<string, "ours" | "theirs">();
   const conflicts: MergeConflict[] = [];
@@ -346,55 +433,148 @@ const mergeEntities = (
     }
     if (unchanged(was, only)) continue;
     conflicts.push(
-      conflictOn(only, "archived", {
-        base: "live",
-        ours: presence(mine, was),
-        theirs: presence(other, was),
+      conflictOn(only, "archive", "archived", {
+        base: word("live"),
+        ours: word(presence(mine, was)),
+        theirs: word(presence(other, was)),
       })
     );
   }
-  conflicts.push(...missingParents([base, ours, theirs], { b, o, t }, merged));
-  conflicts.push(...orderTies(merged, placedBy));
-  return { b, o, t, merged, conflicts };
+  conflicts.push(...insertConflicts(live, merged));
+  conflicts.push(...orderTies(live, merged, placedBy));
+  return { merged, conflicts };
 };
-
-const relationLabel = (r: TreeRelation) => `${r.from} -> ${r.to}`;
 
 const mergeRelations = (
   trees: Readonly<Record<"base" | "ours" | "theirs", TreeSnapshot>>,
-  live: Readonly<Record<"b" | "o" | "t", ReadonlyMap<string, TreeEntity>>>,
-  merged: ReadonlyMap<string, TreeEntity>
+  live: Live
 ) => {
   const b = liveRelations(trees.base.relations, live.b);
   const o = liveRelations(trees.ours.relations, live.o);
   const t = liveRelations(trees.theirs.relations, live.t);
   const relations: TreeRelation[] = [];
-  const conflicts: MergeConflict[] = [];
   const keys = [...new Set([...b.keys(), ...o.keys(), ...t.keys()])].sort();
   for (const key of keys) {
     const relation = o.get(key) ?? t.get(key) ?? b.get(key);
     if (relation === undefined) continue;
     const kept = b.has(key) ? o.has(key) && t.has(key) : true;
-    if (!kept) continue;
-    const [fromKind, toKind] = RELATION_ENDS[relation.kind];
-    const endsLive =
-      merged.has(entityKey(fromKind, relation.from)) &&
-      merged.has(entityKey(toKind, relation.to));
-    if (endsLive) {
-      relations.push(relation);
-      continue;
-    }
-    conflicts.push({
-      kind: relation.kind,
-      lineageId: relationLabel(relation),
-      label: relationLabel(relation),
-      field: "end",
-      base: b.has(key) ? "present" : null,
-      ours: o.has(key) ? "present" : null,
-      theirs: t.has(key) ? "present" : null,
-    });
+    if (kept) relations.push(relation);
   }
-  return { relations, conflicts };
+  return { relations, has: { b, o, t } };
+};
+
+type Has = Readonly<Record<"b" | "o" | "t", ReadonlyMap<string, TreeRelation>>>;
+
+const present = (has: ReadonlyMap<string, TreeRelation>, key: string) =>
+  has.has(key) ? word("present") : null;
+
+const orphans = (
+  known: ReadonlySet<string>,
+  live: Live,
+  tree: TreeSnapshot
+) => {
+  const at = new Map(
+    tree.entities.map((e) => [entityKey(e.kind, e.lineageId), e])
+  );
+  return tree.entities.flatMap((entity) => {
+    const parentKey = parentKeyOf(entity);
+    if (parentKey === null || !known.has(parentKey) || at.has(parentKey)) {
+      return [];
+    }
+    return [
+      conflictOn(entity, "parent", "parent", {
+        base: live.b.has(parentKey) ? word("live") : null,
+        ours: word(live.o.has(parentKey) ? "live" : "archived"),
+        theirs: word(live.t.has(parentKey) ? "live" : "archived"),
+      }),
+    ];
+  });
+};
+
+const brokenEnds = (has: Has, tree: TreeSnapshot) => {
+  const at = new Set(tree.entities.map((e) => entityKey(e.kind, e.lineageId)));
+  return tree.relations.flatMap((r): MergeConflict[] => {
+    const [fromKind, toKind] = RELATION_ENDS[r.kind];
+    if (
+      at.has(entityKey(fromKind, r.from)) &&
+      at.has(entityKey(toKind, r.to))
+    ) {
+      return [];
+    }
+    const key = relationKey(r);
+    const label = loopLabel([r.from, r.to]);
+    return [
+      {
+        rule: "end",
+        kind: r.kind,
+        lineageId: label,
+        label,
+        field: "end",
+        base: present(has.b, key),
+        ours: present(has.o, key),
+        theirs: present(has.t, key),
+      },
+    ];
+  });
+};
+
+const loopConflict = (
+  has: Has,
+  kind: TreeRelation["kind"],
+  loop: string[]
+): MergeConflict => {
+  const label = loopLabel(loop);
+  const held = (side: ReadonlyMap<string, TreeRelation>) =>
+    JSON.stringify(
+      loopEdges(label)
+        .filter((e) => side.has(relationKey({ kind, ...e })))
+        .map((e) => [e.from, e.to])
+    );
+  return {
+    rule: "cycle",
+    kind,
+    lineageId: label,
+    label,
+    field: "dependencies",
+    base: held(has.b),
+    ours: held(has.o),
+    theirs: held(has.t),
+  };
+};
+
+const keepOurs = (
+  start: TreeSnapshot,
+  found: ReadonlyArray<MergeConflict>,
+  trees: Readonly<Record<"base" | "ours" | "theirs", TreeSnapshot>>,
+  live: Live,
+  has: Has
+) => {
+  const known = new Set(
+    [trees.base, trees.ours, trees.theirs].flatMap((tree) =>
+      tree.entities.map((e) => entityKey(e.kind, e.lineageId))
+    )
+  );
+  const seen = new Set<string>();
+  const conflicts: MergeConflict[] = [];
+  let tree = start;
+  let fresh = [...found];
+  for (let round = 0; round < 50; round++) {
+    const added = fresh.filter((c) => !seen.has(conflictKey(c)));
+    for (const c of added) seen.add(conflictKey(c));
+    conflicts.push(...added);
+    tree = takeSides(tree, added, trees.ours, [trees.base, trees.theirs]);
+    const loop = findLoop(tree, [
+      dependencyKeys(trees.ours),
+      dependencyKeys(trees.theirs),
+    ]);
+    fresh = [
+      ...orphans(known, live, tree),
+      ...brokenEnds(has, tree),
+      ...(loop === null ? [] : [loopConflict(has, loop.kind, loop.loop)]),
+    ].filter((c) => !seen.has(conflictKey(c)));
+    if (fresh.length === 0) break;
+  }
+  return { tree, conflicts };
 };
 
 export const mergeTrees = (
@@ -402,17 +582,30 @@ export const mergeTrees = (
   ours: TreeSnapshot,
   theirs: TreeSnapshot
 ): MergeResult => {
-  const entities = mergeEntities(base, ours, theirs);
-  const relations = mergeRelations(
+  const live: Live = {
+    b: liveByKey(base),
+    o: liveByKey(ours),
+    t: liveByKey(theirs),
+  };
+  const entities = mergeEntities(live);
+  const relations = mergeRelations({ base, ours, theirs }, live);
+  const found = new Map<string, MergeConflict>();
+  for (const c of entities.conflicts) {
+    if (!found.has(conflictKey(c))) found.set(conflictKey(c), c);
+  }
+  const { tree, conflicts } = keepOurs(
+    { entities: [...entities.merged.values()], relations: relations.relations },
+    [...found.values()],
     { base, ours, theirs },
-    entities,
-    entities.merged
+    live,
+    relations.has
   );
+  const merged = liveByKey(tree);
   return {
     merged: {
-      entities: [...entities.merged.values()],
-      relations: relations.relations,
+      entities: [...merged.values()],
+      relations: [...liveRelations(tree.relations, merged).values()],
     },
-    conflicts: [...entities.conflicts, ...relations.conflicts],
+    conflicts,
   };
 };

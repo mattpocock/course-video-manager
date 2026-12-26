@@ -19,6 +19,10 @@ import { MAIN_BRANCH_NAME } from "./commit.js";
 import { refuseWhileRecording } from "./branch-recording-guard.server.js";
 import { branchDiff, branchStatus } from "./branch-status.server.js";
 import { updateBranchFromMain } from "./branch-update.server.js";
+import {
+  createConflictOperations,
+  type ConflictChoice,
+} from "./conflict-operations.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
@@ -359,6 +363,22 @@ export const createBranchOperations = (db: Database) => {
     return yield* updateBranchFromMain(db, courseId);
   });
 
+  const conflictOps = createConflictOperations(db);
+
+  const listConflicts = Effect.fn("listConflicts")(function* (
+    courseId: string
+  ) {
+    return yield* conflictOps.listConflicts(courseId);
+  });
+
+  const resolveConflict = Effect.fn("resolveConflict")(function* (
+    courseId: string,
+    conflictId: string,
+    choice: ConflictChoice
+  ) {
+    return yield* conflictOps.resolveConflict(courseId, conflictId, choice);
+  });
+
   return {
     listBranches,
     getBranch,
@@ -369,6 +389,8 @@ export const createBranchOperations = (db: Database) => {
     getBranchStatus,
     getBranchDiff,
     updateFromMain,
+    listConflicts,
+    resolveConflict,
   };
 };
 

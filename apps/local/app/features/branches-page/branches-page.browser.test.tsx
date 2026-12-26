@@ -254,4 +254,11 @@ describe("the Branches page", () => {
       .poll(() => sent)
       .toEqual([{ intent: "update", name: "polish" }]);
   });
+
+  it("links each open Branch to its Conflicts view", async () => {
+    renderPage();
+    await expect
+      .element(row("polish").getByRole("link", { name: "Conflicts" }))
+      .toHaveAttribute("href", `/courses/${COURSE.id}/conflicts?branch=polish`);
+  });
 });

@@ -1,4 +1,5 @@
 import type { DatabaseId } from "./ids.js";
+import type { ConflictRule } from "../services/tree-merge-choice.js";
 import { relations, sql, type InferSelectModel } from "drizzle-orm";
 import {
   boolean,
@@ -260,6 +261,80 @@ export const branchEditors = createTable(
       foreignColumns: [users.id],
     }),
     index("branch_editor_user_id_idx").on(table.userId),
+  ]
+);
+
+export const CONFLICT_RESOLUTIONS = ["ours", "theirs", "edited"] as const;
+export type ConflictResolution = (typeof CONFLICT_RESOLUTIONS)[number];
+
+const STORED_CONFLICT_RULES = [
+  "field",
+  "text",
+  "move",
+  "neighbour",
+  "gap",
+  "archive",
+  "parent",
+  "end",
+  "cycle",
+] as const satisfies readonly ConflictRule[];
+
+export const conflicts = createTable(
+  "conflict",
+  {
+    id: varchar("id", { length: 255 })
+      .notNull()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    branchId: varchar("branch_id", { length: 255 }).notNull(),
+    rule: text("rule").$type<ConflictRule>().notNull(),
+    entityKind: text("entity_kind").notNull(),
+    lineageId: text("lineage_id").notNull(),
+    label: text("label").notNull(),
+    field: text("field").notNull(),
+    base: jsonb("base"),
+    ours: jsonb("ours"),
+    theirs: jsonb("theirs"),
+    mergedCommitId: varchar("merged_commit_id", { length: 255 }).notNull(),
+    resolution: text("resolution").$type<ConflictResolution>(),
+    resolvedValue: jsonb("resolved_value"),
+    resolvedById: varchar("resolved_by_id", { length: 255 }),
+    resolvedAt: timestamp("resolved_at", { mode: "date", withTimezone: true }),
+    mergeCommitId: varchar("merge_commit_id", { length: 255 }),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    foreignKey({
+      name: "conflict_branch_fk",
+      columns: [table.branchId],
+      foreignColumns: [branches.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "conflict_merged_commit_fk",
+      columns: [table.mergedCommitId],
+      foreignColumns: [commits.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "conflict_merge_commit_fk",
+      columns: [table.mergeCommitId],
+      foreignColumns: [commits.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "conflict_resolved_by_fk",
+      columns: [table.resolvedById],
+      foreignColumns: [users.id],
+    }),
+    check(
+      "conflict_rule_valid",
+      sql`${table.rule} IN (${sql.raw(STORED_CONFLICT_RULES.map((r) => `'${r}'`).join(", "))})`
+    ),
+    check(
+      "conflict_resolution_valid",
+      sql`${table.resolution} IS NULL OR ${table.resolution} IN ('ours', 'theirs', 'edited')`
+    ),
+    index("conflict_branch_id_idx").on(table.branchId),
   ]
 );
 
