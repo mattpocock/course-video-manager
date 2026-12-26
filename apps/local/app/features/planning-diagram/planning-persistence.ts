@@ -20,7 +20,7 @@ import type {
   PlacementStore,
 } from "@/packages/planning-diagram/placement-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
-import { withoutGoalArrows } from "./stored-goal-arrows";
+import { withoutStaleGoalArrows } from "./stored-goal-arrows";
 import { placeBoxes, rekeyBoxes } from "./box-placements";
 import type {
   LegacyData,
@@ -56,15 +56,19 @@ export function planningDocumentDatabase(courseId: string): DocumentDatabase {
 }
 
 export const readCanvasDocument = (editor: Editor): PlanningDocument =>
-  withoutGoalArrows(getSnapshot(editor.store).document);
+  getSnapshot(editor.store).document;
 
 const isStoreSnapshot = (value: unknown): value is TLStoreSnapshot =>
   isPlanningDocument(value);
 
-export function loadCanvasDocument(editor: Editor, document: PlanningDocument) {
-  const stripped = withoutGoalArrows(document);
-  if (!isStoreSnapshot(stripped)) return;
-  loadSnapshot(editor.store, { document: stripped });
+export function loadCanvasDocument(
+  editor: Editor,
+  document: PlanningDocument,
+  state: PlanningState
+) {
+  const kept = withoutStaleGoalArrows(document, state.dependencies);
+  if (!isStoreSnapshot(kept)) return;
+  loadSnapshot(editor.store, { document: kept });
 }
 
 export function loadPlacedCanvas(
@@ -74,7 +78,10 @@ export function loadPlacedCanvas(
   placements: PlacementStore
 ) {
   if (document) {
-    const rekeyed = rekeyBoxes(withoutGoalArrows(document), state);
+    const rekeyed = rekeyBoxes(
+      withoutStaleGoalArrows(document, state.dependencies),
+      state
+    );
     if (isStoreSnapshot(rekeyed))
       loadSnapshot(editor.store, { document: rekeyed });
   }

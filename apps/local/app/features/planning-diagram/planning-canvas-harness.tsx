@@ -165,7 +165,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
       options.placements
     );
   } else if (options.document) {
-    loadCanvasDocument(editor, options.document);
+    loadCanvasDocument(editor, options.document, store.getState());
   }
   loops = [];
   deleteRequests = [];

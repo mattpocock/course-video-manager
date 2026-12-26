@@ -118,11 +118,11 @@ const ab = { prerequisiteId: "a", dependentId: "b" };
 const bc = { prerequisiteId: "b", dependentId: "c" };
 
 describe("arrows between goal boxes, drawn from the dependencies", () => {
-  it("stores no arrow between goals, and draws a dependency added elsewhere on reload", async () => {
+  it("stores the arrow between goals, and draws a dependency added elsewhere on reload", async () => {
     const server = fakePlanningRoutes();
     await openDiagramOnDatabase(server);
     const saved = readCanvasDocument(editor);
-    expect(storedArrows(saved)).toEqual([]);
+    expect(storedArrows(saved)).toHaveLength(3);
 
     await server.database.writeDependency({
       type: "add-dependency",
@@ -135,7 +135,45 @@ describe("arrows between goal boxes, drawn from the dependencies", () => {
     expect(arrowCount()).toBe(2);
   });
 
-  it("ignores arrows between goals an older save stored, drawing each dependency once", async () => {
+  it("keeps a bent arrow's bend through a save and a reload", async () => {
+    const server = fakePlanningRoutes();
+    await openDiagramOnDatabase(server);
+    const drawn = arrowBetween("a", "b");
+    editor.updateShape({ id: drawn.id, type: "arrow", props: { bend: 120 } });
+    await nextFrame();
+    const saved = readCanvasDocument(editor);
+
+    await openDiagramOnDatabase(server, saved);
+
+    expect(arrowCount()).toBe(1);
+    expect(arrowBetween("a", "b")).toMatchObject({
+      id: drawn.id,
+      props: { bend: 120 },
+    });
+  });
+
+  it("keeps an elbow arrow's midpoint through a save and a reload", async () => {
+    const server = fakePlanningRoutes();
+    await openDiagramOnDatabase(server);
+    const drawn = arrowBetween("a", "b");
+    editor.updateShape({
+      id: drawn.id,
+      type: "arrow",
+      props: { kind: "elbow", elbowMidPoint: 0.25 },
+    });
+    await nextFrame();
+    const saved = readCanvasDocument(editor);
+
+    await openDiagramOnDatabase(server, saved);
+
+    expect(arrowCount()).toBe(1);
+    expect(arrowBetween("a", "b")).toMatchObject({
+      id: drawn.id,
+      props: { kind: "elbow", elbowMidPoint: 0.25 },
+    });
+  });
+
+  it("drops a stored arrow whose dependency is gone, drawing each dependency once", async () => {
     const server = fakePlanningRoutes();
     await openDiagramOnDatabase(server);
     await drawArrow("a", "c");
@@ -201,7 +239,7 @@ describe("arrows between goal boxes, drawn from the dependencies", () => {
     await nextFrame();
     await nextFrame();
     const saved = readCanvasDocument(editor);
-    expect(storedArrows(saved)).toHaveLength(3);
+    expect(storedArrows(saved)).toHaveLength(6);
 
     await openDiagramOnDatabase(server, saved);
 

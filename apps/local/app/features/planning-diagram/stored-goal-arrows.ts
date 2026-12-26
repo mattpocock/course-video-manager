@@ -1,10 +1,17 @@
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
+import type { LearningGoalDependency } from "@/packages/planning-diagram/store";
 import { LEARNING_GOAL_SHAPE_TYPE } from "./learning-goal-shape-type";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const arrowEnd = (value: unknown) => {
+interface ArrowEnd {
+  fromId: string;
+  toId: string;
+  terminal: "start" | "end";
+}
+
+const arrowEnd = (value: unknown): ArrowEnd | null => {
   if (!isRecord(value) || value["typeName"] !== "binding") return null;
   const { type, fromId, toId, props } = value;
   if (type !== "arrow" || typeof fromId !== "string") return null;
@@ -14,36 +21,50 @@ const arrowEnd = (value: unknown) => {
   return { fromId, toId, terminal };
 };
 
-export function withoutGoalArrows(
-  document: PlanningDocument
+const dependencyKey = (prerequisiteId: string, dependentId: string) =>
+  `${prerequisiteId}\u0000${dependentId}`;
+
+export function withoutStaleGoalArrows(
+  document: PlanningDocument,
+  dependencies: readonly LearningGoalDependency[]
 ): PlanningDocument {
   const records = document.store;
-  const isGoalBox = (id: string) => {
+  const goalIdOfBox = (id: string) => {
     const record = records[id];
-    return (
-      isRecord(record) &&
-      record["typeName"] === "shape" &&
-      record["type"] === LEARNING_GOAL_SHAPE_TYPE
-    );
+    if (!isRecord(record) || record["typeName"] !== "shape") return null;
+    if (record["type"] !== LEARNING_GOAL_SHAPE_TYPE) return null;
+    const props = record["props"];
+    if (!isRecord(props)) return null;
+    const { goalId } = props;
+    return typeof goalId === "string" ? goalId : null;
   };
-  const goalEnds = new Map<string, Set<string>>();
+  const goalEnds = new Map<string, { start?: string; end?: string }>();
   for (const record of Object.values(records)) {
     const end = arrowEnd(record);
-    if (!end || !isGoalBox(end.toId)) continue;
-    const ends = goalEnds.get(end.fromId) ?? new Set<string>();
-    ends.add(end.terminal);
+    if (!end) continue;
+    const goalId = goalIdOfBox(end.toId);
+    if (goalId === null) continue;
+    const ends = goalEnds.get(end.fromId) ?? {};
+    ends[end.terminal] = goalId;
     goalEnds.set(end.fromId, ends);
   }
-  const goalArrows = new Set(
-    [...goalEnds].flatMap(([arrowId, ends]) =>
-      ends.size === 2 ? [arrowId] : []
-    )
+  const wanted = new Set(
+    dependencies.map((d) => dependencyKey(d.prerequisiteId, d.dependentId))
   );
-  if (goalArrows.size === 0) return document;
+  const drawn = new Set<string>();
+  const stale = new Set<string>();
+  for (const id of Object.keys(records)) {
+    const ends = goalEnds.get(id);
+    if (ends?.start === undefined || ends.end === undefined) continue;
+    const key = dependencyKey(ends.start, ends.end);
+    if (wanted.has(key) && !drawn.has(key)) drawn.add(key);
+    else stale.add(id);
+  }
+  if (stale.size === 0) return document;
   const kept = Object.entries(records).filter(([id, record]) => {
-    if (goalArrows.has(id)) return false;
+    if (stale.has(id)) return false;
     const end = arrowEnd(record);
-    return !end || !goalArrows.has(end.fromId);
+    return !end || !stale.has(end.fromId);
   });
   return { ...document, store: Object.fromEntries(kept) };
 }

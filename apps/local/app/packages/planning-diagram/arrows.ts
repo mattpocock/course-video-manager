@@ -13,8 +13,9 @@ const dependencyKey = (d: LearningGoalDependency) =>
   `${d.prerequisiteId}\u0000${d.dependentId}`;
 
 /**
- * The arrows between two goals are drawn from the Learning Goal Dependencies,
- * never stored. Pure: says which to draw and which to take off. An arrow to a
+ * Which arrows between two goals there are comes from the Learning Goal
+ * Dependencies; a stored one keeps its look (its bend). Pure: says which to
+ * draw and which to take off. An arrow to a
  * deleted goal's box is left alone, so restoring the goal can read it.
  */
 export function deriveArrows<ShapeId extends string>(

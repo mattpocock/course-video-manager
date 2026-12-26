@@ -9,6 +9,7 @@ import {
   type PlacementWrite,
   type SavedPlacement,
 } from "@/packages/planning-diagram/placement-store";
+import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
 import { readCanvasDocument } from "./planning-persistence";
 import {
@@ -102,7 +103,11 @@ function fakePlacementRoutes(
 
 type Routes = ReturnType<typeof fakePlacementRoutes>;
 
-async function open(routes: Routes, seed: PlanningSeed = draft) {
+async function open(
+  routes: Routes,
+  seed: PlanningSeed = draft,
+  document?: PlanningDocument
+) {
   const placements = createPlacementStore({
     saved: routes.rows(),
     database: routes.database,
@@ -113,6 +118,7 @@ async function open(routes: Routes, seed: PlanningSeed = draft) {
   });
   await openDiagramOn(createInMemoryPlanningStore(seed, { newId: nextId }), {
     placements,
+    document,
   });
   return placements;
 }
@@ -164,6 +170,31 @@ describe("Placements on the Planning Diagram", () => {
     await open(routes);
     expect(boxOf("a")).toMatchObject({ x: 240, y: 180 });
     expect(boxOf("b")).toMatchObject({ x: 40, y: 200 });
+  });
+
+  it("a bent arrow between two goals keeps its bend through a reload", async () => {
+    const routes = fakePlacementRoutes(initial);
+    const withDependency: PlanningSeed = {
+      ...draft,
+      dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
+    };
+    await open(routes, withDependency);
+    await nextFrame();
+    const arrow = editor
+      .getCurrentPageShapes()
+      .find((shape) => shape.type === "arrow");
+    if (!arrow) throw new Error("no arrow drawn");
+    editor.updateShape({ id: arrow.id, type: "arrow", props: { bend: -80 } });
+    const document = readCanvasDocument(editor);
+
+    await open(routes, withDependency, document);
+    await nextFrame();
+
+    const arrows = editor
+      .getCurrentPageShapes()
+      .filter((shape) => shape.type === "arrow");
+    expect(arrows).toHaveLength(1);
+    expect(arrows[0]).toMatchObject({ id: arrow.id, props: { bend: -80 } });
   });
 
   it("another writer's save of a different box neither reloads the canvas nor loses this move", async () => {
