@@ -22,7 +22,7 @@ import { LEGACY_AGENT_USER_ID } from "../features/users/backfilled-users.js";
  * defaults to it, so a writer from before Users still mints a token that works.
  *
  * `expiresAt` is null for a key that never expires (personal-wiki#1135):
- * migration 0086 dropped its NOT NULL.
+ * migration 0085 dropped its NOT NULL.
  */
 export const apiTokens = createTable("api_token", {
   id: varchar("id", { length: 255 }).notNull().primaryKey(),
