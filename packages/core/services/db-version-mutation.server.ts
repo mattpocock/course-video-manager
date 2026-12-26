@@ -1,4 +1,10 @@
-import { courses, commits } from "../db/schema.js";
+import {
+  branches,
+  commitParents,
+  conflicts,
+  courses,
+  commits,
+} from "../db/schema.js";
 import type { Database } from "./drizzle-service.server.js";
 import {
   type BranchRefusedError,
@@ -6,6 +12,7 @@ import {
   type NotAllowedError,
   NotFoundError,
   UnknownDBServiceError,
+  UnresolvedConflictsError,
 } from "./db-service-errors.js";
 import { isCommit, type Commit, type WithMaker } from "./commit.js";
 import { ActingUser } from "./acting-user.js";
@@ -16,7 +23,7 @@ import { openBranchNamed } from "./branch-lookup.server.js";
 import { isMainDraftRow } from "./draft-row.js";
 import { reportLanding, targetBranch } from "./target-branch.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 
 export type CommitDraftInput = {
@@ -64,6 +71,64 @@ const branchToCommit = (transaction: Database, courseId: string) =>
     return null;
   });
 
+const pendingMerge = (
+  transaction: Database,
+  on: { branch: { id: string; name: string; courseId: string } }
+) =>
+  Effect.gen(function* () {
+    const rows = yield* makeDbCall(() =>
+      transaction
+        .select({
+          mergedCommitId: conflicts.mergedCommitId,
+          resolution: conflicts.resolution,
+        })
+        .from(conflicts)
+        .where(
+          and(
+            eq(conflicts.branchId, on.branch.id),
+            isNull(conflicts.mergeCommitId)
+          )
+        )
+    );
+    const unresolved = rows.filter((r) => r.resolution === null).length;
+    if (unresolved > 0) {
+      return yield* new UnresolvedConflictsError({
+        courseId: on.branch.courseId,
+        branch: on.branch.name,
+        unresolved,
+      });
+    }
+    return rows[0]?.mergedCommitId ?? null;
+  });
+
+const completeMerge = (
+  transaction: Database,
+  branchId: string,
+  commitId: string,
+  mergedCommitId: string
+) =>
+  Effect.gen(function* () {
+    yield* makeDbCall(() =>
+      transaction
+        .insert(commitParents)
+        .values({ commitId, parentId: mergedCommitId, position: 1 })
+    );
+    yield* makeDbCall(() =>
+      transaction
+        .update(branches)
+        .set({ mergeBaseCommitId: mergedCommitId })
+        .where(eq(branches.id, branchId))
+    );
+    yield* makeDbCall(() =>
+      transaction
+        .update(conflicts)
+        .set({ mergeCommitId: commitId })
+        .where(
+          and(eq(conflicts.branchId, branchId), isNull(conflicts.mergeCommitId))
+        )
+    );
+  });
+
 /**
  * Commit (issue #2823): record the Draft as a new, immutable, named Commit.
  * Under the course lock and the Draft's row lock (the one every guarded write
@@ -80,6 +145,7 @@ export const commitDraft = <A, E>(
   { commit: WithMaker<Commit> } & A,
   | E
   | CommitNameTakenError
+  | UnresolvedConflictsError
   | BranchRefusedError
   | NotAllowedError
   | NotFoundError
@@ -106,6 +172,7 @@ export const commitDraftThen = <A, E, B, E2>(
   | E
   | E2
   | CommitNameTakenError
+  | UnresolvedConflictsError
   | BranchRefusedError
   | NotAllowedError
   | NotFoundError
@@ -117,6 +184,7 @@ export const commitDraftThen = <A, E, B, E2>(
       const maker = yield* ActingUser;
       yield* lockCourseForVersionMutation(transaction, input.courseId);
       const on = yield* branchToCommit(transaction, input.courseId);
+      const merging = on === null ? null : yield* pendingMerge(transaction, on);
       const [draft] = yield* makeDbCall(() =>
         transaction
           .select({ id: commits.id })
@@ -196,6 +264,9 @@ export const commitDraftThen = <A, E, B, E2>(
         commitId: row.id,
         parentCommitId: parent?.id ?? null,
       });
+      if (on !== null && merging !== null) {
+        yield* completeMerge(transaction, on.branch.id, row.id, merging);
+      }
       yield* makeDbCall(() =>
         transaction
           .update(commits)

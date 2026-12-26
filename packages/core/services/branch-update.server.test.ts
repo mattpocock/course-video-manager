@@ -165,8 +165,12 @@ const branchDraft = async (courseId: string, name: string) => {
   return draft.id;
 };
 
-const update = (courseId: string, branch: string) =>
-  run(updateBranchFromMain(db(), courseId), branch);
+const update = async (courseId: string, branch: string) => {
+  const result = await run(updateBranchFromMain(db(), courseId), branch);
+  expect(result.conflicts).toEqual([]);
+  if (result.commit === null) throw new Error("no Merge Commit");
+  return { ...result, commit: result.commit };
+};
 
 const snapshot = (versionId: string) =>
   Effect.runPromise(loadTreeSnapshot(db(), versionId));

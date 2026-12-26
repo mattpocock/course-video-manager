@@ -81,6 +81,7 @@ describe("remote route declarations", () => {
       "/rpc/branch/getBranch",
       "/rpc/branch/getBranchStatus",
       "/rpc/branch/getBranchDiff",
+      "/rpc/branch/listConflicts",
       "/rpc/section/getSectionsByDraftOrCommitId",
       "/rpc/section/getSectionWithHierarchyById",
       "/rpc/learning-goal/listLearningGoalsByVersionId",

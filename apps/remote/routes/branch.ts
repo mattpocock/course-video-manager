@@ -76,4 +76,22 @@ export const branchRoutes = (runtime: RemoteRuntime) =>
     .post(
       "/updateFromMain",
       forward(runtime, BranchOperationsService, "updateFromMain", "branch.edit")
+    )
+    .post(
+      "/listConflicts",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "listConflicts",
+        reads(["course", 0])
+      )
+    )
+    .post(
+      "/resolveConflict",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "resolveConflict",
+        "branch.edit"
+      )
     );
