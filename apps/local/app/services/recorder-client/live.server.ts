@@ -18,15 +18,12 @@ import {
   recorderServiceUrl,
 } from "./recorder-service-url";
 import { recorderServiceProcess } from "./service-process.server";
-import {
-  ingestRecorderEvent,
-  unfinishedRecordingSessions,
-} from "./ingest.server";
+import { ingestAndReport, unfinishedRecordingSessions } from "./ingest.server";
 
 /**
  * The app server's one recorder client, made on first use and kept across
  * dev-server module reloads (a second client would hear, and save, every
- * event twice). Its runs of `ingestRecorderEvent` are this module's: it is
+ * event twice). Its runs of `ingestRecorderEvent` (`ingestAndReport`) are this module's: it is
  * the client's entry point, as a daemon's is.
  *
  * Only Matt's own app server, in his main checkout, talks to his recorder
@@ -69,7 +66,7 @@ export const recorderClient = (): RecorderClient => {
       runtimeLive.runPromise(
         Effect.gen(function* () {
           const db = yield* DrizzleService;
-          return yield* ingestRecorderEvent(db, event, askEditor);
+          return yield* ingestAndReport(db, event, askEditor);
         }).pipe(Effect.provide(ActingUser.matt))
       ),
     // An editor answers at once (its SSE, then one POST); one that has not

@@ -261,6 +261,11 @@ export const createRecorderClient = (o: RecorderClientOptions) => {
       }
       settle(result.placed);
       if ((failing.get(id)?.seq ?? Infinity) <= event.seq) failing.delete(id);
+      if (result.everyEditor) {
+        for (const videoId of listeners.keys())
+          for (const message of result.messages) publish(videoId, message);
+        return;
+      }
       if (!result.videoId) return;
       // Refused (a Stream Deck Record outside the Draft): a take that is
       // never saved does not run on.

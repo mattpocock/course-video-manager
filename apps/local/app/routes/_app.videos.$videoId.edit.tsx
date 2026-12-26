@@ -15,6 +15,8 @@ import { makeLoader } from "@/services/route-action.server";
 import { useRouteLoaderData } from "react-router";
 import { getBackButtonUrl } from "@/features/video-editor/video-editor-selectors";
 import { BranchBar } from "@/features/branch-bar/branch-bar";
+import { NameYourBranch } from "@/features/branch-bar/name-your-branch";
+import { MAIN_BRANCH_NAME } from "@cvm/core/services/commit";
 import type { loader as parentLoader } from "./_app.videos.$videoId";
 import type { Route } from "./+types/_app.videos.$videoId.edit";
 
@@ -62,11 +64,12 @@ export const ComponentInner = (props: Route.ComponentProps) => {
     };
   }, [parentData]);
 
+  const onMain = parentData?.branchParam === MAIN_BRANCH_NAME;
   const [filming, setFilming] = useFilming();
-  const wiring = useVideoEditorWiring(props.loaderData, {
-    filming,
-    onFilmingChange: setFilming,
-  });
+  const wiring = useVideoEditorWiring(
+    props.loaderData,
+    onMain ? { filming: false } : { filming, onFilmingChange: setFilming }
+  );
 
   return (
     <ChapterPlanContext.Provider value={props.loaderData.chapterPlan}>
@@ -81,6 +84,11 @@ export const ComponentInner = (props: Route.ComponentProps) => {
             <EditorLayout
               navigation={navigation}
               sidePanel={sidePanel}
+              controls={
+                onMain ? (
+                  <NameYourBranch videoId={props.loaderData.video.id} />
+                ) : undefined
+              }
               banner={
                 <BranchBar
                   address={{
