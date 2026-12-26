@@ -9,7 +9,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0085_api_token_expiry_nullable";
+const TAG = "0086_api_token_expiry_nullable";
 const API_TOKEN = `"course-video-manager_api_token"`;
 
 const RESTORE_SQL_IN_PR_BODY = `
