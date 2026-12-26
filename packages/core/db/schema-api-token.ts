@@ -20,6 +20,9 @@ import { LEGACY_AGENT_USER_ID } from "../features/users/backfilled-users.js";
  * `ownerId` is the User the token authenticates as: today always an Agent.
  * Migration 0071 gave every existing token to `matt/legacy`, and the column
  * defaults to it, so a writer from before Users still mints a token that works.
+ *
+ * `expiresAt` is null for a key that never expires (personal-wiki#1135):
+ * migration 0085 dropped its NOT NULL.
  */
 export const apiTokens = createTable("api_token", {
   id: varchar("id", { length: 255 }).notNull().primaryKey(),
@@ -32,7 +35,7 @@ export const apiTokens = createTable("api_token", {
   expiresAt: timestamp("expires_at", {
     mode: "date",
     withTimezone: true,
-  }).notNull(),
+  }),
   revokedAt: timestamp("revoked_at", { mode: "date", withTimezone: true }),
   lastUsedAt: timestamp("last_used_at", { mode: "date", withTimezone: true }),
   createdAt: timestamp("created_at", {

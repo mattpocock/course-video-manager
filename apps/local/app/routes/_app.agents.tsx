@@ -8,6 +8,11 @@ import {
 } from "@/services/db-agent-operations.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import { API_TOKEN_DEFAULT_EXPIRY_DAYS } from "@cvm/core/lib/api-token-constants";
+import {
+  expiryFromForm,
+  expiryLabel,
+  isExpired,
+} from "@/features/agents/agent-key-expiry";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect, Schema } from "effect";
 import { Ban, Bot, Copy, KeyRound } from "lucide-react";
@@ -52,6 +57,7 @@ const agentFormSchema = Schema.Union(
     agent: Schema.String,
     name: Schema.String,
     expiresInDays: Schema.optional(Schema.String),
+    expiresNever: Schema.optional(Schema.String),
   })
 );
 
@@ -71,14 +77,10 @@ export const action = makeAction({
         return { secret: null, error: null } satisfies ActionResult;
       }
 
-      const days = Number(form.expiresInDays);
       const made = yield* agents.createKey({
         agent: form.agent,
         name: form.name,
-        expiresInDays:
-          Number.isInteger(days) && days > 0
-            ? days
-            : API_TOKEN_DEFAULT_EXPIRY_DAYS,
+        expiresInDays: expiryFromForm(form),
       });
       return { secret: made.secret, error: null } satisfies ActionResult;
     }).pipe(
@@ -100,7 +102,7 @@ const formatDate = (value: Date | string | null): string =>
 
 const statusOf = (key: AgentKeySummary): string => {
   if (key.revokedAt !== null) return "revoked";
-  if (asDate(key.expiresAt).getTime() <= nowMs()) return "expired";
+  if (isExpired(key.expiresAt, nowMs())) return "expired";
   return "active";
 };
 
@@ -123,7 +125,7 @@ function KeyRow({ agentKey, onRevoke }: KeyRowProps) {
       <div className="text-xs text-muted-foreground text-right shrink-0 space-y-0.5">
         <div>made {formatDate(agentKey.createdAt)}</div>
         <div>last used {formatDate(agentKey.lastUsedAt)}</div>
-        <div>expires {formatDate(agentKey.expiresAt)}</div>
+        <div>expires {expiryLabel(agentKey.expiresAt)}</div>
       </div>
       <div className="shrink-0 w-24 text-right">
         {status === "active" ? (
@@ -158,6 +160,8 @@ function AgentCard({
   onRevoke,
   onCreateKey,
 }: AgentCardProps) {
+  const [never, setNever] = useState(false);
+
   return (
     <section className="p-4 border rounded-lg space-y-3">
       <div className="flex items-center gap-2">
@@ -195,8 +199,18 @@ function AgentCard({
               type="number"
               min={1}
               defaultValue={API_TOKEN_DEFAULT_EXPIRY_DAYS}
+              disabled={never}
             />
           </div>
+          <label className="flex items-center gap-1.5 h-9 text-sm">
+            <input
+              type="checkbox"
+              name="expiresNever"
+              checked={never}
+              onChange={(event) => setNever(event.currentTarget.checked)}
+            />
+            Never expires
+          </label>
           <Button type="submit" disabled={busy}>
             <KeyRound className="w-4 h-4" />
             Make key
