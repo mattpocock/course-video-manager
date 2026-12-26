@@ -48,7 +48,14 @@ export interface PlanningRuntime {
   moveLesson(lessonId: string, direction: "up" | "down"): void;
   moveLessonToSection(lessonId: string, sectionId: string): void;
   addLesson(sectionId: string, title: string): void;
-  placeLesson(lessonId: string, at?: { x: number; y: number }): void;
+  placeLesson(
+    lessonId: string,
+    at?: { x: number; y: number }
+  ): TLShapeId | undefined;
+  addLessonAt(
+    sectionId: string,
+    at: { x: number; y: number }
+  ): TLShapeId | undefined;
   placeMissingLessons(): void;
   describeLoop(loop: readonly string[]): string;
   acknowledgeRename(shapeId: TLShapeId): void;
@@ -59,7 +66,7 @@ export interface PlanningRuntime {
   unplace(shapeIds: readonly TLShapeId[]): void;
   placeGoal(goalId: string, at?: { x: number; y: number }): void;
   placeMissingGoals(): void;
-  createGoal(): void;
+  createGoal(at?: { x: number; y: number }): TLShapeId;
   addSection(section: NewSection): void;
   moveSection(sectionId: string, direction: "up" | "down"): void;
   renameSection(sectionId: string, title: string): void;
