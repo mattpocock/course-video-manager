@@ -17,6 +17,7 @@ export const EditorLayout = (props: {
   navigation: ComponentProps<typeof EditorCompactHeader> | undefined;
   sidePanel: ReactNode;
   banner?: ReactNode;
+  controls?: ReactNode;
 }) => {
   const isShort = useContextSelector(
     VideoEditorContext,
@@ -29,7 +30,7 @@ export const EditorLayout = (props: {
       {props.navigation && (
         <EditorCompactHeader
           {...props.navigation}
-          controls={<FilmingToggle />}
+          controls={props.controls ?? <FilmingToggle />}
         />
       )}
       <div className="flex flex-col lg:flex-row flex-1 min-h-0 gap-2">

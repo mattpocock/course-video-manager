@@ -59,9 +59,26 @@ describe("mint", () => {
       });
 
       const expected = before + API_TOKEN_DEFAULT_EXPIRY_DAYS * DAY_MS;
-      expect(Math.abs(minted.expiresAt.getTime() - expected)).toBeLessThan(
-        60_000
-      );
+      expect(
+        Math.abs((minted.expiresAt?.getTime() ?? 0) - expected)
+      ).toBeLessThan(60_000);
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("mints a token that never expires when expiresAt is null", () =>
+    Effect.gen(function* () {
+      const svc = yield* ApiTokenOperationsService;
+      const minted = yield* svc.mint({
+        ownerId: LEGACY_AGENT_USER_ID,
+        name: "forever box",
+        expiresAt: null,
+      });
+
+      expect(minted.expiresAt).toBeNull();
+      expect((yield* svc.list())[0]?.expiresAt).toBeNull();
+      expect(yield* svc.authenticate(minted.secret)).toMatchObject({
+        id: minted.id,
+      });
     }).pipe(Effect.provide(testLayer))
   );
 });

@@ -358,7 +358,7 @@ _Avoid_: Cleanup, Finish the move, Delete source
 ### Recording
 
 **Recording Session**:
-A period of time, from start to stop, during which clips are captured for one **Video**.
+A period of time, from start to stop, during which clips are captured for one **Video**. Its takes land on that Video's row, so on the **Branch** whose **Draft** holds it; a Video on the **Main Branch** is never filmed. A Branch is not closed while one of its Videos has a Recording Session recording, and a take that lands after its Video is gone is refused, its Footage kept.
 _Avoid_: Session, Take session, Recording
 
 **Recorder**:
@@ -691,7 +691,7 @@ _Avoid_: Change, Event, Revision
 ### Remote access
 
 **Agent Key**:
-A named credential an **Agent** authenticates with, put on a box as `CVM_API_TOKEN`. Only the Agent's owner makes one (`cvm agent-key create`), and its secret is shown once. The owner or an **Admin** lists keys (made and last used, never a secret) and revokes them, one at a time: revoking one leaves the Agent's other keys working. Its name is unique among the Agent's live keys. It expires, 90 days out by default.
+A named credential an **Agent** authenticates with, put on a box as `CVM_API_TOKEN`. Only the Agent's owner makes one (`cvm agent-key create`), and its secret is shown once. The owner or an **Admin** lists keys (made and last used, never a secret) and revokes them, one at a time: revoking one leaves the Agent's other keys working. Its name is unique among the Agent's live keys. It expires 90 days out by default; its owner may pick another number of days, or never.
 _Avoid_: API Token (the old name: every API Token is now a key of `matt/legacy`), API key, Password, Secret
 
 **Remote Box**:

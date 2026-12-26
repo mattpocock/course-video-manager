@@ -21,7 +21,7 @@ const tryDb = <A>(fn: () => Promise<A>) =>
 export interface ApiTokenSummary {
   readonly id: string;
   readonly name: string;
-  readonly expiresAt: Date;
+  readonly expiresAt: Date | null;
   readonly revokedAt: Date | null;
   readonly lastUsedAt: Date | null;
   readonly createdAt: Date;
@@ -42,8 +42,8 @@ export interface AuthenticatedApiToken {
 export interface MintApiTokenParams {
   readonly ownerId: string;
   readonly name: string;
-  /** Defaults to 90 days out. */
-  readonly expiresAt?: Date;
+  /** Defaults to 90 days out; `null` mints a token that never expires. */
+  readonly expiresAt?: Date | null;
   /** Test seam: pin the creation timestamp so list ordering is assertable. */
   readonly createdAt?: Date;
 }
@@ -69,8 +69,9 @@ export const createApiTokenOperations = (db: Database) => {
       const generated = generateApiToken();
       const now = params.createdAt ?? new Date();
       const expiresAt =
-        params.expiresAt ??
-        toDate(now.getTime() + API_TOKEN_DEFAULT_EXPIRY_DAYS * DAY_MS);
+        params.expiresAt === undefined
+          ? toDate(now.getTime() + API_TOKEN_DEFAULT_EXPIRY_DAYS * DAY_MS)
+          : params.expiresAt;
 
       const [row] = yield* tryDb(() =>
         db
@@ -140,7 +141,8 @@ export const createApiTokenOperations = (db: Database) => {
       if (row.revokedAt !== null) return null;
 
       const now = new Date();
-      if (row.expiresAt.getTime() <= now.getTime()) return null;
+      if (row.expiresAt !== null && row.expiresAt.getTime() <= now.getTime())
+        return null;
 
       yield* tryDb(() =>
         db

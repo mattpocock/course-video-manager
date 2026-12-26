@@ -117,7 +117,7 @@ interface CliKey {
   secret?: string;
   createdAt: string;
   lastUsedAt: string | null;
-  expiresAt: string;
+  expiresAt: string | "never";
   revokedAt: string | null;
 }
 
@@ -200,6 +200,59 @@ describe("cvm agent and cvm agent-key", () => {
     expect(one(ok(await cvm(second.secret)(["whoami"])))).toMatchObject({
       name: "matt/robot",
     });
+  });
+
+  it("makes a key that never expires with --expires never, which lists as never and keeps working", async () => {
+    const matt = cvm(await loginOf(ActingUser.mattUser));
+    ok(await matt(["agent", "create", "robot"]));
+
+    const forever = one<CliKey>(
+      ok(
+        await matt([
+          "agent-key",
+          "create",
+          "--expires",
+          "never",
+          "matt/robot",
+          "forever",
+        ])
+      )
+    );
+
+    expect(forever.expiresAt).toBe("never");
+    expect(one(ok(await cvm(forever.secret)(["whoami"])))).toMatchObject({
+      name: "matt/robot",
+    });
+    expect(
+      lines<CliKey>(ok(await matt(["agent-key", "list", "matt/robot"])))
+    ).toEqual([
+      expect.objectContaining({ name: "forever", expiresAt: "never" }),
+    ]);
+    expect(
+      refusal(await matt(["agent-key", "create", "matt/robot", "forever"]))
+        .exitCode
+    ).toBe(3);
+    expect(
+      one<CliKey>(ok(await matt(["agent-key", "revoke", forever.id]))).expiresAt
+    ).toBe("never");
+    expect(refusal(await cvm(forever.secret)(["whoami"])).exitCode).toBe(5);
+  });
+
+  it("refuses an --expires that is neither days nor never, exit 2", async () => {
+    const matt = cvm(await loginOf(ActingUser.mattUser));
+    ok(await matt(["agent", "create", "robot"]));
+
+    const bad = await matt([
+      "agent-key",
+      "create",
+      "--expires",
+      "forever",
+      "matt/robot",
+      "box",
+    ]);
+
+    expect(bad.exitCode).not.toBe(0);
+    expect(bad.stderr).toContain("never");
   });
 
   it("refuses a second live key of the same name, exit 3", async () => {
