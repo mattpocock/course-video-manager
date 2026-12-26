@@ -565,11 +565,11 @@ function CanvasAddMenuAtRightClickedPoint({
   );
 }
 
-function useNothingSelected() {
+function useOnEditableEmptyCanvas() {
   const editor = useEditor();
   return useValue(
-    "planning-diagram: context menu on empty canvas",
-    () => editor.getSelectedShapeIds().length === 0,
+    "planning-diagram: context menu on editable empty canvas",
+    () => !editor.getIsReadonly() && editor.getSelectedShapeIds().length === 0,
     [editor]
   );
 }
@@ -579,10 +579,10 @@ export function PlanningContextMenu(props: TLUiContextMenuProps) {
   const target = useGoalBoxTarget(runtime);
   const lessonTarget = useLessonBoxTarget(runtime);
   const selection = useSelectedPriorities(runtime);
-  const onEmptyCanvas = useNothingSelected();
+  const onEditableEmptyCanvas = useOnEditableEmptyCanvas();
   return (
     <DefaultContextMenu {...props}>
-      {runtime && onEmptyCanvas && (
+      {runtime && onEditableEmptyCanvas && (
         <CanvasAddMenuAtRightClickedPoint runtime={runtime} />
       )}
       {runtime && selection && (

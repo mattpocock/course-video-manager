@@ -130,6 +130,24 @@ describe("right-clicking empty canvas", () => {
       .not.toBeInTheDocument();
   });
 
+  it("offers neither on a read-only canvas, as on main", async () => {
+    await openOn(createInMemoryPlanningStore(seed, { newId: nextId }));
+    editor.updateInstanceState({ isReadonly: true });
+    try {
+      await rightClickEmptyCanvasAnsweringItsPagePoint();
+
+      await expect
+        .element(item("planning-add-goal-here"))
+        .not.toBeInTheDocument();
+      await expect
+        .element(submenu("planning-add-lesson-here"))
+        .not.toBeInTheDocument();
+    } finally {
+      await closeMenu();
+      editor.updateInstanceState({ isReadonly: false });
+    }
+  });
+
   it("with no Sections, offers Add Learning Goal here alone", async () => {
     const empty: PlanningSeed = {
       sections: [],

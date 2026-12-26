@@ -6,6 +6,7 @@ import { makeAction } from "@/services/route-action.server";
 
 export const action = makeAction({
   input: "json",
+  errors: { NotFoundError: 404 },
   effect: ({ params, payload }) =>
     Effect.gen(function* () {
       const write = yield* Schema.decodeUnknown(PlacementWriteSchema)(payload);
