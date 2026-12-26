@@ -6,7 +6,7 @@ import {
   migrateUpTo,
 } from "../test-utils/migrate-up-to.js";
 
-const TAG = "0085_conflicts";
+const TAG = "0086_conflicts";
 const table = (name: string) => `"course-video-manager_${name}"`;
 
 const RESTORE_SQL_IN_PR_BODY = `
