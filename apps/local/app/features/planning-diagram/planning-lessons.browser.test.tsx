@@ -212,7 +212,7 @@ describe("a Lesson box", () => {
   });
 
   it("keeps its position and size through a reload of the saved document", async () => {
-    await openLessons();
+    const store = await openLessons();
     runCommand("add-missing-lessons");
     const box = lessonBoxOf("lesson-of-section-1");
     editor.updateShape({
@@ -229,7 +229,7 @@ describe("a Lesson box", () => {
       () => editor.deleteShapes([...editor.getCurrentPageShapeIds()]),
       { history: "ignore" }
     );
-    loadCanvasDocument(editor, saved);
+    loadCanvasDocument(editor, saved, store.getState());
 
     expect(lessonBoxOf("lesson-of-section-1")).toMatchObject({
       x: 1234,
