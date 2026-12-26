@@ -24,6 +24,7 @@ import {
   useShowCollaborationUi,
 } from "tldraw";
 import { Check, Link2, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { copyEntityLinkActions } from "@/features/entity-links/copy-entity-link-actions";
 import type { EntityRef } from "@/features/entity-links/entity-deep-link";
@@ -514,13 +515,76 @@ function GoalBoxMenu({
   );
 }
 
+function CanvasAddMenuAtRightClickedPoint({
+  runtime,
+}: {
+  runtime: PlanningRuntime;
+}) {
+  const editor = useEditor();
+  const [rightClickedPoint] = useState(() => {
+    const { x, y } = editor.inputs.getCurrentPagePoint();
+    return { x, y };
+  });
+  const sections = useValue(
+    "planning-diagram: context menu sections",
+    () => runtime.state.get().sections,
+    [runtime]
+  );
+  const thenEdit = (shapeId: TLShapeId | undefined) => {
+    if (!shapeId) return;
+    editor.setEditingShape(null);
+    editOnceMenuCloses(editor, shapeId);
+  };
+  return (
+    <TldrawUiMenuGroup id="planning-canvas-add">
+      <TldrawUiMenuSubmenu
+        id="planning-add-lesson-here"
+        label="Add Lesson here"
+        disabled={sections.length === 0}
+      >
+        <TldrawUiMenuGroup id="planning-add-lesson-sections">
+          {sections.map((section) => (
+            <TldrawUiMenuItem
+              key={section.id}
+              id={`planning-add-lesson-in-${section.id}`}
+              label={section.title}
+              onSelect={() =>
+                thenEdit(runtime.addLessonAt(section.id, rightClickedPoint))
+              }
+            />
+          ))}
+        </TldrawUiMenuGroup>
+      </TldrawUiMenuSubmenu>
+      <TldrawUiMenuItem
+        id="planning-add-goal-here"
+        label="Add Learning Goal here"
+        iconLeft={menuIcon(STANDARD_ACTIONS.add.icon)}
+        onSelect={() => thenEdit(runtime.createGoal(rightClickedPoint))}
+      />
+    </TldrawUiMenuGroup>
+  );
+}
+
+function useOnEditableEmptyCanvas() {
+  const editor = useEditor();
+  return useValue(
+    "planning-diagram: context menu on editable empty canvas",
+    () => !editor.getIsReadonly() && editor.getSelectedShapeIds().length === 0,
+    [editor]
+  );
+}
+
 export function PlanningContextMenu(props: TLUiContextMenuProps) {
   const runtime = usePlanningRuntime();
   const target = useGoalBoxTarget(runtime);
   const lessonTarget = useLessonBoxTarget(runtime);
   const selection = useSelectedPriorities(runtime);
+  const onEditableEmptyCanvas = useOnEditableEmptyCanvas();
   return (
     <DefaultContextMenu {...props}>
+      {runtime && onEditableEmptyCanvas && (
+        <CanvasAddMenuAtRightClickedPoint runtime={runtime} />
+      )}
       {runtime && selection && (
         <SelectedPriorityMenu runtime={runtime} selection={selection} />
       )}

@@ -248,6 +248,7 @@ export function placeBoxes(
 
 export interface PlacementSaving {
   quietly(run: () => void): void;
+  resave(shapeIds: readonly TLShapeId[]): void;
   dispose(): void;
 }
 
@@ -306,6 +307,13 @@ export function attachPlacementSaving(
       } finally {
         quiet -= 1;
       }
+    },
+    resave(shapeIds) {
+      for (const id of shapeIds) {
+        const shape = editor.getShape(id);
+        if (shape && isBox(shape)) touched.set(id, shape);
+      }
+      settle();
     },
     dispose() {
       for (const cleanup of cleanups) cleanup();

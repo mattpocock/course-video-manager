@@ -45,7 +45,7 @@ import {
 } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
 import { createLessonDeletion } from "./lesson-deletion";
-import { placeLessonWithGoals, relabelSavedLessons } from "./lesson-placement";
+import { createLessonPlacing, relabelSavedLessons } from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
@@ -104,10 +104,6 @@ export function createPlanningRuntime(
     null
   );
   const state = atom("planning-diagram: store", store.getState());
-  const unsubscribe = store.subscribe(() => {
-    relabelSavedLessons(editor, store.savedLessonId);
-    state.set(store.getState());
-  });
   const facts = computed("planning-diagram: canvas facts", () =>
     readCanvasFacts(editor)
   );
@@ -135,6 +131,11 @@ export function createPlanningRuntime(
         placements,
       })
     : null;
+  const unsubscribe = store.subscribe(() => {
+    const relabelled = relabelSavedLessons(editor, store.savedLessonId);
+    if (relabelled.length > 0) placementSaving?.resave(relabelled);
+    state.set(store.getState());
+  });
   const stopAdoptingPlacements = placements?.subscribe(() => {
     placementsChanged.update((n) => n + 1);
     placementSaving?.quietly(() =>
@@ -433,17 +434,16 @@ export function createPlanningRuntime(
     addLesson(sectionId, title) {
       store.addLesson({ sectionId, title });
     },
-    placeLesson(lessonId, at) {
-      const target = lesson(lessonId);
-      if (target)
-        placeLessonWithGoals(editor, target, drift.get().unplacedGoals, at, {
-          createGoalBox: createBox,
-          drawArrowsOf,
-          moveGoalBoxesQuietly: moveBoxesQuietly,
-          placedHeight,
-          onceBoxesFit,
-        });
-    },
+    ...createLessonPlacing(editor, {
+      store,
+      lesson,
+      unplacedGoals: () => drift.get().unplacedGoals,
+      createGoalBox: createBox,
+      drawArrowsOf,
+      moveBoxesQuietly,
+      placedHeight,
+      onceBoxesFit,
+    }),
     placeMissingLessons() {
       const missing = drift.get().unplacedLessons;
       if (missing.length === 0) return;
@@ -584,13 +584,14 @@ export function createPlanningRuntime(
         editor.zoomToSelection({ animation: { duration: 300 } });
       });
     },
-    createGoal() {
+    createGoal(at) {
       const added = store.addGoal({ title: "New learning goal" });
       sync.adoptNewGoal(added.goal.id);
       editor.markHistoryStoppingPoint("planning: new goal");
-      const id = createBox(added.goal, viewportSpot());
+      const id = createBox(added.goal, at ?? viewportSpot());
       editor.select(id);
       editor.setEditingShape(id);
+      return id;
     },
     addSection(section) {
       store.addSection(section);
