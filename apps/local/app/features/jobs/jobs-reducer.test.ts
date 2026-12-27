@@ -107,6 +107,7 @@ describe("jobsReducer", () => {
       {
         type: "show-job-succeeded-toast",
         jobId: JOB_ID,
+        kind: "export",
         title: "Intro to Generics",
         toast: {
           shape: "generic",
@@ -114,7 +115,7 @@ describe("jobsReducer", () => {
           revealVideoId: "video-1",
         },
       },
-      // Its stages join the ETA's stage history.
+      // Its stages join the stage history.
       { type: "load-stage-history", requestId: 1 },
     ]);
   });
@@ -594,8 +595,9 @@ describe("jobsReducer", () => {
         {
           type: "show-job-succeeded-toast",
           jobId: JOB_ID,
+          kind: "batch-export",
           title: "S1/L1/Intro",
-          // A Batch export's Video toasts as an export of its own: Open.
+          // Toasts as an export: Open.
           toast: {
             shape: "generic",
             did: "exported successfully",
