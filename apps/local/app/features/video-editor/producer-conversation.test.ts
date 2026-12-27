@@ -221,6 +221,30 @@ describe("the saved Producer Conversation", () => {
       ]);
     });
 
+    it("the new Video's brief carries its own Animatic once, and a ticked Diagram rides with it", () => {
+      const t = new ReducerTester(
+        producerStateReducer,
+        createInitialProducerState({
+          videoId: "v1",
+          videoTitle: "Unions",
+          saved: fromV0,
+          included: { animatic: true, diagram: true, previousVideo: false },
+        })
+      );
+      vi.mocked(t.getExec()).mockReturnValue(runningStream);
+      t.send({ type: "diagram-text-changed", text: "A -> B" })
+        .send({ type: "suggestions-opened" })
+        .send({
+          type: "editor-context-changed",
+          context: context({ animatic: 'Mockup 1: "Unions"' }),
+        });
+
+      expect(t.getState().entries.slice(2)).toEqual([
+        { ...nowOnUnions, animatic: 'Mockup 1: "Unions"' },
+        { kind: "context", source: "diagram", text: "A -> B" },
+      ]);
+    });
+
     it("says nothing about the new Video while Suggestions are closed, and briefs it when they open", () => {
       const t = tester(fromV0).send({
         type: "editor-context-changed",

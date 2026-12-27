@@ -110,6 +110,31 @@ type Action = producerReducer.Action;
 type Effect = producerReducer.Effect;
 type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
+const NOTHING_HEARD: producerReducer.Heard = {
+  transcribed: [],
+  clips: [],
+  targetClipMockup: null,
+};
+
+const restored = (
+  videoId: string,
+  saved: producerReducer.SavedConversation | null
+) => {
+  if (!saved) {
+    return { heardVideoId: videoId, heard: NOTHING_HEARD, entries: [] };
+  }
+  const lastReply = saved.entries.findLast((entry) => entry.kind === "reply");
+  return {
+    heardVideoId: saved.videoId,
+    heard: saved.heard,
+    entries: saved.entries,
+    suggestion:
+      saved.videoId === videoId && lastReply?.kind === "reply"
+        ? (readLastSuggestion(lastReply.text) ?? "")
+        : "",
+  };
+};
+
 export const createInitialProducerState = (input: {
   videoId: string;
   videoTitle: string;
@@ -118,32 +143,21 @@ export const createInitialProducerState = (input: {
   pickedFiles?: string[];
   previousVideoClips?: string[];
 }): State => {
-  const saved = input.saved ?? null;
-  const sameVideo = saved?.videoId === input.videoId;
-  const lastReply = saved?.entries.findLast((entry) => entry.kind === "reply");
+  const { suggestion = "", ...conversation } = restored(
+    input.videoId,
+    input.saved ?? null
+  );
   return {
     videoId: input.videoId,
     videoTitle: input.videoTitle,
-    heardVideoId: saved?.videoId ?? input.videoId,
+    ...conversation,
     open: false,
     context: null,
-    heard: saved?.heard ?? {
-      transcribed: [],
-      clips: [],
-      targetClipMockup: null,
-    },
     catchingUp: false,
-    entries: saved?.entries ?? [],
     turn: null,
     nextTurnId: 1,
     stream: null,
-    teleprompter: {
-      id: 0,
-      text:
-        sameVideo && lastReply?.kind === "reply"
-          ? (readLastSuggestion(lastReply.text) ?? "")
-          : "",
-    },
+    teleprompter: { id: 0, text: suggestion },
     included: input.included ?? ALL_SOURCES_INCLUDED,
     diagramText: "",
     previousVideoClips: input.previousVideoClips ?? [],
@@ -190,7 +204,12 @@ const heardText = (
 ): string | null => {
   for (const entry of entries.toReversed()) {
     if (entry.kind === "context" && entry.source === source) return entry.text;
-    if (entry.kind === "brief" && source === "animatic") return entry.animatic;
+    if (
+      (entry.kind === "brief" || entry.kind === "now-on-video") &&
+      source === "animatic"
+    ) {
+      return entry.animatic;
+    }
   }
   return null;
 };
@@ -334,7 +353,7 @@ const nowOnVideo = (
 ): State => {
   const { animatic, targetClipMockup, clips, transcribed } = context;
   return ask(
-    {
+    syncContext({
       ...state,
       heardVideoId: state.videoId,
       heard: { transcribed, clips, targetClipMockup },
@@ -348,7 +367,7 @@ const nowOnVideo = (
           clips,
         },
       ],
-    },
+    }),
     exec
   );
 };
