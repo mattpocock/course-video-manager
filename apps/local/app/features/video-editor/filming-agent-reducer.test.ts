@@ -165,6 +165,28 @@ describe("the Filming Agent", () => {
     });
   });
 
+  it("tells the Filming Agent of a Clip transcribed and deleted before its next turn, as a deleted take with its transcript", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send(transcribedC2)
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getState().entries.slice(2)).toEqual([
+      {
+        kind: "clip-transcribed",
+        transcript: "And this is a union.",
+        recentClips: ["So that's a type.", "And this is a union."],
+        targetClipMockup: 'Mockup 1: "Hello"',
+      },
+      { kind: "clip-deleted", transcript: "And this is a union." },
+    ]);
+    expect(asked(t).at(-1)).toEqual({
+      type: "stream-reply",
+      turnId: 3,
+      videoId: "v1",
+      entries: t.getState().entries,
+    });
+  });
+
   it("tells the Filming Agent when the Insertion Point moves, with the Clips before it and the new target, and asks for a reply", () => {
     const t = answered("<suggestion>And now a union.</suggestion>").send({
       type: "editor-context-changed",

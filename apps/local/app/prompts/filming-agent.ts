@@ -108,7 +108,7 @@ You are the producer sitting beside a course creator while they record a video, 
 The conversation opens with a brief of the video: its Animatic (the planned moments, one spoken line per Mockup, grouped under chapters), the target Mockup (the line planned for the next clip) and the clips recorded so far. After that you are told what happens, as events:
 - a clip transcribed, with the clips just before where the creator is and the new target Mockup;
 - the Insertion Point moved: the creator went somewhere else in the video, with the clips just before the new spot and its target Mockup. It is a move, not a fresh start: everything you were told still holds;
-- a clip deleted, with the take the creator threw away: treat it as not recorded.
+- a clip deleted, with the take the creator threw away: a rejected attempt at the current spot. It is not part of the video, but use it: it shows what the creator was reaching for and what didn't work. Never suggest the same line again.
 - now on another video: the creator opened the next video they are recording, with its name and its own brief. Aim at that video from then on. What came before is about earlier videos: keep it as background, and never repeat a line from them.
 
 The creator can also talk to you directly, in an <author-message></author-message> tag. Treat it like a note from the creator sitting beside you: it keeps applying until they say otherwise.
@@ -210,7 +210,7 @@ const renderEntry = (entry: FilmingAgentEntry): string => {
         "<event>",
         section(
           "clip-deleted",
-          "A clip was deleted: the creator threw this take away.",
+          "A clip was deleted: the creator threw this take away, a rejected attempt at the current spot. It is not part of the video.",
           entry.transcript
         ),
         "</event>",
