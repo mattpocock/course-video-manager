@@ -112,7 +112,9 @@ export function useProducer(input: {
     () => transcribedNow,
     [JSON.stringify(transcribedNow)]
   );
+  const listening = openedBy !== null;
   useEffect(() => {
+    if (!listening) return;
     dispatch({
       type: "editor-context-changed",
       context: {
@@ -122,7 +124,7 @@ export function useProducer(input: {
         transcribed,
       },
     });
-  }, [animatic, targetClipMockup, clips, transcribed, dispatch]);
+  }, [listening, animatic, targetClipMockup, clips, transcribed, dispatch]);
 
   return {
     state,
