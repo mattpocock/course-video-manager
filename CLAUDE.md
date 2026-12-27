@@ -18,7 +18,7 @@ Single-context layout: `GLOSSARY.md` at the repo root. See `docs/agents/domain.m
 
 ### Decisions
 
-Recorded in [mattpocock/personal-wiki](https://github.com/mattpocock/personal-wiki), the source of truth for why the code is shaped as it is. See `docs/agents/decisions.md`.
+Recorded in [mattpocock/personal-wiki](https://github.com/mattpocock/personal-wiki), the source of truth for why the code is shaped as it is. When the user settles a choice, or you make one for them, **record** it. Before you record a decision or merge a PR, read `docs/agents/decisions.md`.
 
 ### Verifying a change in the real app
 
