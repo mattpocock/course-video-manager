@@ -41,6 +41,11 @@ export interface PlanningDocumentStore {
   /** Sends a waiting save now (the page is being hidden). */
   flush(): void;
   /**
+   * The page has closed: nothing more is saved. A save on its way is still
+   * answered, but not retried.
+   */
+  dispose(): void;
+  /**
    * Shows the database's document (on a revalidation) when it is newer than
    * this page's, unless a save is waiting or on its way: then it reads again
    * once that is answered.
@@ -62,7 +67,10 @@ export interface PlanningDocumentStoreOptions {
   database: DocumentDatabase;
   /** A Stale Write: another copy saved first. `message` says so. */
   onRefused: (message: string) => void;
-  /** A save failed to reach the database. */
+  /**
+   * A save failed to reach the database. It is retried with backoff until it
+   * is stored or refused; this is called once per run of failures.
+   */
   onFailed: (error: unknown) => void;
   /** Asks for the database again, to arrive through `adoptDatabase`. */
   revalidate: () => void;
@@ -71,13 +79,20 @@ export interface PlanningDocumentStoreOptions {
 }
 
 const SAVE_DELAY_MS = 400;
+const RETRY_FIRST_MS = 1_000;
+const RETRY_MAX_MS = 30_000;
+
+const retryDelayAfterFailures = (failures: number) =>
+  Math.min(RETRY_FIRST_MS * 2 ** (failures - 1), RETRY_MAX_MS);
 
 /**
  * The Planning Diagram's document, kept per Course in the database.
  *
  * Edits are saved after a short stillness, one save at a time, each carrying
- * the Rev this page last read or saved. A Stale Write is reported and the
- * database read again, and its document replaces this page's. A newer
+ * the Rev this page last read or saved. A save that fails to arrive is
+ * resent, with backoff, until it is stored or meets a Stale Write. A Stale
+ * Write is reported and the database read again, and its document replaces
+ * this page's. A newer
  * document read on focus replaces it too, unless this page has a save
  * waiting, so a read can't undo an edit it predates.
  */
@@ -98,6 +113,8 @@ export function createPlanningDocumentStore(
   let queue = Promise.resolve();
   let sending = 0;
   let readHeld = false;
+  let failuresInRow = 0;
+  let disposed = false;
 
   const readHeldBack = () => {
     if (sending > 0 || cancel || !readHeld) return;
@@ -109,7 +126,8 @@ export function createPlanningDocumentStore(
     cancel = null;
     const document = options.read();
     const json = JSON.stringify(document);
-    if (json === last) {
+    const nothingOnItsWay = sending === 0;
+    if (json === last && nothingOnItsWay) {
       readHeldBack();
       return;
     }
@@ -118,6 +136,7 @@ export function createPlanningDocumentStore(
       .then(() => options.database.save(document, rev))
       .then(
         (answer) => {
+          failuresInRow = 0;
           if (answer.ok) {
             rev = answer.rev;
             last = json;
@@ -129,7 +148,11 @@ export function createPlanningDocumentStore(
           readHeld = true;
         },
         (error: unknown) => {
-          options.onFailed(error);
+          failuresInRow += 1;
+          if (failuresInRow === 1) options.onFailed(error);
+          if (!disposed) {
+            cancel ??= schedule(retryDelayAfterFailures(failuresInRow), save);
+          }
         }
       )
       .finally(() => {
@@ -140,6 +163,7 @@ export function createPlanningDocumentStore(
 
   return {
     changed() {
+      if (disposed) return;
       cancel?.();
       cancel = schedule(delayMs, save);
     },
@@ -147,6 +171,11 @@ export function createPlanningDocumentStore(
       if (!cancel) return;
       cancel();
       save();
+    },
+    dispose() {
+      disposed = true;
+      cancel?.();
+      cancel = null;
     },
     adoptDatabase(saved) {
       if (cancel || sending > 0) {
