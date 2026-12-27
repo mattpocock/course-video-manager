@@ -99,10 +99,15 @@ export interface PlanningStore {
     lessonIds: readonly string[]
   ): PlanningWriteResult;
   /**
-   * Moves the Lesson to the end of another Section, and its goals with it.
-   * Its own Section, a no-op.
+   * Moves the Lesson into another Section, and its goals with it: before
+   * `beforeLessonId` there, or at its end when none is given or that Lesson
+   * is not in the Section (as the database does). Its own Section, a no-op.
    */
-  moveLessonToSection(lessonId: string, sectionId: string): PlanningWriteResult;
+  moveLessonToSection(
+    lessonId: string,
+    sectionId: string,
+    beforeLessonId?: string | null
+  ): PlanningWriteResult;
   /**
    * Deletes the Lesson and frees its goals: each stays, in no Lesson and so
    * in no Section.
@@ -426,18 +431,24 @@ export function createInMemoryPlanningStore(
       });
       return { ok: true };
     },
-    moveLessonToSection(lessonId, sectionId) {
+    moveLessonToSection(lessonId, sectionId, beforeLessonId = null) {
       const moving = state.lessons.find((l) => l.id === lessonId);
       if (!moving) return { ok: false, reason: "missing-lesson", lessonId };
       if (!hasSection(sectionId)) {
         return { ok: false, reason: "missing-section", sectionId };
       }
       if (moving.sectionId === sectionId) return { ok: true };
+      const rest = state.lessons.filter((l) => l !== moving);
+      const anchor = rest.findIndex(
+        (l) => l.id === beforeLessonId && l.sectionId === sectionId
+      );
+      const at = anchor === -1 ? rest.length : anchor;
       commit({
         ...state,
         lessons: [
-          ...state.lessons.filter((l) => l !== moving),
+          ...rest.slice(0, at),
           { ...moving, sectionId },
+          ...rest.slice(at),
         ],
         goals: state.goals.map((g) =>
           g.lessonId === lessonId ? { ...g, sectionId } : g

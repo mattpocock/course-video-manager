@@ -12,13 +12,19 @@
 (* stale Rev (a Stale Write). Refocusing revalidates the route's loader,   *)
 (* and both stores adopt what it read.                                     *)
 (*                                                                         *)
-(* Not modelled: placements, Sections, the content of a layout, the save   *)
-(* delay's length, flush on hide, loop refusals, undo, other writers.     *)
+(* Lesson order is rows too: a Lesson moved into another Section, before  *)
+(* a Lesson there or at its end, goes in the goal store's line with that  *)
+(* anchor and no Rev. Its box carries its Section in the document. Not    *)
+(* modelled: a reorder within a Section, Lessons added or deleted.        *)
+(*                                                                         *)
+(* Not modelled: placements, the content of a layout, the save delay's    *)
+(* length, flush on hide, loop refusals, undo, other writers.             *)
 (***************************************************************************)
-EXTENDS Naturals, Sequences, TLC
+EXTENDS Naturals, Sequences, FiniteSets, TLC
 
 CONSTANTS
     Tabs, Facts,
+    Lessons, Sections,
     None,           \* no goal write or save answer on its way
     MaxEdits,       \* gestures in all, so Matt stops acting
     MaxFocus,       \* refocuses in all
@@ -32,9 +38,13 @@ CONSTANTS
                     \* the code lacks, and the PR that builds it deletes it.
 
 ASSUME Fixes \subseteq {"camera", "skip", "retry"}
+ASSUME None \notin Lessons /\ Sections # {}
 
 VARIABLES
     dbRows,         \* the Facts the database holds
+    dbOrder,        \* the database's Lessons: each Section's, in order
+    order,          \* each tab's goal store: its Lessons, each Section's in order
+    misplaced,      \* history: a tab's move landed in another order than it shows
     dbDoc, dbRev,   \* the saved document and its Rev
     store,          \* each tab's goal store: the Facts it holds
     goalOut,        \* each tab's goal write on its way, or None
@@ -52,13 +62,36 @@ VARIABLES
     jumped,         \* history: an adoption moved the camera
     edits, focuses  \* counters for the bounds, over both tabs
 
-vars == <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas, redraw,
+vars == <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store, goalOut, goalHeld, canvas, redraw,
           rev, last, timer, queue, reply, readHeld, load, error, failures,
           jumped, edits, focuses>>
 
 Layouts == Tabs \cup {"start"}   \* who last moved a box
-Docs == [facts : SUBSET Facts, layout : Layouts]
-Start == [facts |-> {}, layout |-> "start"]
+
+(* Lesson order: each Section's Lessons in order, each Lesson in one.     *)
+Range(q) == {q[i] : i \in 1..Len(q)}
+Lists == UNION {{q \in [1..n -> Lessons] : Cardinality(Range(q)) = n} :
+                n \in 0..Cardinality(Lessons)}
+Orders == {o \in [Sections -> Lists] :
+              \A l \in Lessons : Cardinality({s \in Sections : l \in Range(o[s])}) = 1
+              /\ \A s, r \in Sections : s # r => Range(o[s]) \cap Range(o[r]) = {}}
+SectionOf(o, l) == CHOOSE s \in Sections : l \in Range(o[s])
+IndexOf(q, l) == CHOOSE i \in 1..Len(q) : q[i] = l
+Boxes(o) == [l \in Lessons |-> SectionOf(o, l)]
+(* moveToSection: before the anchor if it is in Section s, else at its end. *)
+Move(o, l, s, b) ==
+    LET rest == [r \in Sections |-> SelectSeq(o[r], LAMBDA m : m # l)]
+        q == rest[s]
+        at == IF b \in Range(q) THEN IndexOf(q, b) ELSE Len(q) + 1
+    IN [rest EXCEPT ![s] = SubSeq(q, 1, at - 1) \o <<l>> \o SubSeq(q, at, Len(q))]
+(* Two Lessons both lists hold, in a different order in each. *)
+Disagree(p, q) ==
+    \E m, n \in Range(p) \cap Range(q) :
+        m # n /\ (IndexOf(p, m) < IndexOf(p, n)) # (IndexOf(q, m) < IndexOf(q, n))
+
+Docs == [facts : SUBSET Facts, layout : Layouts, boxes : [Lessons -> Sections]]
+
+StartOf(o) == [facts |-> {}, layout |-> "start", boxes |-> Boxes(o)]
 
 Sending(t) == Len(queue[t]) + (IF reply[t] = None THEN 0 ELSE 1)
 Unsaved(t) == canvas[t] # last[t]
@@ -79,8 +112,9 @@ MoveBox(t) ==
     /\ edits' = edits + 1
     /\ error' = [error EXCEPT ![t] = "none"]
     /\ Changed(t)
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, redraw, rev,
-                   last, queue, reply, readHeld, load, failures, jumped, focuses>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store,
+                   goalOut, goalHeld, redraw, rev, last, queue, reply,
+                   readHeld, load, failures, jumped, focuses>>
 
 (* Draw or remove an arrow, or move a goal in or out of a Lesson. The goal *)
 (* store sends one write at a time.                                        *)
@@ -90,41 +124,72 @@ EditFact(t, f) ==
            s == IF v THEN store[t] \cup {f} ELSE store[t] \ {f}
        IN /\ store' = [store EXCEPT ![t] = s]
           /\ canvas' = [canvas EXCEPT ![t].facts = s]
-          /\ goalOut' = [goalOut EXCEPT ![t] = [fact |-> f, value |-> v]]
+          /\ goalOut' = [goalOut EXCEPT ![t] = [kind |-> "fact", fact |-> f, value |-> v]]
     /\ edits' = edits + 1
     /\ error' = [error EXCEPT ![t] = "none"]
     /\ Changed(t)
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, goalHeld, redraw, rev, last, queue,
-                   reply, readHeld, load, failures, jumped, focuses>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, goalHeld,
+                   redraw, rev, last, queue, reply, readHeld, load, failures,
+                   jumped, focuses>>
+
+(* Drag Lesson l into another Section s, before Lesson b there, or at its *)
+(* end with b = None (Move to Section). The store moves it at once, its   *)
+(* box takes the new Section, and the move is sent with its anchor.       *)
+MoveLesson(t, l, s, b) ==
+    /\ CanAct(t) /\ goalOut[t] = None
+    /\ SectionOf(order[t], l) # s
+    /\ b \in Range(order[t][s]) \cup {None}
+    /\ LET o == Move(order[t], l, s, b)
+       IN /\ order' = [order EXCEPT ![t] = o]
+          /\ canvas' = [canvas EXCEPT ![t].boxes = Boxes(o)]
+    /\ goalOut' = [goalOut EXCEPT ![t] =
+                     [kind |-> "move", lesson |-> l, section |-> s, before |-> b]]
+    /\ edits' = edits + 1
+    /\ error' = [error EXCEPT ![t] = "none"]
+    /\ Changed(t)
+    /\ UNCHANGED <<dbRows, dbOrder, misplaced, dbDoc, dbRev, store, goalHeld,
+                   redraw, rev, last, queue, reply, readHeld, load, failures,
+                   jumped, focuses>>
 
 (* A refocus revalidates the loader (useRevalidateOnFocus). *)
 Focus(t) ==
     /\ focuses < MaxFocus
     /\ load' = [load EXCEPT ![t] = [kind |-> "asked"]]
     /\ focuses' = focuses + 1
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas,
-                   redraw, rev, last, timer, queue, reply, readHeld, error,
-                   failures, jumped, edits>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store,
+                   goalOut, goalHeld, canvas, redraw, rev, last, timer, queue,
+                   reply, readHeld, error, failures, jumped, edits>>
 
 -----------------------------------------------------------------------------
 (* The goal store *)
 
 (* The write lands, or fails: then a toast, and the database is read again *)
 (* to show the saved goals. A read held while it was out is made now.      *)
+(* A move lands before its anchor, or at the end if the other tab took   *)
+(* the anchor out of the Section; so once it lands it is read back.       *)
 GoalAnswer(t) ==
     /\ goalOut[t] # None
-    /\ \/ /\ dbRows' = IF goalOut[t].value THEN dbRows \cup {goalOut[t].fact}
-                       ELSE dbRows \ {goalOut[t].fact}
+    /\ LET w == goalOut[t] IN
+       \/ /\ IF w.kind = "fact"
+             THEN /\ dbRows' = IF w.value THEN dbRows \cup {w.fact}
+                               ELSE dbRows \ {w.fact}
+                  /\ UNCHANGED <<dbOrder, misplaced>>
+             ELSE LET o == Move(dbOrder, w.lesson, w.section, w.before)
+                  IN /\ dbOrder' = o
+                     /\ misplaced' = [misplaced EXCEPT ![t] =
+                                        @ \/ Disagree(o[w.section], order[t][w.section])]
+                     /\ UNCHANGED dbRows
           /\ UNCHANGED <<error, failures>>
-          /\ load' = IF goalHeld[t] THEN [load EXCEPT ![t] = [kind |-> "asked"]] ELSE load
-       \/ /\ UNCHANGED dbRows
+          /\ load' = IF goalHeld[t] \/ w.kind = "move"
+                     THEN [load EXCEPT ![t] = [kind |-> "asked"]] ELSE load
+       \/ /\ UNCHANGED <<dbRows, dbOrder, misplaced>>
           /\ error' = [error EXCEPT ![t] = "failed"]
           /\ failures' = [failures EXCEPT ![t] = @ \cup {"failed"}]
           /\ load' = [load EXCEPT ![t] = [kind |-> "asked"]]
     /\ goalOut' = [goalOut EXCEPT ![t] = None]
     /\ goalHeld' = [goalHeld EXCEPT ![t] = FALSE]
-    /\ UNCHANGED <<dbDoc, dbRev, store, canvas, redraw, rev, last, timer,
-                   queue, reply, readHeld, jumped, edits, focuses>>
+    /\ UNCHANGED <<order, dbDoc, dbRev, store, canvas, redraw, rev, last,
+                   timer, queue, reply, readHeld, jumped, edits, focuses>>
 
 -----------------------------------------------------------------------------
 (* The document store *)
@@ -150,9 +215,9 @@ TimerFires(t) ==
             /\ UNCHANGED queue
        ELSE /\ queue' = [queue EXCEPT ![t] = Append(@, canvas[t])]
             /\ UNCHANGED <<readHeld, load>>
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas,
-                   redraw, rev, last, reply, error, failures, jumped, edits,
-                   focuses>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store,
+                   goalOut, goalHeld, canvas, redraw, rev, last, reply, error,
+                   failures, jumped, edits, focuses>>
 
 (* The database answers the head of the queue, sent with the tab's Rev    *)
 (* once the save before it was answered.                                   *)
@@ -165,17 +230,18 @@ DbSaveArrives(t) ==
        ELSE /\ UNCHANGED <<dbDoc, dbRev>>
             /\ reply' = [reply EXCEPT ![t] = [kind |-> "refused"]]
     /\ queue' = [queue EXCEPT ![t] = Tail(@)]
-    /\ UNCHANGED <<dbRows, store, goalOut, goalHeld, canvas, redraw, rev, last,
-                   timer, readHeld, load, error, failures, jumped, edits, focuses>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, store, goalOut, goalHeld,
+                   canvas, redraw, rev, last, timer, readHeld, load, error,
+                   failures, jumped, edits, focuses>>
 
 (* The save fails to arrive (offline, a server error). *)
 DbSaveFails(t) ==
     /\ queue[t] # <<>> /\ reply[t] = None
     /\ reply' = [reply EXCEPT ![t] = [kind |-> "failed"]]
     /\ queue' = [queue EXCEPT ![t] = Tail(@)]
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas,
-                   redraw, rev, last, timer, readHeld, load, error, failures,
-                   jumped, edits, focuses>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store,
+                   goalOut, goalHeld, canvas, redraw, rev, last, timer, readHeld,
+                   load, error, failures, jumped, edits, focuses>>
 
 (* ok: the new Rev. Stale Write: cancel the timer, toast, and read again   *)
 (* once the queue is empty. Failed: toast; without "retry" the save is not *)
@@ -198,18 +264,20 @@ Reply(t) ==
                                  {IF r.kind = "refused" THEN "conflict" ELSE "failed"}]
           /\ ReadBack(t, held, Len(queue[t]), waiting)
     /\ reply' = [reply EXCEPT ![t] = None]
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas,
-                   redraw, queue, jumped, edits, focuses>>
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store,
+                   goalOut, goalHeld, canvas, redraw, queue, jumped, edits,
+                   focuses>>
 
 -----------------------------------------------------------------------------
 (* Revalidation *)
 
 LoaderReads(t) ==
     /\ load[t].kind = "asked"
-    /\ load' = [load EXCEPT ![t] = [kind |-> "read", rows |-> dbRows, doc |-> dbDoc, rev |-> dbRev]]
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas,
-                   redraw, rev, last, timer, queue, reply, readHeld, error,
-                   failures, jumped, edits, focuses>>
+    /\ load' = [load EXCEPT ![t] = [kind |-> "read", rows |-> dbRows,
+                                     order |-> dbOrder, doc |-> dbDoc, rev |-> dbRev]]
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store,
+                   goalOut, goalHeld, canvas, redraw, rev, last, timer, queue,
+                   reply, readHeld, error, failures, jumped, edits, focuses>>
 
 (* The page's effects run in order: the goal store adopts the rows unless *)
 (* a write is on its way; then the document store adopts a newer Rev      *)
@@ -221,43 +289,58 @@ Arrive(t) ==
     /\ LET a == load[t]
            busy == goalOut[t] # None
            s == IF busy THEN store[t] ELSE a.rows
+           o == IF busy THEN order[t] ELSE a.order
            hold == timer[t] \/ Sending(t) > 0
            apply == ~hold /\ a.rev > rev[t]
        IN /\ store' = [store EXCEPT ![t] = s]
+          /\ order' = [order EXCEPT ![t] = o]
+          /\ misplaced' = [misplaced EXCEPT ![t] = @ /\ busy]
           /\ goalHeld' = [goalHeld EXCEPT ![t] = @ \/ busy]
           /\ readHeld' = [readHeld EXCEPT ![t] = @ \/ hold]
           /\ IF apply
-             THEN LET shown == [facts |-> a.doc.facts \cap s, layout |-> a.doc.layout]
+             THEN LET shown == [facts |-> a.doc.facts \cap s, layout |-> a.doc.layout,
+                                boxes |-> a.doc.boxes]
                   IN /\ canvas' = [canvas EXCEPT ![t] = shown]
                      /\ last' = [last EXCEPT ![t] = shown]
                      /\ rev' = [rev EXCEPT ![t] = a.rev]
                      /\ jumped' = [jumped EXCEPT ![t] = ("camera" \notin Fixes)]
              ELSE UNCHANGED <<canvas, last, rev, jumped>>
-          /\ redraw' = [redraw EXCEPT ![t] = @ \/ apply \/ s # store[t]]
+          /\ redraw' = [redraw EXCEPT ![t] = @ \/ apply \/ s # store[t] \/ o # order[t]]
     /\ load' = [load EXCEPT ![t] = [kind |-> "idle"]]
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, goalOut, timer, queue, reply, error,
+    /\ UNCHANGED <<dbRows, dbOrder, dbDoc, dbRev, goalOut, timer, queue, reply, error,
                    failures, edits, focuses>>
 
-(* The runtime draws the store's Facts (deriveArrows, containGoals). *)
+(* The runtime draws the store's Facts (deriveArrows, containGoals), and  *)
+(* each Lesson box's Section.                                              *)
 Redraw(t) ==
     /\ redraw[t]
     /\ redraw' = [redraw EXCEPT ![t] = FALSE]
-    /\ canvas' = [canvas EXCEPT ![t].facts = store[t]]
-    /\ IF canvas[t].facts # store[t] THEN Changed(t) ELSE UNCHANGED timer
-    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, rev, last,
+    /\ canvas' = [canvas EXCEPT ![t].facts = store[t], ![t].boxes = Boxes(order[t])]
+    /\ IF canvas[t].facts # store[t] \/ canvas[t].boxes # Boxes(order[t])
+       THEN Changed(t) ELSE UNCHANGED timer
+    /\ UNCHANGED <<dbRows, dbOrder, order, misplaced, dbDoc, dbRev, store, goalOut, goalHeld, rev, last,
                    queue, reply, readHeld, load, error, failures, jumped,
                    edits, focuses>>
 
 -----------------------------------------------------------------------------
+(* One starting order, every Section holding a Lesson where there are     *)
+(* enough: the Lessons are interchangeable, so one stands for them all.    *)
+StartOrder ==
+    CHOOSE o \in Orders :
+        Cardinality(Lessons) >= Cardinality(Sections) => \A s \in Sections : o[s] # <<>>
+
 Init ==
-    /\ dbRows = {} /\ dbDoc = Start /\ dbRev = 0
+    /\ dbOrder = StartOrder
+    /\ order = [t \in Tabs |-> dbOrder]
+    /\ misplaced = [t \in Tabs |-> FALSE]
+    /\ dbRows = {} /\ dbDoc = StartOf(dbOrder) /\ dbRev = 0
     /\ store = [t \in Tabs |-> {}]
     /\ goalOut = [t \in Tabs |-> None]
     /\ goalHeld = [t \in Tabs |-> FALSE]
-    /\ canvas = [t \in Tabs |-> Start]
+    /\ canvas = [t \in Tabs |-> StartOf(dbOrder)]
     /\ redraw = [t \in Tabs |-> FALSE]
     /\ rev = [t \in Tabs |-> 0]
-    /\ last = [t \in Tabs |-> Start]
+    /\ last = [t \in Tabs |-> StartOf(dbOrder)]
     /\ timer = [t \in Tabs |-> FALSE]
     /\ queue = [t \in Tabs |-> <<>>]
     /\ reply = [t \in Tabs |-> None]
@@ -277,6 +360,8 @@ System(t) ==
 Next ==
     \E t \in Tabs :
         \/ MoveBox(t) \/ Focus(t) \/ (\E f \in Facts : EditFact(t, f))
+        \/ \E l \in Lessons, s \in Sections, b \in Lessons \cup {None} :
+               MoveLesson(t, l, s, b)
         \/ System(t)
 
 (* Weak fairness on every system step but a failure, and strong fairness *)
@@ -298,7 +383,9 @@ Symmetry == Permutations(Tabs)
 
 TypeOK ==
     /\ dbRows \subseteq Facts /\ dbDoc \in Docs /\ dbRev \in Nat
+    /\ dbOrder \in Orders
     /\ \A t \in Tabs :
+        /\ order[t] \in Orders
         /\ store[t] \subseteq Facts /\ canvas[t] \in Docs /\ last[t] \in Docs
         /\ rev[t] \in 0..dbRev
         /\ error[t] \in {"none", "conflict", "failed"}
@@ -308,8 +395,24 @@ TypeOK ==
 (* shows exactly the Facts its store holds.                               *)
 AdoptKeepsFacts ==
     \A t \in Tabs :
-        /\ goalOut[t] # None => (goalOut[t].fact \in store[t]) = goalOut[t].value
+        /\ goalOut[t] # None /\ goalOut[t].kind = "fact" =>
+               (goalOut[t].fact \in store[t]) = goalOut[t].value
         /\ ~redraw[t] => canvas[t].facts = store[t]
+
+(* Likewise a move: while it is on its way the tab shows the Lesson where *)
+(* it was dropped, and once drawn each box shows its Lesson's Section.    *)
+AdoptKeepsMoves ==
+    \A t \in Tabs :
+        /\ goalOut[t] # None /\ goalOut[t].kind = "move" =>
+               SectionOf(order[t], goalOut[t].lesson) = goalOut[t].section
+        /\ ~redraw[t] => canvas[t].boxes = Boxes(order[t])
+
+(* A move that lands in another order than its tab shows (the Lessons    *)
+(* both hold in the target Section, ordered differently) always has a     *)
+(* read of the database on its way, held or asked, until the tab adopts   *)
+(* it.                                                                     *)
+MoveLandsAsShown ==
+    \A t \in Tabs : misplaced[t] => load[t].kind # "idle" \/ goalHeld[t]
 
 (* An error never shows without a failure. *)
 ErrorOnlyAfterFailure ==

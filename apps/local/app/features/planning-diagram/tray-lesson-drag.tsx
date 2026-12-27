@@ -57,8 +57,17 @@ export function TrayLessonDrag({
     sections,
     selectedLessonIds: null,
     onMove: (move) => {
-      if (move.kind !== "reorder") return;
-      runtime.reorderLessons(move.sectionId, move.lessonIds);
+      if (move.kind === "reorder") {
+        runtime.reorderLessons(move.sectionId, move.lessonIds);
+        return;
+      }
+      for (const lessonId of move.lessonIds) {
+        runtime.moveLessonToSection(
+          lessonId,
+          move.targetSectionId,
+          move.beforeLessonId
+        );
+      }
     },
     onClearSelection: () => {},
   });
@@ -88,12 +97,6 @@ export function TrayLessonDrag({
     drag.onDragEnd(event);
   };
 
-  const sourceSectionId = drag.activeLesson?.sectionId;
-  const dropIndicator =
-    drag.dropIndicator?.targetSectionId === sourceSectionId
-      ? drag.dropIndicator
-      : null;
-
   return (
     <DndContext
       sensors={sensors}
@@ -106,7 +109,10 @@ export function TrayLessonDrag({
       onDragCancel={drag.onDragCancel}
     >
       <TrayLessonDragContext.Provider
-        value={{ dragging: drag.activeLesson !== null, dropIndicator }}
+        value={{
+          dragging: drag.activeLesson !== null,
+          dropIndicator: drag.dropIndicator,
+        }}
       >
         <div ref={trayRef} className="flex min-h-0 flex-1 flex-col">
           {children}

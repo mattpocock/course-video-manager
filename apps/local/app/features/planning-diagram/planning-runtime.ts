@@ -424,8 +424,8 @@ export function createPlanningRuntime(
     moveLesson(lessonId, direction) {
       store.moveLesson(lessonId, direction);
     },
-    moveLessonToSection(lessonId, sectionId) {
-      store.moveLessonToSection(lessonId, sectionId);
+    moveLessonToSection(lessonId, sectionId, beforeLessonId = null) {
+      store.moveLessonToSection(lessonId, sectionId, beforeLessonId);
     },
     reorderLessons(sectionId, lessonIds) {
       store.reorderLessons(sectionId, lessonIds);

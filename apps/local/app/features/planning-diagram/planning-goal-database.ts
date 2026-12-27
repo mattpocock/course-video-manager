@@ -80,7 +80,7 @@ function courseEditorEvent(
         type: "move-lesson-to-section",
         lessonId: write.lessonId,
         targetSectionId: write.targetSectionId,
-        beforeLessonId: null,
+        beforeLessonId: write.beforeLessonId ?? null,
       };
     case "rename-section":
       return {

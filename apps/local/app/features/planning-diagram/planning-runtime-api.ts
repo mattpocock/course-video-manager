@@ -44,7 +44,11 @@ export interface PlanningRuntime {
   lesson(lessonId: string): PlanningLesson | undefined;
   renameLesson(lessonId: string, title: string): void;
   moveLesson(lessonId: string, direction: "up" | "down"): void;
-  moveLessonToSection(lessonId: string, sectionId: string): void;
+  moveLessonToSection(
+    lessonId: string,
+    sectionId: string,
+    beforeLessonId?: string | null
+  ): void;
   reorderLessons(sectionId: string, lessonIds: readonly string[]): void;
   addLesson(sectionId: string, title: string): void;
   placeLesson(

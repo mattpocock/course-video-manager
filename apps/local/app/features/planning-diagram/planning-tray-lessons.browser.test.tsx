@@ -390,6 +390,19 @@ function openWithDatabase(
 ) {
   const writes: SectionWrite[] = [];
   const refusals: string[] = [];
+  const database = createInMemoryPlanningStore(trayLessonSeed, {
+    newId: nextId,
+  });
+  const make = (write: SectionWrite) => {
+    if (write.type === "reorder-lessons")
+      database.reorderLessons(write.sectionId, write.lessonIds);
+    if (write.type === "move-lesson-to-section")
+      database.moveLessonToSection(
+        write.lessonId,
+        write.targetSectionId,
+        write.beforeLessonId
+      );
+  };
   const store = createDatabasePlanningStore({
     seed: trayLessonSeed,
     newId: nextId,
@@ -398,13 +411,15 @@ function openWithDatabase(
       writeDependency: () => Promise.resolve({ ok: true }),
       writeSection: (write) => {
         writes.push(write);
-        return Promise.resolve(answer(write));
+        const answered = answer(write);
+        if (answered.ok) make(write);
+        return Promise.resolve(answered);
       },
     },
     onRefused: (message) => refusals.push(message),
     onLoopRefused: () => {},
     onFailed: () => {},
-    revalidate: () => store.adoptDatabase(trayLessonSeed),
+    revalidate: () => store.adoptDatabase(database.getState()),
   });
   return { store, writes, refusals };
 }
@@ -499,15 +514,12 @@ describe("dragging a Lesson by its grip in the tray", () => {
       .not.toBeInTheDocument();
   });
 
-  it("sends nothing for a drop where the Lesson already is, a drop into another Section, or Escape", async () => {
+  it("sends nothing for a drop where the Lesson already is, or Escape", async () => {
     const { store, writes } = openWithDatabase();
     await openTrayOn(store);
 
     let drag = await pickUp("Second Lesson");
     await drag.over("Second Lesson", "before");
-    await drag.drop();
-    drag = await pickUp("Third Lesson");
-    await drag.over("Synthetic Lesson", "before");
     await drag.drop();
     drag = await pickUp("Synthetic Lesson");
     await drag.over("Second Lesson", "after");
@@ -516,6 +528,80 @@ describe("dragging a Lesson by its grip in the tray", () => {
 
     await store.settled();
     expect(writes).toEqual([]);
+    expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
+    expect(order(store, "section-2")).toEqual(["lesson-3"]);
+  });
+
+  it("moves a Lesson into another Section at its start, its goals with it, and saves it there", async () => {
+    const { store, writes } = openWithDatabase();
+    await openTrayOn(store);
+
+    const drag = await pickUp("Third Lesson");
+    await drag.over("Synthetic Lesson", "before");
+    await expect
+      .element(inTray().getByRole("separator", { name: "Drop here" }))
+      .toBeInTheDocument();
+    await drag.drop();
+
+    expect(order(store, "section-1")).toEqual([
+      "lesson-3",
+      "lesson-1",
+      "lesson-2",
+    ]);
+    expect(order(store, "section-2")).toEqual([]);
+    expect(store.getState().goals.find((g) => g.id === "c")?.sectionId).toBe(
+      "section-1"
+    );
+    expect(trayHeadings().slice(3, 6)).toEqual([
+      "Third Lesson",
+      "Synthetic Lesson",
+      "Second Lesson",
+    ]);
+    await store.settled();
+    expect(writes).toEqual([
+      {
+        type: "move-lesson-to-section",
+        lessonId: "lesson-3",
+        targetSectionId: "section-1",
+        beforeLessonId: "lesson-1",
+      },
+    ]);
+  });
+
+  it("moves a Lesson into another Section at its end, or between two Lessons", async () => {
+    const { store } = openWithDatabase();
+    await openTrayOn(store);
+
+    let drag = await pickUp("Synthetic Lesson");
+    await drag.over("Third Lesson", "after");
+    await drag.drop();
+    expect(order(store, "section-1")).toEqual(["lesson-2"]);
+    expect(order(store, "section-2")).toEqual(["lesson-3", "lesson-1"]);
+
+    drag = await pickUp("Second Lesson");
+    await drag.over("Synthetic Lesson", "before");
+    await drag.drop();
+    expect(order(store, "section-1")).toEqual([]);
+    expect(order(store, "section-2")).toEqual([
+      "lesson-3",
+      "lesson-2",
+      "lesson-1",
+    ]);
+  });
+
+  it("puts a refused move back in its old Section and place, and says why", async () => {
+    const { store, refusals } = openWithDatabase(() => ({
+      ok: false,
+      refused: "Changed elsewhere",
+    }));
+    await openTrayOn(store);
+
+    const drag = await pickUp("Third Lesson");
+    await drag.over("Synthetic Lesson", "before");
+    await drag.drop();
+    await store.settled();
+
+    expect(refusals).toEqual(["Changed elsewhere"]);
     expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
     expect(order(store, "section-2")).toEqual(["lesson-3"]);
   });
