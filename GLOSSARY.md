@@ -602,10 +602,6 @@ _Avoid_: Posting schedule, Buffer schedule
 
 ### Dependencies
 
-**Order Violation**:
-A **Lesson** that depends on a Lesson ordered after it. It is warned about, never prevented.
-_Avoid_: Broken dependency, Invalid order
-
 **Learning Goal Dependency**:
 A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started. An archived Learning Goal's dependencies are kept, but don't count until it is restored. A Commit carries the dependencies between the goals it carries.
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
@@ -614,13 +610,9 @@ _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
 Something wrong with a Course's plan, read from its **Learning Goals**, Lessons and **Learning Goal Dependencies**, or from the boxes on its **Planning Diagram**. It is warned about, never prevented.
 _Avoid_: Planning error, Lint, Validation error
 
-**Lesson-Order Flag**:
-A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a later Lesson of the same **Section**. A goal or prerequisite with no Lesson raises none.
-_Avoid_: Order Violation (that's between Lessons)
-
-**Section-Order Flag**:
-A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**. A goal or prerequisite with no Lesson raises none.
-_Avoid_: Cross-Section violation
+**Order Violation**:
+A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a later Lesson, in the same **Section** or a later one. A goal or prerequisite with no Lesson raises none, and neither does a prerequisite in the same Lesson.
+_Avoid_: Lesson-Order Flag, Section-Order Flag, Cross-Section violation, Broken dependency, Invalid order
 
 **Ambiguity Flag**:
 A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, or two overlapping Lesson boxes. The canvas shows them in red. A goal's box is drawn inside its own Lesson's box, so it can't sit outside it, or over a Lesson box it doesn't belong to, unless Lesson boxes overlap.

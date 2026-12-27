@@ -27,9 +27,9 @@ CONSTANTS
                     \* (#3085). "skip": a save is skipped only when nothing
                     \* is on its way. "retry": a save that fails to arrive
                     \* is retried, with backoff, until it lands or meets a
-                    \* Stale Write. {} is origin/main; the target has all.
-                    \* Each PlanningSync.today-*.cfg leaves one out, and the
-                    \* PR that builds that fix deletes it.
+                    \* Stale Write (#3092, #3093: in the code). The target
+                    \* has all. Each PlanningSync.today-*.cfg leaves out one
+                    \* the code lacks, and the PR that builds it deletes it.
 
 ASSUME Fixes \subseteq {"camera", "skip", "retry"}
 
@@ -138,9 +138,10 @@ ReadBack(t, held, sending, waiting) ==
          /\ UNCHANGED load
 
 (* The stillness ends: capture the canvas, unless it is what was saved.  *)
-(* Today that check ignores a save on its way, so an edit that returns    *)
-(* the canvas to the last answered document while a different one is     *)
-(* being saved is never sent. "skip": only when nothing is on its way.    *)
+(* Without "skip" that check ignores a save on its way, so an edit that   *)
+(* returns the canvas to the last answered document while a different    *)
+(* one is being saved is never sent (#3092). "skip": only when nothing is *)
+(* on its way.                                                             *)
 TimerFires(t) ==
     /\ timer[t]
     /\ timer' = [timer EXCEPT ![t] = FALSE]
@@ -177,8 +178,9 @@ DbSaveFails(t) ==
                    jumped, edits, focuses>>
 
 (* ok: the new Rev. Stale Write: cancel the timer, toast, and read again   *)
-(* once the queue is empty. Failed: toast; today the save is not retried,  *)
-(* and with "retry" the timer runs again (the backoff) to resend.          *)
+(* once the queue is empty. Failed: toast; without "retry" the save is not *)
+(* retried (#3093), and with it the timer runs again (the backoff) to      *)
+(* resend.                                                                 *)
 Reply(t) ==
     /\ reply[t] # None
     /\ LET r == reply[t]

@@ -126,14 +126,16 @@ describe("course validate", () => {
     expect(stdout.endsWith("\n")).toBe(true);
     expect(ndjson(stdout)).toEqual([
       {
-        kind: "lesson-order",
+        kind: "order-violation",
         goalId: a,
         lessonId: s.lessonId,
+        sectionId: s.draftSectionId,
         prerequisiteId: b,
         prerequisiteLessonId: laterLessonId,
+        prerequisiteSectionId: s.draftSectionId,
       },
       {
-        kind: "section-order",
+        kind: "order-violation",
         goalId: b,
         lessonId: laterLessonId,
         sectionId: s.draftSectionId,
@@ -237,7 +239,8 @@ describe("course validate help", () => {
     const courseHelp = await run(["course", "--help"]);
     const rootHelp = await run(["--help"]);
 
-    expect(validateHelp.stdout).toContain("section-order");
+    expect(validateHelp.stdout).toContain("order-violation");
+    expect(validateHelp.stdout).not.toMatch(/lesson-order|section-order/);
     for (const help of [validateHelp, courseHelp, rootHelp]) {
       expect(help.exitCode).toBe(0);
       expect(help.stdout).not.toMatch(

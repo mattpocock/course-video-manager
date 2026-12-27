@@ -88,7 +88,7 @@ colours) is saved per Course in `planning_diagram`.
   and a `Move to Section` submenu of the other Sections by full title (to
   the end of that Section). Both WRITE the Draft's `lesson` (order, and
   `section_id` for a move); the box and its goals take the new Section's
-  colour, and the order flags update at once.
+  colour, and the Order Violations update at once.
 - **Priority on a selection** — right-click any mix of goal and Lesson
   boxes: `Priority` (P1, P2, P3) sets it on every one of them, checked when
   they all share one. A goal's WRITES `learning_goal.priority`, a Lesson's
