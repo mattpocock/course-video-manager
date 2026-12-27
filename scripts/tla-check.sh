@@ -1,6 +1,8 @@
 #!/bin/bash
-# `pnpm tla:check [model...]`: runs TLC on every model in specs/tla/, or on
-# the named ones (`pnpm tla:check PlanningDiagram.flat`).
+# `pnpm tla:check`: runs TLC on the fast set, every model in specs/tla/ but
+# the slow ones in SLOW (about a minute). `pnpm tla:check --full` adds them
+# (about 25 minutes). `pnpm tla:check <model>...` runs only the named ones
+# (`pnpm tla:check PlanningDiagram.liveness`).
 #
 # A model is `<Module>.cfg` or `<Module>.<variant>.cfg`, checked against
 # `<Module>.tla`. A model that pins one of today's bugs says so with a line
@@ -23,6 +25,14 @@ spec_dir="$root/specs/tla"
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/cvm-tla"
 jar="$cache_dir/tla2tools-${TLA_VERSION}.jar"
 workers="${TLA_WORKERS:-4}"
+# The full PlanningDiagram model: 33M states, ~22 min locally, ~58 min on CI.
+SLOW=("PlanningDiagram")
+
+full=0
+if [ "${1:-}" = "--full" ]; then
+  full=1
+  shift
+fi
 
 if ! command -v java > /dev/null 2>&1; then
   echo "ERROR: tla:check needs Java (11 or later) on PATH, and none was found." >&2
@@ -54,7 +64,19 @@ if [ "$#" -gt 0 ]; then
   cfgs=()
   for name in "$@"; do cfgs+=("$spec_dir/$name.cfg"); done
 else
-  cfgs=("$spec_dir"/*.cfg)
+  cfgs=()
+  for cfg in "$spec_dir"/*.cfg; do
+    name="$(basename "$cfg" .cfg)"
+    skip=0
+    if [ "$full" -eq 0 ]; then
+      for slow in "${SLOW[@]}"; do [ "$name" = "$slow" ] && skip=1; done
+    fi
+    if [ "$skip" -eq 1 ]; then
+      echo "Skipping $name.cfg (slow; run \`pnpm tla:check --full\`)"
+    else
+      cfgs+=("$cfg")
+    fi
+  done
 fi
 if [ "${#cfgs[@]}" -eq 0 ]; then
   echo "ERROR: no .cfg files in $spec_dir" >&2

@@ -74,7 +74,7 @@ Two tiers — don't run a package's full suite by hand. While iterating, run onl
 
 ### Formal specs
 
-`specs/tla/` holds TLA+ specs of the Planning Diagram: `PlanningDiagram.tla` (Learning Goal membership in Lessons) and `PlanningSync.tla` (tabs, the Rev, revalidating on focus). Each `.cfg` is one model; `pnpm tla:check` runs TLC on all of them (needs Java; CI runs it when they change). **Before you change Planning Diagram membership or sync code, change the spec to match and get `pnpm tla:check` green.**
+`specs/tla/` holds TLA+ specs of the Planning Diagram: `PlanningDiagram.tla` (Learning Goal membership in Lessons) and `PlanningSync.tla` (tabs, the Rev, revalidating on focus). Each `.cfg` is one model. `pnpm tla:check` runs TLC on the fast set, every model but the full `PlanningDiagram.cfg` (about a minute); `pnpm tla:check --full` runs them all (about 25 minutes). Both need Java. CI runs the fast set on PRs and the full set on main. **Before you change Planning Diagram membership or sync code, change the spec to match and get `pnpm tla:check` green. Before a PR that changes Learning Goal membership, get `pnpm tla:check --full` green.**
 
 ### Coding standards
 
