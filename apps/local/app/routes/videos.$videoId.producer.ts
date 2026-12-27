@@ -21,6 +21,10 @@ const entrySchema = Schema.Union(
     recentClips: Schema.Array(Schema.String),
     targetClipMockup: Schema.NullOr(Schema.String),
   }),
+  Schema.Struct({
+    kind: Schema.Literal("author-message"),
+    text: Schema.String,
+  }),
   Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
 );
 
