@@ -15,6 +15,7 @@ export type ProducerEntry =
       recentClips: readonly string[];
       targetClipMockup: string | null;
     }
+  | { kind: "author-message"; text: string }
   | { kind: "reply"; text: string };
 
 export const PRODUCER_SYSTEM_PROMPT = `
@@ -24,6 +25,8 @@ You are the producer sitting beside a course creator while they record a video, 
 
 <how-it-works>
 The conversation opens with a brief of the video: its Animatic (the planned moments, one spoken line per Mockup, grouped under chapters), the target Mockup (the line planned for the next clip) and the clips recorded so far. After that you are told what happens, as events: a clip transcribed, with the clips just before where the creator is and the new target Mockup.
+
+The creator can also talk to you directly, in an <author-message></author-message> tag. Treat it like a note from the creator sitting beside you: it keeps applying until they say otherwise.
 
 After every turn, offer the one thing the creator should say next.
 </how-it-works>
@@ -93,6 +96,8 @@ const renderEntry = (entry: ProducerEntry): string => {
         target(entry.targetClipMockup),
         "</event>",
       ].join("\n\n");
+    case "author-message":
+      return section("author-message", "The creator says:", entry.text);
     case "reply":
       return entry.text;
   }
