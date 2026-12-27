@@ -15,6 +15,7 @@ export const announceSettled = (exec: Exec, job: jobsReducer.JobView) => {
     exec({
       type: "show-job-succeeded-toast",
       jobId: job.id,
+      kind: job.kind,
       title: job.title,
       toast: succeededToastOf(job),
     });

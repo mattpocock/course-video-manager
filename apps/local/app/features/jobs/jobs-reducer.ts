@@ -328,6 +328,7 @@ export namespace jobsReducer {
     | {
         type: "show-job-succeeded-toast";
         jobId: string;
+        kind: string;
         title: string;
         /** Everything the toast says and links to, decided here. */
         toast: SucceededToast;
