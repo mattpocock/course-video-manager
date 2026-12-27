@@ -577,6 +577,8 @@ describe("dragging a Lesson by its grip in the tray", () => {
     await drag.drop();
     expect(order(store, "section-1")).toEqual(["lesson-2"]);
     expect(order(store, "section-2")).toEqual(["lesson-3", "lesson-1"]);
+    await store.settled();
+    await nextFrame();
 
     drag = await pickUp("Second Lesson");
     await drag.over("Synthetic Lesson", "before");
