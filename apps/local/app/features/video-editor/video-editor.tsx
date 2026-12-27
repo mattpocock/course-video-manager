@@ -29,6 +29,7 @@ import { useWebSocket } from "./hooks/use-websocket";
 import { useClipboardOperations } from "./hooks/use-clipboard-operations";
 import { useCallback, type ReactNode, useEffect, useMemo } from "react";
 import { enableVideoEditorMode } from "@/lib/diagram-window";
+import { useHoldJobToastsWhileRecording } from "@/features/jobs/job-toasts";
 import { useDiagramRecordingStatus } from "./use-diagram-recording-status";
 import {
   useLocalStorage,
@@ -208,6 +209,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
 
   useEffect(() => enableVideoEditorMode(), []);
   useDiagramRecordingStatus(props.isRecordingActive, props.videoFormat);
+  useHoldJobToastsWhileRecording(props.isRecordingActive);
 
   const { state, dispatch } = useVideoEditor({
     items: timelineItems,
