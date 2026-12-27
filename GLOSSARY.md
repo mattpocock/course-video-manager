@@ -610,10 +610,6 @@ _Avoid_: Prerequisite link, Edge
 A **Lesson** that depends on a Lesson ordered after it. It is warned about, never prevented.
 _Avoid_: Broken dependency, Invalid order
 
-**Dependency Group**:
-A run of adjacent Lessons in a **Section**, linked by **Lesson Dependencies**, grouped visually.
-_Avoid_: Dependency block, Cluster, Chain, Lesson group
-
 **Learning Goal Dependency**:
 A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started. An archived Learning Goal's dependencies are kept, but don't count until it is restored. A Commit carries the dependencies between the goals it carries.
 _Avoid_: Goal edge, Prerequisite arrow, Lesson Dependency
