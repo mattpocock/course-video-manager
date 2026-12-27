@@ -1,8 +1,13 @@
-import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
-import type { Section } from "./course-view-types";
+import { isTodoLesson } from "@cvm/core/lib/authoring-status";
+import type { DragEndEvent } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import type { DragEndEvent, DragOverEvent } from "@dnd-kit/core";
+import {
+  resolveLessonMove,
+  type LessonDrop,
+  type LessonMove,
+} from "@/packages/lesson-reorder";
+import type { Section } from "./course-view-types";
 
 type DragItem = {
   id: string;
@@ -35,176 +40,42 @@ export function createSectionDragHandler(
     };
 }
 
-type DropSection = { id: string; lessons: { id: string }[] };
-
-export type LessonDrop = {
-  targetSectionId: string;
-  /** Insert before this lesson; `null` appends to the end of the target. */
-  beforeLessonId: string | null;
-};
-
-/**
- * Resolve a lesson drag into a target section + drop anchor.
- *
- * - Dropping over a section container (e.g. an empty section) appends.
- * - Dropping over a lesson inserts before or after it, decided by whether the
- *   dragged card's centre is above or below the hovered lesson's centre.
- */
-export function resolveLessonDrop(
-  event: DragEndEvent | DragOverEvent,
-  sections: DropSection[]
-): LessonDrop | null {
-  const { active, over } = event;
-  if (!over) return null;
-
-  const overId = String(over.id);
-
-  const overSection = sections.find((s) => s.id === overId);
-  if (overSection) {
-    return { targetSectionId: overSection.id, beforeLessonId: null };
+/** The course editor event that makes a shared reorder module's move. */
+export function lessonMoveToEditorEvent(move: LessonMove): CourseEditorEvent {
+  if (move.kind === "reorder") {
+    return {
+      type: "reorder-lessons",
+      sectionId: move.sectionId,
+      lessonIds: move.lessonIds,
+    };
   }
-
-  const overSec = sections.find((s) => s.lessons.some((l) => l.id === overId));
-  if (!overSec) return null;
-
-  const overIndex = overSec.lessons.findIndex((l) => l.id === overId);
-  const activeRect = active.rect.current.translated;
-  const insertBefore = activeRect
-    ? activeRect.top + activeRect.height / 2 <
-      over.rect.top + over.rect.height / 2
-    : true;
-
-  const beforeLessonId = insertBefore
-    ? overId
-    : (overSec.lessons[overIndex + 1]?.id ?? null);
-
-  return { targetSectionId: overSec.id, beforeLessonId };
+  const [lessonId, ...rest] = move.lessonIds;
+  if (lessonId !== undefined && rest.length === 0) {
+    return {
+      type: "move-lesson-to-section",
+      lessonId,
+      targetSectionId: move.targetSectionId,
+      beforeLessonId: move.beforeLessonId,
+    };
+  }
+  return {
+    type: "move-lessons-to-section",
+    lessonIds: move.lessonIds,
+    targetSectionId: move.targetSectionId,
+    beforeLessonId: move.beforeLessonId,
+  };
 }
 
-/**
- * New lesson-id ordering for a within-section reorder, or `null` if the drop
- * leaves the order unchanged (or anchors the lesson on itself).
- */
-export function computeReorderIds(
-  lessons: { id: string }[],
-  lessonId: string,
-  beforeLessonId: string | null
-): string[] | null {
-  if (beforeLessonId === lessonId) return null;
-
-  const ids = lessons.map((l) => l.id);
-  const without = ids.filter((id) => id !== lessonId);
-  let insertAt = beforeLessonId
-    ? without.indexOf(beforeLessonId)
-    : without.length;
-  if (insertAt === -1) insertAt = without.length;
-
-  const next = [
-    ...without.slice(0, insertAt),
-    lessonId,
-    ...without.slice(insertAt),
-  ];
-  if (next.length === ids.length && next.every((id, i) => id === ids[i])) {
-    return null;
-  }
-  return next;
-}
-
-/**
- * New lesson-id ordering after bulk-moving a selection to an anchor, or `null`
- * if the selection is already contiguous at that position (no-op).
- *
- * Selected lessons are spliced out and re-inserted as one contiguous block at
- * `beforeLessonId`, preserving their relative order within the original array.
- */
-export function computeBulkReorderIds(
-  lessons: { id: string }[],
-  selectedIds: Set<string>,
-  beforeLessonId: string | null
-): string[] | null {
-  const ids = lessons.map((l) => l.id);
-  const selected = ids.filter((id) => selectedIds.has(id));
-  const without = ids.filter((id) => !selectedIds.has(id));
-
-  let insertAt: number;
-  if (!beforeLessonId) {
-    insertAt = without.length;
-  } else if (!selectedIds.has(beforeLessonId)) {
-    insertAt = without.indexOf(beforeLessonId);
-    if (insertAt === -1) insertAt = without.length;
-  } else {
-    const anchorIdx = ids.indexOf(beforeLessonId);
-    const successor = ids
-      .slice(anchorIdx + 1)
-      .find((id) => !selectedIds.has(id));
-    insertAt = successor ? without.indexOf(successor) : without.length;
-  }
-
-  const next = [
-    ...without.slice(0, insertAt),
-    ...selected,
-    ...without.slice(insertAt),
-  ];
-
-  if (next.length === ids.length && next.every((id, i) => id === ids[i])) {
-    return null;
-  }
-  return next;
-}
-
+/** The course editor event a resolved Lesson drop sends, or `null` for a no-op. */
 export function buildLessonDropEvent(opts: {
   sections: { id: string; lessons: { id: string }[] }[];
   lessonId: string;
   drop: LessonDrop;
   bulkDragIds: Set<string> | null;
 }): CourseEditorEvent | null {
-  const { sections, lessonId, drop, bulkDragIds } = opts;
-
-  const source = sections.find((s) => s.lessons.some((l) => l.id === lessonId));
-  if (!source) return null;
-
-  if (source.id === drop.targetSectionId) {
-    if (bulkDragIds && bulkDragIds.size > 1) {
-      const lessonIds = computeBulkReorderIds(
-        source.lessons,
-        bulkDragIds,
-        drop.beforeLessonId
-      );
-      return lessonIds
-        ? { type: "reorder-lessons", sectionId: source.id, lessonIds }
-        : null;
-    }
-    const lessonIds = computeReorderIds(
-      source.lessons,
-      lessonId,
-      drop.beforeLessonId
-    );
-    return lessonIds
-      ? { type: "reorder-lessons", sectionId: source.id, lessonIds }
-      : null;
-  }
-
-  // Cross-section move. A multi-lesson selection moves as one contiguous block,
-  // ordered by the lessons' position in the source section so their relative
-  // order survives the move.
-  if (bulkDragIds && bulkDragIds.size > 1) {
-    const lessonIds = source.lessons
-      .filter((l) => bulkDragIds.has(l.id))
-      .map((l) => l.id);
-    return {
-      type: "move-lessons-to-section",
-      lessonIds,
-      targetSectionId: drop.targetSectionId,
-      beforeLessonId: drop.beforeLessonId,
-    };
-  }
-
-  return {
-    type: "move-lesson-to-section",
-    lessonId,
-    targetSectionId: drop.targetSectionId,
-    beforeLessonId: drop.beforeLessonId,
-  };
+  const { bulkDragIds, ...rest } = opts;
+  const move = resolveLessonMove({ ...rest, bulkLessonIds: bulkDragIds });
+  return move ? lessonMoveToEditorEvent(move) : null;
 }
 
 export function computeTodoCount(

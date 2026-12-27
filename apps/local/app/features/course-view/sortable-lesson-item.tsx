@@ -22,8 +22,7 @@ import {
   type Section,
   type Lesson,
 } from "./course-view-types";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useSortableLesson } from "@/packages/lesson-reorder/sortable";
 import {
   AlertTriangle,
   Code,
@@ -110,23 +109,11 @@ export function SortableLessonItem({
   isSelected?: boolean;
   isBulkDragPeer?: boolean;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: lesson.id,
-    data: { type: "lesson", sectionId: section.id },
+  const { setNodeRef, style, gripProps } = useSortableLesson({
+    lessonId: lesson.id,
+    sectionId: section.id,
+    isBulkDragPeer,
   });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : isBulkDragPeer ? 0.4 : undefined,
-  };
 
   const isReadOnly = !data.isDraft;
   const { effective: visibility } = useCourseViewVisibility();
@@ -226,8 +213,7 @@ export function SortableLessonItem({
                 {!isReadOnly && (
                   <button
                     className="cursor-grab active:cursor-grabbing p-0.5 -ml-1 touch-none flex items-center justify-center"
-                    {...attributes}
-                    {...listeners}
+                    {...gripProps}
                   >
                     <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
                   </button>

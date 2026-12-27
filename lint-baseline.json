@@ -1455,11 +1455,11 @@
     "local(no-comments)": 6
   },
   "apps/local/app/features/course-view/course-editor-helpers.test.ts": {
-    "local(no-comments)": 11,
-    "local(no-unsafe-as)": 11
+    "local(no-comments)": 1,
+    "local(no-unsafe-as)": 6
   },
   "apps/local/app/features/course-view/course-editor-helpers.ts": {
-    "local(no-comments)": 9
+    "local(no-comments)": 4
   },
   "apps/local/app/features/course-view/course-menu.tsx": {
     "local(no-comments)": 10
@@ -1584,8 +1584,7 @@
     "local(no-comments)": 3
   },
   "apps/local/app/features/course-view/use-lesson-drag.ts": {
-    "local(no-comments)": 2,
-    "typescript(no-unsafe-assignment)": 1
+    "local(no-comments)": 1
   },
   "apps/local/app/features/course-view/use-optimistic-course.ts": {
     "local(no-unsafe-as)": 1
