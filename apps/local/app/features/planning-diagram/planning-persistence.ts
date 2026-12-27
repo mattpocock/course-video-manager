@@ -21,7 +21,14 @@ import type {
 } from "@/packages/planning-diagram/placement-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
 import { withoutStaleGoalArrows } from "./stored-goal-arrows";
-import { placeBoxes, rekeyBoxes } from "./box-placements";
+import {
+  flattenGoalBoxes,
+  markGoalBoxesOnPage,
+  placeBoxes,
+  rekeyBoxes,
+  savedSpotOf,
+} from "./box-placements";
+import { isLearningGoalShape } from "./learning-goal-shape-type";
 import type {
   LegacyData,
   LegacyImport,
@@ -66,9 +73,12 @@ export function loadCanvasDocument(
   document: PlanningDocument,
   state: PlanningState
 ) {
-  const kept = withoutStaleGoalArrows(document, state.dependencies);
+  const kept = flattenGoalBoxes(
+    withoutStaleGoalArrows(document, state.dependencies)
+  ).document;
   if (!isStoreSnapshot(kept)) return;
   loadSnapshot(editor.store, { document: kept });
+  editor.run(() => markGoalBoxesOnPage(editor), { history: "ignore" });
 }
 
 export function loadPlacedCanvas(
@@ -77,15 +87,36 @@ export function loadPlacedCanvas(
   state: PlanningState,
   placements: PlacementStore
 ) {
+  let placedOnPage: ReadonlySet<string> = new Set();
   if (document) {
-    const rekeyed = rekeyBoxes(
-      withoutStaleGoalArrows(document, state.dependencies),
-      state
+    const flattened = flattenGoalBoxes(
+      rekeyBoxes(withoutStaleGoalArrows(document, state.dependencies), state)
     );
-    if (isStoreSnapshot(rekeyed))
-      loadSnapshot(editor.store, { document: rekeyed });
+    placedOnPage = flattened.placedOnPage;
+    if (isStoreSnapshot(flattened.document))
+      loadSnapshot(editor.store, { document: flattened.document });
   }
-  placeBoxes(editor, state, placements, { adoptUnplaced: true });
+  editor.run(() => markGoalBoxesOnPage(editor), { history: "ignore" });
+  placeBoxes(editor, state, placements, { adoptUnplaced: true, placedOnPage });
+  resaveGoalsPlacedOnPage(editor, state, placements, placedOnPage);
+}
+
+function resaveGoalsPlacedOnPage(
+  editor: Editor,
+  state: PlanningState,
+  placements: PlacementStore,
+  placedOnPage: ReadonlySet<string>
+) {
+  for (const shape of editor.getCurrentPageShapes()) {
+    if (!isLearningGoalShape(shape) || !placedOnPage.has(shape.props.goalId))
+      continue;
+    const goal = state.goals.find((g) => g.id === shape.props.goalId);
+    if (!goal) continue;
+    placements.place(
+      { kind: "goal", lineageId: goal.lineageId ?? goal.id, id: goal.id },
+      savedSpotOf(editor, state, shape)
+    );
+  }
 }
 
 export function planningPlacementDatabase(courseId: string): PlacementDatabase {

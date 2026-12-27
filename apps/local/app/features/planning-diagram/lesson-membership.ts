@@ -22,24 +22,25 @@ const moved = (prev: TLShape, next: TLShape) =>
 const resized = (prev: LessonShape, next: LessonShape) =>
   prev.props.w !== next.props.w || prev.props.h !== next.props.h;
 
-const resizedFromItsCorner = (prev: LessonShape, next: LessonShape) =>
-  prev.parentId === next.parentId &&
-  (prev.x !== next.x || prev.y !== next.y) &&
-  resized(prev, next);
-
 const pageBoxOf = (lessonBox: LessonShape) =>
   new Box(lessonBox.x, lessonBox.y, lessonBox.props.w, lessonBox.props.h);
 
 export function attachLessonMembership(
   editor: Editor,
-  deps: { store: PlanningStore; replaying: () => boolean }
+  deps: {
+    store: PlanningStore;
+    replaying: () => boolean;
+    goalsRelabelled?: (shapeIds: readonly TLShapeId[]) => void;
+  }
 ): LessonMembership {
   const { store } = deps;
+  let lessonsSeen = new Map(
+    store.getState().goals.map((g) => [g.id, g.lessonId])
+  );
   const dropped = new Set<TLShapeId>();
   const reboxed = new Set<TLShapeId>();
   const movedOrResized = new Set<TLShapeId>();
   const leftBehind = new Set<TLShapeId>();
-  const released = new Set<TLShapeId>();
   let quiet = 0;
 
   const quietly = (run: () => void) => {
@@ -138,6 +139,21 @@ export function attachLessonMembership(
     leftBehind.clear();
     if (shapeIds.length > 0) drop(shapeIds, left);
     contain();
+    tellRelabelled();
+  };
+
+  const tellRelabelled = () => {
+    const { goals } = store.getState();
+    const relabelled = new Set(
+      goals.filter((g) => lessonsSeen.get(g.id) !== g.lessonId).map((g) => g.id)
+    );
+    lessonsSeen = new Map(goals.map((g) => [g.id, g.lessonId]));
+    if (relabelled.size === 0 || !deps.goalsRelabelled) return;
+    deps.goalsRelabelled(
+      goalBoxes(editor)
+        .filter((box) => relabelled.has(box.props.goalId))
+        .map((box) => box.id)
+    );
   };
 
   const reconsiderUnder = (lessonBox: LessonShape) => {
@@ -161,47 +177,13 @@ export function attachLessonMembership(
     editor.run(() => editor.updateShapes(updates), { history: "ignore" });
   };
 
-  const keepGoalsStill = (prev: LessonShape, next: LessonShape) => {
-    const dx = next.x - prev.x;
-    const dy = next.y - prev.y;
-    const children = editor
-      .getSortedChildIdsForParent(next.id)
-      .flatMap((id) => {
-        const child = editor.getShape(id);
-        return child ? [child] : [];
-      });
-    if (children.length === 0) return;
-    quietly(() =>
-      editor.updateShapes(
-        children.map((child) => ({
-          id: child.id,
-          type: child.type,
-          x: child.x - dx,
-          y: child.y - dy,
-        }))
-      )
-    );
-  };
-
-  const letGoOfGoals = (lessonBox: LessonShape) => {
-    const selected = new Set(editor.getSelectedShapeIds());
-    const goals = editor
-      .getSortedChildIdsForParent(lessonBox.id)
-      .filter((id) => !selected.has(id));
-    if (goals.length === 0) return;
-    for (const id of goals) released.add(id);
-    quietly(() => editor.reparentShapes(goals, editor.getCurrentPageId()));
-  };
-
   const settleAfterTheGesture = () =>
     editor.timers.requestAnimationFrame(settle);
 
   const cleanups = [
     editor.sideEffects.registerBeforeDeleteHandler("shape", (shape) => {
-      if (released.has(shape.id)) return false;
-      if (!isLessonShape(shape)) return;
-      if (quiet === 0 && !deps.replaying()) reconsiderUnder(shape);
-      letGoOfGoals(shape);
+      if (!isLessonShape(shape) || quiet > 0 || deps.replaying()) return;
+      reconsiderUnder(shape);
     }),
     editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
       if (quiet > 0 || deps.replaying()) return;
@@ -216,15 +198,11 @@ export function attachLessonMembership(
       }
       if (!isLessonShape(prev) || !isLessonShape(next)) return;
       if (!moved(prev, next) && !resized(prev, next)) return;
-      if (resizedFromItsCorner(prev, next)) keepGoalsStill(prev, next);
       if (!reboxed.has(next.id)) reconsiderUnder(prev);
       reboxed.add(next.id);
       movedOrResized.add(next.id);
     }),
-    editor.sideEffects.registerOperationCompleteHandler(() => {
-      released.clear();
-      settleAfterTheGesture();
-    }),
+    editor.sideEffects.registerOperationCompleteHandler(settleAfterTheGesture),
     store.subscribe(settleAfterTheGesture),
     react("planning-diagram: settle Lessons after a gesture", () => {
       if (!isMidGesture(editor)) settleAfterTheGesture();

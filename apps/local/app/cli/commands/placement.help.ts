@@ -8,8 +8,9 @@ WHAT IS A PLACEMENT
   Lineage is what a row keeps across Commits and Reverts, so a goal restored
   by 'course revert' is drawn where it last was.
 
-  A goal's box sits inside the box of its Lesson, so dragging a Lesson box
-  carries its goals and saves only the Lesson's Placement. Moved to another
+  A goal's box sits inside the box of its Lesson, and its x and y are
+  relative to that box. Dragging a Lesson box on the canvas moves only the
+  box, so it resaves its goals' Placements as well as its own. Moved to another
   Lesson (by 'learning-goal set-lesson', say), a goal keeps its spot relative
   to the new Lesson's box, pulled inside it if it would fall out.
 

@@ -180,7 +180,7 @@ describe("a Lesson box dragged over a goal of no Lesson", () => {
     await moveLessonBox(lessonBox, { x: c.x - 280, y: c.y - 160 });
 
     expect(lessonOf(store, "c")).toBe("lesson-2");
-    expect(boxOf("c").parentId).toBe(lessonBox);
+    expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
     expect(current().ambiguityFlags.get()).toEqual([]);
     await seeEverything();
     await expect.element(box("Infer a synthetic return")).toBeVisible();
@@ -210,18 +210,24 @@ describe("a goal moved to another Lesson elsewhere, as by 'cvm learning-goal set
     const second = placeLessonBox("lesson-2", { x: 3000, y: 1000 });
     await nextFrame();
     await nextFrame();
-    expect(boxOf("a").parentId).toBe(first);
-    const spot = { x: boxOf("a").x, y: boxOf("a").y };
+    const origin = (lessonBox: typeof first) => {
+      const at = editor.getShape(lessonBox);
+      return { x: at?.x ?? 0, y: at?.y ?? 0 };
+    };
+    const spot = {
+      x: boxOf("a").x - origin(first).x,
+      y: boxOf("a").y - origin(first).y,
+    };
     moveToLesson(store, "a", "lesson-2");
     let heard = 0;
     store.subscribe(() => heard++);
     await nextFrame();
     await nextFrame();
 
-    expect(boxOf("a").parentId).toBe(second);
+    expect(boxOf("a").parentId).toBe(editor.getCurrentPageId());
     expect(boxOf("a")).toMatchObject({
-      x: Math.min(spot.x, 560 - boxOf("a").props.w),
-      y: Math.min(spot.y, 320 - boxOf("a").props.h),
+      x: origin(second).x + Math.min(spot.x, 560 - boxOf("a").props.w),
+      y: origin(second).y + Math.min(spot.y, 320 - boxOf("a").props.h),
     });
     const into = editor.getShapePageBounds(second);
     expect(into?.containsPoint(centreOf(boxOf("a").id))).toBe(true);
@@ -241,7 +247,7 @@ describe("a goal moved to another Lesson elsewhere, as by 'cvm learning-goal set
     await nextFrame();
     await nextFrame();
 
-    expect(boxOf("c").parentId).toBe(second);
+    expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
     const into = editor.getShapePageBounds(second);
     expect(into?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
     expect(current().ambiguityFlags.get()).toEqual([]);

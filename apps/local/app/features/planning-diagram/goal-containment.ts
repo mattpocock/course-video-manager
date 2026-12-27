@@ -3,7 +3,7 @@ import type { PlanningState } from "@/packages/planning-diagram/store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
 import { spotsInsideLessons } from "./goal-spots-in-lessons";
 import type { LearningGoalShape } from "./learning-goal-shape-type";
-import { isLessonShape, type LessonShape } from "./lesson-shape-type";
+import type { LessonShape } from "./lesson-shape-type";
 import type { Rect } from "./planning-layout";
 
 interface Size {
@@ -73,7 +73,7 @@ export function misplacedGoalBoxes(
     if (!lessonOf.has(goalId)) return [];
     const lessonId = lessonOf.get(goalId) ?? null;
     const target = lessonId === null ? undefined : boxes.get(lessonId);
-    if (box.parentId !== (target?.id ?? pageId)) return [{ box, target }];
+    if (box.parentId !== pageId) return [{ box, target }];
     return target && !centreInside(editor, box.id, target.id)
       ? [{ box, target }]
       : [];
@@ -87,20 +87,28 @@ export function containGoals(
 ) {
   const pageId = editor.getCurrentPageId();
   const strays = new Map<string, LearningGoalShape[]>();
-  for (const { box, target } of misplacedGoalBoxes(editor, state, only)) {
-    if (!target) {
-      editor.reparentShapes([box.id], pageId);
-      continue;
-    }
-    if (centreInside(editor, box.id, target.id)) {
-      editor.reparentShapes([box.id], target.id);
-      continue;
-    }
-    if (isLessonShape(editor.getShape(box.parentId))) {
-      const spot = clampIntoLessonBox(box, box.props, target.props);
-      if (box.parentId !== target.id)
-        editor.reparentShapes([box.id], target.id);
-      editor.updateShape({ id: box.id, type: box.type, ...spot });
+  for (const misplaced of misplacedGoalBoxes(editor, state, only)) {
+    const { target } = misplaced;
+    if (misplaced.box.parentId !== pageId)
+      editor.reparentShapes([misplaced.box.id], pageId);
+    const box = editor.getShape<LearningGoalShape>(misplaced.box.id);
+    if (!box || !target || centreInside(editor, box.id, target.id)) continue;
+    const from = lessonBoxes(editor).find(
+      (lesson) =>
+        lesson.id !== target.id && centreInside(editor, box.id, lesson.id)
+    );
+    if (from) {
+      const spot = clampIntoLessonBox(
+        { x: box.x - from.x, y: box.y - from.y },
+        box.props,
+        target.props
+      );
+      editor.updateShape({
+        id: box.id,
+        type: box.type,
+        x: target.x + spot.x,
+        y: target.y + spot.y,
+      });
       continue;
     }
     strays.set(target.props.lessonId, [
@@ -138,21 +146,13 @@ function placeStrays(
   );
   for (const [lessonId, goals] of strays) {
     const target = boxes.get(lessonId);
-    const origin = target && rectOf(editor, target.id);
-    if (!target || !origin) continue;
+    if (!target) continue;
     const h = placed.lessonHeights.get(lessonId);
     if (h !== undefined)
       editor.updateShape({ id: target.id, type: target.type, props: { h } });
     for (const goal of goals) {
       const at = placed.goals.get(goal.props.goalId);
-      editor.reparentShapes([goal.id], target.id);
-      if (at)
-        editor.updateShape({
-          id: goal.id,
-          type: goal.type,
-          x: at.x - origin.x,
-          y: at.y - origin.y,
-        });
+      if (at) editor.updateShape({ id: goal.id, type: goal.type, ...at });
     }
   }
 }

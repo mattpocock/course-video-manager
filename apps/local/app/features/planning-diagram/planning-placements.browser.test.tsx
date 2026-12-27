@@ -302,18 +302,18 @@ describe("a goal's box inside its Lesson's box", () => {
     return box;
   };
 
-  it("is drawn as a child of it, its Placement relative to the box", async () => {
+  it("is drawn on the page at its Placement, which is relative to the box", async () => {
     await open(fakePlacementRoutes(away));
 
     expect(boxOf("a")).toMatchObject({
-      parentId: lessonBox().id,
-      x: 40,
-      y: 80,
+      parentId: editor.getCurrentPageId(),
+      x: 1040,
+      y: 580,
     });
     expect(centreOf(boxOf("a").id)).toMatchObject({ x: 1170, y: 636 });
   });
 
-  it("moves with a dragged Lesson box, which saves the Lesson's Placement alone; a reload shows them in place", async () => {
+  it("stays put when its Lesson box is dragged, its Placement resaved relative to the box; a reload shows them in place", async () => {
     const routes = fakePlacementRoutes(away);
     const placements = await open(routes);
     const a = centreOf(boxOf("a").id);
@@ -324,36 +324,55 @@ describe("a goal's box inside its Lesson's box", () => {
     editor.selectNone();
     editor.centerOnPoint(grab);
     pointer("pointer_down", grab);
-    pointer("pointer_move", { x: grab.x + 150, y: grab.y + 100 });
-    pointer("pointer_move", { x: grab.x + 300, y: grab.y + 200 });
-    pointer("pointer_up", { x: grab.x + 300, y: grab.y + 200 });
+    pointer("pointer_move", { x: grab.x + 50, y: grab.y + 25 });
+    pointer("pointer_move", { x: grab.x + 100, y: grab.y + 50 });
+    pointer("pointer_up", { x: grab.x + 100, y: grab.y + 50 });
     await nextFrame();
     await nextFrame();
     await saved(placements);
 
-    expect(routes.writes).toEqual([
-      {
-        type: "place",
-        kind: "lesson",
-        id: "lesson-1",
-        spot: { x: 1300, y: 700, w: 560, h: 400 },
-      },
-    ]);
-    expect(centreOf(boxOf("a").id)).toMatchObject({
-      x: a.x + 300,
-      y: a.y + 200,
-    });
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
+    expect(centreOf(boxOf("b").id)).toMatchObject(b);
+    const last = (lineageId: string) =>
+      routes.rows().find((p) => p.lineageId === lineageId);
+    expect(last("lesson-lineage")).toMatchObject({ x: 1100, y: 550 });
+    expect(last("goal-a-lineage")).toMatchObject({ x: -60, y: 30 });
+    expect(last("goal-b-lineage")).toMatchObject({ x: -60, y: 170 });
 
     await open(routes);
-    expect(centreOf(boxOf("a").id)).toMatchObject({
-      x: a.x + 300,
-      y: a.y + 200,
-    });
-    expect(centreOf(boxOf("b").id)).toMatchObject({
-      x: b.x + 300,
-      y: b.y + 200,
-    });
-    expect(boxOf("a")).toMatchObject({ x: 40, y: 80 });
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
+    expect(centreOf(boxOf("b").id)).toMatchObject(b);
+  });
+
+  it("left behind by its dragged Lesson box saves its Placement on the page", async () => {
+    const routes = fakePlacementRoutes(away);
+    const placements = await open(routes);
+    const a = centreOf(boxOf("a").id);
+
+    const grab = { x: 1500, y: 860 };
+    editor.setCurrentTool("select");
+    editor.selectNone();
+    editor.centerOnPoint(grab);
+    pointer("pointer_down", grab);
+    pointer("pointer_move", { x: grab.x + 500, y: grab.y + 300 });
+    pointer("pointer_move", { x: grab.x + 1000, y: grab.y + 600 });
+    pointer("pointer_up", { x: grab.x + 1000, y: grab.y + 600 });
+    for (let i = 0; i < 4; i++) await nextFrame();
+    await saved(placements);
+
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
+    expect(
+      routes.rows().find((p) => p.lineageId === "goal-a-lineage")
+    ).toMatchObject({ x: 1040, y: 580 });
+
+    const aLeft: PlanningSeed = {
+      ...draft,
+      goals: draft.goals.map((g) =>
+        g.id === "a" ? { ...g, lessonId: null, sectionId: null } : g
+      ),
+    };
+    await open(routes, aLeft);
+    expect(centreOf(boxOf("a").id)).toMatchObject(a);
   });
 
   it("dropped into the box saves its Placement relative to the box", async () => {
@@ -393,9 +412,9 @@ describe("a goal's box inside its Lesson's box", () => {
     await saved(placements);
 
     expect(boxOf("c")).toMatchObject({
-      parentId: lessonBox().id,
-      x: 200,
-      y: 250,
+      parentId: editor.getCurrentPageId(),
+      x: 1200,
+      y: 750,
     });
     expect(routes.writes.at(-1)).toEqual({
       type: "place",
@@ -408,25 +427,32 @@ describe("a goal's box inside its Lesson's box", () => {
     ).toMatchObject({ x: 200, y: 250 });
   });
 
-  it("saved on the page before goals were children is turned relative on first open", async () => {
-    const routes = fakePlacementRoutes(away);
-    await open(routes);
-    editor.run(
-      () => editor.reparentShapes([boxOf("a").id], editor.getCurrentPageId()),
-      { history: "ignore" }
+  const legacyDocument = (goal: { parentId: string; x: number; y: number }) => {
+    const document = readCanvasDocument(editor);
+    const store = Object.fromEntries(
+      Object.entries(document.store).map(([id, record]) => {
+        if (id === boxOf("a").id) return [id, { ...Object(record), ...goal }];
+        if (id === boxOf("b").id)
+          return [
+            id,
+            { ...Object(record), parentId: lessonBox().id, x: 40, y: 220 },
+          ];
+        if (id === "document:document")
+          return [id, { ...Object(record), meta: {} }];
+        return [id, record];
+      })
     );
-    const legacy = readCanvasDocument(editor);
-    const onPage = { x: boxOf("a").x, y: boxOf("a").y };
-    expect(onPage).toEqual({ x: 1040, y: 580 });
-    const legacyRoutes = fakePlacementRoutes(
-      away.map((p) =>
-        p.lineageId === "goal-a-lineage" ? { ...p, ...onPage } : p
-      )
-    );
+    return { ...document, store };
+  };
 
+  const reopen = async (
+    saved: readonly SavedPlacement[],
+    document: PlanningDocument
+  ) => {
+    const routes = fakePlacementRoutes(saved);
     const placements = createPlacementStore({
-      saved: legacyRoutes.rows(),
-      database: legacyRoutes.database,
+      saved: routes.rows(),
+      database: routes.database,
       onFailed: (error) => {
         throw error;
       },
@@ -434,18 +460,48 @@ describe("a goal's box inside its Lesson's box", () => {
     });
     await openDiagramOn(createInMemoryPlanningStore(draft, { newId: nextId }), {
       placements,
-      document: legacy,
+      document,
     });
-    await nextFrame();
-    await nextFrame();
-    await saved(placements);
+    for (let i = 0; i < 4; i++) await nextFrame();
+    placements.flush();
+    await placements.settled();
+    return routes;
+  };
+
+  it("saved as a child of the box, before goals left it, is drawn on the page with no write", async () => {
+    await open(fakePlacementRoutes(away));
+    const nested = legacyDocument({ parentId: lessonBox().id, x: 40, y: 80 });
+
+    const routes = await reopen(away, nested);
 
     expect(boxOf("a")).toMatchObject({
-      parentId: lessonBox().id,
-      x: 40,
-      y: 80,
+      parentId: editor.getCurrentPageId(),
+      x: 1040,
+      y: 580,
     });
-    expect(legacyRoutes.writes).toEqual([
+    expect(routes.writes).toEqual([]);
+  });
+
+  it("saved on the page before goals were children is turned relative on first open", async () => {
+    await open(fakePlacementRoutes(away));
+    const onPage = { x: 1040, y: 580 };
+    const legacy = legacyDocument({
+      parentId: editor.getCurrentPageId(),
+      ...onPage,
+    });
+
+    const routes = await reopen(
+      away.map((p) =>
+        p.lineageId === "goal-a-lineage" ? { ...p, ...onPage } : p
+      ),
+      legacy
+    );
+
+    expect(boxOf("a")).toMatchObject({
+      parentId: editor.getCurrentPageId(),
+      ...onPage,
+    });
+    expect(routes.writes).toEqual([
       {
         type: "place",
         kind: "goal",

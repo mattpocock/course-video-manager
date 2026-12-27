@@ -57,10 +57,10 @@ colours) is saved per Course in `planning_diagram`.
   Lesson; dropped outside every box it has no Lesson. These WRITE
   `learning_goal.lesson_id`; a drop that changes nothing writes nothing. A
   centre inside two boxes keeps the old Lesson, and so does a goal whose
-  Lesson has no box. A goal box in a Lesson with a box is that box's child
-  shape, and its Placement is relative to the box, so dragging a Lesson box
-  carries its goals and writes only the Lesson's Placement (resizing it moves
-  nothing). Making, placing, moving or resizing a Lesson box, or its
+  Lesson has no box. A goal box is never a child shape of a Lesson box; a
+  goal in a Lesson with a box has its Placement relative to the box, so
+  dragging a Lesson box moves only the box and writes its Placement and its
+  goals' (resizing it moves nothing; alt-drag copies only the box). Making, placing, moving or resizing a Lesson box, or its
   automatic grow, puts a goal whose centre it alone now covers in that Lesson,
   and a goal of its Lesson the box leaves behind leaves it, staying where it
   is. A goal moved to
@@ -216,8 +216,9 @@ graph` shows it, after a reload too;
   `lesson_id` is null, and their boxes are where they were after a reload;
 - after `learning-goal set-lesson` moves a placed goal to another placed
   Lesson, a refocus draws its box inside the new Lesson's box, with no flag;
-- dragging a Lesson box writes only that Lesson's `planning_placement` row;
-  its goals' rows (relative x/y) don't change, and a reload shows them inside;
+- dragging a Lesson box writes its `planning_placement` row and its goals'
+  rows (still relative x/y), the goals don't move, and a reload shows them
+  where they were;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),
   `learning_goal_dependency`, `planning_diagram`, `section` (Section
   edits), `lesson` (Lesson adds, renames, priorities and deletes) and `video` (Add

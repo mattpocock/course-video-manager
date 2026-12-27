@@ -201,7 +201,8 @@ export const centreOf = (shapeId: TLShapeId) => {
 
 export const pointer = (
   name: "pointer_down" | "pointer_move" | "pointer_up",
-  at: { x: number; y: number }
+  at: { x: number; y: number },
+  modifiers: { altKey?: boolean } = {}
 ) => {
   const screen = editor.pageToScreen(at);
   editor.dispatch({
@@ -213,7 +214,7 @@ export const pointer = (
     button: 0,
     isPen: false,
     shiftKey: false,
-    altKey: false,
+    altKey: modifiers.altKey ?? false,
     ctrlKey: false,
     metaKey: false,
     accelKey: false,

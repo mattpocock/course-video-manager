@@ -142,7 +142,7 @@ const goalOfNoLessonInTwoBoxes = async () => {
 };
 
 describe("dropping a goal box", () => {
-  it("into a Lesson box puts the goal in that Lesson, coloured by its Section, its box a child of the Lesson's", async () => {
+  it("into a Lesson box puts the goal in that Lesson, coloured by its Section, its box still on the page", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-2", { x: 3000, y: 0 });
 
@@ -153,7 +153,10 @@ describe("dropping a goal box", () => {
       sectionId: "section-2",
     });
     expect(boxOf("c").props.sectionId).toBe("section-2");
-    expect(boxOf("c").parentId).toBe(lesson);
+    expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
+    expect(
+      editor.getShapePageBounds(lesson)?.containsPoint(centreOf(boxOf("c").id))
+    ).toBe(true);
     const dropped = centreOf(boxOf("c").id);
     expect(dropped.x).toBeCloseTo(3200, 0);
     expect(dropped.y).toBeCloseTo(150, 0);
@@ -295,7 +298,7 @@ describe("a new goal box", () => {
 });
 
 describe("dragging a Lesson box", () => {
-  it("carries its goals by the same offset, as one undoable gesture", async () => {
+  it("moves only the box: the goals it leaves behind stay put and leave its Lesson, as one undoable gesture", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
       x: 3000,
@@ -307,29 +310,41 @@ describe("dragging a Lesson box", () => {
     await dropGoalCentredOn("b", { x: 3600, y: 400 });
     const a = centreOf(boxOf("a").id);
     const b = centreOf(boxOf("b").id);
-    const c = centreOf(boxOf("c").id);
 
     const grab = { x: 3050, y: 550 };
     await drag(grab, { x: grab.x + 500, y: grab.y + 1000 });
 
-    expect(centreOf(boxOf("a").id)).toMatchObject({
-      x: a.x + 500,
-      y: a.y + 1000,
-    });
-    expect(centreOf(boxOf("b").id)).toMatchObject({
-      x: b.x + 500,
-      y: b.y + 1000,
-    });
-    expect(centreOf(boxOf("c").id)).toMatchObject(c);
-    expect(lessonOf(store, "a")).toBe("lesson-1");
-    expect(lessonOf(store, "b")).toBe("lesson-1");
+    expect(centreOf(lesson)).toMatchObject({ x: 3950, y: 1300 });
+    expectAt(boxOf("a").id, a);
+    expectAt(boxOf("b").id, b);
+    expect(lessonOf(store, "a")).toBeNull();
+    expect(lessonOf(store, "b")).toBeNull();
 
     runtime?.replay(() => editor.undo());
-    await nextFrame();
+    await settled();
 
     expect(centreOf(lesson)).toMatchObject({ x: 3450, y: 300 });
-    expect(centreOf(boxOf("a").id)).toMatchObject(a);
-    expect(centreOf(boxOf("b").id)).toMatchObject(b);
+    expectAt(boxOf("a").id, a);
+    expectAt(boxOf("b").id, b);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+    expect(lessonOf(store, "b")).toBe("lesson-1");
+  });
+
+  it("keeps the goals it still covers in its Lesson, where they were", async () => {
+    const store = await open();
+    placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await dropGoalCentredOn("a", { x: 3600, y: 400 });
+    const a = centreOf(boxOf("a").id);
+
+    const grab = { x: 3050, y: 550 };
+    await drag(grab, { x: grab.x + 100, y: grab.y + 50 });
+
+    expectAt(boxOf("a").id, a);
     expect(lessonOf(store, "a")).toBe("lesson-1");
   });
 
@@ -380,7 +395,7 @@ describe("dragging a Lesson box", () => {
       lessonId: "lesson-2",
       sectionId: "section-2",
     });
-    expect(boxOf("c").parentId).toBe(lesson);
+    expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
   });
 
   it("off a goal it shared with another box puts the goal in the box left holding it", async () => {
@@ -488,8 +503,8 @@ describe("removing a Lesson box", () => {
     });
     await nextFrame();
     await nextFrame();
-    expect(boxOf("a").parentId).toBe(lesson);
     const a = centreOf(boxOf("a").id);
+    expect(editor.getShapePageBounds(lesson)?.containsPoint(a)).toBe(true);
 
     const request = runtime?.deletionRequest([lesson], "delete");
     expect(request?.goals).toEqual([]);
@@ -504,7 +519,8 @@ describe("removing a Lesson box", () => {
     runtime?.replay(() => editor.undo());
     await nextFrame();
 
-    expect(boxOf("a").parentId).toBe(lesson);
+    expect(editor.getShape(lesson)).toBeDefined();
+    expect(boxOf("a").parentId).toBe(editor.getCurrentPageId());
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
   });
 
@@ -515,5 +531,46 @@ describe("removing a Lesson box", () => {
     await settled();
 
     expect(lessonOf(store, "c")).toBe("lesson-2");
+  });
+});
+
+describe("alt-dragging a Lesson box", () => {
+  it("duplicates and selects only the Lesson box, not the goals inside it", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await settled();
+    const goalsBefore = store.getState().goals.length;
+    const a = centreOf(boxOf("a").id);
+    expect(editor.getShapePageBounds(lesson)?.containsPoint(a)).toBe(true);
+
+    editor.setCurrentTool("select");
+    editor.selectNone();
+    editor.cancelDoubleClick();
+    const grab = { x: 3050, y: 580 };
+    editor.centerOnPoint(grab);
+    pointer("pointer_down", grab, { altKey: true });
+    pointer(
+      "pointer_move",
+      { x: grab.x + 10, y: grab.y + 10 },
+      { altKey: true }
+    );
+    pointer("pointer_move", { x: grab.x + 2000, y: grab.y }, { altKey: true });
+    pointer("pointer_up", { x: grab.x + 2000, y: grab.y }, { altKey: true });
+    await settled();
+
+    const lessonBoxes = editor
+      .getCurrentPageShapes()
+      .filter((s) => s.type === LESSON_SHAPE_TYPE);
+    const copy = lessonBoxes.find((s) => s.id !== lesson);
+    expect(lessonBoxes).toHaveLength(2);
+    expect(editor.getSelectedShapeIds()).toEqual([copy?.id]);
+    expect(store.getState().goals).toHaveLength(goalsBefore);
+    expectAt(boxOf("a").id, a);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
   });
 });
