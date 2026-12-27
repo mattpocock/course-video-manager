@@ -63,7 +63,11 @@ const refused = (
     conflicts: more.conflicts ?? [],
   });
 
-const freeCommitName = (db: Database, courseId: string, wanted: string) =>
+export const freeCommitName = (
+  db: Database,
+  courseId: string,
+  wanted: string
+) =>
   Effect.map(
     tryDb(() =>
       db

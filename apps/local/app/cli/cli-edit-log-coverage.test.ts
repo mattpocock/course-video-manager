@@ -19,8 +19,9 @@ import {
   WRITES as ROW_WRITES,
 } from "./cli-edit-log-coverage-test-harness";
 import { BRANCH_WRITES } from "./cli-edit-log-coverage-branch-writes";
+import { CHANGE_REQUEST_WRITES } from "./cli-edit-log-coverage-change-request-writes";
 
-const WRITES = { ...ROW_WRITES, ...BRANCH_WRITES };
+const WRITES = { ...ROW_WRITES, ...BRANCH_WRITES, ...CHANGE_REQUEST_WRITES };
 
 const NOT_RECORDED: Record<string, string> = {
   "/rpc/agent/createAgent": "identity: Users are not Course material",
@@ -78,6 +79,7 @@ const READS = new Set(
     "diagram-component/listComponentFragments",
     "branch/listBranches branch/getBranch",
     "branch/getBranchStatus branch/getBranchDiff branch/listConflicts",
+    "branch/listChangeRequests branch/getChangeRequest branch/diffChangeRequest",
   ]
     .flatMap((line) => line.split(" "))
     .map((path) => `/rpc/${path}`)
