@@ -19,6 +19,7 @@ import {
   getAllClipsHaveText,
   getClipTranscriptsBeforeInsertionPoint,
   getSteerAnchors,
+  getTranscribedClips,
 } from "./video-editor-selectors";
 import { getTotalDuration } from "./run-times";
 import { now } from "@/packages/clock";
@@ -376,5 +377,20 @@ describe("getSteerAnchors", () => {
       a: null,
       b: "ch",
     });
+  });
+});
+
+describe("getTranscribedClips", () => {
+  it("names each transcribed Clip by its database id, which a reload keeps", () => {
+    const items: TimelineItem[] = [
+      makeClipOnDatabase({ frontendId: id("f1"), text: " So that's a type. " }),
+      makeClipOnDatabase({
+        frontendId: id("f2"),
+        transcriptionStatus: "queued",
+      }),
+    ];
+    expect(getTranscribedClips(items)).toEqual([
+      { id: "db-f1", text: "So that's a type." },
+    ]);
   });
 });
