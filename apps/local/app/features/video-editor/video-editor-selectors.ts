@@ -541,7 +541,7 @@ export const getTranscribedClips = (
       (item): item is ClipOnDatabase =>
         item.type === "on-database" && item.transcriptionStatus === "done"
     )
-    .map((clip) => ({ id: clip.frontendId, text: clip.text.trim() }));
+    .map((clip) => ({ id: clip.databaseId, text: clip.text.trim() }));
 
 /**
  * Where a Steer belongs: the item just before the Insertion Point (`null` at

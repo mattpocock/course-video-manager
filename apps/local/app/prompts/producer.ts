@@ -24,6 +24,35 @@ export type ProducerEntry =
   | { kind: "author-message"; text: string }
   | { kind: "reply"; text: string };
 
+export const producerEntrySchema: Schema.Schema<ProducerEntry> = Schema.Union(
+  Schema.Struct({
+    kind: Schema.Literal("brief"),
+    animatic: Schema.String,
+    targetClipMockup: Schema.NullOr(Schema.String),
+    clips: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("clip-transcribed"),
+    transcript: Schema.String,
+    recentClips: Schema.Array(Schema.String),
+    targetClipMockup: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("insertion-point-moved"),
+    recentClips: Schema.Array(Schema.String),
+    targetClipMockup: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("clip-deleted"),
+    transcript: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("author-message"),
+    text: Schema.String,
+  }),
+  Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
+);
+
 export const PRODUCER_SYSTEM_PROMPT = `
 <producer-role>
 You are the producer sitting beside a course creator while they record a video, one short clip at a time. You have been in the room the whole time: you remember what was planned, what they have recorded, and what you suggested before.
