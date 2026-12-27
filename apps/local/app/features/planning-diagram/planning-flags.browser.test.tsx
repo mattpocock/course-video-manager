@@ -80,7 +80,7 @@ const badgesOn = (goalId: string) => {
   const title = flagSeed.goals.find((g) => g.id === goalId)?.title ?? goalId;
   const box = page.getByText(title).element().closest(".tl-shape");
   if (!box) throw new Error(`no box showing ${title}`);
-  return ["Lesson order", "Section order"].filter((label) =>
+  return ["Order violation"].filter((label) =>
     [...box.querySelectorAll("span")].some((s) => s.textContent === label)
   );
 };
@@ -88,15 +88,15 @@ const badgesOn = (goalId: string) => {
 const markedArrows = (kind: string) =>
   document.querySelectorAll(`[data-planning-flag="${kind}"]`).length;
 
-describe("Lesson-order flag", () => {
+describe("Order Violation in the same Section", () => {
   it("marks a goal whose prerequisite is in a later Lesson of its Section, and the arrow, until the Lessons are reordered", async () => {
     const store = await open({
       dependencies: [{ prerequisiteId: "b", dependentId: "a" }],
     });
 
-    await expect.poll(() => badgesOn("a")).toEqual(["Lesson order"]);
+    await expect.poll(() => badgesOn("a")).toEqual(["Order violation"]);
     expect(badgesOn("b")).toEqual([]);
-    expect(markedArrows("lesson-order")).toBe(1);
+    expect(markedArrows("order-violation")).toBe(1);
 
     elsewhere(store, (state) => ({
       lessons: [state.lessons[1], state.lessons[0], state.lessons[2]].flatMap(
@@ -104,15 +104,15 @@ describe("Lesson-order flag", () => {
       ),
     }));
 
-    await expect.poll(() => badgesOn("a")).not.toContain("Lesson order");
-    expect(markedArrows("lesson-order")).toBe(0);
+    await expect.poll(() => badgesOn("a")).not.toContain("Order violation");
+    expect(markedArrows("order-violation")).toBe(0);
   });
 
   it("clears when the goal moves into its prerequisite's Lesson", async () => {
     const store = await open({
       dependencies: [{ prerequisiteId: "b", dependentId: "a" }],
     });
-    await expect.poll(() => badgesOn("a")).toContain("Lesson order");
+    await expect.poll(() => badgesOn("a")).toContain("Order violation");
 
     elsewhere(store, (state) => ({
       goals: state.goals.map((g) =>
@@ -120,37 +120,36 @@ describe("Lesson-order flag", () => {
       ),
     }));
 
-    await expect.poll(() => badgesOn("a")).not.toContain("Lesson order");
+    await expect.poll(() => badgesOn("a")).not.toContain("Order violation");
   });
 
   it("follows the arrows: drawing one raises it, deleting it clears it", async () => {
     const store = await open();
-    await expect.poll(() => badgesOn("a")).not.toContain("Lesson order");
+    await expect.poll(() => badgesOn("a")).not.toContain("Order violation");
 
     store.addDependency({ prerequisiteId: "b", dependentId: "a" });
 
-    await expect.poll(() => badgesOn("a")).toContain("Lesson order");
+    await expect.poll(() => badgesOn("a")).toContain("Order violation");
 
     store.removeDependency({ prerequisiteId: "b", dependentId: "a" });
 
-    await expect.poll(() => badgesOn("a")).not.toContain("Lesson order");
+    await expect.poll(() => badgesOn("a")).not.toContain("Order violation");
   });
 });
 
-describe("Section-order flag", () => {
-  it("marks a goal whose prerequisite is in a later Section's Lesson, apart from the Lesson-order flag, until the Sections are reordered", async () => {
+describe("Order Violation across Sections", () => {
+  it("marks a goal whose prerequisite is in a later Section's Lesson, and the arrow, until the Sections are reordered", async () => {
     const store = await open({
       dependencies: [{ prerequisiteId: "c", dependentId: "a" }],
     });
 
-    await expect.poll(() => badgesOn("a")).toEqual(["Section order"]);
-    expect(markedArrows("section-order")).toBe(1);
-    expect(markedArrows("lesson-order")).toBe(0);
+    await expect.poll(() => badgesOn("a")).toEqual(["Order violation"]);
+    expect(markedArrows("order-violation")).toBe(1);
 
     store.moveSection("s2", "up");
 
-    await expect.poll(() => badgesOn("a")).not.toContain("Section order");
-    expect(markedArrows("section-order")).toBe(0);
+    await expect.poll(() => badgesOn("a")).not.toContain("Order violation");
+    expect(markedArrows("order-violation")).toBe(0);
   });
 });
 
@@ -165,7 +164,7 @@ describe("goals with cross-Lesson prerequisites", () => {
     runCommand("add-missing-lessons");
     await nextFrame();
 
-    await expect.poll(() => badgesOn("a")).toEqual(["Lesson order"]);
+    await expect.poll(() => badgesOn("a")).toEqual(["Order violation"]);
     expect(
       commands().filter((c) => /lesson dependencies/i.test(c.label))
     ).toEqual([]);

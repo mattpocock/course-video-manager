@@ -19,12 +19,9 @@ OUTPUT
   NDJSON, one flag per line, each with a 'kind' and the ids involved. A clean
   Course prints nothing. The kinds:
 
-  lesson-order    A goal whose prerequisite is taught in a later Lesson of
-                  the same Section.
-                  { kind, goalId, lessonId, prerequisiteId,
-                    prerequisiteLessonId }
-  section-order   A goal whose prerequisite is taught in a Lesson of a later
-                  Section.
+  order-violation A goal whose prerequisite is taught in a later Lesson, in
+                  the same Section or a later one. The two Section ids say
+                  which: they are equal for the same Section.
                   { kind, goalId, lessonId, sectionId, prerequisiteId,
                     prerequisiteLessonId, prerequisiteSectionId }
 
@@ -44,7 +41,8 @@ OUTPUT
                   Two Lesson boxes that overlap (touching isn't).
                   { kind, lessonIds: [lessonId, lessonId] }
 
-  Flags come in that kind order.
+  Flags come in that kind order, Order Violations in Course order of their
+  goal's Lesson.
 
 EXIT CODES
   0 whether or not it found flags: a flag is a finding, not a failure.

@@ -34,7 +34,7 @@ const dep = (dependentId: string, prerequisiteId: string) => ({
   prerequisiteId,
 });
 
-describe("computePlanningFlags: order", () => {
+describe("computePlanningFlags: Order Violation", () => {
   it("raises nothing for a Course whose prerequisites all come first", () => {
     const input = withDeps([dep("b", "a"), dep("c", "b")]);
 
@@ -46,11 +46,13 @@ describe("computePlanningFlags: order", () => {
 
     expect(computePlanningFlags(input)).toEqual([
       {
-        kind: "lesson-order",
+        kind: "order-violation",
         goalId: "a",
         lessonId: "l1",
+        sectionId: "s1",
         prerequisiteId: "b",
         prerequisiteLessonId: "l2",
+        prerequisiteSectionId: "s1",
       },
     ]);
   });
@@ -60,7 +62,7 @@ describe("computePlanningFlags: order", () => {
 
     expect(computePlanningFlags(input)).toEqual([
       {
-        kind: "section-order",
+        kind: "order-violation",
         goalId: "b",
         lessonId: "l2",
         sectionId: "s1",
@@ -97,12 +99,24 @@ describe("computePlanningFlags: order", () => {
 });
 
 describe("computePlanningFlags: goals with cross-Lesson prerequisites", () => {
-  it("raises their Lesson-Order and Section-Order flags and nothing else", () => {
+  it("raises an Order Violation for each prerequisite taught later, in the same Section or a later one, and nothing else", () => {
     const input = withDeps([dep("a", "b"), dep("b", "c"), dep("c", "a")]);
 
-    expect(computePlanningFlags(input).map((f) => f.kind)).toEqual([
-      "lesson-order",
-      "section-order",
+    expect(computePlanningFlags(input)).toMatchObject([
+      { kind: "order-violation", goalId: "a" },
+      { kind: "order-violation", goalId: "b" },
+    ]);
+  });
+
+  it("lists Order Violations in Course order of their goal's Lesson, whatever their ids", () => {
+    const input: PlanningFlagsInput = {
+      ...withDeps([dep("z", "b"), dep("b", "c")]),
+      goals: [...base.goals, { id: "z", lessonId: "l1" }],
+    };
+
+    expect(computePlanningFlags(input)).toMatchObject([
+      { kind: "order-violation", goalId: "z", lessonId: "l1" },
+      { kind: "order-violation", goalId: "b", lessonId: "l2" },
     ]);
   });
 });

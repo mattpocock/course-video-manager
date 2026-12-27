@@ -113,19 +113,19 @@ const sectionPillOf = (goalTitle: string, sectionTitle: string) => {
 const lessonTitleColour = (lessonTitle: string) =>
   getComputedStyle(page.getByText(lessonTitle).element()).color;
 
-const hasLessonOrderFlag = (goalTitle: string) => {
+const hasOrderViolation = (goalTitle: string) => {
   const box = page.getByText(goalTitle).element().closest(".tl-shape");
   if (!box) throw new Error(`no box showing ${goalTitle}`);
   return [...box.querySelectorAll("span")].some(
-    (s) => s.textContent === "Lesson order"
+    (s) => s.textContent === "Order violation"
   );
 };
 
 describe("Move Up and Move Down in a Lesson's menu", () => {
-  it("Move Up swaps the Lesson with the one before it, and the Lesson-order flag clears at once", async () => {
+  it("Move Up swaps the Lesson with the one before it, and the Order Violation clears at once", async () => {
     const store = await open();
     await expect
-      .poll(() => hasLessonOrderFlag("Read a synthetic annotation"))
+      .poll(() => hasOrderViolation("Read a synthetic annotation"))
       .toBe(true);
 
     await openMenuOn("Second synthetic Lesson");
@@ -136,7 +136,7 @@ describe("Move Up and Move Down in a Lesson's menu", () => {
     expect(lessonOrder(store, "s1")).toEqual(["l2", "l1"]);
     expect(lessonOrder(store, "s2")).toEqual(["l3"]);
     await expect
-      .poll(() => hasLessonOrderFlag("Read a synthetic annotation"))
+      .poll(() => hasOrderViolation("Read a synthetic annotation"))
       .toBe(false);
   });
 
