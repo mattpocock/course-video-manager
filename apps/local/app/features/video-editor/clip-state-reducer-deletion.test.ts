@@ -2,6 +2,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 import {
   clipStateReducer,
+  createFrontendId,
   type DatabaseId,
   type FrontendId,
 } from "./clip-state-reducer";
@@ -24,6 +25,37 @@ const createInitialState = (
 
 describe("clipStateReducer", () => {
   describe("Deleting clips", () => {
+    it("marks a deleted Clip in a new item, leaving the state before it as it was", () => {
+      const clip = createFrontendId();
+      const pending = createFrontendId();
+      const before = createInitialState({
+        items: [
+          fromPartial({
+            type: "on-database",
+            frontendId: clip,
+            databaseId: "db-1",
+            insertionOrder: null,
+          }),
+          fromPartial({
+            type: "optimistically-added",
+            frontendId: pending,
+            insertionOrder: 1,
+          }),
+        ],
+      });
+      const snapshot = structuredClone(before.items);
+
+      const after = new ReducerTester(clipStateReducer, before)
+        .send({ type: "clips-deleted", clipIds: [clip, pending] })
+        .getState();
+
+      expect(before.items).toEqual(snapshot);
+      expect(after.items).toMatchObject([
+        { frontendId: clip, shouldArchive: true },
+        { frontendId: pending, shouldArchive: true },
+      ]);
+    });
+
     it("Should move the insertion point to the previous item when a chapter is deleted", () => {
       const tester = new ReducerTester(
         clipStateReducer,
