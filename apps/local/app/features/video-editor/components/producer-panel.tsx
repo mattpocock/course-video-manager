@@ -118,6 +118,15 @@ function EntryView(props: { entry: producerReducer.Entry }) {
             : ""}
         </EventLine>
       );
+    case "now-on-video":
+      return (
+        <EventLine label={`Now on ${entry.video}`}>
+          {entry.clips.length} clip{entry.clips.length === 1 ? "" : "s"} so far
+          {entry.targetClipMockup
+            ? `; aiming at ${entry.targetClipMockup}`
+            : ""}
+        </EventLine>
+      );
     case "clip-transcribed":
       return (
         <EventLine label="Clip transcribed">

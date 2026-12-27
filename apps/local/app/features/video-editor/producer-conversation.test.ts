@@ -40,7 +40,7 @@ const runningStream = fromPartial<
 const tester = (saved?: producerReducer.SavedConversation | null) => {
   const t = new ReducerTester(
     producerStateReducer,
-    createInitialProducerState({ videoId: "v1", saved })
+    createInitialProducerState({ videoId: "v1", videoTitle: "Unions", saved })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
@@ -154,8 +154,8 @@ describe("the saved Producer Conversation", () => {
     });
   });
 
-  it("loaded in another Video, carries on and catches up with one Insertion Point move, not an event per Clip", () => {
-    const t = opened({
+  describe("across Videos", () => {
+    const fromV0: producerReducer.SavedConversation = {
       videoId: "v0",
       heard: {
         transcribed: [{ id: "old", text: "Old." }],
@@ -163,18 +163,101 @@ describe("the saved Producer Conversation", () => {
         targetClipMockup: null,
       },
       entries: [brief, reply],
-    });
-    expect(getProducerTeleprompterSuggestion(t.getState())?.text).toBe("");
+    };
 
-    t.send({ type: "editor-context-changed", context: context() });
-    expect(t.getState().entries.map((e) => e.kind)).toEqual([
-      "brief",
-      "reply",
-      "insertion-point-moved",
-    ]);
-    expect(t.getEffects().at(-2)).toMatchObject({
-      type: "stream-reply",
-      turnId: 1,
+    const nowOnUnions = {
+      kind: "now-on-video",
+      video: "Unions",
+      animatic: brief.animatic,
+      targetClipMockup: brief.targetClipMockup,
+      clips: brief.clips,
+    } as const;
+
+    it('opening another Video keeps the conversation and adds a "now on Video X" brief of it, which gets a reply', () => {
+      const t = opened(fromV0);
+      expect(getProducerTeleprompterSuggestion(t.getState())?.text).toBe("");
+
+      t.send({ type: "editor-context-changed", context: context() });
+      expect(t.getState().entries).toEqual([brief, reply, nowOnUnions]);
+      expect(t.getEffects()).toEqual([
+        {
+          type: "stream-reply",
+          turnId: 1,
+          videoId: "v1",
+          entries: [brief, reply, nowOnUnions],
+        },
+        {
+          type: "save-conversation",
+          conversation: {
+            videoId: "v1",
+            heard: heardC1,
+            entries: [brief, reply, nowOnUnions],
+          },
+        },
+      ]);
+    });
+
+    it('after the "now on Video X" brief, hears the new Video\'s Clips as events', () => {
+      const t = opened(fromV0)
+        .send({ type: "editor-context-changed", context: context() })
+        .send(chunk(1, reply.text))
+        .send({ type: "reply-finished", turnId: 1 })
+        .send({
+          type: "editor-context-changed",
+          context: context({
+            transcribed: [
+              { id: "c1", text: "So that's a type." },
+              { id: "c2", text: "And a union." },
+            ],
+          }),
+        });
+
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+        "now-on-video",
+        "reply",
+        "clip-transcribed",
+      ]);
+    });
+
+    it("the new Video's brief carries its own Animatic once, and a ticked Diagram rides with it", () => {
+      const t = new ReducerTester(
+        producerStateReducer,
+        createInitialProducerState({
+          videoId: "v1",
+          videoTitle: "Unions",
+          saved: fromV0,
+          included: { animatic: true, diagram: true, previousVideo: false },
+        })
+      );
+      vi.mocked(t.getExec()).mockReturnValue(runningStream);
+      t.send({ type: "diagram-text-changed", text: "A -> B" })
+        .send({ type: "suggestions-opened" })
+        .send({
+          type: "editor-context-changed",
+          context: context({ animatic: 'Mockup 1: "Unions"' }),
+        });
+
+      expect(t.getState().entries.slice(2)).toEqual([
+        { ...nowOnUnions, animatic: 'Mockup 1: "Unions"' },
+        { kind: "context", source: "diagram", text: "A -> B" },
+      ]);
+    });
+
+    it("says nothing about the new Video while Suggestions are closed, and briefs it when they open", () => {
+      const t = tester(fromV0).send({
+        type: "editor-context-changed",
+        context: context(),
+      });
+      expect(t.getState().entries).toEqual([brief, reply]);
+      expect(t.getEffects()).toEqual([]);
+
+      t.send({ type: "suggestions-opened" }).send({
+        type: "editor-context-changed",
+        context: context(),
+      });
+      expect(t.getState().entries.at(-1)).toEqual(nowOnUnions);
     });
   });
 
@@ -244,7 +327,7 @@ describe("reading the saved conversation back", () => {
     );
   });
 
-  it("reads back every entry kind: Clips deleted, Insertion Point moves and the author's messages too", () => {
+  it('reads back every entry kind: Clips deleted, Insertion Point moves, the author\'s messages and "now on Video X" too', () => {
     const everyKind: producerReducer.SavedConversation = {
       ...saved,
       entries: [
@@ -264,6 +347,13 @@ describe("reading the saved conversation back", () => {
           targetClipMockup: 'Mockup 1: "Hello"',
         },
         reply,
+        {
+          kind: "now-on-video",
+          video: "Unions",
+          animatic: brief.animatic,
+          targetClipMockup: null,
+          clips: [],
+        },
       ],
     };
     expect(parseSavedProducerConversation(JSON.stringify(everyKind))).toEqual(
