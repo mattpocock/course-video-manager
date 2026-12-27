@@ -153,6 +153,25 @@ describe("saving a Planning Diagram's Section edits", () => {
     });
   });
 
+  it("moves a Draft Lesson into another Section before a Lesson there through the course editor", async () => {
+    answer({ success: true }, 200);
+    const database = planningGoalDatabase("course-1", () => draft);
+
+    await database.writeSection({
+      type: "move-lesson-to-section",
+      lessonId: "l1",
+      targetSectionId: "s2",
+      beforeLessonId: "l3",
+    });
+
+    expect(sent().body).toEqual({
+      type: "move-lesson-to-section",
+      lessonId: "l1",
+      targetSectionId: "s2",
+      beforeLessonId: "l3",
+    });
+  });
+
   it("calls a moved Lesson that's gone a change made elsewhere", async () => {
     answer({ error: "Not found" }, 404);
     const database = planningGoalDatabase("course-1", () => draft);

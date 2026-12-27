@@ -65,6 +65,8 @@ export type SectionWrite =
       type: "move-lesson-to-section";
       lessonId: string;
       targetSectionId: string;
+      /** Before this Lesson there; absent, at the end. */
+      beforeLessonId?: string;
     }
   | { type: "delete-lesson"; lessonId: string }
   | { type: "set-lesson-priority"; lessonId: string; priority: LessonPriority };
@@ -138,8 +140,10 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * Section edits (add, move up or down, rename) and Lesson edits (add, rename,
  * move up or down, move to another Section, delete, priority, Lesson
  * Dependencies)
- * go in the same line. A new Section or Lesson shows at once under this
- * page's id; once the database answers with its own id, every later write
+ * go in the same line. A Lesson moved into another Section is read back
+ * once the move lands, since the database puts it at the end there when its
+ * anchor has gone. A new Section or Lesson shows at once under this page's
+ * id; once the database answers with its own id, every later write
  * names that one, and the database is read again. A new Lesson takes its
  * saved id here at once, so a box drawn for it keeps naming it.
  */
@@ -402,18 +406,26 @@ export function createDatabasePlanningStore(
       }
       return result;
     },
-    moveLessonToSection(lessonId, sectionId) {
+    moveLessonToSection(lessonId, sectionId, beforeLessonId = null) {
       const before = memory.getState().lessons;
       const result = memory.moveLessonToSection(
         savedLessonId(lessonId),
-        sectionId
+        sectionId,
+        beforeLessonId === null ? null : savedLessonId(beforeLessonId)
       );
       if (result.ok && memory.getState().lessons !== before) {
-        sendSection(() => ({
-          type: "move-lesson-to-section",
-          lessonId: savedLessonId(lessonId),
-          targetSectionId: saved(sectionId),
-        }));
+        send(async () => {
+          const answer = await options.database.writeSection({
+            type: "move-lesson-to-section",
+            lessonId: savedLessonId(lessonId),
+            targetSectionId: saved(sectionId),
+            ...(beforeLessonId === null
+              ? {}
+              : { beforeLessonId: savedLessonId(beforeLessonId) }),
+          });
+          if (answer.ok) readWhileSending = true;
+          return answer;
+        });
       }
       return result;
     },

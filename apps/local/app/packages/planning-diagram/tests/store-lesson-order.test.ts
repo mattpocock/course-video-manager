@@ -78,3 +78,35 @@ describe("a Section's Lesson order", () => {
     expect(store.getState().lessons).toEqual(lessons);
   });
 });
+
+describe("moving a Lesson into another Section at a position", () => {
+  it("puts it before the given Lesson there, at the start, the middle or the end, its goals with it", () => {
+    const atStart = makeStore();
+    expect(atStart.moveLessonToSection("m1", "s1", "l1")).toEqual({
+      ok: true,
+    });
+    expect(order(atStart, "s1")).toEqual(["m1", "l1", "l2", "l3"]);
+
+    const inMiddle = makeStore();
+    inMiddle.moveLessonToSection("m1", "s1", "l3");
+    expect(order(inMiddle, "s1")).toEqual(["l1", "l2", "m1", "l3"]);
+
+    const atEnd = makeStore();
+    atEnd.moveLessonToSection("l2", "s2", null);
+    expect(order(atEnd, "s1")).toEqual(["l1", "l3"]);
+    expect(order(atEnd, "s2")).toEqual(["m1", "l2"]);
+    expect(atEnd.getState().goals).toEqual([
+      { ...goals[0], sectionId: "s2" },
+      goals[1],
+    ]);
+  });
+
+  it("puts it at the end when the given Lesson is not in that Section, as the database does", () => {
+    const store = makeStore();
+
+    store.moveLessonToSection("l2", "s2", "l3");
+
+    expect(order(store, "s2")).toEqual(["m1", "l2"]);
+    expect(order(store, "s1")).toEqual(["l1", "l3"]);
+  });
+});

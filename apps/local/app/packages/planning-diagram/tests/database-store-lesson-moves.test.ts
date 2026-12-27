@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDatabasePlanningStore,
   type SectionWrite,
+  type SectionWriteAnswer,
 } from "@/packages/planning-diagram/database-store";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
 
@@ -24,8 +25,14 @@ const seed: PlanningSeed = {
 };
 
 let ids = 0;
-function openPage() {
+function openPage(
+  answerInsteadAndReadTheSeedBack?: (
+    write: SectionWrite
+  ) => SectionWriteAnswer | null
+) {
   const writes: SectionWrite[] = [];
+  const refusals: string[] = [];
+  let reads = 0;
   const store = createDatabasePlanningStore({
     seed,
     newId: () => `new-${++ids}`,
@@ -34,21 +41,26 @@ function openPage() {
       writeDependency: () => Promise.resolve({ ok: true }),
       writeSection(write) {
         writes.push(write);
-        return Promise.resolve(
+        const saved: SectionWriteAnswer =
           write.type === "add-section"
             ? { ok: true, sectionId: `saved-${write.section.id}` }
             : write.type === "add-lesson"
               ? { ok: true, lessonId: `saved-${write.lesson.id}` }
-              : { ok: true }
+              : { ok: true };
+        return Promise.resolve(
+          answerInsteadAndReadTheSeedBack?.(write) ?? saved
         );
       },
     },
-    onRefused: () => {},
+    onRefused: (message) => refusals.push(message),
     onLoopRefused: () => {},
     onFailed: () => {},
-    revalidate: () => {},
+    revalidate: () => {
+      reads++;
+      if (answerInsteadAndReadTheSeedBack) store.adoptDatabase(seed);
+    },
   });
-  return { store, db: { writes } };
+  return { store, db: { writes }, refusals, reads: () => reads };
 }
 
 describe("moving Lessons in a Planning store whose goals live in the database", () => {
@@ -152,5 +164,58 @@ describe("moving Lessons in a Planning store whose goals live in the database", 
       lessonId: `saved-${lesson.lesson.id}`,
       targetSectionId: `saved-${section.section.id}`,
     });
+  });
+
+  it("moves a Lesson into another Section before a Lesson there, saves it with that anchor, and reads the database back once it lands", async () => {
+    const page = openPage();
+    const section = page.store.addSection({ title: "Fresh" });
+    if (!section.ok) throw new Error("not added");
+    const there = page.store.addLesson({
+      sectionId: section.section.id,
+      title: "Already there",
+    });
+    if (!there.ok) throw new Error("not added");
+    await page.store.settled();
+    const readsBefore = page.reads();
+
+    page.store.moveLessonToSection(
+      "lesson-s1",
+      section.section.id,
+      there.lesson.id
+    );
+
+    expect(
+      page.store
+        .getState()
+        .lessons.filter((l) => l.sectionId === section.section.id)
+        .map((l) => l.title)
+    ).toEqual(["Reading types", "Already there"]);
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "move-lesson-to-section",
+      lessonId: "lesson-s1",
+      targetSectionId: `saved-${section.section.id}`,
+      beforeLessonId: `saved-${there.lesson.id}`,
+    });
+    expect(page.reads()).toBe(readsBefore + 1);
+  });
+
+  it("puts a refused move back in its old Section and place, and says why", async () => {
+    const page = openPage((write) =>
+      write.type === "move-lesson-to-section"
+        ? { ok: false, refused: "Changed elsewhere" }
+        : null
+    );
+
+    page.store.moveLessonToSection("lesson-s1", "s2", null);
+    await page.store.settled();
+
+    expect(page.refusals).toEqual(["Changed elsewhere"]);
+    expect(page.store.getState().lessons).toEqual(seed.lessons);
+    expect(page.store.getState().goals.map((g) => g.sectionId)).toEqual([
+      "s1",
+      "s1",
+      "s1",
+    ]);
   });
 });
