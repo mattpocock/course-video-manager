@@ -7,7 +7,13 @@ import {
   SendIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { StickToBottomContext } from "use-stick-to-bottom";
+import {
+  AIConversation,
+  AIConversationContent,
+  AIConversationScrollButton,
+} from "components/ui/kibo-ui/ai/conversation";
 import ReactMarkdown from "react-markdown";
 import { readLastSuggestion } from "@/prompts/filming-agent";
 import {
@@ -39,6 +45,11 @@ export function FilmingAgentPanel(props: {
   const turn = state.turn;
   const busy = turn?.status === "streaming";
   const lengthWarning = getFilmingAgentLengthWarning(state);
+  const stickToBottom = useRef<StickToBottomContext>(null);
+  const sendMessage = (text: string) => {
+    props.onSendMessage(text);
+    void stickToBottom.current?.scrollToBottom();
+  };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -76,35 +87,45 @@ export function FilmingAgentPanel(props: {
         onContextDismiss={props.onContextDismiss}
         onFilesPicked={props.onFilesPicked}
       />
-      <ol className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3 py-3">
-        {state.entries.map((entry, i) => (
-          <li key={i}>
-            <EntryView entry={entry} />
-          </li>
-        ))}
-        {turn?.status === "streaming" ? (
-          <li>
-            {turn.text ? (
-              <ReplyView text={turn.text} />
-            ) : (
-              <div className="h-4 w-1/2 animate-pulse rounded bg-muted/50" />
-            )}
-          </li>
-        ) : turn?.status === "failed" ? (
-          <li className="flex items-center gap-2 text-sm text-red-400">
-            <AlertCircleIcon className="size-4 shrink-0" />
-            The reply failed.
-            <Button
-              variant="outline"
-              size="sm"
-              className="ml-auto h-6 px-2 text-xs"
-              onClick={props.onRetry}
-            >
-              Retry
-            </Button>
-          </li>
-        ) : null}
-      </ol>
+      <AIConversation
+        className="min-h-0"
+        initial="instant"
+        contextRef={stickToBottom}
+        aria-label="Filming Agent conversation"
+      >
+        <AIConversationContent className="p-0">
+          <ol className="space-y-3 px-3 py-3">
+            {state.entries.map((entry, i) => (
+              <li key={i}>
+                <EntryView entry={entry} />
+              </li>
+            ))}
+            {turn?.status === "streaming" ? (
+              <li>
+                {turn.text ? (
+                  <ReplyView text={turn.text} />
+                ) : (
+                  <div className="h-4 w-1/2 animate-pulse rounded bg-muted/50" />
+                )}
+              </li>
+            ) : turn?.status === "failed" ? (
+              <li className="flex items-center gap-2 text-sm text-red-400">
+                <AlertCircleIcon className="size-4 shrink-0" />
+                The reply failed.
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto h-6 px-2 text-xs"
+                  onClick={props.onRetry}
+                >
+                  Retry
+                </Button>
+              </li>
+            ) : null}
+          </ol>
+        </AIConversationContent>
+        <AIConversationScrollButton />
+      </AIConversation>
       {lengthWarning ? (
         <p
           role="status"
@@ -115,7 +136,7 @@ export function FilmingAgentPanel(props: {
           window. Clear it to start fresh before it runs out.
         </p>
       ) : null}
-      <SayToTheFilmingAgent onSend={props.onSendMessage} />
+      <SayToTheFilmingAgent onSend={sendMessage} />
     </div>
   );
 }
