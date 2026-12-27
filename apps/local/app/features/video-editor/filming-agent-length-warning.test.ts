@@ -3,16 +3,16 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type { EffectEntity } from "use-effect-reducer";
 import { ReducerTester } from "@/test-utils/reducer-tester";
 import {
-  createInitialProducerState,
-  getProducerLengthWarning,
-  producerStateReducer,
-  type producerReducer,
-} from "./producer-reducer";
-import { parseSavedProducerConversation } from "./producer-conversation-storage";
+  createInitialFilmingAgentState,
+  getFilmingAgentLengthWarning,
+  filmingAgentStateReducer,
+  type filmingAgentReducer,
+} from "./filming-agent-reducer";
+import { parseSavedFilmingAgentConversation } from "./filming-agent-conversation-storage";
 
 const context = (
-  overrides: Partial<producerReducer.EditorContext> = {}
-): producerReducer.EditorContext => ({
+  overrides: Partial<filmingAgentReducer.EditorContext> = {}
+): filmingAgentReducer.EditorContext => ({
   animatic: 'Mockup 1: "Hello"',
   targetClipMockup: 'Mockup 1: "Hello"',
   clips: ["So that's a type."],
@@ -32,16 +32,16 @@ const transcribedC2 = {
 };
 
 const runningStream = fromPartial<
-  EffectEntity<producerReducer.State, producerReducer.Action>
+  EffectEntity<filmingAgentReducer.State, filmingAgentReducer.Action>
 >({ stop: () => {} });
 
 const tester = (
-  saved?: producerReducer.SavedConversation | null,
+  saved?: filmingAgentReducer.SavedConversation | null,
   video = { videoId: "v1", videoTitle: "Unions" }
 ) => {
   const t = new ReducerTester(
-    producerStateReducer,
-    createInitialProducerState({ ...video, saved })
+    filmingAgentStateReducer,
+    createInitialFilmingAgentState({ ...video, saved })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
@@ -76,9 +76,9 @@ const answered = (inputTokens: number) =>
   );
 
 const warning = (t: ReturnType<typeof tester>) =>
-  getProducerLengthWarning(t.getState());
+  getFilmingAgentLengthWarning(t.getState());
 
-describe("the Producer's length warning", () => {
+describe("the Filming Agent's length warning", () => {
   it("says nothing before the first reply", () => {
     const t = tester()
       .send({ type: "editor-context-changed", context: context() })
@@ -168,7 +168,7 @@ describe("the Producer's length warning", () => {
       .at(-1);
     if (saved?.type !== "save-conversation") throw new Error("not saved");
 
-    const reloaded = parseSavedProducerConversation(
+    const reloaded = parseSavedFilmingAgentConversation(
       JSON.stringify(saved.conversation)
     );
 
@@ -182,7 +182,9 @@ describe("the Producer's length warning", () => {
         .filter((effect) => effect.type === "save-conversation")
         .at(-1);
       if (saved?.type !== "save-conversation") throw new Error("not saved");
-      return parseSavedProducerConversation(JSON.stringify(saved.conversation));
+      return parseSavedFilmingAgentConversation(
+        JSON.stringify(saved.conversation)
+      );
     };
     const otherVideo = { videoId: "v2", videoTitle: "Generics" };
 
@@ -207,7 +209,7 @@ describe("the Producer's length warning", () => {
   });
 
   it("loads a conversation saved before usage was kept, with no warning", () => {
-    const reloaded = parseSavedProducerConversation(
+    const reloaded = parseSavedFilmingAgentConversation(
       JSON.stringify({
         videoId: "v1",
         heard: { transcribed: [], clips: [], targetClipMockup: null },

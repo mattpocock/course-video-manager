@@ -3,16 +3,16 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type { EffectEntity } from "use-effect-reducer";
 import { ReducerTester } from "@/test-utils/reducer-tester";
 import {
-  createInitialProducerState,
-  getProducerTeleprompterSuggestion,
-  producerStateReducer,
-  type producerReducer,
-} from "./producer-reducer";
-import { parseSavedProducerConversation } from "./producer-conversation-storage";
+  createInitialFilmingAgentState,
+  getFilmingAgentTeleprompterSuggestion,
+  filmingAgentStateReducer,
+  type filmingAgentReducer,
+} from "./filming-agent-reducer";
+import { parseSavedFilmingAgentConversation } from "./filming-agent-conversation-storage";
 
 const context = (
-  overrides: Partial<producerReducer.EditorContext> = {}
-): producerReducer.EditorContext => ({
+  overrides: Partial<filmingAgentReducer.EditorContext> = {}
+): filmingAgentReducer.EditorContext => ({
   animatic: 'Mockup 1: "Hello"',
   targetClipMockup: 'Mockup 1: "Hello"',
   clips: ["So that's a type."],
@@ -27,20 +27,24 @@ const brief = {
   clips: ["So that's a type."],
 } as const;
 
-const heardC1: producerReducer.Heard = {
+const heardC1: filmingAgentReducer.Heard = {
   transcribed: [{ id: "c1", text: "So that's a type." }],
   clips: ["So that's a type."],
   targetClipMockup: 'Mockup 1: "Hello"',
 };
 
 const runningStream = fromPartial<
-  EffectEntity<producerReducer.State, producerReducer.Action>
+  EffectEntity<filmingAgentReducer.State, filmingAgentReducer.Action>
 >({ stop: () => {} });
 
-const tester = (saved?: producerReducer.SavedConversation | null) => {
+const tester = (saved?: filmingAgentReducer.SavedConversation | null) => {
   const t = new ReducerTester(
-    producerStateReducer,
-    createInitialProducerState({ videoId: "v1", videoTitle: "Unions", saved })
+    filmingAgentStateReducer,
+    createInitialFilmingAgentState({
+      videoId: "v1",
+      videoTitle: "Unions",
+      saved,
+    })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
@@ -52,7 +56,7 @@ const chunk = (turnId: number, text: string) => ({
   text,
 });
 
-const opened = (saved?: producerReducer.SavedConversation | null) =>
+const opened = (saved?: filmingAgentReducer.SavedConversation | null) =>
   tester(saved)
     .send({ type: "editor-context-changed", context: context() })
     .send({ type: "suggestions-opened" });
@@ -62,7 +66,7 @@ const reply = {
   text: "<suggestion>And now a union.</suggestion>",
 } as const;
 
-describe("the saved Producer Conversation", () => {
+describe("the saved Filming Agent Conversation", () => {
   it("is saved when the brief opens it and when a reply settles, not while it streams", () => {
     const t = opened()
       .send(chunk(1, "<suggestion>And now"))
@@ -121,7 +125,7 @@ describe("the saved Producer Conversation", () => {
 
     expect(t.getState().entries).toEqual([brief, reply]);
     expect(t.getEffects()).toEqual([]);
-    expect(getProducerTeleprompterSuggestion(t.getState())?.text).toBe(
+    expect(getFilmingAgentTeleprompterSuggestion(t.getState())?.text).toBe(
       "And now a union."
     );
   });
@@ -155,7 +159,7 @@ describe("the saved Producer Conversation", () => {
   });
 
   describe("across Videos", () => {
-    const fromV0: producerReducer.SavedConversation = {
+    const fromV0: filmingAgentReducer.SavedConversation = {
       videoId: "v0",
       heard: {
         transcribed: [{ id: "old", text: "Old." }],
@@ -175,7 +179,9 @@ describe("the saved Producer Conversation", () => {
 
     it('opening another Video keeps the conversation and adds a "now on Video X" brief of it, which gets a reply', () => {
       const t = opened(fromV0);
-      expect(getProducerTeleprompterSuggestion(t.getState())?.text).toBe("");
+      expect(getFilmingAgentTeleprompterSuggestion(t.getState())?.text).toBe(
+        ""
+      );
 
       t.send({ type: "editor-context-changed", context: context() });
       expect(t.getState().entries).toEqual([brief, reply, nowOnUnions]);
@@ -223,8 +229,8 @@ describe("the saved Producer Conversation", () => {
 
     it("the new Video's brief carries its own Animatic once, and a ticked Diagram rides with it", () => {
       const t = new ReducerTester(
-        producerStateReducer,
-        createInitialProducerState({
+        filmingAgentStateReducer,
+        createInitialFilmingAgentState({
           videoId: "v1",
           videoTitle: "Unions",
           saved: fromV0,
@@ -298,7 +304,9 @@ describe("the saved Producer Conversation", () => {
 
       expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
       expect(t.getState().entries).toEqual([brief]);
-      expect(getProducerTeleprompterSuggestion(t.getState())?.text).toBe("");
+      expect(getFilmingAgentTeleprompterSuggestion(t.getState())?.text).toBe(
+        ""
+      );
       expect(t.getEffects()).toEqual([
         { type: "stream-reply", turnId: 3, videoId: "v1", entries: [brief] },
         {
@@ -315,20 +323,20 @@ describe("the saved Producer Conversation", () => {
 });
 
 describe("reading the saved conversation back", () => {
-  const saved: producerReducer.SavedConversation = {
+  const saved: filmingAgentReducer.SavedConversation = {
     videoId: "v1",
     heard: heardC1,
     entries: [brief, reply],
   };
 
   it("reads back what was saved", () => {
-    expect(parseSavedProducerConversation(JSON.stringify(saved))).toEqual(
+    expect(parseSavedFilmingAgentConversation(JSON.stringify(saved))).toEqual(
       saved
     );
   });
 
   it('reads back every entry kind: Clips deleted, Insertion Point moves, the author\'s messages and "now on Video X" too', () => {
-    const everyKind: producerReducer.SavedConversation = {
+    const everyKind: filmingAgentReducer.SavedConversation = {
       ...saved,
       entries: [
         brief,
@@ -356,9 +364,9 @@ describe("reading the saved conversation back", () => {
         },
       ],
     };
-    expect(parseSavedProducerConversation(JSON.stringify(everyKind))).toEqual(
-      everyKind
-    );
+    expect(
+      parseSavedFilmingAgentConversation(JSON.stringify(everyKind))
+    ).toEqual(everyKind);
   });
 
   it("reads nothing saved, unreadable or hand-edited as no conversation", () => {
@@ -372,7 +380,7 @@ describe("reading the saved conversation back", () => {
       JSON.stringify({ ...saved, entries: [{ kind: "clip-deleted" }] }),
       JSON.stringify({ heard: heardC1, entries: [] }),
     ]) {
-      expect(parseSavedProducerConversation(raw)).toBeNull();
+      expect(parseSavedFilmingAgentConversation(raw)).toBeNull();
     }
   });
 });

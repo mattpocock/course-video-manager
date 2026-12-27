@@ -22,12 +22,12 @@ import { delay } from "@/packages/clock";
  * | `stream-drop-once`      | the stream dies mid-reply on the first request                 |
  * | `bad-request`           | 400 on every request                                           |
  * | `slow-write`            | writes a document with Choose Screenshots, over ~40 seconds    |
- * | `long-conversation`     | a Producer turn reports 170,000 input tokens (the length warning), on this and every later turn |
+ * | `long-conversation`     | a Filming Agent turn reports 170,000 input tokens (the length warning), on this and every later turn |
  *
  * A request for structured output (the Suggestions tab's) gets
  * `FAKE_SUGGESTION` back as JSON, a few characters at a time, whatever the
- * scenario. A Producer turn (its system prompt opens with `<producer-role>`)
- * gets a short reply wrapping `fakeProducerSuggestion` in a `<suggestion>`
+ * scenario. A Filming Agent turn (its system prompt opens with `<filming-agent-role>`)
+ * gets a short reply wrapping `fakeFilmingAgentSuggestion` in a `<suggestion>`
  * tag, numbered by the conversation's user turns so each reply differs.
  */
 export const FAKE_WRITER_SCENARIOS = [
@@ -93,11 +93,11 @@ export function createFakeWriterModel(
       }
 
       const parts: StreamPart[] = [{ type: "stream-start", warnings: [] }];
-      if (isProducerTurn(options)) {
+      if (isFilmingAgentTurn(options)) {
         const turns = options.prompt.filter((m) => m.role === "user").length;
         parts.push(
           ...textParts(
-            `Got it. <suggestion>${fakeProducerSuggestion(turns)}</suggestion>`,
+            `Got it. <suggestion>${fakeFilmingAgentSuggestion(turns)}</suggestion>`,
             6
           )
         );
@@ -249,7 +249,7 @@ function textParts(text: string, chunkSize = Infinity): StreamPart[] {
   ];
 }
 
-export const fakeProducerSuggestion = (turn: number) =>
+export const fakeFilmingAgentSuggestion = (turn: number) =>
   `Turn ${turn}: now let's look at the **next step** in the plan.`;
 
 function isLongConversation(options: CallOptions) {
@@ -263,10 +263,11 @@ function isLongConversation(options: CallOptions) {
   );
 }
 
-function isProducerTurn(options: CallOptions) {
+function isFilmingAgentTurn(options: CallOptions) {
   return options.prompt.some(
     (message) =>
-      message.role === "system" && message.content.includes("<producer-role>")
+      message.role === "system" &&
+      message.content.includes("<filming-agent-role>")
   );
 }
 
