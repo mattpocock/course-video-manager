@@ -8,13 +8,11 @@ type DragItem = {
   id: string;
   title?: string | null;
   path: string;
-  dependencies?: string[] | null;
 };
 
 /**
- * Section reorder handler. Dependency-order violations are not blocked or
- * toasted here — the per-lesson order-violation lint surfaces them after the
- * fact. See mattpocock/personal-wiki#989 (harmonised channel).
+ * Section reorder handler. Ordering against the Learning Goal graph is not
+ * checked here; the Planning Diagram's Planning Flags surface it.
  */
 export function createSectionDragHandler(
   submitEvent: (event: CourseEditorEvent) => void
@@ -277,29 +275,4 @@ export function computeCourseStats(sections: Section[]) {
     totalDurationSeconds,
     percentageComplete,
   };
-}
-
-export function computeFlatLessons(sections: Section[]) {
-  return sections.flatMap((section, sectionIdx) =>
-    section.lessons.map((lesson, lessonIdx) => ({
-      id: lesson.id,
-      number: `${sectionIdx + 1}.${lessonIdx + 1}`,
-      title: lesson.title || lesson.path,
-      sectionId: section.id,
-      sectionTitle: section.title,
-      sectionNumber: sectionIdx + 1,
-    }))
-  );
-}
-
-export function computeDependencyMap(sections: Section[]) {
-  const map: Record<string, string[]> = {};
-  for (const section of sections) {
-    for (const lesson of section.lessons) {
-      if (lesson.dependencies && lesson.dependencies.length > 0) {
-        map[lesson.id] = lesson.dependencies;
-      }
-    }
-  }
-  return map;
 }

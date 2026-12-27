@@ -88,12 +88,6 @@ export type CourseEditorEvent =
       expectedRev: number;
     }
   | {
-      type: "update-lesson-dependencies";
-      lessonId: string;
-      dependencies: string[];
-      expectedRev: number;
-    }
-  | {
       type: "delete-lesson";
       lessonId: string;
       refuseIfHasVideos?: boolean;
@@ -208,12 +202,6 @@ export interface CourseEditorService {
   updateLessonPriority(
     lessonId: string,
     priority: 1 | 2 | 3,
-    expectedRev: number
-  ): Promise<{ success: true; rev: number }>;
-
-  updateLessonDependencies(
-    lessonId: string,
-    dependencies: string[],
     expectedRev: number
   ): Promise<{ success: true; rev: number }>;
 
@@ -363,15 +351,6 @@ export function createCourseEditorService(
         type: "update-lesson-priority",
         lessonId,
         priority,
-        expectedRev,
-      }) as Promise<{ success: true; rev: number }>;
-    },
-
-    async updateLessonDependencies(lessonId, dependencies, expectedRev) {
-      return send({
-        type: "update-lesson-dependencies",
-        lessonId,
-        dependencies,
         expectedRev,
       }) as Promise<{ success: true; rev: number }>;
     },

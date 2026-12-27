@@ -890,10 +890,6 @@
   "apps/local/app/components/copy-video-modal.tsx": {
     "local(no-comments)": 7
   },
-  "apps/local/app/components/dependency-selector.tsx": {
-    "local(no-comments)": 2,
-    "typescript(no-non-null-assertion)": 1
-  },
   "apps/local/app/components/duplicate-course-modal.tsx": {
     "eslint(no-restricted-globals)": 1,
     "local(no-comments)": 3
@@ -1489,12 +1485,6 @@
   "apps/local/app/features/course-view/course-warning-count.ts": {
     "local(no-comments)": 2
   },
-  "apps/local/app/features/course-view/dep-group-spine.tsx": {
-    "local(no-comments)": 78
-  },
-  "apps/local/app/features/course-view/dependency-drag.ts": {
-    "typescript(no-non-null-assertion)": 1
-  },
   "apps/local/app/features/course-view/duplicate-course-reducer.ts": {
     "local(no-comments)": 1
   },
@@ -1545,27 +1535,24 @@
     "local(no-unsafe-as)": 2
   },
   "apps/local/app/features/course-view/optimistic-applier.test.ts": {
-    "typescript(no-non-null-assertion)": 43
+    "typescript(no-non-null-assertion)": 40
   },
   "apps/local/app/features/course-view/optimistic-applier.ts": {
     "local(no-comments)": 10,
     "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/course-view/section-card.tsx": {
-    "local(no-comments)": 9,
-    "typescript(no-non-null-assertion)": 1
+    "local(no-comments)": 1
   },
   "apps/local/app/features/course-view/section-context-menu.tsx": {
     "local(no-comments)": 1
   },
   "apps/local/app/features/course-view/section-grid-utils.test.ts": {
-    "local(no-comments)": 1,
     "local(no-unsafe-as)": 4,
-    "typescript(no-non-null-assertion)": 2
+    "typescript(no-non-null-assertion)": 1
   },
   "apps/local/app/features/course-view/section-grid-utils.ts": {
-    "local(no-comments)": 18,
-    "typescript(no-non-null-assertion)": 5
+    "typescript(no-non-null-assertion)": 2
   },
   "apps/local/app/features/course-view/section-grid.tsx": {
     "typescript(no-non-null-assertion)": 1
@@ -1591,8 +1578,7 @@
     "local(no-unsafe-as)": 1
   },
   "apps/local/app/features/course-view/sortable-lesson-item.tsx": {
-    "local(no-comments)": 1,
-    "local(no-unsafe-as)": 4
+    "local(no-unsafe-as)": 2
   },
   "apps/local/app/features/course-view/use-collapsed-ids.ts": {
     "local(no-comments)": 3
@@ -5147,7 +5133,7 @@
   },
   "apps/local/app/services/course-editor-service.ts": {
     "local(no-comments)": 21,
-    "local(no-unsafe-as)": 17
+    "local(no-unsafe-as)": 16
   },
   "apps/local/app/services/course-loader-fs.ts": {
     "local(no-comments)": 9
@@ -5792,7 +5778,7 @@
   },
   "apps/local/app/services/recorder-client/ingest.server.ts": {
     "eslint(no-restricted-globals)": 1,
-    "local(no-comments)": 33,
+    "local(no-comments)": 31,
     "local(no-unsafe-as)": 1,
     "typescript(no-non-null-assertion)": 2
   },

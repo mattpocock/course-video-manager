@@ -56,7 +56,6 @@ function entityIdForEvent(event: CourseEditorEvent): string {
     case "update-lesson-description":
     case "update-lesson-icon":
     case "update-lesson-priority":
-    case "update-lesson-dependencies":
     case "delete-lesson":
     case "move-lesson-to-section":
     case "set-lesson-authoring-status":
@@ -93,11 +92,6 @@ export function applyOptimisticEvent(
       return withPatchedLesson(loaderData, event.lessonId, () => ({
         rev: event.expectedRev + 1,
         priority: event.priority,
-      }));
-    case "update-lesson-dependencies":
-      return withPatchedLesson(loaderData, event.lessonId, () => ({
-        rev: event.expectedRev + 1,
-        dependencies: event.dependencies,
       }));
     case "set-lesson-authoring-status":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
