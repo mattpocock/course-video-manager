@@ -1,4 +1,4 @@
-import { react, type Editor, type TLShape, type TLShapeId } from "tldraw";
+import { Box, react, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { lessonOnDrop } from "@/packages/planning-diagram/flags";
 import type { PlanningStore } from "@/packages/planning-diagram/store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
@@ -19,10 +19,16 @@ export interface LessonMembership {
 const moved = (prev: TLShape, next: TLShape) =>
   prev.x !== next.x || prev.y !== next.y || prev.parentId !== next.parentId;
 
+const resized = (prev: LessonShape, next: LessonShape) =>
+  prev.props.w !== next.props.w || prev.props.h !== next.props.h;
+
 const resizedFromItsCorner = (prev: LessonShape, next: LessonShape) =>
   prev.parentId === next.parentId &&
   (prev.x !== next.x || prev.y !== next.y) &&
-  (prev.props.w !== next.props.w || prev.props.h !== next.props.h);
+  resized(prev, next);
+
+const pageBoxOf = (lessonBox: LessonShape) =>
+  new Box(lessonBox.x, lessonBox.y, lessonBox.props.w, lessonBox.props.h);
 
 export function attachLessonMembership(
   editor: Editor,
@@ -30,6 +36,9 @@ export function attachLessonMembership(
 ): LessonMembership {
   const { store } = deps;
   const dropped = new Set<TLShapeId>();
+  const reboxed = new Set<TLShapeId>();
+  const movedOrResized = new Set<TLShapeId>();
+  const leftBehind = new Set<TLShapeId>();
   const released = new Set<TLShapeId>();
   let quiet = 0;
 
@@ -53,7 +62,10 @@ export function attachLessonMembership(
     );
   };
 
-  const drop = (shapeIds: readonly TLShapeId[]) => {
+  const drop = (
+    shapeIds: readonly TLShapeId[],
+    left: ReadonlySet<TLShapeId> = new Set()
+  ) => {
     const { lessons, goals } = store.getState();
     const live = new Set(lessons.map((l) => l.id));
     const boxes = lessonBoxes(editor).flatMap((box) => {
@@ -69,7 +81,8 @@ export function attachLessonMembership(
       if (!goal) return [];
       const center = editor.getShapePageBounds(shape)?.center;
       if (!center) return [];
-      const lessonId = lessonOnDrop(center, boxes, goal.lessonId);
+      const current = left.has(shapeId) ? null : goal.lessonId;
+      const lessonId = lessonOnDrop(center, boxes, current);
       if (lessonId === goal.lessonId) return [];
       if (!store.setGoalLesson(goal.id, lessonId).ok) return [];
       return [{ goalId: goal.id, before: goal.lessonId, after: lessonId }];
@@ -81,12 +94,54 @@ export function attachLessonMembership(
     recolour(goalIds);
   };
 
+  const goalsUnder = (bounds: Box | undefined) =>
+    goalBoxes(editor).flatMap((goal) => {
+      const centre = editor.getShapePageBounds(goal)?.center;
+      return bounds && centre && bounds.containsPoint(centre) ? [goal.id] : [];
+    });
+
+  const heldOutside = (lessonBox: LessonShape, bounds: Box | undefined) => {
+    const { goals } = store.getState();
+    const held = new Set(
+      goals
+        .filter((g) => g.lessonId === lessonBox.props.lessonId)
+        .map((g) => g.id)
+    );
+    const inside = new Set(goalsUnder(bounds));
+    return goalBoxes(editor)
+      .filter((goal) => held.has(goal.props.goalId) && !inside.has(goal.id))
+      .map((goal) => goal.id);
+  };
+
+  const rebox = () => {
+    for (const lessonBoxId of reboxed) {
+      const lessonBox = editor.getShape(lessonBoxId);
+      if (!isLessonShape(lessonBox)) continue;
+      const bounds = editor.getShapePageBounds(lessonBox);
+      for (const goalId of goalsUnder(bounds)) dropped.add(goalId);
+      if (!movedOrResized.has(lessonBoxId)) continue;
+      for (const goalId of heldOutside(lessonBox, bounds)) {
+        dropped.add(goalId);
+        leftBehind.add(goalId);
+      }
+    }
+    reboxed.clear();
+    movedOrResized.clear();
+  };
+
   const settle = () => {
-    if (isMidGesture(editor)) return;
+    if (isMidGesture(editor) || editor.isIn("select.resizing")) return;
+    rebox();
     const shapeIds = [...dropped];
+    const left = new Set(leftBehind);
     dropped.clear();
-    if (shapeIds.length > 0) drop(shapeIds);
+    leftBehind.clear();
+    if (shapeIds.length > 0) drop(shapeIds, left);
     contain();
+  };
+
+  const reconsiderUnder = (lessonBox: LessonShape) => {
+    for (const goalId of goalsUnder(pageBoxOf(lessonBox))) dropped.add(goalId);
   };
 
   const recolour = (goalIds: readonly string[]) => {
@@ -144,21 +199,27 @@ export function attachLessonMembership(
   const cleanups = [
     editor.sideEffects.registerBeforeDeleteHandler("shape", (shape) => {
       if (released.has(shape.id)) return false;
-      if (isLessonShape(shape)) letGoOfGoals(shape);
+      if (!isLessonShape(shape)) return;
+      if (quiet === 0 && !deps.replaying()) reconsiderUnder(shape);
+      letGoOfGoals(shape);
     }),
     editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
-      if (!isLearningGoalShape(shape) || quiet > 0 || deps.replaying()) return;
-      dropped.add(shape.id);
+      if (quiet > 0 || deps.replaying()) return;
+      if (isLearningGoalShape(shape)) dropped.add(shape.id);
+      if (isLessonShape(shape)) reboxed.add(shape.id);
     }),
     editor.sideEffects.registerAfterChangeHandler("shape", (prev, next) => {
-      if (quiet > 0 || deps.replaying() || !moved(prev, next)) return;
+      if (quiet > 0 || deps.replaying()) return;
       if (isLearningGoalShape(next)) {
-        dropped.add(next.id);
+        if (moved(prev, next)) dropped.add(next.id);
         return;
       }
-      if (isLessonShape(prev) && isLessonShape(next)) {
-        if (resizedFromItsCorner(prev, next)) keepGoalsStill(prev, next);
-      }
+      if (!isLessonShape(prev) || !isLessonShape(next)) return;
+      if (!moved(prev, next) && !resized(prev, next)) return;
+      if (resizedFromItsCorner(prev, next)) keepGoalsStill(prev, next);
+      if (!reboxed.has(next.id)) reconsiderUnder(prev);
+      reboxed.add(next.id);
+      movedOrResized.add(next.id);
     }),
     editor.sideEffects.registerOperationCompleteHandler(() => {
       released.clear();
