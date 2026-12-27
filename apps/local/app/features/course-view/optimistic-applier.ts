@@ -357,7 +357,7 @@ function applyMoveLessonsToSection(
  * lesson's `order` changes and no section's path is ever touched by a move
  * (see `lesson-move-planner.ts`) — `attachDerivedPaths` at the end just
  * re-projects every path fresh from title + membership. Untouched sections
- * keep their reference so the measured dep-group spine avoids re-measuring.
+ * keep their reference.
  * See mattpocock/personal-wiki#989 and
  * mattpocock/personal-wiki#990.
  */
