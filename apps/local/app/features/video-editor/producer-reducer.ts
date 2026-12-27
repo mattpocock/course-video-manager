@@ -19,6 +19,12 @@ export namespace producerReducer {
     "transcribed" | "clips" | "targetClipMockup"
   >;
 
+  export type SavedConversation = {
+    videoId: string;
+    heard: Heard;
+    entries: Entry[];
+  };
+
   export type Turn = {
     id: number;
     status: "streaming" | "failed";
@@ -44,18 +50,22 @@ export namespace producerReducer {
     | { type: "suggestions-closed" }
     | { type: "editor-context-changed"; context: EditorContext }
     | { type: "refresh-clicked" }
+    | { type: "clear-clicked" }
     | { type: "message-sent"; text: string }
     | { type: "retry-clicked" }
     | { type: "reply-chunk-received"; turnId: number; text: string }
     | { type: "reply-finished"; turnId: number }
     | { type: "reply-failed"; turnId: number };
 
-  export type Effect = {
-    type: "stream-reply";
-    turnId: number;
-    videoId: string;
-    entries: Entry[];
-  };
+  export type Effect =
+    | {
+        type: "stream-reply";
+        turnId: number;
+        videoId: string;
+        entries: Entry[];
+      }
+    | { type: "save-conversation"; conversation: SavedConversation }
+    | { type: "forget-conversation" };
 }
 
 type State = producerReducer.State;
@@ -65,18 +75,34 @@ type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
 export const createInitialProducerState = (input: {
   videoId: string;
-}): State => ({
-  videoId: input.videoId,
-  open: false,
-  context: null,
-  heard: { transcribed: [], clips: [], targetClipMockup: null },
-  catchingUp: false,
-  entries: [],
-  turn: null,
-  nextTurnId: 1,
-  stream: null,
-  teleprompter: { id: 0, text: "" },
-});
+  saved?: producerReducer.SavedConversation | null;
+}): State => {
+  const saved = input.saved ?? null;
+  const sameVideo = saved?.videoId === input.videoId;
+  const lastReply = saved?.entries.findLast((entry) => entry.kind === "reply");
+  return {
+    videoId: input.videoId,
+    open: false,
+    context: null,
+    heard: saved?.heard ?? {
+      transcribed: [],
+      clips: [],
+      targetClipMockup: null,
+    },
+    catchingUp: false,
+    entries: saved?.entries ?? [],
+    turn: null,
+    nextTurnId: 1,
+    stream: null,
+    teleprompter: {
+      id: 0,
+      text:
+        sameVideo && lastReply?.kind === "reply"
+          ? (readLastSuggestion(lastReply.text) ?? "")
+          : "",
+    },
+  };
+};
 
 const ask = (state: State, exec: Exec): State => {
   if (state.stream) exec.stop(state.stream);
@@ -236,11 +262,22 @@ const currentTurn = (state: State, turnId: number) =>
     ? state.turn
     : null;
 
-export const producerStateReducer: EffectReducer<State, Action, Effect> = (
-  state,
-  action,
-  exec
-) => {
+const cleared = (state: State, exec: Exec): State => {
+  if (state.stream) exec.stop(state.stream);
+  return startIfReady(
+    {
+      ...state,
+      entries: [],
+      turn: null,
+      stream: null,
+      catchingUp: false,
+      teleprompter: { id: state.teleprompter.id, text: "" },
+    },
+    exec
+  );
+};
+
+const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
   switch (action.type) {
     case "suggestions-opened": {
       if (state.open) return state;
@@ -279,6 +316,9 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
         ? ask(state, exec)
         : state;
 
+    case "clear-clicked":
+      return cleared(state, exec);
+
     case "reply-chunk-received": {
       const turn = currentTurn(state, action.turnId);
       return turn ? chunkReceived(state, turn, action.text) : state;
@@ -296,6 +336,28 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
         : state;
     }
   }
+};
+
+export const producerStateReducer: EffectReducer<State, Action, Effect> = (
+  state,
+  action,
+  exec
+) => {
+  const next = reduce(state, action, exec);
+  if (next.entries === state.entries) return next;
+  if (next.entries.length === 0) {
+    exec({ type: "forget-conversation" });
+  } else {
+    exec({
+      type: "save-conversation",
+      conversation: {
+        videoId: next.videoId,
+        heard: next.heard,
+        entries: next.entries,
+      },
+    });
+  }
+  return next;
 };
 
 export const getProducerTeleprompterSuggestion = (
