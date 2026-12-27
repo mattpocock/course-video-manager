@@ -24,10 +24,7 @@ import {
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
 import { NO_LESSON_COLOUR, colourHex } from "./section-colours";
-import {
-  ORDER_VIOLATION_STYLES,
-  type OrderViolationKind,
-} from "./canvas-flags";
+import { OrderFlagPills } from "./order-flag-pills";
 import { PriorityBadge } from "./priority-badge";
 import { GoalDescriptionInput } from "./goal-description-input";
 import { TitleInput } from "./title-input";
@@ -140,6 +137,9 @@ function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
         ...sectionBadge(runtime, sectionId),
         orderViolations:
           runtime.flags.get().goals.get(shape.props.goalId) ?? [],
+        orderFlagPreview: runtime.orderFlagPreview
+          .get()
+          ?.goals.get(shape.props.goalId),
         status: boxStatus(goal, shape.props.seenTitle),
         flags: goalFlagLabels(runtime, shape.props.goalId),
       };
@@ -212,9 +212,10 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
               <span className="break-words">{view.sectionTitle}</span>
             </span>
             <PriorityBadge priority={view.priority} />
-            {view.orderViolations.map((kind) => (
-              <OrderViolationBadge key={kind} kind={kind} />
-            ))}
+            <OrderFlagPills
+              kinds={view.orderViolations}
+              preview={view.orderFlagPreview}
+            />
             {view.flags.map((label) => (
               <span
                 key={label}
@@ -307,20 +308,6 @@ function useFitHeight(shape: LearningGoalShape, rendered: boolean) {
     return () => observer.disconnect();
   }, [editor, rendered, shape.props.h]);
   return content;
-}
-
-function OrderViolationBadge({ kind }: { kind: OrderViolationKind }) {
-  const { label, pill } = ORDER_VIOLATION_STYLES[kind];
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-        pill
-      )}
-    >
-      {label}
-    </span>
-  );
 }
 
 function RenamedBadge({

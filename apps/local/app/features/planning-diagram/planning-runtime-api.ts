@@ -8,7 +8,9 @@ import type {
   PlanningState,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
+import type { LessonMove } from "@/packages/lesson-reorder";
 import type { CanvasFlags } from "./canvas-flags";
+import type { OrderFlagPreview } from "./order-flag-preview";
 import type { DescriptionVisibility } from "./goal-descriptions";
 import type { LessonBoxUpkeep } from "./lesson-box-upkeep";
 import type { LessonDeletion } from "./lesson-deletion";
@@ -29,6 +31,7 @@ export interface PlanningRuntime {
   readonly drift: Signal<DriftReport<TLShapeId>>;
   readonly flags: Signal<CanvasFlags<TLShapeId>>;
   readonly ambiguityFlags: Signal<AmbiguityFlag[]>;
+  readonly orderFlagPreview: Signal<OrderFlagPreview | null>;
   readonly sectionColours: Signal<Record<string, SectionColourName>>;
   readonly descriptions: DescriptionVisibility;
   readonly videos: LessonVideos;
@@ -50,6 +53,7 @@ export interface PlanningRuntime {
     beforeLessonId?: string | null
   ): void;
   reorderLessons(sectionId: string, lessonIds: readonly string[]): void;
+  previewLessonMove(move: LessonMove | null): void;
   addLesson(sectionId: string, title: string): void;
   placeLesson(
     lessonId: string,

@@ -15,10 +15,12 @@
 (* Lesson order is rows too: a Lesson moved into another Section, before  *)
 (* a Lesson there or at its end, goes in the goal store's line with that  *)
 (* anchor and no Rev. Its box carries its Section in the document. Not    *)
-(* modelled: a reorder within a Section, Lessons added or deleted.        *)
+(* modelled: a reorder within a Section, Lessons added or deleted. The    *)
+(* tray's Undo toast sends one more such move (back before the Lesson     *)
+(* that followed it there, or at the end), so MoveLesson covers it.       *)
 (*                                                                         *)
 (* Not modelled: placements, the content of a layout, the save delay's    *)
-(* length, flush on hide, loop refusals, undo, other writers.             *)
+(* length, flush on hide, loop refusals, canvas undo, other writers.       *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
 

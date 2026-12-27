@@ -1,4 +1,10 @@
-import { createContext, useContext, useRef, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   closestCenter,
   DndContext,
@@ -11,9 +17,21 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useValue } from "tldraw";
-import type { LessonDrop } from "@/packages/lesson-reorder";
+import { toast } from "@/components/ui/toast";
+import {
+  resolveLessonMove,
+  undoLessonMove,
+  type LessonDrop,
+  type LessonMove,
+} from "@/packages/lesson-reorder";
 import { useLessonReorderDrag } from "@/packages/lesson-reorder/sortable";
 import type { PlanningLesson } from "@/packages/planning-diagram/store";
+import {
+  applyLessonMove,
+  orderFlagChange,
+  orderFlagDelta,
+  type OrderFlagDelta,
+} from "./order-flag-preview";
 import type { PlanningRuntime } from "./planning-runtime";
 
 const OVERLAY_ATTRIBUTE = "data-tray-lesson-overlay";
@@ -53,24 +71,25 @@ export function TrayLessonDrag({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   );
 
+  const droppedLessonId = useRef<string | null>(null);
   const drag = useLessonReorderDrag<PlanningLesson>({
     sections,
     selectedLessonIds: null,
-    onMove: (move) => {
-      if (move.kind === "reorder") {
-        runtime.reorderLessons(move.sectionId, move.lessonIds);
-        return;
-      }
-      for (const lessonId of move.lessonIds) {
-        runtime.moveLessonToSection(
-          lessonId,
-          move.targetSectionId,
-          move.beforeLessonId
-        );
-      }
-    },
+    onMove: (move) =>
+      moveWithUndo(runtime, sections, move, droppedLessonId.current),
     onClearSelection: () => {},
   });
+
+  const lessonId = drag.activeLesson?.id ?? null;
+  const drop = drag.dropIndicator;
+  useEffect(() => {
+    const move =
+      lessonId && drop
+        ? resolveLessonMove({ sections, lessonId, drop, bulkLessonIds: null })
+        : null;
+    runtime.previewLessonMove(move);
+  }, [runtime, sections, lessonId, drop]);
+  useEffect(() => () => runtime.previewLessonMove(null), [runtime]);
 
   const inTray: CollisionDetection = (args) => {
     const tray = trayRef.current?.getBoundingClientRect();
@@ -88,6 +107,7 @@ export function TrayLessonDrag({
   };
 
   const onDragEnd = (event: DragEndEvent) => {
+    droppedLessonId.current = String(event.active.id);
     if (!event.over) {
       const client = dropPoint(event);
       if (client && isOnCanvas(client)) {
@@ -146,4 +166,33 @@ const isOnCanvas = (client: { x: number; y: number }) => {
     .elementsFromPoint(client.x, client.y)
     .find((el) => el.closest(`[${OVERLAY_ATTRIBUTE}]`) === null);
   return top?.closest(".tl-container") != null;
+};
+
+function moveWithUndo(
+  runtime: PlanningRuntime,
+  sections: readonly { id: string; lessons: readonly PlanningLesson[] }[],
+  move: LessonMove,
+  lessonId: string | null
+) {
+  const before = runtime.state.get();
+  const undo = undoLessonMove(sections, move);
+  applyLessonMove(runtime, move);
+  const title =
+    before.lessons.find((l) => l.id === lessonId)?.title || "Untitled Lesson";
+  toast(
+    `Moved “${title}”. ${flagSentence(orderFlagDelta(before, runtime.state.get()))}`,
+    {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          for (const step of undo) applyLessonMove(runtime, step);
+        },
+      },
+    }
+  );
+}
+
+const flagSentence = (delta: OrderFlagDelta) => {
+  const change = orderFlagChange(delta);
+  return change === "no flag change" ? "No flag change." : `Flags: ${change}.`;
 };
