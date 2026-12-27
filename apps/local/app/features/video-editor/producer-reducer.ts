@@ -46,6 +46,8 @@ export namespace producerReducer {
     | { type: "editor-context-changed"; context: EditorContext }
     | { type: "refresh-clicked" }
     | { type: "clear-clicked" }
+    | { type: "message-sent"; text: string }
+    | { type: "retry-clicked" }
     | { type: "reply-chunk-received"; turnId: number; text: string }
     | { type: "reply-finished"; turnId: number }
     | { type: "reply-failed"; turnId: number };
@@ -190,6 +192,15 @@ const replyFinished = (state: State, turn: producerReducer.Turn): State => {
   };
 };
 
+const messageSent = (state: State, message: string, exec: Exec): State => {
+  const text = message.trim();
+  if (!state.open || state.entries.length === 0 || text === "") return state;
+  return ask(
+    { ...state, entries: [...state.entries, { kind: "author-message", text }] },
+    exec
+  );
+};
+
 const isAwaitingReply = (state: State) => {
   const last = state.entries.at(-1);
   return last !== undefined && last.kind !== "reply";
@@ -245,6 +256,13 @@ const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
 
     case "clear-clicked":
       return cleared(state, exec);
+    case "message-sent":
+      return messageSent(state, action.text, exec);
+
+    case "retry-clicked":
+      return state.open && state.turn?.status === "failed"
+        ? ask(state, exec)
+        : state;
 
     case "reply-chunk-received": {
       const turn = currentTurn(state, action.turnId);

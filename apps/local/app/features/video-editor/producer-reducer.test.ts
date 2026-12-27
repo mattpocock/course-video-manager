@@ -245,6 +245,97 @@ describe("the Producer", () => {
     });
   });
 
+  describe("the author's messages", () => {
+    it("a message joins the conversation and asks for a reply", () => {
+      const t = answered("<suggestion>And now a union.</suggestion>").send({
+        type: "message-sent",
+        text: "  Keep it shorter.  ",
+      });
+
+      const entries = [
+        brief,
+        { kind: "reply", text: "<suggestion>And now a union.</suggestion>" },
+        { kind: "author-message", text: "Keep it shorter." },
+      ];
+      expect(t.getState().entries).toEqual(entries);
+      expect(asked(t).at(-1)).toEqual({
+        type: "stream-reply",
+        turnId: 2,
+        videoId: "v1",
+        entries,
+      });
+    });
+
+    it("a message sent while a reply streams cancels it, and goes with the events into the next turn", () => {
+      const t = opened()
+        .send(chunk(1, "<suggestion>Hel"))
+        .send({ type: "message-sent", text: "Start with the union." });
+
+      expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
+      expect(asked(t).at(-1)).toMatchObject({
+        type: "stream-reply",
+        turnId: 2,
+        entries: [
+          brief,
+          { kind: "author-message", text: "Start with the union." },
+        ],
+      });
+    });
+
+    it("an empty message says nothing", () => {
+      const t = answered("<suggestion>And now a union.</suggestion>");
+      t.resetExec();
+      t.send({ type: "message-sent", text: "   " });
+
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+      ]);
+      expect(t.getEffects()).toEqual([]);
+    });
+
+    it("says nothing while Suggestions are closed", () => {
+      const t = answered("<suggestion>And now a union.</suggestion>").send({
+        type: "suggestions-closed",
+      });
+      t.resetExec();
+      t.send({ type: "message-sent", text: "Keep it shorter." });
+
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+      ]);
+      expect(t.getEffects()).toEqual([]);
+    });
+  });
+
+  it("a failed turn keeps its events, and Retry asks again with them", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send({ type: "message-sent", text: "Keep it shorter." })
+      .send(transcribedC2)
+      .send({ type: "reply-failed", turnId: 3 });
+    expect(t.getState().turn?.status).toBe("failed");
+    const kept = ["brief", "reply", "author-message", "clip-transcribed"];
+    expect(t.getState().entries.map((e) => e.kind)).toEqual(kept);
+
+    t.send({ type: "retry-clicked" });
+    expect(t.getState().turn?.status).toBe("streaming");
+    expect(t.getEffects().at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 4,
+      entries: kept.map((kind) => ({ kind })),
+    });
+  });
+
+  it("Retry does nothing unless a turn has failed", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>");
+    t.resetExec();
+    t.send({ type: "retry-clicked" });
+
+    expect(t.getEffects()).toEqual([]);
+    expect(t.getState().entries.map((e) => e.kind)).toEqual(["brief", "reply"]);
+  });
+
   it("Refresh asks for a new reply to the latest turn, replacing the last reply", () => {
     const t = answered("<suggestion>And now a union.</suggestion>").send({
       type: "refresh-clicked",
