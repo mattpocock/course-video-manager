@@ -50,6 +50,8 @@ interface LessonCanvas {
 
 const NEW_LESSON_TITLE = "New lesson";
 
+const DROPPED_LESSON_GRAB_OFFSET_Y = 24;
+
 export function createLessonPlacing(
   editor: Editor,
   deps: LessonCanvas & {
@@ -65,6 +67,14 @@ export function createLessonPlacing(
   };
   return {
     placeLesson,
+    dropLessonOnCanvas(lessonId: string, client: Point) {
+      if (editor.getInstanceState().isReadonly) return undefined;
+      const point = editor.screenToPage(client);
+      return placeLesson(lessonId, {
+        x: point.x - LESSON_BOX_WIDTH / 2,
+        y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
+      });
+    },
     addLessonAt(sectionId: string, at: Point) {
       const added = deps.store.addLesson({
         sectionId,

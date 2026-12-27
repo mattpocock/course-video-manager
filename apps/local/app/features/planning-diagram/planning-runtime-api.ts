@@ -45,10 +45,15 @@ export interface PlanningRuntime {
   renameLesson(lessonId: string, title: string): void;
   moveLesson(lessonId: string, direction: "up" | "down"): void;
   moveLessonToSection(lessonId: string, sectionId: string): void;
+  reorderLessons(sectionId: string, lessonIds: readonly string[]): void;
   addLesson(sectionId: string, title: string): void;
   placeLesson(
     lessonId: string,
     at?: { x: number; y: number }
+  ): TLShapeId | undefined;
+  dropLessonOnCanvas(
+    lessonId: string,
+    client: { x: number; y: number }
   ): TLShapeId | undefined;
   addLessonAt(
     sectionId: string,

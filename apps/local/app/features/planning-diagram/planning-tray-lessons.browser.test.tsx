@@ -2,12 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react/pure";
 import { page, userEvent } from "@vitest/browser/context";
 import { removeStoredByPrefix } from "@/hooks/use-local-storage";
-import { createDatabasePlanningStore } from "@/packages/planning-diagram/database-store";
+import {
+  createDatabasePlanningStore,
+  type SectionWrite,
+  type SectionWriteAnswer,
+} from "@/packages/planning-diagram/database-store";
 import {
   createInMemoryPlanningStore,
   type PlanningSeed,
+  type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
+import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
 import {
   arrowCount,
   boxOf,
@@ -129,8 +135,12 @@ describe("the tray, in the Course's order", () => {
       lesson
         .getByRole("button")
         .elements()
-        .map((b) => b.textContent)
-    ).toEqual(["Read a synthetic annotationP2", "Write a synthetic genericP2"]);
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent)
+    ).toEqual([
+      "Drag Synthetic Lesson",
+      "Read a synthetic annotationP2",
+      "Write a synthetic genericP2",
+    ]);
     await expect
       .element(
         inTray()
@@ -298,5 +308,239 @@ describe("Add Lesson in a Section header's menu", () => {
 
     expect(lessonBoxOf("saved-fresh")).toBeDefined();
     expect(current().drift.get().deletedLessonBoxes).toEqual([]);
+  });
+});
+
+const pointerAt = (
+  type: "pointerdown" | "pointermove" | "pointerup",
+  target: EventTarget,
+  at: { x: number; y: number }
+) =>
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: at.x,
+      clientY: at.y,
+      isPrimary: true,
+      button: 0,
+      buttons: type === "pointerup" ? 0 : 1,
+      pointerId: 1,
+      pointerType: "mouse",
+    })
+  );
+
+const centre = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+const lessonRegion = (title: string) =>
+  inTray().getByRole("region", { name: title, exact: true }).element();
+
+async function pickUp(title: string) {
+  const grip = inTray()
+    .getByRole("button", { name: `Drag ${title}`, exact: true })
+    .element();
+  const start = centre(grip);
+  pointerAt("pointerdown", grip, start);
+  pointerAt("pointermove", document, { x: start.x, y: start.y + 10 });
+  await nextFrame();
+  await nextFrame();
+  const moveTo = async (at: { x: number; y: number }) => {
+    pointerAt("pointermove", document, { x: at.x, y: (start.y + at.y) / 2 });
+    await nextFrame();
+    pointerAt("pointermove", document, at);
+    await nextFrame();
+    await nextFrame();
+    return at;
+  };
+  let last = start;
+  return {
+    async over(other: string, side: "before" | "after") {
+      const target = centre(lessonRegion(other));
+      const shift = side === "before" ? -4 : 4;
+      last = await moveTo({ x: start.x, y: target.y + shift });
+    },
+    async to(at: { x: number; y: number }) {
+      last = await moveTo(at);
+    },
+    async drop() {
+      pointerAt("pointerup", document, last);
+      await nextFrame();
+      await nextFrame();
+    },
+  };
+}
+
+const order = (store: PlanningStore, sectionId: string) =>
+  store
+    .getState()
+    .lessons.filter((l) => l.sectionId === sectionId)
+    .map((l) => l.id);
+
+const trayHeadings = () =>
+  inTray()
+    .getByRole("heading")
+    .elements()
+    .map((h) => h.textContent);
+
+function openWithDatabase(
+  answer: (write: SectionWrite) => SectionWriteAnswer = () => ({ ok: true })
+) {
+  const writes: SectionWrite[] = [];
+  const refusals: string[] = [];
+  const store = createDatabasePlanningStore({
+    seed: trayLessonSeed,
+    newId: nextId,
+    database: {
+      write: () => Promise.resolve({ ok: true }),
+      writeDependency: () => Promise.resolve({ ok: true }),
+      writeSection: (write) => {
+        writes.push(write);
+        return Promise.resolve(answer(write));
+      },
+    },
+    onRefused: (message) => refusals.push(message),
+    onLoopRefused: () => {},
+    onFailed: () => {},
+    revalidate: () => store.adoptDatabase(trayLessonSeed),
+  });
+  return { store, writes, refusals };
+}
+
+const onCanvas = () => {
+  const tray = inTray().element().getBoundingClientRect();
+  return { x: tray.left / 2, y: tray.top + tray.height / 2 };
+};
+
+const openTrayOn = async (store: PlanningStore) => {
+  await openDiagramOn(store);
+  current().unplace(goalBoxes(editor).map((box) => box.id));
+  await nextFrame();
+  showTray();
+};
+
+describe("dragging a Lesson by its grip in the tray", () => {
+  it("reorders its Section at once, in the tray, and saves the new order", async () => {
+    const { store, writes } = openWithDatabase();
+    await openTrayOn(store);
+
+    const drag = await pickUp("Second Lesson");
+    await drag.over("Synthetic Lesson", "before");
+    await expect
+      .element(inTray().getByRole("separator", { name: "Drop here" }))
+      .toBeInTheDocument();
+    await drag.drop();
+
+    expect(order(store, "section-1")).toEqual(["lesson-2", "lesson-1"]);
+    expect(trayHeadings().slice(3, 5)).toEqual([
+      "Second Lesson",
+      "Synthetic Lesson",
+    ]);
+    await store.settled();
+    expect(writes).toEqual([
+      {
+        type: "reorder-lessons",
+        sectionId: "section-1",
+        lessonIds: ["lesson-2", "lesson-1"],
+      },
+    ]);
+  });
+
+  it("puts the order back and says why when the database refuses it", async () => {
+    const { store, refusals } = openWithDatabase(() => ({
+      ok: false,
+      refused: "Changed elsewhere",
+    }));
+    await openTrayOn(store);
+
+    const drag = await pickUp("Synthetic Lesson");
+    await drag.over("Second Lesson", "after");
+    await drag.drop();
+    await store.settled();
+
+    expect(refusals).toEqual(["Changed elsewhere"]);
+    expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
+  });
+
+  it("lists every Lesson while dragging, placed ones included, and hides them again after", async () => {
+    await openWithEverythingUnplaced();
+    current().placeLesson("lesson-3", { x: 2000, y: 2000 });
+    await nextFrame();
+    await expect
+      .element(inTray().getByRole("heading", { name: "Third Lesson" }))
+      .not.toBeInTheDocument();
+
+    const drag = await pickUp("Second Lesson");
+
+    const third = inTray().getByRole("region", { name: "Third Lesson" });
+    await expect.element(third.getByText("Placed")).toBeInTheDocument();
+    await drag.drop();
+    await expect
+      .element(inTray().getByRole("heading", { name: "Third Lesson" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("sends nothing for a drop where the Lesson already is, a drop into another Section, or Escape", async () => {
+    const { store, writes } = openWithDatabase();
+    await openTrayOn(store);
+
+    let drag = await pickUp("Second Lesson");
+    await drag.over("Second Lesson", "before");
+    await drag.drop();
+    drag = await pickUp("Third Lesson");
+    await drag.over("Synthetic Lesson", "before");
+    await drag.drop();
+    drag = await pickUp("Synthetic Lesson");
+    await drag.over("Second Lesson", "after");
+    await userEvent.keyboard("{Escape}");
+    await drag.drop();
+
+    await store.settled();
+    expect(writes).toEqual([]);
+    expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
+    expect(order(store, "section-2")).toEqual(["lesson-3"]);
+  });
+
+  it("places an unplaced Lesson dropped on the canvas, with its unplaced goals, where the tray's drag places it", async () => {
+    const store = await openWithEverythingUnplaced();
+    const at = onCanvas();
+
+    const drag = await pickUp("Synthetic Lesson");
+    await drag.to(at);
+    await drag.drop();
+
+    const box = lessonBoxOf("lesson-1");
+    if (!box) throw new Error("no Lesson box");
+    const point = editor.screenToPage(at);
+    expect(box.x).toBeCloseTo(point.x - LESSON_BOX_WIDTH / 2);
+    expect(box.y).toBeCloseTo(point.y - 24);
+    expect(
+      goalBoxes(editor)
+        .map((g) => g.props.goalId)
+        .sort()
+    ).toEqual(["a", "b"]);
+    expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
+  });
+
+  it("does nothing when a placed Lesson is dropped on the canvas", async () => {
+    await openWithEverythingUnplaced();
+    current().placeLesson("lesson-1", { x: 2000, y: 2000 });
+    await nextFrame();
+    current().unplace([boxOf("a").id]);
+    await nextFrame();
+
+    const drag = await pickUp("Synthetic Lesson");
+    await drag.to(onCanvas());
+    await drag.drop();
+
+    const boxes = lessonBoxes(editor).filter(
+      (b) => b.props.lessonId === "lesson-1"
+    );
+    expect(boxes.map((b) => ({ x: b.x, y: b.y }))).toEqual([
+      { x: 2000, y: 2000 },
+    ]);
+    expect(goalBoxes(editor).map((g) => g.props.goalId)).toEqual(["b"]);
   });
 });

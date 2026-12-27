@@ -91,6 +91,14 @@ export interface PlanningStore {
    */
   moveLesson(lessonId: string, direction: "up" | "down"): PlanningWriteResult;
   /**
+   * Puts a Section's Lessons in the order given, which must name exactly its
+   * Lessons. The order it already has, a no-op.
+   */
+  reorderLessons(
+    sectionId: string,
+    lessonIds: readonly string[]
+  ): PlanningWriteResult;
+  /**
    * Moves the Lesson to the end of another Section, and its goals with it.
    * Its own Section, a no-op.
    */
@@ -389,6 +397,31 @@ export function createInMemoryPlanningStore(
         ...state,
         lessons: state.lessons.map((l) =>
           l === moving ? other : l === other ? moving : l
+        ),
+      });
+      return { ok: true };
+    },
+    reorderLessons(sectionId, lessonIds) {
+      if (!hasSection(sectionId)) {
+        return { ok: false, reason: "missing-section", sectionId };
+      }
+      const current = state.lessons.filter((l) => l.sectionId === sectionId);
+      const stray = lessonIds.find((id) => !current.some((l) => l.id === id));
+      if (stray !== undefined) {
+        return { ok: false, reason: "missing-lesson", lessonId: stray };
+      }
+      const left = current.find((l) => !lessonIds.includes(l.id));
+      if (left)
+        return { ok: false, reason: "missing-lesson", lessonId: left.id };
+      if (current.every((l, i) => l.id === lessonIds[i])) return { ok: true };
+      const reordered = lessonIds.flatMap((id) =>
+        current.filter((l) => l.id === id)
+      );
+      let next = 0;
+      commit({
+        ...state,
+        lessons: state.lessons.map((l) =>
+          l.sectionId === sectionId ? (reordered[next++] ?? l) : l
         ),
       });
       return { ok: true };
