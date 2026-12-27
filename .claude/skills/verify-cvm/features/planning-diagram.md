@@ -60,7 +60,10 @@ colours) is saved per Course in `planning_diagram`.
   Lesson has no box. A goal box in a Lesson with a box is that box's child
   shape, and its Placement is relative to the box, so dragging a Lesson box
   carries its goals and writes only the Lesson's Placement (resizing it moves
-  nothing); goals it ends up covering keep their own Lesson. A goal moved to
+  nothing). Making, placing, moving or resizing a Lesson box, or its
+  automatic grow, puts a goal whose centre it alone now covers in that Lesson,
+  and a goal of its Lesson the box leaves behind leaves it, staying where it
+  is. A goal moved to
   another Lesson elsewhere (`cvm learning-goal set-lesson`) is drawn inside
   the new box at its relative spot, clamped into it. Undo moves a box back
   but leaves its Lesson. Nothing snaps. A box
