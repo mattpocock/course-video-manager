@@ -103,7 +103,8 @@ export function useProducer(input: {
               dispatch({ type: "reply-chunk-received", turnId, text });
             }
           }
-          dispatch({ type: "reply-finished", turnId });
+          const { usage } = readProducerReply(received);
+          dispatch({ type: "reply-finished", turnId, usage });
         })().catch(() => {
           if (!controller.signal.aborted) {
             dispatch({ type: "reply-failed", turnId });

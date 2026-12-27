@@ -2,10 +2,12 @@ import type { EffectEntity, EffectReducer } from "use-effect-reducer";
 import { closeOpenBold } from "@/lib/close-open-bold";
 import { MOST_RECENT_CLIP_COUNT } from "@/prompts/generate-suggest-next-clip";
 import {
+  estimateProducerTokens,
   readLastSuggestion,
   type ProducerContextSource,
   type ProducerEntry,
   type ProducerRepoFile,
+  type ProducerUsage,
 } from "@/prompts/producer";
 import {
   ALL_SOURCES_INCLUDED,
@@ -29,10 +31,13 @@ export namespace producerReducer {
     "transcribed" | "clips" | "targetClipMockup"
   >;
 
+  export type Usage = ProducerUsage & { sentEntries: number };
+
   export type SavedConversation = {
     videoId: string;
     heard: Heard;
     entries: Entry[];
+    usage?: Usage;
   };
 
   export type Turn = {
@@ -56,6 +61,7 @@ export namespace producerReducer {
     heard: Heard;
     catchingUp: boolean;
     entries: Entry[];
+    usage: Usage | null;
     turn: Turn | null;
     nextTurnId: number;
     stream: EffectEntity<State, Action> | null;
@@ -89,7 +95,7 @@ export namespace producerReducer {
         files: readonly ProducerRepoFile[];
       }
     | { type: "reply-chunk-received"; turnId: number; text: string }
-    | { type: "reply-finished"; turnId: number }
+    | { type: "reply-finished"; turnId: number; usage?: ProducerUsage | null }
     | { type: "reply-failed"; turnId: number };
 
   export type Effect =
@@ -121,13 +127,19 @@ const restored = (
   saved: producerReducer.SavedConversation | null
 ) => {
   if (!saved) {
-    return { heardVideoId: videoId, heard: NOTHING_HEARD, entries: [] };
+    return {
+      heardVideoId: videoId,
+      heard: NOTHING_HEARD,
+      entries: [],
+      usage: null,
+    };
   }
   const lastReply = saved.entries.findLast((entry) => entry.kind === "reply");
   return {
     heardVideoId: saved.videoId,
     heard: saved.heard,
     entries: saved.entries,
+    usage: saved.usage ?? null,
     suggestion:
       saved.videoId === videoId && lastReply?.kind === "reply"
         ? (readLastSuggestion(lastReply.text) ?? "")
@@ -442,7 +454,11 @@ const chunkReceived = (
   };
 };
 
-const replyFinished = (state: State, turn: producerReducer.Turn): State => {
+const replyFinished = (
+  state: State,
+  turn: producerReducer.Turn,
+  usage: ProducerUsage | null | undefined
+): State => {
   if (turn.text.trim() === "") {
     return { ...state, turn: { ...turn, status: "failed" }, stream: null };
   }
@@ -453,6 +469,7 @@ const replyFinished = (state: State, turn: producerReducer.Turn): State => {
       { kind: "reply", text: turn.text },
       ...state.entries.slice(turn.entryCount),
     ],
+    usage: usage ? { ...usage, sentEntries: turn.entryCount } : state.usage,
     turn: null,
     stream: null,
     teleprompter: turn.suggested
@@ -489,6 +506,7 @@ const cleared = (state: State, exec: Exec): State => {
     {
       ...state,
       entries: [],
+      usage: null,
       turn: null,
       stream: null,
       catchingUp: false,
@@ -624,7 +642,7 @@ const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
 
     case "reply-finished": {
       const turn = currentTurn(state, action.turnId);
-      return turn ? replyFinished(state, turn) : state;
+      return turn ? replyFinished(state, turn, action.usage) : state;
     }
 
     case "reply-failed": {
@@ -652,6 +670,7 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
         videoId: next.heardVideoId,
         heard: next.heard,
         entries: next.entries,
+        ...(next.usage ? { usage: next.usage } : {}),
       },
     });
   }
@@ -670,3 +689,17 @@ export const getProducerTeleprompterSuggestion = (
         ),
       }
     : null;
+
+export const PRODUCER_LENGTH_WARNING_AT = 0.8;
+
+export const getProducerLengthWarning = (
+  state: State
+): { percent: number } | null => {
+  if (!state.usage) return null;
+  const { inputTokens, contextWindow, sentEntries } = state.usage;
+  const since = estimateProducerTokens(state.entries.slice(sentEntries));
+  const share = (inputTokens + since) / contextWindow;
+  return share >= PRODUCER_LENGTH_WARNING_AT
+    ? { percent: Math.round(share * 100) }
+    : null;
+};

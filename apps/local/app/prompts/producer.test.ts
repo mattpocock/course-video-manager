@@ -5,6 +5,8 @@ import {
   fakeProducerSuggestion,
 } from "@/services/fake-writer-model";
 import {
+  estimateProducerTokens,
+  producerContextWindow,
   producerPrompt,
   producerReplyStream,
   readProducerReply,
@@ -226,7 +228,7 @@ describe("readLastSuggestion", () => {
 });
 
 describe("producerReplyStream", () => {
-  it("streams the fake writer model's answer to a Producer turn: a reply with a Suggestion tag, then the turn's input tokens", async () => {
+  it("streams the fake writer model's answer to a Producer turn: a reply with a Suggestion tag, then the turn's input tokens and the model's context window", async () => {
     const result = streamText({
       model: createFakeWriterModel(),
       ...producerPrompt([brief]),
@@ -234,7 +236,9 @@ describe("producerReplyStream", () => {
 
     let received = "";
     const suggestions: (string | null)[] = [];
-    for await (const chunk of producerReplyStream(result)) {
+    for await (const chunk of producerReplyStream(result, {
+      modelId: "claude-sonnet-5-5",
+    })) {
       received += chunk;
       suggestions.push(readLastSuggestion(readProducerReply(received).text));
     }
@@ -246,13 +250,84 @@ describe("producerReplyStream", () => {
         (s) => s !== null && s.length < fakeProducerSuggestion(1).length
       )
     ).toBe(true);
-    expect(reply.inputTokens).toBeGreaterThan(0);
+    expect(reply.usage).toEqual({ inputTokens: 10, contextWindow: 200_000 });
+  });
+
+  it("lets a verify run fill the conversation: the fake reports a turn near the context window", async () => {
+    const result = streamText({
+      model: createFakeWriterModel(),
+      ...producerPrompt([
+        brief,
+        reply("<suggestion>One.</suggestion>"),
+        { kind: "author-message", text: "[fake:long-conversation] Go on." },
+      ]),
+    });
+
+    let received = "";
+    for await (const chunk of producerReplyStream(result, {
+      modelId: "claude-sonnet-5-5",
+    })) {
+      received += chunk;
+    }
+
+    expect(readProducerReply(received).usage).toEqual({
+      inputTokens: 170_000,
+      contextWindow: 200_000,
+    });
+  });
+
+  it("keeps the fake conversation long on later turns, until a Clear drops the directive", async () => {
+    const result = streamText({
+      model: createFakeWriterModel(),
+      ...producerPrompt([
+        brief,
+        reply("<suggestion>One.</suggestion>"),
+        { kind: "author-message", text: "[fake:long-conversation] Go on." },
+        reply("<suggestion>Two.</suggestion>"),
+        transcribed("And this is a union."),
+      ]),
+    });
+
+    let received = "";
+    for await (const chunk of producerReplyStream(result, {
+      modelId: "claude-sonnet-5-5",
+    })) {
+      received += chunk;
+    }
+
+    expect(readProducerReply(received).usage?.inputTokens).toBe(170_000);
   });
 
   it("reads nothing before the first line, and skips a torn one", () => {
-    expect(readProducerReply("")).toEqual({ text: "", inputTokens: null });
+    expect(readProducerReply("")).toEqual({ text: "", usage: null });
     expect(
       readProducerReply('{"type":"text","text":"One"}\n{"type":"text","te')
-    ).toEqual({ text: "One", inputTokens: null });
+    ).toEqual({ text: "One", usage: null });
+  });
+});
+
+describe("producerContextWindow", () => {
+  it("knows the context window of each model the Producer can run on", () => {
+    expect(producerContextWindow("claude-sonnet-5-5")).toBe(200_000);
+    expect(producerContextWindow("claude-haiku-5-5")).toBe(200_000);
+  });
+
+  it("assumes the smallest window for a model it does not know, so the warning comes early rather than late", () => {
+    expect(producerContextWindow("claude-unknown-9")).toBe(200_000);
+  });
+});
+
+describe("estimateProducerTokens", () => {
+  it("estimates about four characters a token over the entries as the model reads them", () => {
+    const tokens = estimateProducerTokens([
+      { kind: "author-message", text: "x".repeat(4_000) },
+    ]);
+
+    expect(tokens).toBeGreaterThanOrEqual(1_000);
+    expect(tokens).toBeLessThan(1_050);
+  });
+
+  it("is nothing for no entries", () => {
+    expect(estimateProducerTokens([])).toBe(0);
   });
 });

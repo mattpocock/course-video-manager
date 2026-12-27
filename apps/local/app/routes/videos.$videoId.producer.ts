@@ -57,7 +57,7 @@ export const action = makeAction({
         abortSignal: request.signal,
       });
       return createTextStreamResponse({
-        textStream: producerReplyStream(result, resolved),
+        textStream: producerReplyStream(result, { modelId, resolved }),
       });
     }),
 });

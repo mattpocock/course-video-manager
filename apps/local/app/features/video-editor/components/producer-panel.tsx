@@ -10,7 +10,10 @@ import {
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { readLastSuggestion } from "@/prompts/producer";
-import type { producerReducer } from "../producer-reducer";
+import {
+  getProducerLengthWarning,
+  type producerReducer,
+} from "../producer-reducer";
 import { ProducerContextStrip } from "./producer-context-strip";
 
 const BOLD_ONLY = ["p", "strong"];
@@ -35,6 +38,7 @@ export function ProducerPanel(props: {
   const { state } = props;
   const turn = state.turn;
   const busy = turn?.status === "streaming";
+  const lengthWarning = getProducerLengthWarning(state);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -101,6 +105,16 @@ export function ProducerPanel(props: {
           </li>
         ) : null}
       </ol>
+      {lengthWarning ? (
+        <p
+          role="status"
+          className="flex flex-none items-start gap-2 border-t bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400"
+        >
+          <AlertCircleIcon className="mt-px size-3.5 shrink-0" />
+          The conversation is at {lengthWarning.percent}% of the model's context
+          window. Clear it to start fresh before it runs out.
+        </p>
+      ) : null}
       <SayToTheProducer onSend={props.onSendMessage} />
     </div>
   );

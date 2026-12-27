@@ -329,9 +329,39 @@ const withoutTornClose = (body: string) => {
   return body;
 };
 
+const CHARACTERS_PER_TOKEN = 4;
+
+export const estimateProducerTokens = (
+  entries: readonly ProducerEntry[]
+): number =>
+  Math.ceil(
+    entries.reduce((sum, entry) => sum + renderEntry(entry).length, 0) /
+      CHARACTERS_PER_TOKEN
+  );
+
+const PRODUCER_CONTEXT_WINDOWS: Record<string, number> = {
+  "claude-sonnet-5-5": 200_000,
+  "claude-haiku-5-5": 200_000,
+};
+
+export const producerContextWindow = (modelId: string): number =>
+  PRODUCER_CONTEXT_WINDOWS[modelId] ??
+  Math.min(...Object.values(PRODUCER_CONTEXT_WINDOWS));
+
+export type ProducerUsage = { inputTokens: number; contextWindow: number };
+
+export const producerUsageSchema = Schema.Struct({
+  inputTokens: Schema.Number,
+  contextWindow: Schema.Number,
+});
+
 const replyLineSchema = Schema.Union(
   Schema.Struct({ type: Schema.Literal("text"), text: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("usage"), inputTokens: Schema.Number }),
+  Schema.Struct({
+    type: Schema.Literal("usage"),
+    inputTokens: Schema.Number,
+    contextWindow: Schema.Number,
+  }),
   Schema.Struct({
     type: Schema.Literal("resolved"),
     index: Schema.Number,
@@ -354,7 +384,7 @@ const parseReplyLine = (raw: string) => {
 
 type ReplyLine =
   | { type: "text"; text: string }
-  | { type: "usage"; inputTokens: number }
+  | ({ type: "usage" } & ProducerUsage)
   | ({ type: "resolved" } & ResolvedRepoFiles);
 
 export const producerReplyStream = (
@@ -362,12 +392,12 @@ export const producerReplyStream = (
     textStream: AsyncIterable<string>;
     totalUsage: PromiseLike<{ inputTokens: number | undefined }>;
   },
-  resolved: readonly ResolvedRepoFiles[] = []
+  turn: { modelId: string; resolved?: readonly ResolvedRepoFiles[] }
 ): ReadableStream<string> => {
   const line = (value: ReplyLine) => `${JSON.stringify(value)}\n`;
   return new ReadableStream<string>({
     async start(controller) {
-      for (const entry of resolved) {
+      for (const entry of turn.resolved ?? []) {
         controller.enqueue(line({ type: "resolved", ...entry }));
       }
       let text = "";
@@ -378,7 +408,11 @@ export const producerReplyStream = (
       }
       const usage = await result.totalUsage;
       controller.enqueue(
-        line({ type: "usage", inputTokens: usage.inputTokens ?? 0 })
+        line({
+          type: "usage",
+          inputTokens: usage.inputTokens ?? 0,
+          contextWindow: producerContextWindow(turn.modelId),
+        })
       );
       controller.close();
     },
@@ -387,15 +421,20 @@ export const producerReplyStream = (
 
 export const readProducerReply = (
   received: string
-): { text: string; inputTokens: number | null } => {
+): { text: string; usage: ProducerUsage | null } => {
   let text = "";
-  let inputTokens: number | null = null;
+  let usage: ProducerUsage | null = null;
   for (const raw of received.split("\n").slice(0, -1)) {
     const line = parseReplyLine(raw);
     if (line?.type === "text") text = line.text;
-    if (line?.type === "usage") inputTokens = line.inputTokens;
+    if (line?.type === "usage") {
+      usage = {
+        inputTokens: line.inputTokens,
+        contextWindow: line.contextWindow,
+      };
+    }
   }
-  return { text, inputTokens };
+  return { text, usage };
 };
 
 export const readResolvedContext = (received: string): ResolvedRepoFiles[] =>

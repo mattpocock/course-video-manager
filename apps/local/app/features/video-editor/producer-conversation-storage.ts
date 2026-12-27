@@ -4,7 +4,7 @@ import {
   removeStored,
   writeStored,
 } from "@/hooks/use-local-storage";
-import { producerEntrySchema } from "@/prompts/producer";
+import { producerEntrySchema, producerUsageSchema } from "@/prompts/producer";
 import type { producerReducer } from "./producer-reducer";
 
 export const PRODUCER_CONVERSATION_STORAGE_KEY =
@@ -20,6 +20,12 @@ const savedConversationSchema = Schema.Struct({
     targetClipMockup: Schema.NullOr(Schema.String),
   }),
   entries: Schema.mutable(Schema.Array(producerEntrySchema)),
+  usage: Schema.optional(
+    Schema.extend(
+      producerUsageSchema,
+      Schema.Struct({ sentEntries: Schema.Number })
+    )
+  ),
 });
 
 const decodeSaved = Schema.decodeUnknownOption(

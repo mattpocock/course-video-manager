@@ -426,7 +426,7 @@ The model the author films alongside, which offers **Suggestions** from one ongo
 _Avoid_: Assistant, Copilot, Agent
 
 **Producer Conversation**:
-The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. Opening another **Video** keeps it and adds a "now on" brief of that Video. It is kept in the browser, so it survives a reload, and carries on until the author clears it.
+The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. Opening another **Video** keeps it and adds a "now on" brief of that Video. It is kept in the browser, so it survives a reload, and carries on until the author clears it. Nothing summarises it; the editor warns when it reaches about 80% of the model's context window.
 _Avoid_: Session, Chat, Thread, History
 
 **Steer**:

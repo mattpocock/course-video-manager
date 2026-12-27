@@ -112,7 +112,10 @@ describe("resolving repo files", () => {
 
     let received = "";
     let firstResolvedAt: number | null = null;
-    for await (const chunk of producerReplyStream(result, resolved)) {
+    for await (const chunk of producerReplyStream(result, {
+      modelId: "claude-sonnet-5-5",
+      resolved,
+    })) {
       received += chunk;
       if (firstResolvedAt === null && readResolvedContext(received).length > 0)
         firstResolvedAt = readProducerReply(received).text.length;
