@@ -1,7 +1,11 @@
 import type { EffectEntity, EffectReducer } from "use-effect-reducer";
 import { closeOpenBold } from "@/lib/close-open-bold";
 import { MOST_RECENT_CLIP_COUNT } from "@/prompts/generate-suggest-next-clip";
-import { readLastSuggestion, type ProducerEntry } from "@/prompts/producer";
+import {
+  readLastSuggestion,
+  type ProducerEntry,
+  type ProducerUsage,
+} from "@/prompts/producer";
 import type { TeleprompterSuggestion } from "./suggestions-reducer";
 
 export namespace producerReducer {
@@ -23,6 +27,7 @@ export namespace producerReducer {
     videoId: string;
     heard: Heard;
     entries: Entry[];
+    usage?: ProducerUsage;
   };
 
   export type Turn = {
@@ -39,6 +44,7 @@ export namespace producerReducer {
     heard: Heard;
     catchingUp: boolean;
     entries: Entry[];
+    usage: ProducerUsage | null;
     turn: Turn | null;
     nextTurnId: number;
     stream: EffectEntity<State, Action> | null;
@@ -54,7 +60,7 @@ export namespace producerReducer {
     | { type: "message-sent"; text: string }
     | { type: "retry-clicked" }
     | { type: "reply-chunk-received"; turnId: number; text: string }
-    | { type: "reply-finished"; turnId: number }
+    | { type: "reply-finished"; turnId: number; usage?: ProducerUsage | null }
     | { type: "reply-failed"; turnId: number };
 
   export type Effect =
@@ -91,6 +97,7 @@ export const createInitialProducerState = (input: {
     },
     catchingUp: false,
     entries: saved?.entries ?? [],
+    usage: saved?.usage ?? null,
     turn: null,
     nextTurnId: 1,
     stream: null,
@@ -228,13 +235,18 @@ const chunkReceived = (
   };
 };
 
-const replyFinished = (state: State, turn: producerReducer.Turn): State => {
+const replyFinished = (
+  state: State,
+  turn: producerReducer.Turn,
+  usage: ProducerUsage | null | undefined
+): State => {
   if (turn.text.trim() === "") {
     return { ...state, turn: { ...turn, status: "failed" }, stream: null };
   }
   return {
     ...state,
     entries: [...state.entries, { kind: "reply", text: turn.text }],
+    usage: usage ?? state.usage,
     turn: null,
     stream: null,
     teleprompter: turn.suggested
@@ -268,6 +280,7 @@ const cleared = (state: State, exec: Exec): State => {
     {
       ...state,
       entries: [],
+      usage: null,
       turn: null,
       stream: null,
       catchingUp: false,
@@ -326,7 +339,7 @@ const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
 
     case "reply-finished": {
       const turn = currentTurn(state, action.turnId);
-      return turn ? replyFinished(state, turn) : state;
+      return turn ? replyFinished(state, turn, action.usage) : state;
     }
 
     case "reply-failed": {
@@ -354,6 +367,7 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
         videoId: next.videoId,
         heard: next.heard,
         entries: next.entries,
+        ...(next.usage ? { usage: next.usage } : {}),
       },
     });
   }
@@ -372,3 +386,15 @@ export const getProducerTeleprompterSuggestion = (
         ),
       }
     : null;
+
+export const PRODUCER_LENGTH_WARNING_AT = 0.8;
+
+export const getProducerLengthWarning = (
+  state: State
+): { percent: number } | null => {
+  if (!state.usage) return null;
+  const share = state.usage.inputTokens / state.usage.contextWindow;
+  return share >= PRODUCER_LENGTH_WARNING_AT
+    ? { percent: Math.round(share * 100) }
+    : null;
+};

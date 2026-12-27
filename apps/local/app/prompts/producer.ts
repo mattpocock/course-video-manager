@@ -210,9 +210,29 @@ const withoutTornClose = (body: string) => {
   return body;
 };
 
+const PRODUCER_CONTEXT_WINDOWS: Record<string, number> = {
+  "claude-sonnet-5-5": 200_000,
+  "claude-haiku-5-5": 200_000,
+};
+
+export const producerContextWindow = (modelId: string): number =>
+  PRODUCER_CONTEXT_WINDOWS[modelId] ??
+  Math.min(...Object.values(PRODUCER_CONTEXT_WINDOWS));
+
+export type ProducerUsage = { inputTokens: number; contextWindow: number };
+
+export const producerUsageSchema = Schema.Struct({
+  inputTokens: Schema.Number,
+  contextWindow: Schema.Number,
+});
+
 const replyLineSchema = Schema.Union(
   Schema.Struct({ type: Schema.Literal("text"), text: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("usage"), inputTokens: Schema.Number })
+  Schema.Struct({
+    type: Schema.Literal("usage"),
+    inputTokens: Schema.Number,
+    contextWindow: Schema.Number,
+  })
 );
 
 const parseReplyLine = (raw: string) => {
@@ -226,12 +246,15 @@ const parseReplyLine = (raw: string) => {
 };
 
 type ReplyLine =
-  { type: "text"; text: string } | { type: "usage"; inputTokens: number };
+  { type: "text"; text: string } | ({ type: "usage" } & ProducerUsage);
 
-export const producerReplyStream = (result: {
-  textStream: AsyncIterable<string>;
-  totalUsage: PromiseLike<{ inputTokens: number | undefined }>;
-}): ReadableStream<string> => {
+export const producerReplyStream = (
+  result: {
+    textStream: AsyncIterable<string>;
+    totalUsage: PromiseLike<{ inputTokens: number | undefined }>;
+  },
+  model: { modelId: string }
+): ReadableStream<string> => {
   const line = (value: ReplyLine) => `${JSON.stringify(value)}\n`;
   return new ReadableStream<string>({
     async start(controller) {
@@ -243,7 +266,11 @@ export const producerReplyStream = (result: {
       }
       const usage = await result.totalUsage;
       controller.enqueue(
-        line({ type: "usage", inputTokens: usage.inputTokens ?? 0 })
+        line({
+          type: "usage",
+          inputTokens: usage.inputTokens ?? 0,
+          contextWindow: producerContextWindow(model.modelId),
+        })
       );
       controller.close();
     },
@@ -252,13 +279,18 @@ export const producerReplyStream = (result: {
 
 export const readProducerReply = (
   received: string
-): { text: string; inputTokens: number | null } => {
+): { text: string; usage: ProducerUsage | null } => {
   let text = "";
-  let inputTokens: number | null = null;
+  let usage: ProducerUsage | null = null;
   for (const raw of received.split("\n").slice(0, -1)) {
     const line = parseReplyLine(raw);
     if (line?.type === "text") text = line.text;
-    if (line?.type === "usage") inputTokens = line.inputTokens;
+    if (line?.type === "usage") {
+      usage = {
+        inputTokens: line.inputTokens,
+        contextWindow: line.contextWindow,
+      };
+    }
   }
-  return { text, inputTokens };
+  return { text, usage };
 };

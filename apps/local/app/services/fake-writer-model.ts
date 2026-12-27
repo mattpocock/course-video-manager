@@ -22,6 +22,7 @@ import { delay } from "@/packages/clock";
  * | `stream-drop-once`      | the stream dies mid-reply on the first request                 |
  * | `bad-request`           | 400 on every request                                           |
  * | `slow-write`            | writes a document with Choose Screenshots, over ~40 seconds    |
+ * | `long-conversation`     | a Producer turn reports 170,000 input tokens (the length warning) |
  *
  * A request for structured output (the Suggestions tab's) gets
  * `FAKE_SUGGESTION` back as JSON, a few characters at a time, whatever the
@@ -38,6 +39,7 @@ export const FAKE_WRITER_SCENARIOS = [
   "stream-drop-once",
   "bad-request",
   "slow-write",
+  "long-conversation",
 ] as const;
 
 type V3Model = Extract<LanguageModel, { specificationVersion: "v3" }>;
@@ -99,7 +101,12 @@ export function createFakeWriterModel(
             6
           )
         );
-        parts.push(finish("stop"));
+        parts.push(
+          finish(
+            "stop",
+            turn.scenario === "long-conversation" ? 170_000 : undefined
+          )
+        );
         return { stream: streamOf(parts) };
       }
       if (options.responseFormat?.type === "json") {
@@ -304,12 +311,17 @@ function toolCallParts(
   ];
 }
 
-function finish(reason: "stop" | "tool-calls"): StreamPart {
+function finish(reason: "stop" | "tool-calls", inputTokens = 10): StreamPart {
   return {
     type: "finish",
     finishReason: { unified: reason, raw: reason },
     usage: {
-      inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+      inputTokens: {
+        total: inputTokens,
+        noCache: inputTokens,
+        cacheRead: 0,
+        cacheWrite: 0,
+      },
       outputTokens: { total: 10, text: 10, reasoning: 0 },
     },
   };
