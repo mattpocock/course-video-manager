@@ -81,6 +81,21 @@ describe("filmingAgentPrompt", () => {
     expect(last).toContain("DELETED_TAKE_MARKER");
   });
 
+  it("tells the Filming Agent to use a deleted take as a rejected attempt, not to treat it as not recorded", () => {
+    const { system } = filmingAgentPrompt([brief]);
+    expect(system.content).toContain("rejected attempt");
+    expect(system.content).not.toContain("treat it as not recorded");
+  });
+
+  it("tells the Filming Agent of a deleted take as a rejected attempt in the event itself", () => {
+    const { messages } = filmingAgentPrompt([
+      brief,
+      reply("<suggestion>One.</suggestion>"),
+      { kind: "clip-deleted", transcript: "DELETED_TAKE_MARKER" },
+    ]);
+    expect(textOf(messages.at(-1))).toContain("rejected attempt");
+  });
+
   it("tells the Filming Agent it is now on another Video, by name, with that Video's brief", () => {
     const { messages } = filmingAgentPrompt([
       brief,
