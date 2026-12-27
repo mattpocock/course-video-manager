@@ -8,7 +8,7 @@ export const CHANGE_REQUEST_HELP = `Change Requests — how a Branch reaches mai
 
 A CHANGE REQUEST asks for a Branch's Commits to land on main. Any Member of
 the Course opens one for a Branch (at most one open per Branch); its author
-may close it unmerged; anyone with Can Merge merges it, their own included,
+or an Admin may close it unmerged; anyone with Can Merge merges it, their own included,
 in one step. Merging is the approval: there are no separate reviews.
 
 Merging runs under the Course lock, in one transaction:

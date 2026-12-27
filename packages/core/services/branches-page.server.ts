@@ -5,6 +5,10 @@ import { edits } from "../db/schema-edit.js";
 import { users } from "../db/schema-user.js";
 import { authorize, authorizeBranch } from "./authorize.server.js";
 import { branchStatus } from "./branch-status.server.js";
+import {
+  changeRequestPage,
+  changeRequestsByBranch,
+} from "./change-request-page.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
 import {
   NotAllowedError,
@@ -153,6 +157,7 @@ export const branchesPage = Effect.fn("branchesPage")(function* (
     db,
     closedRows.map((r) => r.id)
   );
+  const changeRequests = yield* changeRequestsByBranch(db, courseId);
 
   const open: OpenBranchRow[] = [];
   for (const row of openRows) {
@@ -168,7 +173,7 @@ export const branchesPage = Effect.fn("branchesPage")(function* (
         .map(describeChange),
       commitsAhead: status.commitsAhead,
       mainMoved: status.mainMoved,
-      changeRequest: null,
+      changeRequest: changeRequests.get(row.id) ?? null,
       canEdit: yield* may(authorizeBranch(db, "branch.edit", row)),
       canDelete: yield* may(authorizeBranch(db, "branch.delete", row)),
       canManageEditors: yield* may(
@@ -183,8 +188,10 @@ export const branchesPage = Effect.fn("branchesPage")(function* (
       owner: row.owner,
       state:
         row.state === "merged" ? ("merged" as const) : ("deleted" as const),
-      closedBy: closers.get(row.id) ?? null,
+      closedBy:
+        closers.get(row.id) ?? changeRequests.get(row.id)?.mergedBy ?? null,
       closedAt: row.closedAt ?? row.createdAt,
+      changeRequest: changeRequests.get(row.id) ?? null,
     }))
     .sort((a, b) => b.closedAt.valueOf() - a.closedAt.valueOf());
 
@@ -204,6 +211,8 @@ export class BranchesPageService extends Effect.Service<BranchesPageService>()(
       const db = yield* DrizzleService;
       return {
         ofCourse: (courseId: string) => branchesPage(db, courseId),
+        ofChangeRequest: (changeRequestId: string) =>
+          changeRequestPage(db, changeRequestId),
       };
     }),
   }

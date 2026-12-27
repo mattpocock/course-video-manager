@@ -10,6 +10,7 @@ import type {
   BranchesPage as BranchesPageData,
   ClosedBranchRow,
 } from "@cvm/core/services/branches-page";
+import type { BranchChangeRequest } from "@cvm/core/services/change-request-page";
 import { toDate } from "@cvm/core/features/time/clock";
 import { BranchesPage, type BranchesActionResult } from "./branches-page";
 
@@ -23,6 +24,7 @@ interface FakeBranch {
   uncommitted: string[];
   commitsAhead: number;
   mainMoved: boolean;
+  changeRequest?: BranchChangeRequest;
 }
 
 let viewer = "alice";
@@ -39,7 +41,7 @@ const pageOf = (): BranchesPageData => ({
       ...b,
       createdAt: AT,
       uncommittedChanges: b.uncommitted.length,
-      changeRequest: null,
+      changeRequest: b.changeRequest ?? null,
       canEdit: owns || b.editors.includes(viewer),
       canDelete: owns,
       canManageEditors: owns,
@@ -66,6 +68,18 @@ const act = (form: Record<string, string>): BranchesActionResult => {
         mainMoved: false,
       });
       return { error: null };
+    case "open-change-request":
+      if (branch === undefined) return refuse("no such Branch");
+      if ((form.title ?? "") === "")
+        return refuse("A Change Request needs a title.");
+      branch.changeRequest = {
+        id: "cr-1",
+        title: form.title ?? "",
+        state: "open",
+        mergeCommit: null,
+        mergedBy: null,
+      };
+      return { error: null };
     case "add-editor":
       branch?.editors.push(form.person ?? "");
       return { error: null };
@@ -81,6 +95,7 @@ const act = (form: Record<string, string>): BranchesActionResult => {
           state: "deleted",
           closedBy: viewer,
           closedAt: AT,
+          changeRequest: null,
         },
         ...closed,
       ];
@@ -260,5 +275,62 @@ describe("the Branches page", () => {
     await expect
       .element(row("polish").getByRole("link", { name: "Conflicts" }))
       .toHaveAttribute("href", `/courses/${COURSE.id}/conflicts?branch=polish`);
+  });
+
+  it("lets any Member open a Change Request for a Branch with Commits ahead, then links to it", async () => {
+    viewer = "bob";
+    renderPage();
+    await row("polish")
+      .getByRole("button", { name: "Open Change Request" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Open" }).click();
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent("needs a title");
+    await userEvent.fill(dialog.getByLabelText("Title"), "Polish the intro");
+    await userEvent.fill(dialog.getByLabelText("Description"), "Tighter.");
+    await dialog.getByRole("button", { name: "Open" }).click();
+
+    await expect
+      .element(row("polish").getByRole("link", { name: "Polish the intro" }))
+      .toHaveAttribute("href", `/courses/${COURSE.id}/change-requests/cr-1`);
+    await expect
+      .element(
+        row("polish").getByRole("button", { name: "Open Change Request" })
+      )
+      .not.toBeInTheDocument();
+    expect(sent.at(-1)).toEqual({
+      intent: "open-change-request",
+      name: "polish",
+      title: "Polish the intro",
+      description: "Tighter.",
+    });
+  });
+
+  it("lists a merged Branch with its Change Request and merge Commit", async () => {
+    closed = [
+      {
+        name: "landed",
+        owner: "alice",
+        state: "merged",
+        closedBy: "alice",
+        closedAt: AT,
+        changeRequest: {
+          id: "cr-9",
+          title: "Land the outline",
+          state: "merged",
+          mergeCommit: "commit-42",
+          mergedBy: "alice",
+        },
+      },
+    ];
+    renderPage();
+    await expect
+      .element(
+        closedRow("landed").getByRole("link", { name: "Land the outline" })
+      )
+      .toHaveAttribute("href", `/courses/${COURSE.id}/change-requests/cr-9`);
+    await expect.element(closedRow("landed")).toHaveTextContent("commit-42");
   });
 });

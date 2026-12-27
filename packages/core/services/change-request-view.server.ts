@@ -8,6 +8,9 @@ import {
 } from "../db/schema.js";
 import { users } from "../db/schema-user.js";
 import type { ChangeRequestConflict } from "./change-request-errors.js";
+import type { ChangeRequestView } from "./change-request-page.js";
+
+export type { ChangeRequestView } from "./change-request-page.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import type { Database } from "./drizzle-service.server.js";
 import type { MergeConflict } from "./tree-merge.js";
@@ -17,21 +20,6 @@ export const tryDb = <A>(fn: () => Promise<A>) =>
     try: fn,
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
-
-export interface ChangeRequestView {
-  readonly id: string;
-  readonly courseId: string;
-  readonly branchId: string;
-  readonly branch: string;
-  readonly title: string;
-  readonly description: string;
-  readonly author: string;
-  readonly state: ChangeRequestState;
-  readonly mergeCommit: string | null;
-  readonly mergedBy: string | null;
-  readonly createdAt: Date;
-  readonly closedAt: Date | null;
-}
 
 const authors = alias(users, "author");
 const mergers = alias(users, "merger");
