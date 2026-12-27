@@ -48,6 +48,7 @@ export const AIConversationScrollButton = () => {
         size="icon"
         type="button"
         variant="outline"
+        aria-label="Scroll to the bottom"
       >
         <ArrowDownIcon className="size-4" />
       </Button>
