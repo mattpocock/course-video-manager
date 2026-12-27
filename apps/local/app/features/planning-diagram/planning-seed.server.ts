@@ -63,7 +63,6 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     id: lesson.id,
     sectionId: lesson.sectionId,
     title: lesson.title,
-    dependencies: lesson.dependencies ?? [],
     priority: lesson.priority,
     lineageId: lesson.lineageId,
   }));

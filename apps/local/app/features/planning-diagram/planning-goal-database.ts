@@ -109,32 +109,20 @@ function courseEditorEvent(
         priority: write.priority,
         expectedRev: rev(write),
       };
-    case "set-lesson-dependencies":
-      return {
-        type: "update-lesson-dependencies",
-        lessonId: write.lessonId,
-        dependencies: [...write.dependencies],
-        expectedRev: rev(write),
-      };
   }
 }
 
 type RevCheckedWrite = Extract<
   SectionWrite,
   {
-    type:
-      | "rename-section"
-      | "rename-lesson"
-      | "set-lesson-priority"
-      | "set-lesson-dependencies";
+    type: "rename-section" | "rename-lesson" | "set-lesson-priority";
   }
 >;
 
 const isRevChecked = (write: SectionWrite): write is RevCheckedWrite =>
   write.type === "rename-section" ||
   write.type === "rename-lesson" ||
-  write.type === "set-lesson-priority" ||
-  write.type === "set-lesson-dependencies";
+  write.type === "set-lesson-priority";
 
 const rowKey = (write: RevCheckedWrite) =>
   write.type === "rename-section"
@@ -145,7 +133,6 @@ const LESSON_WRITES: ReadonlySet<SectionWrite["type"]> = new Set([
   "rename-lesson",
   "set-lesson-priority",
   "delete-lesson",
-  "set-lesson-dependencies",
   "reorder-lessons",
   "move-lesson-to-section",
 ]);

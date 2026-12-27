@@ -87,13 +87,8 @@ colours) is saved per Course in `planning_diagram`.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
-  pill and glow. A goal or prerequisite with no Lesson raises neither. A
-  Lesson box whose stored Lesson Dependencies differ from the ones its goals
-  imply shows "Lesson Dependencies differ" (a Lesson holding no goal never
-  does). The palette's `Sync Lesson Dependencies (N)`, listed only while one
-  differs, opens a preview of what each Lesson loses and gains; Cancel writes
-  nothing, `Sync` WRITES the Draft's `lesson.dependencies`, and its toast's
-  `Undo` (or the palette's `Undo Sync Lesson Dependencies`) writes them back.
+  pill and glow. A goal or prerequisite with no Lesson raises neither. The
+  Planning Diagram never reads or writes a Lesson's stored dependencies.
 - **Ambiguity Flags** — a red "In two Lessons" pill on a goal box whose
   centre is inside two Lesson boxes, and red outlines on overlapping Lesson
   boxes. Both clear as boxes move. `cvm course validate` prints the same

@@ -26,7 +26,6 @@ import type {
 import { goalBoxes, readAmbiguityFlags, readCanvasFacts } from "./canvas-facts";
 import { canvasFlags } from "./canvas-flags";
 import { drawGoalArrow } from "./goal-arrow";
-import { createLessonDependencySync } from "./lesson-dependency-sync";
 import {
   GOAL_BOX_HEIGHT,
   GOAL_BOX_WIDTH,
@@ -122,7 +121,6 @@ export function createPlanningRuntime(
   const flags = computed("planning-diagram: flags", () =>
     canvasFlags(state.get(), facts.get().arrows)
   );
-  const lessonDependencySync = createLessonDependencySync(store, state);
   const { placements } = deps;
   const placementsChanged = atom("planning-diagram: placements changed", 0);
   const placementSaving = placements
@@ -376,7 +374,6 @@ export function createPlanningRuntime(
     drift,
     ambiguityFlags,
     flags,
-    lessonDependencySync,
     sectionColours,
     descriptions,
     videos: deps.videos,
