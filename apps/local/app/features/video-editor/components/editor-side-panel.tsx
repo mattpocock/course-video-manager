@@ -4,6 +4,8 @@ import { ReferencePanel, type ReferenceCandidate } from "./reference-panel";
 import { SetupInstructionsPanel } from "./setup-instructions-panel";
 import { SuggestionsPanel } from "./suggestions-panel";
 import type { SuggestionsTab } from "../hooks/use-suggestions";
+import type { ProducerTab } from "../hooks/use-producer";
+import { ProducerPanel } from "./producer-panel";
 
 /**
  * The editor's middle 40ch slot as a tabbed container holding three mutually
@@ -30,6 +32,7 @@ export function EditorSidePanel(props: {
 
   // Suggestions tab
   suggestions: SuggestionsTab;
+  producer: ProducerTab | null;
 
   // Reference tab
   referenceCandidates: ReferenceCandidate[];
@@ -79,6 +82,11 @@ export function EditorSidePanel(props: {
 
       {props.activeTab === "setup-instructions" ? (
         <SetupInstructionsPanel videoId={props.videoId} />
+      ) : props.activeTab === "suggestions" && props.producer ? (
+        <ProducerPanel
+          state={props.producer.state}
+          onRefresh={props.producer.onRefresh}
+        />
       ) : props.activeTab === "suggestions" ? (
         <SuggestionsPanel
           state={props.suggestions.state}

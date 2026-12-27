@@ -1,0 +1,277 @@
+import { describe, expect, it, vi } from "vitest";
+import { fromPartial } from "@total-typescript/shoehorn";
+import type { EffectEntity } from "use-effect-reducer";
+import { ReducerTester } from "@/test-utils/reducer-tester";
+import {
+  createInitialProducerState,
+  getProducerTeleprompterSuggestion,
+  producerStateReducer,
+  type producerReducer,
+} from "./producer-reducer";
+
+const context = (
+  overrides: Partial<producerReducer.EditorContext> = {}
+): producerReducer.EditorContext => ({
+  animatic: 'Mockup 1: "Hello"\nMockup 2: "Next"',
+  targetClipMockup: 'Mockup 1: "Hello"',
+  clips: ["So that's a type."],
+  transcribed: [{ id: "c1", text: "So that's a type." }],
+  ...overrides,
+});
+
+const runningStream = fromPartial<
+  EffectEntity<producerReducer.State, producerReducer.Action>
+>({ stop: () => {} });
+
+const tester = () => {
+  const t = new ReducerTester(
+    producerStateReducer,
+    createInitialProducerState({ videoId: "v1" })
+  );
+  vi.mocked(t.getExec()).mockReturnValue(runningStream);
+  return t;
+};
+
+const chunk = (turnId: number, text: string) => ({
+  type: "reply-chunk-received" as const,
+  turnId,
+  text,
+});
+
+const brief = {
+  kind: "brief",
+  animatic: 'Mockup 1: "Hello"\nMockup 2: "Next"',
+  targetClipMockup: 'Mockup 1: "Hello"',
+  clips: ["So that's a type."],
+} as const;
+
+const opened = () =>
+  tester()
+    .send({ type: "editor-context-changed", context: context() })
+    .send({ type: "suggestions-opened" });
+
+const answered = (text: string) =>
+  opened().send(chunk(1, text)).send({ type: "reply-finished", turnId: 1 });
+
+const transcribedC2 = {
+  type: "editor-context-changed" as const,
+  context: context({
+    clips: ["So that's a type.", "And this is a union."],
+    transcribed: [
+      { id: "c1", text: "So that's a type." },
+      { id: "c2", text: "And this is a union." },
+    ],
+  }),
+};
+
+const teleprompterText = (t: ReturnType<typeof tester>) =>
+  getProducerTeleprompterSuggestion(t.getState())?.text;
+
+describe("the Producer", () => {
+  it("opening starts the conversation with the brief, and asks for a reply", () => {
+    const t = tester()
+      .send({ type: "editor-context-changed", context: context() })
+      .send({ type: "suggestions-opened" });
+
+    expect(t.getState().entries).toEqual([brief]);
+    expect(t.getEffects()).toEqual([
+      { type: "stream-reply", turnId: 1, videoId: "v1", entries: [brief] },
+    ]);
+  });
+
+  it("opening before the editor reports where things stand waits for it, then opens with the brief", () => {
+    const t = tester()
+      .send({ type: "suggestions-opened" })
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getEffects()).toEqual([
+      { type: "stream-reply", turnId: 1, videoId: "v1", entries: [brief] },
+    ]);
+  });
+
+  it("does nothing while closed, even when a Clip is transcribed", () => {
+    const t = tester()
+      .send({ type: "editor-context-changed", context: context() })
+      .send({
+        type: "editor-context-changed",
+        context: context({
+          clips: ["So that's a type.", "And this is a union."],
+          transcribed: [
+            { id: "c1", text: "So that's a type." },
+            { id: "c2", text: "And this is a union." },
+          ],
+        }),
+      });
+
+    expect(t.getEffects()).toEqual([]);
+    expect(t.getState().entries).toEqual([]);
+    expect(getProducerTeleprompterSuggestion(t.getState())).toBeNull();
+  });
+
+  it("tells the Producer of each Clip transcribed while open, and asks for a reply", () => {
+    const t = tester()
+      .send({ type: "editor-context-changed", context: context() })
+      .send({ type: "suggestions-opened" })
+      .send(chunk(1, "<suggestion>And now a union.</suggestion>"))
+      .send({ type: "reply-finished", turnId: 1 })
+      .send({
+        type: "editor-context-changed",
+        context: context({
+          clips: ["So that's a type.", "And this is a union."],
+          targetClipMockup: 'Mockup 2: "Next"',
+          transcribed: [
+            { id: "c1", text: "So that's a type." },
+            { id: "c2", text: "And this is a union." },
+          ],
+        }),
+      });
+
+    const entries = [
+      brief,
+      { kind: "reply", text: "<suggestion>And now a union.</suggestion>" },
+      {
+        kind: "clip-transcribed",
+        transcript: "And this is a union.",
+        recentClips: ["So that's a type.", "And this is a union."],
+        targetClipMockup: 'Mockup 2: "Next"',
+      },
+    ];
+    expect(t.getState().entries).toEqual(entries);
+    expect(t.getEffects().at(-1)).toEqual({
+      type: "stream-reply",
+      turnId: 2,
+      videoId: "v1",
+      entries,
+    });
+  });
+
+  it("asks nothing when the editor reports the same Clips again", () => {
+    const t = tester()
+      .send({ type: "editor-context-changed", context: context() })
+      .send({ type: "suggestions-opened" })
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getEffects()).toHaveLength(1);
+    expect(t.getState().entries).toEqual([brief]);
+  });
+
+  describe("the teleprompter", () => {
+    it("streams the Suggestion as its tag fills, and never what is outside it", () => {
+      const t = opened().send(
+        chunk(1, "You covered types. <suggestion>And now")
+      );
+      expect(teleprompterText(t)).toBe("And now");
+
+      t.send(
+        chunk(
+          1,
+          "You covered types. <suggestion>And now a **union**.</suggestion> Then the demo."
+        )
+      );
+      expect(teleprompterText(t)).toBe("And now a **union**.");
+    });
+
+    it("closes a bold still open mid-stream, so it never shows as asterisks", () => {
+      const t = opened().send(chunk(1, "<suggestion>And now a **uni"));
+      expect(teleprompterText(t)).toBe("And now a **uni**");
+    });
+
+    it("keeps the previous Suggestion until the new reply's first tag opens, then shows it as a new one", () => {
+      const t = answered("<suggestion>And now a union.</suggestion>");
+      const first = getProducerTeleprompterSuggestion(t.getState())?.id;
+
+      t.send(transcribedC2).send(chunk(2, "Good. <sugg"));
+      expect(teleprompterText(t)).toBe("And now a union.");
+      expect(getProducerTeleprompterSuggestion(t.getState())?.id).toBe(first);
+
+      t.send(chunk(2, "Good. <suggestion>Next, the"));
+      expect(teleprompterText(t)).toBe("Next, the");
+      expect(getProducerTeleprompterSuggestion(t.getState())?.id).not.toBe(
+        first
+      );
+    });
+
+    it("clears when a reply finishes with no Suggestion", () => {
+      const t = answered("<suggestion>And now a union.</suggestion>")
+        .send(transcribedC2)
+        .send(chunk(2, "Nothing to add."))
+        .send({ type: "reply-finished", turnId: 2 });
+      expect(teleprompterText(t)).toBe("");
+    });
+
+    it("shows the last few Clips before the Insertion Point above the Suggestion", () => {
+      const t = answered("<suggestion>And now a union.</suggestion>");
+      expect(
+        getProducerTeleprompterSuggestion(t.getState())?.previousClips
+      ).toEqual(["So that's a type."]);
+    });
+  });
+
+  it("a newer turn cancels a reply still streaming: its late chunks are ignored, and its events go with the next turn", () => {
+    const t = opened().send(chunk(1, "<suggestion>Hel"));
+    t.send(transcribedC2);
+
+    expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
+    t.send(chunk(1, "<suggestion>Hello there.</suggestion>")).send({
+      type: "reply-finished",
+      turnId: 1,
+    });
+    expect(teleprompterText(t)).toBe("Hel");
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "clip-transcribed",
+    ]);
+    expect(t.getEffects().at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 2,
+      entries: [{ kind: "brief" }, { kind: "clip-transcribed" }],
+    });
+  });
+
+  it("a failed reply keeps the conversation, and Refresh asks again", () => {
+    const t = opened().send({ type: "reply-failed", turnId: 1 });
+    expect(t.getState().turn?.status).toBe("failed");
+    expect(t.getState().entries).toEqual([brief]);
+
+    t.send({ type: "refresh-clicked" });
+    expect(t.getEffects().at(-1)).toEqual({
+      type: "stream-reply",
+      turnId: 2,
+      videoId: "v1",
+      entries: [brief],
+    });
+  });
+
+  it("Refresh asks for a new reply to the latest turn, replacing the last reply", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>").send({
+      type: "refresh-clicked",
+    });
+    expect(t.getState().entries).toEqual([brief]);
+    expect(t.getEffects().at(-1)).toEqual({
+      type: "stream-reply",
+      turnId: 2,
+      videoId: "v1",
+      entries: [brief],
+    });
+  });
+
+  it("closing stops the reply and takes the Suggestion off the teleprompter, and reopening carries on the same conversation", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send(transcribedC2)
+      .send({ type: "suggestions-closed" });
+    expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
+    expect(getProducerTeleprompterSuggestion(t.getState())).toBeNull();
+
+    t.resetExec();
+    vi.mocked(t.getExec()).mockReturnValue(runningStream);
+    t.send({ type: "suggestions-opened" });
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "reply",
+      "clip-transcribed",
+    ]);
+    expect(t.getEffects()).toEqual([
+      expect.objectContaining({ type: "stream-reply", turnId: 3 }),
+    ]);
+  });
+});

@@ -264,6 +264,7 @@ export const useVideoEditorWiring = (
     onSilenceLengthChange: setSilenceLength,
     fsData: loaderData.fsData,
     previousVideoClips: loaderData.previousVideoClips,
+    producer: loaderData.producer,
     videoCount: loaderData.videoCount,
     referenceCandidates: loaderData.referenceCandidates,
     animatic: loaderData.animatic,
