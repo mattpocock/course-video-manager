@@ -51,6 +51,7 @@
     "check:frontend-state": "node scripts/check-frontend-state.ts",
     "check:background-jobs": "node scripts/check-background-jobs.ts",
     "check:complexity": "node scripts/check-complexity.ts",
+    "tla:check": "./scripts/tla-check.sh",
     "check:static": "node scripts/check-effect-tsc.ts && pnpm run typecheck && pnpm run lint && node scripts/check-lint-canary.ts && node scripts/check-allowed-directives.ts --all && pnpm run lint:boundaries && ./scripts/check-file-tokens.sh --all && ./scripts/check-no-gitlinks.sh && ./scripts/check-db-clients.sh --all && ./scripts/check-env-example.sh --all && node scripts/check-effect-guards.ts --all && node scripts/check-frontend-state.ts --all && node scripts/check-background-jobs.ts --all && node scripts/check-complexity.ts --all",
     "check:client-build": "turbo run build --filter=@cvm/local^... && pnpm --filter @cvm/local exec react-router build",
     "check": "pnpm run check:static && pnpm run test && pnpm run check:client-build"
