@@ -276,6 +276,28 @@ describe("producerReplyStream", () => {
     });
   });
 
+  it("keeps the fake conversation long on later turns, until a Clear drops the directive", async () => {
+    const result = streamText({
+      model: createFakeWriterModel(),
+      ...producerPrompt([
+        brief,
+        reply("<suggestion>One.</suggestion>"),
+        { kind: "author-message", text: "[fake:long-conversation] Go on." },
+        reply("<suggestion>Two.</suggestion>"),
+        transcribed("And this is a union."),
+      ]),
+    });
+
+    let received = "";
+    for await (const chunk of producerReplyStream(result, {
+      modelId: "claude-sonnet-5-5",
+    })) {
+      received += chunk;
+    }
+
+    expect(readProducerReply(received).usage?.inputTokens).toBe(170_000);
+  });
+
   it("reads nothing before the first line, and skips a torn one", () => {
     expect(readProducerReply("")).toEqual({ text: "", usage: null });
     expect(

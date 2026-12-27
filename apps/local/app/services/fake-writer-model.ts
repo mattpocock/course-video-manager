@@ -22,7 +22,7 @@ import { delay } from "@/packages/clock";
  * | `stream-drop-once`      | the stream dies mid-reply on the first request                 |
  * | `bad-request`           | 400 on every request                                           |
  * | `slow-write`            | writes a document with Choose Screenshots, over ~40 seconds    |
- * | `long-conversation`     | a Producer turn reports 170,000 input tokens (the length warning) |
+ * | `long-conversation`     | a Producer turn reports 170,000 input tokens (the length warning), on this and every later turn |
  *
  * A request for structured output (the Suggestions tab's) gets
  * `FAKE_SUGGESTION` back as JSON, a few characters at a time, whatever the
@@ -102,10 +102,7 @@ export function createFakeWriterModel(
           )
         );
         parts.push(
-          finish(
-            "stop",
-            turn.scenario === "long-conversation" ? 170_000 : undefined
-          )
+          finish("stop", isLongConversation(options) ? 170_000 : undefined)
         );
         return { stream: streamOf(parts) };
       }
@@ -254,6 +251,17 @@ function textParts(text: string, chunkSize = Infinity): StreamPart[] {
 
 export const fakeProducerSuggestion = (turn: number) =>
   `Turn ${turn}: now let's look at the **next step** in the plan.`;
+
+function isLongConversation(options: CallOptions) {
+  return options.prompt.some(
+    (message) =>
+      message.role === "user" &&
+      message.content.some(
+        (part) =>
+          part.type === "text" && part.text.includes("[fake:long-conversation]")
+      )
+  );
+}
 
 function isProducerTurn(options: CallOptions) {
   return options.prompt.some(
