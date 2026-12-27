@@ -533,6 +533,16 @@ export const getTranscribedClipIds = (items: TimelineItem[]): FrontendId[] =>
     )
     .map((clip) => clip.frontendId);
 
+export const getTranscribedClips = (
+  items: TimelineItem[]
+): { id: string; text: string }[] =>
+  items
+    .filter(
+      (item): item is ClipOnDatabase =>
+        item.type === "on-database" && item.transcriptionStatus === "done"
+    )
+    .map((clip) => ({ id: clip.frontendId, text: clip.text.trim() }));
+
 /**
  * Where a Steer belongs: the item just before the Insertion Point (`null` at
  * the start of the Video), and every Clip with the item just before it.

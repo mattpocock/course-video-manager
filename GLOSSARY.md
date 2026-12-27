@@ -417,6 +417,14 @@ _Avoid_: Punch-in, Ken Burns, Scale, Crop
 The next line the author could say while recording, shown on the teleprompter.
 _Avoid_: Autofill, Prompt
 
+**Producer**:
+The model the author films alongside, which offers **Suggestions** from one ongoing **Producer Conversation** rather than a fresh request each time. It marks each Suggestion in its reply; the teleprompter shows only the last one. Behind a feature flag, on by default; with it off, Suggestions and **Steers** work as before.
+_Avoid_: Assistant, Copilot, Agent
+
+**Producer Conversation**:
+The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. It carries on until the author clears it.
+_Avoid_: Session, Chat, Thread, History
+
 **Steer**:
 A short instruction the author gives at an Insertion Point to guide the next **Suggestion** there. A Clip recorded and transcribed at that Insertion Point uses it up; deleting that Clip brings it back.
 _Avoid_: Prompt, Hint, Notes, Cue, Direction, Suggestion for the suggestion

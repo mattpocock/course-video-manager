@@ -147,6 +147,11 @@
       "reason": "The author watches: one Haiku call for a Video's text, while the button waits."
     },
     {
+      "file": "apps/local/app/routes/videos.$videoId.producer.ts",
+      "count": 1,
+      "reason": "The author watches: one turn of the Producer Conversation, its reply streamed to the editor and the teleprompter while the Suggestions tab or the teleprompter's Suggestion view is open. A conversation, not background work."
+    },
+    {
       "file": "apps/local/app/routes/videos.$videoId.suggest-next-clip.ts",
       "count": 1,
       "reason": "The author watches: the next line, streamed to the editor and the teleprompter while the Suggestions tab or the teleprompter's Suggestion view is open, not background work."

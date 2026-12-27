@@ -25,7 +25,9 @@ import { delay } from "@/packages/clock";
  *
  * A request for structured output (the Suggestions tab's) gets
  * `FAKE_SUGGESTION` back as JSON, a few characters at a time, whatever the
- * scenario.
+ * scenario. A Producer turn (its system prompt opens with `<producer-role>`)
+ * gets a short reply wrapping `fakeProducerSuggestion` in a `<suggestion>`
+ * tag, numbered by the conversation's user turns so each reply differs.
  */
 export const FAKE_WRITER_SCENARIOS = [
   "bad-tool-shape",
@@ -89,6 +91,17 @@ export function createFakeWriterModel(
       }
 
       const parts: StreamPart[] = [{ type: "stream-start", warnings: [] }];
+      if (isProducerTurn(options)) {
+        const turns = options.prompt.filter((m) => m.role === "user").length;
+        parts.push(
+          ...textParts(
+            `Got it. <suggestion>${fakeProducerSuggestion(turns)}</suggestion>`,
+            6
+          )
+        );
+        parts.push(finish("stop"));
+        return { stream: streamOf(parts) };
+      }
       if (options.responseFormat?.type === "json") {
         parts.push(...textParts(JSON.stringify({ text: FAKE_SUGGESTION }), 12));
         parts.push(finish("stop"));
@@ -230,6 +243,16 @@ function textParts(text: string, chunkSize = Infinity): StreamPart[] {
     ...deltas,
     { type: "text-end", id: "t" },
   ];
+}
+
+export const fakeProducerSuggestion = (turn: number) =>
+  `Turn ${turn}: now let's look at the **next step** in the plan.`;
+
+function isProducerTurn(options: CallOptions) {
+  return options.prompt.some(
+    (message) =>
+      message.role === "system" && message.content.includes("<producer-role>")
+  );
 }
 
 /** The fake's Suggestion. */
