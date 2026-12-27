@@ -5,6 +5,7 @@ import {
   fakeProducerSuggestion,
 } from "@/services/fake-writer-model";
 import {
+  estimateProducerTokens,
   producerContextWindow,
   producerPrompt,
   producerReplyStream,
@@ -269,5 +270,20 @@ describe("producerContextWindow", () => {
 
   it("assumes the smallest window for a model it does not know, so the warning comes early rather than late", () => {
     expect(producerContextWindow("claude-unknown-9")).toBe(200_000);
+  });
+});
+
+describe("estimateProducerTokens", () => {
+  it("estimates about four characters a token over the entries as the model reads them", () => {
+    const tokens = estimateProducerTokens([
+      { kind: "author-message", text: "x".repeat(4_000) },
+    ]);
+
+    expect(tokens).toBeGreaterThanOrEqual(1_000);
+    expect(tokens).toBeLessThan(1_050);
+  });
+
+  it("is nothing for no entries", () => {
+    expect(estimateProducerTokens([])).toBe(0);
   });
 });

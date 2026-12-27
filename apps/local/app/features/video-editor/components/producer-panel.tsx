@@ -14,6 +14,7 @@ import {
   getProducerLengthWarning,
   type producerReducer,
 } from "../producer-reducer";
+import { ProducerContextStrip } from "./producer-context-strip";
 
 const BOLD_ONLY = ["p", "strong"];
 
@@ -29,6 +30,10 @@ export function ProducerPanel(props: {
   onClear: () => void;
   onRetry: () => void;
   onSendMessage: (text: string) => void;
+  onToggleSource: (source: producerReducer.ToggleableSource) => void;
+  onContextClick: () => void;
+  onContextDismiss: () => void;
+  onFilesPicked: (paths: string[]) => void;
 }) {
   const { state } = props;
   const turn = state.turn;
@@ -64,6 +69,13 @@ export function ProducerPanel(props: {
           </Button>
         </div>
       </div>
+      <ProducerContextStrip
+        state={state}
+        onToggleSource={props.onToggleSource}
+        onContextClick={props.onContextClick}
+        onContextDismiss={props.onContextDismiss}
+        onFilesPicked={props.onFilesPicked}
+      />
       <ol className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3 py-3">
         {state.entries.map((entry, i) => (
           <li key={i}>
@@ -146,10 +158,29 @@ function EntryView(props: { entry: producerReducer.Entry }) {
           {entry.text}
         </p>
       );
+    case "context":
+      return (
+        <EventLine label="Context added">
+          {CONTEXT_LABELS[entry.source]}
+        </EventLine>
+      );
+    case "repo-files":
+      return (
+        <EventLine label="Context added">
+          {entry.paths.join(", ")}
+          {entry.files === null ? "" : " (read)"}
+        </EventLine>
+      );
     case "reply":
       return <ReplyView text={entry.text} />;
   }
 }
+
+const CONTEXT_LABELS = {
+  animatic: "Animatic (changed)",
+  diagram: "Diagram",
+  "previous-video": "Previous video",
+} as const;
 
 function SayToTheProducer(props: { onSend: (text: string) => void }) {
   const [draft, setDraft] = useState("");

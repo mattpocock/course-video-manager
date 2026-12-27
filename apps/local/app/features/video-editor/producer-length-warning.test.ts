@@ -112,6 +112,30 @@ describe("the Producer's length warning", () => {
     expect(warning(t)).toBeNull();
   });
 
+  it("counts context added since the last turn: a long Animatic change can bring the warning before the next reply", () => {
+    const t = answered(150_000);
+    expect(warning(t)).toBeNull();
+
+    t.send({
+      type: "editor-context-changed",
+      context: context({ animatic: "x".repeat(48_000) }),
+    });
+
+    expect(t.getState().entries.at(-1)?.kind).toBe("context");
+    expect(warning(t)).toEqual({ percent: 81 });
+  });
+
+  it("once the next turn settles, goes by the tokens it reports, counting nothing twice", () => {
+    const t = answered(150_000).send({
+      type: "editor-context-changed",
+      context: context({ animatic: "x".repeat(48_000) }),
+    });
+
+    settle(t.send(transcribedC2), 2, 100_000);
+
+    expect(warning(t)).toBeNull();
+  });
+
   it("never compacts: after the warning, the next event still sends the whole conversation", () => {
     const t = answered(170_000).send(transcribedC2);
 

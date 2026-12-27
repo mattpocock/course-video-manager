@@ -6,8 +6,11 @@ import {
   formatClipMockupLine,
 } from "@/features/article-writer/format-animatic-context";
 import type { TeleprompterView } from "@/features/teleprompter/teleprompter-view";
-import { readProducerReply } from "@/prompts/producer";
+import { readProducerReply, readResolvedContext } from "@/prompts/producer";
 import { httpRequest } from "@/packages/http";
+import { isImageFilePath } from "@/lib/image-file-path";
+import { subscribeActiveDiagramText } from "@/lib/diagram-window";
+import type { FsData } from "../components/deferred-fs-panels";
 import type {
   FrontendInsertionPoint,
   TimelineItem,
@@ -25,6 +28,12 @@ import {
 } from "../producer-conversation-storage";
 import { suggestionsOpenedBy } from "../suggestions-reducer";
 import {
+  readIncludedSources,
+  readPickedFiles,
+  writeIncludedSources,
+  writePickedFiles,
+} from "./use-suggestions";
+import {
   getClipMockupAfterInsertionPoint,
   getClipTranscriptsBeforeInsertionPoint,
   getTranscribedClips,
@@ -39,6 +48,8 @@ export function useProducer(input: {
   items: TimelineItem[];
   allItems: TimelineItem[];
   insertionPoint: FrontendInsertionPoint;
+  fsData: FsData;
+  previousVideoClips: string[];
 }) {
   const openedBy = suggestionsOpenedBy(input);
   const [state, dispatch] = useEffectReducer<
@@ -51,6 +62,9 @@ export function useProducer(input: {
       createInitialProducerState({
         videoId: input.videoId,
         saved: loadProducerConversation(),
+        included: readIncludedSources(),
+        pickedFiles: readPickedFiles(input.videoId),
+        previousVideoClips: input.previousVideoClips,
       }),
     {
       "save-conversation": (_state, effect) =>
@@ -71,10 +85,16 @@ export function useProducer(input: {
           const decoder = new TextDecoder();
           let received = "";
           let sent = "";
+          let resolvedCount = 0;
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
             received += decoder.decode(value, { stream: true });
+            const resolved = readResolvedContext(received);
+            for (const entry of resolved.slice(resolvedCount)) {
+              dispatch({ type: "context-resolved", ...entry });
+            }
+            resolvedCount = resolved.length;
             const { text } = readProducerReply(received);
             if (text !== sent) {
               sent = text;
@@ -89,6 +109,12 @@ export function useProducer(input: {
           }
         });
         return () => controller.abort();
+      },
+      "store-included-sources": (_state, effect) => {
+        writeIncludedSources(effect.included);
+      },
+      "store-picked-files": (_state, effect) => {
+        writePickedFiles(effect.videoId, effect.paths);
       },
     }
   );
@@ -126,6 +152,34 @@ export function useProducer(input: {
     [JSON.stringify(transcribedNow)]
   );
   const listening = openedBy !== null;
+
+  useEffect(() => {
+    if (!listening) return;
+    return subscribeActiveDiagramText((text) =>
+      dispatch({ type: "diagram-text-changed", text })
+    );
+  }, [listening, dispatch]);
+
+  const { videoId, fsData } = input;
+  useEffect(() => {
+    if (!listening) return;
+    let live = true;
+    fsData
+      .then((data) => {
+        if (!live) return;
+        dispatch({
+          type: "repo-files-listed",
+          videoId,
+          files: data.files
+            .filter((file) => !isImageFilePath(file.path))
+            .map((file) => ({ path: file.path, size: file.size })),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [listening, fsData, videoId, dispatch]);
   useEffect(() => {
     if (!listening) return;
     dispatch({
@@ -146,6 +200,12 @@ export function useProducer(input: {
     onClear: () => dispatch({ type: "clear-clicked" }),
     onRetry: () => dispatch({ type: "retry-clicked" }),
     onSendMessage: (text: string) => dispatch({ type: "message-sent", text }),
+    onToggleSource: (source: producerReducer.ToggleableSource) =>
+      dispatch({ type: "source-toggled", source }),
+    onContextClick: () => dispatch({ type: "context-button-clicked" }),
+    onContextDismiss: () => dispatch({ type: "context-modal-dismissed" }),
+    onFilesPicked: (paths: string[]) =>
+      dispatch({ type: "repo-files-picked", paths }),
   };
 }
 

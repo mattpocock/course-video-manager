@@ -20,7 +20,12 @@ const savedConversationSchema = Schema.Struct({
     targetClipMockup: Schema.NullOr(Schema.String),
   }),
   entries: Schema.mutable(Schema.Array(producerEntrySchema)),
-  usage: Schema.optional(producerUsageSchema),
+  usage: Schema.optional(
+    Schema.extend(
+      producerUsageSchema,
+      Schema.Struct({ sentEntries: Schema.Number })
+    )
+  ),
 });
 
 const decodeSaved = Schema.decodeUnknownOption(
