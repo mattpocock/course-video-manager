@@ -86,12 +86,6 @@ export const CourseEditorEventSchema = Schema.Union(
     expectedRev: rev,
   }),
   Schema.Struct({
-    type: Schema.Literal("update-lesson-dependencies"),
-    lessonId: nonEmptyString,
-    dependencies: Schema.Array(Schema.String),
-    expectedRev: rev,
-  }),
-  Schema.Struct({
     type: Schema.Literal("delete-lesson"),
     lessonId: nonEmptyString,
     refuseIfHasVideos: Schema.optional(Schema.Boolean),

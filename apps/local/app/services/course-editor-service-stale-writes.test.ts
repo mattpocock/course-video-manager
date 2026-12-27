@@ -60,10 +60,6 @@ const LESSON_SAVES: LessonSave[] = [
     save: (svc, id, rev) => svc.updateLessonPriority(id, 1, rev),
   },
   {
-    name: "update-lesson-dependencies",
-    save: (svc, id, rev) => svc.updateLessonDependencies(id, [], rev),
-  },
-  {
     name: "set-lesson-authoring-status",
     save: (svc, id, rev) => svc.setLessonAuthoringStatus(id, "todo", rev),
   },

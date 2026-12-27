@@ -78,7 +78,7 @@ A **Member**'s request that a **Branch**'s Commits land on the **Main Branch**: 
 _Avoid_: Pull Request, PR, Merge Request
 
 **Tree Diff**:
-What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, Lesson Dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.
+What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, a Lesson's legacy stored dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.
 _Avoid_: Changeset, Delta
 
 **Uncommitted changes**:
@@ -601,10 +601,6 @@ The rule that decides how many **Posting Slots** a day gets, and when they are, 
 _Avoid_: Posting schedule, Buffer schedule
 
 ### Dependencies
-
-**Lesson Dependency**:
-A link from a **Lesson** to an earlier one it builds on.
-_Avoid_: Prerequisite link, Edge
 
 **Order Violation**:
 A **Lesson** that depends on a Lesson ordered after it. It is warned about, never prevented.

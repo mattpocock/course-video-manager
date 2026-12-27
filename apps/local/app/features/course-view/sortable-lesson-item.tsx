@@ -1,10 +1,6 @@
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import { AddVideoModal } from "@/components/add-video-modal";
 import { EditLessonDescriptionModal } from "@/components/edit-lesson-description-modal";
-import {
-  DependencySelector,
-  type DependencyLessonItem,
-} from "@/components/dependency-selector";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { PrioritySelector } from "@/components/priority-selector";
 import { Separator } from "@/components/ui/separator";
@@ -41,7 +37,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useLessonDependencyDrag } from "./use-lesson-dependency-drag";
 import { lessonWarningLabel } from "./lesson-warning-labels";
 import { Suspense, use, useCallback } from "react";
 import { useNavigate, useFetcher } from "react-router";
@@ -90,8 +85,6 @@ export function SortableLessonItem({
   startExportUpload,
   revealVideoFetcher,
   submitDeleteVideo,
-  allFlatLessons,
-  dependencyMap,
   allSections,
   hideAnchor,
   compact = false,
@@ -111,8 +104,6 @@ export function SortableLessonItem({
   startExportUpload: (videoId: string, path: string) => void;
   revealVideoFetcher: ReturnType<typeof useFetcher>;
   submitDeleteVideo: (videoId: string) => void;
-  allFlatLessons: DependencyLessonItem[];
-  dependencyMap: Record<string, string[]>;
   allSections: { id: string; path: string }[];
   hideAnchor?: boolean;
   compact?: boolean;
@@ -182,35 +173,6 @@ export function SortableLessonItem({
     [lesson.id, lesson.rev, submitEvent]
   );
 
-  // Dependency violation checking
-  const lessonDeps = lesson.dependencies ?? [];
-  const flatLessonIdx = allFlatLessons.findIndex((l) => l.id === lesson.id);
-  const orderViolations = lessonDeps
-    .map((depId) => {
-      const depIdx = allFlatLessons.findIndex((l) => l.id === depId);
-      if (depIdx > flatLessonIdx) {
-        const dep = allFlatLessons[depIdx];
-        return dep ? { number: dep.number } : null;
-      }
-      return null;
-    })
-    .filter(Boolean) as { number: string }[];
-  const lessonPriority = lesson.priority ?? 2;
-  const priorityViolations = lessonDeps
-    .map((depId) => {
-      const dep = allFlatLessons.find((l) => l.id === depId);
-      if (!dep) return null;
-      const depLesson = data.selectedCourse?.sections
-        .flatMap((s) => s.lessons)
-        .find((l) => l.id === depId);
-      const depPriority = depLesson?.priority ?? 2;
-      if (depPriority > lessonPriority) {
-        return { number: dep.number, priority: depPriority };
-      }
-      return null;
-    })
-    .filter(Boolean) as { number: string; priority: number }[];
-
   const handleRowClick = useCallback(
     (e: React.MouseEvent) => {
       if (isReadOnly) return;
@@ -232,22 +194,6 @@ export function SortableLessonItem({
     [isReadOnly, lesson.id, section.id, dispatch]
   );
 
-  const { dragClassName, dragTargetHandlers } = useLessonDependencyDrag(
-    lesson.id
-  );
-
-  const handleDependenciesChange = useCallback(
-    (newDeps: string[]) => {
-      submitEvent({
-        type: "update-lesson-dependencies",
-        lessonId: lesson.id,
-        expectedRev: lesson.rev,
-        dependencies: newDeps,
-      });
-    },
-    [lesson.id, lesson.rev, submitEvent]
-  );
-
   const saveDescription = useCallback(
     (value: string) => {
       if (value !== currentDescription) {
@@ -263,14 +209,13 @@ export function SortableLessonItem({
   );
 
   return (
-    <div ref={setNodeRef} style={style} {...dragTargetHandlers}>
+    <div ref={setNodeRef} style={style}>
       {!hideAnchor && <a id={lesson.id} />}
       {lessonIndex > 0 && !compact && <Separator className="my-1" />}
       <div
         className={cn(
           "rounded-md px-2 group transition-shadow",
           compact ? "py-1" : "py-2",
-          dragClassName,
           isSelected && "bg-primary/10 ring-1 ring-primary/20"
         )}
       >
@@ -345,18 +290,6 @@ export function SortableLessonItem({
                     priority={currentPriority}
                     onSelect={handlePrioritySelect}
                     readOnly={isReadOnly}
-                  />
-                )}
-                {visibility.dependencies && (
-                  <DependencySelector
-                    lessonId={lesson.id}
-                    dependencies={lessonDeps}
-                    allLessons={allFlatLessons}
-                    onDependenciesChange={handleDependenciesChange}
-                    orderViolations={orderViolations}
-                    priorityViolations={priorityViolations}
-                    lessonPriority={lessonPriority}
-                    dependencyMap={dependencyMap}
                   />
                 )}
                 {visibility.todoMarkers && isTodoLesson(lesson) && (
