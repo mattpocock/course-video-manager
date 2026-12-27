@@ -27,6 +27,12 @@ const brief = {
   clips: ["So that's a type."],
 } as const;
 
+const heardC1: producerReducer.Heard = {
+  transcribed: [{ id: "c1", text: "So that's a type." }],
+  clips: ["So that's a type."],
+  targetClipMockup: 'Mockup 1: "Hello"',
+};
+
 const runningStream = fromPartial<
   EffectEntity<producerReducer.State, producerReducer.Action>
 >({ stop: () => {} });
@@ -66,13 +72,13 @@ describe("the saved Producer Conversation", () => {
     expect(t.getEffects().filter((e) => e.type !== "stream-reply")).toEqual([
       {
         type: "save-conversation",
-        conversation: { videoId: "v1", heardClipIds: ["c1"], entries: [brief] },
+        conversation: { videoId: "v1", heard: heardC1, entries: [brief] },
       },
       {
         type: "save-conversation",
         conversation: {
           videoId: "v1",
-          heardClipIds: ["c1"],
+          heard: heardC1,
           entries: [brief, reply],
         },
       },
@@ -96,7 +102,7 @@ describe("the saved Producer Conversation", () => {
     expect(t.getEffects().at(-1)).toMatchObject({
       type: "save-conversation",
       conversation: {
-        heardClipIds: ["c1", "c2"],
+        heard: { transcribed: [{ id: "c1" }, { id: "c2" }] },
         entries: [
           { kind: "brief" },
           { kind: "reply" },
@@ -109,9 +115,9 @@ describe("the saved Producer Conversation", () => {
   it("loads after a reload: opening carries on with it and asks nothing, and the teleprompter shows its last Suggestion", () => {
     const t = opened({
       videoId: "v1",
-      heardClipIds: ["c1"],
+      heard: heardC1,
       entries: [brief, reply],
-    });
+    }).send({ type: "editor-context-changed", context: context() });
 
     expect(t.getState().entries).toEqual([brief, reply]);
     expect(t.getEffects()).toEqual([]);
@@ -123,17 +129,19 @@ describe("the saved Producer Conversation", () => {
   it("loaded, still hears a Clip transcribed after the reload as an event", () => {
     const t = opened({
       videoId: "v1",
-      heardClipIds: ["c1"],
+      heard: heardC1,
       entries: [brief, reply],
-    }).send({
-      type: "editor-context-changed",
-      context: context({
-        transcribed: [
-          { id: "c1", text: "So that's a type." },
-          { id: "c2", text: "And a union." },
-        ],
-      }),
-    });
+    })
+      .send({ type: "editor-context-changed", context: context() })
+      .send({
+        type: "editor-context-changed",
+        context: context({
+          transcribed: [
+            { id: "c1", text: "So that's a type." },
+            { id: "c2", text: "And a union." },
+          ],
+        }),
+      });
 
     expect(t.getState().entries.map((e) => e.kind)).toEqual([
       "brief",
@@ -146,23 +154,35 @@ describe("the saved Producer Conversation", () => {
     });
   });
 
-  it("loaded in another Video, carries on and does not tell this Video's Clips as events", () => {
+  it("loaded in another Video, carries on and catches up with one Insertion Point move, not an event per Clip", () => {
     const t = opened({
       videoId: "v0",
-      heardClipIds: ["old"],
+      heard: {
+        transcribed: [{ id: "old", text: "Old." }],
+        clips: ["Old."],
+        targetClipMockup: null,
+      },
       entries: [brief, reply],
     });
-
-    expect(t.getState().entries).toEqual([brief, reply]);
-    expect(t.getEffects()).toEqual([]);
     expect(getProducerTeleprompterSuggestion(t.getState())?.text).toBe("");
+
+    t.send({ type: "editor-context-changed", context: context() });
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "reply",
+      "insertion-point-moved",
+    ]);
+    expect(t.getEffects().at(-2)).toMatchObject({
+      type: "stream-reply",
+      turnId: 1,
+    });
   });
 
   describe("Clear", () => {
     it("ends the conversation and deletes it from storage, and the next opening starts with a fresh brief", () => {
       const t = tester({
         videoId: "v1",
-        heardClipIds: ["c1"],
+        heard: heardC1,
         entries: [brief, reply],
       }).send({ type: "clear-clicked" });
 
@@ -202,7 +222,7 @@ describe("the saved Producer Conversation", () => {
           type: "save-conversation",
           conversation: {
             videoId: "v1",
-            heardClipIds: ["c1"],
+            heard: heardC1,
             entries: [brief],
           },
         },
@@ -214,13 +234,40 @@ describe("the saved Producer Conversation", () => {
 describe("reading the saved conversation back", () => {
   const saved: producerReducer.SavedConversation = {
     videoId: "v1",
-    heardClipIds: ["c1"],
+    heard: heardC1,
     entries: [brief, reply],
   };
 
   it("reads back what was saved", () => {
     expect(parseSavedProducerConversation(JSON.stringify(saved))).toEqual(
       saved
+    );
+  });
+
+  it("reads back every entry kind: Clips deleted, Insertion Point moves and the author's messages too", () => {
+    const everyKind: producerReducer.SavedConversation = {
+      ...saved,
+      entries: [
+        brief,
+        reply,
+        { kind: "author-message", text: "Keep it short." },
+        { kind: "clip-deleted", transcript: "So that's a type." },
+        {
+          kind: "insertion-point-moved",
+          recentClips: ["So that's a type."],
+          targetClipMockup: null,
+        },
+        {
+          kind: "clip-transcribed",
+          transcript: "And a union.",
+          recentClips: ["And a union."],
+          targetClipMockup: 'Mockup 1: "Hello"',
+        },
+        reply,
+      ],
+    };
+    expect(parseSavedProducerConversation(JSON.stringify(everyKind))).toEqual(
+      everyKind
     );
   });
 
@@ -231,8 +278,9 @@ describe("reading the saved conversation back", () => {
       "[]",
       JSON.stringify({ ...saved, entries: "brief" }),
       JSON.stringify({ ...saved, entries: [{ text: "no kind" }] }),
-      JSON.stringify({ ...saved, heardClipIds: [1] }),
-      JSON.stringify({ heardClipIds: [], entries: [] }),
+      JSON.stringify({ ...saved, heard: { ...heardC1, clips: [1] } }),
+      JSON.stringify({ ...saved, entries: [{ kind: "clip-deleted" }] }),
+      JSON.stringify({ heard: heardC1, entries: [] }),
     ]) {
       expect(parseSavedProducerConversation(raw)).toBeNull();
     }

@@ -12,7 +12,13 @@ export const PRODUCER_CONVERSATION_STORAGE_KEY =
 
 const savedConversationSchema = Schema.Struct({
   videoId: Schema.String,
-  heardClipIds: Schema.mutable(Schema.Array(Schema.String)),
+  heard: Schema.Struct({
+    transcribed: Schema.mutable(
+      Schema.Array(Schema.Struct({ id: Schema.String, text: Schema.String }))
+    ),
+    clips: Schema.mutable(Schema.Array(Schema.String)),
+    targetClipMockup: Schema.NullOr(Schema.String),
+  }),
   entries: Schema.mutable(Schema.Array(producerEntrySchema)),
 });
 
