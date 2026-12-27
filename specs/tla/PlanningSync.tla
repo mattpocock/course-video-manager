@@ -15,18 +15,23 @@
 (* Not modelled: placements, Sections, the content of a layout, the save   *)
 (* delay's length, flush on hide, loop refusals, undo, other writers.     *)
 (***************************************************************************)
-EXTENDS Naturals, Sequences
+EXTENDS Naturals, Sequences, TLC
 
 CONSTANTS
     Tabs, Facts,
     None,           \* no goal write or save answer on its way
     MaxEdits,       \* gestures in all, so Matt stops acting
     MaxFocus,       \* refocuses in all
-    Behaviour       \* "today": origin/main. "target": adopting a newer
-                    \* document keeps the camera (#3085), and a save is
-                    \* skipped only when it matches the last one sent.
+    Fixes           \* which of the target's changes to origin/main are in:
+                    \* "camera": adopting a newer document keeps the camera
+                    \* (#3085). "skip": a save is skipped only when nothing
+                    \* is on its way. "retry": a save that fails to arrive
+                    \* is retried, with backoff, until it lands or meets a
+                    \* Stale Write. {} is origin/main; the target has all.
+                    \* Each PlanningSync.today-*.cfg leaves one out, and the
+                    \* PR that builds that fix deletes it.
 
-ASSUME Behaviour \in {"today", "target"}
+ASSUME Fixes \subseteq {"camera", "skip", "retry"}
 
 VARIABLES
     dbRows,         \* the Facts the database holds
@@ -135,11 +140,11 @@ ReadBack(t, held, sending, waiting) ==
 (* The stillness ends: capture the canvas, unless it is what was saved.  *)
 (* Today that check ignores a save on its way, so an edit that returns    *)
 (* the canvas to the last answered document while a different one is     *)
-(* being saved is never sent. Target: skip only when nothing is on its way.*)
+(* being saved is never sent. "skip": only when nothing is on its way.    *)
 TimerFires(t) ==
     /\ timer[t]
     /\ timer' = [timer EXCEPT ![t] = FALSE]
-    /\ IF canvas[t] = last[t] /\ (Behaviour = "today" \/ Sending(t) = 0)
+    /\ IF canvas[t] = last[t] /\ ("skip" \notin Fixes \/ Sending(t) = 0)
        THEN /\ ReadBack(t, readHeld[t], Sending(t), FALSE)
             /\ UNCHANGED queue
        ELSE /\ queue' = [queue EXCEPT ![t] = Append(@, canvas[t])]
@@ -149,28 +154,36 @@ TimerFires(t) ==
                    focuses>>
 
 (* The database answers the head of the queue, sent with the tab's Rev    *)
-(* once the save before it was answered; or the save fails to arrive.     *)
-DbSave(t) ==
+(* once the save before it was answered.                                   *)
+DbSaveArrives(t) ==
     /\ queue[t] # <<>> /\ reply[t] = None
     /\ LET doc == Head(queue[t]) IN
-       \/ /\ rev[t] = dbRev
-          /\ dbDoc' = doc /\ dbRev' = dbRev + 1
-          /\ reply' = [reply EXCEPT ![t] = [kind |-> "ok", rev |-> dbRev + 1, doc |-> doc]]
-       \/ /\ rev[t] # dbRev
-          /\ UNCHANGED <<dbDoc, dbRev>>
-          /\ reply' = [reply EXCEPT ![t] = [kind |-> "refused"]]
-       \/ /\ UNCHANGED <<dbDoc, dbRev>>
-          /\ reply' = [reply EXCEPT ![t] = [kind |-> "failed"]]
+       IF rev[t] = dbRev
+       THEN /\ dbDoc' = doc /\ dbRev' = dbRev + 1
+            /\ reply' = [reply EXCEPT ![t] = [kind |-> "ok", rev |-> dbRev + 1, doc |-> doc]]
+       ELSE /\ UNCHANGED <<dbDoc, dbRev>>
+            /\ reply' = [reply EXCEPT ![t] = [kind |-> "refused"]]
     /\ queue' = [queue EXCEPT ![t] = Tail(@)]
     /\ UNCHANGED <<dbRows, store, goalOut, goalHeld, canvas, redraw, rev, last,
                    timer, readHeld, load, error, failures, jumped, edits, focuses>>
 
+(* The save fails to arrive (offline, a server error). *)
+DbSaveFails(t) ==
+    /\ queue[t] # <<>> /\ reply[t] = None
+    /\ reply' = [reply EXCEPT ![t] = [kind |-> "failed"]]
+    /\ queue' = [queue EXCEPT ![t] = Tail(@)]
+    /\ UNCHANGED <<dbRows, dbDoc, dbRev, store, goalOut, goalHeld, canvas,
+                   redraw, rev, last, timer, readHeld, load, error, failures,
+                   jumped, edits, focuses>>
+
 (* ok: the new Rev. Stale Write: cancel the timer, toast, and read again   *)
-(* once the queue is empty. Failed: toast; the save is not retried.        *)
+(* once the queue is empty. Failed: toast; today the save is not retried,  *)
+(* and with "retry" the timer runs again (the backoff) to resend.          *)
 Reply(t) ==
     /\ reply[t] # None
     /\ LET r == reply[t]
-           waiting == timer[t] /\ r.kind # "refused"
+           waiting == \/ timer[t] /\ r.kind # "refused"
+                      \/ r.kind = "failed" /\ "retry" \in Fixes
            held == readHeld[t] \/ r.kind = "refused"
        IN /\ rev' = IF r.kind = "ok" THEN [rev EXCEPT ![t] = r.rev] ELSE rev
           /\ last' = IF r.kind = "ok" THEN [last EXCEPT ![t] = r.doc] ELSE last
@@ -216,7 +229,7 @@ Arrive(t) ==
                   IN /\ canvas' = [canvas EXCEPT ![t] = shown]
                      /\ last' = [last EXCEPT ![t] = shown]
                      /\ rev' = [rev EXCEPT ![t] = a.rev]
-                     /\ jumped' = [jumped EXCEPT ![t] = (Behaviour = "today")]
+                     /\ jumped' = [jumped EXCEPT ![t] = ("camera" \notin Fixes)]
              ELSE UNCHANGED <<canvas, last, rev, jumped>>
           /\ redraw' = [redraw EXCEPT ![t] = @ \/ apply \/ s # store[t]]
     /\ load' = [load EXCEPT ![t] = [kind |-> "idle"]]
@@ -255,7 +268,8 @@ Init ==
     /\ focuses = 0
 
 System(t) ==
-    \/ GoalAnswer(t) \/ TimerFires(t) \/ DbSave(t) \/ Reply(t)
+    \/ GoalAnswer(t) \/ TimerFires(t) \/ DbSaveArrives(t)
+    \/ DbSaveFails(t) \/ Reply(t)
     \/ LoaderReads(t) \/ Arrive(t) \/ Redraw(t)
 
 Next ==
@@ -263,12 +277,19 @@ Next ==
         \/ MoveBox(t) \/ Focus(t) \/ (\E f \in Facts : EditFact(t, f))
         \/ System(t)
 
+(* Weak fairness on every system step but a failure, and strong fairness *)
+(* on a save arriving: a save resent again and again lands at last.       *)
 Fair(t) ==
-    /\ WF_vars(GoalAnswer(t)) /\ WF_vars(TimerFires(t)) /\ WF_vars(DbSave(t))
+    /\ WF_vars(GoalAnswer(t)) /\ WF_vars(TimerFires(t))
+    /\ SF_vars(DbSaveArrives(t))
     /\ WF_vars(Reply(t)) /\ WF_vars(LoaderReads(t)) /\ WF_vars(Arrive(t))
     /\ WF_vars(Redraw(t))
 
 Spec == Init /\ [][Next]_vars /\ \A t \in Tabs : Fair(t)
+
+(* The tabs are interchangeable, so a safety model may check one state per *)
+(* renaming of them. Not for liveness, where symmetry is unsound.          *)
+Symmetry == Permutations(Tabs)
 
 -----------------------------------------------------------------------------
 (* Invariants *)
@@ -297,13 +318,12 @@ ErrorOnlyAfterFailure ==
 (* Refocusing never moves the camera (#3085). *)
 CameraStaysPut == \A t \in Tabs : ~jumped[t]
 
-(* Liveness: every save ends up stored, or shows a conflict error. A save *)
-(* that fails to arrive is not retried, so it shows its own error instead.*)
-SaveResolves ==
-    \A t \in Tabs : Unsaved(t) ~> (~Unsaved(t) \/ error[t] # "none")
-
-(* The stricter reading, which no retry makes false. *)
+(* Liveness: every save ends up stored, or shows a conflict error. *)
 SaveStoredOrConflict ==
     \A t \in Tabs : Unsaved(t) ~> (~Unsaved(t) \/ error[t] = "conflict")
+
+(* Weaker: stored, or shows any error. Without "skip" even this fails. *)
+SaveResolves ==
+    \A t \in Tabs : Unsaved(t) ~> (~Unsaved(t) \/ error[t] # "none")
 
 =============================================================================

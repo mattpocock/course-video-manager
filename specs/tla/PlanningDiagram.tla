@@ -9,6 +9,13 @@
 (* lessonOnDrop rule) then Contain (the canvas: parents, strays, flags).   *)
 (* Boxes sit on a tiny grid; a goal box is the cell its centre is in.      *)
 (*                                                                         *)
+(* The target has no tldraw parent/child relation: a goal box is never a   *)
+(* child of a Lesson box (Matt, 2026-12-27). The code gets there through a *)
+(* migration that rewrites goal Placements to canvas coordinates, not yet  *)
+(* approved. "today" models origin/main, where a goal box is a child of    *)
+(* its Lesson's box. Each PlanningDiagram.today-*.cfg pins one bug, and    *)
+(* the PR that fixes it deletes it; parent goes with the last of them.     *)
+(*                                                                         *)
 (* Not modelled: pointer events, the frames of a drag, selection, the      *)
 (* camera, rendering, store diffs, real coordinates, undo and redo,        *)
 (* Sections and colours, the Lesson box's automatic grow (lesson-box-      *)
@@ -21,17 +28,15 @@ CONSTANTS
     None,            \* no Lesson; as a tldraw parent, the page
     NoBox,           \* a Lesson in the tray, with no box on the canvas
     Width, Height,   \* the grid
-    Parenting,       \* "children": a goal box is a tldraw child of its
-                     \* Lesson's box (origin/main). "flat": never a child.
-    Behaviour        \* "today": origin/main's handlers.
-                     \* "target": #3082, #3083 and #3084.
+    Behaviour        \* "today": origin/main, goal boxes as children.
+                     \* "target": no children; #3082, #3083 and #3084.
 
-ASSUME Parenting \in {"children", "flat"} /\ Behaviour \in {"today", "target"}
+ASSUME Behaviour \in {"today", "target"}
 
 VARIABLES
     goals, pos,      \* the goals on the canvas, and the cell of each box
     lessonOf,        \* PlanningGoal.lessonId: the store, which is the truth
-    parent,          \* the goal box's tldraw parent (always None when flat)
+    parent,          \* the goal box's tldraw parent (always None in the target)
     lessons, box,    \* the Lessons, and each one's box or NoBox
     phase,           \* "idle" (settled), "gestured", "dropped"
     dropped,         \* goals our handlers saw created or moved
@@ -43,7 +48,7 @@ vars == <<goals, pos, lessonOf, parent, lessons, box, phase, dropped,
           reboxed, shown, last>>
 
 Target == Behaviour = "target"
-Children == Parenting = "children"
+Children == ~Target  \* goal boxes are tldraw children
 
 Cells == (1..Width) \X (1..Height)
 Rects == {r \in [x1 : 1..Width, x2 : 1..Width, y1 : 1..Height, y2 : 1..Height] :
@@ -80,7 +85,7 @@ AmbiguitiesAt(p) ==
                         Cardinality(q) = 2 /\
                         \A l, m \in q : Overlap(box[l], box[m])}]
 
-NoGesture == [kind |-> "none", lesson |-> None, offset |-> <<0, 0>>,
+NoGesture == [kind |-> "none", lesson |-> None,
               before |-> <<>>, goals |-> {}, members |-> {}]
 
 (* A gesture: tldraw's effect has happened; our handlers have not run. *)
@@ -148,7 +153,7 @@ PlaceLesson(l, r) ==
     /\ UNCHANGED <<goals, pos, lessonOf, parent, lessons>>
     /\ Begin([NoGesture EXCEPT !.kind = "placeLesson"], {}, {l})
 
-(* tldraw's Translating moves the box and, when parented, every child.     *)
+(* tldraw's Translating moves the box and, today, every child.             *)
 (* Target: the goals the old box covered are reconsidered too, so a goal   *)
 (* that was in two boxes and is now in one joins it.                       *)
 MoveLesson(l, d) ==
@@ -160,11 +165,11 @@ MoveLesson(l, d) ==
                                THEN Shift(pos[g], d) ELSE pos[g]]
     /\ UNCHANGED <<goals, lessonOf, parent, lessons>>
     /\ Begin([NoGesture EXCEPT !.kind = "moveLesson", !.lesson = l,
-              !.offset = d, !.before = pos, !.members = MembersOf(l)],
+              !.before = pos, !.members = MembersOf(l)],
              IF Target THEN Under(box[l]) ELSE {}, {l})
 
-(* From any handle. Children keep their page position (keepGoalsStill     *)
-(* covers the top-left corner).                                            *)
+(* From any handle. Goals keep their page position (today keepGoalsStill  *)
+(* covers a child when the top-left corner moves).                         *)
 ResizeLesson(l, r) ==
     /\ Idle /\ l \in Boxed /\ r # box[l]
     /\ box' = [box EXCEPT ![l] = r]
@@ -174,18 +179,16 @@ ResizeLesson(l, r) ==
              IF Target THEN Under(box[l]) ELSE {}, {l})
 
 (* Alt-drag: a new Lesson n with a copy of l's box, offset by d.           *)
-(* Today (children): duplicateShapes copies every child too, and the       *)
-(* before-create handler makes each copy a new goal of no Lesson (#3083).  *)
-(* A copy needs a free goal id, so the model skips a duplicate that has    *)
-(* none. Target (children): our wrapper first moves l's children to the    *)
-(* page, quietly, so tldraw copies the box alone; Contain puts them back.  *)
+(* Today: duplicateShapes copies every child too, and the before-create   *)
+(* handler makes each copy a new goal of no Lesson (#3083). A copy needs a *)
+(* free goal id, so the model skips a duplicate that has none. Target: no  *)
+(* children, so tldraw copies the box alone.                               *)
 DuplicateLesson(l, d, n) ==
     /\ Idle /\ l \in Boxed /\ n \notin lessons
     /\ ShiftRect(box[l], d) \in Rects
     /\ lessons' = lessons \cup {n}
     /\ box' = box @@ (n :> ShiftRect(box[l], d))
-    /\ LET kids == IF Children /\ ~Target
-                   THEN {g \in goals : parent[g] = l} ELSE {}
+    /\ LET kids == {g \in goals : parent[g] = l}
        IN \E copy \in [kids -> Goals \ goals] :
             /\ \A a, b \in kids : a # b => copy[a] # copy[b]
             /\ \A k \in kids : Shift(pos[k], d) \in Cells
@@ -195,16 +198,14 @@ DuplicateLesson(l, d, n) ==
                          ELSE Shift(pos[CHOOSE k \in kids : copy[k] = g], d)]
             /\ lessonOf' = [g \in goals' |->
                               IF g \in goals THEN lessonOf[g] ELSE None]
-            /\ parent' = [g \in goals' |->
-                            IF g \notin goals THEN n
-                            ELSE IF Children /\ Target /\ parent[g] = l
-                                 THEN None ELSE parent[g]]
+            /\ parent' = [g \in goals' |-> IF g \in goals THEN parent[g] ELSE n]
             /\ Begin([NoGesture EXCEPT !.kind = "duplicateLesson",
                       !.lesson = n, !.goals = goals],
                      {copy[k] : k \in kids}, {n})
 
-(* store.deleteLesson clears its goals' Lesson; letGoOfGoals moves its     *)
-(* children to the page. Target: every goal its box covered is            *)
+(* store.deleteLesson clears its goals' Lesson, and the goals stay (today  *)
+(* letGoOfGoals first moves the children to the page, or tldraw would     *)
+(* delete them with their parent). Target: every goal its box covered is  *)
 (* reconsidered, since one may now sit in a single other box.              *)
 DeleteLesson(l) ==
     /\ Idle /\ l \in lessons
@@ -213,42 +214,35 @@ DeleteLesson(l) ==
     /\ lessonOf' = [g \in goals |-> IF lessonOf[g] = l THEN None ELSE lessonOf[g]]
     /\ parent' = [g \in goals |-> IF parent[g] = l THEN None ELSE parent[g]]
     /\ UNCHANGED <<goals, pos>>
-    /\ Begin([NoGesture EXCEPT !.kind = "deleteLesson"],
+    /\ Begin([NoGesture EXCEPT !.kind = "deleteLesson", !.goals = goals],
              IF Target THEN MembersOf(l) \cup Under(box[l]) ELSE {}, {})
 
 -----------------------------------------------------------------------------
 (* Our handlers, on the next frame after the gesture *)
 
-(* Target (children) first counter-moves the children a Lesson drag       *)
-(* carried (keepGoalsStill). Then each dropped goal, and each goal a       *)
-(* reboxed Lesson now covers, or a moved or resized one left behind, takes *)
+(* Each dropped goal, and each goal a reboxed Lesson now covers, or a      *)
+(* moved or resized one left behind, takes                                 *)
 (* lessonOnDrop. A goal left behind no longer counts as in that Lesson, so *)
 (* it never snaps back. A placed Lesson's own goals are pulled in instead. *)
 Drop ==
     /\ phase = "gestured"
-    /\ LET p == [g \in goals |->
-                   IF Children /\ Target /\ last.kind = "moveLesson"
-                      /\ parent[g] = last.lesson
-                   THEN Shift(pos[g], <<-last.offset[1], -last.offset[2]>>)
-                   ELSE pos[g]]
-           holds(g, l) == IF Children THEN parent[g] = l ELSE lessonOf[g] = l
+    /\ LET holds(g, l) == IF Children THEN parent[g] = l ELSE lessonOf[g] = l
            moved == IF last.kind \in {"moveLesson", "resizeLesson"}
                     THEN reboxed ELSE {}
            left == {g \in goals : \E l \in moved :
-                      holds(g, l) /\ ~Inside(p[g], box[l])}
-           covered == {g \in goals : \E l \in reboxed : Inside(p[g], box[l])}
+                      holds(g, l) /\ ~Inside(pos[g], box[l])}
+           covered == {g \in goals : \E l \in reboxed : Inside(pos[g], box[l])}
            again == dropped \cup left \cup covered
-       IN /\ pos' = p
-          /\ lessonOf' = [g \in goals |->
+       IN lessonOf' = [g \in goals |->
                 IF g \in again
-                THEN LessonOnDrop(p[g], IF g \in left THEN None ELSE lessonOf[g])
+                THEN LessonOnDrop(pos[g], IF g \in left THEN None ELSE lessonOf[g])
                 ELSE lessonOf[g]]
     /\ phase' = "dropped" /\ dropped' = {} /\ reboxed' = {}
-    /\ UNCHANGED <<goals, parent, lessons, box, shown, last>>
+    /\ UNCHANGED <<goals, pos, parent, lessons, box, shown, last>>
 
 (* containGoals: a goal of a boxed Lesson is drawn inside that box         *)
-(* (clamped, or laid out as a stray: both are a clamp here) and, when      *)
-(* parented, is its child; any other goal is a child of the page. These    *)
+(* (clamped, or laid out as a stray: both are a clamp here) and, today, is *)
+(* its child; any other goal is a child of the page. These                *)
 (* moves are quiet, so they drop nothing. The flags are recomputed.        *)
 Contain ==
     /\ phase = "dropped"
@@ -284,6 +278,10 @@ Next ==
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(Drop) /\ WF_vars(Contain)
 
+(* Ids are interchangeable, so a safety model may check one state per      *)
+(* renaming of them. Not for liveness, where symmetry is unsound.          *)
+Symmetry == Permutations(Goals) \cup Permutations(Lessons)
+
 -----------------------------------------------------------------------------
 (* Invariants, each about a settled canvas unless it says otherwise *)
 
@@ -317,6 +315,10 @@ DragMovesOnlyLesson ==
 (* A duplicated Lesson starts empty: alt-drag makes no goal (#3083). *)
 DuplicateStartsEmpty ==
     Idle /\ last.kind = "duplicateLesson" => goals = last.goals
+
+(* Deleting a Lesson keeps its goals. *)
+DeleteKeepsGoals ==
+    Idle /\ last.kind = "deleteLesson" => goals = last.goals
 
 (* A goal a moved or resized Lesson box leaves behind leaves the Lesson. *)
 LeftBehindLeave ==
