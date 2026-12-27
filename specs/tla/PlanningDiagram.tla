@@ -19,7 +19,13 @@
 (* Not modelled: pointer events, the frames of a drag, selection, the      *)
 (* camera, rendering, store diffs, real coordinates, undo and redo,        *)
 (* Sections and colours, the Lesson box's automatic grow (lesson-box-      *)
-(* upkeep), and set-lesson writes from the CLI or course editor.           *)
+(* upkeep), set-lesson writes from the CLI or course editor, and how an    *)
+(* arrow is drawn (it is one gesture between two goal boxes).              *)
+(*                                                                         *)
+(* Learning Goal Dependencies are the goal arrows: <<p, d>> means p is a   *)
+(* prerequisite of d. The store refuses one that would close a loop (a     *)
+(* self-arrow included) and deleteGoal drops a goal's own; nothing else    *)
+(* touches them. Today and the target agree on them.                       *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, TLC
 
@@ -28,6 +34,7 @@ CONSTANTS
     None,            \* no Lesson; as a tldraw parent, the page
     NoBox,           \* a Lesson in the tray, with no box on the canvas
     Width, Height,   \* the grid
+    Arrows,          \* TRUE: Matt draws and removes goal arrows too
     Behaviour        \* "today": origin/main, goal boxes as children.
                      \* "target": no children; #3082, #3083 and #3084.
 
@@ -42,10 +49,11 @@ VARIABLES
     dropped,         \* goals our handlers saw created or moved
     reboxed,         \* Lessons whose box the gesture created, moved or resized
     shown,           \* the Ambiguity Flags on screen
+    deps,            \* the Learning Goal Dependencies, in the store
     last             \* history: the last gesture, for the invariants
 
 vars == <<goals, pos, lessonOf, parent, lessons, box, phase, dropped,
-          reboxed, shown, last>>
+          reboxed, shown, deps, last>>
 
 Target == Behaviour = "target"
 Children == ~Target  \* goal boxes are tldraw children
@@ -85,16 +93,27 @@ AmbiguitiesAt(p) ==
                         Cardinality(q) = 2 /\
                         \A l, m \in q : Overlap(box[l], box[m])}]
 
-NoGesture == [kind |-> "none", lesson |-> None,
+NoGesture == [kind |-> "none", lesson |-> None, deps |-> {},
               before |-> <<>>, goals |-> {}, members |-> {}]
 
 (* A gesture: tldraw's effect has happened; our handlers have not run. *)
-Begin(rec, drop, rebox) ==
-    /\ last' = rec
+BeginWith(rec, drop, rebox) ==
+    /\ last' = [rec EXCEPT !.deps = deps]
     /\ phase' = "gestured"
     /\ dropped' = drop
     /\ reboxed' = IF Target THEN rebox ELSE {}
     /\ UNCHANGED shown
+
+Begin(rec, drop, rebox) == BeginWith(rec, drop, rebox) /\ UNCHANGED deps
+
+(* The prerequisite closure, and the store's closesLoop. *)
+RECURSIVE Closure(_)
+Closure(R) ==
+    LET S == R \cup {<<e[1][1], e[2][2]>> : e \in {f \in R \X R : f[1][2] = f[2][1]}}
+    IN IF S = R THEN R ELSE Closure(S)
+ClosesLoop(p, d) == p = d \/ <<d, p>> \in Closure(deps)
+(* For PlanningDiagram.loops-sanity.cfg, which drops the store's refusal. *)
+NoLoopCheck(p, d) == FALSE
 
 Idle == phase = "idle"
 
@@ -134,8 +153,26 @@ DeleteGoal(g) ==
     /\ pos' = [x \in goals' |-> pos[x]]
     /\ lessonOf' = [x \in goals' |-> lessonOf[x]]
     /\ parent' = [x \in goals' |-> parent[x]]
+    /\ deps' = {e \in deps : g \notin {e[1], e[2]}}
     /\ UNCHANGED <<lessons, box>>
-    /\ Begin([NoGesture EXCEPT !.kind = "deleteGoal"], {}, {})
+    /\ BeginWith([NoGesture EXCEPT !.kind = "deleteGoal"], {}, {})
+
+(* Draw an arrow from p to d: stored unless it would close a loop, which   *)
+(* the store refuses (the arrow is deleted and a toast names the loop).    *)
+(* Membership and the canvas are untouched, so nothing waits to settle.    *)
+AddArrow(p, d) ==
+    /\ Idle /\ Arrows /\ p \in goals /\ d \in goals /\ <<p, d>> \notin deps
+    /\ deps' = IF ClosesLoop(p, d) THEN deps ELSE deps \cup {<<p, d>>}
+    /\ last' = [NoGesture EXCEPT !.kind = "addArrow", !.deps = deps]
+    /\ UNCHANGED <<goals, pos, lessonOf, parent, lessons, box, phase, dropped,
+                   reboxed, shown>>
+
+RemoveArrow(p, d) ==
+    /\ Idle /\ Arrows /\ <<p, d>> \in deps
+    /\ deps' = deps \ {<<p, d>>}
+    /\ last' = [NoGesture EXCEPT !.kind = "removeArrow", !.deps = deps]
+    /\ UNCHANGED <<goals, pos, lessonOf, parent, lessons, box, phase, dropped,
+                   reboxed, shown>>
 
 (* A Lesson made on the canvas (the tray's drag or right-click "Add Lesson *)
 (* here") with box r, or in the tray with no box.                          *)
@@ -238,7 +275,7 @@ Drop ==
                 THEN LessonOnDrop(pos[g], IF g \in left THEN None ELSE lessonOf[g])
                 ELSE lessonOf[g]]
     /\ phase' = "dropped" /\ dropped' = {} /\ reboxed' = {}
-    /\ UNCHANGED <<goals, pos, parent, lessons, box, shown, last>>
+    /\ UNCHANGED <<goals, pos, parent, lessons, box, shown, deps, last>>
 
 (* containGoals: a goal of a boxed Lesson is drawn inside that box         *)
 (* (clamped, or laid out as a stray: both are a clamp here) and, today, is *)
@@ -254,7 +291,7 @@ Contain ==
     /\ parent' = [g \in goals |->
                     IF Children /\ lessonOf[g] \in Boxed THEN lessonOf[g] ELSE None]
     /\ phase' = "idle"
-    /\ UNCHANGED <<goals, lessonOf, lessons, box, dropped, reboxed, last>>
+    /\ UNCHANGED <<goals, lessonOf, lessons, box, dropped, reboxed, deps, last>>
 
 -----------------------------------------------------------------------------
 Init ==
@@ -262,12 +299,14 @@ Init ==
     /\ lessons = {} /\ box = <<>>
     /\ phase = "idle" /\ dropped = {} /\ reboxed = {}
     /\ shown = [twoLessons |-> {}, overlapping |-> {}]
+    /\ deps = {}
     /\ last = NoGesture
 
 Next ==
     \/ \E g \in Goals, c \in Cells : CreateGoal(g, c) \/ MoveGoal(g, c)
     \/ \E g \in Goals, l \in Lessons, c \in Cells : GoalArrives(g, l, c)
     \/ \E g \in Goals : DeleteGoal(g)
+    \/ \E p, d \in Goals : AddArrow(p, d) \/ RemoveArrow(p, d)
     \/ \E l \in Lessons, r \in Rects \cup {NoBox} : CreateLesson(l, r)
     \/ \E l \in Lessons, r \in Rects : PlaceLesson(l, r) \/ ResizeLesson(l, r)
     \/ \E l \in Lessons, d \in Offsets : MoveLesson(l, d)
@@ -292,6 +331,7 @@ TypeOK ==
     /\ parent \in [goals -> Lessons \cup {None}]
     /\ box \in [lessons -> Rects \cup {NoBox}]
     /\ phase \in {"idle", "gestured", "dropped"}
+    /\ deps \subseteq Goals \X Goals
 
 (* A goal is in at most one Lesson: always one that exists, and once       *)
 (* settled the canvas (its tldraw parent) names the same one.             *)
@@ -316,15 +356,36 @@ DragMovesOnlyLesson ==
 DuplicateStartsEmpty ==
     Idle /\ last.kind = "duplicateLesson" => goals = last.goals
 
-(* Deleting a Lesson keeps its goals. *)
+(* Deleting a Lesson keeps its goals and their arrows. *)
 DeleteKeepsGoals ==
-    Idle /\ last.kind = "deleteLesson" => goals = last.goals
+    Idle /\ last.kind = "deleteLesson" => goals = last.goals /\ deps = last.deps
+
+(* The dependency graph never has a loop. *)
+NoLoops == \A g \in goals : <<g, g>> \notin Closure(deps)
+
+(* An arrow only joins goals that exist. *)
+ArrowsJoinGoals == \A e \in deps : e[1] \in goals /\ e[2] \in goals
+
+(* Only drawing, removing or a goal's deletion changes the arrows, and a   *)
+(* deleted goal's go with it: moving, duplicating or deleting a box keeps  *)
+(* them.                                                                   *)
+ArrowsKept ==
+    \/ last.kind \in {"addArrow", "removeArrow"}
+    \/ last.kind = "deleteGoal" /\ deps = {e \in last.deps : {e[1], e[2]} \subseteq goals}
+    \/ last.kind = "none" \/ deps = last.deps
 
 (* A goal a moved or resized Lesson box leaves behind leaves the Lesson. *)
 LeftBehindLeave ==
     Idle /\ last.kind \in {"moveLesson", "resizeLesson"} =>
         \A g \in last.members \cap goals :
             ~Inside(pos[g], box[last.lesson]) => lessonOf[g] # last.lesson
+
+(* And a goal still inside a moved or resized Lesson box stays in it, so   *)
+(* with two goals in one box, one can leave while the other stays.         *)
+StayersStay ==
+    Idle /\ last.kind \in {"moveLesson", "resizeLesson"} =>
+        \A g \in last.members \cap goals :
+            Inside(pos[g], box[last.lesson]) => lessonOf[g] = last.lesson
 
 (* Each Ambiguity Flag shows exactly when its ambiguity exists. *)
 FlagsTruthful == Idle => shown = AmbiguitiesAt(pos)

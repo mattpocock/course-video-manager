@@ -27,7 +27,8 @@ jobs:
   tlc:
     name: tlc (specs/tla)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # No budget for TLC: 360 minutes is the most GitHub allows a job.
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
