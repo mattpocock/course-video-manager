@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { closeOpenBold } from "@/lib/close-open-bold";
-import { AlertCircleIcon, RefreshCwIcon } from "lucide-react";
+import { AlertCircleIcon, RefreshCwIcon, SendIcon } from "lucide-react";
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { readLastSuggestion } from "@/prompts/producer";
 import type { producerReducer } from "../producer-reducer";
@@ -17,6 +18,8 @@ const commentaryOf = (text: string) =>
 export function ProducerPanel(props: {
   state: producerReducer.State;
   onRefresh: () => void;
+  onRetry: () => void;
+  onSendMessage: (text: string) => void;
 }) {
   const { state } = props;
   const turn = state.turn;
@@ -53,12 +56,21 @@ export function ProducerPanel(props: {
             )}
           </li>
         ) : turn?.status === "failed" ? (
-          <li className="flex items-start gap-2 text-sm text-red-400">
-            <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
-            The reply failed. Refresh to try again.
+          <li className="flex items-center gap-2 text-sm text-red-400">
+            <AlertCircleIcon className="size-4 shrink-0" />
+            The reply failed.
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto h-6 px-2 text-xs"
+              onClick={props.onRetry}
+            >
+              Retry
+            </Button>
           </li>
         ) : null}
       </ol>
+      <SayToTheProducer onSend={props.onSendMessage} />
     </div>
   );
 }
@@ -95,9 +107,56 @@ function EntryView(props: { entry: producerReducer.Entry }) {
           {entry.transcript || "(no words)"}
         </EventLine>
       );
+    case "author-message":
+      return (
+        <p className="ml-6 whitespace-pre-wrap rounded-md bg-muted/50 px-2 py-1.5 text-sm">
+          {entry.text}
+        </p>
+      );
     case "reply":
       return <ReplyView text={entry.text} />;
   }
+}
+
+function SayToTheProducer(props: { onSend: (text: string) => void }) {
+  const [draft, setDraft] = useState("");
+  const send = () => {
+    if (draft.trim() === "") return;
+    props.onSend(draft);
+    setDraft("");
+  };
+  return (
+    <form
+      className="flex flex-none items-end gap-1 border-t px-3 py-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        send();
+      }}
+    >
+      <textarea
+        aria-label="Say to the producer"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        placeholder="Say to the producer…"
+        className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-sm placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+      />
+      <Button
+        type="submit"
+        size="sm"
+        className="size-8 p-0"
+        aria-label="Send to the producer"
+        disabled={draft.trim() === ""}
+      >
+        <SendIcon className="size-3.5" />
+      </Button>
+    </form>
+  );
 }
 
 function EventLine(props: { label: string; children: React.ReactNode }) {

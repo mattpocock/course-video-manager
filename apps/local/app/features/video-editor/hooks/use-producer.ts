@@ -130,6 +130,8 @@ export function useProducer(input: {
     state,
     teleprompterSuggestion: getProducerTeleprompterSuggestion(state),
     onRefresh: () => dispatch({ type: "refresh-clicked" }),
+    onRetry: () => dispatch({ type: "retry-clicked" }),
+    onSendMessage: (text: string) => dispatch({ type: "message-sent", text }),
   };
 }
 

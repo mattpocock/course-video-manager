@@ -21,6 +21,7 @@ export type ProducerEntry =
       targetClipMockup: string | null;
     }
   | { kind: "clip-deleted"; transcript: string }
+  | { kind: "author-message"; text: string }
   | { kind: "reply"; text: string };
 
 export const PRODUCER_SYSTEM_PROMPT = `
@@ -33,6 +34,8 @@ The conversation opens with a brief of the video: its Animatic (the planned mome
 - a clip transcribed, with the clips just before where the creator is and the new target Mockup;
 - the Insertion Point moved: the creator went somewhere else in the video, with the clips just before the new spot and its target Mockup. It is a move, not a fresh start: everything you were told still holds;
 - a clip deleted, with the take the creator threw away: treat it as not recorded.
+
+The creator can also talk to you directly, in an <author-message></author-message> tag. Treat it like a note from the creator sitting beside you: it keeps applying until they say otherwise.
 
 After every turn, offer the one thing the creator should say next.
 </how-it-works>
@@ -123,6 +126,8 @@ const renderEntry = (entry: ProducerEntry): string => {
         ),
         "</event>",
       ].join("\n\n");
+    case "author-message":
+      return section("author-message", "The creator says:", entry.text);
     case "reply":
       return entry.text;
   }

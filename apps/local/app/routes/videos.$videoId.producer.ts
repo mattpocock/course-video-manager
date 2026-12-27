@@ -30,6 +30,10 @@ const entrySchema = Schema.Union(
     kind: Schema.Literal("clip-deleted"),
     transcript: Schema.String,
   }),
+  Schema.Struct({
+    kind: Schema.Literal("author-message"),
+    text: Schema.String,
+  }),
   Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
 );
 
