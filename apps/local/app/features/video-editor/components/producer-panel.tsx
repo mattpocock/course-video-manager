@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { closeOpenBold } from "@/lib/close-open-bold";
-import { AlertCircleIcon, RefreshCwIcon } from "lucide-react";
+import { AlertCircleIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { readLastSuggestion } from "@/prompts/producer";
 import type { producerReducer } from "../producer-reducer";
@@ -17,6 +17,7 @@ const commentaryOf = (text: string) =>
 export function ProducerPanel(props: {
   state: producerReducer.State;
   onRefresh: () => void;
+  onClear: () => void;
 }) {
   const { state } = props;
   const turn = state.turn;
@@ -28,15 +29,28 @@ export function ProducerPanel(props: {
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           Producer
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="size-6 p-0"
-          onClick={props.onRefresh}
-          aria-label="Suggest again"
-        >
-          <RefreshCwIcon className={cn("size-3.5", busy && "animate-spin")} />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 gap-1 px-1.5 text-xs"
+            onClick={props.onClear}
+            disabled={state.entries.length === 0 && turn === null}
+            aria-label="Clear the conversation"
+          >
+            <Trash2Icon className="size-3.5" />
+            Clear
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-6 p-0"
+            onClick={props.onRefresh}
+            aria-label="Suggest again"
+          >
+            <RefreshCwIcon className={cn("size-3.5", busy && "animate-spin")} />
+          </Button>
+        </div>
       </div>
       <ol className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3 py-3">
         {state.entries.map((entry, i) => (

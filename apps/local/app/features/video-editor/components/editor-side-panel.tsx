@@ -86,6 +86,7 @@ export function EditorSidePanel(props: {
         <ProducerPanel
           state={props.producer.state}
           onRefresh={props.producer.onRefresh}
+          onClear={props.producer.onClear}
         />
       ) : props.activeTab === "suggestions" ? (
         <SuggestionsPanel

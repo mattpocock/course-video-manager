@@ -64,6 +64,9 @@ const transcribedC2 = {
   }),
 };
 
+const asked = (t: ReturnType<typeof tester>) =>
+  t.getEffects().filter((effect) => effect.type === "stream-reply");
+
 const teleprompterText = (t: ReturnType<typeof tester>) =>
   getProducerTeleprompterSuggestion(t.getState())?.text;
 
@@ -74,7 +77,7 @@ describe("the Producer", () => {
       .send({ type: "suggestions-opened" });
 
     expect(t.getState().entries).toEqual([brief]);
-    expect(t.getEffects()).toEqual([
+    expect(asked(t)).toEqual([
       { type: "stream-reply", turnId: 1, videoId: "v1", entries: [brief] },
     ]);
   });
@@ -84,7 +87,7 @@ describe("the Producer", () => {
       .send({ type: "suggestions-opened" })
       .send({ type: "editor-context-changed", context: context() });
 
-    expect(t.getEffects()).toEqual([
+    expect(asked(t)).toEqual([
       { type: "stream-reply", turnId: 1, videoId: "v1", entries: [brief] },
     ]);
   });
@@ -103,7 +106,7 @@ describe("the Producer", () => {
         }),
       });
 
-    expect(t.getEffects()).toEqual([]);
+    expect(asked(t)).toEqual([]);
     expect(t.getState().entries).toEqual([]);
     expect(getProducerTeleprompterSuggestion(t.getState())).toBeNull();
   });
@@ -137,7 +140,7 @@ describe("the Producer", () => {
       },
     ];
     expect(t.getState().entries).toEqual(entries);
-    expect(t.getEffects().at(-1)).toEqual({
+    expect(asked(t).at(-1)).toEqual({
       type: "stream-reply",
       turnId: 2,
       videoId: "v1",
@@ -151,7 +154,7 @@ describe("the Producer", () => {
       .send({ type: "suggestions-opened" })
       .send({ type: "editor-context-changed", context: context() });
 
-    expect(t.getEffects()).toHaveLength(1);
+    expect(asked(t)).toHaveLength(1);
     expect(t.getState().entries).toEqual([brief]);
   });
 
@@ -221,7 +224,7 @@ describe("the Producer", () => {
       "brief",
       "clip-transcribed",
     ]);
-    expect(t.getEffects().at(-1)).toMatchObject({
+    expect(asked(t).at(-1)).toMatchObject({
       type: "stream-reply",
       turnId: 2,
       entries: [{ kind: "brief" }, { kind: "clip-transcribed" }],
@@ -234,7 +237,7 @@ describe("the Producer", () => {
     expect(t.getState().entries).toEqual([brief]);
 
     t.send({ type: "refresh-clicked" });
-    expect(t.getEffects().at(-1)).toEqual({
+    expect(asked(t).at(-1)).toEqual({
       type: "stream-reply",
       turnId: 2,
       videoId: "v1",
@@ -247,7 +250,7 @@ describe("the Producer", () => {
       type: "refresh-clicked",
     });
     expect(t.getState().entries).toEqual([brief]);
-    expect(t.getEffects().at(-1)).toEqual({
+    expect(asked(t).at(-1)).toEqual({
       type: "stream-reply",
       turnId: 2,
       videoId: "v1",
@@ -270,7 +273,7 @@ describe("the Producer", () => {
       "reply",
       "clip-transcribed",
     ]);
-    expect(t.getEffects()).toEqual([
+    expect(asked(t)).toEqual([
       expect.objectContaining({ type: "stream-reply", turnId: 3 }),
     ]);
   });

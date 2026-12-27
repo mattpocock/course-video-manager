@@ -18,6 +18,11 @@ import {
   type producerReducer,
   producerStateReducer,
 } from "../producer-reducer";
+import {
+  forgetProducerConversation,
+  loadProducerConversation,
+  saveProducerConversation,
+} from "../producer-conversation-storage";
 import { suggestionsOpenedBy } from "../suggestions-reducer";
 import {
   getClipMockupAfterInsertionPoint,
@@ -42,8 +47,15 @@ export function useProducer(input: {
     producerReducer.Effect
   >(
     producerStateReducer,
-    () => createInitialProducerState({ videoId: input.videoId }),
+    () =>
+      createInitialProducerState({
+        videoId: input.videoId,
+        saved: loadProducerConversation(),
+      }),
     {
+      "save-conversation": (_state, effect) =>
+        saveProducerConversation(effect.conversation),
+      "forget-conversation": () => forgetProducerConversation(),
       "stream-reply": (_state, effect, dispatch) => {
         const controller = new AbortController();
         const { turnId } = effect;
@@ -130,6 +142,7 @@ export function useProducer(input: {
     state,
     teleprompterSuggestion: getProducerTeleprompterSuggestion(state),
     onRefresh: () => dispatch({ type: "refresh-clicked" }),
+    onClear: () => dispatch({ type: "clear-clicked" }),
   };
 }
 
