@@ -1,6 +1,16 @@
 import type { ModelMessage, SystemModelMessage } from "ai";
 import { Option, Schema } from "effect";
 import { CACHE_BREAKPOINT_5M } from "@/services/prompt-cache";
+import {
+  capDiagramText,
+  capPreviousVideoText,
+  flattenDiagramText,
+  formatRepoFiles,
+} from "./generate-suggest-next-clip";
+
+export type ProducerRepoFile = { path: string; content: string };
+
+export type ProducerContextSource = "animatic" | "diagram" | "previous-video";
 
 export type ProducerEntry =
   | {
@@ -22,6 +32,12 @@ export type ProducerEntry =
     }
   | { kind: "clip-deleted"; transcript: string }
   | { kind: "author-message"; text: string }
+  | { kind: "context"; source: ProducerContextSource; text: string }
+  | {
+      kind: "repo-files";
+      paths: readonly string[];
+      files: readonly ProducerRepoFile[] | null;
+    }
   | { kind: "reply"; text: string };
 
 export const producerEntrySchema: Schema.Schema<ProducerEntry> = Schema.Union(
@@ -50,6 +66,20 @@ export const producerEntrySchema: Schema.Schema<ProducerEntry> = Schema.Union(
     kind: Schema.Literal("author-message"),
     text: Schema.String,
   }),
+  Schema.Struct({
+    kind: Schema.Literal("context"),
+    source: Schema.Literal("animatic", "diagram", "previous-video"),
+    text: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("repo-files"),
+    paths: Schema.Array(Schema.String),
+    files: Schema.NullOr(
+      Schema.Array(
+        Schema.Struct({ path: Schema.String, content: Schema.String })
+      )
+    ),
+  }),
   Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
 );
 
@@ -65,6 +95,8 @@ The conversation opens with a brief of the video: its Animatic (the planned mome
 - a clip deleted, with the take the creator threw away: treat it as not recorded.
 
 The creator can also talk to you directly, in an <author-message></author-message> tag. Treat it like a note from the creator sitting beside you: it keeps applying until they say otherwise.
+
+Context the creator adds later (a source they ticked, repo files they picked, the diagram on screen or the Animatic changing) arrives in a <context></context> tag. It asks for nothing by itself: take it in, and use it from then on. A newer <context> of the same kind replaces the older one.
 
 After every turn, offer the one thing the creator should say next.
 </how-it-works>
@@ -157,10 +189,71 @@ const renderEntry = (entry: ProducerEntry): string => {
       ].join("\n\n");
     case "author-message":
       return section("author-message", "The creator says:", entry.text);
+    case "context":
+      return contextTag(renderContext(entry.source, entry.text));
+    case "repo-files":
+      return contextTag(
+        section(
+          "repo-files",
+          "Files from the video's repo, for context:",
+          entry.files
+            ? (formatRepoFiles(entry.files) ?? "(the files are empty)")
+            : entry.paths.join("\n")
+        )
+      );
     case "reply":
       return entry.text;
   }
 };
+
+const contextTag = (body: string) => `<context>\n${body}\n</context>`;
+
+const renderContext = (source: ProducerContextSource, text: string) => {
+  switch (source) {
+    case "animatic":
+      return text.trim()
+        ? section("animatic", "The Animatic has changed. It now reads:", text)
+        : "The Animatic is now empty: carry on naturally from the clips.";
+    case "diagram":
+      return section(
+        "diagram-on-screen",
+        "The words on the diagram on screen now, flattened into one line: what the viewer is looking at as the creator speaks. It shows where they are; it is not something they have said.",
+        capDiagramText(flattenDiagramText(text)) ?? ""
+      );
+    case "previous-video":
+      return section(
+        "previous-video",
+        "What the creator said in the previous video, oldest first: this video picks up from where it ended.",
+        capPreviousVideoText(text)
+      );
+  }
+};
+
+export type ResolvedRepoFiles = {
+  index: number;
+  paths: readonly string[];
+  files: readonly ProducerRepoFile[];
+};
+
+export const unreadRepoFiles = (
+  entries: readonly ProducerEntry[]
+): { index: number; paths: readonly string[] }[] =>
+  entries.flatMap((entry, index) =>
+    entry.kind === "repo-files" && entry.files === null
+      ? [{ index, paths: entry.paths }]
+      : []
+  );
+
+export const withRepoFiles = (
+  entries: readonly ProducerEntry[],
+  resolved: readonly ResolvedRepoFiles[]
+): ProducerEntry[] =>
+  entries.map((entry, index) => {
+    const read = resolved.find((r) => r.index === index);
+    return read && entry.kind === "repo-files"
+      ? { ...entry, files: read.files }
+      : entry;
+  });
 
 export const producerPrompt = (
   entries: readonly ProducerEntry[]
@@ -212,7 +305,15 @@ const withoutTornClose = (body: string) => {
 
 const replyLineSchema = Schema.Union(
   Schema.Struct({ type: Schema.Literal("text"), text: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("usage"), inputTokens: Schema.Number })
+  Schema.Struct({ type: Schema.Literal("usage"), inputTokens: Schema.Number }),
+  Schema.Struct({
+    type: Schema.Literal("resolved"),
+    index: Schema.Number,
+    paths: Schema.Array(Schema.String),
+    files: Schema.Array(
+      Schema.Struct({ path: Schema.String, content: Schema.String })
+    ),
+  })
 );
 
 const parseReplyLine = (raw: string) => {
@@ -226,15 +327,23 @@ const parseReplyLine = (raw: string) => {
 };
 
 type ReplyLine =
-  { type: "text"; text: string } | { type: "usage"; inputTokens: number };
+  | { type: "text"; text: string }
+  | { type: "usage"; inputTokens: number }
+  | ({ type: "resolved" } & ResolvedRepoFiles);
 
-export const producerReplyStream = (result: {
-  textStream: AsyncIterable<string>;
-  totalUsage: PromiseLike<{ inputTokens: number | undefined }>;
-}): ReadableStream<string> => {
+export const producerReplyStream = (
+  result: {
+    textStream: AsyncIterable<string>;
+    totalUsage: PromiseLike<{ inputTokens: number | undefined }>;
+  },
+  resolved: readonly ResolvedRepoFiles[] = []
+): ReadableStream<string> => {
   const line = (value: ReplyLine) => `${JSON.stringify(value)}\n`;
   return new ReadableStream<string>({
     async start(controller) {
+      for (const entry of resolved) {
+        controller.enqueue(line({ type: "resolved", ...entry }));
+      }
       let text = "";
       for await (const delta of result.textStream) {
         if (delta === "") continue;
@@ -262,3 +371,14 @@ export const readProducerReply = (
   }
   return { text, inputTokens };
 };
+
+export const readResolvedContext = (received: string): ResolvedRepoFiles[] =>
+  received
+    .split("\n")
+    .slice(0, -1)
+    .flatMap((raw) => {
+      const line = parseReplyLine(raw);
+      return line?.type === "resolved"
+        ? [{ index: line.index, paths: line.paths, files: line.files }]
+        : [];
+    });

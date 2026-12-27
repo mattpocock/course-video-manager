@@ -89,6 +89,10 @@ export function EditorSidePanel(props: {
           onClear={props.producer.onClear}
           onRetry={props.producer.onRetry}
           onSendMessage={props.producer.onSendMessage}
+          onToggleSource={props.producer.onToggleSource}
+          onContextClick={props.producer.onContextClick}
+          onContextDismiss={props.producer.onContextDismiss}
+          onFilesPicked={props.producer.onFilesPicked}
         />
       ) : props.activeTab === "suggestions" ? (
         <SuggestionsPanel

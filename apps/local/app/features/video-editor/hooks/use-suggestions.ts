@@ -46,7 +46,7 @@ const pickedFilesKey = (videoId: string) =>
 /** How long drawing on the on-screen Diagram must pause before a new suggestion. */
 const EDIT_PAUSE_MS = 1000;
 
-const readIncludedSources = (): suggestionsReducer.Included => {
+export const readIncludedSources = (): suggestionsReducer.Included => {
   try {
     const raw = readStored(INCLUDED_SOURCES_KEY);
     if (!raw) return ALL_SOURCES_INCLUDED;
@@ -60,6 +60,9 @@ const readIncludedSources = (): suggestionsReducer.Included => {
     return ALL_SOURCES_INCLUDED;
   }
 };
+
+export const writeIncludedSources = (included: suggestionsReducer.Included) =>
+  writeStored(INCLUDED_SOURCES_KEY, JSON.stringify(included));
 
 /** The repo files picked for this Video, as last stored. */
 export const readPickedFiles = (videoId: string): string[] => {
@@ -142,7 +145,7 @@ export function useSuggestions(input: {
         return () => controller.abort();
       },
       "store-included-sources": (_state, effect) => {
-        writeStored(INCLUDED_SOURCES_KEY, JSON.stringify(effect.included));
+        writeIncludedSources(effect.included);
       },
       "store-picked-files": (_state, effect) => {
         writePickedFiles(effect.videoId, effect.paths);
