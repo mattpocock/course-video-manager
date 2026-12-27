@@ -454,6 +454,7 @@ export function PlanningDiagramPage({
         : autosaveCanvas(editor, documents, placementStore);
       return () => {
         stopSaving();
+        documents.dispose();
         documentsRef.current = null;
         runtimeRef.current?.dispose();
         runtimeRef.current = null;
