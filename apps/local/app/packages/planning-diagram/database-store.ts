@@ -389,6 +389,19 @@ export function createDatabasePlanningStore(
       }
       return result;
     },
+    reorderLessons(sectionId, lessonIds) {
+      const before = memory.getState().lessons;
+      const ordered = lessonIds.map(savedLessonId);
+      const result = memory.reorderLessons(sectionId, ordered);
+      if (result.ok && memory.getState().lessons !== before) {
+        sendSection(() => ({
+          type: "reorder-lessons",
+          sectionId: saved(sectionId),
+          lessonIds: ordered.map(savedLessonId),
+        }));
+      }
+      return result;
+    },
     moveLessonToSection(lessonId, sectionId) {
       const before = memory.getState().lessons;
       const result = memory.moveLessonToSection(

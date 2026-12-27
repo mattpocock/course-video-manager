@@ -86,11 +86,8 @@ import {
 } from "./lesson-videos";
 import { PlanningAddVideoDialog } from "./planning-add-video-dialog";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
-import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
 import { BranchBar } from "@/features/branch-bar/branch-bar";
 import { withBranch } from "@/features/branch-bar/branch-param";
-
-const DROPPED_LESSON_GRAB_OFFSET_Y = 24;
 
 const READ_ONLY_PLACEMENTS = { write: async () => {} };
 const READ_ONLY_DOCUMENT = {
@@ -536,17 +533,17 @@ export function PlanningDiagramPage({
                   if (readOnly) return;
                   e.preventDefault();
                   e.stopPropagation();
+                  if (lessonId) {
+                    runtime.dropLessonOnCanvas(lessonId, {
+                      x: e.clientX,
+                      y: e.clientY,
+                    });
+                    return;
+                  }
                   const point = editor.screenToPage({
                     x: e.clientX,
                     y: e.clientY,
                   });
-                  if (lessonId) {
-                    runtime.placeLesson(lessonId, {
-                      x: point.x - LESSON_BOX_WIDTH / 2,
-                      y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
-                    });
-                    return;
-                  }
                   runtime.placeGoal(goalId, {
                     x: point.x - GOAL_BOX_WIDTH / 2,
                     y: point.y - GOAL_BOX_HEIGHT / 2,
