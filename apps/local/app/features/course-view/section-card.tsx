@@ -1,4 +1,3 @@
-import { type DependencyLessonItem } from "@/components/dependency-selector";
 import { SectionModals } from "./section-modals";
 import { Badge } from "@/components/ui/badge";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -58,8 +57,6 @@ export function SectionCard({
   submitDeleteVideo,
   isReadOnly,
   allSectionIds,
-  allFlatLessons,
-  dependencyMap,
   dropIndicator,
   activeLesson,
   bulkDragIds,
@@ -90,8 +87,6 @@ export function SectionCard({
   revealVideoFetcher: ReturnType<typeof useFetcher>;
   submitDeleteVideo: (videoId: string) => void;
   allSectionIds: string[];
-  allFlatLessons: DependencyLessonItem[];
-  dependencyMap: Record<string, string[]>;
   dropIndicator: LessonDragState["dropIndicator"];
   activeLesson: LessonDragState["activeLesson"];
   bulkDragIds: LessonDragState["bulkDragIds"];
@@ -220,7 +215,6 @@ export function SectionCard({
                               section={section}
                               data={data}
                               navigate={navigate}
-                              allFlatLessons={allFlatLessons}
                               addVideoToLessonId={addVideoToLessonId}
                               editDescriptionLessonId={editDescriptionLessonId}
                               dispatch={dispatch}
@@ -229,7 +223,6 @@ export function SectionCard({
                               revealVideoFetcher={revealVideoFetcher}
                               submitDeleteVideo={submitDeleteVideo}
                               allSections={currentCourse.sections}
-                              dependencyMap={dependencyMap}
                               compact={viewMode === "compact"}
                               isSelected={
                                 lessonSelection?.sectionId === section.id &&

@@ -1,5 +1,4 @@
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
-import { type DependencyLessonItem } from "@/components/dependency-selector";
 import { courseViewReducer } from "@/features/course-view/course-view-reducer";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { SortableLessonItem } from "./sortable-lesson-item";
@@ -24,8 +23,6 @@ export function NextTodoCard({
   startExportUpload,
   revealVideoFetcher,
   submitDeleteVideo,
-  allFlatLessons,
-  dependencyMap,
   dismissed,
   onDismiss,
 }: {
@@ -40,8 +37,6 @@ export function NextTodoCard({
   startExportUpload: (videoId: string, path: string) => void;
   revealVideoFetcher: ReturnType<typeof useFetcher>;
   submitDeleteVideo: (videoId: string) => void;
-  allFlatLessons: DependencyLessonItem[];
-  dependencyMap: Record<string, string[]>;
   dismissed: boolean;
   onDismiss: () => void;
 }) {
@@ -99,9 +94,7 @@ export function NextTodoCard({
                 startExportUpload={startExportUpload}
                 revealVideoFetcher={revealVideoFetcher}
                 submitDeleteVideo={submitDeleteVideo}
-                allFlatLessons={allFlatLessons}
                 allSections={sections}
-                dependencyMap={dependencyMap}
                 hideAnchor
               />
             </SortableContext>
