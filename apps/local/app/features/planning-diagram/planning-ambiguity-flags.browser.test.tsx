@@ -172,15 +172,15 @@ describe("a goal whose centre is inside two Lesson boxes", () => {
 });
 
 describe("a Lesson box dragged over a goal of no Lesson", () => {
-  it("raises no flag: the goal sits on the page, not in that Lesson's box", async () => {
+  it("raises no flag: the goal joins that Lesson, inside its box", async () => {
     const store = await open();
     const lessonBox = placeLessonBox("lesson-2", { x: 3000, y: 0 });
     const c = centreOf(boxOf("c").id);
 
     await moveLessonBox(lessonBox, { x: c.x - 280, y: c.y - 160 });
 
-    expect(lessonOf(store, "c")).toBeNull();
-    expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
+    expect(lessonOf(store, "c")).toBe("lesson-2");
+    expect(boxOf("c").parentId).toBe(lessonBox);
     expect(current().ambiguityFlags.get()).toEqual([]);
     await seeEverything();
     await expect.element(box("Infer a synthetic return")).toBeVisible();
