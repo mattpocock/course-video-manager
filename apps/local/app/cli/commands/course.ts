@@ -295,8 +295,8 @@ VERBS
                        object.
   validate <id>        The Draft's Planning Flags, as NDJSON: goals taught
                        before their prerequisites' Lessons or Sections, and
-                       Lessons whose Lesson Dependencies differ from their
-                       goals'. Exits 0 either way.
+                       overlapping boxes on its Planning Diagram. Exits 0
+                       either way.
   readiness <id>       What stands between this course and shipping: publishable
                        + why not, outstanding work lists, authoring progress
                        (--exclude-todo to match a publish that withholds to-do

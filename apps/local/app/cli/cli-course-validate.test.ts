@@ -110,7 +110,7 @@ describe("course validate", () => {
     expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
   });
 
-  it("prints each data flag as one NDJSON line and still exits 0", async () => {
+  it("prints each data flag as one NDJSON line and still exits 0, and none for stored Lesson dependencies that disagree with the goals", async () => {
     const a = await goal("A", s.lessonId);
     const b = await goal("B", laterLessonId);
     const c = await goal("C", laterSectionLessonId);
@@ -140,18 +140,6 @@ describe("course validate", () => {
         prerequisiteId: c,
         prerequisiteLessonId: laterSectionLessonId,
         prerequisiteSectionId: laterSectionId,
-      },
-      {
-        kind: "lesson-dependency-mismatch",
-        lessonId: laterLessonId,
-        missing: [laterSectionLessonId],
-        extra: [],
-      },
-      {
-        kind: "lesson-dependency-mismatch",
-        lessonId: laterSectionLessonId,
-        missing: [],
-        extra: [s.lessonId],
       },
     ]);
   });
@@ -240,5 +228,21 @@ describe("course validate", () => {
     expect(stderrError<{ _tag: string }>(result.stderr)._tag).toBe(
       "NotFoundError"
     );
+  });
+});
+
+describe("course validate help", () => {
+  it("no longer describes a Lesson Dependency mismatch, here or at the top level", async () => {
+    const validateHelp = await run(["course", "validate", "--help"]);
+    const courseHelp = await run(["course", "--help"]);
+    const rootHelp = await run(["--help"]);
+
+    expect(validateHelp.stdout).toContain("section-order");
+    for (const help of [validateHelp, courseHelp, rootHelp]) {
+      expect(help.exitCode).toBe(0);
+      expect(help.stdout).not.toMatch(
+        /lesson-dependency-mismatch|Lesson Dependencies differ/i
+      );
+    }
   });
 });

@@ -32,7 +32,6 @@ import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { LessonDeleteDialog } from "./lesson-delete-dialog";
-import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import {
   PlanningCourseProvider,
@@ -581,7 +580,6 @@ export function PlanningDiagramPage({
             onCancel={() => dispatch({ type: "add-video-cancelled" })}
           />
           <LessonDeleteDialog />
-          <LessonDependencySyncDialog />
           <PlanningLegacyImportDialog
             diff={importDiff}
             saving={importing}

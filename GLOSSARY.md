@@ -630,14 +630,6 @@ _Avoid_: Order Violation (that's between Lessons)
 A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**. A goal or prerequisite with no Lesson raises none.
 _Avoid_: Cross-Section violation
 
-**Implied Lesson Dependency**:
-A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for: Lesson A implies one on Lesson B when a goal in A has a prerequisite in B, and A isn't B.
-_Avoid_: Derived dependency, Goal-based dependency
-
-**Lesson Dependency Mismatch**:
-A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. A Lesson that holds no goal raises none. The Planning Diagram's Sync Lesson Dependencies gives each flagged Lesson its implied ones, after a preview and a confirm, and can be undone. While one of a Lesson's goals depends on a goal with no Lesson, its implied ones are incomplete, so the sync only adds to its stored ones.
-_Avoid_: Dependency drift
-
 **Ambiguity Flag**:
 A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, or two overlapping Lesson boxes. The canvas shows them in red. A goal's box is drawn inside its own Lesson's box, so it can't sit outside it, or over a Lesson box it doesn't belong to, unless Lesson boxes overlap.
 _Avoid_: Geometry error, Overlap warning
