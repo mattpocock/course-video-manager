@@ -1,5 +1,6 @@
 import { makeAction } from "@/services/route-action.server";
 import {
+  producerEntrySchema,
   producerPrompt,
   producerReplyStream,
   unreadRepoFiles,
@@ -16,42 +17,8 @@ const producerModel = Config.string("CVM_PRODUCER_MODEL").pipe(
   Config.withDefault("claude-sonnet-5-5")
 );
 
-const entrySchema = Schema.Union(
-  Schema.Struct({
-    kind: Schema.Literal("brief"),
-    animatic: Schema.String,
-    targetClipMockup: Schema.NullOr(Schema.String),
-    clips: Schema.Array(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("clip-transcribed"),
-    transcript: Schema.String,
-    recentClips: Schema.Array(Schema.String),
-    targetClipMockup: Schema.NullOr(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("author-message"),
-    text: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("context"),
-    source: Schema.Literal("animatic", "diagram", "previous-video"),
-    text: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("repo-files"),
-    paths: Schema.Array(Schema.String),
-    files: Schema.NullOr(
-      Schema.Array(
-        Schema.Struct({ path: Schema.String, content: Schema.String })
-      )
-    ),
-  }),
-  Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
-);
-
 const requestSchema = Schema.Struct({
-  entries: Schema.Array(entrySchema),
+  entries: Schema.Array(producerEntrySchema),
 });
 
 export const action = makeAction({

@@ -64,6 +64,9 @@ const transcribedC2 = {
   }),
 };
 
+const asked = (t: ReturnType<typeof tester>) =>
+  t.getEffects().filter((effect) => effect.type === "stream-reply");
+
 const teleprompterText = (t: ReturnType<typeof tester>) =>
   getProducerTeleprompterSuggestion(t.getState())?.text;
 
@@ -74,7 +77,7 @@ describe("the Producer", () => {
       .send({ type: "suggestions-opened" });
 
     expect(t.getState().entries).toEqual([brief]);
-    expect(t.getEffects()).toEqual([
+    expect(asked(t)).toEqual([
       { type: "stream-reply", turnId: 1, videoId: "v1", entries: [brief] },
     ]);
   });
@@ -84,7 +87,7 @@ describe("the Producer", () => {
       .send({ type: "suggestions-opened" })
       .send({ type: "editor-context-changed", context: context() });
 
-    expect(t.getEffects()).toEqual([
+    expect(asked(t)).toEqual([
       { type: "stream-reply", turnId: 1, videoId: "v1", entries: [brief] },
     ]);
   });
@@ -103,7 +106,7 @@ describe("the Producer", () => {
         }),
       });
 
-    expect(t.getEffects()).toEqual([]);
+    expect(asked(t)).toEqual([]);
     expect(t.getState().entries).toEqual([]);
     expect(getProducerTeleprompterSuggestion(t.getState())).toBeNull();
   });
@@ -137,12 +140,92 @@ describe("the Producer", () => {
       },
     ];
     expect(t.getState().entries).toEqual(entries);
-    expect(t.getEffects().at(-1)).toEqual({
+    expect(asked(t).at(-1)).toEqual({
       type: "stream-reply",
       turnId: 2,
       videoId: "v1",
       entries,
     });
+  });
+
+  it("tells the Producer when a Clip it heard is deleted, and asks for a reply", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send(transcribedC2)
+      .send(chunk(2, "<suggestion>Next.</suggestion>"))
+      .send({ type: "reply-finished", turnId: 2 })
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getState().entries.at(-1)).toEqual({
+      kind: "clip-deleted",
+      transcript: "And this is a union.",
+    });
+    expect(asked(t).at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 3,
+    });
+  });
+
+  it("tells the Producer when the Insertion Point moves, with the Clips before it and the new target, and asks for a reply", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>").send({
+      type: "editor-context-changed",
+      context: context({ clips: [], targetClipMockup: 'Mockup 0: "Intro"' }),
+    });
+
+    expect(t.getState().entries.at(-1)).toEqual({
+      kind: "insertion-point-moved",
+      recentClips: [],
+      targetClipMockup: 'Mockup 0: "Intro"',
+    });
+    expect(asked(t).at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 2,
+    });
+  });
+
+  it("collapses a run of Insertion Point moves that no reply answered into the latest one", () => {
+    const movedTo = (targetClipMockup: string) => ({
+      type: "editor-context-changed" as const,
+      context: context({ targetClipMockup }),
+    });
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send(movedTo('Mockup 2: "Next"'))
+      .send(chunk(2, "<suggestion>Hal"))
+      .send(movedTo('Mockup 3: "Later"'))
+      .send({ type: "reply-failed", turnId: 3 })
+      .send(movedTo('Mockup 4: "Last"'));
+
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "reply",
+      "insertion-point-moved",
+    ]);
+    expect(t.getState().entries.at(-1)).toMatchObject({
+      targetClipMockup: 'Mockup 4: "Last"',
+    });
+    expect(asked(t).at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 4,
+      entries: t.getState().entries,
+    });
+  });
+
+  it("keeps a move that a reply answered, and tells the next one as a new event", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send({
+        type: "editor-context-changed",
+        context: context({ targetClipMockup: 'Mockup 2: "Next"' }),
+      })
+      .send(chunk(2, "<suggestion>Next.</suggestion>"))
+      .send({ type: "reply-finished", turnId: 2 })
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "reply",
+      "insertion-point-moved",
+      "reply",
+      "insertion-point-moved",
+    ]);
   });
 
   it("asks nothing when the editor reports the same Clips again", () => {
@@ -151,7 +234,7 @@ describe("the Producer", () => {
       .send({ type: "suggestions-opened" })
       .send({ type: "editor-context-changed", context: context() });
 
-    expect(t.getEffects()).toHaveLength(1);
+    expect(asked(t)).toHaveLength(1);
     expect(t.getState().entries).toEqual([brief]);
   });
 
@@ -221,7 +304,7 @@ describe("the Producer", () => {
       "brief",
       "clip-transcribed",
     ]);
-    expect(t.getEffects().at(-1)).toMatchObject({
+    expect(asked(t).at(-1)).toMatchObject({
       type: "stream-reply",
       turnId: 2,
       entries: [{ kind: "brief" }, { kind: "clip-transcribed" }],
@@ -234,7 +317,7 @@ describe("the Producer", () => {
     expect(t.getState().entries).toEqual([brief]);
 
     t.send({ type: "refresh-clicked" });
-    expect(t.getEffects().at(-1)).toEqual({
+    expect(asked(t).at(-1)).toEqual({
       type: "stream-reply",
       turnId: 2,
       videoId: "v1",
@@ -255,7 +338,7 @@ describe("the Producer", () => {
         { kind: "author-message", text: "Keep it shorter." },
       ];
       expect(t.getState().entries).toEqual(entries);
-      expect(t.getEffects().at(-1)).toEqual({
+      expect(asked(t).at(-1)).toEqual({
         type: "stream-reply",
         turnId: 2,
         videoId: "v1",
@@ -269,7 +352,7 @@ describe("the Producer", () => {
         .send({ type: "message-sent", text: "Start with the union." });
 
       expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
-      expect(t.getEffects().at(-1)).toMatchObject({
+      expect(asked(t).at(-1)).toMatchObject({
         type: "stream-reply",
         turnId: 2,
         entries: [
@@ -288,7 +371,7 @@ describe("the Producer", () => {
         "brief",
         "reply",
       ]);
-      expect(t.getEffects()).toEqual([]);
+      expect(asked(t)).toEqual([]);
     });
 
     it("says nothing while Suggestions are closed", () => {
@@ -302,7 +385,7 @@ describe("the Producer", () => {
         "brief",
         "reply",
       ]);
-      expect(t.getEffects()).toEqual([]);
+      expect(asked(t)).toEqual([]);
     });
   });
 
@@ -317,7 +400,7 @@ describe("the Producer", () => {
 
     t.send({ type: "retry-clicked" });
     expect(t.getState().turn?.status).toBe("streaming");
-    expect(t.getEffects().at(-1)).toMatchObject({
+    expect(asked(t).at(-1)).toMatchObject({
       type: "stream-reply",
       turnId: 4,
       entries: kept.map((kind) => ({ kind })),
@@ -329,7 +412,7 @@ describe("the Producer", () => {
     t.resetExec();
     t.send({ type: "retry-clicked" });
 
-    expect(t.getEffects()).toEqual([]);
+    expect(asked(t)).toEqual([]);
     expect(t.getState().entries.map((e) => e.kind)).toEqual(["brief", "reply"]);
   });
 
@@ -338,7 +421,7 @@ describe("the Producer", () => {
       type: "refresh-clicked",
     });
     expect(t.getState().entries).toEqual([brief]);
-    expect(t.getEffects().at(-1)).toEqual({
+    expect(asked(t).at(-1)).toEqual({
       type: "stream-reply",
       turnId: 2,
       videoId: "v1",
@@ -355,14 +438,85 @@ describe("the Producer", () => {
 
     t.resetExec();
     vi.mocked(t.getExec()).mockReturnValue(runningStream);
-    t.send({ type: "suggestions-opened" });
+    t.send({ type: "suggestions-opened" }).send(transcribedC2);
     expect(t.getState().entries.map((e) => e.kind)).toEqual([
       "brief",
       "reply",
       "clip-transcribed",
     ]);
-    expect(t.getEffects()).toEqual([
+    expect(asked(t)).toEqual([
       expect.objectContaining({ type: "stream-reply", turnId: 3 }),
     ]);
+  });
+
+  describe("opening after Suggestions were closed", () => {
+    const reopened = () => {
+      const t = answered("<suggestion>And now a union.</suggestion>").send({
+        type: "suggestions-closed",
+      });
+      t.resetExec();
+      vi.mocked(t.getExec()).mockReturnValue(runningStream);
+      return t;
+    };
+
+    it("catches the Producer up on everything that changed while closed, as one event", () => {
+      const t = reopened()
+        .send(transcribedC2)
+        .send({ type: "suggestions-opened" })
+        .send({
+          type: "editor-context-changed",
+          context: context({
+            clips: ["And this is a union.", "And an intersection."],
+            targetClipMockup: 'Mockup 2: "Next"',
+            transcribed: [
+              { id: "c2", text: "And this is a union." },
+              { id: "c3", text: "And an intersection." },
+            ],
+          }),
+        });
+
+      expect(t.getState().entries).toEqual([
+        brief,
+        { kind: "reply", text: "<suggestion>And now a union.</suggestion>" },
+        {
+          kind: "insertion-point-moved",
+          recentClips: ["And this is a union.", "And an intersection."],
+          targetClipMockup: 'Mockup 2: "Next"',
+        },
+      ]);
+      expect(asked(t)).toEqual([
+        {
+          type: "stream-reply",
+          turnId: 2,
+          videoId: "v1",
+          entries: t.getState().entries,
+        },
+      ]);
+    });
+
+    it("asks nothing when nothing changed while closed", () => {
+      const t = reopened()
+        .send({ type: "suggestions-opened" })
+        .send({ type: "editor-context-changed", context: context() });
+
+      expect(asked(t)).toEqual([]);
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+      ]);
+    });
+
+    it("hears what changes after catching up as events again", () => {
+      const t = reopened()
+        .send({ type: "suggestions-opened" })
+        .send({ type: "editor-context-changed", context: context() })
+        .send(transcribedC2);
+
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+        "clip-transcribed",
+      ]);
+    });
   });
 });

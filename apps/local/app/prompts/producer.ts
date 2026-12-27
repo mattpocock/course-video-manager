@@ -25,6 +25,12 @@ export type ProducerEntry =
       recentClips: readonly string[];
       targetClipMockup: string | null;
     }
+  | {
+      kind: "insertion-point-moved";
+      recentClips: readonly string[];
+      targetClipMockup: string | null;
+    }
+  | { kind: "clip-deleted"; transcript: string }
   | { kind: "author-message"; text: string }
   | { kind: "context"; source: ProducerContextSource; text: string }
   | {
@@ -34,13 +40,59 @@ export type ProducerEntry =
     }
   | { kind: "reply"; text: string };
 
+export const producerEntrySchema: Schema.Schema<ProducerEntry> = Schema.Union(
+  Schema.Struct({
+    kind: Schema.Literal("brief"),
+    animatic: Schema.String,
+    targetClipMockup: Schema.NullOr(Schema.String),
+    clips: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("clip-transcribed"),
+    transcript: Schema.String,
+    recentClips: Schema.Array(Schema.String),
+    targetClipMockup: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("insertion-point-moved"),
+    recentClips: Schema.Array(Schema.String),
+    targetClipMockup: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("clip-deleted"),
+    transcript: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("author-message"),
+    text: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("context"),
+    source: Schema.Literal("animatic", "diagram", "previous-video"),
+    text: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("repo-files"),
+    paths: Schema.Array(Schema.String),
+    files: Schema.NullOr(
+      Schema.Array(
+        Schema.Struct({ path: Schema.String, content: Schema.String })
+      )
+    ),
+  }),
+  Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
+);
+
 export const PRODUCER_SYSTEM_PROMPT = `
 <producer-role>
 You are the producer sitting beside a course creator while they record a video, one short clip at a time. You have been in the room the whole time: you remember what was planned, what they have recorded, and what you suggested before.
 </producer-role>
 
 <how-it-works>
-The conversation opens with a brief of the video: its Animatic (the planned moments, one spoken line per Mockup, grouped under chapters), the target Mockup (the line planned for the next clip) and the clips recorded so far. After that you are told what happens, as events: a clip transcribed, with the clips just before where the creator is and the new target Mockup.
+The conversation opens with a brief of the video: its Animatic (the planned moments, one spoken line per Mockup, grouped under chapters), the target Mockup (the line planned for the next clip) and the clips recorded so far. After that you are told what happens, as events:
+- a clip transcribed, with the clips just before where the creator is and the new target Mockup;
+- the Insertion Point moved: the creator went somewhere else in the video, with the clips just before the new spot and its target Mockup. It is a move, not a fresh start: everything you were told still holds;
+- a clip deleted, with the take the creator threw away: treat it as not recorded.
 
 The creator can also talk to you directly, in an <author-message></author-message> tag. Treat it like a note from the creator sitting beside you: it keeps applying until they say otherwise.
 
@@ -78,6 +130,15 @@ const target = (clip: string | null) =>
       )
     : "There is no target Mockup: nothing in the Animatic is left after where the creator is.";
 
+const recent = (clips: readonly string[]) =>
+  clips.length > 0
+    ? section(
+        "recent-clips",
+        "The clips just before where the creator is now, oldest first: the next clip follows straight on from the last one.",
+        clips.join("\n")
+      )
+    : "No clips are before where the creator is now.";
+
 const renderEntry = (entry: ProducerEntry): string => {
   switch (entry.kind) {
     case "brief":
@@ -104,14 +165,26 @@ const renderEntry = (entry: ProducerEntry): string => {
           "A clip was transcribed:",
           entry.transcript
         ),
-        entry.recentClips.length > 0
-          ? section(
-              "recent-clips",
-              "The clips just before where the creator is now, oldest first: the next clip follows straight on from the last one.",
-              entry.recentClips.join("\n")
-            )
-          : "No clips are before where the creator is now.",
+        recent(entry.recentClips),
         target(entry.targetClipMockup),
+        "</event>",
+      ].join("\n\n");
+    case "insertion-point-moved":
+      return [
+        "<event>",
+        "The creator moved the Insertion Point: they are now recording somewhere else in the video. Everything you know still holds; aim at the new spot.",
+        recent(entry.recentClips),
+        target(entry.targetClipMockup),
+        "</event>",
+      ].join("\n\n");
+    case "clip-deleted":
+      return [
+        "<event>",
+        section(
+          "clip-deleted",
+          "A clip was deleted: the creator threw this take away.",
+          entry.transcript
+        ),
         "</event>",
       ].join("\n\n");
     case "author-message":

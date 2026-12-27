@@ -7,6 +7,7 @@ import {
   producerStateReducer,
   type producerReducer,
 } from "./producer-reducer";
+import { parseSavedProducerConversation } from "./producer-conversation-storage";
 
 const ANIMATIC = 'Mockup 1: "Hello"\nMockup 2: "Next"';
 
@@ -148,6 +149,14 @@ describe("the Producer's context", () => {
         type: "store-included-sources",
         included: { animatic: true, diagram: true, previousVideo: false },
       },
+      {
+        type: "save-conversation",
+        conversation: {
+          videoId: "v1",
+          heard: t.getState().heard,
+          entries: t.getState().entries,
+        },
+      },
     ]);
 
     t.send(transcribedC2);
@@ -177,7 +186,7 @@ describe("the Producer's context", () => {
 
     it("a change is appended and asks for no reply", () => {
       const t = diagramTicked();
-      const effectsBefore = t.getEffects().length;
+      const streamsBefore = streams(t).length;
 
       t.send({ type: "diagram-text-changed", text: "Box A" });
 
@@ -186,7 +195,7 @@ describe("the Producer's context", () => {
         source: "diagram",
         text: "Box A",
       });
-      expect(t.getEffects().length).toBe(effectsBefore);
+      expect(streams(t).length).toBe(streamsBefore);
     });
 
     it("changes before the next turn collapse into the latest", () => {
@@ -239,7 +248,7 @@ describe("the Producer's context", () => {
 
   it("a changed Animatic is appended and asks for no reply", () => {
     const t = answered();
-    const effectsBefore = t.getEffects().length;
+    const streamsBefore = streams(t).length;
     const animatic = 'Mockup 1: "Hello"\nMockup 2: "Next, but better"';
 
     t.send({ type: "editor-context-changed", context: context({ animatic }) });
@@ -249,7 +258,7 @@ describe("the Producer's context", () => {
       source: "animatic",
       text: animatic,
     });
-    expect(t.getEffects().length).toBe(effectsBefore);
+    expect(streams(t).length).toBe(streamsBefore);
   });
 
   describe("repo files", () => {
@@ -269,7 +278,12 @@ describe("the Producer's context", () => {
         { kind: "repo-files", paths: ["src/b.ts"], files: null },
       ]);
       expect(streams(t).length).toBe(streamsBefore);
-      expect(t.getEffects().at(-1)).toEqual({
+      expect(
+        t
+          .getEffects()
+          .filter((e) => e.type === "store-picked-files")
+          .at(-1)
+      ).toEqual({
         type: "store-picked-files",
         videoId: "v1",
         paths: ["src/a.ts", "src/b.ts"],
@@ -358,5 +372,30 @@ describe("the Producer's context", () => {
       text: "Box A",
     });
     expect(streams(t).length).toBe(streamsBefore);
+  });
+
+  it("the context entries, with the text the server read, are saved and load back", () => {
+    const t = answered().send(listed);
+    t.send({ type: "repo-files-picked", paths: ["src/a.ts"] });
+    t.send(transcribedC2);
+    const index = t
+      .getState()
+      .entries.findIndex((e) => e.kind === "repo-files");
+    t.send({
+      type: "context-resolved",
+      index,
+      paths: ["src/a.ts"],
+      files: [{ path: "src/a.ts", content: "export const a = 1;" }],
+    });
+    const saved = t
+      .getEffects()
+      .filter((e) => e.type === "save-conversation")
+      .at(-1);
+    if (saved?.type !== "save-conversation") throw new Error("not saved");
+
+    expect(
+      parseSavedProducerConversation(JSON.stringify(saved.conversation))
+        ?.entries
+    ).toEqual(t.getState().entries);
   });
 });

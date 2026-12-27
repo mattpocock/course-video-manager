@@ -21,6 +21,11 @@ import {
   type producerReducer,
   producerStateReducer,
 } from "../producer-reducer";
+import {
+  forgetProducerConversation,
+  loadProducerConversation,
+  saveProducerConversation,
+} from "../producer-conversation-storage";
 import { suggestionsOpenedBy } from "../suggestions-reducer";
 import {
   readIncludedSources,
@@ -56,11 +61,15 @@ export function useProducer(input: {
     () =>
       createInitialProducerState({
         videoId: input.videoId,
+        saved: loadProducerConversation(),
         included: readIncludedSources(),
         pickedFiles: readPickedFiles(input.videoId),
         previousVideoClips: input.previousVideoClips,
       }),
     {
+      "save-conversation": (_state, effect) =>
+        saveProducerConversation(effect.conversation),
+      "forget-conversation": () => forgetProducerConversation(),
       "stream-reply": (_state, effect, dispatch) => {
         const controller = new AbortController();
         const { turnId } = effect;
@@ -187,6 +196,7 @@ export function useProducer(input: {
     state,
     teleprompterSuggestion: getProducerTeleprompterSuggestion(state),
     onRefresh: () => dispatch({ type: "refresh-clicked" }),
+    onClear: () => dispatch({ type: "clear-clicked" }),
     onRetry: () => dispatch({ type: "retry-clicked" }),
     onSendMessage: (text: string) => dispatch({ type: "message-sent", text }),
     onToggleSource: (source: producerReducer.ToggleableSource) =>

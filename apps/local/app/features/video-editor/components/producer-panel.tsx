@@ -1,7 +1,12 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { closeOpenBold } from "@/lib/close-open-bold";
-import { AlertCircleIcon, RefreshCwIcon, SendIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  RefreshCwIcon,
+  SendIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { readLastSuggestion } from "@/prompts/producer";
@@ -19,6 +24,7 @@ const commentaryOf = (text: string) =>
 export function ProducerPanel(props: {
   state: producerReducer.State;
   onRefresh: () => void;
+  onClear: () => void;
   onRetry: () => void;
   onSendMessage: (text: string) => void;
   onToggleSource: (source: producerReducer.ToggleableSource) => void;
@@ -36,15 +42,28 @@ export function ProducerPanel(props: {
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           Producer
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="size-6 p-0"
-          onClick={props.onRefresh}
-          aria-label="Suggest again"
-        >
-          <RefreshCwIcon className={cn("size-3.5", busy && "animate-spin")} />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 gap-1 px-1.5 text-xs"
+            onClick={props.onClear}
+            disabled={state.entries.length === 0 && turn === null}
+            aria-label="Clear the conversation"
+          >
+            <Trash2Icon className="size-3.5" />
+            Clear
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-6 p-0"
+            onClick={props.onRefresh}
+            aria-label="Suggest again"
+          >
+            <RefreshCwIcon className={cn("size-3.5", busy && "animate-spin")} />
+          </Button>
+        </div>
       </div>
       <ProducerContextStrip
         state={state}
@@ -102,6 +121,20 @@ function EntryView(props: { entry: producerReducer.Entry }) {
     case "clip-transcribed":
       return (
         <EventLine label="Clip transcribed">
+          {entry.transcript || "(no words)"}
+        </EventLine>
+      );
+    case "insertion-point-moved":
+      return (
+        <EventLine label="Insertion Point moved">
+          {entry.targetClipMockup
+            ? `aiming at ${entry.targetClipMockup}`
+            : "nothing left to aim at"}
+        </EventLine>
+      );
+    case "clip-deleted":
+      return (
+        <EventLine label="Clip deleted">
           {entry.transcript || "(no words)"}
         </EventLine>
       );

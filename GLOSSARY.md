@@ -422,7 +422,7 @@ The model the author films alongside, which offers **Suggestions** from one ongo
 _Avoid_: Assistant, Copilot, Agent
 
 **Producer Conversation**:
-The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. It carries on until the author clears it.
+The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. It is kept in the browser, so it survives a reload, and carries on until the author clears it.
 _Avoid_: Session, Chat, Thread, History
 
 **Steer**:
