@@ -8,11 +8,12 @@ import {
   formatRepoFiles,
 } from "./generate-suggest-next-clip";
 
-export type ProducerRepoFile = { path: string; content: string };
+export type FilmingAgentRepoFile = { path: string; content: string };
 
-export type ProducerContextSource = "animatic" | "diagram" | "previous-video";
+export type FilmingAgentContextSource =
+  "animatic" | "diagram" | "previous-video";
 
-export type ProducerEntry =
+export type FilmingAgentEntry =
   | {
       kind: "brief";
       animatic: string;
@@ -39,68 +40,69 @@ export type ProducerEntry =
       clips: readonly string[];
     }
   | { kind: "author-message"; text: string }
-  | { kind: "context"; source: ProducerContextSource; text: string }
+  | { kind: "context"; source: FilmingAgentContextSource; text: string }
   | {
       kind: "repo-files";
       paths: readonly string[];
-      files: readonly ProducerRepoFile[] | null;
+      files: readonly FilmingAgentRepoFile[] | null;
     }
   | { kind: "reply"; text: string };
 
-export const producerEntrySchema: Schema.Schema<ProducerEntry> = Schema.Union(
-  Schema.Struct({
-    kind: Schema.Literal("brief"),
-    animatic: Schema.String,
-    targetClipMockup: Schema.NullOr(Schema.String),
-    clips: Schema.Array(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("clip-transcribed"),
-    transcript: Schema.String,
-    recentClips: Schema.Array(Schema.String),
-    targetClipMockup: Schema.NullOr(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("insertion-point-moved"),
-    recentClips: Schema.Array(Schema.String),
-    targetClipMockup: Schema.NullOr(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("clip-deleted"),
-    transcript: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("now-on-video"),
-    video: Schema.String,
-    animatic: Schema.String,
-    targetClipMockup: Schema.NullOr(Schema.String),
-    clips: Schema.Array(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("author-message"),
-    text: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("context"),
-    source: Schema.Literal("animatic", "diagram", "previous-video"),
-    text: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("repo-files"),
-    paths: Schema.Array(Schema.String),
-    files: Schema.NullOr(
-      Schema.Array(
-        Schema.Struct({ path: Schema.String, content: Schema.String })
-      )
-    ),
-  }),
-  Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
-);
+export const filmingAgentEntrySchema: Schema.Schema<FilmingAgentEntry> =
+  Schema.Union(
+    Schema.Struct({
+      kind: Schema.Literal("brief"),
+      animatic: Schema.String,
+      targetClipMockup: Schema.NullOr(Schema.String),
+      clips: Schema.Array(Schema.String),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("clip-transcribed"),
+      transcript: Schema.String,
+      recentClips: Schema.Array(Schema.String),
+      targetClipMockup: Schema.NullOr(Schema.String),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("insertion-point-moved"),
+      recentClips: Schema.Array(Schema.String),
+      targetClipMockup: Schema.NullOr(Schema.String),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("clip-deleted"),
+      transcript: Schema.String,
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("now-on-video"),
+      video: Schema.String,
+      animatic: Schema.String,
+      targetClipMockup: Schema.NullOr(Schema.String),
+      clips: Schema.Array(Schema.String),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("author-message"),
+      text: Schema.String,
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("context"),
+      source: Schema.Literal("animatic", "diagram", "previous-video"),
+      text: Schema.String,
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("repo-files"),
+      paths: Schema.Array(Schema.String),
+      files: Schema.NullOr(
+        Schema.Array(
+          Schema.Struct({ path: Schema.String, content: Schema.String })
+        )
+      ),
+    }),
+    Schema.Struct({ kind: Schema.Literal("reply"), text: Schema.String })
+  );
 
-export const PRODUCER_SYSTEM_PROMPT = `
-<producer-role>
+export const FILMING_AGENT_SYSTEM_PROMPT = `
+<filming-agent-role>
 You are the producer sitting beside a course creator while they record a video, one short clip at a time. You have been in the room the whole time: you remember what was planned, what they have recorded, and what you suggested before.
-</producer-role>
+</filming-agent-role>
 
 <how-it-works>
 The conversation opens with a brief of the video: its Animatic (the planned moments, one spoken line per Mockup, grouped under chapters), the target Mockup (the line planned for the next clip) and the clips recorded so far. After that you are told what happens, as events:
@@ -172,7 +174,7 @@ const briefOf = (entry: {
     : "The creator has not recorded anything yet: suggest the opening line of the video.",
 ];
 
-const renderEntry = (entry: ProducerEntry): string => {
+const renderEntry = (entry: FilmingAgentEntry): string => {
   switch (entry.kind) {
     case "brief":
       return ["<brief>", ...briefOf(entry), "</brief>"].join("\n\n");
@@ -234,7 +236,7 @@ const renderEntry = (entry: ProducerEntry): string => {
 
 const contextTag = (body: string) => `<context>\n${body}\n</context>`;
 
-const renderContext = (source: ProducerContextSource, text: string) => {
+const renderContext = (source: FilmingAgentContextSource, text: string) => {
   switch (source) {
     case "animatic":
       return text.trim()
@@ -258,11 +260,11 @@ const renderContext = (source: ProducerContextSource, text: string) => {
 export type ResolvedRepoFiles = {
   index: number;
   paths: readonly string[];
-  files: readonly ProducerRepoFile[];
+  files: readonly FilmingAgentRepoFile[];
 };
 
 export const unreadRepoFiles = (
-  entries: readonly ProducerEntry[]
+  entries: readonly FilmingAgentEntry[]
 ): { index: number; paths: readonly string[] }[] =>
   entries.flatMap((entry, index) =>
     entry.kind === "repo-files" && entry.files === null
@@ -271,9 +273,9 @@ export const unreadRepoFiles = (
   );
 
 export const withRepoFiles = (
-  entries: readonly ProducerEntry[],
+  entries: readonly FilmingAgentEntry[],
   resolved: readonly ResolvedRepoFiles[]
-): ProducerEntry[] =>
+): FilmingAgentEntry[] =>
   entries.map((entry, index) => {
     const read = resolved.find((r) => r.index === index);
     return read && entry.kind === "repo-files"
@@ -281,8 +283,8 @@ export const withRepoFiles = (
       : entry;
   });
 
-export const producerPrompt = (
-  entries: readonly ProducerEntry[]
+export const filmingAgentPrompt = (
+  entries: readonly FilmingAgentEntry[]
 ): { system: SystemModelMessage; messages: ModelMessage[] } => {
   const messages: ModelMessage[] = [];
   let pending: string[] = [];
@@ -304,7 +306,7 @@ export const producerPrompt = (
     message.providerOptions = CACHE_BREAKPOINT_5M;
   }
   return {
-    system: { role: "system", content: PRODUCER_SYSTEM_PROMPT },
+    system: { role: "system", content: FILMING_AGENT_SYSTEM_PROMPT },
     messages,
   };
 };
@@ -331,26 +333,26 @@ const withoutTornClose = (body: string) => {
 
 const CHARACTERS_PER_TOKEN = 4;
 
-export const estimateProducerTokens = (
-  entries: readonly ProducerEntry[]
+export const estimateFilmingAgentTokens = (
+  entries: readonly FilmingAgentEntry[]
 ): number =>
   Math.ceil(
     entries.reduce((sum, entry) => sum + renderEntry(entry).length, 0) /
       CHARACTERS_PER_TOKEN
   );
 
-const PRODUCER_CONTEXT_WINDOWS: Record<string, number> = {
+const FILMING_AGENT_CONTEXT_WINDOWS: Record<string, number> = {
   "claude-sonnet-5-5": 200_000,
   "claude-haiku-5-5": 200_000,
 };
 
-export const producerContextWindow = (modelId: string): number =>
-  PRODUCER_CONTEXT_WINDOWS[modelId] ??
-  Math.min(...Object.values(PRODUCER_CONTEXT_WINDOWS));
+export const filmingAgentContextWindow = (modelId: string): number =>
+  FILMING_AGENT_CONTEXT_WINDOWS[modelId] ??
+  Math.min(...Object.values(FILMING_AGENT_CONTEXT_WINDOWS));
 
-export type ProducerUsage = { inputTokens: number; contextWindow: number };
+export type FilmingAgentUsage = { inputTokens: number; contextWindow: number };
 
-export const producerUsageSchema = Schema.Struct({
+export const filmingAgentUsageSchema = Schema.Struct({
   inputTokens: Schema.Number,
   contextWindow: Schema.Number,
 });
@@ -384,10 +386,10 @@ const parseReplyLine = (raw: string) => {
 
 type ReplyLine =
   | { type: "text"; text: string }
-  | ({ type: "usage" } & ProducerUsage)
+  | ({ type: "usage" } & FilmingAgentUsage)
   | ({ type: "resolved" } & ResolvedRepoFiles);
 
-export const producerReplyStream = (
+export const filmingAgentReplyStream = (
   result: {
     textStream: AsyncIterable<string>;
     totalUsage: PromiseLike<{ inputTokens: number | undefined }>;
@@ -411,7 +413,7 @@ export const producerReplyStream = (
         line({
           type: "usage",
           inputTokens: usage.inputTokens ?? 0,
-          contextWindow: producerContextWindow(turn.modelId),
+          contextWindow: filmingAgentContextWindow(turn.modelId),
         })
       );
       controller.close();
@@ -419,11 +421,11 @@ export const producerReplyStream = (
   });
 };
 
-export const readProducerReply = (
+export const readFilmingAgentReply = (
   received: string
-): { text: string; usage: ProducerUsage | null } => {
+): { text: string; usage: FilmingAgentUsage | null } => {
   let text = "";
-  let usage: ProducerUsage | null = null;
+  let usage: FilmingAgentUsage | null = null;
   for (const raw of received.split("\n").slice(0, -1)) {
     const line = parseReplyLine(raw);
     if (line?.type === "text") text = line.text;

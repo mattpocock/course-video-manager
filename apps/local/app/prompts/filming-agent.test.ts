@@ -2,40 +2,40 @@ import { describe, expect, it } from "vitest";
 import { streamText, type ModelMessage } from "ai";
 import {
   createFakeWriterModel,
-  fakeProducerSuggestion,
+  fakeFilmingAgentSuggestion,
 } from "@/services/fake-writer-model";
 import {
-  estimateProducerTokens,
-  producerContextWindow,
-  producerPrompt,
-  producerReplyStream,
-  readProducerReply,
+  estimateFilmingAgentTokens,
+  filmingAgentContextWindow,
+  filmingAgentPrompt,
+  filmingAgentReplyStream,
+  readFilmingAgentReply,
   readLastSuggestion,
-  type ProducerEntry,
-} from "./producer";
+  type FilmingAgentEntry,
+} from "./filming-agent";
 
-const brief: ProducerEntry = {
+const brief: FilmingAgentEntry = {
   kind: "brief",
   animatic: 'Mockup 1: "ANIMATIC_MARKER"',
   targetClipMockup: 'Mockup 1: "TARGET_MARKER"',
   clips: ["EARLIER_CLIP_MARKER"],
 };
 
-const transcribed = (transcript: string): ProducerEntry => ({
+const transcribed = (transcript: string): FilmingAgentEntry => ({
   kind: "clip-transcribed",
   transcript,
   recentClips: ["EARLIER_CLIP_MARKER", transcript],
   targetClipMockup: 'Mockup 2: "NEXT_TARGET_MARKER"',
 });
 
-const reply = (text: string): ProducerEntry => ({ kind: "reply", text });
+const reply = (text: string): FilmingAgentEntry => ({ kind: "reply", text });
 
 const textOf = (message: ModelMessage | undefined) =>
   typeof message?.content === "string" ? message.content : "";
 
-describe("producerPrompt", () => {
+describe("filmingAgentPrompt", () => {
   it("opens with the brief: the Animatic, the target Clip Mockup and the transcripts so far", () => {
-    const { messages } = producerPrompt([brief]);
+    const { messages } = filmingAgentPrompt([brief]);
     expect(messages).toHaveLength(1);
     expect(messages[0]?.role).toBe("user");
     expect(textOf(messages[0])).toContain("ANIMATIC_MARKER");
@@ -43,8 +43,8 @@ describe("producerPrompt", () => {
     expect(textOf(messages[0])).toContain("EARLIER_CLIP_MARKER");
   });
 
-  it("tells the Producer of a Clip transcribed, with the Clips before the Insertion Point and the new target", () => {
-    const { messages } = producerPrompt([
+  it("tells the Filming Agent of a Clip transcribed, with the Clips before the Insertion Point and the new target", () => {
+    const { messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       transcribed("NEW_CLIP_MARKER"),
@@ -54,8 +54,8 @@ describe("producerPrompt", () => {
     expect(last).toContain("NEXT_TARGET_MARKER");
   });
 
-  it("tells the Producer of an Insertion Point move as a move, with the Clips before it and the new target", () => {
-    const { messages } = producerPrompt([
+  it("tells the Filming Agent of an Insertion Point move as a move, with the Clips before it and the new target", () => {
+    const { messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       {
@@ -70,8 +70,8 @@ describe("producerPrompt", () => {
     expect(last).toContain("MOVED_TARGET_MARKER");
   });
 
-  it("tells the Producer of a Clip deleted, with the take it threw away", () => {
-    const { messages } = producerPrompt([
+  it("tells the Filming Agent of a Clip deleted, with the take it threw away", () => {
+    const { messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       { kind: "clip-deleted", transcript: "DELETED_TAKE_MARKER" },
@@ -81,8 +81,8 @@ describe("producerPrompt", () => {
     expect(last).toContain("DELETED_TAKE_MARKER");
   });
 
-  it("tells the Producer it is now on another Video, by name, with that Video's brief", () => {
-    const { messages } = producerPrompt([
+  it("tells the Filming Agent it is now on another Video, by name, with that Video's brief", () => {
+    const { messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       {
@@ -102,15 +102,15 @@ describe("producerPrompt", () => {
     expect(last).not.toContain("EARLIER_CLIP_MARKER");
   });
 
-  it("explains every event to the Producer in its system prompt", () => {
-    const { system } = producerPrompt([brief]);
+  it("explains every event to the Filming Agent in its system prompt", () => {
+    const { system } = filmingAgentPrompt([brief]);
     expect(system.content).toContain("Insertion Point moved");
     expect(system.content).toContain("clip deleted");
     expect(system.content).toContain("now on another video");
   });
 
-  it("sends replies as the Producer's own turns, and everything since the last reply as one user turn", () => {
-    const { messages } = producerPrompt([
+  it("sends replies as the Filming Agent's own turns, and everything since the last reply as one user turn", () => {
+    const { messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       transcribed("FIRST_MARKER"),
@@ -123,12 +123,12 @@ describe("producerPrompt", () => {
   });
 
   it("never changes a turn already sent, so the cached prefix stays the same", () => {
-    const before = producerPrompt([
+    const before = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       transcribed("FIRST_MARKER"),
     ]).messages;
-    const after = producerPrompt([
+    const after = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       transcribed("FIRST_MARKER"),
@@ -139,7 +139,7 @@ describe("producerPrompt", () => {
   });
 
   it("puts a cache breakpoint on the newest turn and the reply before it, and none further back", () => {
-    const { messages } = producerPrompt([
+    const { messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       transcribed("FIRST_MARKER"),
@@ -156,7 +156,7 @@ describe("producerPrompt", () => {
   });
 
   it("sends what the author says in the same user turn as the events since the last reply", () => {
-    const { system, messages } = producerPrompt([
+    const { system, messages } = filmingAgentPrompt([
       brief,
       reply("<suggestion>One.</suggestion>"),
       transcribed("FIRST_MARKER"),
@@ -173,7 +173,7 @@ describe("producerPrompt", () => {
   });
 
   it("asks for each Suggestion in a suggestion tag, and no talk of retakes", () => {
-    const { system } = producerPrompt([brief]);
+    const { system } = filmingAgentPrompt([brief]);
     expect(system.content).toContain("<suggestion>");
     expect(system.content).toMatch(/never .*retake/i);
   });
@@ -227,27 +227,29 @@ describe("readLastSuggestion", () => {
   });
 });
 
-describe("producerReplyStream", () => {
-  it("streams the fake writer model's answer to a Producer turn: a reply with a Suggestion tag, then the turn's input tokens and the model's context window", async () => {
+describe("filmingAgentReplyStream", () => {
+  it("streams the fake writer model's answer to a Filming Agent turn: a reply with a Suggestion tag, then the turn's input tokens and the model's context window", async () => {
     const result = streamText({
       model: createFakeWriterModel(),
-      ...producerPrompt([brief]),
+      ...filmingAgentPrompt([brief]),
     });
 
     let received = "";
     const suggestions: (string | null)[] = [];
-    for await (const chunk of producerReplyStream(result, {
+    for await (const chunk of filmingAgentReplyStream(result, {
       modelId: "claude-sonnet-5-5",
     })) {
       received += chunk;
-      suggestions.push(readLastSuggestion(readProducerReply(received).text));
+      suggestions.push(
+        readLastSuggestion(readFilmingAgentReply(received).text)
+      );
     }
 
-    const reply = readProducerReply(received);
-    expect(readLastSuggestion(reply.text)).toBe(fakeProducerSuggestion(1));
+    const reply = readFilmingAgentReply(received);
+    expect(readLastSuggestion(reply.text)).toBe(fakeFilmingAgentSuggestion(1));
     expect(
       suggestions.some(
-        (s) => s !== null && s.length < fakeProducerSuggestion(1).length
+        (s) => s !== null && s.length < fakeFilmingAgentSuggestion(1).length
       )
     ).toBe(true);
     expect(reply.usage).toEqual({ inputTokens: 10, contextWindow: 200_000 });
@@ -256,7 +258,7 @@ describe("producerReplyStream", () => {
   it("lets a verify run fill the conversation: the fake reports a turn near the context window", async () => {
     const result = streamText({
       model: createFakeWriterModel(),
-      ...producerPrompt([
+      ...filmingAgentPrompt([
         brief,
         reply("<suggestion>One.</suggestion>"),
         { kind: "author-message", text: "[fake:long-conversation] Go on." },
@@ -264,13 +266,13 @@ describe("producerReplyStream", () => {
     });
 
     let received = "";
-    for await (const chunk of producerReplyStream(result, {
+    for await (const chunk of filmingAgentReplyStream(result, {
       modelId: "claude-sonnet-5-5",
     })) {
       received += chunk;
     }
 
-    expect(readProducerReply(received).usage).toEqual({
+    expect(readFilmingAgentReply(received).usage).toEqual({
       inputTokens: 170_000,
       contextWindow: 200_000,
     });
@@ -279,7 +281,7 @@ describe("producerReplyStream", () => {
   it("keeps the fake conversation long on later turns, until a Clear drops the directive", async () => {
     const result = streamText({
       model: createFakeWriterModel(),
-      ...producerPrompt([
+      ...filmingAgentPrompt([
         brief,
         reply("<suggestion>One.</suggestion>"),
         { kind: "author-message", text: "[fake:long-conversation] Go on." },
@@ -289,37 +291,37 @@ describe("producerReplyStream", () => {
     });
 
     let received = "";
-    for await (const chunk of producerReplyStream(result, {
+    for await (const chunk of filmingAgentReplyStream(result, {
       modelId: "claude-sonnet-5-5",
     })) {
       received += chunk;
     }
 
-    expect(readProducerReply(received).usage?.inputTokens).toBe(170_000);
+    expect(readFilmingAgentReply(received).usage?.inputTokens).toBe(170_000);
   });
 
   it("reads nothing before the first line, and skips a torn one", () => {
-    expect(readProducerReply("")).toEqual({ text: "", usage: null });
+    expect(readFilmingAgentReply("")).toEqual({ text: "", usage: null });
     expect(
-      readProducerReply('{"type":"text","text":"One"}\n{"type":"text","te')
+      readFilmingAgentReply('{"type":"text","text":"One"}\n{"type":"text","te')
     ).toEqual({ text: "One", usage: null });
   });
 });
 
-describe("producerContextWindow", () => {
-  it("knows the context window of each model the Producer can run on", () => {
-    expect(producerContextWindow("claude-sonnet-5-5")).toBe(200_000);
-    expect(producerContextWindow("claude-haiku-5-5")).toBe(200_000);
+describe("filmingAgentContextWindow", () => {
+  it("knows the context window of each model the Filming Agent can run on", () => {
+    expect(filmingAgentContextWindow("claude-sonnet-5-5")).toBe(200_000);
+    expect(filmingAgentContextWindow("claude-haiku-5-5")).toBe(200_000);
   });
 
   it("assumes the smallest window for a model it does not know, so the warning comes early rather than late", () => {
-    expect(producerContextWindow("claude-unknown-9")).toBe(200_000);
+    expect(filmingAgentContextWindow("claude-unknown-9")).toBe(200_000);
   });
 });
 
-describe("estimateProducerTokens", () => {
+describe("estimateFilmingAgentTokens", () => {
   it("estimates about four characters a token over the entries as the model reads them", () => {
-    const tokens = estimateProducerTokens([
+    const tokens = estimateFilmingAgentTokens([
       { kind: "author-message", text: "x".repeat(4_000) },
     ]);
 
@@ -328,6 +330,6 @@ describe("estimateProducerTokens", () => {
   });
 
   it("is nothing for no entries", () => {
-    expect(estimateProducerTokens([])).toBe(0);
+    expect(estimateFilmingAgentTokens([])).toBe(0);
   });
 });

@@ -421,13 +421,13 @@ _Avoid_: Punch-in, Ken Burns, Scale, Crop
 The next line the author could say while recording, shown on the teleprompter.
 _Avoid_: Autofill, Prompt
 
-**Producer**:
-The model the author films alongside, which offers **Suggestions** from one ongoing **Producer Conversation** rather than a fresh request each time. It marks each Suggestion in its reply; the teleprompter shows only the last one. Behind a feature flag, on by default; with it off, Suggestions and **Steers** work as before.
-_Avoid_: Assistant, Copilot, Agent
+**Filming Agent**:
+The model the author films alongside, which offers **Suggestions** from one ongoing **Filming Agent Conversation** rather than a fresh request each time. It marks each Suggestion in its reply; the teleprompter shows only the last one. Behind a feature flag, on by default; with it off, Suggestions and **Steers** work as before. It is not an **Agent** (the **User** owned by a **Person**, with **Agent Keys**) and not an **Agent Session**: it has no User, no keys and no writes.
+_Avoid_: Producer, Assistant, Copilot
 
-**Producer Conversation**:
-The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. Opening another **Video** keeps it and adds a "now on" brief of that Video. It is kept in the browser, so it survives a reload, and carries on until the author clears it. Nothing summarises it; the editor warns when it reaches about 80% of the model's context window.
-_Avoid_: Session, Chat, Thread, History
+**Filming Agent Conversation**:
+The **Filming Agent**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. Opening another **Video** keeps it and adds a "now on" brief of that Video. It is kept in the browser, so it survives a reload, and carries on until the author clears it. Nothing summarises it; the editor warns when it reaches about 80% of the model's context window.
+_Avoid_: Producer Conversation, Session, Chat, Thread, History
 
 **Steer**:
 A short instruction the author gives at an Insertion Point to guide the next **Suggestion** there. A Clip recorded and transcribed at that Insertion Point uses it up; deleting that Clip brings it back.

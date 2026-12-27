@@ -9,27 +9,27 @@ import {
   getPickedRepoFiles,
   PREVIOUS_VIDEO_CLIP_LIMIT,
 } from "../suggestions-reducer";
-import type { producerReducer } from "../producer-reducer";
+import type { filmingAgentReducer } from "../filming-agent-reducer";
 import { SuggestionsContextModal } from "./suggestions-context-modal";
 
 const SOURCES: {
-  source: producerReducer.ToggleableSource;
+  source: filmingAgentReducer.ToggleableSource;
   label: string;
 }[] = [
   { source: "diagram", label: "Diagram" },
   { source: "previousVideo", label: "Previous video" },
 ];
 
-export function ProducerContextStrip(props: {
-  state: producerReducer.State;
-  onToggleSource: (source: producerReducer.ToggleableSource) => void;
+export function FilmingAgentContextStrip(props: {
+  state: filmingAgentReducer.State;
+  onToggleSource: (source: filmingAgentReducer.ToggleableSource) => void;
   onContextClick: () => void;
   onContextDismiss: () => void;
   onFilesPicked: (paths: string[]) => void;
 }) {
   const { state } = props;
   const picked = getPickedRepoFiles(state);
-  const texts: Record<producerReducer.ToggleableSource, string> = {
+  const texts: Record<filmingAgentReducer.ToggleableSource, string> = {
     diagram: state.diagramText,
     previousVideo: state.previousVideoClips.join("\n"),
   };

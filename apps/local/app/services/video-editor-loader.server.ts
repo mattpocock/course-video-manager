@@ -225,14 +225,14 @@ export const loadVideoEditor = (videoId: string) =>
         .filter((text) => text.length > 0);
     }).pipe(Effect.orElseSucceed((): string[] => []));
 
-    const producer = yield* Config.boolean("CVM_PRODUCER").pipe(
+    const filmingAgent = yield* Config.boolean("CVM_FILMING_AGENT").pipe(
       Config.withDefault(true)
     );
 
     return {
       video: slimVideo,
       previousVideoClips,
-      producer,
+      filmingAgent,
       hasScript,
       clipIdsWithTranscriptWords,
       jobEventCursor,

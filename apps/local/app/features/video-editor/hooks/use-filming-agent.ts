@@ -6,7 +6,10 @@ import {
   formatClipMockupLine,
 } from "@/features/article-writer/format-animatic-context";
 import type { TeleprompterView } from "@/features/teleprompter/teleprompter-view";
-import { readProducerReply, readResolvedContext } from "@/prompts/producer";
+import {
+  readFilmingAgentReply,
+  readResolvedContext,
+} from "@/prompts/filming-agent";
 import { httpRequest } from "@/packages/http";
 import { isImageFilePath } from "@/lib/image-file-path";
 import { subscribeActiveDiagramText } from "@/lib/diagram-window";
@@ -16,16 +19,16 @@ import type {
   TimelineItem,
 } from "../clip-state-reducer";
 import {
-  createInitialProducerState,
-  getProducerTeleprompterSuggestion,
-  type producerReducer,
-  producerStateReducer,
-} from "../producer-reducer";
+  createInitialFilmingAgentState,
+  getFilmingAgentTeleprompterSuggestion,
+  type filmingAgentReducer,
+  filmingAgentStateReducer,
+} from "../filming-agent-reducer";
 import {
-  forgetProducerConversation,
-  loadProducerConversation,
-  saveProducerConversation,
-} from "../producer-conversation-storage";
+  forgetFilmingAgentConversation,
+  loadFilmingAgentConversation,
+  saveFilmingAgentConversation,
+} from "../filming-agent-conversation-storage";
 import { suggestionsOpenedBy } from "../suggestions-reducer";
 import {
   readIncludedSources,
@@ -39,7 +42,7 @@ import {
   getTranscribedClips,
 } from "../video-editor-selectors";
 
-export function useProducer(input: {
+export function useFilmingAgent(input: {
   videoId: string;
   videoTitle: string;
   tabShowing: boolean;
@@ -54,34 +57,37 @@ export function useProducer(input: {
 }) {
   const openedBy = suggestionsOpenedBy(input);
   const [state, dispatch] = useEffectReducer<
-    producerReducer.State,
-    producerReducer.Action,
-    producerReducer.Effect
+    filmingAgentReducer.State,
+    filmingAgentReducer.Action,
+    filmingAgentReducer.Effect
   >(
-    producerStateReducer,
+    filmingAgentStateReducer,
     () =>
-      createInitialProducerState({
+      createInitialFilmingAgentState({
         videoId: input.videoId,
         videoTitle: input.videoTitle,
-        saved: loadProducerConversation(),
+        saved: loadFilmingAgentConversation(),
         included: readIncludedSources(),
         pickedFiles: readPickedFiles(input.videoId),
         previousVideoClips: input.previousVideoClips,
       }),
     {
       "save-conversation": (_state, effect) =>
-        saveProducerConversation(effect.conversation),
-      "forget-conversation": () => forgetProducerConversation(),
+        saveFilmingAgentConversation(effect.conversation),
+      "forget-conversation": () => forgetFilmingAgentConversation(),
       "stream-reply": (_state, effect, dispatch) => {
         const controller = new AbortController();
         const { turnId } = effect;
         (async () => {
-          const res = await httpRequest(`/videos/${effect.videoId}/producer`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ entries: effect.entries }),
-            signal: controller.signal,
-          });
+          const res = await httpRequest(
+            `/videos/${effect.videoId}/filming-agent`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ entries: effect.entries }),
+              signal: controller.signal,
+            }
+          );
           if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
@@ -97,13 +103,13 @@ export function useProducer(input: {
               dispatch({ type: "context-resolved", ...entry });
             }
             resolvedCount = resolved.length;
-            const { text } = readProducerReply(received);
+            const { text } = readFilmingAgentReply(received);
             if (text !== sent) {
               sent = text;
               dispatch({ type: "reply-chunk-received", turnId, text });
             }
           }
-          const { usage } = readProducerReply(received);
+          const { usage } = readFilmingAgentReply(received);
           dispatch({ type: "reply-finished", turnId, usage });
         })().catch(() => {
           if (!controller.signal.aborted) {
@@ -197,12 +203,12 @@ export function useProducer(input: {
 
   return {
     state,
-    teleprompterSuggestion: getProducerTeleprompterSuggestion(state),
+    teleprompterSuggestion: getFilmingAgentTeleprompterSuggestion(state),
     onRefresh: () => dispatch({ type: "refresh-clicked" }),
     onClear: () => dispatch({ type: "clear-clicked" }),
     onRetry: () => dispatch({ type: "retry-clicked" }),
     onSendMessage: (text: string) => dispatch({ type: "message-sent", text }),
-    onToggleSource: (source: producerReducer.ToggleableSource) =>
+    onToggleSource: (source: filmingAgentReducer.ToggleableSource) =>
       dispatch({ type: "source-toggled", source }),
     onContextClick: () => dispatch({ type: "context-button-clicked" }),
     onContextDismiss: () => dispatch({ type: "context-modal-dismissed" }),
@@ -211,4 +217,4 @@ export function useProducer(input: {
   };
 }
 
-export type ProducerTab = ReturnType<typeof useProducer>;
+export type FilmingAgentTab = ReturnType<typeof useFilmingAgent>;
