@@ -8,7 +8,6 @@ export interface PlanningLesson {
   id: string;
   sectionId: string;
   title: string;
-  dependencies?: readonly string[];
   priority?: number;
   lineageId?: string;
 }

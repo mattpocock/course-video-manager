@@ -90,9 +90,6 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
               flag.kind === "overlapping-lessons" &&
               flag.lessonIds.includes(shape.props.lessonId)
           ),
-        mismatched: runtime.flags
-          .get()
-          .mismatchedLessons.has(shape.props.lessonId),
       };
     },
     [
@@ -154,7 +151,6 @@ function LessonBox({ shape }: { shape: LessonShape }) {
           )}
           <LessonPills
             deleted={view.deleted}
-            mismatched={view.mismatched}
             onRemove={() => runtime.removeFromDiagram([shape.id])}
           />
         </div>
@@ -198,20 +194,12 @@ function LessonTitle({
 
 function LessonPills({
   deleted,
-  mismatched,
   onRemove,
 }: {
   deleted: boolean;
-  mismatched: boolean;
   onRemove: () => void;
 }) {
-  if (!deleted) {
-    return mismatched ? (
-      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-medium text-zinc-950">
-        Lesson Dependencies differ
-      </span>
-    ) : null;
-  }
+  if (!deleted) return null;
   return (
     <div className="flex items-center gap-1.5 text-[11px]">
       <span className="rounded-full bg-red-600 px-2 py-0.5 font-medium text-white">

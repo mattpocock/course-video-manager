@@ -111,8 +111,7 @@ SECTION LINT
   It blocks no publish, and 'course readiness' reports none of it.
   'cvm course validate <courseId>' reads the whole Draft's goal graph for
   Planning Flags: a goal whose prerequisite is taught in a later Lesson or
-  Section, and a Lesson whose Lesson Dependencies differ from the ones its
-  goals imply. NDJSON, one flag per line; it exits 0 either way.
+  Section. NDJSON, one flag per line; it exits 0 either way.
 
 IDS AND LINKS
   Any CVM link or id works wherever an id is expected: a positional <id> or an

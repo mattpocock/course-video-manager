@@ -444,7 +444,7 @@ describe("loadPlanningSeed", () => {
   );
 
   it.effect(
-    "reads the Draft's live Lessons in Section then Lesson order, with their Lesson Dependencies, priority and what a write needs",
+    "reads the Draft's live Lessons in Section then Lesson order, with their priority and what a write needs, and none of their stored dependencies",
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(async () => {
@@ -475,21 +475,18 @@ describe("loadPlanningSeed", () => {
             id: "l0",
             sectionId: "s1",
             title: "Before reading",
-            dependencies: ["l2"],
             priority: 1,
           },
           {
             id: "l1",
             sectionId: "s1",
             title: "Reading",
-            dependencies: [],
             priority: 2,
           },
           {
             id: "l2",
             sectionId: "s2",
             title: "Generics",
-            dependencies: [],
             priority: 2,
           },
         ]);
