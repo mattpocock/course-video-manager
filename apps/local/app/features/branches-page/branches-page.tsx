@@ -19,9 +19,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { withBranch } from "@/features/branch-bar/branch-param";
+import type { BranchChangeRequest } from "@cvm/core/services/change-request-page";
 
 export type BranchesIntent =
-  "create" | "delete" | "add-editor" | "remove-editor" | "update";
+  | "create"
+  | "delete"
+  | "add-editor"
+  | "remove-editor"
+  | "update"
+  | "open-change-request";
 
 export type BranchesActionResult = { readonly error: string | null };
 
@@ -193,6 +199,95 @@ function UpdateFromMain({ branch }: { branch: OpenBranchRow }) {
   );
 }
 
+const changeRequestUrl = (courseId: string, cr: BranchChangeRequest) =>
+  `/courses/${encodeURIComponent(courseId)}/change-requests/${encodeURIComponent(cr.id)}`;
+
+function ChangeRequestLink({
+  courseId,
+  changeRequest,
+}: {
+  courseId: string;
+  changeRequest: BranchChangeRequest;
+}) {
+  return (
+    <Link
+      to={changeRequestUrl(courseId, changeRequest)}
+      className="text-foreground hover:underline"
+    >
+      {changeRequest.title}
+    </Link>
+  );
+}
+
+function OpenChangeRequest({ branch }: { branch: OpenBranchRow }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const { submit, busy, error } = useBranchesFetcher();
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        Open Change Request
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Open a Change Request for "{branch.name}"</DialogTitle>
+            <DialogDescription>
+              It asks for the Branch's {plural(branch.commitsAhead, "Commit")}{" "}
+              to land on main. Anyone with Can Merge merges it.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`cr-title-${branch.name}`}>Title</Label>
+              <Input
+                id={`cr-title-${branch.name}`}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`cr-description-${branch.name}`}>
+                Description
+              </Label>
+              <textarea
+                id={`cr-description-${branch.name}`}
+                className="min-h-20 rounded-md border bg-transparent px-3 py-2 text-sm"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() =>
+                submit({
+                  intent: "open-change-request",
+                  name: branch.name,
+                  title,
+                  description,
+                })
+              }
+            >
+              Open
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 function OpenBranch({
   courseId,
   branch,
@@ -249,7 +344,16 @@ function OpenBranch({
         className="py-2 pr-4 text-muted-foreground"
         aria-label="Change Request"
       >
-        none
+        {branch.changeRequest !== null ? (
+          <ChangeRequestLink
+            courseId={courseId}
+            changeRequest={branch.changeRequest}
+          />
+        ) : branch.commitsAhead > 0 ? (
+          <OpenChangeRequest branch={branch} />
+        ) : (
+          "none"
+        )}
       </td>
       <td className="py-2 text-right">
         <span className="inline-flex items-start gap-1">
@@ -263,7 +367,13 @@ function OpenBranch({
   );
 }
 
-function ClosedBranch({ branch }: { branch: ClosedBranchRow }) {
+function ClosedBranch({
+  courseId,
+  branch,
+}: {
+  courseId: string;
+  branch: ClosedBranchRow;
+}) {
   return (
     <tr
       className="border-t text-muted-foreground"
@@ -274,6 +384,19 @@ function ClosedBranch({ branch }: { branch: ClosedBranchRow }) {
       <td className="py-2 pr-4">{branch.state}</td>
       <td className="py-2 pr-4">{branch.closedBy ?? "unknown"}</td>
       <td className="py-2 pr-4">{dateOf(branch.closedAt)}</td>
+      <td className="py-2 pr-4" aria-label="Change Request">
+        {branch.changeRequest === null ? (
+          "none"
+        ) : (
+          <ChangeRequestLink
+            courseId={courseId}
+            changeRequest={branch.changeRequest}
+          />
+        )}
+      </td>
+      <td className="py-2 pr-4 font-mono text-xs" aria-label="Merge Commit">
+        {branch.changeRequest?.mergeCommit ?? ""}
+      </td>
     </tr>
   );
 }
@@ -339,11 +462,17 @@ export function BranchesPage({ page }: { page: BranchesPageData }) {
                 <th className="pb-2 pr-4">State</th>
                 <th className="pb-2 pr-4">Closed by</th>
                 <th className="pb-2 pr-4">Closed</th>
+                <th className="pb-2 pr-4">Change Request</th>
+                <th className="pb-2 pr-4">Merge Commit</th>
               </tr>
             </thead>
             <tbody>
               {closed.map((branch, i) => (
-                <ClosedBranch key={`${branch.name}-${i}`} branch={branch} />
+                <ClosedBranch
+                  key={`${branch.name}-${i}`}
+                  courseId={course.id}
+                  branch={branch}
+                />
               ))}
             </tbody>
           </table>

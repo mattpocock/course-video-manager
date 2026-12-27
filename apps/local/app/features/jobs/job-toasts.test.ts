@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
-import { showJobSucceededToast } from "./job-toasts";
+import {
+  setJobToastsCapturing,
+  showJobFailedToast,
+  showJobSucceededToast,
+} from "./job-toasts";
 import type { SucceededToast } from "./job-succeeded-toast";
 
 vi.mock("@/components/ui/toast", () => ({
@@ -24,6 +28,7 @@ const show = (decided: SucceededToast, title = "Test Video") => {
   showJobSucceededToast({
     type: "show-job-succeeded-toast",
     jobId: "job-1",
+    kind: "export",
     title,
     toast: decided,
   });
@@ -35,6 +40,7 @@ describe("showJobSucceededToast", () => {
   const location = { href: "" };
 
   beforeEach(() => {
+    setJobToastsCapturing(false);
     vi.clearAllMocks();
     location.href = "";
     vi.stubGlobal("window", { location, open: vi.fn() });
@@ -230,6 +236,94 @@ describe("showJobSucceededToast", () => {
       expect(headline).toBe('"Test Video" finished');
       expect(options.cancel).toBeUndefined();
       expect(options.action).toBeUndefined();
+    });
+  });
+});
+
+describe("quiet job toasts", () => {
+  const succeeded = (kind: string, title = "Test Video") =>
+    showJobSucceededToast({
+      type: "show-job-succeeded-toast",
+      jobId: `job-${title}`,
+      kind,
+      title,
+      toast: { shape: "generic", did: "finished", revealVideoId: null },
+    });
+  const failed = (kind: string, title = "Test Video") =>
+    showJobFailedToast({
+      type: "show-job-failed-toast",
+      jobId: `job-${title}`,
+      kind,
+      title,
+      message: "boom",
+      hasLog: true,
+    });
+  const headlines = () => vi.mocked(toast.success).mock.calls.map((c) => c[0]);
+
+  beforeEach(() => {
+    setJobToastsCapturing(false);
+    vi.clearAllMocks();
+  });
+
+  describe("a Job the app queues by itself", () => {
+    it("never toasts its success", () => {
+      succeeded("measure-preview-loudness", "Measure preview loudness");
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it("still toasts its failure", () => {
+      failed("measure-preview-loudness", "Measure preview loudness");
+      expect(toast.error).toHaveBeenCalledWith(
+        '"Measure preview loudness" failed: boom',
+        expect.anything()
+      );
+    });
+
+    it("is not shown when capture stops either", () => {
+      setJobToastsCapturing(true);
+      succeeded("measure-preview-loudness");
+      setJobToastsCapturing(false);
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  it("a Job the author started toasts its success", () => {
+    succeeded("youtube");
+    expect(headlines()).toEqual(['"Test Video" finished']);
+  });
+
+  describe("while capture is on", () => {
+    it("holds every success, and shows them together when capture stops", () => {
+      setJobToastsCapturing(true);
+      succeeded("export", "First");
+      succeeded("publish", "Second");
+      expect(toast.success).not.toHaveBeenCalled();
+
+      setJobToastsCapturing(false);
+      expect(headlines()).toEqual(['"First" finished', '"Second" finished']);
+    });
+
+    it("never holds a failure", () => {
+      setJobToastsCapturing(true);
+      failed("export");
+      expect(toast.error).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows each held success once, however often capture stops", () => {
+      setJobToastsCapturing(true);
+      succeeded("export");
+      setJobToastsCapturing(false);
+      setJobToastsCapturing(false);
+      setJobToastsCapturing(true);
+      setJobToastsCapturing(false);
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it("toasts at once again after capture stops", () => {
+      setJobToastsCapturing(true);
+      setJobToastsCapturing(false);
+      succeeded("export");
+      expect(toast.success).toHaveBeenCalledTimes(1);
     });
   });
 });

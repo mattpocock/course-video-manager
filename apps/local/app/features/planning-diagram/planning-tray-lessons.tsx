@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { GripVertical } from "lucide-react";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EntityMenuContent } from "@/features/action-menu/action-menu";
@@ -7,6 +7,7 @@ import type {
   PlanningGoal,
   PlanningLesson,
 } from "@/packages/planning-diagram/store";
+import { useSortableLesson } from "@/packages/lesson-reorder/sortable";
 import { usePlanningCourseId } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
 import { TrayGoals } from "./planning-tray-goals";
@@ -25,16 +26,27 @@ export function TrayLesson({
   goals: readonly PlanningGoal[];
 }) {
   const title = lesson.title || "Untitled Lesson";
+  const { setNodeRef, style, gripProps } = useSortableLesson({
+    lessonId: lesson.id,
+    sectionId: lesson.sectionId,
+  });
+  const grip = <LessonGrip title={title} gripProps={gripProps} />;
   const heading = (
     <h4 className="min-w-0 flex-1 text-[13px] font-medium break-words text-zinc-100">
       {title}
     </h4>
   );
   return (
-    <section aria-label={title} className="space-y-1.5">
+    <section
+      ref={setNodeRef}
+      style={style}
+      aria-label={title}
+      className="space-y-1.5"
+    >
       <TrayLessonMenu runtime={runtime} lesson={lesson}>
         {placed ? (
-          <div className="flex items-start gap-2 px-1 pt-1">
+          <div className="group flex items-start gap-1.5 px-1 pt-1">
+            {grip}
             {heading}
             <span className="shrink-0 rounded-full bg-zinc-700 px-2 py-0.5 text-[11px] font-medium text-zinc-100">
               Placed
@@ -50,7 +62,7 @@ export function TrayLesson({
             onClick={() => runtime.placeLesson(lesson.id)}
             className="group flex cursor-grab items-start gap-1.5 rounded-lg border-2 border-dashed border-zinc-700 bg-zinc-900/60 px-2 py-1.5 hover:border-zinc-500 active:cursor-grabbing"
           >
-            <GripVertical className="mt-0.5 size-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-400" />
+            {grip}
             {heading}
           </div>
         )}
@@ -61,6 +73,24 @@ export function TrayLesson({
         </div>
       )}
     </section>
+  );
+}
+
+function LessonGrip({
+  title,
+  gripProps,
+}: {
+  title: string;
+  gripProps: HTMLAttributes<HTMLElement>;
+}) {
+  return (
+    <span
+      {...gripProps}
+      aria-label={`Drag ${title}`}
+      className="mt-0.5 shrink-0 cursor-grab touch-none text-zinc-600 group-hover:text-zinc-400 active:cursor-grabbing"
+    >
+      <GripVertical className="size-3.5" />
+    </span>
   );
 }
 

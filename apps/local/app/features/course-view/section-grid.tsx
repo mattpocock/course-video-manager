@@ -1,9 +1,7 @@
-import { type DependencyLessonItem } from "@/components/dependency-selector";
 import { cn } from "@/lib/utils";
 import { courseViewReducer } from "@/features/course-view/course-view-reducer";
 import type { CourseEditorEvent } from "@/services/course-editor-service";
 import { SectionCard } from "./section-card";
-import { DependencyDragProvider } from "./dependency-drag-context";
 import { type LoaderData } from "./course-view-types";
 
 import {
@@ -15,7 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy } from "@dnd-kit/sortable";
 import { useLessonDrag } from "./use-lesson-drag";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useNavigate, useFetcher } from "react-router";
 import { useLessonSelectionClear } from "./use-lesson-selection-clear";
 
@@ -59,7 +57,6 @@ export function SectionGrid({
         id: string;
         title?: string | null;
         path: string;
-        dependencies?: string[] | null;
       }[];
     }[],
     draftId: string
@@ -92,46 +89,9 @@ export function SectionGrid({
     [displaySections]
   );
 
-  const allFlatLessons: DependencyLessonItem[] = displaySections.flatMap(
-    (section, sectionIdx) =>
-      section.lessons.map((lesson, lessonIdx) => ({
-        id: lesson.id,
-        number: `${sectionIdx + 1}.${lessonIdx + 1}`,
-        title: lesson.title || lesson.path,
-        sectionId: section.id,
-        sectionTitle: section.title,
-        sectionNumber: sectionIdx + 1,
-      }))
-  );
-
-  const dependencyMap: Record<string, string[]> = {};
-  for (const section of displaySections) {
-    for (const lesson of section.lessons) {
-      if (lesson.dependencies && lesson.dependencies.length > 0) {
-        dependencyMap[lesson.id] = lesson.dependencies;
-      }
-    }
-  }
-
   const isReadOnly = !data.isDraft;
 
   const handleGridClick = useLessonSelectionClear(lessonSelection, dispatch);
-
-  const handleDependencyDrop = useCallback(
-    (sourceId: string, newDeps: string[]) => {
-      const source = displaySections
-        .flatMap((section) => section.lessons)
-        .find((lesson) => lesson.id === sourceId);
-      if (source === undefined) return;
-      submitEvent({
-        type: "update-lesson-dependencies",
-        lessonId: sourceId,
-        expectedRev: source.rev,
-        dependencies: newDeps,
-      });
-    },
-    [displaySections, submitEvent]
-  );
 
   const {
     dropIndicator,
@@ -153,82 +113,74 @@ export function SectionGrid({
   });
 
   return (
-    <DependencyDragProvider
-      dependencyMap={dependencyMap}
-      onDrop={handleDependencyDrop}
-      isReadOnly={isReadOnly}
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragEnd={onDragEnd}
+      onDragCancel={onDragCancel}
     >
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDragEnd={onDragEnd}
-        onDragCancel={onDragCancel}
-      >
-        <SortableContext items={allSectionIds} strategy={rectSortingStrategy}>
-          <div
-            className={cn(
-              "grid grid-cols-1 gap-8",
-              singleColumn
-                ? "lg:grid-cols-1"
-                : viewMode === "compact"
-                  ? "md:grid-cols-2 xl:grid-cols-3"
-                  : "lg:grid-cols-2"
+      <SortableContext items={allSectionIds} strategy={rectSortingStrategy}>
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-8",
+            singleColumn
+              ? "lg:grid-cols-1"
+              : viewMode === "compact"
+                ? "md:grid-cols-2 xl:grid-cols-3"
+                : "lg:grid-cols-2"
+          )}
+          onClick={handleGridClick}
+        >
+          {displaySections.map((section) => (
+            <SectionCard
+              key={section.id}
+              section={section}
+              currentCourse={currentCourse}
+              data={data}
+              priorityFilter={priorityFilter}
+              iconFilter={iconFilter}
+              todoFilter={todoFilter}
+              searchQuery={searchQuery}
+              viewMode={viewMode}
+              addLessonSectionId={addLessonSectionId}
+              insertAdjacentLessonId={insertAdjacentLessonId}
+              insertPosition={insertPosition}
+              editSectionId={editSectionId}
+              addVideoToLessonId={addVideoToLessonId}
+              editDescriptionLessonId={editDescriptionLessonId}
+              archiveSectionId={archiveSectionId}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+              lessonSelection={lessonSelection}
+              dispatch={dispatch}
+              submitEvent={submitEvent}
+              navigate={navigate}
+              startExportUpload={startExportUpload}
+              revealVideoFetcher={revealVideoFetcher}
+              submitDeleteVideo={submitDeleteVideo}
+              isReadOnly={isReadOnly}
+              allSectionIds={allSectionIds}
+              dropIndicator={dropIndicator}
+              activeLesson={activeLesson}
+              bulkDragIds={bulkDragIds}
+            />
+          ))}
+        </div>
+      </SortableContext>
+      <DragOverlay>
+        {activeLesson ? (
+          <div className="rounded-md border bg-card px-2 py-1 text-sm shadow-lg flex items-center gap-2">
+            <span>{activeLesson.title || activeLesson.path}</span>
+            {bulkDragIds && bulkDragIds.size > 1 && (
+              <span className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-medium min-w-5 h-5 px-1.5">
+                {bulkDragIds.size}
+              </span>
             )}
-            onClick={handleGridClick}
-          >
-            {displaySections.map((section) => (
-              <SectionCard
-                key={section.id}
-                section={section}
-                currentCourse={currentCourse}
-                data={data}
-                priorityFilter={priorityFilter}
-                iconFilter={iconFilter}
-                todoFilter={todoFilter}
-                searchQuery={searchQuery}
-                viewMode={viewMode}
-                addLessonSectionId={addLessonSectionId}
-                insertAdjacentLessonId={insertAdjacentLessonId}
-                insertPosition={insertPosition}
-                editSectionId={editSectionId}
-                addVideoToLessonId={addVideoToLessonId}
-                editDescriptionLessonId={editDescriptionLessonId}
-                archiveSectionId={archiveSectionId}
-                collapsedSections={collapsedSections}
-                toggleSection={toggleSection}
-                lessonSelection={lessonSelection}
-                dispatch={dispatch}
-                submitEvent={submitEvent}
-                navigate={navigate}
-                startExportUpload={startExportUpload}
-                revealVideoFetcher={revealVideoFetcher}
-                submitDeleteVideo={submitDeleteVideo}
-                isReadOnly={isReadOnly}
-                allSectionIds={allSectionIds}
-                allFlatLessons={allFlatLessons}
-                dependencyMap={dependencyMap}
-                dropIndicator={dropIndicator}
-                activeLesson={activeLesson}
-                bulkDragIds={bulkDragIds}
-              />
-            ))}
           </div>
-        </SortableContext>
-        <DragOverlay>
-          {activeLesson ? (
-            <div className="rounded-md border bg-card px-2 py-1 text-sm shadow-lg flex items-center gap-2">
-              <span>{activeLesson.title || activeLesson.path}</span>
-              {bulkDragIds && bulkDragIds.size > 1 && (
-                <span className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-medium min-w-5 h-5 px-1.5">
-                  {bulkDragIds.size}
-                </span>
-              )}
-            </div>
-          ) : null}
-        </DragOverlay>
-      </DndContext>
-    </DependencyDragProvider>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }

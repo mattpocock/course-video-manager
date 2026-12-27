@@ -49,6 +49,15 @@ export function writeStored(key: string, value: string): void {
   }
 }
 
+export function removeStored(key: string): void {
+  if (!hasLocalStorage()) return;
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}
+
 /**
  * Removes every key that starts with one of `prefixes`. Throws when storage
  * is blocked, so a caller that records "done" can leave that unrecorded.

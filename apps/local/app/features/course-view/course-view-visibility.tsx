@@ -19,7 +19,6 @@ export type VisibilityKey =
   | "lessonPriorities"
   | "lessonTypes"
   | "todoMarkers"
-  | "dependencies"
   | "videos"
   | "videoWarnings"
   | "chapters";
@@ -57,7 +56,6 @@ export const VISIBILITY_TREE: VisibilityNode[] = [
   { key: "lessonPriorities", label: "Lesson priorities", parent: "lessons" },
   { key: "lessonTypes", label: "Lesson types", parent: "lessons" },
   { key: "todoMarkers", label: "To-do markers", parent: "lessons" },
-  { key: "dependencies", label: "Dependencies", parent: "lessons" },
   { key: "videos", label: "Videos", parent: "lessons" },
   { key: "videoWarnings", label: "Video warnings", parent: "videos" },
   { key: "chapters", label: "Chapters", parent: "videos" },
@@ -76,7 +74,6 @@ export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
   lessonPriorities: true,
   lessonTypes: true,
   todoMarkers: true,
-  dependencies: true,
   videos: true,
   videoWarnings: true,
   chapters: true,
@@ -84,7 +81,9 @@ export const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
 
 const VISIBILITY_STORAGE_KEY = "course-view-visibility";
 
-function parsePrefs(raw: string): Record<VisibilityKey, boolean> {
+export function parseVisibilityPrefs(
+  raw: string
+): Record<VisibilityKey, boolean> {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return DEFAULT_VISIBILITY;
@@ -167,7 +166,7 @@ export function CourseViewVisibilityProvider({
     VISIBILITY_STORAGE_KEY,
     JSON.stringify(DEFAULT_VISIBILITY)
   );
-  const prefs = useMemo(() => parsePrefs(raw), [raw]);
+  const prefs = useMemo(() => parseVisibilityPrefs(raw), [raw]);
   const effective = useMemo(() => resolveEffectiveVisibility(prefs), [prefs]);
 
   const setPref = (key: VisibilityKey, value: boolean) => {

@@ -1,3 +1,4 @@
+import type { BranchChangeRequest } from "./change-request-page.js";
 import type {
   TreeChange,
   TreeEntityKind,
@@ -13,7 +14,7 @@ export interface OpenBranchRow {
   readonly uncommitted: readonly string[];
   readonly commitsAhead: number;
   readonly mainMoved: boolean;
-  readonly changeRequest: null;
+  readonly changeRequest: BranchChangeRequest | null;
   readonly canEdit: boolean;
   readonly canDelete: boolean;
   readonly canManageEditors: boolean;
@@ -25,6 +26,7 @@ export interface ClosedBranchRow {
   readonly state: "merged" | "deleted";
   readonly closedBy: string | null;
   readonly closedAt: Date;
+  readonly changeRequest: BranchChangeRequest | null;
 }
 
 export interface BranchesPage {

@@ -43,4 +43,21 @@ describe("trayLessons", () => {
 
     expect(rows.map((r) => [r.lesson.id, r.placed])).toEqual([["l2", true]]);
   });
+
+  it("lists every Lesson of the Section, placed ones included, while a Lesson is dragged", () => {
+    const rows = trayLessons(
+      "s1",
+      lessons,
+      {
+        unplacedLessons: lessons.filter((l) => l.id === "l2"),
+        unplacedGoals: [],
+      },
+      { everyLesson: true }
+    );
+
+    expect(rows.map((r) => [r.lesson.id, r.placed])).toEqual([
+      ["l1", true],
+      ["l2", false],
+    ]);
+  });
 });

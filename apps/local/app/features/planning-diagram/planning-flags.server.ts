@@ -5,7 +5,6 @@ import { LessonSectionOperationsService } from "@/services/db-lesson-section-ope
 import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import {
   computePlanningFlags,
-  planLessonDependencySync,
   type PlanningFlagsInput,
 } from "@/packages/planning-diagram/flags";
 import { planningGeometryFromDocument } from "./document-geometry";
@@ -30,7 +29,6 @@ export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
         id: l.id,
         sectionId: l.sectionId,
         order: l.order,
-        dependencies: l.dependencies ?? [],
       })),
       goals: goals.map((g) => ({ id: g.id, lessonId: g.lessonId })),
       dependencies: graph.dependencies.map((d) => ({
@@ -49,20 +47,5 @@ export const loadCoursePlanningFlags = Effect.fn("loadCoursePlanningFlags")(
     const { input } = yield* loadPlanningFlagsInput(draftId);
     const { document } = yield* diagrams.getPlanningDiagram(courseId);
     return computePlanningFlags(input, planningGeometryFromDocument(document));
-  }
-);
-
-export const syncLessonDependencies = Effect.fn("syncLessonDependencies")(
-  function* (draftId: string) {
-    const lessonSections = yield* LessonSectionOperationsService;
-    const { input, revs } = yield* loadPlanningFlagsInput(draftId);
-    const changes = planLessonDependencySync(input).flatMap((change) => {
-      const rev = revs.get(change.lessonId);
-      return rev === undefined ? [] : [{ ...change, rev }];
-    });
-    for (const { lessonId, dependencies, rev } of changes) {
-      yield* lessonSections.updateLesson(lessonId, { dependencies }, rev);
-    }
-    return { updatedLessonIds: changes.map((c) => c.lessonId) };
   }
 );

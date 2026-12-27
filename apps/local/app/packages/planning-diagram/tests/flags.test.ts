@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeAmbiguityFlags,
-  computeImpliedLessonDependencies,
   computePlanningFlags,
-  planLessonDependencySync,
   planningFlagsInputOf,
   lessonOnDrop,
   type PlanningFlagsInput,
@@ -13,9 +11,9 @@ import {
 const base: PlanningFlagsInput = {
   sections: [{ id: "s1" }, { id: "s2" }],
   lessons: [
-    { id: "l2", sectionId: "s1", order: 2, dependencies: [] },
-    { id: "l1", sectionId: "s1", order: 1, dependencies: [] },
-    { id: "l3", sectionId: "s2", order: 1, dependencies: [] },
+    { id: "l2", sectionId: "s1", order: 2 },
+    { id: "l1", sectionId: "s1", order: 1 },
+    { id: "l3", sectionId: "s2", order: 1 },
   ],
   goals: [
     { id: "a", lessonId: "l1" },
@@ -28,16 +26,8 @@ const base: PlanningFlagsInput = {
 };
 
 const withDeps = (
-  dependencies: PlanningFlagsInput["dependencies"],
-  lessonDeps: Record<string, string[]> = {}
-): PlanningFlagsInput => ({
-  ...base,
-  dependencies,
-  lessons: base.lessons.map((l) => ({
-    ...l,
-    dependencies: lessonDeps[l.id] ?? [],
-  })),
-});
+  dependencies: PlanningFlagsInput["dependencies"]
+): PlanningFlagsInput => ({ ...base, dependencies });
 
 const dep = (dependentId: string, prerequisiteId: string) => ({
   dependentId,
@@ -46,16 +36,13 @@ const dep = (dependentId: string, prerequisiteId: string) => ({
 
 describe("computePlanningFlags: order", () => {
   it("raises nothing for a Course whose prerequisites all come first", () => {
-    const input = withDeps([dep("b", "a"), dep("c", "b")], {
-      l2: ["l1"],
-      l3: ["l2"],
-    });
+    const input = withDeps([dep("b", "a"), dep("c", "b")]);
 
     expect(computePlanningFlags(input)).toEqual([]);
   });
 
   it("flags a goal whose prerequisite is in a later Lesson of the same Section", () => {
-    const input = withDeps([dep("a", "b")], { l1: ["l2"] });
+    const input = withDeps([dep("a", "b")]);
 
     expect(computePlanningFlags(input)).toEqual([
       {
@@ -69,7 +56,7 @@ describe("computePlanningFlags: order", () => {
   });
 
   it("flags a goal whose prerequisite is in a Lesson of a later Section", () => {
-    const input = withDeps([dep("b", "c")], { l2: ["l3"] });
+    const input = withDeps([dep("b", "c")]);
 
     expect(computePlanningFlags(input)).toEqual([
       {
@@ -94,10 +81,10 @@ describe("computePlanningFlags: order", () => {
 
   it("raises nothing for a prerequisite in a Lesson with the same order", () => {
     const input: PlanningFlagsInput = {
-      ...withDeps([dep("a", "b")], { l1: ["l2"] }),
+      ...withDeps([dep("a", "b")]),
       lessons: [
-        { id: "l1", sectionId: "s1", order: 1, dependencies: ["l2"] },
-        { id: "l2", sectionId: "s1", order: 1, dependencies: [] },
+        { id: "l1", sectionId: "s1", order: 1 },
+        { id: "l2", sectionId: "s1", order: 1 },
       ],
     };
 
@@ -109,126 +96,14 @@ describe("computePlanningFlags: order", () => {
   });
 });
 
-describe("computePlanningFlags: Lesson Dependency mismatch", () => {
-  it("names the missing and the extra Lesson Dependencies", () => {
-    const input = withDeps([dep("c", "a"), dep("c", "b")], {
-      l3: ["l2", "gone"],
-      l2: ["l1"],
-    });
+describe("computePlanningFlags: goals with cross-Lesson prerequisites", () => {
+  it("raises their Lesson-Order and Section-Order flags and nothing else", () => {
+    const input = withDeps([dep("a", "b"), dep("b", "c"), dep("c", "a")]);
 
-    expect(computePlanningFlags(input)).toEqual([
-      {
-        kind: "lesson-dependency-mismatch",
-        lessonId: "l2",
-        missing: [],
-        extra: ["l1"],
-      },
-      {
-        kind: "lesson-dependency-mismatch",
-        lessonId: "l3",
-        missing: ["l1"],
-        extra: ["gone"],
-      },
+    expect(computePlanningFlags(input).map((f) => f.kind)).toEqual([
+      "lesson-order",
+      "section-order",
     ]);
-  });
-
-  it("ignores the order the stored Lesson Dependencies are in", () => {
-    const input = withDeps([dep("c", "a"), dep("c", "b")], {
-      l3: ["l2", "l1"],
-    });
-
-    expect(computePlanningFlags(input)).toEqual([]);
-  });
-
-  it("leaves a Lesson that holds no goal alone, whatever it stores", () => {
-    const input: PlanningFlagsInput = {
-      ...withDeps([]),
-      lessons: [
-        ...withDeps([]).lessons,
-        { id: "empty", sectionId: "s2", order: 2, dependencies: ["l1"] },
-      ],
-    };
-
-    expect(computePlanningFlags(input)).toEqual([]);
-  });
-});
-
-describe("planLessonDependencySync", () => {
-  it("gives each mismatched Lesson its implied Lesson Dependencies, naming what's added and removed", () => {
-    const input = withDeps([dep("c", "a"), dep("c", "b")], {
-      l3: ["l2", "gone"],
-      l2: ["l1"],
-    });
-
-    expect(planLessonDependencySync(input)).toEqual([
-      { lessonId: "l2", dependencies: [], added: [], removed: ["l1"] },
-      {
-        lessonId: "l3",
-        dependencies: ["l1", "l2"],
-        added: ["l1"],
-        removed: ["gone"],
-      },
-    ]);
-  });
-
-  it("is empty when every Lesson's stored Lesson Dependencies match", () => {
-    const input = withDeps([dep("c", "a")], { l3: ["l1"] });
-
-    expect(planLessonDependencySync(input)).toEqual([]);
-  });
-
-  it("never removes a Lesson's stored Lesson Dependencies while one of its goals depends on a Lesson-less goal", () => {
-    const input = withDeps([dep("c", "free"), dep("c", "a")], {
-      l3: ["l2"],
-      l2: ["l1"],
-    });
-
-    expect(planLessonDependencySync(input)).toEqual([
-      { lessonId: "l2", dependencies: [], added: [], removed: ["l1"] },
-      {
-        lessonId: "l3",
-        dependencies: ["l2", "l1"],
-        added: ["l1"],
-        removed: [],
-      },
-    ]);
-  });
-
-  it("offers nothing for such a Lesson when nothing is missing", () => {
-    const input = withDeps([dep("c", "free")], { l3: ["l2"] });
-
-    expect(planLessonDependencySync(input)).toEqual([]);
-  });
-
-  it("never clears the Lesson Dependencies of a Lesson that holds no goal", () => {
-    const input: PlanningFlagsInput = {
-      ...withDeps([]),
-      goals: [{ id: "free", lessonId: null }],
-      lessons: withDeps([], { l2: ["l1"], l3: ["l2"] }).lessons,
-    };
-
-    expect(planLessonDependencySync(input)).toEqual([]);
-  });
-});
-
-describe("computeImpliedLessonDependencies", () => {
-  it("gives each Lesson the Lessons its goals' prerequisites are in, in Course order", () => {
-    const input = withDeps([
-      dep("c", "b"),
-      dep("c", "a"),
-      dep("c", "a2"),
-      dep("a", "a2"),
-      dep("b", "free"),
-      dep("free", "a"),
-    ]);
-
-    expect(computeImpliedLessonDependencies(input)).toEqual(
-      new Map([
-        ["l1", []],
-        ["l2", []],
-        ["l3", ["l1", "l2"]],
-      ])
-    );
   });
 });
 
@@ -314,9 +189,7 @@ describe("computePlanningFlags: geometry", () => {
 
 describe("computePlanningFlags: determinism", () => {
   it("gives the same flags however its inputs are ordered", () => {
-    const input = withDeps([dep("a", "b"), dep("b", "c"), dep("a2", "c")], {
-      l1: ["l3"],
-    });
+    const input = withDeps([dep("a", "b"), dep("b", "c"), dep("a2", "c")]);
     const geometry: PlanningGeometry = {
       goals: [
         { goalId: "a", center: { x: 90, y: 50 } },
@@ -381,7 +254,7 @@ describe("computeAmbiguityFlags", () => {
 });
 
 describe("planningFlagsInputOf", () => {
-  it("reads a Lesson's order from its place in its Section, and its stored Lesson Dependencies", () => {
+  it("reads a Lesson's order from its place in its Section", () => {
     const input = planningFlagsInputOf({
       sections: [
         { id: "s1", title: "One" },
@@ -389,7 +262,7 @@ describe("planningFlagsInputOf", () => {
       ],
       lessons: [
         { id: "l1", sectionId: "s1", title: "First" },
-        { id: "l3", sectionId: "s2", title: "Third", dependencies: ["l1"] },
+        { id: "l3", sectionId: "s2", title: "Third" },
         { id: "l2", sectionId: "s1", title: "Second" },
       ],
       goals: [
@@ -407,9 +280,9 @@ describe("planningFlagsInputOf", () => {
     expect(input).toEqual({
       sections: [{ id: "s1" }, { id: "s2" }],
       lessons: [
-        { id: "l1", sectionId: "s1", order: 0, dependencies: [] },
-        { id: "l3", sectionId: "s2", order: 0, dependencies: ["l1"] },
-        { id: "l2", sectionId: "s1", order: 1, dependencies: [] },
+        { id: "l1", sectionId: "s1", order: 0 },
+        { id: "l3", sectionId: "s2", order: 0 },
+        { id: "l2", sectionId: "s1", order: 1 },
       ],
       goals: [{ id: "a", lessonId: "l1" }],
       dependencies: [{ prerequisiteId: "a", dependentId: "a" }],

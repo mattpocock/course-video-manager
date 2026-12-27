@@ -43,8 +43,6 @@ import { countCourseWarnings } from "@/features/course-view/course-warning-count
 import {
   createSectionDragHandler,
   computeTodoCount,
-  computeFlatLessons,
-  computeDependencyMap,
 } from "@/features/course-view/course-editor-helpers";
 import {
   courseEditorFetcherKeyForEvent,
@@ -225,16 +223,6 @@ export default function Component(props: Route.ComponentProps) {
     [submitEvent]
   );
 
-  const allFlatLessons = useMemo(
-    () => computeFlatLessons(displaySections),
-    [displaySections]
-  );
-
-  const dependencyMap = useMemo(
-    () => computeDependencyMap(displaySections),
-    [displaySections]
-  );
-
   const todoCount = useMemo(
     () =>
       computeTodoCount(displaySections, {
@@ -343,8 +331,6 @@ export default function Component(props: Route.ComponentProps) {
                               startExportUpload={startExportUpload}
                               revealVideoFetcher={revealVideoFetcher}
                               submitDeleteVideo={submitDeleteVideo}
-                              allFlatLessons={allFlatLessons}
-                              dependencyMap={dependencyMap}
                               dismissed={nextUpDismissed}
                               onDismiss={() => setNextUpDismissed(true)}
                             />

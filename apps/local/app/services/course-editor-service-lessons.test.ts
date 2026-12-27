@@ -5,6 +5,8 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { Either, Schema } from "effect";
+import { CourseEditorEventSchema } from "./course-editor-service.schemas";
 import {
   setupEditorServiceTests,
   createCourseWithVersion,
@@ -133,21 +135,22 @@ describe("CourseEditorService — lessons", () => {
   });
 
   describe("update-lesson-dependencies", () => {
-    it("stores the Lesson Dependencies and answers with the new rev", async () => {
+    it("is refused as an unknown event, and the Lesson's row is untouched", async () => {
       const { version } = await createCourseWithVersion();
       const s = await svc().createSection(version.id, "Section A", 0);
       const first = await svc().addLesson(s.sectionId, "First");
       const second = await svc().addLesson(s.sectionId, "Second");
+      const before = await getLessonById(second.lessonId);
 
-      const result = await svc().updateLessonDependencies(
-        second.lessonId,
-        [first.lessonId],
-        0
-      );
-      expect(result).toMatchObject({ success: true, rev: 1 });
+      const decoded = Schema.decodeUnknownEither(CourseEditorEventSchema)({
+        type: "update-lesson-dependencies",
+        lessonId: second.lessonId,
+        expectedRev: 0,
+        dependencies: [first.lessonId],
+      });
 
-      const lesson = await getLessonById(second.lessonId);
-      expect(lesson?.dependencies).toEqual([first.lessonId]);
+      expect(Either.isLeft(decoded)).toBe(true);
+      expect(await getLessonById(second.lessonId)).toEqual(before);
     });
   });
 

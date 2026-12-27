@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_VISIBILITY,
+  parseVisibilityPrefs,
   resolveEffectiveVisibility,
   VISIBILITY_TREE,
   type VisibilityKey,
@@ -30,7 +31,6 @@ describe("resolveEffectiveVisibility", () => {
     expect(effective.lessonPriorities).toBe(false);
     expect(effective.lessonTypes).toBe(false);
     expect(effective.todoMarkers).toBe(false);
-    expect(effective.dependencies).toBe(false);
     expect(effective.videos).toBe(false);
     // Two levels down (Video warnings is a child of Videos, which is a child
     // of Lessons) — the cascade has to walk the whole ancestor chain, not
@@ -70,5 +70,19 @@ describe("resolveEffectiveVisibility", () => {
     for (const key of keys) {
       expect(effective).toHaveProperty(key);
     }
+  });
+});
+
+describe("parseVisibilityPrefs", () => {
+  it("offers no Dependencies option", () => {
+    expect(VISIBILITY_TREE.map((n) => n.label)).not.toContain("Dependencies");
+  });
+
+  it("loads a stored setting that still carries the old dependencies key, ignoring it", () => {
+    const prefs = parseVisibilityPrefs(
+      JSON.stringify({ dependencies: false, lessonPriorities: false })
+    );
+    expect(prefs).toEqual({ ...DEFAULT_VISIBILITY, lessonPriorities: false });
+    expect(prefs).not.toHaveProperty("dependencies");
   });
 });

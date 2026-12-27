@@ -3,6 +3,7 @@ import { courseCommand } from "./commands/course";
 import { commitCommand } from "./commands/commit";
 import { branchCommand } from "./commands/branch";
 import { conflictCommand } from "./commands/conflict";
+import { changeRequestCommand } from "./commands/change-request";
 import { sectionCommand } from "./commands/section";
 import { lessonCommand } from "./commands/lesson";
 import { videoCommand } from "./commands/video";
@@ -64,6 +65,7 @@ DOMAIN MODEL
   Branch's Draft, and every write it makes prints "branch: <name>" on stderr.
   'cvm branch update' merges main's head into a Branch as a Merge Commit;
   what it can't merge are Conflicts, resolved on the Branch ('cvm conflict').
+  A Branch reaches main only by a Change Request ('cvm change-request').
   The Draft and each Commit contain Learning Goals (the first planning
   artifact — what a learner should come away knowing, authored before the
   Lessons/Videos that teach it) and Sections (directory-backed groupings),
@@ -109,8 +111,7 @@ SECTION LINT
   It blocks no publish, and 'course readiness' reports none of it.
   'cvm course validate <courseId>' reads the whole Draft's goal graph for
   Planning Flags: a goal whose prerequisite is taught in a later Lesson or
-  Section, and a Lesson whose Lesson Dependencies differ from the ones its
-  goals imply. NDJSON, one flag per line; it exits 0 either way.
+  Section. NDJSON, one flag per line; it exits 0 either way.
 
 IDS AND LINKS
   Any CVM link or id works wherever an id is expected: a positional <id> or an
@@ -313,7 +314,7 @@ WRITES
 
 ${WHO_YOU_ARE_HELP}
 NOUNS
-  course commit branch conflict section learning-goal lesson video short clip clip-mockup
+  course commit branch conflict change-request section learning-goal lesson video short clip clip-mockup
   clip-mockup-comment chapter overlay chat-highlight file footage
   active-time pitch diagram placement user admin agent agent-key
 
@@ -337,8 +338,7 @@ SEARCH
 
 /**
  * The root `cvm` command. Each noun command lives at app/cli/commands/<noun>.ts
- * and is registered here. This file references ALL nouns up front so the noun
- * commands can be implemented in parallel WITHOUT editing this file.
+ * and is registered here.
  */
 export const rootCommand = Command.make("cvm").pipe(
   Command.withDescription(ROOT_HELP),
@@ -347,6 +347,7 @@ export const rootCommand = Command.make("cvm").pipe(
     commitCommand,
     branchCommand,
     conflictCommand,
+    changeRequestCommand,
     sectionCommand,
     lessonCommand,
     videoCommand,

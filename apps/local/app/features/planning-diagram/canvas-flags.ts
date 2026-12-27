@@ -28,7 +28,6 @@ export const ORDER_FLAG_STYLES = {
 export interface CanvasFlags<ArrowId> {
   goals: ReadonlyMap<string, readonly OrderFlagKind[]>;
   arrows: readonly { arrowId: ArrowId; kind: OrderFlagKind }[];
-  mismatchedLessons: ReadonlySet<string>;
 }
 
 const ORDER: readonly OrderFlagKind[] = ["lesson-order", "section-order"];
@@ -39,13 +38,10 @@ export function canvasFlags<ArrowId>(
 ): CanvasFlags<ArrowId> {
   const goals = new Map<string, Set<OrderFlagKind>>();
   const flaggedDependencies = new Map<string, OrderFlagKind>();
-  const mismatchedLessons = new Set<string>();
   const dependencyKey = (prerequisiteId: string, dependentId: string) =>
     `${prerequisiteId}>${dependentId}`;
   for (const flag of computePlanningFlags(planningFlagsInputOf(state))) {
-    if (flag.kind === "lesson-dependency-mismatch") {
-      mismatchedLessons.add(flag.lessonId);
-    } else if (flag.kind === "lesson-order" || flag.kind === "section-order") {
+    if (flag.kind === "lesson-order" || flag.kind === "section-order") {
       const kinds = goals.get(flag.goalId) ?? new Set<OrderFlagKind>();
       kinds.add(flag.kind);
       goals.set(flag.goalId, kinds);
@@ -68,6 +64,5 @@ export function canvasFlags<ArrowId>(
       );
       return kind ? [{ arrowId, kind }] : [];
     }),
-    mismatchedLessons,
   };
 }

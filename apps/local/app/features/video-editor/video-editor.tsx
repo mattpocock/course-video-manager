@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { type ReferenceCandidate } from "./components/reference-panel";
 import { EditorSidePanel } from "./components/editor-side-panel";
 import { useSuggestions } from "./hooks/use-suggestions";
-import { useProducer } from "./hooks/use-producer";
+import { useFilmingAgent } from "./hooks/use-filming-agent";
 import { useVideoEditor } from "./hooks/use-video-editor";
 import {
   resolveSidePanelTab,
@@ -29,6 +29,7 @@ import { useWebSocket } from "./hooks/use-websocket";
 import { useClipboardOperations } from "./hooks/use-clipboard-operations";
 import { useCallback, type ReactNode, useEffect, useMemo } from "react";
 import { enableVideoEditorMode } from "@/lib/diagram-window";
+import { useHoldJobToastsWhileRecording } from "@/features/jobs/job-toasts";
 import { useDiagramRecordingStatus } from "./use-diagram-recording-status";
 import {
   useLocalStorage,
@@ -113,7 +114,7 @@ export type VideoEditorProps = {
   }>;
   /** Transcripts of the previous Video's Clips, for the Suggestions tab. */
   previousVideoClips: string[];
-  producer?: boolean;
+  filmingAgent?: boolean;
   videoCount: number;
   animatic: AnimaticLine[];
   /** Every Overlay on this Video — the loader's own read, no in-UI authoring. */
@@ -208,6 +209,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
 
   useEffect(() => enableVideoEditorMode(), []);
   useDiagramRecordingStatus(props.isRecordingActive, props.videoFormat);
+  useHoldJobToastsWhileRecording(props.isRecordingActive);
 
   const { state, dispatch } = useVideoEditor({
     items: timelineItems,
@@ -355,11 +357,11 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const teleprompterView = useTeleprompterView();
 
   // Above the error-overlay early return, because these are hooks.
-  const producerOn = props.producer ?? false;
+  const filmingAgentOn = props.filmingAgent ?? false;
   const suggestions = useSuggestions({
     videoId: props.videoId,
-    tabShowing: !producerOn && activeTab === "suggestions",
-    teleprompterConnected: !producerOn && isTeleprompterConnected,
+    tabShowing: !filmingAgentOn && activeTab === "suggestions",
+    teleprompterConnected: !filmingAgentOn && isTeleprompterConnected,
     teleprompterView,
     animatic: props.animatic,
     items: timelineItems,
@@ -369,15 +371,18 @@ export const VideoEditor = (props: VideoEditorProps) => {
     previousVideoClips: props.previousVideoClips,
   });
 
-  const producer = useProducer({
+  const filmingAgent = useFilmingAgent({
     videoId: props.videoId,
-    tabShowing: producerOn && activeTab === "suggestions",
-    teleprompterConnected: producerOn && isTeleprompterConnected,
+    videoTitle: props.videoTitle,
+    tabShowing: filmingAgentOn && activeTab === "suggestions",
+    teleprompterConnected: filmingAgentOn && isTeleprompterConnected,
     teleprompterView,
     animatic: props.animatic,
     items: timelineItems,
     allItems: items,
     insertionPoint: insertionPoint,
+    fsData: props.fsData,
+    previousVideoClips: props.previousVideoClips,
   });
 
   useTeleprompterEditorMode({
@@ -391,8 +396,8 @@ export const VideoEditor = (props: VideoEditorProps) => {
     insertionPoint: insertionPoint,
     playingClipId:
       state.runningState === "playing" ? (state.currentClipId ?? null) : null,
-    suggestion: producerOn
-      ? producer.teleprompterSuggestion
+    suggestion: filmingAgentOn
+      ? filmingAgent.teleprompterSuggestion
       : suggestions.teleprompterSuggestion,
     enabled: props.filming,
     onClipMarkClicked: (clipId) =>
@@ -624,7 +629,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
       onTabChange={setPersistedTab}
       videoId={props.videoId}
       suggestions={suggestions}
-      producer={producerOn ? producer : null}
+      filmingAgent={filmingAgentOn ? filmingAgent : null}
       referenceCandidates={props.referenceCandidates}
       referenceVideoId={activeReference}
       onRemoveReference={() => handleSetReferenceVideoId(null)}

@@ -73,8 +73,12 @@ _Avoid_: Sync commit
 A **Merge** of the **Main Branch**'s head into a **Branch**: `cvm branch update --branch <name>`. It refuses while the Branch has **Uncommitted changes**, when main's head is already its **Merge Base**, or while an earlier one's **Conflicts** are unresolved. It writes the merged tree to the Branch's **Draft**, recording Edits. With no Conflict it Commits that as a **Merge Commit** named "Update <branch> from main" and moves the Merge Base to main's head; with Conflicts it records them and leaves the Merge Commit, and the move, to the Branch's next Commit.
 _Avoid_: Pull, Rebase, Sync
 
+**Change Request**:
+A **Member**'s request that a **Branch**'s Commits land on the **Main Branch**: a title, a description, an author and a state (open, merged or closed). A Branch has at most one open. Any Member may open one for a Branch other than main; its author or an **Admin** closes it without merging. A **User** with **Can Merge** merges it: one **Merge Commit** on main whose parents are main's head, then the Branch's head, carrying the Branch's tree merged with main's. The merge is refused while the Branch has **Uncommitted changes** or unresolved **Conflicts**, or when main's head conflicts with it; the author runs **Update from main** first. Merging closes the Branch as merged and drops its **Draft**; its Footage stays on disk. Opening, closing and merging each record an **Edit**. `cvm change-request` opens, lists, diffs, merges and closes them; its page (`/courses/<id>/change-requests/<id>`) shows the **Tree Diff** of main's head against the Branch's head and the merged order, and the **Branches page** links each Branch to its own.
+_Avoid_: Pull Request, PR, Merge Request
+
 **Tree Diff**:
-What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, Lesson Dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.
+What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, a Lesson's legacy stored dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.
 _Avoid_: Changeset, Delta
 
 **Uncommitted changes**:
@@ -417,13 +421,13 @@ _Avoid_: Punch-in, Ken Burns, Scale, Crop
 The next line the author could say while recording, shown on the teleprompter.
 _Avoid_: Autofill, Prompt
 
-**Producer**:
-The model the author films alongside, which offers **Suggestions** from one ongoing **Producer Conversation** rather than a fresh request each time. It marks each Suggestion in its reply; the teleprompter shows only the last one. Behind a feature flag, on by default; with it off, Suggestions and **Steers** work as before.
-_Avoid_: Assistant, Copilot, Agent
+**Filming Agent**:
+The model the author films alongside, which offers **Suggestions** from one ongoing **Filming Agent Conversation** rather than a fresh request each time. It marks each Suggestion in its reply; the teleprompter shows only the last one. Behind a feature flag, on by default; with it off, Suggestions and **Steers** work as before. It is not an **Agent** (the **User** owned by a **Person**, with **Agent Keys**) and not an **Agent Session**: it has no User, no keys and no writes.
+_Avoid_: Producer, Assistant, Copilot
 
-**Producer Conversation**:
-The **Producer**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. It carries on until the author clears it.
-_Avoid_: Session, Chat, Thread, History
+**Filming Agent Conversation**:
+The **Filming Agent**'s history: the brief it opens with (the Animatic, the target **Clip Mockup** and the transcripts so far), the events the editor tells it of, such as a **Clip** transcribed, the author's messages and its replies. Opening another **Video** keeps it and adds a "now on" brief of that Video. It is kept in the browser, so it survives a reload, and carries on until the author clears it. Nothing summarises it; the editor warns when it reaches about 80% of the model's context window.
+_Avoid_: Producer Conversation, Session, Chat, Thread, History
 
 **Steer**:
 A short instruction the author gives at an Insertion Point to guide the next **Suggestion** there. A Clip recorded and transcribed at that Insertion Point uses it up; deleting that Clip brings it back.
@@ -598,17 +602,9 @@ _Avoid_: Posting schedule, Buffer schedule
 
 ### Dependencies
 
-**Lesson Dependency**:
-A link from a **Lesson** to an earlier one it builds on.
-_Avoid_: Prerequisite link, Edge
-
 **Order Violation**:
 A **Lesson** that depends on a Lesson ordered after it. It is warned about, never prevented.
 _Avoid_: Broken dependency, Invalid order
-
-**Dependency Group**:
-A run of adjacent Lessons in a **Section**, linked by **Lesson Dependencies**, grouped visually.
-_Avoid_: Dependency block, Cluster, Chain, Lesson group
 
 **Learning Goal Dependency**:
 A link from a **Learning Goal** to another that must be learned first. It may cross **Sections**, and no chain of them may loop back to where it started. An archived Learning Goal's dependencies are kept, but don't count until it is restored. A Commit carries the dependencies between the goals it carries.
@@ -625,14 +621,6 @@ _Avoid_: Order Violation (that's between Lessons)
 **Section-Order Flag**:
 A **Planning Flag** on a **Learning Goal** whose prerequisite is taught in a Lesson of a later **Section**. A goal or prerequisite with no Lesson raises none.
 _Avoid_: Cross-Section violation
-
-**Implied Lesson Dependency**:
-A **Lesson Dependency** that a Course's **Learning Goal Dependencies** call for: Lesson A implies one on Lesson B when a goal in A has a prerequisite in B, and A isn't B.
-_Avoid_: Derived dependency, Goal-based dependency
-
-**Lesson Dependency Mismatch**:
-A **Planning Flag** on a Lesson whose stored **Lesson Dependencies** differ from its **Implied Lesson Dependencies**, naming the missing and the extra ones. A Lesson that holds no goal raises none. The Planning Diagram's Sync Lesson Dependencies gives each flagged Lesson its implied ones, after a preview and a confirm, and can be undone. While one of a Lesson's goals depends on a goal with no Lesson, its implied ones are incomplete, so the sync only adds to its stored ones.
-_Avoid_: Dependency drift
 
 **Ambiguity Flag**:
 A **Planning Flag** from the boxes on the **Planning Diagram**: a goal box whose centre is inside two Lesson boxes, or two overlapping Lesson boxes. The canvas shows them in red. A goal's box is drawn inside its own Lesson's box, so it can't sit outside it, or over a Lesson box it doesn't belong to, unless Lesson boxes overlap.

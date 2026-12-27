@@ -147,18 +147,6 @@ export const handleCourseEditorEvent = Effect.fn("handleCourseEditorEvent")(
         return { success: true, rev };
       }
 
-      case "update-lesson-dependencies": {
-        yield* lessonSectionOps.getLessonWithHierarchyById(event.lessonId);
-        const { rev } = yield* lessonSectionOps.updateLesson(
-          event.lessonId,
-          {
-            dependencies: event.dependencies,
-          },
-          event.expectedRev
-        );
-        return { success: true, rev };
-      }
-
       case "delete-lesson": {
         yield* lessonSectionOps.deleteLesson(event.lessonId, {
           refuseIfHasVideos: event.refuseIfHasVideos,

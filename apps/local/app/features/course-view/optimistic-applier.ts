@@ -56,7 +56,6 @@ function entityIdForEvent(event: CourseEditorEvent): string {
     case "update-lesson-description":
     case "update-lesson-icon":
     case "update-lesson-priority":
-    case "update-lesson-dependencies":
     case "delete-lesson":
     case "move-lesson-to-section":
     case "set-lesson-authoring-status":
@@ -93,11 +92,6 @@ export function applyOptimisticEvent(
       return withPatchedLesson(loaderData, event.lessonId, () => ({
         rev: event.expectedRev + 1,
         priority: event.priority,
-      }));
-    case "update-lesson-dependencies":
-      return withPatchedLesson(loaderData, event.lessonId, () => ({
-        rev: event.expectedRev + 1,
-        dependencies: event.dependencies,
       }));
     case "set-lesson-authoring-status":
       return withPatchedLesson(loaderData, event.lessonId, () => ({
@@ -357,7 +351,7 @@ function applyMoveLessonsToSection(
  * lesson's `order` changes and no section's path is ever touched by a move
  * (see `lesson-move-planner.ts`) — `attachDerivedPaths` at the end just
  * re-projects every path fresh from title + membership. Untouched sections
- * keep their reference so the measured dep-group spine avoids re-measuring.
+ * keep their reference.
  * See mattpocock/personal-wiki#989 and
  * mattpocock/personal-wiki#990.
  */

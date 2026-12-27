@@ -22,11 +22,12 @@ import { delay } from "@/packages/clock";
  * | `stream-drop-once`      | the stream dies mid-reply on the first request                 |
  * | `bad-request`           | 400 on every request                                           |
  * | `slow-write`            | writes a document with Choose Screenshots, over ~40 seconds    |
+ * | `long-conversation`     | a Filming Agent turn reports 170,000 input tokens (the length warning), on this and every later turn |
  *
  * A request for structured output (the Suggestions tab's) gets
  * `FAKE_SUGGESTION` back as JSON, a few characters at a time, whatever the
- * scenario. A Producer turn (its system prompt opens with `<producer-role>`)
- * gets a short reply wrapping `fakeProducerSuggestion` in a `<suggestion>`
+ * scenario. A Filming Agent turn (its system prompt opens with `<filming-agent-role>`)
+ * gets a short reply wrapping `fakeFilmingAgentSuggestion` in a `<suggestion>`
  * tag, numbered by the conversation's user turns so each reply differs.
  */
 export const FAKE_WRITER_SCENARIOS = [
@@ -38,6 +39,7 @@ export const FAKE_WRITER_SCENARIOS = [
   "stream-drop-once",
   "bad-request",
   "slow-write",
+  "long-conversation",
 ] as const;
 
 type V3Model = Extract<LanguageModel, { specificationVersion: "v3" }>;
@@ -91,15 +93,17 @@ export function createFakeWriterModel(
       }
 
       const parts: StreamPart[] = [{ type: "stream-start", warnings: [] }];
-      if (isProducerTurn(options)) {
+      if (isFilmingAgentTurn(options)) {
         const turns = options.prompt.filter((m) => m.role === "user").length;
         parts.push(
           ...textParts(
-            `Got it. <suggestion>${fakeProducerSuggestion(turns)}</suggestion>`,
+            `Got it. <suggestion>${fakeFilmingAgentSuggestion(turns)}</suggestion>`,
             6
           )
         );
-        parts.push(finish("stop"));
+        parts.push(
+          finish("stop", isLongConversation(options) ? 170_000 : undefined)
+        );
         return { stream: streamOf(parts) };
       }
       if (options.responseFormat?.type === "json") {
@@ -245,13 +249,25 @@ function textParts(text: string, chunkSize = Infinity): StreamPart[] {
   ];
 }
 
-export const fakeProducerSuggestion = (turn: number) =>
+export const fakeFilmingAgentSuggestion = (turn: number) =>
   `Turn ${turn}: now let's look at the **next step** in the plan.`;
 
-function isProducerTurn(options: CallOptions) {
+function isLongConversation(options: CallOptions) {
   return options.prompt.some(
     (message) =>
-      message.role === "system" && message.content.includes("<producer-role>")
+      message.role === "user" &&
+      message.content.some(
+        (part) =>
+          part.type === "text" && part.text.includes("[fake:long-conversation]")
+      )
+  );
+}
+
+function isFilmingAgentTurn(options: CallOptions) {
+  return options.prompt.some(
+    (message) =>
+      message.role === "system" &&
+      message.content.includes("<filming-agent-role>")
   );
 }
 
@@ -304,12 +320,17 @@ function toolCallParts(
   ];
 }
 
-function finish(reason: "stop" | "tool-calls"): StreamPart {
+function finish(reason: "stop" | "tool-calls", inputTokens = 10): StreamPart {
   return {
     type: "finish",
     finishReason: { unified: reason, raw: reason },
     usage: {
-      inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+      inputTokens: {
+        total: inputTokens,
+        noCache: inputTokens,
+        cacheRead: 0,
+        cacheWrite: 0,
+      },
       outputTokens: { total: 10, text: 10, reasoning: 0 },
     },
   };

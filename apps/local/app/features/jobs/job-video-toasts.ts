@@ -30,6 +30,7 @@ export const announceVideoSettled = (
       exec({
         type: "show-job-succeeded-toast",
         jobId: job.id,
+        kind: job.kind,
         title: video.title,
         toast: genericSucceededToast("export", video.id),
       });

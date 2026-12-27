@@ -15,6 +15,12 @@ colours) is saved per Course in `planning_diagram`.
   with no box is a dashed, draggable row: drag it onto the canvas (or click
   it) to place its box with those goals inside it. A placed Lesson is listed
   only while it still has goals with no box, with a filled `Placed` pill.
+  Each listed Lesson has a grip: dragging it lists every Lesson (placed ones
+  too, with `Placed`) and shows a line in the Section's colour where it will
+  land. Let go in its own Section and it takes that place (WRITES the Draft's
+  `lesson` order, as `Move Up/Down` does); let go on the canvas and an
+  unplaced Lesson is placed there. A drop into another Section, a no-op drop
+  or Escape writes nothing.
   `Place all`, `Add Section` and the Section colour button live here. Placing WRITES the layout. A Section
   header's right-click menu has `Add Lesson` (named in a dialog; it goes at
   the end of the Section, WRITES the Draft's `lesson`, and is listed ready to
@@ -87,13 +93,8 @@ colours) is saved per Course in `planning_diagram`.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
-  pill and glow. A goal or prerequisite with no Lesson raises neither. A
-  Lesson box whose stored Lesson Dependencies differ from the ones its goals
-  imply shows "Lesson Dependencies differ" (a Lesson holding no goal never
-  does). The palette's `Sync Lesson Dependencies (N)`, listed only while one
-  differs, opens a preview of what each Lesson loses and gains; Cancel writes
-  nothing, `Sync` WRITES the Draft's `lesson.dependencies`, and its toast's
-  `Undo` (or the palette's `Undo Sync Lesson Dependencies`) writes them back.
+  pill and glow. A goal or prerequisite with no Lesson raises neither. The
+  Planning Diagram never reads or writes a Lesson's stored dependencies.
 - **Ambiguity Flags** — a red "In two Lessons" pill on a goal box whose
   centre is inside two Lesson boxes, and red outlines on overlapping Lesson
   boxes. Both clear as boxes move. `cvm course validate` prints the same

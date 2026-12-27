@@ -29,6 +29,12 @@ const BranchForm = Schema.Union(
     intent: Schema.Literal("add-editor", "remove-editor"),
     name: Name,
     person: Name,
+  }),
+  Schema.Struct({
+    intent: Schema.Literal("open-change-request"),
+    name: Name,
+    title: Schema.String,
+    description: Schema.String,
   })
 );
 
@@ -62,6 +68,13 @@ export const action = makeAction({
         case "remove-editor":
           yield* branches.removeBranchEditor(courseId, form.name, form.person);
           break;
+        case "open-change-request":
+          yield* Effect.provideService(
+            branches.openChangeRequest(courseId, form.title, form.description),
+            TargetBranch,
+            TargetBranch.named(form.name)
+          );
+          break;
       }
       const result: BranchesActionResult = { error: null };
       return result;
@@ -71,6 +84,7 @@ export const action = makeAction({
           failed({ message: "Name the Branch (and the person) first." }),
         BranchRefusedError: failed,
         BranchUpdateRefusedError: failed,
+        ChangeRequestRefusedError: failed,
         NotAllowedError: failed,
         NotFoundError: failed,
       })

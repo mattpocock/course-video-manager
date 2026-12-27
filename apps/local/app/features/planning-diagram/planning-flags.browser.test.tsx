@@ -68,8 +68,6 @@ const runCommand = (id: string) => {
   command.run();
 };
 
-const hasCommand = (id: string) => commands().some((c) => c.id === id);
-
 const elsewhere = (
   store: InMemoryPlanningStore,
   change: (state: PlanningState) => Partial<PlanningState>
@@ -89,9 +87,6 @@ const badgesOn = (goalId: string) => {
 
 const markedArrows = (kind: string) =>
   document.querySelectorAll(`[data-planning-flag="${kind}"]`).length;
-
-const lessonDependencies = (store: InMemoryPlanningStore, lessonId: string) =>
-  store.getState().lessons.find((l) => l.id === lessonId)?.dependencies ?? [];
 
 describe("Lesson-order flag", () => {
   it("marks a goal whose prerequisite is in a later Lesson of its Section, and the arrow, until the Lessons are reordered", async () => {
@@ -159,106 +154,21 @@ describe("Section-order flag", () => {
   });
 });
 
-describe("Lesson Dependency mismatch and Sync Lesson Dependencies", () => {
-  const mismatched = {
-    dependencies: [{ prerequisiteId: "a", dependentId: "c" }],
-    lessons: [
-      { id: "l1", sectionId: "s1", title: "First synthetic Lesson" },
-      {
-        id: "l2",
-        sectionId: "s1",
-        title: "Second synthetic Lesson",
-        dependencies: ["l1"],
-      },
-      { id: "l3", sectionId: "s2", title: "Third synthetic Lesson" },
-    ],
-  };
-
-  const openPlaced = async (change: Partial<PlanningState> = mismatched) => {
-    const store = await open(change);
+describe("goals with cross-Lesson prerequisites", () => {
+  it("offer no Sync Lesson Dependencies or its undo, and mark no Lesson box", async () => {
+    await open({
+      dependencies: [
+        { prerequisiteId: "a", dependentId: "c" },
+        { prerequisiteId: "b", dependentId: "a" },
+      ],
+    });
     runCommand("add-missing-lessons");
     await nextFrame();
-    return store;
-  };
 
-  it("marks each Lesson box whose stored Lesson Dependencies differ from its goals'", async () => {
-    await openPlaced();
-
-    await expect
-      .element(page.getByText("Lesson Dependencies differ").first())
-      .toBeVisible();
+    await expect.poll(() => badgesOn("a")).toEqual(["Lesson order"]);
     expect(
-      page.getByText("Lesson Dependencies differ").elements()
-    ).toHaveLength(2);
-  });
-
-  it("previews what each Lesson loses and gains, and changes nothing until confirmed", async () => {
-    const store = await openPlaced();
-
-    runCommand("sync-lesson-dependencies");
-
-    const dialog = page.getByRole("dialog");
-    await expect
-      .element(
-        dialog.getByRole("heading", { name: "Sync Lesson Dependencies?" })
-      )
-      .toBeVisible();
-    const second = dialog.getByRole("listitem").filter({
-      hasText: "Second synthetic Lesson",
-    });
-    await expect.element(second.getByText("Remove")).toBeVisible();
-    await expect
-      .element(second.getByText("First synthetic Lesson"))
-      .toBeVisible();
-    const third = dialog.getByRole("listitem").filter({
-      hasText: "Third synthetic Lesson",
-    });
-    await expect.element(third.getByText("Add")).toBeVisible();
-    await expect
-      .element(third.getByText("First synthetic Lesson"))
-      .toBeVisible();
-    expect(lessonDependencies(store, "l2")).toEqual(["l1"]);
-
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-
-    await expect.element(dialog).not.toBeInTheDocument();
-    expect(lessonDependencies(store, "l2")).toEqual(["l1"]);
-    expect(lessonDependencies(store, "l3")).toEqual([]);
-  });
-
-  it("syncs on confirm: the flags clear and the command goes, until it's undone", async () => {
-    const store = await openPlaced();
-    runCommand("sync-lesson-dependencies");
-
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Sync" })
-      .click();
-
-    expect(lessonDependencies(store, "l2")).toEqual([]);
-    expect(lessonDependencies(store, "l3")).toEqual(["l1"]);
-    await expect
-      .element(page.getByText("Lesson Dependencies differ").first())
-      .not.toBeInTheDocument();
-    expect(hasCommand("sync-lesson-dependencies")).toBe(false);
-
-    runCommand("undo-sync-lesson-dependencies");
-
-    expect(lessonDependencies(store, "l2")).toEqual(["l1"]);
-    expect(lessonDependencies(store, "l3")).toEqual([]);
-    expect(hasCommand("sync-lesson-dependencies")).toBe(true);
-    expect(hasCommand("undo-sync-lesson-dependencies")).toBe(false);
-  });
-
-  it("leaves a Lesson that holds no goal alone, and isn't offered for it", async () => {
-    await openPlaced({
-      goals: [goal("free", null, "Narrow a synthetic union")],
-      lessons: mismatched.lessons,
-    });
-
-    expect(hasCommand("sync-lesson-dependencies")).toBe(false);
-    await expect
-      .element(page.getByText("Lesson Dependencies differ").first())
-      .not.toBeInTheDocument();
+      commands().filter((c) => /lesson dependencies/i.test(c.label))
+    ).toEqual([]);
+    expect(page.getByText("Lesson Dependencies differ").elements()).toEqual([]);
   });
 });

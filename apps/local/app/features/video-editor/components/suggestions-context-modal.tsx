@@ -19,7 +19,10 @@ import {
  * asks for a new suggestion. All state is in `suggestions-reducer.ts`.
  */
 export function SuggestionsContextModal(props: {
-  state: suggestionsReducer.State;
+  state: Pick<
+    suggestionsReducer.State,
+    "contextModalOpen" | "repoFiles" | "pickedFiles"
+  >;
   onDismiss: () => void;
   onFilesPicked: (paths: string[]) => void;
 }) {

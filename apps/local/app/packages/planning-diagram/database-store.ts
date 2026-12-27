@@ -67,12 +67,7 @@ export type SectionWrite =
       targetSectionId: string;
     }
   | { type: "delete-lesson"; lessonId: string }
-  | { type: "set-lesson-priority"; lessonId: string; priority: LessonPriority }
-  | {
-      type: "set-lesson-dependencies";
-      lessonId: string;
-      dependencies: readonly string[];
-    };
+  | { type: "set-lesson-priority"; lessonId: string; priority: LessonPriority };
 
 /**
  * Made (with a new Section's or Lesson's saved id), or refused with the
@@ -394,6 +389,19 @@ export function createDatabasePlanningStore(
       }
       return result;
     },
+    reorderLessons(sectionId, lessonIds) {
+      const before = memory.getState().lessons;
+      const ordered = lessonIds.map(savedLessonId);
+      const result = memory.reorderLessons(sectionId, ordered);
+      if (result.ok && memory.getState().lessons !== before) {
+        sendSection(() => ({
+          type: "reorder-lessons",
+          sectionId: saved(sectionId),
+          lessonIds: ordered.map(savedLessonId),
+        }));
+      }
+      return result;
+    },
     moveLessonToSection(lessonId, sectionId) {
       const before = memory.getState().lessons;
       const result = memory.moveLessonToSection(
@@ -429,20 +437,6 @@ export function createDatabasePlanningStore(
           type: "set-lesson-priority",
           lessonId: savedLessonId(lessonId),
           priority,
-        }));
-      }
-      return result;
-    },
-    setLessonDependencies(lessonId, dependencies) {
-      const result = memory.setLessonDependencies(
-        savedLessonId(lessonId),
-        dependencies.map(savedLessonId)
-      );
-      if (result.ok) {
-        sendSection(() => ({
-          type: "set-lesson-dependencies",
-          lessonId: savedLessonId(lessonId),
-          dependencies: dependencies.map(savedLessonId),
         }));
       }
       return result;

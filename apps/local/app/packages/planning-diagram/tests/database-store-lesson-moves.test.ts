@@ -80,6 +80,35 @@ describe("moving Lessons in a Planning store whose goals live in the database", 
     expect(page.db.writes).toEqual([]);
   });
 
+  it("reorders a Section at once and saves its new Lesson order under saved ids", async () => {
+    const page = openPage();
+    const added = page.store.addLesson({ sectionId: "s1", title: "Later" });
+    if (!added.ok) throw new Error("not added");
+    await page.store.settled();
+
+    page.store.reorderLessons("s1", [added.lesson.id, "lesson-s1"]);
+
+    expect(page.store.getState().lessons.map((l) => l.title)).toEqual([
+      "Later",
+      "Reading types",
+    ]);
+    await page.store.settled();
+    expect(page.db.writes.at(-1)).toEqual({
+      type: "reorder-lessons",
+      sectionId: "s1",
+      lessonIds: [`saved-${added.lesson.id}`, "lesson-s1"],
+    });
+  });
+
+  it("sends nothing reordering a Section into the order it has", async () => {
+    const page = openPage();
+
+    page.store.reorderLessons("s1", ["lesson-s1"]);
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
+
   it("moves a Lesson to another Section at once, its goals with it, and saves it at the end there", async () => {
     const page = openPage();
     const section = page.store.addSection({ title: "Fresh" });

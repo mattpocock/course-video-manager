@@ -32,7 +32,6 @@ import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
 import { LessonDeleteDialog } from "./lesson-delete-dialog";
-import { LessonDependencySyncDialog } from "./lesson-dependency-sync-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import {
   PlanningCourseProvider,
@@ -87,11 +86,8 @@ import {
 } from "./lesson-videos";
 import { PlanningAddVideoDialog } from "./planning-add-video-dialog";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
-import { LESSON_BOX_WIDTH } from "./lesson-shape-type";
 import { BranchBar } from "@/features/branch-bar/branch-bar";
 import { withBranch } from "@/features/branch-bar/branch-param";
-
-const DROPPED_LESSON_GRAB_OFFSET_Y = 24;
 
 const READ_ONLY_PLACEMENTS = { write: async () => {} };
 const READ_ONLY_DOCUMENT = {
@@ -413,6 +409,7 @@ export function PlanningDiagramPage({
         runtimeRef.current = created;
         setRuntime(created);
       };
+      let firstLoad = true;
       const documents = createPlanningDocumentStore({
         saved: diagramRef.current,
         read: () => readCanvasDocument(editor),
@@ -431,7 +428,7 @@ export function PlanningDiagramPage({
             toast.error("Couldn't load the saved Planning Diagram.");
           }
           editor.clearHistory();
-          editor.zoomToFit();
+          if (firstLoad) editor.zoomToFit();
           if (running) startRuntime();
         },
         database: readOnly
@@ -444,6 +441,7 @@ export function PlanningDiagramPage({
         },
         revalidate: () => revalidateRef.current(),
       });
+      firstLoad = false;
       documentsRef.current = documents;
       if (!diagramRef.current.document) {
         loadPlacedCanvas(editor, null, store.getState(), placementStore);
@@ -535,17 +533,17 @@ export function PlanningDiagramPage({
                   if (readOnly) return;
                   e.preventDefault();
                   e.stopPropagation();
+                  if (lessonId) {
+                    runtime.dropLessonOnCanvas(lessonId, {
+                      x: e.clientX,
+                      y: e.clientY,
+                    });
+                    return;
+                  }
                   const point = editor.screenToPage({
                     x: e.clientX,
                     y: e.clientY,
                   });
-                  if (lessonId) {
-                    runtime.placeLesson(lessonId, {
-                      x: point.x - LESSON_BOX_WIDTH / 2,
-                      y: point.y - DROPPED_LESSON_GRAB_OFFSET_Y,
-                    });
-                    return;
-                  }
                   runtime.placeGoal(goalId, {
                     x: point.x - GOAL_BOX_WIDTH / 2,
                     y: point.y - GOAL_BOX_HEIGHT / 2,
@@ -579,7 +577,6 @@ export function PlanningDiagramPage({
             onCancel={() => dispatch({ type: "add-video-cancelled" })}
           />
           <LessonDeleteDialog />
-          <LessonDependencySyncDialog />
           <PlanningLegacyImportDialog
             diff={importDiff}
             saving={importing}

@@ -101,4 +101,22 @@ export const branchService = (client: RpcClient) =>
     resolveConflict: rpcMethod((json) =>
       client.rpc.branch.resolveConflict.$post({ json })
     ),
+    openChangeRequest: rpcMethod((json) =>
+      client.rpc.branch.openChangeRequest.$post({ json })
+    ),
+    listChangeRequests: rpcMethod((json) =>
+      client.rpc.branch.listChangeRequests.$post({ json })
+    ),
+    getChangeRequest: rpcMethod((json) =>
+      client.rpc.branch.getChangeRequest.$post({ json })
+    ),
+    diffChangeRequest: rpcMethod((json) =>
+      client.rpc.branch.diffChangeRequest.$post({ json })
+    ),
+    mergeChangeRequest: rpcMethod((json) =>
+      client.rpc.branch.mergeChangeRequest.$post({ json })
+    ),
+    closeChangeRequest: rpcMethod((json) =>
+      client.rpc.branch.closeChangeRequest.$post({ json })
+    ),
   }) satisfies RemoteService<BranchOperationsService>;

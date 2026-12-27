@@ -277,7 +277,7 @@ export const isPreviousVideoInReach = (state: State): boolean =>
 
 /** The picked repo files this Video still has, in path order. */
 export const getPickedRepoFiles = (
-  state: State
+  state: Pick<State, "repoFiles" | "pickedFiles">
 ): suggestionsReducer.RepoFile[] => {
   const picked = new Set(state.pickedFiles);
   return state.repoFiles

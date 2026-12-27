@@ -278,24 +278,6 @@ describe("applyOptimisticEvent", () => {
     });
   });
 
-  describe("update-lesson-dependencies", () => {
-    it("patches the dependencies for the matching lesson", () => {
-      const loaderData = makeLoaderData();
-      const event: CourseEditorEvent = {
-        type: "update-lesson-dependencies",
-        expectedRev: 0,
-        lessonId: "lesson-1",
-        dependencies: ["dep-1", "dep-2"],
-      };
-
-      const result = applyOptimisticEvent(loaderData, event);
-
-      expect(
-        result.selectedCourse!.sections[0]!.lessons[0]!.dependencies
-      ).toEqual(["dep-1", "dep-2"]);
-    });
-  });
-
   describe("set-lesson-authoring-status", () => {
     it("patches the authoringStatus for the matching lesson", () => {
       const loaderData = makeLoaderData();

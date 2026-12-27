@@ -93,6 +93,7 @@ const EXIT_CODES: Record<string, number> = {
   BranchUpdateRefusedError: 3,
   ConflictRefusedError: 3,
   UnresolvedConflictsError: 3,
+  ChangeRequestRefusedError: 3,
   UserRefusedError: 3,
   LoginRequestLimitError: 4,
   AgentRefusedError: 3,
