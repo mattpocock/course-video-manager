@@ -7,42 +7,37 @@ import type {
   PlanningState,
 } from "@/packages/planning-diagram/store";
 
-export type OrderFlagKind = "lesson-order" | "section-order";
+export type OrderViolationKind = "order-violation";
 
-export const ORDER_FLAG_STYLES = {
-  "lesson-order": {
-    label: "Lesson order",
+export const ORDER_VIOLATION_STYLES = {
+  "order-violation": {
+    label: "Order violation",
     pill: "bg-amber-400 text-zinc-950",
     stroke: "#fbbf24",
   },
-  "section-order": {
-    label: "Section order",
-    pill: "bg-fuchsia-600 text-white",
-    stroke: "#c026d3",
-  },
 } as const satisfies Record<
-  OrderFlagKind,
+  OrderViolationKind,
   { label: string; pill: string; stroke: string }
 >;
 
 export interface CanvasFlags<ArrowId> {
-  goals: ReadonlyMap<string, readonly OrderFlagKind[]>;
-  arrows: readonly { arrowId: ArrowId; kind: OrderFlagKind }[];
+  goals: ReadonlyMap<string, readonly OrderViolationKind[]>;
+  arrows: readonly { arrowId: ArrowId; kind: OrderViolationKind }[];
 }
 
-const ORDER: readonly OrderFlagKind[] = ["lesson-order", "section-order"];
+const ORDER: readonly OrderViolationKind[] = ["order-violation"];
 
 export function canvasFlags<ArrowId>(
   state: PlanningState,
   arrows: readonly (LearningGoalDependency & { arrowId: ArrowId })[]
 ): CanvasFlags<ArrowId> {
-  const goals = new Map<string, Set<OrderFlagKind>>();
-  const flaggedDependencies = new Map<string, OrderFlagKind>();
+  const goals = new Map<string, Set<OrderViolationKind>>();
+  const flaggedDependencies = new Map<string, OrderViolationKind>();
   const dependencyKey = (prerequisiteId: string, dependentId: string) =>
     `${prerequisiteId}>${dependentId}`;
   for (const flag of computePlanningFlags(planningFlagsInputOf(state))) {
-    if (flag.kind === "lesson-order" || flag.kind === "section-order") {
-      const kinds = goals.get(flag.goalId) ?? new Set<OrderFlagKind>();
+    if (flag.kind === "order-violation") {
+      const kinds = goals.get(flag.goalId) ?? new Set<OrderViolationKind>();
       kinds.add(flag.kind);
       goals.set(flag.goalId, kinds);
       flaggedDependencies.set(

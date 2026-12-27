@@ -24,7 +24,10 @@ import {
   type LearningGoalShape,
 } from "./learning-goal-shape-type";
 import { NO_LESSON_COLOUR, colourHex } from "./section-colours";
-import { ORDER_FLAG_STYLES, type OrderFlagKind } from "./canvas-flags";
+import {
+  ORDER_VIOLATION_STYLES,
+  type OrderViolationKind,
+} from "./canvas-flags";
 import { PriorityBadge } from "./priority-badge";
 import { GoalDescriptionInput } from "./goal-description-input";
 import { TitleInput } from "./title-input";
@@ -135,7 +138,8 @@ function useBoxView(runtime: PlanningRuntime | null, shape: LearningGoalShape) {
           : "",
         priority: goal?.priority ?? shape.props.priority,
         ...sectionBadge(runtime, sectionId),
-        orderFlags: runtime.flags.get().goals.get(shape.props.goalId) ?? [],
+        orderViolations:
+          runtime.flags.get().goals.get(shape.props.goalId) ?? [],
         status: boxStatus(goal, shape.props.seenTitle),
         flags: goalFlagLabels(runtime, shape.props.goalId),
       };
@@ -208,8 +212,8 @@ function LearningGoalBox({ shape }: { shape: LearningGoalShape }) {
               <span className="break-words">{view.sectionTitle}</span>
             </span>
             <PriorityBadge priority={view.priority} />
-            {view.orderFlags.map((kind) => (
-              <OrderFlagBadge key={kind} kind={kind} />
+            {view.orderViolations.map((kind) => (
+              <OrderViolationBadge key={kind} kind={kind} />
             ))}
             {view.flags.map((label) => (
               <span
@@ -305,8 +309,8 @@ function useFitHeight(shape: LearningGoalShape, rendered: boolean) {
   return content;
 }
 
-function OrderFlagBadge({ kind }: { kind: OrderFlagKind }) {
-  const { label, pill } = ORDER_FLAG_STYLES[kind];
+function OrderViolationBadge({ kind }: { kind: OrderViolationKind }) {
+  const { label, pill } = ORDER_VIOLATION_STYLES[kind];
   return (
     <span
       className={cn(

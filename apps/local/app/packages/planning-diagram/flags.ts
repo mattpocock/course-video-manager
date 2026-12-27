@@ -57,14 +57,7 @@ export interface PlanningGeometry {
 /** One Planning Flag: something wrong with the plan, warned about, never blocked. */
 export type PlanningFlag =
   | {
-      kind: "lesson-order";
-      goalId: string;
-      lessonId: string;
-      prerequisiteId: string;
-      prerequisiteLessonId: string;
-    }
-  | {
-      kind: "section-order";
+      kind: "order-violation";
       goalId: string;
       lessonId: string;
       sectionId: string;
@@ -128,8 +121,7 @@ const overlap = (a: Rectangle, b: Rectangle) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 const KIND_ORDER: readonly PlanningFlagKind[] = [
-  "lesson-order",
-  "section-order",
+  "order-violation",
   "goal-in-two-lessons",
   "overlapping-lessons",
 ];
@@ -147,7 +139,7 @@ export function computePlanningFlags(
   const { lessonRank } = lessonsInCourseOrder(input);
   const lessonOf = new Map(input.goals.map((g) => [g.id, g.lessonId]));
   const byLesson = courseOrder(lessonRank);
-  const flags = orderFlags(input);
+  const flags = orderViolations(input);
   if (geometry) flags.push(...geometryFlags(geometry, lessonOf, lessonRank));
   return flags.toSorted((a, b) => compareFlags(a, b, byLesson));
 }
@@ -178,7 +170,7 @@ export function computeAmbiguityFlags(
   return computePlanningFlags(input, geometry).filter(isAmbiguityFlag);
 }
 
-function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {
+function orderViolations(input: PlanningFlagsInput): PlanningFlag[] {
   const { lessons, sectionRank } = lessonsInCourseOrder(input);
   const lessonById = new Map(lessons.map((l) => [l.id, l]));
   const lessonOf = new Map(input.goals.map((g) => [g.id, g.lessonId]));
@@ -194,28 +186,19 @@ function orderFlags(input: PlanningFlagsInput): PlanningFlag[] {
       const sectionDelta =
         (sectionRank.get(prerequisiteLesson.sectionId) ?? 0) -
         (sectionRank.get(lesson.sectionId) ?? 0);
-      if (sectionDelta > 0) {
-        return [
-          {
-            kind: "section-order",
-            goalId: dependentId,
-            lessonId: lesson.id,
-            sectionId: lesson.sectionId,
-            prerequisiteId,
-            prerequisiteLessonId: prerequisiteLesson.id,
-            prerequisiteSectionId: prerequisiteLesson.sectionId,
-          },
-        ];
-      }
-      const later = prerequisiteLesson.order > lesson.order;
-      if (sectionDelta < 0 || !later) return [];
+      const later =
+        sectionDelta > 0 ||
+        (sectionDelta === 0 && prerequisiteLesson.order > lesson.order);
+      if (!later) return [];
       return [
         {
-          kind: "lesson-order",
+          kind: "order-violation",
           goalId: dependentId,
           lessonId: lesson.id,
+          sectionId: lesson.sectionId,
           prerequisiteId,
           prerequisiteLessonId: prerequisiteLesson.id,
+          prerequisiteSectionId: prerequisiteLesson.sectionId,
         },
       ];
     }
@@ -283,8 +266,7 @@ function geometryFlags(
 
 function sortKey(flag: PlanningFlag): { lessons: string[]; goals: string[] } {
   switch (flag.kind) {
-    case "lesson-order":
-    case "section-order":
+    case "order-violation":
       return { goals: [flag.goalId, flag.prerequisiteId], lessons: [] };
     case "overlapping-lessons":
       return { goals: [], lessons: flag.lessonIds };
@@ -300,6 +282,10 @@ function compareFlags(
 ): number {
   const kind = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
   if (kind !== 0) return kind;
+  if (a.kind === "order-violation" && b.kind === "order-violation") {
+    const lesson = byLesson(a.lessonId, b.lessonId);
+    if (lesson !== 0) return lesson;
+  }
   const ka = sortKey(a);
   const kb = sortKey(b);
   for (let i = 0; i < Math.max(ka.goals.length, kb.goals.length); i++) {

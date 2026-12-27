@@ -6,7 +6,7 @@ import {
   type TLShapeId,
 } from "tldraw";
 import { usePlanningRuntime } from "./planning-context";
-import { ORDER_FLAG_STYLES } from "./canvas-flags";
+import { ORDER_VIOLATION_STYLES } from "./canvas-flags";
 
 function arrowOutline(editor: Editor, arrowId: TLShapeId) {
   const arrow = editor.getShape(arrowId);
@@ -52,7 +52,7 @@ export function DriftOverlay() {
             data-planning-flag={kind}
             d={d}
             fill="none"
-            stroke={ORDER_FLAG_STYLES[kind].stroke}
+            stroke={ORDER_VIOLATION_STYLES[kind].stroke}
             strokeOpacity={0.55}
             strokeWidth={9}
             strokeLinecap="round"

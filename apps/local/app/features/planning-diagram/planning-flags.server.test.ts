@@ -77,7 +77,7 @@ beforeEach(async () => {
 
 describe("loadCoursePlanningFlags", () => {
   it.effect(
-    "raises Lesson-Order and Section-Order flags, and none for stored Lesson dependencies that disagree with the goals",
+    "raises an Order Violation for a prerequisite in a later Lesson of the same Section and one in a later Section, and none for stored Lesson dependencies that disagree with the goals",
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(() =>
@@ -109,14 +109,16 @@ describe("loadCoursePlanningFlags", () => {
 
         expect(flags).toEqual([
           {
-            kind: "lesson-order",
+            kind: "order-violation",
             goalId: "d",
             lessonId: "l1",
+            sectionId: "s1",
             prerequisiteId: "b",
             prerequisiteLessonId: "l2",
+            prerequisiteSectionId: "s1",
           },
           {
-            kind: "section-order",
+            kind: "order-violation",
             goalId: "e",
             lessonId: "l1",
             sectionId: "s1",
