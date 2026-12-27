@@ -23,7 +23,12 @@ import type {
   PlanningDeleteVia,
   PlanningRuntime,
 } from "./planning-runtime-api";
-import { goalBoxes, readAmbiguityFlags, readCanvasFacts } from "./canvas-facts";
+import {
+  goalBoxes,
+  lessonBoxes,
+  readAmbiguityFlags,
+  readCanvasFacts,
+} from "./canvas-facts";
 import { canvasFlags } from "./canvas-flags";
 import { drawGoalArrow } from "./goal-arrow";
 import {
@@ -333,6 +338,7 @@ export function createPlanningRuntime(
   const membership = attachLessonMembership(editor, {
     store,
     replaying: () => replaying,
+    goalsRelabelled: (shapeIds) => placementSaving?.resave(shapeIds),
   });
   const sync = attachPlanningSync(editor, {
     store,
@@ -352,19 +358,12 @@ export function createPlanningRuntime(
     shapeIds: readonly TLShapeId[],
     via: PlanningDeleteVia
   ): PlanningDeleteRequest => {
-    const goals = [...editor.getShapeAndDescendantIds([...shapeIds])].flatMap(
-      (shapeId) => {
-        const shape = editor.getShape(shapeId);
-        if (!isLearningGoalShape(shape)) return [];
-        if (
-          !shapeIds.includes(shapeId) &&
-          isLessonShape(editor.getShape(shape.parentId))
-        )
-          return [];
-        const live = goal(shape.props.goalId);
-        return live ? [{ goalId: live.id, title: live.title }] : [];
-      }
-    );
+    const goals = shapeIds.flatMap((shapeId) => {
+      const shape = editor.getShape(shapeId);
+      if (!isLearningGoalShape(shape)) return [];
+      const live = goal(shape.props.goalId);
+      return live ? [{ goalId: live.id, title: live.title }] : [];
+    });
     return { shapeIds: [...shapeIds], goals, via };
   };
 
@@ -622,9 +621,10 @@ export function createPlanningRuntime(
     },
     tidyLayout() {
       const { positions } = layeredPositions();
-      const pageId = editor.getCurrentPageId();
+      const boxed = new Set(lessonBoxes(editor).map((l) => l.props.lessonId));
       const updates = goalBoxes(editor).flatMap((box) => {
-        const at = box.parentId === pageId && positions.get(box.props.goalId);
+        const lessonId = goal(box.props.goalId)?.lessonId ?? "";
+        const at = !boxed.has(lessonId) && positions.get(box.props.goalId);
         return at ? [{ id: box.id, type: box.type, x: at.x, y: at.y }] : [];
       });
       if (updates.length === 0) return;
