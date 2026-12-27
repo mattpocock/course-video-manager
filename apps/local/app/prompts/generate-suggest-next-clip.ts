@@ -77,7 +77,9 @@ export type SuggestNextClipPromptInput = Omit<
  */
 export const MAX_REPO_FILES_CHARS = 200_000;
 
-const formatRepoFiles = (files: SuggestNextClipRepoFile[] | undefined) => {
+export const formatRepoFiles = (
+  files: readonly SuggestNextClipRepoFile[] | undefined
+) => {
   if (!files || files.length === 0) return undefined;
   let budget = MAX_REPO_FILES_CHARS;
   return files
@@ -98,13 +100,14 @@ const formatRepoFiles = (files: SuggestNextClipRepoFile[] | undefined) => {
  */
 export const MAX_DIAGRAM_TEXT_CHARS = 4_000;
 
-const capDiagramText = (text: string | undefined) =>
+export const capDiagramText = (text: string | undefined) =>
   text && text.length > MAX_DIAGRAM_TEXT_CHARS
     ? `${text.slice(0, MAX_DIAGRAM_TEXT_CHARS)} [… cut: over the diagram text limit]`
     : text;
 
 /** Diagram Text sent one line per shape, as the single line it is shown as. */
-const flattenDiagramText = (text: string) => text.replace(/\s+/g, " ").trim();
+export const flattenDiagramText = (text: string) =>
+  text.replace(/\s+/g, " ").trim();
 
 const diagramLines = (text: string) =>
   text
