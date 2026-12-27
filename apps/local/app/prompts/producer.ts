@@ -21,6 +21,13 @@ export type ProducerEntry =
       targetClipMockup: string | null;
     }
   | { kind: "clip-deleted"; transcript: string }
+  | {
+      kind: "now-on-video";
+      video: string;
+      animatic: string;
+      targetClipMockup: string | null;
+      clips: readonly string[];
+    }
   | { kind: "author-message"; text: string }
   | { kind: "reply"; text: string };
 
@@ -47,6 +54,13 @@ export const producerEntrySchema: Schema.Schema<ProducerEntry> = Schema.Union(
     transcript: Schema.String,
   }),
   Schema.Struct({
+    kind: Schema.Literal("now-on-video"),
+    video: Schema.String,
+    animatic: Schema.String,
+    targetClipMockup: Schema.NullOr(Schema.String),
+    clips: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
     kind: Schema.Literal("author-message"),
     text: Schema.String,
   }),
@@ -63,6 +77,7 @@ The conversation opens with a brief of the video: its Animatic (the planned mome
 - a clip transcribed, with the clips just before where the creator is and the new target Mockup;
 - the Insertion Point moved: the creator went somewhere else in the video, with the clips just before the new spot and its target Mockup. It is a move, not a fresh start: everything you were told still holds;
 - a clip deleted, with the take the creator threw away: treat it as not recorded.
+- now on another video: the creator opened the next video they are recording, with its name and its own brief. Aim at that video from then on. What came before is about earlier videos: keep it as background, and never repeat a line from them.
 
 The creator can also talk to you directly, in an <author-message></author-message> tag. Treat it like a note from the creator sitting beside you: it keeps applying until they say otherwise.
 
@@ -107,23 +122,34 @@ const recent = (clips: readonly string[]) =>
       )
     : "No clips are before where the creator is now.";
 
+const briefOf = (entry: {
+  animatic: string;
+  targetClipMockup: string | null;
+  clips: readonly string[];
+}) => [
+  entry.animatic.trim()
+    ? section("animatic", "The Animatic:", entry.animatic)
+    : "This video has no Animatic: carry on naturally from the clips.",
+  target(entry.targetClipMockup),
+  entry.clips.length > 0
+    ? section(
+        "clips-so-far",
+        "What the creator has recorded so far, oldest first:",
+        numbered(entry.clips)
+      )
+    : "The creator has not recorded anything yet: suggest the opening line of the video.",
+];
+
 const renderEntry = (entry: ProducerEntry): string => {
   switch (entry.kind) {
     case "brief":
+      return ["<brief>", ...briefOf(entry), "</brief>"].join("\n\n");
+    case "now-on-video":
       return [
-        "<brief>",
-        entry.animatic.trim()
-          ? section("animatic", "The Animatic:", entry.animatic)
-          : "This video has no Animatic: carry on naturally from the clips.",
-        target(entry.targetClipMockup),
-        entry.clips.length > 0
-          ? section(
-              "clips-so-far",
-              "What the creator has recorded so far, oldest first:",
-              numbered(entry.clips)
-            )
-          : "The creator has not recorded anything yet: suggest the opening line of the video.",
-        "</brief>",
+        "<now-on-video>",
+        `The creator is now on another video, "${entry.video}". Everything from here on is about this video. Its brief:`,
+        ...briefOf(entry),
+        "</now-on-video>",
       ].join("\n\n");
     case "clip-transcribed":
       return [

@@ -26,7 +26,7 @@ const runningStream = fromPartial<
 const tester = () => {
   const t = new ReducerTester(
     producerStateReducer,
-    createInitialProducerState({ videoId: "v1" })
+    createInitialProducerState({ videoId: "v1", videoTitle: "Unions" })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;

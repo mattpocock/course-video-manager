@@ -34,6 +34,8 @@ export namespace producerReducer {
 
   export interface State {
     videoId: string;
+    videoTitle: string;
+    heardVideoId: string;
     open: boolean;
     context: EditorContext | null;
     heard: Heard;
@@ -75,6 +77,7 @@ type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
 export const createInitialProducerState = (input: {
   videoId: string;
+  videoTitle: string;
   saved?: producerReducer.SavedConversation | null;
 }): State => {
   const saved = input.saved ?? null;
@@ -82,6 +85,8 @@ export const createInitialProducerState = (input: {
   const lastReply = saved?.entries.findLast((entry) => entry.kind === "reply");
   return {
     videoId: input.videoId,
+    videoTitle: input.videoTitle,
+    heardVideoId: saved?.videoId ?? input.videoId,
     open: false,
     context: null,
     heard: saved?.heard ?? {
@@ -126,6 +131,7 @@ const startIfReady = (state: State, exec: Exec): State => {
   return ask(
     {
       ...state,
+      heardVideoId: state.videoId,
       heard: { transcribed, clips, targetClipMockup },
       entries: [{ kind: "brief", animatic, targetClipMockup, clips }],
     },
@@ -141,6 +147,8 @@ const contextChanged = (
   const next: State = { ...state, context, catchingUp: false };
   if (!next.open) return next;
   if (next.entries.length === 0) return startIfReady(next, exec);
+  if (next.heardVideoId !== next.videoId)
+    return nowOnVideo(next, context, exec);
   const changes = eventsBetween(next.heard, context);
   const events =
     state.catchingUp && changes.length > 0
@@ -156,6 +164,32 @@ const contextChanged = (
   };
   if (events.length === 0) return told;
   return ask({ ...told, entries: appendEvents(told.entries, events) }, exec);
+};
+
+const nowOnVideo = (
+  state: State,
+  context: producerReducer.EditorContext,
+  exec: Exec
+): State => {
+  const { animatic, targetClipMockup, clips, transcribed } = context;
+  return ask(
+    {
+      ...state,
+      heardVideoId: state.videoId,
+      heard: { transcribed, clips, targetClipMockup },
+      entries: [
+        ...state.entries,
+        {
+          kind: "now-on-video",
+          video: state.videoTitle,
+          animatic,
+          targetClipMockup,
+          clips,
+        },
+      ],
+    },
+    exec
+  );
 };
 
 const appendEvents = (
@@ -351,7 +385,7 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
     exec({
       type: "save-conversation",
       conversation: {
-        videoId: next.videoId,
+        videoId: next.heardVideoId,
         heard: next.heard,
         entries: next.entries,
       },
