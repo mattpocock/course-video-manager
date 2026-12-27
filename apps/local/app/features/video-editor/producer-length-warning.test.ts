@@ -35,10 +35,13 @@ const runningStream = fromPartial<
   EffectEntity<producerReducer.State, producerReducer.Action>
 >({ stop: () => {} });
 
-const tester = (saved?: producerReducer.SavedConversation | null) => {
+const tester = (
+  saved?: producerReducer.SavedConversation | null,
+  video = { videoId: "v1", videoTitle: "Unions" }
+) => {
   const t = new ReducerTester(
     producerStateReducer,
-    createInitialProducerState({ videoId: "v1", saved })
+    createInitialProducerState({ ...video, saved })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
@@ -170,6 +173,37 @@ describe("the Producer's length warning", () => {
     );
 
     expect(warning(tester(reloaded))).toEqual({ percent: 85 });
+  });
+
+  describe("across Videos", () => {
+    const savedAt = (inputTokens: number) => {
+      const saved = answered(inputTokens)
+        .getEffects()
+        .filter((effect) => effect.type === "save-conversation")
+        .at(-1);
+      if (saved?.type !== "save-conversation") throw new Error("not saved");
+      return parseSavedProducerConversation(JSON.stringify(saved.conversation));
+    };
+    const otherVideo = { videoId: "v2", videoTitle: "Generics" };
+
+    it("keeps the warning when the conversation carries into another Video", () => {
+      expect(warning(tester(savedAt(170_000), otherVideo))).toEqual({
+        percent: 85,
+      });
+    });
+
+    it("counts the new Video's brief until its turn settles", () => {
+      const t = tester(savedAt(150_000), otherVideo);
+      expect(warning(t)).toBeNull();
+
+      t.send({ type: "suggestions-opened" }).send({
+        type: "editor-context-changed",
+        context: context({ animatic: "x".repeat(48_000) }),
+      });
+
+      expect(t.getState().entries.at(-1)?.kind).toBe("now-on-video");
+      expect(warning(t)).toEqual({ percent: 81 });
+    });
   });
 
   it("loads a conversation saved before usage was kept, with no warning", () => {

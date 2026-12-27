@@ -81,10 +81,32 @@ describe("producerPrompt", () => {
     expect(last).toContain("DELETED_TAKE_MARKER");
   });
 
+  it("tells the Producer it is now on another Video, by name, with that Video's brief", () => {
+    const { messages } = producerPrompt([
+      brief,
+      reply("<suggestion>One.</suggestion>"),
+      {
+        kind: "now-on-video",
+        video: "VIDEO_TITLE_MARKER",
+        animatic: 'Mockup 1: "NEW_ANIMATIC_MARKER"',
+        targetClipMockup: 'Mockup 1: "NEW_TARGET_MARKER"',
+        clips: ["NEW_VIDEO_CLIP_MARKER"],
+      },
+    ]);
+    const last = textOf(messages.at(-1));
+    expect(last).toContain("now on");
+    expect(last).toContain("VIDEO_TITLE_MARKER");
+    expect(last).toContain("NEW_ANIMATIC_MARKER");
+    expect(last).toContain("NEW_TARGET_MARKER");
+    expect(last).toContain("NEW_VIDEO_CLIP_MARKER");
+    expect(last).not.toContain("EARLIER_CLIP_MARKER");
+  });
+
   it("explains every event to the Producer in its system prompt", () => {
     const { system } = producerPrompt([brief]);
     expect(system.content).toContain("Insertion Point moved");
     expect(system.content).toContain("clip deleted");
+    expect(system.content).toContain("now on another video");
   });
 
   it("sends replies as the Producer's own turns, and everything since the last reply as one user turn", () => {

@@ -41,6 +41,7 @@ import {
 
 export function useProducer(input: {
   videoId: string;
+  videoTitle: string;
   tabShowing: boolean;
   teleprompterConnected: boolean;
   teleprompterView: TeleprompterView;
@@ -61,6 +62,7 @@ export function useProducer(input: {
     () =>
       createInitialProducerState({
         videoId: input.videoId,
+        videoTitle: input.videoTitle,
         saved: loadProducerConversation(),
         included: readIncludedSources(),
         pickedFiles: readPickedFiles(input.videoId),

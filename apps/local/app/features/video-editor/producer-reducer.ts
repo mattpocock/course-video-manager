@@ -54,6 +54,8 @@ export namespace producerReducer {
 
   export interface State {
     videoId: string;
+    videoTitle: string;
+    heardVideoId: string;
     open: boolean;
     context: EditorContext | null;
     heard: Heard;
@@ -114,41 +116,60 @@ type Action = producerReducer.Action;
 type Effect = producerReducer.Effect;
 type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
-const savedSuggestion = (
-  saved: producerReducer.SavedConversation | null,
-  videoId: string
+const NOTHING_HEARD: producerReducer.Heard = {
+  transcribed: [],
+  clips: [],
+  targetClipMockup: null,
+};
+
+const restored = (
+  videoId: string,
+  saved: producerReducer.SavedConversation | null
 ) => {
-  if (saved?.videoId !== videoId) return "";
+  if (!saved) {
+    return {
+      heardVideoId: videoId,
+      heard: NOTHING_HEARD,
+      entries: [],
+      usage: null,
+    };
+  }
   const lastReply = saved.entries.findLast((entry) => entry.kind === "reply");
-  return lastReply?.kind === "reply"
-    ? (readLastSuggestion(lastReply.text) ?? "")
-    : "";
+  return {
+    heardVideoId: saved.videoId,
+    heard: saved.heard,
+    entries: saved.entries,
+    usage: saved.usage ?? null,
+    suggestion:
+      saved.videoId === videoId && lastReply?.kind === "reply"
+        ? (readLastSuggestion(lastReply.text) ?? "")
+        : "",
+  };
 };
 
 export const createInitialProducerState = (input: {
   videoId: string;
+  videoTitle: string;
   saved?: producerReducer.SavedConversation | null;
   included?: producerReducer.Included;
   pickedFiles?: string[];
   previousVideoClips?: string[];
 }): State => {
-  const saved = input.saved ?? null;
+  const { suggestion = "", ...conversation } = restored(
+    input.videoId,
+    input.saved ?? null
+  );
   return {
     videoId: input.videoId,
+    videoTitle: input.videoTitle,
+    ...conversation,
     open: false,
     context: null,
-    heard: saved?.heard ?? {
-      transcribed: [],
-      clips: [],
-      targetClipMockup: null,
-    },
     catchingUp: false,
-    entries: saved?.entries ?? [],
-    usage: saved?.usage ?? null,
     turn: null,
     nextTurnId: 1,
     stream: null,
-    teleprompter: { id: 0, text: savedSuggestion(saved, input.videoId) },
+    teleprompter: { id: 0, text: suggestion },
     included: input.included ?? ALL_SOURCES_INCLUDED,
     diagramText: "",
     previousVideoClips: input.previousVideoClips ?? [],
@@ -195,7 +216,12 @@ const heardText = (
 ): string | null => {
   for (const entry of entries.toReversed()) {
     if (entry.kind === "context" && entry.source === source) return entry.text;
-    if (entry.kind === "brief" && source === "animatic") return entry.animatic;
+    if (
+      (entry.kind === "brief" || entry.kind === "now-on-video") &&
+      source === "animatic"
+    ) {
+      return entry.animatic;
+    }
   }
   return null;
 };
@@ -294,6 +320,7 @@ const startIfReady = (state: State, exec: Exec): State => {
   return ask(
     syncContext({
       ...state,
+      heardVideoId: state.videoId,
       heard: { transcribed, clips, targetClipMockup },
       entries: [{ kind: "brief", animatic, targetClipMockup, clips }],
     }),
@@ -309,6 +336,8 @@ const contextChanged = (
   const next: State = { ...state, context, catchingUp: false };
   if (!next.open) return next;
   if (next.entries.length === 0) return startIfReady(next, exec);
+  if (next.heardVideoId !== next.videoId)
+    return nowOnVideo(next, context, exec);
   const changes = eventsBetween(next.heard, context);
   const events =
     state.catchingUp && changes.length > 0
@@ -325,6 +354,32 @@ const contextChanged = (
   if (events.length === 0) return syncContext(told);
   return ask(
     syncContext({ ...told, entries: appendEvents(told.entries, events) }),
+    exec
+  );
+};
+
+const nowOnVideo = (
+  state: State,
+  context: producerReducer.EditorContext,
+  exec: Exec
+): State => {
+  const { animatic, targetClipMockup, clips, transcribed } = context;
+  return ask(
+    syncContext({
+      ...state,
+      heardVideoId: state.videoId,
+      heard: { transcribed, clips, targetClipMockup },
+      entries: [
+        ...state.entries,
+        {
+          kind: "now-on-video",
+          video: state.videoTitle,
+          animatic,
+          targetClipMockup,
+          clips,
+        },
+      ],
+    }),
     exec
   );
 };
@@ -612,7 +667,7 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
     exec({
       type: "save-conversation",
       conversation: {
-        videoId: next.videoId,
+        videoId: next.heardVideoId,
         heard: next.heard,
         entries: next.entries,
         ...(next.usage ? { usage: next.usage } : {}),

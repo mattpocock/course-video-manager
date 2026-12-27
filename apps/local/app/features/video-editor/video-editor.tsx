@@ -371,6 +371,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
 
   const producer = useProducer({
     videoId: props.videoId,
+    videoTitle: props.videoTitle,
     tabShowing: producerOn && activeTab === "suggestions",
     teleprompterConnected: producerOn && isTeleprompterConnected,
     teleprompterView,

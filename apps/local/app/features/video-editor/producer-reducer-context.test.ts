@@ -32,7 +32,7 @@ const tester = (
 ) => {
   const t = new ReducerTester(
     producerStateReducer,
-    createInitialProducerState({ videoId: "v1", ...init })
+    createInitialProducerState({ videoId: "v1", videoTitle: "Unions", ...init })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
