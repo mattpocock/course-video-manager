@@ -153,6 +153,7 @@ describe("a Publish Job", () => {
     expect(tester.getEffects()).toContainEqual({
       type: "show-job-succeeded-toast",
       jobId: JOB_ID,
+      kind: "publish",
       title: "Generics",
       toast: {
         shape: "publish",

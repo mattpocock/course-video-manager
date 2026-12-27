@@ -158,6 +158,7 @@ describe("a Course Autofill Job", () => {
     expect(tester.getEffects()).toContainEqual({
       type: "show-job-succeeded-toast",
       jobId: JOB_ID,
+      kind: "autofill",
       title: "Autofill Generics",
       // "<title> finished", with "Back to Publish".
       toast: { shape: "autofill", courseId: "course-1" },

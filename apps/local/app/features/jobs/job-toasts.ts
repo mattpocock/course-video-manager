@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { toast } from "@/components/ui/toast";
+import { isAutomaticJobKind } from "./job-origin";
 import { jobLogHref } from "./job-wire";
 import type { jobsReducer } from "./jobs-reducer";
 
@@ -43,6 +45,24 @@ const addGlobalLink = (title: string, url: string) => {
   });
 };
 
+let capturing = false;
+let held: Toast<"show-job-succeeded-toast">[] = [];
+
+export function setJobToastsCapturing(on: boolean): void {
+  capturing = on;
+  if (on) return;
+  const release = held;
+  held = [];
+  for (const effect of release) showSucceeded(effect);
+}
+
+export const useHoldJobToastsWhileRecording = (isRecording: boolean) => {
+  useEffect(() => {
+    setJobToastsCapturing(isRecording);
+    return () => setJobToastsCapturing(false);
+  }, [isRecording]);
+};
+
 /**
  * A Job succeeded: the toast the reducer decided (`effect.toast`). A post
  * toasts exactly as the browser-driven upload did: same words, same links,
@@ -51,6 +71,15 @@ const addGlobalLink = (title: string, url: string) => {
 export function showJobSucceededToast(
   effect: Toast<"show-job-succeeded-toast">
 ): void {
+  if (isAutomaticJobKind(effect.kind)) return;
+  if (capturing) {
+    held.push(effect);
+    return;
+  }
+  showSucceeded(effect);
+}
+
+function showSucceeded(effect: Toast<"show-job-succeeded-toast">): void {
   const { title, toast: decided } = effect;
   switch (decided.shape) {
     case "buffer":
