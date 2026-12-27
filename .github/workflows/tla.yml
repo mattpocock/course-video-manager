@@ -1,0 +1,46 @@
+# TLC on the TLA+ specs in specs/tla/ (`pnpm tla:check`), whenever a spec or
+# the script that checks them changes. Not part of `check`: no other job reads
+# specs/tla/, and TLC needs Java, which no other job installs.
+name: TLA+
+
+on:
+  pull_request:
+    paths:
+      - "specs/tla/**"
+      - "scripts/tla-check.sh"
+      - ".github/workflows/tla.yml"
+  push:
+    branches: [main]
+    paths:
+      - "specs/tla/**"
+      - "scripts/tla-check.sh"
+      - ".github/workflows/tla.yml"
+
+concurrency:
+  group: tla-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tlc:
+    name: tlc (specs/tla)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # The pinned jar, keyed on the script that pins its version and sha256.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/cvm-tla
+          key: tla2tools-${{ hashFiles('scripts/tla-check.sh') }}
+      - run: pnpm tla:check
