@@ -3,17 +3,17 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type { EffectEntity } from "use-effect-reducer";
 import { ReducerTester } from "@/test-utils/reducer-tester";
 import {
-  createInitialProducerState,
-  producerStateReducer,
-  type producerReducer,
-} from "./producer-reducer";
-import { parseSavedProducerConversation } from "./producer-conversation-storage";
+  createInitialFilmingAgentState,
+  filmingAgentStateReducer,
+  type filmingAgentReducer,
+} from "./filming-agent-reducer";
+import { parseSavedFilmingAgentConversation } from "./filming-agent-conversation-storage";
 
 const ANIMATIC = 'Mockup 1: "Hello"\nMockup 2: "Next"';
 
 const context = (
-  overrides: Partial<producerReducer.EditorContext> = {}
-): producerReducer.EditorContext => ({
+  overrides: Partial<filmingAgentReducer.EditorContext> = {}
+): filmingAgentReducer.EditorContext => ({
   animatic: ANIMATIC,
   targetClipMockup: 'Mockup 1: "Hello"',
   clips: ["So that's a type."],
@@ -22,17 +22,21 @@ const context = (
 });
 
 const runningStream = fromPartial<
-  EffectEntity<producerReducer.State, producerReducer.Action>
+  EffectEntity<filmingAgentReducer.State, filmingAgentReducer.Action>
 >({ stop: () => {} });
 
 const NONE_TICKED = { animatic: true, diagram: false, previousVideo: false };
 
 const tester = (
-  init: Partial<Parameters<typeof createInitialProducerState>[0]> = {}
+  init: Partial<Parameters<typeof createInitialFilmingAgentState>[0]> = {}
 ) => {
   const t = new ReducerTester(
-    producerStateReducer,
-    createInitialProducerState({ videoId: "v1", videoTitle: "Unions", ...init })
+    filmingAgentStateReducer,
+    createInitialFilmingAgentState({
+      videoId: "v1",
+      videoTitle: "Unions",
+      ...init,
+    })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
@@ -84,7 +88,7 @@ const transcribedC2 = {
 const streams = (t: ReturnType<typeof tester>) =>
   t.getEffects().filter((effect) => effect.type === "stream-reply");
 
-describe("the Producer's context", () => {
+describe("the Filming Agent's context", () => {
   describe("the opening", () => {
     it("carries the ticked Diagram, the previous Video and the picked repo files, after the brief", () => {
       const t = tester({
@@ -394,7 +398,7 @@ describe("the Producer's context", () => {
     if (saved?.type !== "save-conversation") throw new Error("not saved");
 
     expect(
-      parseSavedProducerConversation(JSON.stringify(saved.conversation))
+      parseSavedFilmingAgentConversation(JSON.stringify(saved.conversation))
         ?.entries
     ).toEqual(t.getState().entries);
   });

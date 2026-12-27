@@ -9,12 +9,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { readLastSuggestion } from "@/prompts/producer";
+import { readLastSuggestion } from "@/prompts/filming-agent";
 import {
-  getProducerLengthWarning,
-  type producerReducer,
-} from "../producer-reducer";
-import { ProducerContextStrip } from "./producer-context-strip";
+  getFilmingAgentLengthWarning,
+  type filmingAgentReducer,
+} from "../filming-agent-reducer";
+import { FilmingAgentContextStrip } from "./filming-agent-context-strip";
 
 const BOLD_ONLY = ["p", "strong"];
 
@@ -24,13 +24,13 @@ const commentaryOf = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-export function ProducerPanel(props: {
-  state: producerReducer.State;
+export function FilmingAgentPanel(props: {
+  state: filmingAgentReducer.State;
   onRefresh: () => void;
   onClear: () => void;
   onRetry: () => void;
   onSendMessage: (text: string) => void;
-  onToggleSource: (source: producerReducer.ToggleableSource) => void;
+  onToggleSource: (source: filmingAgentReducer.ToggleableSource) => void;
   onContextClick: () => void;
   onContextDismiss: () => void;
   onFilesPicked: (paths: string[]) => void;
@@ -38,13 +38,13 @@ export function ProducerPanel(props: {
   const { state } = props;
   const turn = state.turn;
   const busy = turn?.status === "streaming";
-  const lengthWarning = getProducerLengthWarning(state);
+  const lengthWarning = getFilmingAgentLengthWarning(state);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <div className="flex flex-none items-center justify-between border-b bg-muted/30 px-3 py-2">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Producer
+          Filming Agent
         </p>
         <div className="flex items-center gap-1">
           <Button
@@ -69,7 +69,7 @@ export function ProducerPanel(props: {
           </Button>
         </div>
       </div>
-      <ProducerContextStrip
+      <FilmingAgentContextStrip
         state={state}
         onToggleSource={props.onToggleSource}
         onContextClick={props.onContextClick}
@@ -115,12 +115,12 @@ export function ProducerPanel(props: {
           window. Clear it to start fresh before it runs out.
         </p>
       ) : null}
-      <SayToTheProducer onSend={props.onSendMessage} />
+      <SayToTheFilmingAgent onSend={props.onSendMessage} />
     </div>
   );
 }
 
-function EntryView(props: { entry: producerReducer.Entry }) {
+function EntryView(props: { entry: filmingAgentReducer.Entry }) {
   const { entry } = props;
   switch (entry.kind) {
     case "brief":
@@ -191,7 +191,7 @@ const CONTEXT_LABELS = {
   "previous-video": "Previous video",
 } as const;
 
-function SayToTheProducer(props: { onSend: (text: string) => void }) {
+function SayToTheFilmingAgent(props: { onSend: (text: string) => void }) {
   const [draft, setDraft] = useState("");
   const send = () => {
     if (draft.trim() === "") return;
@@ -207,7 +207,7 @@ function SayToTheProducer(props: { onSend: (text: string) => void }) {
       }}
     >
       <textarea
-        aria-label="Say to the producer"
+        aria-label="Say to the Filming Agent"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -216,14 +216,14 @@ function SayToTheProducer(props: { onSend: (text: string) => void }) {
             send();
           }
         }}
-        placeholder="Say to the producer…"
+        placeholder="Say to the Filming Agent…"
         className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-sm placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
       />
       <Button
         type="submit"
         size="sm"
         className="size-8 p-0"
-        aria-label="Send to the producer"
+        aria-label="Send to the Filming Agent"
         disabled={draft.trim() === ""}
       >
         <SendIcon className="size-3.5" />

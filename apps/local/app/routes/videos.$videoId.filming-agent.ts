@@ -1,11 +1,11 @@
 import { makeAction } from "@/services/route-action.server";
 import {
-  producerEntrySchema,
-  producerPrompt,
-  producerReplyStream,
+  filmingAgentEntrySchema,
+  filmingAgentPrompt,
+  filmingAgentReplyStream,
   unreadRepoFiles,
   withRepoFiles,
-} from "@/prompts/producer";
+} from "@/prompts/filming-agent";
 import { writerLanguageModel } from "@/services/fake-writer-model";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
 import { readVideoFilesForPrompt } from "@/services/text-writing-agent";
@@ -13,12 +13,12 @@ import { isImageFilePath } from "@/lib/image-file-path";
 import { createTextStreamResponse, streamText } from "ai";
 import { Config, Effect, Schema } from "effect";
 
-const producerModel = Config.string("CVM_PRODUCER_MODEL").pipe(
+const filmingAgentModel = Config.string("CVM_FILMING_AGENT_MODEL").pipe(
   Config.withDefault("claude-sonnet-5-5")
 );
 
 const requestSchema = Schema.Struct({
-  entries: Schema.Array(producerEntrySchema),
+  entries: Schema.Array(filmingAgentEntrySchema),
 });
 
 export const action = makeAction({
@@ -26,7 +26,7 @@ export const action = makeAction({
   effect: ({ params, payload, request }) =>
     Effect.gen(function* () {
       const { entries } = yield* Schema.decodeUnknown(requestSchema)(payload);
-      const modelId = yield* producerModel;
+      const modelId = yield* filmingAgentModel;
 
       const unread = unreadRepoFiles(entries);
       const resolved =
@@ -53,11 +53,11 @@ export const action = makeAction({
 
       const result = streamText({
         model: writerLanguageModel(modelId),
-        ...producerPrompt(withRepoFiles(entries, resolved)),
+        ...filmingAgentPrompt(withRepoFiles(entries, resolved)),
         abortSignal: request.signal,
       });
       return createTextStreamResponse({
-        textStream: producerReplyStream(result, { modelId, resolved }),
+        textStream: filmingAgentReplyStream(result, { modelId, resolved }),
       });
     }),
 });

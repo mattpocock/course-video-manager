@@ -2,13 +2,13 @@ import type { EffectEntity, EffectReducer } from "use-effect-reducer";
 import { closeOpenBold } from "@/lib/close-open-bold";
 import { MOST_RECENT_CLIP_COUNT } from "@/prompts/generate-suggest-next-clip";
 import {
-  estimateProducerTokens,
+  estimateFilmingAgentTokens,
   readLastSuggestion,
-  type ProducerContextSource,
-  type ProducerEntry,
-  type ProducerRepoFile,
-  type ProducerUsage,
-} from "@/prompts/producer";
+  type FilmingAgentContextSource,
+  type FilmingAgentEntry,
+  type FilmingAgentRepoFile,
+  type FilmingAgentUsage,
+} from "@/prompts/filming-agent";
 import {
   ALL_SOURCES_INCLUDED,
   PREVIOUS_VIDEO_CLIP_LIMIT,
@@ -16,8 +16,8 @@ import {
   type suggestionsReducer,
 } from "./suggestions-reducer";
 
-export namespace producerReducer {
-  export type Entry = ProducerEntry;
+export namespace filmingAgentReducer {
+  export type Entry = FilmingAgentEntry;
 
   export type EditorContext = {
     animatic: string;
@@ -31,7 +31,7 @@ export namespace producerReducer {
     "transcribed" | "clips" | "targetClipMockup"
   >;
 
-  export type Usage = ProducerUsage & { sentEntries: number };
+  export type Usage = FilmingAgentUsage & { sentEntries: number };
 
   export type SavedConversation = {
     videoId: string;
@@ -92,10 +92,14 @@ export namespace producerReducer {
         type: "context-resolved";
         index: number;
         paths: readonly string[];
-        files: readonly ProducerRepoFile[];
+        files: readonly FilmingAgentRepoFile[];
       }
     | { type: "reply-chunk-received"; turnId: number; text: string }
-    | { type: "reply-finished"; turnId: number; usage?: ProducerUsage | null }
+    | {
+        type: "reply-finished";
+        turnId: number;
+        usage?: FilmingAgentUsage | null;
+      }
     | { type: "reply-failed"; turnId: number };
 
   export type Effect =
@@ -111,12 +115,12 @@ export namespace producerReducer {
     | { type: "store-picked-files"; videoId: string; paths: string[] };
 }
 
-type State = producerReducer.State;
-type Action = producerReducer.Action;
-type Effect = producerReducer.Effect;
+type State = filmingAgentReducer.State;
+type Action = filmingAgentReducer.Action;
+type Effect = filmingAgentReducer.Effect;
 type Exec = Parameters<EffectReducer<State, Action, Effect>>[2];
 
-const NOTHING_HEARD: producerReducer.Heard = {
+const NOTHING_HEARD: filmingAgentReducer.Heard = {
   transcribed: [],
   clips: [],
   targetClipMockup: null,
@@ -124,7 +128,7 @@ const NOTHING_HEARD: producerReducer.Heard = {
 
 const restored = (
   videoId: string,
-  saved: producerReducer.SavedConversation | null
+  saved: filmingAgentReducer.SavedConversation | null
 ) => {
   if (!saved) {
     return {
@@ -147,11 +151,11 @@ const restored = (
   };
 };
 
-export const createInitialProducerState = (input: {
+export const createInitialFilmingAgentState = (input: {
   videoId: string;
   videoTitle: string;
-  saved?: producerReducer.SavedConversation | null;
-  included?: producerReducer.Included;
+  saved?: filmingAgentReducer.SavedConversation | null;
+  included?: filmingAgentReducer.Included;
   pickedFiles?: string[];
   previousVideoClips?: string[];
 }): State => {
@@ -179,7 +183,7 @@ export const createInitialProducerState = (input: {
   };
 };
 
-const isContextEntry = (entry: producerReducer.Entry) =>
+const isContextEntry = (entry: filmingAgentReducer.Entry) =>
   entry.kind === "context" || entry.kind === "repo-files";
 
 const sentCount = (state: State) => {
@@ -189,8 +193,8 @@ const sentCount = (state: State) => {
 
 const wantedText = (
   state: State,
-  context: producerReducer.EditorContext,
-  source: ProducerContextSource
+  context: filmingAgentReducer.EditorContext,
+  source: FilmingAgentContextSource
 ): string | null => {
   switch (source) {
     case "animatic":
@@ -211,8 +215,8 @@ const wantedText = (
 };
 
 const heardText = (
-  entries: producerReducer.Entry[],
-  source: ProducerContextSource
+  entries: filmingAgentReducer.Entry[],
+  source: FilmingAgentContextSource
 ): string | null => {
   for (const entry of entries.toReversed()) {
     if (entry.kind === "context" && entry.source === source) return entry.text;
@@ -226,7 +230,7 @@ const heardText = (
   return null;
 };
 
-const CONTEXT_SOURCES: readonly ProducerContextSource[] = [
+const CONTEXT_SOURCES: readonly FilmingAgentContextSource[] = [
   "animatic",
   "diagram",
   "previous-video",
@@ -248,7 +252,7 @@ const syncContext = (state: State): State => {
       entries = [...entries, { kind: "context", source, text }];
     }
   }
-  const unsentFiles = (entry: producerReducer.Entry, i: number) =>
+  const unsentFiles = (entry: filmingAgentReducer.Entry, i: number) =>
     i >= sent && entry.kind === "repo-files";
   const heardPaths = new Set(
     entries.flatMap((entry, i) =>
@@ -330,7 +334,7 @@ const startIfReady = (state: State, exec: Exec): State => {
 
 const contextChanged = (
   state: State,
-  context: producerReducer.EditorContext,
+  context: filmingAgentReducer.EditorContext,
   exec: Exec
 ): State => {
   const next: State = { ...state, context, catchingUp: false };
@@ -360,7 +364,7 @@ const contextChanged = (
 
 const nowOnVideo = (
   state: State,
-  context: producerReducer.EditorContext,
+  context: filmingAgentReducer.EditorContext,
   exec: Exec
 ): State => {
   const { animatic, targetClipMockup, clips, transcribed } = context;
@@ -385,8 +389,8 @@ const nowOnVideo = (
 };
 
 const appendEvents = (
-  entries: producerReducer.Entry[],
-  events: producerReducer.Entry[]
+  entries: filmingAgentReducer.Entry[],
+  events: filmingAgentReducer.Entry[]
 ) =>
   events.reduce(
     (acc, event) =>
@@ -398,17 +402,17 @@ const appendEvents = (
   );
 
 const insertionPointMoved = (
-  context: producerReducer.EditorContext
-): producerReducer.Entry => ({
+  context: filmingAgentReducer.EditorContext
+): filmingAgentReducer.Entry => ({
   kind: "insertion-point-moved",
   recentClips: context.clips.slice(-MOST_RECENT_CLIP_COUNT),
   targetClipMockup: context.targetClipMockup,
 });
 
 const eventsBetween = (
-  heard: producerReducer.Heard,
-  context: producerReducer.EditorContext
-): producerReducer.Entry[] => {
+  heard: filmingAgentReducer.Heard,
+  context: filmingAgentReducer.EditorContext
+): filmingAgentReducer.Entry[] => {
   const now = new Set(context.transcribed.map((clip) => clip.id));
   const before = new Set(heard.transcribed.map((clip) => clip.id));
   const deleted = heard.transcribed.filter((clip) => !now.has(clip.id));
@@ -421,11 +425,11 @@ const eventsBetween = (
     return moved ? [insertionPointMoved(context)] : [];
   }
   return [
-    ...deleted.map((clip): producerReducer.Entry => ({
+    ...deleted.map((clip): filmingAgentReducer.Entry => ({
       kind: "clip-deleted",
       transcript: clip.text,
     })),
-    ...fresh.map((clip): producerReducer.Entry => ({
+    ...fresh.map((clip): filmingAgentReducer.Entry => ({
       kind: "clip-transcribed",
       transcript: clip.text,
       recentClips,
@@ -436,7 +440,7 @@ const eventsBetween = (
 
 const chunkReceived = (
   state: State,
-  turn: producerReducer.Turn,
+  turn: filmingAgentReducer.Turn,
   text: string
 ) => {
   const suggestion = readLastSuggestion(text);
@@ -456,8 +460,8 @@ const chunkReceived = (
 
 const replyFinished = (
   state: State,
-  turn: producerReducer.Turn,
-  usage: ProducerUsage | null | undefined
+  turn: filmingAgentReducer.Turn,
+  usage: FilmingAgentUsage | null | undefined
 ): State => {
   if (turn.text.trim() === "") {
     return { ...state, turn: { ...turn, status: "failed" }, stream: null };
@@ -654,7 +658,7 @@ const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
   }
 };
 
-export const producerStateReducer: EffectReducer<State, Action, Effect> = (
+export const filmingAgentStateReducer: EffectReducer<State, Action, Effect> = (
   state,
   action,
   exec
@@ -677,7 +681,7 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
   return next;
 };
 
-export const getProducerTeleprompterSuggestion = (
+export const getFilmingAgentTeleprompterSuggestion = (
   state: State
 ): TeleprompterSuggestion | null =>
   state.open
@@ -690,16 +694,16 @@ export const getProducerTeleprompterSuggestion = (
       }
     : null;
 
-export const PRODUCER_LENGTH_WARNING_AT = 0.8;
+export const FILMING_AGENT_LENGTH_WARNING_AT = 0.8;
 
-export const getProducerLengthWarning = (
+export const getFilmingAgentLengthWarning = (
   state: State
 ): { percent: number } | null => {
   if (!state.usage) return null;
   const { inputTokens, contextWindow, sentEntries } = state.usage;
-  const since = estimateProducerTokens(state.entries.slice(sentEntries));
+  const since = estimateFilmingAgentTokens(state.entries.slice(sentEntries));
   const share = (inputTokens + since) / contextWindow;
-  return share >= PRODUCER_LENGTH_WARNING_AT
+  return share >= FILMING_AGENT_LENGTH_WARNING_AT
     ? { percent: Math.round(share * 100) }
     : null;
 };

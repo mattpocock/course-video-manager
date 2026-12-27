@@ -4,8 +4,8 @@ import { ReferencePanel, type ReferenceCandidate } from "./reference-panel";
 import { SetupInstructionsPanel } from "./setup-instructions-panel";
 import { SuggestionsPanel } from "./suggestions-panel";
 import type { SuggestionsTab } from "../hooks/use-suggestions";
-import type { ProducerTab } from "../hooks/use-producer";
-import { ProducerPanel } from "./producer-panel";
+import type { FilmingAgentTab } from "../hooks/use-filming-agent";
+import { FilmingAgentPanel } from "./filming-agent-panel";
 
 /**
  * The editor's middle 40ch slot as a tabbed container holding three mutually
@@ -32,7 +32,7 @@ export function EditorSidePanel(props: {
 
   // Suggestions tab
   suggestions: SuggestionsTab;
-  producer: ProducerTab | null;
+  filmingAgent: FilmingAgentTab | null;
 
   // Reference tab
   referenceCandidates: ReferenceCandidate[];
@@ -82,17 +82,17 @@ export function EditorSidePanel(props: {
 
       {props.activeTab === "setup-instructions" ? (
         <SetupInstructionsPanel videoId={props.videoId} />
-      ) : props.activeTab === "suggestions" && props.producer ? (
-        <ProducerPanel
-          state={props.producer.state}
-          onRefresh={props.producer.onRefresh}
-          onClear={props.producer.onClear}
-          onRetry={props.producer.onRetry}
-          onSendMessage={props.producer.onSendMessage}
-          onToggleSource={props.producer.onToggleSource}
-          onContextClick={props.producer.onContextClick}
-          onContextDismiss={props.producer.onContextDismiss}
-          onFilesPicked={props.producer.onFilesPicked}
+      ) : props.activeTab === "suggestions" && props.filmingAgent ? (
+        <FilmingAgentPanel
+          state={props.filmingAgent.state}
+          onRefresh={props.filmingAgent.onRefresh}
+          onClear={props.filmingAgent.onClear}
+          onRetry={props.filmingAgent.onRetry}
+          onSendMessage={props.filmingAgent.onSendMessage}
+          onToggleSource={props.filmingAgent.onToggleSource}
+          onContextClick={props.filmingAgent.onContextClick}
+          onContextDismiss={props.filmingAgent.onContextDismiss}
+          onFilesPicked={props.filmingAgent.onFilesPicked}
         />
       ) : props.activeTab === "suggestions" ? (
         <SuggestionsPanel

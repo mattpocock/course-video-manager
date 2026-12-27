@@ -2,24 +2,24 @@ import { describe, expect, it } from "vitest";
 import { streamText, type ModelMessage } from "ai";
 import { createFakeWriterModel } from "@/services/fake-writer-model";
 import {
-  PRODUCER_SYSTEM_PROMPT,
-  producerPrompt,
-  producerReplyStream,
-  readProducerReply,
+  FILMING_AGENT_SYSTEM_PROMPT,
+  filmingAgentPrompt,
+  filmingAgentReplyStream,
+  readFilmingAgentReply,
   readResolvedContext,
   unreadRepoFiles,
   withRepoFiles,
-  type ProducerEntry,
-} from "./producer";
+  type FilmingAgentEntry,
+} from "./filming-agent";
 
-const brief: ProducerEntry = {
+const brief: FilmingAgentEntry = {
   kind: "brief",
   animatic: 'Mockup 1: "ANIMATIC_MARKER"',
   targetClipMockup: null,
   clips: [],
 };
 
-const reply: ProducerEntry = {
+const reply: FilmingAgentEntry = {
   kind: "reply",
   text: "<suggestion>Hi.</suggestion>",
 };
@@ -27,9 +27,9 @@ const reply: ProducerEntry = {
 const textOf = (message: ModelMessage | undefined) =>
   typeof message?.content === "string" ? message.content : "";
 
-describe("producerPrompt's context entries", () => {
+describe("filmingAgentPrompt's context entries", () => {
   it("sends context added since the last reply in the same user turn as what comes after it", () => {
-    const { messages } = producerPrompt([
+    const { messages } = filmingAgentPrompt([
       brief,
       reply,
       { kind: "context", source: "diagram", text: "DIAGRAM_MARKER\nBOX_TWO" },
@@ -45,7 +45,7 @@ describe("producerPrompt's context entries", () => {
   });
 
   it("renders each source: a changed Animatic, the previous Video and the repo files' contents", () => {
-    const { messages } = producerPrompt([
+    const { messages } = filmingAgentPrompt([
       brief,
       { kind: "context", source: "animatic", text: "NEW_ANIMATIC_MARKER" },
       { kind: "context", source: "previous-video", text: "PREVIOUS_MARKER" },
@@ -63,14 +63,14 @@ describe("producerPrompt's context entries", () => {
     expect(turn).toContain("FILE_CONTENT_MARKER");
   });
 
-  it("tells the Producer that added context asks for nothing by itself", () => {
-    expect(PRODUCER_SYSTEM_PROMPT).toContain("<context>");
+  it("tells the Filming Agent that added context asks for nothing by itself", () => {
+    expect(FILMING_AGENT_SYSTEM_PROMPT).toContain("<context>");
   });
 });
 
 describe("resolving repo files", () => {
   it("reads only the repo files not yet read, and keeps the text it read in the entries", () => {
-    const entries: ProducerEntry[] = [
+    const entries: FilmingAgentEntry[] = [
       brief,
       {
         kind: "repo-files",
@@ -107,22 +107,22 @@ describe("resolving repo files", () => {
     ];
     const result = streamText({
       model: createFakeWriterModel(),
-      ...producerPrompt([brief]),
+      ...filmingAgentPrompt([brief]),
     });
 
     let received = "";
     let firstResolvedAt: number | null = null;
-    for await (const chunk of producerReplyStream(result, {
+    for await (const chunk of filmingAgentReplyStream(result, {
       modelId: "claude-sonnet-5-5",
       resolved,
     })) {
       received += chunk;
       if (firstResolvedAt === null && readResolvedContext(received).length > 0)
-        firstResolvedAt = readProducerReply(received).text.length;
+        firstResolvedAt = readFilmingAgentReply(received).text.length;
     }
 
     expect(firstResolvedAt).toBe(0);
     expect(readResolvedContext(received)).toEqual(resolved);
-    expect(readProducerReply(received).text).toContain("<suggestion>");
+    expect(readFilmingAgentReply(received).text).toContain("<suggestion>");
   });
 });

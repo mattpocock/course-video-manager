@@ -3,15 +3,15 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type { EffectEntity } from "use-effect-reducer";
 import { ReducerTester } from "@/test-utils/reducer-tester";
 import {
-  createInitialProducerState,
-  getProducerTeleprompterSuggestion,
-  producerStateReducer,
-  type producerReducer,
-} from "./producer-reducer";
+  createInitialFilmingAgentState,
+  getFilmingAgentTeleprompterSuggestion,
+  filmingAgentStateReducer,
+  type filmingAgentReducer,
+} from "./filming-agent-reducer";
 
 const context = (
-  overrides: Partial<producerReducer.EditorContext> = {}
-): producerReducer.EditorContext => ({
+  overrides: Partial<filmingAgentReducer.EditorContext> = {}
+): filmingAgentReducer.EditorContext => ({
   animatic: 'Mockup 1: "Hello"\nMockup 2: "Next"',
   targetClipMockup: 'Mockup 1: "Hello"',
   clips: ["So that's a type."],
@@ -20,13 +20,13 @@ const context = (
 });
 
 const runningStream = fromPartial<
-  EffectEntity<producerReducer.State, producerReducer.Action>
+  EffectEntity<filmingAgentReducer.State, filmingAgentReducer.Action>
 >({ stop: () => {} });
 
 const tester = () => {
   const t = new ReducerTester(
-    producerStateReducer,
-    createInitialProducerState({ videoId: "v1", videoTitle: "Unions" })
+    filmingAgentStateReducer,
+    createInitialFilmingAgentState({ videoId: "v1", videoTitle: "Unions" })
   );
   vi.mocked(t.getExec()).mockReturnValue(runningStream);
   return t;
@@ -68,9 +68,9 @@ const asked = (t: ReturnType<typeof tester>) =>
   t.getEffects().filter((effect) => effect.type === "stream-reply");
 
 const teleprompterText = (t: ReturnType<typeof tester>) =>
-  getProducerTeleprompterSuggestion(t.getState())?.text;
+  getFilmingAgentTeleprompterSuggestion(t.getState())?.text;
 
-describe("the Producer", () => {
+describe("the Filming Agent", () => {
   it("opening starts the conversation with the brief, and asks for a reply", () => {
     const t = tester()
       .send({ type: "editor-context-changed", context: context() })
@@ -108,10 +108,10 @@ describe("the Producer", () => {
 
     expect(asked(t)).toEqual([]);
     expect(t.getState().entries).toEqual([]);
-    expect(getProducerTeleprompterSuggestion(t.getState())).toBeNull();
+    expect(getFilmingAgentTeleprompterSuggestion(t.getState())).toBeNull();
   });
 
-  it("tells the Producer of each Clip transcribed while open, and asks for a reply", () => {
+  it("tells the Filming Agent of each Clip transcribed while open, and asks for a reply", () => {
     const t = tester()
       .send({ type: "editor-context-changed", context: context() })
       .send({ type: "suggestions-opened" })
@@ -148,7 +148,7 @@ describe("the Producer", () => {
     });
   });
 
-  it("tells the Producer when a Clip it heard is deleted, and asks for a reply", () => {
+  it("tells the Filming Agent when a Clip it heard is deleted, and asks for a reply", () => {
     const t = answered("<suggestion>And now a union.</suggestion>")
       .send(transcribedC2)
       .send(chunk(2, "<suggestion>Next.</suggestion>"))
@@ -165,7 +165,7 @@ describe("the Producer", () => {
     });
   });
 
-  it("tells the Producer when the Insertion Point moves, with the Clips before it and the new target, and asks for a reply", () => {
+  it("tells the Filming Agent when the Insertion Point moves, with the Clips before it and the new target, and asks for a reply", () => {
     const t = answered("<suggestion>And now a union.</suggestion>").send({
       type: "editor-context-changed",
       context: context({ clips: [], targetClipMockup: 'Mockup 0: "Intro"' }),
@@ -261,15 +261,17 @@ describe("the Producer", () => {
 
     it("keeps the previous Suggestion until the new reply's first tag opens, then shows it as a new one", () => {
       const t = answered("<suggestion>And now a union.</suggestion>");
-      const first = getProducerTeleprompterSuggestion(t.getState())?.id;
+      const first = getFilmingAgentTeleprompterSuggestion(t.getState())?.id;
 
       t.send(transcribedC2).send(chunk(2, "Good. <sugg"));
       expect(teleprompterText(t)).toBe("And now a union.");
-      expect(getProducerTeleprompterSuggestion(t.getState())?.id).toBe(first);
+      expect(getFilmingAgentTeleprompterSuggestion(t.getState())?.id).toBe(
+        first
+      );
 
       t.send(chunk(2, "Good. <suggestion>Next, the"));
       expect(teleprompterText(t)).toBe("Next, the");
-      expect(getProducerTeleprompterSuggestion(t.getState())?.id).not.toBe(
+      expect(getFilmingAgentTeleprompterSuggestion(t.getState())?.id).not.toBe(
         first
       );
     });
@@ -285,7 +287,7 @@ describe("the Producer", () => {
     it("shows the last few Clips before the Insertion Point above the Suggestion", () => {
       const t = answered("<suggestion>And now a union.</suggestion>");
       expect(
-        getProducerTeleprompterSuggestion(t.getState())?.previousClips
+        getFilmingAgentTeleprompterSuggestion(t.getState())?.previousClips
       ).toEqual(["So that's a type."]);
     });
   });
@@ -434,7 +436,7 @@ describe("the Producer", () => {
       .send(transcribedC2)
       .send({ type: "suggestions-closed" });
     expect(t.getExec().stop).toHaveBeenCalledWith(runningStream);
-    expect(getProducerTeleprompterSuggestion(t.getState())).toBeNull();
+    expect(getFilmingAgentTeleprompterSuggestion(t.getState())).toBeNull();
 
     t.resetExec();
     vi.mocked(t.getExec()).mockReturnValue(runningStream);
@@ -459,7 +461,7 @@ describe("the Producer", () => {
       return t;
     };
 
-    it("catches the Producer up on everything that changed while closed, as one event", () => {
+    it("catches the Filming Agent up on everything that changed while closed, as one event", () => {
       const t = reopened()
         .send(transcribedC2)
         .send({ type: "suggestions-opened" })
