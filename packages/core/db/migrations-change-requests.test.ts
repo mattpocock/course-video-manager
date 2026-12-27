@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,13 +11,10 @@ import {
 const TAG = "0087_change_requests";
 const table = (name: string) => `"course-video-manager_${name}"`;
 
-const RESTORE_SQL_IN_PR_BODY = `
-DROP TABLE IF EXISTS "course-video-manager_change_request";
-ALTER TABLE "course-video-manager_edit" DROP CONSTRAINT IF EXISTS "edit_entity_kind_valid";
-ALTER TABLE "course-video-manager_edit" ADD CONSTRAINT "edit_entity_kind_valid" CHECK ("course-video-manager_edit"."entity_kind" IN ('section', 'lesson', 'video', 'clip', 'chapter', 'learning-goal', 'clip-mockup', 'overlay', 'clip-web-link', 'posting-queue-entry', 'commit', 'course-member', 'course', 'pitch', 'diagram', 'diagram-component', 'thumbnail', 'clip-mockup-comment', 'video-file', 'learning-goal-dependency', 'planning-diagram', 'placement', 'branch', 'branch-editor', 'conflict')) NOT VALID;
-ALTER TABLE "course-video-manager_edit" DROP CONSTRAINT IF EXISTS "edit_action_valid";
-ALTER TABLE "course-video-manager_edit" ADD CONSTRAINT "edit_action_valid" CHECK ("course-video-manager_edit"."action" IN ('create', 'update', 'move', 'archive', 'restore', 'delete', 'commit', 'revert', 'publish', 'grant', 'revoke', 'resolve')) NOT VALID;
-`;
+const RESTORE_SQL_IN_PR_BODY = readFileSync(
+  join(import.meta.dirname, "restore/0087_change_requests.restore.sql"),
+  "utf-8"
+);
 
 const EVERY_EDIT = `
   SELECT md5(string_agg(concat_ws('|', id, entity_kind, entity_lineage, action), ',' ORDER BY id)) AS checksum,
@@ -133,6 +132,19 @@ describe(`${TAG} stores Change Requests and lets the Edit Log record them`, () =
           exec(insertEdit("edit-z", "lesson", "merge"))
         ).rejects.toThrow();
         await exec(insertEdit("edit-w", "conflict", "resolve"));
+        expect(
+          await rows(
+            `SELECT count(*)::int AS n FROM "drizzle"."__drizzle_migrations" WHERE created_at = 1797448946443`
+          )
+        ).toEqual([{ n: 0 }]);
+
+        await migrateThrough(db, TAG);
+        expect(
+          await rows(
+            `SELECT to_regclass('public."course-video-manager_change_request"')::text AS change_request`
+          )
+        ).toEqual([{ change_request: `${table("change_request")}` }]);
+        await exec(insertEdit("edit-v", "change-request", "merge"));
       } finally {
         await close();
       }
