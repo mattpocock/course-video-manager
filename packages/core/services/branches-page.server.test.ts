@@ -5,10 +5,14 @@ import * as schema from "../db/schema.js";
 import { edits } from "../db/schema-edit.js";
 import { ActingUser, type User } from "./acting-user.js";
 import { branchesPage } from "./branches-page.server.js";
+import { changeRequestPage } from "./change-request-page.server.js";
+import { TargetBranch } from "./target-branch.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { createBranchOperations } from "./db-branch-operations.server.js";
 import {
   commit,
   only,
+  run,
   seedCourse,
   testDb,
   useRevertTestDb,
@@ -231,5 +235,85 @@ describe("the Branches page", () => {
       .onConflictDoNothing();
     const exit = await asExit(outsider, branchesPage(testDb, seed.course.id));
     expect(Exit.isFailure(exit)).toBe(true);
+  });
+
+  it("shows each Branch's Change Request, and who may merge or close it", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    await as(ALICE, ops().createBranch(courseId, "rework"));
+    const cr = await as(
+      ALICE,
+      Effect.provideService(
+        ops().openChangeRequest(courseId, "Rework the intro", ""),
+        TargetBranch,
+        TargetBranch.named("rework")
+      )
+    );
+
+    expect((await page(BOB, courseId)).open[0]?.changeRequest).toEqual({
+      id: cr.id,
+      title: "Rework the intro",
+      state: "open",
+      mergeCommit: null,
+      mergedBy: null,
+    });
+    expect(await as(ALICE, changeRequestPage(testDb, cr.id))).toMatchObject({
+      course: { id: courseId, name: "Course" },
+      changeRequest: { title: "Rework the intro", branch: "rework" },
+      canMerge: false,
+      canClose: true,
+    });
+    expect(await as(BOB, changeRequestPage(testDb, cr.id))).toMatchObject({
+      canMerge: false,
+      canClose: false,
+    });
+    expect(await as(ADMIN, changeRequestPage(testDb, cr.id))).toMatchObject({
+      canMerge: true,
+      canClose: true,
+    });
+
+    await as(ALICE, ops().closeChangeRequest(cr.id));
+    expect((await page(BOB, courseId)).open[0]?.changeRequest).toMatchObject({
+      id: cr.id,
+      state: "closed",
+    });
+    expect(await as(ADMIN, changeRequestPage(testDb, cr.id))).toMatchObject({
+      canMerge: false,
+      canClose: false,
+    });
+  });
+
+  it("lists a merged Branch with its Change Request, merge Commit and who merged it", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    const rework = await as(ALICE, ops().createBranch(courseId, "rework"));
+    await renameVideosIn(await draftOf(rework.id), "welcome, reworked");
+    const onRework = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      Effect.provideService(effect, TargetBranch, TargetBranch.named("rework"));
+    await run(
+      onRework(
+        Effect.flatMap(CommitOperationsService, (svc) =>
+          svc.commitDraft({ courseId, name: "rework it", description: "" })
+        )
+      )
+    );
+    const cr = await as(
+      ALICE,
+      onRework(ops().openChangeRequest(courseId, "Rework", ""))
+    );
+    const merged = await as(ADMIN, ops().mergeChangeRequest(cr.id));
+
+    expect((await page(BOB, courseId)).closed).toMatchObject([
+      {
+        name: "rework",
+        state: "merged",
+        closedBy: "admin",
+        changeRequest: {
+          id: cr.id,
+          state: "merged",
+          mergeCommit: merged.mergeCommit,
+        },
+      },
+    ]);
   });
 });

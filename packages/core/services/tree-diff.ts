@@ -96,7 +96,7 @@ export const matchByLineage = <
   return { matched, added, removed, beforeByLineage, afterByLineage };
 };
 
-const compareOrder = (a: TreeEntity, b: TreeEntity) => {
+export const compareOrder = (a: TreeEntity, b: TreeEntity) => {
   const x = a.order ?? "";
   const y = b.order ?? "";
   if (x < y) return -1;

@@ -23,6 +23,7 @@ import {
   createConflictOperations,
   type ConflictChoice,
 } from "./conflict-operations.server.js";
+import { createChangeRequestOperations } from "./change-request-operations.server.js";
 import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
@@ -379,7 +380,10 @@ export const createBranchOperations = (db: Database) => {
     return yield* conflictOps.resolveConflict(courseId, conflictId, choice);
   });
 
+  const changeRequestOps = createChangeRequestOperations(db);
+
   return {
+    ...changeRequestOps,
     listBranches,
     getBranch,
     createBranch,
