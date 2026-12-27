@@ -1,8 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { SortableContext, type SortingStrategy } from "@dnd-kit/sortable";
 import { useValue } from "tldraw";
 import {
   ChevronDown,
@@ -326,7 +323,7 @@ function TraySectionLessons({
   return (
     <SortableContext
       items={rows.map((row) => row.lesson.id)}
-      strategy={verticalListSortingStrategy}
+      strategy={rowsStayPutUnderTheDropLine}
     >
       {rows.map(({ lesson, placed, goals }) => (
         <Fragment key={lesson.id}>
@@ -343,6 +340,8 @@ function TraySectionLessons({
     </SortableContext>
   );
 }
+
+const rowsStayPutUnderTheDropLine: SortingStrategy = () => null;
 
 function DropLine({ colourName }: { colourName: SectionColourName }) {
   return (

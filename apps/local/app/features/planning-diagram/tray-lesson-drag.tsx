@@ -101,6 +101,7 @@ export function TrayLessonDrag({
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       onDragStart={drag.onDragStart}
       onDragOver={drag.onDragOver}
+      onDragMove={drag.onDragOver}
       onDragEnd={onDragEnd}
       onDragCancel={drag.onDragCancel}
     >

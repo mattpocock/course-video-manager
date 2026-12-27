@@ -448,6 +448,23 @@ describe("dragging a Lesson by its grip in the tray", () => {
     ]);
   });
 
+  it("moves the drop line as the Lesson moves over one row", async () => {
+    await openWithEverythingUnplaced();
+    const lineIsBefore = () =>
+      inTray()
+        .getByRole("separator", { name: "Drop here" })
+        .element()
+        .nextElementSibling?.getAttribute("aria-label");
+
+    const drag = await pickUp("Second Lesson");
+    await drag.over("Synthetic Lesson", "before");
+    expect(lineIsBefore()).toBe("Synthetic Lesson");
+    await drag.over("Synthetic Lesson", "after");
+    expect(lineIsBefore()).toBe("Second Lesson");
+    await userEvent.keyboard("{Escape}");
+    await drag.drop();
+  });
+
   it("puts the order back and says why when the database refuses it", async () => {
     const { store, refusals } = openWithDatabase(() => ({
       ok: false,
