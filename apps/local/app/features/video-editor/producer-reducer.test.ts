@@ -145,6 +145,86 @@ describe("the Producer", () => {
     });
   });
 
+  it("tells the Producer when a Clip it heard is deleted, and asks for a reply", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send(transcribedC2)
+      .send(chunk(2, "<suggestion>Next.</suggestion>"))
+      .send({ type: "reply-finished", turnId: 2 })
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getState().entries.at(-1)).toEqual({
+      kind: "clip-deleted",
+      transcript: "And this is a union.",
+    });
+    expect(t.getEffects().at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 3,
+    });
+  });
+
+  it("tells the Producer when the Insertion Point moves, with the Clips before it and the new target, and asks for a reply", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>").send({
+      type: "editor-context-changed",
+      context: context({ clips: [], targetClipMockup: 'Mockup 0: "Intro"' }),
+    });
+
+    expect(t.getState().entries.at(-1)).toEqual({
+      kind: "insertion-point-moved",
+      recentClips: [],
+      targetClipMockup: 'Mockup 0: "Intro"',
+    });
+    expect(t.getEffects().at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 2,
+    });
+  });
+
+  it("collapses a run of Insertion Point moves that no reply answered into the latest one", () => {
+    const movedTo = (targetClipMockup: string) => ({
+      type: "editor-context-changed" as const,
+      context: context({ targetClipMockup }),
+    });
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send(movedTo('Mockup 2: "Next"'))
+      .send(chunk(2, "<suggestion>Hal"))
+      .send(movedTo('Mockup 3: "Later"'))
+      .send({ type: "reply-failed", turnId: 3 })
+      .send(movedTo('Mockup 4: "Last"'));
+
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "reply",
+      "insertion-point-moved",
+    ]);
+    expect(t.getState().entries.at(-1)).toMatchObject({
+      targetClipMockup: 'Mockup 4: "Last"',
+    });
+    expect(t.getEffects().at(-1)).toMatchObject({
+      type: "stream-reply",
+      turnId: 4,
+      entries: t.getState().entries,
+    });
+  });
+
+  it("keeps a move that a reply answered, and tells the next one as a new event", () => {
+    const t = answered("<suggestion>And now a union.</suggestion>")
+      .send({
+        type: "editor-context-changed",
+        context: context({ targetClipMockup: 'Mockup 2: "Next"' }),
+      })
+      .send(chunk(2, "<suggestion>Next.</suggestion>"))
+      .send({ type: "reply-finished", turnId: 2 })
+      .send({ type: "editor-context-changed", context: context() });
+
+    expect(t.getState().entries.map((e) => e.kind)).toEqual([
+      "brief",
+      "reply",
+      "insertion-point-moved",
+      "reply",
+      "insertion-point-moved",
+    ]);
+  });
+
   it("asks nothing when the editor reports the same Clips again", () => {
     const t = tester()
       .send({ type: "editor-context-changed", context: context() })
@@ -355,7 +435,7 @@ describe("the Producer", () => {
 
     t.resetExec();
     vi.mocked(t.getExec()).mockReturnValue(runningStream);
-    t.send({ type: "suggestions-opened" });
+    t.send({ type: "suggestions-opened" }).send(transcribedC2);
     expect(t.getState().entries.map((e) => e.kind)).toEqual([
       "brief",
       "reply",
@@ -364,5 +444,76 @@ describe("the Producer", () => {
     expect(t.getEffects()).toEqual([
       expect.objectContaining({ type: "stream-reply", turnId: 3 }),
     ]);
+  });
+
+  describe("opening after Suggestions were closed", () => {
+    const reopened = () => {
+      const t = answered("<suggestion>And now a union.</suggestion>").send({
+        type: "suggestions-closed",
+      });
+      t.resetExec();
+      vi.mocked(t.getExec()).mockReturnValue(runningStream);
+      return t;
+    };
+
+    it("catches the Producer up on everything that changed while closed, as one event", () => {
+      const t = reopened()
+        .send(transcribedC2)
+        .send({ type: "suggestions-opened" })
+        .send({
+          type: "editor-context-changed",
+          context: context({
+            clips: ["And this is a union.", "And an intersection."],
+            targetClipMockup: 'Mockup 2: "Next"',
+            transcribed: [
+              { id: "c2", text: "And this is a union." },
+              { id: "c3", text: "And an intersection." },
+            ],
+          }),
+        });
+
+      expect(t.getState().entries).toEqual([
+        brief,
+        { kind: "reply", text: "<suggestion>And now a union.</suggestion>" },
+        {
+          kind: "insertion-point-moved",
+          recentClips: ["And this is a union.", "And an intersection."],
+          targetClipMockup: 'Mockup 2: "Next"',
+        },
+      ]);
+      expect(t.getEffects()).toEqual([
+        {
+          type: "stream-reply",
+          turnId: 2,
+          videoId: "v1",
+          entries: t.getState().entries,
+        },
+      ]);
+    });
+
+    it("asks nothing when nothing changed while closed", () => {
+      const t = reopened()
+        .send({ type: "suggestions-opened" })
+        .send({ type: "editor-context-changed", context: context() });
+
+      expect(t.getEffects()).toEqual([]);
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+      ]);
+    });
+
+    it("hears what changes after catching up as events again", () => {
+      const t = reopened()
+        .send({ type: "suggestions-opened" })
+        .send({ type: "editor-context-changed", context: context() })
+        .send(transcribedC2);
+
+      expect(t.getState().entries.map((e) => e.kind)).toEqual([
+        "brief",
+        "reply",
+        "clip-transcribed",
+      ]);
+    });
   });
 });

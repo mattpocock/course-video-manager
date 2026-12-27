@@ -22,6 +22,15 @@ const entrySchema = Schema.Union(
     targetClipMockup: Schema.NullOr(Schema.String),
   }),
   Schema.Struct({
+    kind: Schema.Literal("insertion-point-moved"),
+    recentClips: Schema.Array(Schema.String),
+    targetClipMockup: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("clip-deleted"),
+    transcript: Schema.String,
+  }),
+  Schema.Struct({
     kind: Schema.Literal("author-message"),
     text: Schema.String,
   }),

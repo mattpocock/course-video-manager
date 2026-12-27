@@ -52,6 +52,39 @@ describe("producerPrompt", () => {
     expect(last).toContain("NEXT_TARGET_MARKER");
   });
 
+  it("tells the Producer of an Insertion Point move as a move, with the Clips before it and the new target", () => {
+    const { messages } = producerPrompt([
+      brief,
+      reply("<suggestion>One.</suggestion>"),
+      {
+        kind: "insertion-point-moved",
+        recentClips: ["BEFORE_MOVE_MARKER"],
+        targetClipMockup: 'Mockup 3: "MOVED_TARGET_MARKER"',
+      },
+    ]);
+    const last = textOf(messages.at(-1));
+    expect(last).toContain("moved the Insertion Point");
+    expect(last).toContain("BEFORE_MOVE_MARKER");
+    expect(last).toContain("MOVED_TARGET_MARKER");
+  });
+
+  it("tells the Producer of a Clip deleted, with the take it threw away", () => {
+    const { messages } = producerPrompt([
+      brief,
+      reply("<suggestion>One.</suggestion>"),
+      { kind: "clip-deleted", transcript: "DELETED_TAKE_MARKER" },
+    ]);
+    const last = textOf(messages.at(-1));
+    expect(last).toContain("deleted");
+    expect(last).toContain("DELETED_TAKE_MARKER");
+  });
+
+  it("explains every event to the Producer in its system prompt", () => {
+    const { system } = producerPrompt([brief]);
+    expect(system.content).toContain("Insertion Point moved");
+    expect(system.content).toContain("clip deleted");
+  });
+
   it("sends replies as the Producer's own turns, and everything since the last reply as one user turn", () => {
     const { messages } = producerPrompt([
       brief,

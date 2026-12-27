@@ -93,6 +93,20 @@ function EntryView(props: { entry: producerReducer.Entry }) {
           {entry.transcript || "(no words)"}
         </EventLine>
       );
+    case "insertion-point-moved":
+      return (
+        <EventLine label="Insertion Point moved">
+          {entry.targetClipMockup
+            ? `aiming at ${entry.targetClipMockup}`
+            : "nothing left to aim at"}
+        </EventLine>
+      );
+    case "clip-deleted":
+      return (
+        <EventLine label="Clip deleted">
+          {entry.transcript || "(no words)"}
+        </EventLine>
+      );
     case "author-message":
       return (
         <p className="ml-6 whitespace-pre-wrap rounded-md bg-muted/50 px-2 py-1.5 text-sm">
