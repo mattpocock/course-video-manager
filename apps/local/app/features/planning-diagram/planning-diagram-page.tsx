@@ -413,6 +413,7 @@ export function PlanningDiagramPage({
         runtimeRef.current = created;
         setRuntime(created);
       };
+      let firstLoad = true;
       const documents = createPlanningDocumentStore({
         saved: diagramRef.current,
         read: () => readCanvasDocument(editor),
@@ -431,7 +432,7 @@ export function PlanningDiagramPage({
             toast.error("Couldn't load the saved Planning Diagram.");
           }
           editor.clearHistory();
-          editor.zoomToFit();
+          if (firstLoad) editor.zoomToFit();
           if (running) startRuntime();
         },
         database: readOnly
@@ -444,6 +445,7 @@ export function PlanningDiagramPage({
         },
         revalidate: () => revalidateRef.current(),
       });
+      firstLoad = false;
       documentsRef.current = documents;
       if (!diagramRef.current.document) {
         loadPlacedCanvas(editor, null, store.getState(), placementStore);
