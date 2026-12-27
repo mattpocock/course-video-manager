@@ -379,6 +379,8 @@ export const VideoEditor = (props: VideoEditorProps) => {
     items: timelineItems,
     allItems: items,
     insertionPoint: insertionPoint,
+    fsData: props.fsData,
+    previousVideoClips: props.previousVideoClips,
   });
 
   useTeleprompterEditorMode({

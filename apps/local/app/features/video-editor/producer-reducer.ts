@@ -1,8 +1,18 @@
 import type { EffectEntity, EffectReducer } from "use-effect-reducer";
 import { closeOpenBold } from "@/lib/close-open-bold";
 import { MOST_RECENT_CLIP_COUNT } from "@/prompts/generate-suggest-next-clip";
-import { readLastSuggestion, type ProducerEntry } from "@/prompts/producer";
-import type { TeleprompterSuggestion } from "./suggestions-reducer";
+import {
+  readLastSuggestion,
+  type ProducerContextSource,
+  type ProducerEntry,
+  type ProducerRepoFile,
+} from "@/prompts/producer";
+import {
+  ALL_SOURCES_INCLUDED,
+  PREVIOUS_VIDEO_CLIP_LIMIT,
+  type TeleprompterSuggestion,
+  type suggestionsReducer,
+} from "./suggestions-reducer";
 
 export namespace producerReducer {
   export type Entry = ProducerEntry;
@@ -30,7 +40,12 @@ export namespace producerReducer {
     status: "streaming" | "failed";
     text: string;
     suggested: boolean;
+    entryCount: number;
   };
+
+  export type Included = suggestionsReducer.Included;
+  export type RepoFile = suggestionsReducer.RepoFile;
+  export type ToggleableSource = "diagram" | "previousVideo";
 
   export interface State {
     videoId: string;
@@ -45,6 +60,12 @@ export namespace producerReducer {
     nextTurnId: number;
     stream: EffectEntity<State, Action> | null;
     teleprompter: { id: number; text: string };
+    included: Included;
+    diagramText: string;
+    previousVideoClips: string[];
+    repoFiles: RepoFile[];
+    pickedFiles: string[];
+    contextModalOpen: boolean;
   }
 
   export type Action =
@@ -55,6 +76,18 @@ export namespace producerReducer {
     | { type: "clear-clicked" }
     | { type: "message-sent"; text: string }
     | { type: "retry-clicked" }
+    | { type: "source-toggled"; source: ToggleableSource }
+    | { type: "diagram-text-changed"; text: string }
+    | { type: "repo-files-listed"; videoId: string; files: RepoFile[] }
+    | { type: "repo-files-picked"; paths: string[] }
+    | { type: "context-button-clicked" }
+    | { type: "context-modal-dismissed" }
+    | {
+        type: "context-resolved";
+        index: number;
+        paths: readonly string[];
+        files: readonly ProducerRepoFile[];
+      }
     | { type: "reply-chunk-received"; turnId: number; text: string }
     | { type: "reply-finished"; turnId: number }
     | { type: "reply-failed"; turnId: number };
@@ -67,7 +100,9 @@ export namespace producerReducer {
         entries: Entry[];
       }
     | { type: "save-conversation"; conversation: SavedConversation }
-    | { type: "forget-conversation" };
+    | { type: "forget-conversation" }
+    | { type: "store-included-sources"; included: Included }
+    | { type: "store-picked-files"; videoId: string; paths: string[] };
 }
 
 type State = producerReducer.State;
@@ -79,6 +114,9 @@ export const createInitialProducerState = (input: {
   videoId: string;
   videoTitle: string;
   saved?: producerReducer.SavedConversation | null;
+  included?: producerReducer.Included;
+  pickedFiles?: string[];
+  previousVideoClips?: string[];
 }): State => {
   const saved = input.saved ?? null;
   const sameVideo = saved?.videoId === input.videoId;
@@ -106,7 +144,121 @@ export const createInitialProducerState = (input: {
           ? (readLastSuggestion(lastReply.text) ?? "")
           : "",
     },
+    included: input.included ?? ALL_SOURCES_INCLUDED,
+    diagramText: "",
+    previousVideoClips: input.previousVideoClips ?? [],
+    repoFiles: [],
+    pickedFiles: input.pickedFiles ?? [],
+    contextModalOpen: false,
   };
+};
+
+const isContextEntry = (entry: producerReducer.Entry) =>
+  entry.kind === "context" || entry.kind === "repo-files";
+
+const sentCount = (state: State) => {
+  if (state.turn) return state.turn.entryCount;
+  return state.entries.findLastIndex((entry) => entry.kind === "reply") + 1;
+};
+
+const wantedText = (
+  state: State,
+  context: producerReducer.EditorContext,
+  source: ProducerContextSource
+): string | null => {
+  switch (source) {
+    case "animatic":
+      return context.animatic;
+    case "diagram":
+      return state.included.diagram && state.diagramText.trim()
+        ? state.diagramText
+        : null;
+    case "previous-video": {
+      const text = state.previousVideoClips.join("\n");
+      return state.included.previousVideo &&
+        context.clips.length < PREVIOUS_VIDEO_CLIP_LIMIT &&
+        text.trim()
+        ? text
+        : null;
+    }
+  }
+};
+
+const heardText = (
+  entries: producerReducer.Entry[],
+  source: ProducerContextSource
+): string | null => {
+  for (const entry of entries.toReversed()) {
+    if (entry.kind === "context" && entry.source === source) return entry.text;
+    if (entry.kind === "brief" && source === "animatic") return entry.animatic;
+  }
+  return null;
+};
+
+const CONTEXT_SOURCES: readonly ProducerContextSource[] = [
+  "animatic",
+  "diagram",
+  "previous-video",
+];
+
+const syncContext = (state: State): State => {
+  const { context } = state;
+  if (!state.open || !context || state.entries.length === 0) return state;
+  const sent = sentCount(state);
+  let entries = state.entries;
+  for (const source of CONTEXT_SOURCES) {
+    const text = wantedText(state, context, source);
+    if (text === heardText(entries, source)) continue;
+    entries = entries.filter(
+      (entry, i) =>
+        i < sent || !(entry.kind === "context" && entry.source === source)
+    );
+    if (text !== null && text !== heardText(entries, source)) {
+      entries = [...entries, { kind: "context", source, text }];
+    }
+  }
+  const unsentFiles = (entry: producerReducer.Entry, i: number) =>
+    i >= sent && entry.kind === "repo-files";
+  const heardPaths = new Set(
+    entries.flatMap((entry, i) =>
+      entry.kind === "repo-files" && !unsentFiles(entry, i) ? entry.paths : []
+    )
+  );
+  const listed = new Set(state.repoFiles.map((file) => file.path));
+  const fresh = state.pickedFiles
+    .filter((path) => listed.has(path) && !heardPaths.has(path))
+    .sort();
+  const pending = entries.find(unsentFiles);
+  if (
+    pending?.kind !== "repo-files" ||
+    pending.paths.join("\n") !== fresh.join("\n")
+  ) {
+    entries = entries.filter((entry, i) => !unsentFiles(entry, i));
+    if (fresh.length > 0) {
+      entries = [...entries, { kind: "repo-files", paths: fresh, files: null }];
+    }
+  }
+  const unchanged =
+    entries.length === state.entries.length &&
+    entries.every((entry, i) => entry === state.entries[i]);
+  return unchanged ? state : { ...state, entries };
+};
+
+const contextResolved = (
+  state: State,
+  action: Extract<Action, { type: "context-resolved" }>
+): State => {
+  const entry = state.entries[action.index];
+  if (
+    entry?.kind !== "repo-files" ||
+    entry.files !== null ||
+    entry.paths.join("\n") !== action.paths.join("\n")
+  ) {
+    return state;
+  }
+  const entries = [...state.entries];
+  entries[action.index] = { ...entry, files: action.files };
+  return { ...state, entries };
 };
 
 const ask = (state: State, exec: Exec): State => {
@@ -114,7 +266,13 @@ const ask = (state: State, exec: Exec): State => {
   const id = state.nextTurnId;
   return {
     ...state,
-    turn: { id, status: "streaming", text: "", suggested: false },
+    turn: {
+      id,
+      status: "streaming",
+      text: "",
+      suggested: false,
+      entryCount: state.entries.length,
+    },
     nextTurnId: id + 1,
     stream: exec({
       type: "stream-reply",
@@ -129,12 +287,12 @@ const startIfReady = (state: State, exec: Exec): State => {
   if (!state.open || !state.context || state.entries.length > 0) return state;
   const { animatic, targetClipMockup, clips, transcribed } = state.context;
   return ask(
-    {
+    syncContext({
       ...state,
       heardVideoId: state.videoId,
       heard: { transcribed, clips, targetClipMockup },
       entries: [{ kind: "brief", animatic, targetClipMockup, clips }],
-    },
+    }),
     exec
   );
 };
@@ -155,15 +313,18 @@ const contextChanged = (
       ? [insertionPointMoved(context)]
       : changes;
   if (state.catchingUp && events.length === 0 && isAwaitingReply(next)) {
-    return ask(next, exec);
+    return ask(syncContext(next), exec);
   }
   const { transcribed, clips, targetClipMockup } = context;
   const told: State = {
     ...next,
     heard: { transcribed, clips, targetClipMockup },
   };
-  if (events.length === 0) return told;
-  return ask({ ...told, entries: appendEvents(told.entries, events) }, exec);
+  if (events.length === 0) return syncContext(told);
+  return ask(
+    syncContext({ ...told, entries: appendEvents(told.entries, events) }),
+    exec
+  );
 };
 
 const nowOnVideo = (
@@ -268,7 +429,11 @@ const replyFinished = (state: State, turn: producerReducer.Turn): State => {
   }
   return {
     ...state,
-    entries: [...state.entries, { kind: "reply", text: turn.text }],
+    entries: [
+      ...state.entries.slice(0, turn.entryCount),
+      { kind: "reply", text: turn.text },
+      ...state.entries.slice(turn.entryCount),
+    ],
     turn: null,
     stream: null,
     teleprompter: turn.suggested
@@ -286,8 +451,11 @@ const messageSent = (state: State, message: string, exec: Exec): State => {
   );
 };
 
+const lastTurnEntryIndex = (state: State) =>
+  state.entries.findLastIndex((entry) => !isContextEntry(entry));
+
 const isAwaitingReply = (state: State) => {
-  const last = state.entries.at(-1);
+  const last = state.entries[lastTurnEntryIndex(state)];
   return last !== undefined && last.kind !== "reply";
 };
 
@@ -311,13 +479,100 @@ const cleared = (state: State, exec: Exec): State => {
   );
 };
 
+type ContextAction = Extract<
+  Action,
+  {
+    type:
+      | "source-toggled"
+      | "diagram-text-changed"
+      | "repo-files-listed"
+      | "repo-files-picked"
+      | "context-button-clicked"
+      | "context-modal-dismissed"
+      | "context-resolved";
+  }
+>;
+
+const CONTEXT_ACTIONS = new Set<Action["type"]>([
+  "source-toggled",
+  "diagram-text-changed",
+  "repo-files-listed",
+  "repo-files-picked",
+  "context-button-clicked",
+  "context-modal-dismissed",
+  "context-resolved",
+]);
+
+const isContextAction = (action: Action): action is ContextAction =>
+  CONTEXT_ACTIONS.has(action.type);
+
+const contextReducer = (
+  state: State,
+  action: ContextAction,
+  exec: Exec
+): State => {
+  switch (action.type) {
+    case "source-toggled": {
+      const included = {
+        ...state.included,
+        [action.source]: !state.included[action.source],
+      };
+      exec({ type: "store-included-sources", included });
+      return syncContext({ ...state, included });
+    }
+
+    case "diagram-text-changed":
+      if (action.text === state.diagramText) return state;
+      return syncContext({ ...state, diagramText: action.text });
+
+    case "repo-files-listed":
+      if (action.videoId !== state.videoId) return state;
+      return syncContext({ ...state, repoFiles: action.files });
+
+    case "repo-files-picked": {
+      const pickedFiles = [...new Set(action.paths)].sort();
+      exec({
+        type: "store-picked-files",
+        videoId: state.videoId,
+        paths: pickedFiles,
+      });
+      return syncContext({ ...state, pickedFiles });
+    }
+
+    case "context-button-clicked":
+      return { ...state, contextModalOpen: true };
+
+    case "context-modal-dismissed":
+      return { ...state, contextModalOpen: false };
+
+    case "context-resolved":
+      return contextResolved(state, action);
+  }
+};
+
+const refreshClicked = (state: State, exec: Exec): State => {
+  const at = lastTurnEntryIndex(state);
+  if (!state.open || state.entries.length === 0) return state;
+  return ask(
+    {
+      ...state,
+      entries:
+        state.entries[at]?.kind === "reply"
+          ? state.entries.toSpliced(at, 1)
+          : state.entries,
+    },
+    exec
+  );
+};
+
 const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
+  if (isContextAction(action)) return contextReducer(state, action, exec);
   switch (action.type) {
     case "suggestions-opened": {
       if (state.open) return state;
       const next = { ...state, open: true };
       return next.entries.length > 0
-        ? { ...next, catchingUp: true }
+        ? syncContext({ ...next, catchingUp: true })
         : startIfReady(next, exec);
     }
 
@@ -329,18 +584,8 @@ const reduce: EffectReducer<State, Action, Effect> = (state, action, exec) => {
     case "editor-context-changed":
       return contextChanged(state, action.context, exec);
 
-    case "refresh-clicked": {
-      const last = state.entries.at(-1);
-      if (!state.open || last === undefined) return state;
-      return ask(
-        {
-          ...state,
-          entries:
-            last.kind === "reply" ? state.entries.slice(0, -1) : state.entries,
-        },
-        exec
-      );
-    }
+    case "refresh-clicked":
+      return refreshClicked(state, exec);
 
     case "message-sent":
       return messageSent(state, action.text, exec);
