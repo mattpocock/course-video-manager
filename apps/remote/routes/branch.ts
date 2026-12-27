@@ -94,4 +94,66 @@ export const branchRoutes = (runtime: RemoteRuntime) =>
         "resolveConflict",
         "branch.edit"
       )
+    )
+    .post(
+      "/openChangeRequest",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "openChangeRequest",
+        "change-request.open"
+      )
+    )
+    .post(
+      "/listChangeRequests",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "listChangeRequests",
+        reads(["course", 0])
+      )
+    )
+    .post(
+      "/getChangeRequest",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "getChangeRequest",
+        readsThenNarrows((db, cr) =>
+          authorizeRead(db, [{ kind: "course", id: cr.courseId }]).pipe(
+            Effect.as(cr)
+          )
+        )
+      )
+    )
+    .post(
+      "/diffChangeRequest",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "diffChangeRequest",
+        readsThenNarrows((db, diff) =>
+          authorizeRead(db, [
+            { kind: "course", id: diff.changeRequest.courseId },
+          ]).pipe(Effect.as(diff))
+        )
+      )
+    )
+    .post(
+      "/mergeChangeRequest",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "mergeChangeRequest",
+        "change-request.merge"
+      )
+    )
+    .post(
+      "/closeChangeRequest",
+      forward(
+        runtime,
+        BranchOperationsService,
+        "closeChangeRequest",
+        "change-request.open"
+      )
     );
