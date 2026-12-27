@@ -4,6 +4,14 @@ This repo's decisions are issues in the **home repo**, `mattpocock/personal-wiki
 
 CVM's old ADRs (0001 to 0069) live there too, as closed issues labelled `adr`, titled `ADR NNNN: <title>`, with their text unchanged. Code and docs cite one as `ADR NNNN (mattpocock/personal-wiki#N)`, or as a link in Markdown. Record new decisions as issues, never as files in this repo.
 
+## Review policy
+
+Before you file a decision or merge a PR, read the review policy:
+
+```sh
+gh api repos/mattpocock/personal-wiki/contents/REVIEW-POLICY.md -H "Accept: application/vnd.github.raw"
+```
+
 ## Read
 
 Before working on an area, read its decisions in force. Open ones are still in review: the direction of travel, not settled.
