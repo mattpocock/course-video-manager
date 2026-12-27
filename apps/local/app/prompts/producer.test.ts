@@ -98,6 +98,23 @@ describe("producerPrompt", () => {
     ]);
   });
 
+  it("sends what the author says in the same user turn as the events since the last reply", () => {
+    const { system, messages } = producerPrompt([
+      brief,
+      reply("<suggestion>One.</suggestion>"),
+      transcribed("FIRST_MARKER"),
+      { kind: "author-message", text: "AUTHOR_SAYS_MARKER" },
+    ]);
+    expect(messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    const last = textOf(messages.at(-1));
+    expect(last).toContain("FIRST_MARKER");
+    expect(last).toContain("AUTHOR_SAYS_MARKER");
+    expect(last.indexOf("FIRST_MARKER")).toBeLessThan(
+      last.indexOf("AUTHOR_SAYS_MARKER")
+    );
+    expect(system.content).toContain("<author-message>");
+  });
+
   it("asks for each Suggestion in a suggestion tag, and no talk of retakes", () => {
     const { system } = producerPrompt([brief]);
     expect(system.content).toContain("<suggestion>");
