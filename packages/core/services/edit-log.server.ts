@@ -2,6 +2,7 @@ import { and, desc, eq, gte, lte, or } from "drizzle-orm";
 import { Context, Effect, Option } from "effect";
 import {
   branches,
+  changeRequests,
   chapters,
   clipMockups,
   clips,
@@ -365,6 +366,20 @@ const resolveTarget = (
           .from(conflicts)
           .innerJoin(branches, eq(branches.id, conflicts.branchId))
           .where(eq(conflicts.id, id)),
+        (row) => row.id,
+        (row) => Effect.succeed({ courseId: row.courseId, branch: row.branch })
+      );
+    case "change-request":
+      return resolved(
+        db
+          .select({
+            id: changeRequests.id,
+            courseId: branches.courseId,
+            branch: branches.name,
+          })
+          .from(changeRequests)
+          .innerJoin(branches, eq(branches.id, changeRequests.branchId))
+          .where(eq(changeRequests.id, id)),
         (row) => row.id,
         (row) => Effect.succeed({ courseId: row.courseId, branch: row.branch })
       );

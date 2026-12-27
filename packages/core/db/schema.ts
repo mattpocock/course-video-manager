@@ -338,6 +338,70 @@ export const conflicts = createTable(
   ]
 );
 
+export const CHANGE_REQUEST_STATES = ["open", "merged", "closed"] as const;
+export type ChangeRequestState = (typeof CHANGE_REQUEST_STATES)[number];
+
+export const changeRequests = createTable(
+  "change_request",
+  {
+    id: varchar("id", { length: 255 })
+      .notNull()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    courseId: varchar("course_id", { length: 255 }).notNull(),
+    branchId: varchar("branch_id", { length: 255 }).notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    authorId: varchar("author_id", { length: 255 }).notNull(),
+    state: text("state").$type<ChangeRequestState>().notNull().default("open"),
+    mergeCommitId: varchar("merge_commit_id", { length: 255 }),
+    mergedById: varchar("merged_by_id", { length: 255 }),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    closedAt: timestamp("closed_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      name: "change_request_course_fk",
+      columns: [table.courseId],
+      foreignColumns: [courses.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "change_request_branch_fk",
+      columns: [table.branchId],
+      foreignColumns: [branches.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "change_request_author_fk",
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }),
+    foreignKey({
+      name: "change_request_merge_commit_fk",
+      columns: [table.mergeCommitId],
+      foreignColumns: [commits.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "change_request_merged_by_fk",
+      columns: [table.mergedById],
+      foreignColumns: [users.id],
+    }),
+    check(
+      "change_request_state_valid",
+      sql`${table.state} IN ('open', 'merged', 'closed')`
+    ),
+    check(
+      "change_request_closed_when_not_open",
+      sql`(${table.state} = 'open') = (${table.closedAt} IS NULL)`
+    ),
+    uniqueIndex("change_request_open_branch_uniq")
+      .on(table.branchId)
+      .where(sql`${table.state} = 'open'`),
+    index("change_request_course_id_idx").on(table.courseId),
+  ]
+);
+
 export const commitParents = createTable(
   "commit_parent",
   {

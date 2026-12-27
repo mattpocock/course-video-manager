@@ -37,6 +37,7 @@ export const EDIT_ENTITY_KINDS = [
   "branch",
   "branch-editor",
   "conflict",
+  "change-request",
 ] as const;
 
 export type EditEntityKind = (typeof EDIT_ENTITY_KINDS)[number];
@@ -54,6 +55,8 @@ export const EDIT_ACTIONS = [
   "grant",
   "revoke",
   "resolve",
+  "merge",
+  "close",
 ] as const;
 
 export type EditAction = (typeof EDIT_ACTIONS)[number];
