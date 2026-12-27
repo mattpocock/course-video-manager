@@ -44,7 +44,7 @@ const ancestors = (commitId: string) => sql`
   union
   select cp.parent_id from ${commitParents} cp join walk on cp.commit_id = walk.id`;
 
-const commitsAheadOf = (
+export const commitsAheadOf = (
   db: Database,
   head: string | null,
   base: string | null

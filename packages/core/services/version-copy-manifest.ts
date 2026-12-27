@@ -248,6 +248,7 @@ export type FkEdge = {
 const HISTORY_LINKS: ReadonlySet<string> = new Set([
   "branch.head_commit_id",
   "branch.merge_base_commit_id",
+  "change_request.merge_commit_id",
   "commit_parent.commit_id",
   "commit_parent.parent_id",
   "conflict.merged_commit_id",

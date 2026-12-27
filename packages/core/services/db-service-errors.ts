@@ -587,3 +587,9 @@ export class OffTargetBranchError extends Data.TaggedError(
     return `This write names a row of Branch "${this.fromBranch}" (in ${this.versionId}), and Branch "${this.branch}" has no row of the same Lineage to write instead. Nothing was written.`;
   }
 }
+
+export {
+  ChangeRequestRefusedError,
+  type ChangeRequestConflict,
+  type ChangeRequestRefusedReason,
+} from "./change-request-errors.js";
