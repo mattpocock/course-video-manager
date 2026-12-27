@@ -14,6 +14,11 @@ export namespace producerReducer {
     transcribed: { id: string; text: string }[];
   };
 
+  export type Heard = Pick<
+    EditorContext,
+    "transcribed" | "clips" | "targetClipMockup"
+  >;
+
   export type Turn = {
     id: number;
     status: "streaming" | "failed";
@@ -25,7 +30,8 @@ export namespace producerReducer {
     videoId: string;
     open: boolean;
     context: EditorContext | null;
-    heardClipIds: string[];
+    heard: Heard;
+    catchingUp: boolean;
     entries: Entry[];
     turn: Turn | null;
     nextTurnId: number;
@@ -61,7 +67,8 @@ export const createInitialProducerState = (input: {
   videoId: input.videoId,
   open: false,
   context: null,
-  heardClipIds: [],
+  heard: { transcribed: [], clips: [], targetClipMockup: null },
+  catchingUp: false,
   entries: [],
   turn: null,
   nextTurnId: 1,
@@ -87,10 +94,11 @@ const ask = (state: State, exec: Exec): State => {
 
 const startIfReady = (state: State, exec: Exec): State => {
   if (!state.open || !state.context || state.entries.length > 0) return state;
-  const { animatic, targetClipMockup, clips } = state.context;
+  const { animatic, targetClipMockup, clips, transcribed } = state.context;
   return ask(
     {
       ...state,
+      heard: { transcribed, clips, targetClipMockup },
       entries: [{ kind: "brief", animatic, targetClipMockup, clips }],
     },
     exec
@@ -102,31 +110,74 @@ const contextChanged = (
   context: producerReducer.EditorContext,
   exec: Exec
 ): State => {
-  const heard = new Set(state.heardClipIds);
-  const fresh = context.transcribed.filter((clip) => !heard.has(clip.id));
-  const next: State = {
-    ...state,
-    context,
-    heardClipIds: [...state.heardClipIds, ...fresh.map((clip) => clip.id)],
+  const next: State = { ...state, context, catchingUp: false };
+  if (!next.open) return next;
+  if (next.entries.length === 0) return startIfReady(next, exec);
+  const changes = eventsBetween(next.heard, context);
+  const events =
+    state.catchingUp && changes.length > 0
+      ? [insertionPointMoved(context)]
+      : changes;
+  if (state.catchingUp && events.length === 0 && isAwaitingReply(next)) {
+    return ask(next, exec);
+  }
+  const { transcribed, clips, targetClipMockup } = context;
+  const told: State = {
+    ...next,
+    heard: { transcribed, clips, targetClipMockup },
   };
-  const listening = next.open && next.entries.length > 0;
-  if (!listening || fresh.length === 0) return startIfReady(next, exec);
-  const recentClips = context.clips.slice(-MOST_RECENT_CLIP_COUNT);
-  return ask(
-    {
-      ...next,
-      entries: [
-        ...next.entries,
-        ...fresh.map((clip): producerReducer.Entry => ({
-          kind: "clip-transcribed",
-          transcript: clip.text,
-          recentClips,
-          targetClipMockup: context.targetClipMockup,
-        })),
-      ],
-    },
-    exec
+  if (events.length === 0) return told;
+  return ask({ ...told, entries: appendEvents(told.entries, events) }, exec);
+};
+
+const appendEvents = (
+  entries: producerReducer.Entry[],
+  events: producerReducer.Entry[]
+) =>
+  events.reduce(
+    (acc, event) =>
+      event.kind === "insertion-point-moved" &&
+      acc.at(-1)?.kind === "insertion-point-moved"
+        ? [...acc.slice(0, -1), event]
+        : [...acc, event],
+    entries
   );
+
+const insertionPointMoved = (
+  context: producerReducer.EditorContext
+): producerReducer.Entry => ({
+  kind: "insertion-point-moved",
+  recentClips: context.clips.slice(-MOST_RECENT_CLIP_COUNT),
+  targetClipMockup: context.targetClipMockup,
+});
+
+const eventsBetween = (
+  heard: producerReducer.Heard,
+  context: producerReducer.EditorContext
+): producerReducer.Entry[] => {
+  const now = new Set(context.transcribed.map((clip) => clip.id));
+  const before = new Set(heard.transcribed.map((clip) => clip.id));
+  const deleted = heard.transcribed.filter((clip) => !now.has(clip.id));
+  const fresh = context.transcribed.filter((clip) => !before.has(clip.id));
+  const recentClips = context.clips.slice(-MOST_RECENT_CLIP_COUNT);
+  if (deleted.length === 0 && fresh.length === 0) {
+    const moved =
+      context.targetClipMockup !== heard.targetClipMockup ||
+      JSON.stringify(context.clips) !== JSON.stringify(heard.clips);
+    return moved ? [insertionPointMoved(context)] : [];
+  }
+  return [
+    ...deleted.map((clip): producerReducer.Entry => ({
+      kind: "clip-deleted",
+      transcript: clip.text,
+    })),
+    ...fresh.map((clip): producerReducer.Entry => ({
+      kind: "clip-transcribed",
+      transcript: clip.text,
+      recentClips,
+      targetClipMockup: context.targetClipMockup,
+    })),
+  ];
 };
 
 const chunkReceived = (
@@ -183,7 +234,9 @@ export const producerStateReducer: EffectReducer<State, Action, Effect> = (
     case "suggestions-opened": {
       if (state.open) return state;
       const next = { ...state, open: true };
-      return isAwaitingReply(next) ? ask(next, exec) : startIfReady(next, exec);
+      return next.entries.length > 0
+        ? { ...next, catchingUp: true }
+        : startIfReady(next, exec);
     }
 
     case "suggestions-closed":

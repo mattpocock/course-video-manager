@@ -81,6 +81,20 @@ function EntryView(props: { entry: producerReducer.Entry }) {
           {entry.transcript || "(no words)"}
         </EventLine>
       );
+    case "insertion-point-moved":
+      return (
+        <EventLine label="Insertion Point moved">
+          {entry.targetClipMockup
+            ? `aiming at ${entry.targetClipMockup}`
+            : "nothing left to aim at"}
+        </EventLine>
+      );
+    case "clip-deleted":
+      return (
+        <EventLine label="Clip deleted">
+          {entry.transcript || "(no words)"}
+        </EventLine>
+      );
     case "reply":
       return <ReplyView text={entry.text} />;
   }
