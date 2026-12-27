@@ -29,7 +29,7 @@ import {
 } from "@/services/db-timeline.server";
 import type { TimelineEntry } from "@cvm/core/lib/timeline";
 import { DrizzleService } from "@/services/drizzle-service.server";
-import { Effect } from "effect";
+import { Config, Effect } from "effect";
 import path from "node:path";
 
 export type FileMetadata = {
@@ -225,9 +225,14 @@ export const loadVideoEditor = (videoId: string) =>
         .filter((text) => text.length > 0);
     }).pipe(Effect.orElseSucceed((): string[] => []));
 
+    const producer = yield* Config.boolean("CVM_PRODUCER").pipe(
+      Config.withDefault(true)
+    );
+
     return {
       video: slimVideo,
       previousVideoClips,
+      producer,
       hasScript,
       clipIdsWithTranscriptWords,
       jobEventCursor,

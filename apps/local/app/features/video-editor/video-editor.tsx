@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { type ReferenceCandidate } from "./components/reference-panel";
 import { EditorSidePanel } from "./components/editor-side-panel";
 import { useSuggestions } from "./hooks/use-suggestions";
+import { useProducer } from "./hooks/use-producer";
 import { useVideoEditor } from "./hooks/use-video-editor";
 import {
   resolveSidePanelTab,
@@ -112,6 +113,7 @@ export type VideoEditorProps = {
   }>;
   /** Transcripts of the previous Video's Clips, for the Suggestions tab. */
   previousVideoClips: string[];
+  producer?: boolean;
   videoCount: number;
   animatic: AnimaticLine[];
   /** Every Overlay on this Video — the loader's own read, no in-UI authoring. */
@@ -353,10 +355,11 @@ export const VideoEditor = (props: VideoEditorProps) => {
   const teleprompterView = useTeleprompterView();
 
   // Above the error-overlay early return, because these are hooks.
+  const producerOn = props.producer ?? false;
   const suggestions = useSuggestions({
     videoId: props.videoId,
-    tabShowing: activeTab === "suggestions",
-    teleprompterConnected: isTeleprompterConnected,
+    tabShowing: !producerOn && activeTab === "suggestions",
+    teleprompterConnected: !producerOn && isTeleprompterConnected,
     teleprompterView,
     animatic: props.animatic,
     items: timelineItems,
@@ -364,6 +367,17 @@ export const VideoEditor = (props: VideoEditorProps) => {
     insertionPoint: insertionPoint,
     fsData: props.fsData,
     previousVideoClips: props.previousVideoClips,
+  });
+
+  const producer = useProducer({
+    videoId: props.videoId,
+    tabShowing: producerOn && activeTab === "suggestions",
+    teleprompterConnected: producerOn && isTeleprompterConnected,
+    teleprompterView,
+    animatic: props.animatic,
+    items: timelineItems,
+    allItems: items,
+    insertionPoint: insertionPoint,
   });
 
   useTeleprompterEditorMode({
@@ -377,7 +391,9 @@ export const VideoEditor = (props: VideoEditorProps) => {
     insertionPoint: insertionPoint,
     playingClipId:
       state.runningState === "playing" ? (state.currentClipId ?? null) : null,
-    suggestion: suggestions.teleprompterSuggestion,
+    suggestion: producerOn
+      ? producer.teleprompterSuggestion
+      : suggestions.teleprompterSuggestion,
     enabled: props.filming,
     onClipMarkClicked: (clipId) =>
       dispatch({
@@ -608,6 +624,7 @@ export const VideoEditor = (props: VideoEditorProps) => {
       onTabChange={setPersistedTab}
       videoId={props.videoId}
       suggestions={suggestions}
+      producer={producerOn ? producer : null}
       referenceCandidates={props.referenceCandidates}
       referenceVideoId={activeReference}
       onRemoveReference={() => handleSetReferenceVideoId(null)}
