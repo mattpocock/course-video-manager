@@ -17,7 +17,7 @@ import {
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { copiedThumbnailValues } from "./thumbnail-path-rebase.js";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { readTreeRow } from "./draft-row.js";
+import { duplicateSourceOf } from "./duplicate-source.server.js";
 import { recordEdit } from "./edit-log.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { Data, Effect } from "effect";
@@ -54,8 +54,10 @@ const makeDbCall = <T>(fn: () => Promise<T>) => {
 };
 
 /**
- * Deep-copies a course's Draft into a brand-new course: a single
- * fresh Draft, then every non-archived section (and its Learning
+ * Deep-copies a course's tree into a brand-new course: the tree
+ * `duplicateSourceOf` picks (the Branch named, else main's head, else the
+ * `draft` Branch; with none of those, an empty Course, and `copiedFrom` is
+ * null), into a single fresh Draft, then every non-archived section (and its Learning
  * Goals) → lesson → video and each video's clips (with their Web Links,
  * Transcript Words and Overlays), chapters (with their Learning Goal links),
  * clip mockups and thumbnails — all in ONE
@@ -106,64 +108,54 @@ export const makeDuplicateCourse = (db: Database) =>
       });
     }
 
-    const treeRow = yield* readTreeRow;
-    const draft = yield* makeDbCall(() =>
-      db.query.commits.findFirst({
-        where: and(eq(commits.repoId, input.sourceCourseId), treeRow),
-      })
-    );
-
-    if (!draft) {
-      return yield* new NotFoundError({
-        type: "duplicateCourse",
-        params: { sourceCourseId: input.sourceCourseId },
-        message:
-          "Source course has nothing to copy on that Branch: main is empty until its first Change Request merges",
-      });
-    }
+    const source = yield* duplicateSourceOf(db, input.sourceCourseId);
+    const draft = source === null ? null : { id: source.commitId };
+    const copiedFrom = source === null ? null : { branch: source.branch };
 
     // Deep-copy from the source's Draft, excluding archived entities
     // except Clips (KEEPS_ARCHIVED_CLIPS in version-copy-manifest.ts)
-    const sourceSections = yield* makeDbCall(() =>
-      db.query.sections.findMany({
-        where: and(
-          eq(sections.commitId, draft.id),
-          isNull(sections.archivedAt)
-        ),
-        orderBy: asc(sections.order),
-        with: {
-          lessons: {
-            orderBy: asc(lessons.order),
-            where: eq(lessons.archived, false),
+    const sourceSections = yield* makeDbCall(async () =>
+      draft === null
+        ? []
+        : db.query.sections.findMany({
+            where: and(
+              eq(sections.commitId, draft.id),
+              isNull(sections.archivedAt)
+            ),
+            orderBy: asc(sections.order),
             with: {
-              videos: {
-                orderBy: asc(videos.title),
-                where: eq(videos.archived, false),
+              lessons: {
+                orderBy: asc(lessons.order),
+                where: eq(lessons.archived, false),
                 with: {
-                  // Archived Clips too, still archived: see KEEPS_ARCHIVED_CLIPS in
-                  // version-copy-manifest.ts.
-                  clips: {
-                    orderBy: asc(clips.order),
-                    with: clipChildrenWith,
+                  videos: {
+                    orderBy: asc(videos.title),
+                    where: eq(videos.archived, false),
+                    with: {
+                      // Archived Clips too, still archived: see KEEPS_ARCHIVED_CLIPS in
+                      // version-copy-manifest.ts.
+                      clips: {
+                        orderBy: asc(clips.order),
+                        with: clipChildrenWith,
+                      },
+                      chapters: {
+                        orderBy: asc(chapters.order),
+                        where: eq(chapters.archived, false),
+                        with: { chapterLearningGoals: true },
+                      },
+                      clipMockups: {
+                        orderBy: asc(clipMockups.order),
+                        where: eq(clipMockups.archived, false),
+                      },
+                      clipMockupComments: true,
+                      // An archived Thumbnail was deleted by the author: it stays behind.
+                      thumbnails: { where: isNull(thumbnails.archivedAt) },
+                    },
                   },
-                  chapters: {
-                    orderBy: asc(chapters.order),
-                    where: eq(chapters.archived, false),
-                    with: { chapterLearningGoals: true },
-                  },
-                  clipMockups: {
-                    orderBy: asc(clipMockups.order),
-                    where: eq(clipMockups.archived, false),
-                  },
-                  clipMockupComments: true,
-                  // An archived Thumbnail was deleted by the author: it stays behind.
-                  thumbnails: { where: isNull(thumbnails.archivedAt) },
                 },
               },
             },
-          },
-        },
-      })
+          })
     );
 
     /** Source → duplicate, per Video, for the caller that owns the disk. */
@@ -177,8 +169,8 @@ export const makeDuplicateCourse = (db: Database) =>
     // rather than one round trip per row — and the whole copy is one
     // transaction: a failure part-way leaves no half-copied Course holding
     // the name, so the author can simply try again.
-    const sourceGoals = yield* makeDbCall(() =>
-      learningGoalsToCopy(db, draft.id)
+    const sourceGoals = yield* makeDbCall(async () =>
+      draft === null ? [] : learningGoalsToCopy(db, draft.id)
     );
     const goalIds = newIdsFor(sourceGoals);
     const sourceLessons = sourceSections.flatMap((section) => section.lessons);
@@ -418,5 +410,6 @@ export const makeDuplicateCourse = (db: Database) =>
       course: newCourse,
       version: newVersion,
       videoLineageMappings,
+      copiedFrom,
     };
   });
