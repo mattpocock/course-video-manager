@@ -202,7 +202,7 @@ function LessonBoxMenu({
             id="planning-delete-lesson"
             label="Delete"
             iconLeft={menuIcon(STANDARD_ACTIONS.delete.icon)}
-            onSelect={() => runtime.lessonDeletion.ask(target.shapeId)}
+            onSelect={() => runtime.lessonDeletion.ask([target.shapeId])}
           />
         )}
       </TldrawUiMenuGroup>

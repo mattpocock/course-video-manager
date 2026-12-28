@@ -76,16 +76,20 @@ colours) is saved per Course in `planning_diagram`.
   view's, e.g. `Problem`, `Solution`) and it WRITES a `video` row in that
   Lesson through `/api/lessons/:lessonId/add-video`. A title the Lesson
   already has is refused with a toast and the dialog stays open. A box grows
-  (right and down only) so its title, its Videos and every goal of its
-  Lesson whose centre is inside it fit whole. `Remove from Diagram` in its
-  right-click menu takes only the Lesson box off: its goal boxes stay where
-  they are, in their Lesson, and the Lesson is listed in the tray again
-  (Ctrl+Z puts the box back). It WRITES only the layout. `Delete` is refused
-  with a toast while the Lesson has Videos; otherwise it asks, with
-  `Remove from Diagram` as the primary button and a red `Delete Lesson`,
-  which archives the Draft's `lesson` (the course editor's `delete-lesson`)
-  and frees its goals (`learning_goal.lesson_id` cleared): their boxes stay
-  where they are, grey and labelled "No Lesson".
+  (down only) so its title and its Videos fit whole; it never grows for its
+  goals, so dropping a goal across its edge leaves its size alone.
+  `Remove from Diagram` in its right-click menu takes the Lesson box off and
+  its goals out of the Lesson: their boxes stay where they are, grey and
+  labelled "No Lesson", and the Lesson is listed in the tray again (Ctrl+Z
+  puts the box back and its goals in it). It WRITES the layout and
+  `learning_goal.lesson_id`. Deleting a Lesson box any other way always asks
+  first: `Delete` in its menu, the Delete or Backspace key or the toolbar's
+  trash on a selection (alone or with goals), Ctrl+X, or the eraser. The
+  dialog has `Remove from Diagram` (the same as the menu item) as the primary
+  button and a red `Delete Lesson`, which archives the Draft's `lesson` (the
+  course editor's `delete-lesson`) and frees its goals the same way. While
+  the Lesson has Videos, `Delete Lesson` is disabled and the dialog says why.
+  Goals selected with the box are asked about next, in the goal dialog.
   The box's menu has `Move Up` and `Move Down` (swap with its neighbour in
   its Section; left out at either end, as tldraw does with a disabled item)
   and a `Move to Section` submenu of the other Sections by full title (to

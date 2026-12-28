@@ -48,7 +48,10 @@ import {
   isLessonShape,
 } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
-import { createLessonDeletion } from "./lesson-deletion";
+import {
+  createLessonDeletion,
+  removeBoxesFreeingLessonGoals,
+} from "./lesson-deletion";
 import { createLessonOrdering } from "./lesson-ordering";
 import { createLessonPlacing, relabelSavedLessons } from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
@@ -324,14 +327,14 @@ export function createPlanningRuntime(
   const stopLayering = keepLessonBoxesBehind(editor);
   const lessonBoxUpkeep = attachLessonBoxUpkeep(editor, state);
 
-  const removeFromDiagram = (shapeIds: readonly TLShapeId[]) => {
-    editor.markHistoryStoppingPoint("planning: remove from diagram");
-    editor.deleteShapes([...shapeIds]);
-  };
+  const removeFromDiagram = (shapeIds: readonly TLShapeId[]) =>
+    removeBoxesFreeingLessonGoals(editor, store, shapeIds);
   const lessonDeletion = createLessonDeletion(editor, {
     store,
     videos: deps.videos,
     removeFromDiagram,
+    deleteRest: (shapeIds) =>
+      deps.onDeleteRequested(deletionRequest(shapeIds, "delete")),
     onRefused: deps.onLessonDeleteRefused,
   });
 
@@ -633,7 +636,7 @@ export function createPlanningRuntime(
       sync.confirmGoalDeletion(request.goals.map((g) => g.goalId));
     },
     requestDeletion(shapeIds) {
-      deps.onDeleteRequested(deletionRequest(shapeIds, "delete"));
+      lessonDeletion.ask(shapeIds);
     },
     requestUnplacedDeletion(goalIds) {
       const goals = unplacedGoals(goalIds);
@@ -665,6 +668,7 @@ export function createPlanningRuntime(
       stopReplayingLessonChanges();
       membership.dispose();
       lessonBoxUpkeep.dispose();
+      lessonDeletion.dispose();
       stopLayering();
       sync.dispose();
       unsubscribe();
