@@ -30,7 +30,6 @@ const NOUN_TABLES = {
       "description",
       "icon",
       "priority",
-      "dependencies",
       "authoringStatus",
       "optional",
     ],

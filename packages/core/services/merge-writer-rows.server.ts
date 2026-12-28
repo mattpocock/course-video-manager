@@ -348,7 +348,6 @@ export const insertTopLevel = (
             id,
             sectionId: parentId,
             previousCommitLessonId: null,
-            dependencies: null,
           })
         );
         return id;

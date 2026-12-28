@@ -357,7 +357,6 @@ export const takeValue = (
 
 const DEPENDENCY_KINDS: ReadonlyArray<TreeRelationKind> = [
   "learningGoalDependency",
-  "lessonDependency",
 ];
 
 const ringFrom = (from: string, walk: ReadonlyArray<string>) => {

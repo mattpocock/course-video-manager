@@ -118,7 +118,6 @@ describe.each(TREE_ENTITY_KINDS)("Tree Diff of a %s", (kind) => {
 describe.each(TREE_RELATION_KINDS)("Tree Diff of a %s", (kind) => {
   const ends = {
     learningGoalDependency: ["learningGoal", "learningGoal"],
-    lessonDependency: ["lesson", "lesson"],
     chapterLearningGoal: ["chapter", "learningGoal"],
   } as const;
   const [fromKind, toKind] = ends[kind];
