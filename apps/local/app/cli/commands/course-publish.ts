@@ -14,6 +14,7 @@ import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import {
   NotHeadCommitError,
   type NotHeadCommitReason,
@@ -77,6 +78,7 @@ const publishLayer = Layer.mergeAll(
   ActingUser.matt,
   CourseOperationsService.Default,
   CommitOperationsService.Default,
+  BranchOperationsService.Default,
   JobOperationsService.Default,
   NodeContext.layer
 ).pipe(

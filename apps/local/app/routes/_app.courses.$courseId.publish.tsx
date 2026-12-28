@@ -39,11 +39,12 @@ import {
 } from "@cvm/core/services/commit";
 import { previewRelease } from "@/services/publish-preview.server";
 import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
-import { toCommitHistory } from "@/features/publish/commit-history";
 import {
-  mainHeadOf,
-  revertFromCommitList,
-} from "@/services/publish-page-revert.server";
+  mainHeadCommitOf,
+  toCommitHistory,
+} from "@/features/publish/commit-history";
+import { mainHeadOf } from "@/services/main-head.server";
+import { revertFromCommitList } from "@/services/publish-page-revert.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft } from "lucide-react";
@@ -97,7 +98,7 @@ export const loader = makeLoader({
 
       const commits = allVersions.filter(isCommit);
       const { headTree, readiness, head } = yield* readMainHead(
-        commits.find((c) => c.id === mainHead) ?? null
+        mainHeadCommitOf(commits, mainHead)
       );
 
       const lessonStatusesByBand = (includeTodoLessons: boolean) =>

@@ -9,6 +9,8 @@ import { Effect, Layer } from "effect";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { makeTestCliOutput } from "./output";
 import { renderToExitCode } from "./render";
 import { toDate } from "@/packages/clock";
@@ -42,9 +44,11 @@ const plan = async (courseId: string, commitId: string) => {
   const out = makeTestCliOutput();
   const dbLayer = Layer.mergeAll(
     CourseOperationsService.Default,
-    CommitOperationsService.Default
+    CommitOperationsService.Default,
+    BranchOperationsService.Default
   ).pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb))),
+    Layer.merge(ActingUser.test)
   );
   let planned: unknown = null;
   const exitCode = await Effect.runPromise(
@@ -72,6 +76,31 @@ const insertCommit = async (courseId: string, name: string, at: string) => {
     .insert(schema.commits)
     .values({
       repoId: courseId,
+      name,
+      description: `${name} notes`,
+      commitState: "committed",
+      createdAt: toDate(at),
+    })
+    .returning();
+  if (row === undefined) throw new Error("the Commit row was not inserted");
+  return row;
+};
+
+const insertCommitOnBranch = async (
+  courseId: string,
+  name: string,
+  at: string
+) => {
+  const [branch] = await testDb
+    .insert(schema.branches)
+    .values({ courseId, name: "feature" })
+    .returning();
+  if (branch === undefined) throw new Error("the Branch row was not inserted");
+  const [row] = await testDb
+    .insert(schema.commits)
+    .values({
+      repoId: courseId,
+      branchId: branch.id,
       name,
       description: `${name} notes`,
       commitState: "committed",
@@ -113,6 +142,22 @@ describe("cvm course publish --commit", () => {
       reason: "older-commit",
       commitId: s.publishedCommitId,
       headCommitId: head.id,
+    });
+  });
+
+  it("plans main's head even when another Branch holds a newer Commit", async () => {
+    await insertCommitOnBranch(s.courseAId, "v9.9.9", "2030-01-01T00:00:00Z");
+
+    const result = await plan(s.courseAId, s.publishedCommitId);
+
+    expect(result).toEqual({
+      exitCode: 0,
+      error: null,
+      planned: {
+        commitId: s.publishedCommitId,
+        name: "v1.0.0",
+        description: "first publish",
+      },
     });
   });
 
