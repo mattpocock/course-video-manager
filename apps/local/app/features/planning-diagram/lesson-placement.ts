@@ -67,6 +67,14 @@ export function createLessonPlacing(
   };
   return {
     placeLesson,
+    focusLesson(lessonId: string) {
+      const box = lessonBoxes(editor).find(
+        (b) => b.props.lessonId === lessonId
+      );
+      if (!box) return;
+      editor.select(box.id);
+      editor.zoomToSelection({ animation: { duration: 300 } });
+    },
     dropLessonOnCanvas(lessonId: string, client: Point) {
       if (editor.getInstanceState().isReadonly) return undefined;
       const point = editor.screenToPage(client);

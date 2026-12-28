@@ -148,6 +148,12 @@ function openPage(
 
 const tray = () => page.getByRole("complementary");
 
+const onCanvas = () => {
+  const element = document.querySelector(".tl-container");
+  if (!element) throw new Error("no canvas");
+  return page.elementLocator(element);
+};
+
 async function dropLessonOnCanvas() {
   const heading = tray().getByRole("heading", { name: "Synthetic Lesson" });
   await expect.element(heading).toBeInTheDocument();
@@ -167,12 +173,12 @@ async function dropLessonOnCanvas() {
   canvas.dispatchEvent(new DragEvent("dragover", at));
   canvas.dispatchEvent(new DragEvent("drop", at));
   await expect
-    .element(page.getByText("Synthetic Lesson", { exact: true }))
+    .element(onCanvas().getByText("Synthetic Lesson", { exact: true }))
     .toBeInTheDocument();
 }
 
 const lessonBox = async () => {
-  const title = page.getByText("Synthetic Lesson", { exact: true });
+  const title = onCanvas().getByText("Synthetic Lesson", { exact: true });
   await expect.element(title).toBeInTheDocument();
   const element = title.element().closest(".tl-shape");
   if (!element) throw new Error("no Lesson box");

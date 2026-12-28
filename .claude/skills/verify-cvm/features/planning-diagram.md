@@ -13,11 +13,11 @@ colours) is saved per Course in `planning_diagram`.
   `New learning goal` button (a new goal has no Lesson). Then each Section,
   its Lessons in order, and under each Lesson its goals with no box. A Lesson
   with no box is a dashed, draggable row: drag it onto the canvas (or click
-  it) to place its box with those goals inside it. A placed Lesson is listed
-  only while it still has goals with no box, with a filled `Placed` pill.
-  Each listed Lesson has a grip: dragging it lists every Lesson (placed ones
-  too, with `Placed`) and shows a line in the Section's colour where it will
-  land. Let go in its own Section and it takes that place (WRITES the Draft's
+  it) to place its box with those goals inside it. Every Lesson is listed, in
+  Course order: a placed one with a filled `Placed` pill, and clicking it
+  selects its box and brings it into view (placing nothing). Each Lesson has
+  a grip: dragging it shows a line in the Section's colour where it will
+  land, and a placed Lesson's box stays where it is. Let go in its own Section and it takes that place (WRITES the Draft's
   `lesson` order, as `Move Up/Down` does); let go in another Section and it
   moves there, at the line, its goals with it (WRITES the Draft's `lesson`
   section and order, then reads the Draft back: if the Lesson the line was
