@@ -11,7 +11,7 @@ import {
   seedCourse,
   testDb,
   useRevertTestDb,
-} from "./revert-head-commit-test-harness.js";
+} from "./commit-revert-test-harness.js";
 
 useRevertTestDb();
 

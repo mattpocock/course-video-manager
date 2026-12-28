@@ -52,10 +52,10 @@ export const CLIP_CHILD_FIELDS: ReadonlyArray<ClipChildField> = [
   "agentSessionEntries",
 ];
 
-export const OWNED_FIELDS: ReadonlySet<string> = new Set([
-  ...CLIP_CHILD_FIELDS,
-  "clipMockupComments",
-]);
+export const isOwnedField = (kind: string, field: string): boolean =>
+  kind === "clip"
+    ? CLIP_CHILD_FIELDS.some((f) => f === field)
+    : kind === "video" && field === "clipMockupComments";
 
 export const isClipChildField = (field: string): field is ClipChildField =>
   CLIP_CHILD_FIELDS.some((f) => f === field);
@@ -292,7 +292,7 @@ export const fieldValues = (
     );
     const values: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(entity.fields)) {
-      if (OWNED_FIELDS.has(field)) continue;
+      if (isOwnedField(entity.kind, field)) continue;
       if (current !== undefined && current.fields[field] === value) continue;
       if (theirs !== undefined && theirs.fields[field] === value) {
         const row = yield* sourceRow(plan.source, theirs.id);
@@ -348,7 +348,6 @@ export const insertTopLevel = (
             id,
             sectionId: parentId,
             previousCommitLessonId: null,
-            dependencies: null,
           })
         );
         return id;

@@ -10,7 +10,7 @@ WHAT IS THE DIAGRAM LAYOUT
   section) and the Lineage of the goal, Lesson or Section it draws; a bend
   is keyed by the Lineages of the two goals its arrow joins. A Lineage is
   what a row keeps across Commits and Reverts, so a goal restored by
-  'course revert' is drawn where it last was.
+  'commit revert' is drawn where it last was.
 
   A goal's box sits inside the box of its Lesson, and its x and y are
   relative to that box. Dragging a Lesson box on the canvas moves only the

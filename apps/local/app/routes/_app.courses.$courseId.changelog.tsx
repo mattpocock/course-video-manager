@@ -3,12 +3,19 @@ import { useFocusRevalidate } from "@/hooks/use-focus-revalidate";
 import { generateChangelog } from "@/services/changelog-service";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { makeLoader } from "@/services/route-action.server";
+import { makeAction, makeLoader } from "@/services/route-action.server";
+import {
+  mainHeadOf,
+  revertFromCommitList,
+} from "@/services/publish-page-revert.server";
+import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
+import { toCommitHistory } from "@/features/publish/commit-history";
+import { isCommit } from "@cvm/core/services/commit";
 import { Effect } from "effect";
 import { ArrowLeft } from "lucide-react";
 import Markdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
-import { Link } from "react-router";
+import { data, Link } from "react-router";
 import type { Route } from "./+types/_app.courses.$courseId.changelog";
 
 export const loader = makeLoader({
@@ -17,10 +24,13 @@ export const loader = makeLoader({
       const courseOps = yield* CourseOperationsService;
       const commitOps = yield* CommitOperationsService;
 
-      const [repo, commits] = yield* Effect.all(
+      const courseId = params.courseId ?? "";
+      const [repo, commits, listed, mainHead] = yield* Effect.all(
         [
-          courseOps.getCourseById(params.courseId!),
-          commitOps.getCommitsWithStructure(params.courseId!),
+          courseOps.getCourseById(courseId),
+          commitOps.getCommitsWithStructure(courseId),
+          commitOps.getDraftAndCommits(courseId),
+          mainHeadOf(courseId),
         ],
         { concurrency: "unbounded" }
       );
@@ -29,12 +39,32 @@ export const loader = makeLoader({
       return {
         repo,
         changelog,
+        commitHistory: toCommitHistory(listed.filter(isCommit), mainHead),
       };
     }),
 });
 
+export const action = makeAction({
+  input: "formData",
+  effect: ({ payload }) =>
+    Effect.gen(function* () {
+      const field = (name: string): unknown =>
+        Reflect.get(Object(payload), name);
+      const intent = field("intent");
+      const commitId = field("commitId");
+      const confirmed = field("confirmed");
+      if (intent !== "revert") {
+        return yield* Effect.die(data("Unknown intent", { status: 400 }));
+      }
+      return yield* revertFromCommitList({
+        commitId: typeof commitId === "string" ? commitId : "",
+        confirmed: confirmed === "yes",
+      });
+    }),
+});
+
 export default function Component(props: Route.ComponentProps) {
-  const { repo, changelog } = props.loaderData;
+  const { repo, changelog, commitHistory } = props.loaderData;
 
   useFocusRevalidate({ enabled: true });
 
@@ -49,6 +79,8 @@ export default function Component(props: Route.ComponentProps) {
             </Button>
           </Link>
         </div>
+
+        <CommitHistoryPanel courseId={repo.id} commits={commitHistory} />
 
         <div className="prose dark:prose-invert max-w-none">
           <Markdown rehypePlugins={[rehypeRaw]}>{changelog}</Markdown>

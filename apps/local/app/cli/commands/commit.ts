@@ -2,7 +2,7 @@ import { Args, Command } from "@effect/cli";
 import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { detail, emitGet, emitNdjson } from "@/cli/helpers";
+import { detail, emitGet, emitNdjson, emitObject } from "@/cli/helpers";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import {
   MAIN_BRANCH_NAME,
@@ -21,9 +21,9 @@ whose head is the newest Commit. Commits form a graph: each Commit names its
 parents, and a Commit made on a Branch has that Branch's previous head as its
 parent. Today history is a line, so every Commit but the first has exactly one.
 
-A Commit is made by 'cvm course commit' (or the publish page's Commit), and
-by every Commit and Publish, which Commits the Draft and then releases that
-Commit. A failed Publish deletes nothing: its Commit shows "failed".
+A Commit is made by 'cvm course commit' (or the publish page's Commit), by
+'cvm commit revert' (on its revert Branch), and by every Commit and Publish,
+which Commits the Draft and then releases that Commit. A failed Publish deletes nothing: its Commit shows "failed".
 
 OUTPUT FIELDS
   id           Commit id (use this to pin --commit on other nouns).
@@ -52,6 +52,8 @@ OUTPUT FIELDS
 VERBS
   list --course <courseId>     The Course's Commits, newest first (NDJSON).
   get <id...>                  One or more Commits by id (+ shallow Sections).
+  revert <id>                  WRITE: undo one Commit on main through a new
+                               Branch and a Change Request ('revert --help').
 
 EXAMPLES
   cvm commit list --course course_123
@@ -147,7 +149,82 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
   })
 ).pipe(Command.withDescription(detail(GET_HELP)));
 
+export const COMMIT_REVERT_HELP = `Revert a Commit on main (WRITE: makes a Branch and a Change Request).
+
+A REVERT undoes one chosen Commit's changes and keeps everything after it.
+Any Commit in the Main Branch's history can be reverted: a merged Change
+Request's merge Commit (undoing the whole Change Request), or one Commit from
+inside it (undoing just that Commit). main is never written: it moves only
+when the Change Request merges, by someone with Can Merge.
+
+WHAT IT DOES
+  1. Merges, 3-way by Lineage: Base = the reverted Commit, ours = main's head,
+     theirs = the reverted Commit's first parent.
+  2. Puts the result on a new Branch, 'revert-<first 8 characters of the id>',
+     owned by you, as a Commit named 'Revert "<reverted name>"'.
+  3. Opens a Change Request for it, with the same title.
+  What the reverted Commit added is archived (restorable), what it archived
+  is restored with its old Lineage, and what it edited goes back. Archived
+  Clips and Clip Mockup comments are kept. A Revert can itself be reverted.
+
+CONFLICTS
+  When later Commits changed the same fields, the Conflicts land on the revert
+  Branch and no Commit is made yet. Resolve each with 'cvm conflict resolve
+  --branch <branch>', Commit with 'cvm course commit --branch <branch>', then
+  merge the Change Request.
+
+PERMISSIONS
+  Any Member may revert; merging its Change Request needs Can Merge.
+
+OUTPUT
+  One pretty JSON object:
+    branch           the revert Branch's name
+    revertedCommitId the Commit undone
+    restoredCommitId its first parent, whose content it went back to
+    commit           the revert Commit on the Branch ({ id, name }), or null
+                     while Conflicts wait
+    changeRequest    the Change Request opened ({ id, title, state })
+    conflicts        the Conflicts on the Branch ('cvm conflict list' fields)
+
+EXIT CODES
+  0  Reverted onto the Branch (with or without Conflicts).
+  2  NotFoundError: no such Commit (the Draft is not a Commit).
+  3  RevertRefusedError, with a reason. Nothing was written:
+       not-on-main        the Commit is not in main's history;
+       first-commit       the Course's first Commit has no parent;
+       already-reverting  its revert Branch is open: merge or delete it;
+       nothing-to-revert  main no longer holds any of its changes.
+  5  NotAllowedError: you are not a Member of the Course.
+
+EXAMPLES
+  cvm commit list --course course_123
+  cvm commit revert commit_456
+  cvm change-request merge <changeRequestId>`;
+
+const revertCmd = Command.make(
+  "revert",
+  { id: Args.text({ name: "commitId" }) },
+  ({ id }) =>
+    Effect.gen(function* () {
+      const revert = yield* Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.revertCommit(id)
+      );
+      yield* emitObject({
+        branch: revert.branch,
+        revertedCommitId: revert.reverted.id,
+        restoredCommitId: revert.restored.id,
+        commit: revert.commit,
+        changeRequest: {
+          id: revert.changeRequest.id,
+          title: revert.changeRequest.title,
+          state: revert.changeRequest.state,
+        },
+        conflicts: revert.conflicts,
+      });
+    })
+).pipe(Command.withDescription(detail(COMMIT_REVERT_HELP)));
+
 export const commitCommand = Command.make("commit").pipe(
   Command.withDescription(detail(COMMIT_HELP)),
-  Command.withSubcommands([listCmd, getCmd])
+  Command.withSubcommands([listCmd, getCmd, revertCmd])
 );

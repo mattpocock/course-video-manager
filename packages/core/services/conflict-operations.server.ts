@@ -16,7 +16,7 @@ import {
 import type { Database } from "./drizzle-service.server.js";
 import { recordEdit } from "./edit-log.server.js";
 import { applyMergedTree } from "./merge-writer.server.js";
-import { OWNED_FIELDS } from "./merge-writer-rows.server.js";
+import { isOwnedField } from "./merge-writer-rows.server.js";
 import { readBranchName } from "./target-branch.js";
 import {
   takeSide,
@@ -84,7 +84,6 @@ const toMergeConflict = (row: ConflictRow): MergeConflict | null => {
     "clipMockup",
     "thumbnail",
     "learningGoalDependency",
-    "lessonDependency",
     "chapterLearningGoal",
   ] as const;
   const matched = known.find((k) => k === kind);
@@ -170,7 +169,7 @@ const settle = (
     if ("take" in choice) {
       target = takeSide(draft, conflict, theirs);
     } else {
-      if (OWNED_FIELDS.has(row.field)) {
+      if (isOwnedField(row.entityKind, row.field)) {
         return yield* refused(
           "value",
           `${row.field} is rows of their own, so it takes ours or theirs`

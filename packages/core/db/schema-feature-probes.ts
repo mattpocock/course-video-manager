@@ -1,7 +1,7 @@
 /**
- * The five Postgres features this schema leans on that a hosted Postgres
+ * The four Postgres features this schema leans on that a hosted Postgres
  * (PlanetScale) documents nothing about: `COLLATE "C"`, generated `tsvector`
- * `STORED` columns, GIN indexes, partial unique indexes and `text[]`. Losing
+ * `STORED` columns, GIN indexes and partial unique indexes. Losing
  * any of them is silent — Fractional Index ordering would start comparing
  * locale-aware, Diagram search would stop matching — so each one is probed
  * against the live database after migrations run.
@@ -144,36 +144,6 @@ export const SCHEMA_FEATURE_PROBES: ReadonlyArray<SchemaFeatureProbe> = [
         : {
             ok: false,
             detail: `missing partial unique index: ${absent.join(", ")}`,
-          };
-    },
-  },
-  {
-    name: "text[] columns",
-    sql: `
-      SELECT table_name || '.' || column_name AS column,
-             udt_name AS type,
-             (ARRAY['a','b']::text[])[2] AS array_literal_works
-      FROM information_schema.columns
-      WHERE table_schema = 'public'
-        AND data_type = 'ARRAY'
-        AND udt_name = '_text'
-      ORDER BY 1
-    `,
-    check: (rows) => {
-      const found = rows.map((r) => String(r.column));
-      const absent = missing([`${TABLE_PREFIX}lesson.dependencies`], found);
-      if (absent.length > 0) {
-        return {
-          ok: false,
-          detail: `missing text[] column: ${absent.join(", ")}`,
-        };
-      }
-      const literalWorks = rows.every((r) => r.array_literal_works === "b");
-      return literalWorks
-        ? { ok: true, detail: `text[]: ${found.join(", ")}` }
-        : {
-            ok: false,
-            detail: "text[] columns exist but array literals misbehave",
           };
     },
   },
