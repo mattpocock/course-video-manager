@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scribblesOf } from "./planning-scribbles.js";
+import { notesAndDrawingsOf } from "./planning-notes-and-drawings.js";
 
 const shape = (
   id: string,
@@ -55,7 +55,7 @@ const goals = {
 };
 const note = shape("shape:note", "text", { x: 5, y: 6 });
 
-describe("scribblesOf", () => {
+describe("notesAndDrawingsOf", () => {
   it("drops goal and Lesson boxes, and an arrow between two goals with its bindings", () => {
     const saved = document({
       ...goals,
@@ -66,7 +66,7 @@ describe("scribblesOf", () => {
       ...binding("binding:ab-end", "shape:ab", "shape:goal-b", "end"),
     });
 
-    expect(scribblesOf(saved)).toEqual(document(note));
+    expect(notesAndDrawingsOf(saved)).toEqual(document(note));
   });
 
   it("keeps a free arrow, and its binding to a box, which binds again wherever the box is drawn", () => {
@@ -80,9 +80,9 @@ describe("scribblesOf", () => {
       ...shape("shape:scrawl", "draw"),
     };
 
-    expect(scribblesOf(document({ ...goals, ...note, ...free }))).toEqual(
-      document({ ...note, ...free })
-    );
+    expect(
+      notesAndDrawingsOf(document({ ...goals, ...note, ...free }))
+    ).toEqual(document({ ...note, ...free }));
   });
 
   it("moves a shape that sat inside a box onto the box's parent, where it was on screen", () => {
@@ -100,7 +100,7 @@ describe("scribblesOf", () => {
       }),
     });
 
-    expect(scribblesOf(saved)).toEqual(
+    expect(notesAndDrawingsOf(saved)).toEqual(
       document(shape("shape:sticky", "note", { x: 111, y: 222 }))
     );
   });
@@ -113,14 +113,14 @@ describe("scribblesOf", () => {
       kept: true,
     });
 
-    expect(scribblesOf(saved)).toEqual(document(note, { kept: true }));
+    expect(notesAndDrawingsOf(saved)).toEqual(document(note, { kept: true }));
   });
 
-  it("returns Scribbles, or anything that isn't a document, as they are", () => {
+  it("returns notes and drawings, or anything that isn't a document, as they are", () => {
     const saved = document(note);
 
-    expect(scribblesOf(saved)).toBe(saved);
-    expect(scribblesOf(null)).toBe(null);
-    expect(scribblesOf({ store: "nope" })).toEqual({ store: "nope" });
+    expect(notesAndDrawingsOf(saved)).toBe(saved);
+    expect(notesAndDrawingsOf(null)).toBe(null);
+    expect(notesAndDrawingsOf({ store: "nope" })).toEqual({ store: "nope" });
   });
 });

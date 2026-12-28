@@ -26,9 +26,9 @@ import type { PlanningDocument } from "@/packages/planning-diagram/document-stor
 import { PlanningRuntimeProvider } from "./planning-context";
 import { loadPlacedCanvas } from "./planning-persistence";
 import {
-  createPlacementStore,
-  type PlacementStore,
-} from "@/packages/planning-diagram/placement-store";
+  createDiagramLayoutStore,
+  type DiagramLayoutStore,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
   createPlanningRuntime,
@@ -140,9 +140,9 @@ export const nextFrame = () =>
 
 export const nextId = () => `new-${++ids}`;
 let ids = 0;
-let lastPlacements: PlacementStore | null = null;
-const inMemoryPlacements = () =>
-  createPlacementStore({
+let lastLayout: DiagramLayoutStore | null = null;
+const inMemoryLayout = () =>
+  createDiagramLayoutStore({
     saved: [],
     database: { write: () => Promise.resolve() },
     onFailed: (error) => {
@@ -161,7 +161,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     descriptions?: DescriptionVisibility;
     videos?: VideosByLesson;
     document?: PlanningDocument;
-    placements?: PlacementStore;
+    diagramLayout?: DiagramLayoutStore;
   } = {}
 ): Promise<Store> {
   editor.menus.clearOpenMenus();
@@ -169,16 +169,16 @@ export async function openDiagramOn<Store extends PlanningStore>(
   editor.run(() => editor.deleteShapes([...editor.getCurrentPageShapeIds()]), {
     history: "ignore",
   });
-  const placements =
-    options.placements ??
-    (options.document ? lastPlacements : null) ??
-    inMemoryPlacements();
-  lastPlacements = placements;
+  const diagramLayout =
+    options.diagramLayout ??
+    (options.document ? lastLayout : null) ??
+    inMemoryLayout();
+  lastLayout = diagramLayout;
   loadPlacedCanvas(
     editor,
     options.document ?? null,
     store.getState(),
-    placements
+    diagramLayout
   );
   loops = [];
   deleteRequests = [];
@@ -193,9 +193,9 @@ export async function openDiagramOn<Store extends PlanningStore>(
     onLessonDeleteRefused: () => {},
     descriptions: options.descriptions,
     videos: lessonVideos,
-    placements,
+    diagramLayout,
   });
-  if (!options.document && !options.placements) runtime.layOutEverything();
+  if (!options.document && !options.diagramLayout) runtime.layOutEverything();
   editor.clearHistory();
   showRuntime(runtime);
   await nextFrame();

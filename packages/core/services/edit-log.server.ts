@@ -45,7 +45,7 @@ const tryDb = <A>(fn: () => Promise<A>) =>
 
 export type RowEditKind = Exclude<
   EditEntityKind,
-  "placement" | "branch-editor"
+  "diagram-layout" | "branch-editor"
 >;
 
 export type EditTarget =
@@ -54,7 +54,7 @@ export type EditTarget =
       readonly id: string;
     }
   | {
-      readonly kind: "placement";
+      readonly kind: "diagram-layout";
       readonly lineage: string;
       readonly courseId: string;
     }
@@ -152,7 +152,7 @@ const resolveTarget = (
   db: Database,
   target: EditTarget
 ): Effect.Effect<Resolved | undefined, UnknownDBServiceError> => {
-  if (target.kind === "placement") {
+  if (target.kind === "diagram-layout") {
     return Effect.succeed({
       lineage: target.lineage,
       courseId: target.courseId,

@@ -4,14 +4,14 @@ import {
   type TLCreateShapePartial,
   type TLShapeId,
 } from "tldraw";
-import { scribblesOf } from "@cvm/core/lib/planning-scribbles";
+import { notesAndDrawingsOf } from "@cvm/core/lib/planning-notes-and-drawings";
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import type {
   BoxKind,
   BoxSpot,
   PlacedBox,
-  PlacementStore,
-} from "@/packages/planning-diagram/placement-store";
+  DiagramLayoutStore,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
 import {
   LEARNING_GOAL_SHAPE_TYPE,
@@ -126,19 +126,19 @@ export function rekeyBoxes(
 const numberOr = (value: unknown, fallback: number) =>
   typeof value === "number" ? value : fallback;
 
-export function legacyBoxPlacements(
+export function legacyBoxLayout(
   legacy: PlanningDocument,
   state: PlanningState
 ): {
-  placements: { box: PlacedBox; spot: BoxSpot }[];
-  scribbles: PlanningDocument;
+  diagramLayout: { box: PlacedBox; spot: BoxSpot }[];
+  notesAndDrawings: PlanningDocument;
 } {
   const document = rekeyBoxes(legacy, state);
   const records = document.store;
   const lessonBoxIdOf = new Map(
     state.lessons.map((lesson) => [lesson.id, lessonBoxShapeId(lesson)])
   );
-  const placements = Object.values(records).flatMap((record) => {
+  const diagramLayout = Object.values(records).flatMap((record) => {
     const box = rowOfRecord(record, state);
     if (!box?.row || !isRecord(record)) return [];
     const props = isRecord(record["props"]) ? record["props"] : {};
@@ -169,7 +169,7 @@ export function legacyBoxPlacements(
       },
     ];
   });
-  return { placements, scribbles: scribblesOf(document) };
+  return { diagramLayout, notesAndDrawings: notesAndDrawingsOf(document) };
 }
 
 const spotOf = (shape: BoxShape): BoxSpot => ({
@@ -234,7 +234,7 @@ const placedBoxOf = (
 export function placeBoxes(
   editor: Editor,
   state: PlanningState,
-  placements: PlacementStore
+  diagramLayout: DiagramLayoutStore
 ) {
   const boxes = editor.getCurrentPageShapes().filter(isBox);
   const drawn = new Set(boxes.map((box) => box.id));
@@ -253,14 +253,14 @@ export function placeBoxes(
   const lessonUpdates = boxes.filter(isLessonShape).flatMap((shape) => {
     const box = placedBoxOf(shape, state);
     if (!box) return [];
-    const spot = placements.spot(box.kind, box.lineageId);
+    const spot = diagramLayout.spot(box.kind, box.lineageId);
     if (!spot) return [];
     return updateOf(shape, spot);
   });
   const lessons = state.lessons.flatMap(
     (lesson): TLCreateShapePartial<LessonShape>[] => {
       const id = lessonBoxShapeId(lesson);
-      const spot = placements.spot("lesson", lineageOf(lesson));
+      const spot = diagramLayout.spot("lesson", lineageOf(lesson));
       if (!spot || drawn.has(id)) return [];
       if (boxes.some((b) => isLessonShape(b) && b.props.lessonId === lesson.id))
         return [];
@@ -290,14 +290,14 @@ export function placeBoxes(
     const goalUpdates = boxes.filter(isLearningGoalShape).flatMap((shape) => {
       const box = placedBoxOf(shape, state);
       if (!box) return [];
-      const spot = placements.spot(box.kind, box.lineageId);
+      const spot = diagramLayout.spot(box.kind, box.lineageId);
       if (!spot) return [];
       return updateOf(shape, onCanvas(shape.props.goalId, spot));
     });
     const goals = state.goals.flatMap(
       (goal): TLCreateShapePartial<LearningGoalShape>[] => {
         const id = goalBoxShapeId(goal);
-        const saved = placements.spot("goal", lineageOf(goal));
+        const saved = diagramLayout.spot("goal", lineageOf(goal));
         if (!saved || drawn.has(id)) return [];
         if (
           boxes.some(
@@ -337,16 +337,16 @@ export function placeBoxes(
   );
 }
 
-export interface PlacementSaving {
+export interface BoxSaving {
   quietly(run: () => void): void;
   resave(shapeIds: readonly TLShapeId[]): void;
   dispose(): void;
 }
 
-export function attachPlacementSaving(
+export function attachBoxSaving(
   editor: Editor,
-  deps: { state: () => PlanningState; placements: PlacementStore }
-): PlacementSaving {
+  deps: { state: () => PlanningState; diagramLayout: DiagramLayoutStore }
+): BoxSaving {
   let quiet = 0;
   const touched = new Map<TLShapeId, BoxShape>();
   const touch = (shape: BoxShape) => {
@@ -376,7 +376,7 @@ export function attachPlacementSaving(
       if (!box) continue;
       const now = editor.getShape(last.id);
       if (now && isBox(now)) {
-        deps.placements.place(box, savedSpotOf(editor, state, now));
+        deps.diagramLayout.place(box, savedSpotOf(editor, state, now));
         continue;
       }
       const stillDrawn = editor
@@ -387,7 +387,7 @@ export function attachPlacementSaving(
             placedBoxOf(other, state)?.lineageId === box.lineageId &&
             other.type === last.type
         );
-      if (!stillDrawn) deps.placements.remove(box);
+      if (!stillDrawn) deps.diagramLayout.remove(box);
     }
   };
   const cleanups = [

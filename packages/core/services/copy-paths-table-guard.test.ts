@@ -317,10 +317,10 @@ const sourceRootId = (
   COPY_PATHS[path].root === schema.videos ? seed.video.id : seed.version.id;
 
 describe("copy paths — table-level guard", () => {
-  it("no path reaches the Planning Diagram or its Placements: they are the Course's, outside the Draft/Commit tree", () => {
+  it("no path reaches the Planning Diagram or its Diagram Layout: they are the Course's, outside the Draft/Commit tree", () => {
     for (const spec of Object.values(COPY_PATHS)) {
       expect(tablesBelow(spec.root)).not.toContain(schema.planningDiagrams);
-      expect(tablesBelow(spec.root)).not.toContain(schema.planningPlacements);
+      expect(tablesBelow(spec.root)).not.toContain(schema.diagramLayoutRows);
     }
   });
 

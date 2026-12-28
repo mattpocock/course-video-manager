@@ -12,7 +12,7 @@ import {
   type TLShape,
   type TLStoreSnapshot,
 } from "tldraw";
-import { scribblesOf } from "@cvm/core/lib/planning-scribbles";
+import { notesAndDrawingsOf } from "@cvm/core/lib/planning-notes-and-drawings";
 import { httpRequest } from "@/packages/http";
 import { readStored, removeStoredByPrefix } from "@/hooks/use-local-storage";
 import {
@@ -23,11 +23,11 @@ import {
   type PlanningDocumentStore,
 } from "@/packages/planning-diagram/document-store";
 import type {
-  PlacementDatabase,
-  PlacementStore,
-} from "@/packages/planning-diagram/placement-store";
+  LayoutDatabase,
+  DiagramLayoutStore,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
-import { placeBoxes } from "./box-placements";
+import { placeBoxes } from "./box-layout";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { isLessonShape } from "./lesson-shape-type";
 import type {
@@ -147,7 +147,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const readCanvasDocument = (editor: Editor): PlanningDocument =>
   withParkedBindings(
     editor,
-    scribblesOf(
+    notesAndDrawingsOf(
       withArrowEndsWhereTheyAre(editor, getSnapshot(editor.store).document)
     )
   );
@@ -165,27 +165,29 @@ export function loadPlacedCanvas(
   editor: Editor,
   document: PlanningDocument | null,
   state: PlanningState,
-  placements: PlacementStore
+  diagramLayout: DiagramLayoutStore
 ) {
   let toBoxes: TLBinding[] = [];
   if (document) {
-    const scribbles = scribblesOf(document);
-    toBoxes = Object.values(scribbles.store).flatMap((record) =>
-      isBindingRecord(record) && !(record.toId in scribbles.store)
+    const notesAndDrawings = notesAndDrawingsOf(document);
+    toBoxes = Object.values(notesAndDrawings.store).flatMap((record) =>
+      isBindingRecord(record) && !(record.toId in notesAndDrawings.store)
         ? [record]
         : []
     );
     const toBoxIds = new Set<string>(toBoxes.map((binding) => binding.id));
     const loadable = {
-      ...scribbles,
+      ...notesAndDrawings,
       store: Object.fromEntries(
-        Object.entries(scribbles.store).filter(([id]) => !toBoxIds.has(id))
+        Object.entries(notesAndDrawings.store).filter(
+          ([id]) => !toBoxIds.has(id)
+        )
       ),
     };
     if (isStoreSnapshot(loadable))
       loadSnapshot(editor.store, { document: loadable });
   }
-  placeBoxes(editor, state, placements);
+  placeBoxes(editor, state, diagramLayout);
   const drawn = toBoxes.filter(
     (binding) =>
       editor.getShape(binding.toId) && editor.getShape(binding.fromId)
@@ -198,8 +200,8 @@ export function loadPlacedCanvas(
   );
 }
 
-export function planningPlacementDatabase(courseId: string): PlacementDatabase {
-  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-placements`;
+export function diagramLayoutDatabase(courseId: string): LayoutDatabase {
+  const url = `/api/courses/${encodeURIComponent(courseId)}/diagram-layout`;
   return {
     async write(write) {
       const response = await httpRequest(url, {
@@ -216,11 +218,11 @@ export function planningPlacementDatabase(courseId: string): PlacementDatabase {
 export function autosaveCanvas(
   editor: Editor,
   documents: PlanningDocumentStore,
-  placements?: PlacementStore
+  diagramLayout?: DiagramLayoutStore
 ): () => void {
   const flush = () => {
     documents.flush();
-    placements?.flush();
+    diagramLayout?.flush();
   };
   const stopListening = editor.store.listen(() => documents.changed(), {
     scope: "document",

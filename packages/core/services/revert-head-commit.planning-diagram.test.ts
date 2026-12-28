@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 
 useRevertTestDb();
 
-const SCRIBBLES = {
+const NOTES_AND_DRAWINGS = {
   schema: { schemaVersion: 2, sequences: {} },
   store: {
     "shape:note": {
@@ -43,7 +43,7 @@ const addGoal = async (seed: Seed, title: string, order: number) =>
   );
 
 describe("revertHeadCommit and the Planning Diagram", () => {
-  it("leaves the Scribbles and their Rev alone when it restores goals: no box is repointed", async () => {
+  it("leaves the notes and drawings and their Rev alone when it restores goals: no box is repointed", async () => {
     const seed = await seedCourse();
     const goal = await addGoal(seed, "Goal", 1);
     await commit(seed.course.id, "v1");
@@ -52,14 +52,16 @@ describe("revertHeadCommit and the Planning Diagram", () => {
       .set({ title: "Goal, reworded" })
       .where(eq(schema.learningGoals.id, goal.id));
     await commit(seed.course.id, "v2");
-    await testDb
-      .insert(schema.planningDiagrams)
-      .values({ courseId: seed.course.id, rev: 3, document: SCRIBBLES });
+    await testDb.insert(schema.planningDiagrams).values({
+      courseId: seed.course.id,
+      rev: 3,
+      document: NOTES_AND_DRAWINGS,
+    });
 
     await run(revert({ courseId: seed.course.id }));
 
     const diagram = only(await testDb.select().from(schema.planningDiagrams));
-    expect(diagram.document).toEqual(SCRIBBLES);
+    expect(diagram.document).toEqual(NOTES_AND_DRAWINGS);
     expect(diagram.rev).toBe(3);
   });
 

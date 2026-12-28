@@ -1,6 +1,6 @@
 import type { TLBaseShape, TLShape } from "tldraw";
 
-import { LESSON_SHAPE_TYPE } from "@cvm/core/lib/planning-scribbles";
+import { LESSON_SHAPE_TYPE } from "@cvm/core/lib/planning-notes-and-drawings";
 
 export { LESSON_SHAPE_TYPE };
 

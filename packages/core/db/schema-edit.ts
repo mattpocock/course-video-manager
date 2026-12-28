@@ -33,7 +33,7 @@ export const EDIT_ENTITY_KINDS = [
   "video-file",
   "learning-goal-dependency",
   "planning-diagram",
-  "placement",
+  "diagram-layout",
   "branch",
   "branch-editor",
   "conflict",

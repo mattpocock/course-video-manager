@@ -13,11 +13,11 @@ import type {
   SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
 import { Schema } from "effect";
-import { PlacementWriteSchema } from "./goal-write-schema";
+import { LayoutWriteSchema } from "./goal-write-schema";
 import type {
-  PlacementWrite,
-  SavedPlacement,
-} from "@/packages/planning-diagram/placement-store";
+  LayoutWrite,
+  SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import { delay } from "@/packages/clock";
 import { isPlanningDocument } from "@/packages/planning-diagram/document-store";
 import { PlanningDiagramPage } from "./planning-diagram-page";
@@ -60,15 +60,15 @@ const seed: PlanningSeed = {
 
 let database: {
   diagram: SavedPlanningDocument;
-  placements: SavedPlacement[];
+  diagramLayout: SavedLayoutRow[];
   loads: number;
 };
 
-function savePlacement(write: PlacementWrite) {
+function saveLayoutRow(write: LayoutWrite) {
   if (write.type !== "place") return;
   const lineageId = write.id;
-  database.placements = [
-    ...database.placements.filter(
+  database.diagramLayout = [
+    ...database.diagramLayout.filter(
       (p) => !(p.kind === write.kind && p.lineageId === lineageId)
     ),
     { kind: write.kind, lineageId, ...write.spot },
@@ -77,12 +77,16 @@ function savePlacement(write: PlacementWrite) {
 
 beforeEach(async () => {
   await page.viewport(1440, 900);
-  database = { diagram: { document: null, rev: 0 }, placements: [], loads: 0 };
+  database = {
+    diagram: { document: null, rev: 0 },
+    diagramLayout: [],
+    loads: 0,
+  };
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
-    if (url.endsWith("/planning-placements")) {
+    if (url.endsWith("/diagram-layout")) {
       const body: unknown = JSON.parse(String(init?.body));
-      savePlacement(Schema.decodeUnknownSync(PlacementWriteSchema)(body));
+      saveLayoutRow(Schema.decodeUnknownSync(LayoutWriteSchema)(body));
       return Response.json({ ok: true });
     }
     if (url.endsWith("/planning-diagram")) {
@@ -108,7 +112,7 @@ afterEach(() => {
 interface PlanningLoad {
   seed: PlanningSeed;
   diagram: SavedPlanningDocument;
-  placements: SavedPlacement[];
+  diagramLayout: SavedLayoutRow[];
 }
 
 function Planning() {
@@ -128,7 +132,7 @@ function Planning() {
           lessonRevs: {},
         }}
         diagram={data.diagram}
-        placements={data.placements}
+        diagramLayout={data.diagramLayout}
         revalidate={() => void revalidate()}
       />
     </div>
@@ -141,7 +145,7 @@ function openPage() {
     return structuredClone({
       seed,
       diagram: database.diagram,
-      placements: database.placements,
+      diagramLayout: database.diagramLayout,
     });
   };
   const router = createMemoryRouter(

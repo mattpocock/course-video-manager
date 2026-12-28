@@ -1,8 +1,8 @@
-import type { ArrowLook, PlacementKind } from "../db/schema.js";
+import type { ArrowLook, LayoutKind } from "../db/schema.js";
 
-export type { ArrowLook, PlacementKind };
+export type { ArrowLook, LayoutKind };
 
-export type LineageKind = Exclude<PlacementKind, "bend">;
+export type LineageKind = Exclude<LayoutKind, "bend">;
 
 export type BoxKind = Exclude<LineageKind, "section">;
 
@@ -17,7 +17,7 @@ export const isStraightArrow = (look: ArrowLook) =>
   look.bend === STRAIGHT_ARROW.bend &&
   look.elbowMidPoint === STRAIGHT_ARROW.elbowMidPoint;
 
-export const PLACEMENT_KINDS = [
+export const LAYOUT_KINDS = [
   "goal",
   "lesson",
   "section",
@@ -56,7 +56,7 @@ export interface BoxGeometry {
   h: number;
 }
 
-export type Placement =
+export type LayoutRow =
   | ({ kind: BoxKind; lineageId: string; updatedAt: Date } & BoxGeometry)
   | {
       kind: "section";

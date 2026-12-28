@@ -11,11 +11,11 @@ import {
   type PlanningSeed,
 } from "@/packages/planning-diagram/store";
 import {
-  createPlacementStore,
-  type SavedPlacement,
-} from "@/packages/planning-diagram/placement-store";
+  createDiagramLayoutStore,
+  type SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
-import { boxShapeId } from "./box-placements";
+import { boxShapeId } from "./box-layout";
 import { goalBoxes, lessonBoxes, readCanvasFacts } from "./canvas-facts";
 import {
   boxOf,
@@ -68,7 +68,7 @@ const withoutGoalA: PlanningSeed = {
   dependencies: [],
 };
 
-const saved: SavedPlacement[] = [
+const saved: SavedLayoutRow[] = [
   { kind: "lesson", lineageId: "lesson-lineage", x: 0, y: 0, w: 560, h: 400 },
   { kind: "goal", lineageId: "goal-a-lineage", x: 40, y: 60, w: 260, h: 112 },
   { kind: "goal", lineageId: "goal-b-lineage", x: 40, y: 220, w: 260, h: 112 },
@@ -81,7 +81,7 @@ const POINTING = createShapeId("pointing-1");
 const GOAL_A = boxShapeId("goal", "goal-a-lineage");
 
 async function open(seed: PlanningSeed, document?: PlanningDocument) {
-  const placements = createPlacementStore({
+  const diagramLayout = createDiagramLayoutStore({
     saved,
     database: { write: () => Promise.resolve() },
     onFailed: (error) => {
@@ -90,12 +90,12 @@ async function open(seed: PlanningSeed, document?: PlanningDocument) {
     delayMs: 0,
   });
   await openDiagramOn(createInMemoryPlanningStore(seed, { newId: nextId }), {
-    placements,
+    diagramLayout,
     ...(document ? { document } : {}),
   });
 }
 
-function scribble() {
+function drawSomething() {
   editor.run(() => {
     editor.createShapes([
       { id: NOTE, type: "note", x: 900, y: 40 },
@@ -160,10 +160,10 @@ const pointingEnd = () => {
   return { x: Math.round(onPage.x), y: Math.round(onPage.y) };
 };
 
-describe("the Scribbles", () => {
+describe("the notes and drawings", () => {
   it("are all the saved document keeps: no goal or Lesson box, no dependency arrow", async () => {
     await open(draft);
-    scribble();
+    drawSomething();
     await nextFrame();
 
     const document = readCanvasDocument(editor);
@@ -177,9 +177,9 @@ describe("the Scribbles", () => {
     expect(arrows).toHaveLength(2);
   });
 
-  it("survive a reload, and the boxes and dependency arrows draw again from Placements and dependencies", async () => {
+  it("survive a reload, and the boxes and dependency arrows draw again from the Diagram Layout and dependencies", async () => {
     await open(draft);
-    scribble();
+    drawSomething();
     await nextFrame();
     const document = readCanvasDocument(editor);
 
@@ -205,7 +205,7 @@ describe("the Scribbles", () => {
 
   it("keep a free arrow whose box isn't drawn, unbound at its last end point, and bind it again when the box comes back", async () => {
     await open(draft);
-    scribble();
+    drawSomething();
     await nextFrame();
     const before = pointingEnd();
     const document = readCanvasDocument(editor);

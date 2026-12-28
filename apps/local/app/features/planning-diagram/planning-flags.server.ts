@@ -7,7 +7,7 @@ import {
   computePlanningFlags,
   type PlanningFlagsInput,
 } from "@/packages/planning-diagram/flags";
-import { planningGeometryFromPlacements } from "./placement-geometry";
+import { planningGeometryFromLayout } from "./layout-geometry";
 
 export const loadPlanningFlagsInput = Effect.fn("loadPlanningFlagsInput")(
   function* (draftId: string) {
@@ -48,9 +48,9 @@ export const loadCoursePlanningFlags = Effect.fn("loadCoursePlanningFlags")(
   function* (courseId: string, draftId: string) {
     const diagrams = yield* PlanningDiagramOperationsService;
     const { input, goals, lessons } = yield* loadPlanningFlagsInput(draftId);
-    const placements = yield* diagrams.listPlacements(courseId);
+    const diagramLayout = yield* diagrams.listDiagramLayout(courseId);
     const placedGoals = yield* Effect.forEach(goals, (goal) =>
-      diagrams.getPlacement(courseId, "goal", goal.id).pipe(
+      diagrams.getLayoutRow(courseId, "goal", goal.id).pipe(
         Effect.map((placed) => [
           { id: goal.id, lineageId: placed.lineageId, lessonId: goal.lessonId },
         ]),
@@ -60,7 +60,7 @@ export const loadCoursePlanningFlags = Effect.fn("loadCoursePlanningFlags")(
     const rows = { lessons, goals: placedGoals.flat() };
     return computePlanningFlags(
       input,
-      planningGeometryFromPlacements(placements, rows)
+      planningGeometryFromLayout(diagramLayout, rows)
     );
   }
 );

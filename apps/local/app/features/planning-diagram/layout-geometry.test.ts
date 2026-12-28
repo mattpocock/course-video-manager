@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { toDate } from "@/packages/clock";
-import { planningGeometryFromPlacements } from "./placement-geometry";
+import { planningGeometryFromLayout } from "./layout-geometry";
 
 const at = toDate(0);
 
-describe("planningGeometryFromPlacements", () => {
+describe("planningGeometryFromLayout", () => {
   it("draws a goal of a Lesson with a box relative to that box, any other goal on the page, and skips Lineages the Draft lacks", () => {
-    const geometry = planningGeometryFromPlacements(
+    const geometry = planningGeometryFromLayout(
       [
         {
           kind: "lesson",

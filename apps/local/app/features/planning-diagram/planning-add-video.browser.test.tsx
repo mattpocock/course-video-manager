@@ -10,9 +10,9 @@ import {
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
 import type {
-  PlacementWrite,
-  SavedPlacement,
-} from "@/packages/planning-diagram/placement-store";
+  LayoutWrite,
+  SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningVideo, VideosByLesson } from "./lesson-videos";
 import { PlanningDiagramPage } from "./planning-diagram-page";
 
@@ -36,7 +36,7 @@ const seed: PlanningSeed = {
 
 const isPlaceWrite = (
   write: unknown
-): write is Extract<PlacementWrite, { type: "place" }> =>
+): write is Extract<LayoutWrite, { type: "place" }> =>
   typeof write === "object" &&
   write !== null &&
   "type" in write &&
@@ -46,13 +46,13 @@ let server: {
   videos: PlanningVideo[];
   document: PlanningDocument | null;
   rev: number;
-  placements: SavedPlacement[];
+  diagramLayout: SavedLayoutRow[];
 };
 let revalidations = 0;
 
 beforeEach(async () => {
   await page.viewport(1440, 900);
-  server = { videos: [], document: null, rev: 0, placements: [] };
+  server = { videos: [], document: null, rev: 0, diagramLayout: [] };
   revalidations = 0;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
@@ -69,11 +69,11 @@ beforeEach(async () => {
       server.videos.push(video);
       return Response.json({ videoId: video.id });
     }
-    if (url.endsWith("/planning-placements")) {
+    if (url.endsWith("/diagram-layout")) {
       const write: unknown = JSON.parse(String(init?.body));
       if (isPlaceWrite(write)) {
-        server.placements = [
-          ...server.placements.filter(
+        server.diagramLayout = [
+          ...server.diagramLayout.filter(
             (p) => p.kind !== write.kind || p.lineageId !== write.id
           ),
           { kind: write.kind, lineageId: write.id, ...write.spot },
@@ -106,7 +106,7 @@ afterEach(() => {
 function openPage(
   videos: VideosByLesson,
   diagram: SavedPlanningDocument = { document: null, rev: 0 },
-  placements: SavedPlacement[] = []
+  diagramLayout: SavedLayoutRow[] = []
 ) {
   const router = createMemoryRouter(
     [
@@ -130,7 +130,7 @@ function openPage(
                 lessonRevs: {},
               }}
               diagram={diagram}
-              placements={placements}
+              diagramLayout={diagramLayout}
               revalidate={() => {
                 revalidations += 1;
               }}
@@ -199,12 +199,12 @@ it("Add Video creates a Video in the Lesson, listed in its box and still there a
 
   cleanup();
   await expect
-    .poll(() => server.placements.map((p) => p.lineageId))
+    .poll(() => server.diagramLayout.map((p) => p.lineageId))
     .toContain(LESSON);
   openPage(
     { [LESSON]: server.videos },
     { document: server.document, rev: server.rev },
-    server.placements
+    server.diagramLayout
   );
 
   await expect

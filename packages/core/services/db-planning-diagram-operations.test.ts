@@ -75,7 +75,7 @@ describe("Planning Diagram document", () => {
   );
 
   it.effect(
-    "keeps only the Scribbles: a box saved or already stored is never read back",
+    "keeps only the notes and drawings: a box saved or already stored is never read back",
     () =>
       Effect.gen(function* () {
         const courseId = yield* makeCourse();
@@ -89,7 +89,7 @@ describe("Planning Diagram document", () => {
             "shape:lesson": { typeName: "shape", type: "cvm-lesson" },
           },
         };
-        const scribbles = {
+        const notesAndDrawings = {
           schema: { schemaVersion: 2 },
           store: { "shape:note": note },
         };
@@ -99,19 +99,19 @@ describe("Planning Diagram document", () => {
           withBoxes,
           0
         );
-        expect(saved.document).toEqual(scribbles);
+        expect(saved.document).toEqual(notesAndDrawings);
         const [stored] = yield* Effect.promise(() =>
           testDb
             .select({ document: planningDiagrams.document })
             .from(planningDiagrams)
         );
-        expect(stored?.document).toEqual(scribbles);
+        expect(stored?.document).toEqual(notesAndDrawings);
 
         yield* Effect.promise(() =>
           testDb.update(planningDiagrams).set({ document: withBoxes })
         );
         expect((yield* diagrams.getPlanningDiagram(courseId)).document).toEqual(
-          scribbles
+          notesAndDrawings
         );
       }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );

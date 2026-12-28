@@ -224,7 +224,7 @@ const SEED = `
     ('${GOAL_D}', 'draft', 'l2', 's', 'goal-d', 'D', 4, false),
     ('f', 'draft', 'l', 's', 'goal-f', 'F', 5, false),
     ('a-in-v1', 'v1', NULL, 's1', 'goal-a', 'A', 1, false);
-  INSERT INTO ${table("planning_placement")} (course_id, kind, lineage_id, x, y, w, h) VALUES
+  INSERT INTO ${table("diagram_layout")} (course_id, kind, lineage_id, x, y, w, h) VALUES
     ('course', 'goal', 'goal-a', 0, 0, 260, 112),
     ('course', 'goal', 'goal-b', 0, 140, 260, 112),
     ('course', 'goal', 'goal-c', 0, 280, 260, 112),
@@ -286,9 +286,9 @@ describe("The Scribbles", () => {
       const { close, db } = await migrateUpTo(TAG);
       const exec = (query: string) => db.execute(sql.raw(query));
       const rows = async (query: string) => (await exec(query)).rows;
-      const placements = () =>
+      const diagramLayout = () =>
         rows(
-          `SELECT course_id, kind, lineage_id, x, y, w, h, colour FROM ${table("planning_placement")} ORDER BY course_id, kind, lineage_id`
+          `SELECT course_id, kind, lineage_id, x, y, w, h, colour FROM ${table("diagram_layout")} ORDER BY course_id, kind, lineage_id`
         );
       const documents = () =>
         rows(
@@ -300,7 +300,7 @@ describe("The Scribbles", () => {
           sql`INSERT INTO "course-video-manager_planning_diagram" (id, course_id, document, rev) VALUES ('pd', 'course', ${JSON.stringify(storedDocumentWithBoxesNotesAndSessionMeta())}::jsonb, 830), ('pd-blank', 'blank', ${JSON.stringify({ store: {}, schema: {} })}::jsonb, 1)`
         );
         const before = await documents();
-        expect(await placements()).toEqual(PLACEMENTS_BEFORE);
+        expect(await diagramLayout()).toEqual(PLACEMENTS_BEFORE);
 
         await migrateThrough(db, TAG);
 
@@ -326,7 +326,7 @@ describe("The Scribbles", () => {
             legacy_placements: null,
           },
         ]);
-        expect(await placements()).toEqual(PLACEMENTS_AFTER);
+        expect(await diagramLayout()).toEqual(PLACEMENTS_AFTER);
 
         const migrated = await documents();
         const statements = readFileSync(
@@ -335,14 +335,14 @@ describe("The Scribbles", () => {
         ).split("--> statement-breakpoint");
         for (const statement of statements) await exec(statement);
         expect(await documents()).toEqual(migrated);
-        expect(await placements()).toEqual(PLACEMENTS_AFTER);
+        expect(await diagramLayout()).toEqual(PLACEMENTS_AFTER);
 
         await exec(RESTORE_SQL_IN_PR_BODY);
         expect(await documents()).toEqual([
           { ...before[0], rev: 832 },
           before[1],
         ]);
-        expect(await placements()).toEqual([
+        expect(await diagramLayout()).toEqual([
           ...PLACEMENTS_BEFORE.slice(0, 4),
           box("goal-f", "goal", 24, 72, 260, 112),
           ...PLACEMENTS_BEFORE.slice(4),

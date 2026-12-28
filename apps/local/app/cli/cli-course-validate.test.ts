@@ -146,7 +146,7 @@ describe("course validate", () => {
     ]);
   });
 
-  it("prints the Ambiguity Flags from the Placements beside the data flags; a goal box over another Lesson's box, or outside its own, raises none", async () => {
+  it("prints the Ambiguity Flags from the Diagram Layout beside the data flags; a goal box over another Lesson's box, or outside its own, raises none", async () => {
     const inBoth = await goal("In both", s.lessonId);
     const covered = await goal("Covered", null);
     const strayed = await goal("Strayed", laterSectionLessonId);
@@ -185,7 +185,7 @@ describe("course validate", () => {
       h,
     });
     await testDb
-      .insert(schema.planningPlacements)
+      .insert(schema.diagramLayoutRows)
       .values([
         await box("lesson", s.lessonId, 0, 0, 500, 300),
         await box("lesson", laterLessonId, 400, 0, 500, 300),

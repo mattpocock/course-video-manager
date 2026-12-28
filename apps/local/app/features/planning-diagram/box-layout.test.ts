@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanningState } from "@/packages/planning-diagram/store";
-import { boxShapeId, rekeyBoxes } from "./box-placements";
+import { boxShapeId, rekeyBoxes } from "./box-layout";
 
 const record = (id: string, fields: Record<string, unknown>) => ({
   [id]: { id, ...fields },

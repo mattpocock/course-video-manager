@@ -20,7 +20,7 @@ const sourceFiles = (dir: string): string[] =>
   });
 
 describe("the stored Planning Diagram document", () => {
-  it("is read and written only by the service that keeps it to its Scribbles, so no code can read a goal or Lesson box from it", () => {
+  it("is read and written only by the service that keeps it to its notes and drawings, so no code can read a goal or Lesson box from it", () => {
     const readers = ROOTS.flatMap((root) => sourceFiles(join(REPO, root)))
       .filter((path) => {
         const text = readFileSync(path, "utf-8");

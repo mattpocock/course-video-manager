@@ -63,7 +63,7 @@ const withoutSessionMeta = (record: unknown) => {
   return { ...record, meta: kept };
 };
 
-export function scribblesOf<Document>(document: Document): Document {
+export function notesAndDrawingsOf<Document>(document: Document): Document {
   if (!isRecord(document) || !isRecord(document["store"])) return document;
   const records = document["store"];
   const dropped = new Set(

@@ -1,7 +1,7 @@
 import {
   SECTION_COLOUR_NAMES,
   type SectionColourName,
-} from "@cvm/core/lib/planning-placements";
+} from "@cvm/core/lib/diagram-layout";
 
 export { SECTION_COLOUR_NAMES, type SectionColourName };
 

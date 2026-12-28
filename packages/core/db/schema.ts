@@ -1737,13 +1737,13 @@ export const planningDiagrams = createTable("planning_diagram", {
     .default(sql`CURRENT_TIMESTAMP`),
 });
 
-export const planningPlacements = createTable(
-  "planning_placement",
+export const diagramLayoutRows = createTable(
+  "diagram_layout",
   {
     courseId: varchar("course_id", { length: 255 })
       .notNull()
       .references(() => courses.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<PlacementKind>().notNull(),
+    kind: text("kind").$type<LayoutKind>().notNull(),
     lineageId: varchar("lineage_id", { length: 255 }).notNull(),
     dependentLineageId: varchar("dependent_lineage_id", { length: 255 })
       .notNull()
@@ -1771,21 +1771,21 @@ export const planningPlacements = createTable(
       ],
     }),
     check(
-      "planning_placement_kind_valid",
+      "diagram_layout_kind_valid",
       sql`${table.kind} IN ('goal', 'lesson', 'section', 'bend')`
     ),
     check(
-      "planning_placement_box_has_geometry",
+      "diagram_layout_box_has_geometry",
       sql`${table.kind} IN ('section', 'bend') OR (${table.x} IS NOT NULL AND ${table.y} IS NOT NULL AND ${table.w} IS NOT NULL AND ${table.h} IS NOT NULL)`
     ),
     check(
-      "planning_placement_bend_has_look",
+      "diagram_layout_bend_has_look",
       sql`(${table.kind} = 'bend') = (${table.look} IS NOT NULL AND ${table.dependentLineageId} <> '')`
     ),
   ]
 );
 
-export type PlacementKind = "goal" | "lesson" | "section" | "bend";
+export type LayoutKind = "goal" | "lesson" | "section" | "bend";
 
 export interface ArrowLook {
   kind: "arc" | "elbow";

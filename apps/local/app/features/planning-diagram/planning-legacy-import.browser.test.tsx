@@ -74,7 +74,7 @@ const parsedCanvas = readLegacyData({
 const ACTION = "Save this browser's diagram to the database";
 
 let imports: unknown[] = [];
-let placementWrites: unknown[] = [];
+let layoutWrites: unknown[] = [];
 let importAnswer: { status: number; body: unknown } = {
   status: 200,
   body: { ok: true, rev: 1, refusedLoops: [], notImported: [] },
@@ -83,15 +83,15 @@ let importAnswer: { status: number; body: unknown } = {
 beforeEach(async () => {
   await page.viewport(1440, 900);
   imports = [];
-  placementWrites = [];
+  layoutWrites = [];
   importAnswer = {
     status: 200,
     body: { ok: true, rev: 1, refusedLoops: [], notImported: [] },
   };
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
-    if (url.endsWith("/planning-placements")) {
-      placementWrites.push(JSON.parse(String(init?.body)));
+    if (url.endsWith("/diagram-layout")) {
+      layoutWrites.push(JSON.parse(String(init?.body)));
       return Response.json({ ok: true });
     }
     if (url.endsWith("/planning-import")) {
@@ -135,7 +135,7 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
                 lessonRevs: {},
               }}
               diagram={diagram}
-              placements={[]}
+              diagramLayout={[]}
               revalidate={() => {}}
             />
           </div>
@@ -244,7 +244,7 @@ describe("Save this browser's diagram to the database", () => {
       .toBeInTheDocument();
   });
 
-  it("Confirm sends one import of the Scribbles alone, saves each box as a Placement, clears this browser's legacy data and stops offering it", async () => {
+  it("Confirm sends one import of the notes and drawings alone, saves each box in the Diagram Layout, clears this browser's legacy data and stops offering it", async () => {
     holdLegacyData();
     openPage({ document: null, rev: 0 });
 
@@ -272,8 +272,8 @@ describe("Save this browser's diagram to the database", () => {
     expect(sentTypes).not.toContain("cvm-lesson");
     expect(sent).toContain("shape:note-1");
     expect(sent).toContain("shape:free-1");
-    await expect.poll(() => placementWrites.length).toBeGreaterThan(0);
-    expect(placementWrites).toContainEqual({
+    await expect.poll(() => layoutWrites.length).toBeGreaterThan(0);
+    expect(layoutWrites).toContainEqual({
       type: "place",
       kind: "goal",
       id: A,

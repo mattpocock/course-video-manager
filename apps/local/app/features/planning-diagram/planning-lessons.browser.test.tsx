@@ -211,7 +211,7 @@ describe("a Lesson box", () => {
     );
   });
 
-  it("keeps its position, and at least its size (the canvas only grows a box to fit), through a reload from its Placement", async () => {
+  it("keeps its position, and at least its size (the canvas only grows a box to fit), through a reload from its position", async () => {
     await openLessons();
     runCommand("add-missing-lessons");
     const box = lessonBoxOf("lesson-of-section-1");
@@ -311,7 +311,7 @@ describe("a Lesson that was archived", () => {
     });
   };
 
-  it("has its box taken off the canvas, and keeps its Placement for when it comes back", async () => {
+  it("has its box taken off the canvas, and keeps its position for when it comes back", async () => {
     const store = await openLessons();
     runCommand("add-missing-lessons");
     const box = lessonBoxOf("lesson-of-section-1");

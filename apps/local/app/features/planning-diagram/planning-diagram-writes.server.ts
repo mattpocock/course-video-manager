@@ -4,7 +4,7 @@ import type {
   DocumentSaveAnswer,
   PlanningDocument,
 } from "@/packages/planning-diagram/document-store";
-import type { PlacementWrite } from "@/packages/planning-diagram/placement-store";
+import type { LayoutWrite } from "@/packages/planning-diagram/diagram-layout-store";
 
 export interface PlanningDocumentSave {
   document: PlanningDocument;
@@ -28,17 +28,17 @@ export const savePlanningDiagramDocument = Effect.fn(
     );
 });
 
-export const writePlacement = Effect.fn("writePlacement")(function* (
+export const writeDiagramLayout = Effect.fn("writeDiagramLayout")(function* (
   courseId: string,
-  write: PlacementWrite
+  write: LayoutWrite
 ) {
   const diagrams = yield* PlanningDiagramOperationsService;
   switch (write.type) {
     case "place":
-      yield* diagrams.setPlacement(courseId, write.kind, write.id, write.spot);
+      yield* diagrams.setBox(courseId, write.kind, write.id, write.spot);
       return;
     case "remove":
-      yield* diagrams.removePlacement(courseId, write.kind, write.id);
+      yield* diagrams.removeBox(courseId, write.kind, write.id);
       return;
     case "colour":
       yield* diagrams.setSectionColour(courseId, write.sectionId, write.colour);

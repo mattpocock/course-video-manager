@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 import { Exit } from "effect";
 import * as schema from "../db/schema.js";
 import { DrizzleService } from "./drizzle-service.server.js";
-import { createPlanningPlacementOperations } from "./db-planning-placement-operations.server.js";
-import type { Placement } from "../lib/planning-placements.js";
+import { createDiagramLayoutOperations } from "./db-diagram-layout-operations.server.js";
+import type { LayoutRow } from "../lib/diagram-layout.js";
 import {
   run,
   runExit,
@@ -19,8 +19,8 @@ import {
 
 useRevertTestDb();
 
-const placements = () =>
-  createPlanningPlacementOperations(DrizzleService.make(testDb));
+const diagramLayout = () =>
+  createDiagramLayoutOperations(DrizzleService.make(testDb));
 
 const addGoal = async (seed: Seed, title: string, order: number) =>
   only(
@@ -36,19 +36,19 @@ const liveDraftGoals = (seed: Seed) =>
       and(eq(g.commitId, seed.draft.id), eq(g.archived, false)),
   });
 
-const at = (placement: Placement) =>
-  placement.kind === "section" || placement.kind === "bend"
-    ? placement
-    : { x: placement.x, y: placement.y, w: placement.w, h: placement.h };
+const at = (layoutRow: LayoutRow) =>
+  layoutRow.kind === "section" || layoutRow.kind === "bend"
+    ? layoutRow
+    : { x: layoutRow.x, y: layoutRow.y, w: layoutRow.w, h: layoutRow.h };
 
-describe("Placements", () => {
+describe("The Diagram Layout", () => {
   it("names a box by a row id or its Lineage, keeps its size when only moved, and gives a new box the default size", async () => {
     const seed = await seedCourse();
     const goal = await addGoal(seed, "First", 1);
-    const ops = placements();
+    const ops = diagramLayout();
 
     const placed = await run(
-      ops.setPlacement(seed.course.id, "goal", goal.id, { x: 10, y: 20 })
+      ops.setBox(seed.course.id, "goal", goal.id, { x: 10, y: 20 })
     );
     expect(placed).toMatchObject({
       kind: "goal",
@@ -57,33 +57,31 @@ describe("Placements", () => {
     expect(at(placed)).toEqual({ x: 10, y: 20, w: 260, h: 112 });
 
     await run(
-      ops.setPlacement(seed.course.id, "goal", goal.lineageId, {
+      ops.setBox(seed.course.id, "goal", goal.lineageId, {
         x: 1,
         y: 2,
         w: 300,
         h: 150,
       })
     );
-    await run(
-      ops.setPlacement(seed.course.id, "goal", goal.id, { x: 5, y: 6 })
-    );
+    await run(ops.setBox(seed.course.id, "goal", goal.id, { x: 5, y: 6 }));
     expect(
-      at(await run(ops.getPlacement(seed.course.id, "goal", goal.lineageId)))
+      at(await run(ops.getLayoutRow(seed.course.id, "goal", goal.lineageId)))
     ).toEqual({ x: 5, y: 6, w: 300, h: 150 });
 
     await run(
       ops.setSectionColour(seed.course.id, seed.kept.sectionId, "teal")
     );
-    const listed = await run(ops.listPlacements(seed.course.id));
+    const listed = await run(ops.listDiagramLayout(seed.course.id));
     expect(listed.map((p) => [p.kind, p.lineageId])).toEqual([
       ["goal", goal.lineageId],
       ["section", expect.any(String)],
     ]);
     expect(listed[1]).toMatchObject({ colour: "teal" });
 
-    await run(ops.removePlacement(seed.course.id, "goal", goal.id));
+    await run(ops.removeBox(seed.course.id, "goal", goal.id));
     const gone = await runExit(
-      ops.getPlacement(seed.course.id, "goal", goal.id)
+      ops.getLayoutRow(seed.course.id, "goal", goal.id)
     );
     expect(Exit.isFailure(gone)).toBe(true);
   });
@@ -92,7 +90,7 @@ describe("Placements", () => {
     const seed = await seedCourse();
     const a = await addGoal(seed, "First", 1);
     const b = await addGoal(seed, "Second", 2);
-    const ops = placements();
+    const ops = diagramLayout();
 
     const bent = await run(
       ops.setArrowBend(seed.course.id, a.id, b.lineageId, {
@@ -114,7 +112,7 @@ describe("Placements", () => {
         elbowMidPoint: 0.25,
       })
     );
-    const listed = await run(ops.listPlacements(seed.course.id));
+    const listed = await run(ops.listDiagramLayout(seed.course.id));
     expect(
       listed.flatMap((p) =>
         p.kind === "bend" ? [[p.lineageId, p.dependentLineageId]] : []
@@ -127,7 +125,7 @@ describe("Placements", () => {
     );
 
     await run(ops.setArrowBend(seed.course.id, a.id, b.id, null));
-    const left = await run(ops.listPlacements(seed.course.id));
+    const left = await run(ops.listDiagramLayout(seed.course.id));
     expect(
       left.flatMap((p) =>
         p.kind === "bend" ? [[p.lineageId, p.dependentLineageId]] : []
@@ -145,18 +143,18 @@ describe("Placements", () => {
     if (!other) throw new Error("no Course");
 
     const refused = await runExit(
-      placements().setPlacement(other.id, "goal", goal.id, { x: 0, y: 0 })
+      diagramLayout().setBox(other.id, "goal", goal.id, { x: 0, y: 0 })
     );
     expect(Exit.isFailure(refused)).toBe(true);
     expect(JSON.stringify(refused)).toContain("NotFoundError");
   });
 
-  it("draws a goal restored by a Revert at its last Placement, with nothing repointed", async () => {
+  it("draws a goal restored by a Revert at its last position, with nothing repointed", async () => {
     const seed = await seedCourse();
     const first = await addGoal(seed, "First", 1);
     await commit(seed.course.id, "v1");
     await run(
-      placements().setPlacement(seed.course.id, "goal", first.id, {
+      diagramLayout().setBox(seed.course.id, "goal", first.id, {
         x: 300,
         y: 40,
         w: 260,
@@ -177,7 +175,7 @@ describe("Placements", () => {
     expect(
       at(
         await run(
-          placements().getPlacement(seed.course.id, "goal", restored.id)
+          diagramLayout().getLayoutRow(seed.course.id, "goal", restored.id)
         )
       )
     ).toEqual({ x: 300, y: 40, w: 260, h: 140 });

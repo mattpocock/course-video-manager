@@ -1,4 +1,4 @@
-import type { Placement } from "@cvm/core/lib/planning-placements";
+import type { LayoutRow } from "@cvm/core/lib/diagram-layout";
 import type { PlanningGeometry } from "@/packages/planning-diagram/flags";
 
 interface Row {
@@ -6,15 +6,15 @@ interface Row {
   lineageId: string;
 }
 
-export function planningGeometryFromPlacements(
-  placements: readonly Placement[],
+export function planningGeometryFromLayout(
+  diagramLayout: readonly LayoutRow[],
   draft: {
     goals: readonly (Row & { lessonId: string | null })[];
     lessons: readonly Row[];
   }
 ): PlanningGeometry {
   const spot = (kind: "goal" | "lesson", lineageId: string) => {
-    const found = placements.find(
+    const found = diagramLayout.find(
       (p) => p.kind === kind && p.lineageId === lineageId
     );
     return found && found.kind !== "section" && found.kind !== "bend"

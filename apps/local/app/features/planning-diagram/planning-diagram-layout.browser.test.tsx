@@ -4,11 +4,11 @@ import {
   type PlanningSeed,
 } from "@/packages/planning-diagram/store";
 import {
-  createPlacementStore,
-  type PlacementStore,
-  type PlacementWrite,
-  type SavedPlacement,
-} from "@/packages/planning-diagram/placement-store";
+  createDiagramLayoutStore,
+  type DiagramLayoutStore,
+  type LayoutWrite,
+  type SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import { goalBoxes, lessonBoxes } from "./canvas-facts";
 import { readCanvasDocument } from "./planning-persistence";
@@ -63,14 +63,14 @@ const draft: PlanningSeed = {
   dependencies: [],
 };
 
-const initial: SavedPlacement[] = [
+const initial: SavedLayoutRow[] = [
   { kind: "lesson", lineageId: "lesson-lineage", x: 0, y: 0, w: 560, h: 400 },
   { kind: "goal", lineageId: "goal-a-lineage", x: 40, y: 60, w: 260, h: 112 },
   { kind: "goal", lineageId: "goal-b-lineage", x: 40, y: 200, w: 260, h: 112 },
 ];
 
-function fakePlacementRoutes(
-  saved: readonly SavedPlacement[],
+function fakeLayoutRoutes(
+  saved: readonly SavedLayoutRow[],
   seed: PlanningSeed = draft
 ) {
   const lineages = new Map<string, string>([
@@ -78,18 +78,18 @@ function fakePlacementRoutes(
     ...seed.goals.map((g): [string, string] => [g.id, g.lineageId ?? g.id]),
   ]);
   let rows = [...saved];
-  const writes: PlacementWrite[] = [];
+  const writes: LayoutWrite[] = [];
   const key = (p: { kind: string; lineageId: string }) =>
     `${p.kind}:${p.lineageId}`;
-  const save = (placement: SavedPlacement) => {
-    rows = [...rows.filter((p) => key(p) !== key(placement)), placement];
+  const save = (layoutRow: SavedLayoutRow) => {
+    rows = [...rows.filter((p) => key(p) !== key(layoutRow)), layoutRow];
   };
   return {
     writes,
     rows: () => rows,
     save,
     database: {
-      write(write: PlacementWrite) {
+      write(write: LayoutWrite) {
         writes.push(write);
         if (write.type === "place") {
           const lineageId = lineages.get(write.id) ?? write.id;
@@ -116,14 +116,14 @@ function fakePlacementRoutes(
   };
 }
 
-type Routes = ReturnType<typeof fakePlacementRoutes>;
+type Routes = ReturnType<typeof fakeLayoutRoutes>;
 
 async function open(
   routes: Routes,
   seed: PlanningSeed = draft,
   document?: PlanningDocument
 ) {
-  const placements = createPlacementStore({
+  const diagramLayout = createDiagramLayoutStore({
     saved: routes.rows(),
     database: routes.database,
     onFailed: (error) => {
@@ -132,10 +132,10 @@ async function open(
     delayMs: 0,
   });
   await openDiagramOn(createInMemoryPlanningStore(seed, { newId: nextId }), {
-    placements,
+    diagramLayout,
     document,
   });
-  return placements;
+  return diagramLayout;
 }
 
 async function drag(goalId: string, by: { x: number; y: number }) {
@@ -150,14 +150,14 @@ async function drag(goalId: string, by: { x: number; y: number }) {
   await nextFrame();
 }
 
-async function saved(placements: PlacementStore) {
-  placements.flush();
-  await placements.settled();
+async function saved(diagramLayout: DiagramLayoutStore) {
+  diagramLayout.flush();
+  await diagramLayout.settled();
 }
 
-describe("Placements on the Planning Diagram", () => {
-  it("draws each box at its Placement, keyed by Lineage", async () => {
-    await open(fakePlacementRoutes(initial));
+describe("The Diagram Layout", () => {
+  it("draws each box at its position, keyed by Lineage", async () => {
+    await open(fakeLayoutRoutes(initial));
 
     expect(boxOf("a")).toMatchObject({ x: 40, y: 60 });
     expect(boxOf("b")).toMatchObject({ x: 40, y: 200 });
@@ -166,12 +166,12 @@ describe("Placements on the Planning Diagram", () => {
     ]);
   });
 
-  it("moving a box saves that box's Placement alone, and it survives a reload", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const placements = await open(routes);
+  it("moving a box saves that box's position alone, and it survives a reload", async () => {
+    const routes = fakeLayoutRoutes(initial);
+    const diagramLayout = await open(routes);
 
     await drag("a", { x: 200, y: 120 });
-    await saved(placements);
+    await saved(diagramLayout);
 
     expect(routes.writes).toEqual([
       {
@@ -201,11 +201,11 @@ describe("Placements on the Planning Diagram", () => {
   };
 
   it("a bent arrow between two goals saves its bend by the goals' Lineages, not in the document, and keeps it through a reload", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const placements = await open(routes, withDependency);
+    const routes = fakeLayoutRoutes(initial);
+    const diagramLayout = await open(routes, withDependency);
     await nextFrame();
     await bendTheArrow({ bend: -80 });
-    await saved(placements);
+    await saved(diagramLayout);
     const document = readCanvasDocument(editor);
 
     expect(routes.writes).toEqual([
@@ -235,11 +235,11 @@ describe("Placements on the Planning Diagram", () => {
   });
 
   it("keeps an arrow's bend while the shown Draft lacks its dependency, and bends it again when the dependency is back", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const placements = await open(routes, withDependency);
+    const routes = fakeLayoutRoutes(initial);
+    const diagramLayout = await open(routes, withDependency);
     await nextFrame();
     await bendTheArrow({ kind: "elbow", elbowMidPoint: 0.25 });
-    await saved(placements);
+    await saved(diagramLayout);
 
     await open(routes, draft);
     await nextFrame();
@@ -256,22 +256,22 @@ describe("Placements on the Planning Diagram", () => {
   });
 
   it("straightening a bent arrow removes its bend", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const placements = await open(routes, withDependency);
+    const routes = fakeLayoutRoutes(initial);
+    const diagramLayout = await open(routes, withDependency);
     await nextFrame();
     await bendTheArrow({ bend: 60 });
     await bendTheArrow({ bend: 0 });
-    await saved(placements);
+    await saved(diagramLayout);
 
     expect(routes.rows().filter((row) => row.kind === "bend")).toEqual([]);
   });
 
   it("bends an arrow another writer bent, when the database is read again", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const placements = await open(routes, withDependency);
+    const routes = fakeLayoutRoutes(initial);
+    const diagramLayout = await open(routes, withDependency);
     await nextFrame();
 
-    placements.adoptDatabase([
+    diagramLayout.adoptDatabase([
       ...routes.rows(),
       {
         kind: "bend",
@@ -283,13 +283,13 @@ describe("Placements on the Planning Diagram", () => {
     await nextFrame();
 
     expect(drawnArrows()[0]).toMatchObject({ props: { bend: 30 } });
-    await saved(placements);
+    await saved(diagramLayout);
     expect(routes.writes).toEqual([]);
   });
 
   it("another writer's save of a different box neither reloads the canvas nor loses this move", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const placements = await open(routes);
+    const routes = fakeLayoutRoutes(initial);
+    const diagramLayout = await open(routes);
     const shapeA = boxOf("a").id;
 
     await drag("a", { x: 200, y: 120 });
@@ -301,21 +301,21 @@ describe("Placements on the Planning Diagram", () => {
       w: 260,
       h: 112,
     });
-    placements.adoptDatabase(routes.rows());
+    diagramLayout.adoptDatabase(routes.rows());
     await nextFrame();
 
     expect(boxOf("a")).toMatchObject({ id: shapeA, x: 240, y: 180 });
     expect(boxOf("b")).toMatchObject({ x: 200, y: 220 });
 
-    await saved(placements);
-    placements.adoptDatabase(routes.rows());
+    await saved(diagramLayout);
+    diagramLayout.adoptDatabase(routes.rows());
     await nextFrame();
     expect(boxOf("a")).toMatchObject({ id: shapeA, x: 240, y: 180 });
     expect(routes.writes.map((w) => w.type === "place" && w.id)).toEqual(["a"]);
   });
 
-  it("a Placement whose Lineage is not in the shown Draft draws nothing and raises no drift", async () => {
-    const routes = fakePlacementRoutes([
+  it("a position whose Lineage is not in the shown Draft draws nothing and raises no drift", async () => {
+    const routes = fakeLayoutRoutes([
       ...initial,
       {
         kind: "goal",
@@ -347,8 +347,8 @@ describe("Placements on the Planning Diagram", () => {
     expect(routes.writes).toEqual([]);
   });
 
-  it("a goal restored with a new id is drawn at its Lineage's last Placement", async () => {
-    const routes = fakePlacementRoutes(initial);
+  it("a goal restored with a new id is drawn at its Lineage's last position", async () => {
+    const routes = fakeLayoutRoutes(initial);
     const restored: PlanningSeed = {
       ...draft,
       goals: draft.goals.map((goal) =>
@@ -364,7 +364,7 @@ describe("Placements on the Planning Diagram", () => {
 });
 
 describe("a goal's box inside its Lesson's box", () => {
-  const away: SavedPlacement[] = [
+  const away: SavedLayoutRow[] = [
     {
       kind: "lesson",
       lineageId: "lesson-lineage",
@@ -384,8 +384,8 @@ describe("a goal's box inside its Lesson's box", () => {
     },
   ];
 
-  it("is drawn on the page at its Placement, which is relative to the box", async () => {
-    await open(fakePlacementRoutes(away));
+  it("is drawn on the page at its position, which is relative to the box", async () => {
+    await open(fakeLayoutRoutes(away));
 
     expect(boxOf("a")).toMatchObject({
       parentId: editor.getCurrentPageId(),
@@ -395,9 +395,9 @@ describe("a goal's box inside its Lesson's box", () => {
     expect(centreOf(boxOf("a").id)).toMatchObject({ x: 1170, y: 636 });
   });
 
-  it("stays put when its Lesson box is dragged, its Placement resaved relative to the box; a reload shows them in place", async () => {
-    const routes = fakePlacementRoutes(away);
-    const placements = await open(routes);
+  it("stays put when its Lesson box is dragged, its position resaved relative to the box; a reload shows them in place", async () => {
+    const routes = fakeLayoutRoutes(away);
+    const diagramLayout = await open(routes);
     const a = centreOf(boxOf("a").id);
     const b = centreOf(boxOf("b").id);
 
@@ -411,7 +411,7 @@ describe("a goal's box inside its Lesson's box", () => {
     pointer("pointer_up", { x: grab.x + 100, y: grab.y + 50 });
     await nextFrame();
     await nextFrame();
-    await saved(placements);
+    await saved(diagramLayout);
 
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
     expect(centreOf(boxOf("b").id)).toMatchObject(b);
@@ -426,9 +426,9 @@ describe("a goal's box inside its Lesson's box", () => {
     expect(centreOf(boxOf("b").id)).toMatchObject(b);
   });
 
-  it("left behind by its dragged Lesson box saves its Placement on the page", async () => {
-    const routes = fakePlacementRoutes(away);
-    const placements = await open(routes);
+  it("left behind by its dragged Lesson box saves its position on the page", async () => {
+    const routes = fakeLayoutRoutes(away);
+    const diagramLayout = await open(routes);
     const a = centreOf(boxOf("a").id);
 
     const grab = { x: 1500, y: 860 };
@@ -440,7 +440,7 @@ describe("a goal's box inside its Lesson's box", () => {
     pointer("pointer_move", { x: grab.x + 1000, y: grab.y + 600 });
     pointer("pointer_up", { x: grab.x + 1000, y: grab.y + 600 });
     for (let i = 0; i < 4; i++) await nextFrame();
-    await saved(placements);
+    await saved(diagramLayout);
 
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
     expect(
@@ -457,7 +457,7 @@ describe("a goal's box inside its Lesson's box", () => {
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
   });
 
-  it("dropped into the box saves its Placement relative to the box", async () => {
+  it("dropped into the box saves its position relative to the box", async () => {
     const withC: PlanningSeed = {
       ...draft,
       goals: [
@@ -472,7 +472,7 @@ describe("a goal's box inside its Lesson's box", () => {
         },
       ],
     };
-    const routes = fakePlacementRoutes(
+    const routes = fakeLayoutRoutes(
       [
         ...away,
         {
@@ -486,12 +486,12 @@ describe("a goal's box inside its Lesson's box", () => {
       ],
       withC
     );
-    const placements = await open(routes, withC);
+    const diagramLayout = await open(routes, withC);
     expect(boxOf("c").parentId).toBe(editor.getCurrentPageId());
 
     await drag("c", { x: 1200, y: 750 });
     await nextFrame();
-    await saved(placements);
+    await saved(diagramLayout);
 
     expect(boxOf("c")).toMatchObject({
       parentId: editor.getCurrentPageId(),

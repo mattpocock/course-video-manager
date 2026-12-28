@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { SECTION_COLOUR_NAMES } from "@cvm/core/lib/planning-placements";
+import { SECTION_COLOUR_NAMES } from "@cvm/core/lib/diagram-layout";
 import type {
   DependencyWrite,
   GoalWrite,
@@ -77,7 +77,7 @@ const BoxKind = Schema.Literal("goal", "lesson");
 const Finite = Schema.Number.pipe(Schema.finite());
 const Size = Finite.pipe(Schema.positive());
 
-export const PlacementWriteSchema = Schema.Union(
+export const LayoutWriteSchema = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("place"),
     kind: BoxKind,

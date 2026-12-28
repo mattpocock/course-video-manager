@@ -120,7 +120,7 @@ const lineageOf = async (kind: Kind, id: string): Promise<string> => {
     case "thumbnail":
     case "video-file":
     case "learning-goal-dependency":
-    case "placement":
+    case "diagram-layout":
     case "branch":
     case "branch-editor":
       throw new Error(

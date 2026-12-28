@@ -1,10 +1,10 @@
 import type { Editor, TLArrowShape, TLShape, TLShapeId } from "tldraw";
-import { STRAIGHT_ARROW } from "@cvm/core/lib/planning-placements";
+import { STRAIGHT_ARROW } from "@cvm/core/lib/diagram-layout";
 import type {
   ArrowLook,
   GoalArrowEnds,
-  PlacementStore,
-} from "@/packages/planning-diagram/placement-store";
+  DiagramLayoutStore,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
 import { readCanvasFacts } from "./canvas-facts";
 import { isMidGesture } from "./planning-sync";
@@ -33,7 +33,7 @@ interface Seen {
 
 export function attachArrowBends(
   editor: Editor,
-  deps: { state: () => PlanningState; placements: PlacementStore }
+  deps: { state: () => PlanningState; diagramLayout: DiagramLayoutStore }
 ): ArrowBends {
   const seen = new Map<TLShapeId, Seen>();
   let applying = false;
@@ -62,7 +62,10 @@ export function attachArrowBends(
   };
 
   const keptLook = (ends: GoalArrowEnds) =>
-    deps.placements.bend(ends.prerequisite.lineageId, ends.dependent.lineageId);
+    deps.diagramLayout.bend(
+      ends.prerequisite.lineageId,
+      ends.dependent.lineageId
+    );
 
   const bend = (arrow: TLArrowShape, look: ArrowLook) => {
     applying = true;
@@ -97,7 +100,7 @@ export function attachArrowBends(
       }
       if (sameLook(before.look, look)) continue;
       seen.set(arrow.id, { pair, look });
-      deps.placements.setBend(ends, look);
+      deps.diagramLayout.setBend(ends, look);
     }
   };
 
