@@ -9,15 +9,19 @@ import {
 import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { revertFromCommitList } from "./publish-page-revert.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
+import { mainHeadOf, revertFromCommitList } from "./publish-page-revert.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
-let layer: Layer.Layer<CommitOperationsService>;
+let layer: Layer.Layer<CommitOperationsService | BranchOperationsService>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
-  layer = CommitOperationsService.Default.pipe(
+  layer = Layer.merge(
+    CommitOperationsService.Default,
+    BranchOperationsService.Default
+  ).pipe(
     Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
   );
 });
@@ -27,7 +31,11 @@ beforeEach(async () => {
 });
 
 const run = <A, E>(
-  effect: Effect.Effect<A, E, CommitOperationsService | ActingUser>
+  effect: Effect.Effect<
+    A,
+    E,
+    CommitOperationsService | BranchOperationsService | ActingUser
+  >
 ) =>
   Effect.runPromise(
     effect.pipe(Effect.provide(Layer.merge(layer, ActingUser.test)))
@@ -111,5 +119,13 @@ describe("the Commit list's Revert", () => {
       "first Commit, so it has no parent"
     );
     expect(await testDb.select().from(schema.branches)).toHaveLength(1);
+  });
+
+  it("keeps main's head, so the list can tell main's Commits from the revert Branch's", async () => {
+    const seed = await seedTwoCommits();
+
+    await run(revertFromCommitList({ commitId: seed.v2.id, confirmed: true }));
+
+    expect(await run(mainHeadOf(seed.courseId))).toBe(seed.v2.id);
   });
 });

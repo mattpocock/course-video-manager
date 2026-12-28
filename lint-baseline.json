@@ -4119,8 +4119,7 @@
   },
   "apps/local/app/routes/_app.courses.$courseId.publish.tsx": {
     "local(no-comments)": 57,
-    "local(no-unsafe-as)": 2,
-    "typescript(no-non-null-assertion)": 2
+    "local(no-unsafe-as)": 2
   },
   "apps/local/app/routes/_app.courses.$courseId.sections.$sectionId.tsx": {
     "local(no-comments)": 8,

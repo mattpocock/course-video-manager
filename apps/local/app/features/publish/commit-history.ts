@@ -17,7 +17,7 @@ export interface CommitHistoryRow {
 type CommitSummary = Pick<
   WithMaker<Commit>,
   "id" | "name" | "commitState" | "createdAt" | "madeBy" | "madeByBackfilled"
-> & { readonly parents?: ReadonlyArray<unknown> };
+> & { readonly parents?: ReadonlyArray<{ readonly parentId: string }> };
 
 const madeByLabel = (commit: CommitSummary): string => {
   if (commit.madeBy === null) return "unknown User";
@@ -26,14 +26,37 @@ const madeByLabel = (commit: CommitSummary): string => {
     : commit.madeBy.name;
 };
 
+const historyOf = (
+  commits: ReadonlyArray<CommitSummary>,
+  headId: string | null
+): ReadonlySet<string> => {
+  const parentsOf = new Map(
+    commits.map((commit) => [
+      commit.id,
+      (commit.parents ?? []).map((parent) => parent.parentId),
+    ])
+  );
+  const seen = new Set<string>();
+  const pending = headId === null ? [] : [headId];
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    pending.push(...(parentsOf.get(id) ?? []));
+  }
+  return seen;
+};
+
 export const toCommitHistory = (
-  commitsNewestFirst: ReadonlyArray<CommitSummary>
-): CommitHistoryRow[] =>
-  commitsNewestFirst.map((commit) => ({
+  commitsNewestFirst: ReadonlyArray<CommitSummary>,
+  mainHeadId: string | null
+): CommitHistoryRow[] => {
+  const onMain = historyOf(commitsNewestFirst, mainHeadId);
+  return commitsNewestFirst.map((commit) => ({
     id: commit.id,
     name: commit.name,
     publishStatus: publishStatusOf(commit),
     createdAt: commit.createdAt.toISOString(),
     madeBy: madeByLabel(commit),
-    revertable: (commit.parents?.length ?? 0) > 0,
+    revertable: onMain.has(commit.id) && (commit.parents?.length ?? 0) > 0,
   }));
+};

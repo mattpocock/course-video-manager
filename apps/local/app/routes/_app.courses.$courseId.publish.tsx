@@ -50,7 +50,10 @@ import { previewRelease } from "@/services/publish-preview.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
 import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
 import { toCommitHistory } from "@/features/publish/commit-history";
-import { revertFromCommitList } from "@/services/publish-page-revert.server";
+import {
+  mainHeadOf,
+  revertFromCommitList,
+} from "@/services/publish-page-revert.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -65,14 +68,16 @@ export const loader = makeLoader({
       const commitOps = yield* CommitOperationsService;
       const publishService = yield* CoursePublishReadService;
 
-      const [course, allVersions] = yield* Effect.all(
+      const courseId = params.courseId ?? "";
+      const [course, allVersions, mainHead] = yield* Effect.all(
         [
-          courseOps.getCourseById(params.courseId!),
+          courseOps.getCourseById(courseId),
           // Metadata only: the page reads the Draft's id and meta and
           // the previous Commit's name. Loading every Commit's full tree
           // (every Clip and Chapter of every past release) here cost seconds
           // and grew with each publish.
-          commitOps.getDraftAndCommits(params.courseId!),
+          commitOps.getDraftAndCommits(courseId),
+          mainHeadOf(courseId),
         ],
         { concurrency: "unbounded" }
       );
@@ -206,7 +211,7 @@ export const loader = makeLoader({
                       }
                     : null,
               },
-        commitHistory: toCommitHistory(commits),
+        commitHistory: toCommitHistory(commits, mainHead),
         previousVersionName: previousVersion?.name ?? null,
         withTodo: pagePosition(withTodo, true),
         withoutTodo: pagePosition(withoutTodo, false),

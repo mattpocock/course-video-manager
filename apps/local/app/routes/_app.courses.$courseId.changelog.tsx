@@ -4,7 +4,10 @@ import { generateChangelog } from "@/services/changelog-service";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
-import { revertFromCommitList } from "@/services/publish-page-revert.server";
+import {
+  mainHeadOf,
+  revertFromCommitList,
+} from "@/services/publish-page-revert.server";
 import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
 import { toCommitHistory } from "@/features/publish/commit-history";
 import { isCommit } from "@cvm/core/services/commit";
@@ -22,11 +25,12 @@ export const loader = makeLoader({
       const commitOps = yield* CommitOperationsService;
 
       const courseId = params.courseId ?? "";
-      const [repo, commits, listed] = yield* Effect.all(
+      const [repo, commits, listed, mainHead] = yield* Effect.all(
         [
           courseOps.getCourseById(courseId),
           commitOps.getCommitsWithStructure(courseId),
           commitOps.getDraftAndCommits(courseId),
+          mainHeadOf(courseId),
         ],
         { concurrency: "unbounded" }
       );
@@ -35,7 +39,7 @@ export const loader = makeLoader({
       return {
         repo,
         changelog,
-        commitHistory: toCommitHistory(listed.filter(isCommit)),
+        commitHistory: toCommitHistory(listed.filter(isCommit), mainHead),
       };
     }),
 });
