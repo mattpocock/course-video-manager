@@ -65,8 +65,8 @@ export function HeadCommitPanel({
       <p className="font-medium">Publish the head Commit</p>
       <p className="text-sm text-muted-foreground">
         {head.name}
-        {head.description ? ` — ${head.description}` : ""}. Releases this Commit
-        as it stands: no new Commit, and no Autofill.
+        {head.description ? ` — ${head.description.replace(/\.$/, "")}` : ""}.
+        Releases this Commit as it stands: no new Commit, and no Autofill.
       </p>
       <p className="text-sm">
         Publish Status:{" "}
