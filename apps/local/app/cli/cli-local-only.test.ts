@@ -163,6 +163,23 @@ describe("on a box that is not the author's", () => {
     expect(result.stdout).toBe("");
   });
 
+  it("refuses cvm course duplicate", async () => {
+    const result = await run([
+      "course",
+      "duplicate",
+      "--name",
+      "Copy",
+      await courseIdOf(),
+    ]);
+
+    expect(result.exitCode).toBe(7);
+    expect(failureOf(result)).toMatchObject({
+      _tag: "LocalOnlyCommandError",
+      command: "cvm course duplicate",
+    });
+    expect(result.stdout).toBe("");
+  });
+
   it("refuses cvm course readiness", async () => {
     const result = await run(["course", "readiness", await courseIdOf()]);
 
