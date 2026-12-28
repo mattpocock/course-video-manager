@@ -242,13 +242,20 @@ const bringMainDraftAlong = (
     );
   });
 
-const mergeUnderLock = (tx: Database, changeRequestId: string) =>
+const mergeUnderLock = (
+  tx: Database,
+  changeRequestId: string,
+  approvalNote: string | null
+) =>
   Effect.gen(function* () {
     const found = yield* changeRequestNamed(tx, changeRequestId);
     yield* lockCourseForVersionMutation(tx, found.courseId);
     yield* authorize(tx, "change-request.merge", found.courseId);
     const cr = yield* changeRequestNamed(tx, changeRequestId);
     if (cr.state !== "open") return yield* refusal(cr, "not-open");
+    if ((yield* ActingUser).kind === "agent" && approvalNote === null) {
+      return yield* refusal(cr, "approval-note-required");
+    }
     const { branch, draftId } = yield* openBranchNamed(
       tx,
       cr.courseId,
@@ -291,18 +298,24 @@ const mergeUnderLock = (tx: Database, changeRequestId: string) =>
 
 export const mergeChangeRequest = Effect.fn("mergeChangeRequest")(function* (
   db: Database,
-  changeRequestId: string
+  changeRequestId: string,
+  approvalNote: string | null = null
 ) {
+  const note =
+    approvalNote === null || approvalNote.trim() === ""
+      ? null
+      : approvalNote.trim();
   yield* withDbTransaction(db, (tx) =>
     asOneEdit(
       tx,
-      offTheTargetBranch(mergeUnderLock(tx, changeRequestId)),
+      offTheTargetBranch(mergeUnderLock(tx, changeRequestId, note)),
       (mergeCommitId) => [
         {
           kind: "change-request",
           id: changeRequestId,
           action: "merge",
           commitId: mergeCommitId,
+          note,
         },
         {
           kind: "commit",

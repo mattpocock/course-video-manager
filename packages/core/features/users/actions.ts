@@ -11,6 +11,7 @@ export const ACTIONS = [
   "branch.delete",
   "branch.editor.manage",
   "members.manage",
+  "course.settings.manage",
   "users.manage",
   "login-link.create",
   "agent.create",
@@ -45,6 +46,7 @@ export const isCourseAction = (action: Action): action is CourseAction =>
 
 export const PERSON_ONLY_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "users.manage",
+  "course.settings.manage",
   "login-link.create",
   "members.manage",
   "agent.create",
@@ -57,6 +59,15 @@ const ANY_PERSON_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "agent-key.create",
   "login.approve",
 ]);
+
+export const AGENT_GATED_ACTIONS: ReadonlySet<Action> = new Set<Action>([
+  "change-request.merge",
+  "publish",
+]);
+
+export interface CourseSettings {
+  readonly agentsMayMerge: boolean;
+}
 
 export interface Rights {
   readonly canMerge: boolean;
@@ -103,9 +114,17 @@ const holdsCourseRight = (
 export const decide = (
   subject: Subject,
   action: Action,
-  membership: Rights | null
+  membership: Rights | null,
+  course: CourseSettings | null = null
 ): boolean => {
   if (!mayAct(subject, action)) return false;
+  if (
+    subject.kind === "agent" &&
+    AGENT_GATED_ACTIONS.has(action) &&
+    course?.agentsMayMerge !== true
+  ) {
+    return false;
+  }
   if (action === "self") return true;
   if (subject.kind === "person" && ANY_PERSON_ACTIONS.has(action)) return true;
   if (actsAsAdmin(subject)) return true;

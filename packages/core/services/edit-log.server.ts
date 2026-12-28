@@ -66,6 +66,7 @@ export type EditTarget =
 export type RecordEditInput = EditTarget & {
   readonly action: EditAction;
   readonly commitId?: string | null;
+  readonly note?: string | null;
 };
 
 interface Resolved {
@@ -428,6 +429,7 @@ export const recordEdit = Effect.fn("recordEdit")(function* (
       entityLineage: resolved.lineage,
       action: input.action,
       commitId: input.commitId ?? null,
+      note: input.note ?? null,
     })
   );
 });
@@ -511,6 +513,7 @@ export interface EditLogEntry {
   readonly action: EditAction;
   readonly commitId: string | null;
   readonly jobId: string | null;
+  readonly note: string | null;
   readonly backfilled: boolean;
 }
 
@@ -556,6 +559,7 @@ export const createEditLogOperations = (db: Database) => {
       action: edit.action,
       commitId: edit.commitId,
       jobId: edit.jobId,
+      note: edit.note,
       backfilled: edit.backfilled,
     }));
   });

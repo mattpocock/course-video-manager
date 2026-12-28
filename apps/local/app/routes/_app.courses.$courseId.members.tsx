@@ -24,13 +24,22 @@ export const loader = makeLoader({
       const members = yield* CourseMemberOperationsService;
       const course = yield* courseOps.getCourseById(params.courseId ?? "");
       return {
-        course: { id: course.id, name: course.name },
+        course: {
+          id: course.id,
+          name: course.name,
+          agentsMayMerge: course.agentsMayMerge,
+        },
         members: yield* members.listMembers({ courseId: course.id }),
       };
     }),
 });
 
 const Flag = Schema.optional(Schema.Literal("yes", "no"));
+
+const AgentsForm = Schema.Struct({
+  intent: Schema.Literal("agents"),
+  agentsMayMerge: Schema.Literal("yes", "no"),
+});
 
 const MemberForm = Schema.Struct({
   intent: Schema.Literal("add", "set", "remove"),
@@ -47,7 +56,17 @@ export const action = makeAction({
   effect: ({ payload, params }) =>
     Effect.gen(function* () {
       const members = yield* CourseMemberOperationsService;
-      const form = yield* Schema.decodeUnknown(MemberForm)(payload);
+      const form = yield* Schema.decodeUnknown(
+        Schema.Union(AgentsForm, MemberForm)
+      )(payload);
+      if (form.intent === "agents") {
+        const courseOps = yield* CourseOperationsService;
+        yield* courseOps.setCourseSettings({
+          repoId: params.courseId ?? "",
+          agentsMayMerge: form.agentsMayMerge === "yes",
+        });
+        return { error: null };
+      }
       const input = {
         courseId: params.courseId ?? "",
         person: form.person.trim(),
@@ -94,6 +113,36 @@ function RightToggle({
         )
       }
     />
+  );
+}
+
+function AgentsMayMergeToggle({ checked }: { checked: boolean }) {
+  const fetcher = useFetcher<typeof action>();
+  const error = fetcher.data?.error ?? null;
+  return (
+    <div className="mb-6">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          aria-label="Agents may merge Change Requests"
+          checked={checked}
+          disabled={fetcher.state !== "idle"}
+          onChange={() =>
+            void fetcher.submit(
+              { intent: "agents", agentsMayMerge: checked ? "no" : "yes" },
+              { method: "post" }
+            )
+          }
+        />
+        Agents may merge Change Requests
+      </label>
+      <p className="text-xs text-muted-foreground mt-1">
+        Off, only a Person merges or Publishes. On, an Agent whose owner holds
+        Can Merge merges, with a note of where the approval was given, and one
+        whose owner holds Can Publish Publishes. Admins set it.
+      </p>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
   );
 }
 
@@ -183,6 +232,7 @@ export default function CourseMembers(props: Route.ComponentProps) {
           and Revert; Can Publish lets them Publish. Admins hold every right
           without being listed.
         </p>
+        <AgentsMayMergeToggle checked={course.agentsMayMerge} />
         <AddMemberForm />
         {members.length === 0 ? (
           <p className="text-muted-foreground">No Members yet.</p>

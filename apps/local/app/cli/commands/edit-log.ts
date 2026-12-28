@@ -42,6 +42,8 @@ OUTPUT FIELDS (one JSON object per line)
   action      What was done (see --action).
   commitId    The Commit a commit, revert or publish made or named.
   jobId       The Job that made it, when one did (reserved).
+  note        Why it was allowed, when it needed a reason: an Agent's
+              approval note on a Change Request merge. null otherwise.
   backfilled  true for an Edit written by the migration, not at write time.
 
 EXAMPLES
