@@ -24,8 +24,11 @@ import {
 } from "./lesson-videos";
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import { PlanningRuntimeProvider } from "./planning-context";
-import { loadCanvasDocument, loadPlacedCanvas } from "./planning-persistence";
-import type { PlacementStore } from "@/packages/planning-diagram/placement-store";
+import { loadPlacedCanvas } from "./planning-persistence";
+import {
+  createDiagramLayoutStore,
+  type DiagramLayoutStore,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
   createPlanningRuntime,
@@ -137,6 +140,17 @@ export const nextFrame = () =>
 
 export const nextId = () => `new-${++ids}`;
 let ids = 0;
+let lastLayout: DiagramLayoutStore | null = null;
+const inMemoryLayout = () =>
+  createDiagramLayoutStore({
+    saved: [],
+    database: { write: () => Promise.resolve() },
+    onFailed: (error) => {
+      throw error;
+    },
+    delayMs: 0,
+  });
+
 export async function openDiagram(): Promise<PlanningStore> {
   return openDiagramOn(createInMemoryPlanningStore(seed, { newId: nextId }));
 }
@@ -147,7 +161,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     descriptions?: DescriptionVisibility;
     videos?: VideosByLesson;
     document?: PlanningDocument;
-    placements?: PlacementStore;
+    diagramLayout?: DiagramLayoutStore;
   } = {}
 ): Promise<Store> {
   editor.menus.clearOpenMenus();
@@ -155,16 +169,17 @@ export async function openDiagramOn<Store extends PlanningStore>(
   editor.run(() => editor.deleteShapes([...editor.getCurrentPageShapeIds()]), {
     history: "ignore",
   });
-  if (options.placements) {
-    loadPlacedCanvas(
-      editor,
-      options.document ?? null,
-      store.getState(),
-      options.placements
-    );
-  } else if (options.document) {
-    loadCanvasDocument(editor, options.document, store.getState());
-  }
+  const diagramLayout =
+    options.diagramLayout ??
+    (options.document ? lastLayout : null) ??
+    inMemoryLayout();
+  lastLayout = diagramLayout;
+  loadPlacedCanvas(
+    editor,
+    options.document ?? null,
+    store.getState(),
+    diagramLayout
+  );
   loops = [];
   deleteRequests = [];
   addVideoRequests = [];
@@ -178,9 +193,9 @@ export async function openDiagramOn<Store extends PlanningStore>(
     onLessonDeleteRefused: () => {},
     descriptions: options.descriptions,
     videos: lessonVideos,
-    placements: options.placements,
+    diagramLayout,
   });
-  if (!options.document && !options.placements) runtime.layOutEverything();
+  if (!options.document && !options.diagramLayout) runtime.layOutEverything();
   editor.clearHistory();
   showRuntime(runtime);
   await nextFrame();

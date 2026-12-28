@@ -64,10 +64,8 @@ describe("computeDrift", () => {
   it("reports nothing when the canvas and the store agree", () => {
     expect(computeDrift(inSync, store)).toEqual({
       unplacedGoals: [],
-      deletedGoalBoxes: [],
       renamedBoxes: [],
       unplacedLessons: [],
-      deletedLessonBoxes: [],
     });
   });
 
@@ -75,23 +73,6 @@ describe("computeDrift", () => {
     const drift = computeDrift(goalsOnly([box("b")]), store);
 
     expect(drift.unplacedGoals.map((g) => g.id)).toEqual(["a", "c"]);
-  });
-
-  it("marks a box whose goal was deleted", () => {
-    const drift = computeDrift(
-      goalsOnly(
-        [box("a"), box("b"), box("gone")],
-        [
-          { arrowId: "shape:ab", prerequisiteId: "a", dependentId: "b" },
-          { arrowId: "shape:bx", prerequisiteId: "b", dependentId: "gone" },
-        ]
-      ),
-      store
-    );
-
-    expect(drift.deletedGoalBoxes).toEqual([
-      { shapeId: "shape:gone", goalId: "gone" },
-    ]);
   });
 
   it("flags a box whose goal was renamed elsewhere until the new title is seen", () => {
@@ -126,17 +107,6 @@ describe("computeDrift", () => {
 
       expect(drift.unplacedLessons).toEqual([
         { id: "lesson-s1", sectionId: "s1", title: "Reading types" },
-      ]);
-    });
-
-    it("marks a box whose Lesson is gone (archived) as deleted", () => {
-      const archived = {
-        ...store,
-        lessons: store.lessons.filter((l) => l.id !== "lesson-s1-b"),
-      };
-
-      expect(computeDrift(inSync, archived).deletedLessonBoxes).toEqual([
-        { shapeId: "shape:lesson-s1-b", lessonId: "lesson-s1-b" },
       ]);
     });
   });

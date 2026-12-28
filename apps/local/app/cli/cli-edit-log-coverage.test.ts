@@ -43,7 +43,7 @@ const READS = new Set(
     "edit-log/listEdits search/search",
     "course/getCourses course/getArchivedCourses course/getVersionGraph",
     "course/getCourseById course/getCourseWithSlimClipsById",
-    "course/getPlanningDiagram course/listPlacements course/getPlacement",
+    "course/getPlanningDiagram course/listDiagramLayout course/getLayoutRow",
     "course/getFootageByRole course/getActiveTimeByActivity",
     "course/getVideoTranscripts course-member/listMembers",
     "commit/getDraftAndCommits commit/getDraftOrCommitById",

@@ -192,9 +192,9 @@ export const WRITES: Record<string, Write> = {
       e.recordVideoFileEdit(w.lessonVideoId, "create")
     ),
   },
-  "/rpc/course/setPlacement": {
+  "/rpc/course/setBox": {
     write: call(PlanningDiagramOperationsService, (p, w) =>
-      p.setPlacement(w.courseId, "lesson", w.lessonId, { x: 1, y: 2 })
+      p.setBox(w.courseId, "lesson", w.lessonId, { x: 1, y: 2 })
     ),
   },
   "/rpc/course/setSectionColour": {

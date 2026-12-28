@@ -1,5 +1,5 @@
 import { createShapeId, type Editor, type TLShapeId } from "tldraw";
-import { lessonBoxShapeId } from "./box-placements";
+import { lessonBoxShapeId } from "./box-layout";
 import type {
   PlanningGoal,
   PlanningLesson,

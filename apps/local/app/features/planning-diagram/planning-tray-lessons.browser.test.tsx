@@ -311,8 +311,8 @@ describe("Add Lesson in a Section header's menu", () => {
     await store.settled();
     await nextFrame();
 
+    await nextFrame();
     expect(lessonBoxOf("saved-fresh")).toBeDefined();
-    expect(current().drift.get().deletedLessonBoxes).toEqual([]);
   });
 });
 
