@@ -56,7 +56,6 @@ export function makeLesson(
     description: null,
     icon: "watch" as const,
     priority: 2,
-    dependencies: [],
     authoringStatus: "todo" as const,
     rev: 0,
     order: 0,

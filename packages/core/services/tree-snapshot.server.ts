@@ -61,7 +61,6 @@ const NOT_FIELDS: Record<
     why: {
       sectionId: PARENT,
       previousCommitLessonId: "points at the parent Commit's row",
-      dependencies: "compared as Lesson Dependency relations, by Lineage",
       order: ORDER,
       archived: ARCHIVED,
     },
@@ -437,42 +436,19 @@ export const loadTreeSnapshot = Effect.fn("loadTreeSnapshot")(function* (
     };
   });
 
-  const dependencyIds = [
-    ...new Set(rows.lessonRows.flatMap((lesson) => lesson.dependencies ?? [])),
-  ].filter((id) => !lineageOf.has(id));
-  const elsewhere =
-    dependencyIds.length === 0
-      ? []
-      : yield* tryDb(() =>
-          db
-            .select({ id: lessons.id, lineageId: lessons.lineageId })
-            .from(lessons)
-            .where(inArray(lessons.id, dependencyIds))
-        );
-  const lessonLineageOf = new Map([
-    ...lineageOf,
-    ...elsewhere.map((row) => [row.id, row.lineageId] as const),
-  ]);
-
   const relation = (
     kind: TreeRelation["kind"],
     fromId: string,
-    toId: string,
-    lineages: ReadonlyMap<string, string> = lineageOf
+    toId: string
   ): TreeRelation[] => {
-    const from = lineages.get(fromId);
-    const to = lineages.get(toId);
+    const from = lineageOf.get(fromId);
+    const to = lineageOf.get(toId);
     return from === undefined || to === undefined ? [] : [{ kind, from, to }];
   };
 
   const relations: TreeRelation[] = [
     ...rows.goalDependencies.flatMap((d) =>
       relation("learningGoalDependency", d.dependentId, d.prerequisiteId)
-    ),
-    ...rows.lessonRows.flatMap((lesson) =>
-      (lesson.dependencies ?? []).flatMap((id) =>
-        relation("lessonDependency", lesson.id, id, lessonLineageOf)
-      )
     ),
     ...rows.chapterGoals.flatMap((link) =>
       relation("chapterLearningGoal", link.chapterId, link.learningGoalId)

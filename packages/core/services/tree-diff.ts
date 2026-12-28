@@ -13,7 +13,6 @@ export type TreeEntityKind = (typeof TREE_ENTITY_KINDS)[number];
 
 export const TREE_RELATION_KINDS = [
   "learningGoalDependency",
-  "lessonDependency",
   "chapterLearningGoal",
 ] as const;
 
@@ -261,7 +260,6 @@ export const RELATION_ENDS: Record<
   readonly [TreeEntityKind, TreeEntityKind]
 > = {
   learningGoalDependency: ["learningGoal", "learningGoal"],
-  lessonDependency: ["lesson", "lesson"],
   chapterLearningGoal: ["chapter", "learningGoal"],
 };
 
