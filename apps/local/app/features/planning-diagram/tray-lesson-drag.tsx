@@ -37,12 +37,10 @@ import type { PlanningRuntime } from "./planning-runtime";
 const OVERLAY_ATTRIBUTE = "data-tray-lesson-overlay";
 
 interface TrayLessonDragState {
-  dragging: boolean;
   dropIndicator: LessonDrop | null;
 }
 
 const TrayLessonDragContext = createContext<TrayLessonDragState>({
-  dragging: false,
   dropIndicator: null,
 });
 
@@ -129,10 +127,7 @@ export function TrayLessonDrag({
       onDragCancel={drag.onDragCancel}
     >
       <TrayLessonDragContext.Provider
-        value={{
-          dragging: drag.activeLesson !== null,
-          dropIndicator: drag.dropIndicator,
-        }}
+        value={{ dropIndicator: drag.dropIndicator }}
       >
         <div ref={trayRef} className="flex min-h-0 flex-1 flex-col">
           {children}

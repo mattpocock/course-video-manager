@@ -9,6 +9,10 @@ import {
   type PlanningDocument,
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
+import type {
+  LayoutWrite,
+  SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningVideo, VideosByLesson } from "./lesson-videos";
 import { PlanningDiagramPage } from "./planning-diagram-page";
 
@@ -30,16 +34,25 @@ const seed: PlanningSeed = {
   dependencies: [],
 };
 
+const isPlaceWrite = (
+  write: unknown
+): write is Extract<LayoutWrite, { type: "place" }> =>
+  typeof write === "object" &&
+  write !== null &&
+  "type" in write &&
+  write.type === "place";
+
 let server: {
   videos: PlanningVideo[];
   document: PlanningDocument | null;
   rev: number;
+  diagramLayout: SavedLayoutRow[];
 };
 let revalidations = 0;
 
 beforeEach(async () => {
   await page.viewport(1440, 900);
-  server = { videos: [], document: null, rev: 0 };
+  server = { videos: [], document: null, rev: 0, diagramLayout: [] };
   revalidations = 0;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
@@ -56,7 +69,16 @@ beforeEach(async () => {
       server.videos.push(video);
       return Response.json({ videoId: video.id });
     }
-    if (url.endsWith("/planning-placements")) {
+    if (url.endsWith("/diagram-layout")) {
+      const write: unknown = JSON.parse(String(init?.body));
+      if (isPlaceWrite(write)) {
+        server.diagramLayout = [
+          ...server.diagramLayout.filter(
+            (p) => p.kind !== write.kind || p.lineageId !== write.id
+          ),
+          { kind: write.kind, lineageId: write.id, ...write.spot },
+        ];
+      }
       return Response.json({ ok: true });
     }
     if (url.endsWith("/planning-diagram")) {
@@ -83,7 +105,8 @@ afterEach(() => {
 
 function openPage(
   videos: VideosByLesson,
-  diagram: SavedPlanningDocument = { document: null, rev: 0 }
+  diagram: SavedPlanningDocument = { document: null, rev: 0 },
+  diagramLayout: SavedLayoutRow[] = []
 ) {
   const router = createMemoryRouter(
     [
@@ -107,7 +130,7 @@ function openPage(
                 lessonRevs: {},
               }}
               diagram={diagram}
-              placements={[]}
+              diagramLayout={diagramLayout}
               revalidate={() => {
                 revalidations += 1;
               }}
@@ -124,6 +147,12 @@ function openPage(
 }
 
 const tray = () => page.getByRole("complementary");
+
+const onCanvas = () => {
+  const element = document.querySelector(".tl-container");
+  if (!element) throw new Error("no canvas");
+  return page.elementLocator(element);
+};
 
 async function dropLessonOnCanvas() {
   const heading = tray().getByRole("heading", { name: "Synthetic Lesson" });
@@ -144,12 +173,12 @@ async function dropLessonOnCanvas() {
   canvas.dispatchEvent(new DragEvent("dragover", at));
   canvas.dispatchEvent(new DragEvent("drop", at));
   await expect
-    .element(page.getByText("Synthetic Lesson", { exact: true }))
+    .element(onCanvas().getByText("Synthetic Lesson", { exact: true }))
     .toBeInTheDocument();
 }
 
 const lessonBox = async () => {
-  const title = page.getByText("Synthetic Lesson", { exact: true });
+  const title = onCanvas().getByText("Synthetic Lesson", { exact: true });
   await expect.element(title).toBeInTheDocument();
   const element = title.element().closest(".tl-shape");
   if (!element) throw new Error("no Lesson box");
@@ -175,10 +204,13 @@ it("Add Video creates a Video in the Lesson, listed in its box and still there a
   expect(revalidations).toBeGreaterThan(0);
 
   cleanup();
-  await expect.poll(() => JSON.stringify(server.document)).toContain(LESSON);
+  await expect
+    .poll(() => server.diagramLayout.map((p) => p.lineageId))
+    .toContain(LESSON);
   openPage(
     { [LESSON]: server.videos },
-    { document: server.document, rev: server.rev }
+    { document: server.document, rev: server.rev },
+    server.diagramLayout
   );
 
   await expect

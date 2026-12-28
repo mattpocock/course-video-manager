@@ -20,14 +20,18 @@ import { log } from "@/packages/log";
 import { createDatabasePlanningStore } from "@/packages/planning-diagram/database-store";
 import {
   createPlanningDocumentStore,
+  type PlanningDocument,
   type PlanningDocumentStore,
   type SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
-import type { PlanningSeed } from "@/packages/planning-diagram/store";
+import type {
+  PlanningSeed,
+  PlanningState,
+} from "@/packages/planning-diagram/store";
 import {
-  createPlacementStore,
-  type SavedPlacement,
-} from "@/packages/planning-diagram/placement-store";
+  createDiagramLayoutStore,
+  type SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
@@ -45,13 +49,14 @@ import {
   planningPageReducer,
 } from "./planning-page-reducer";
 import { planningPaletteCommands } from "./planning-palette";
+import { legacyBoxLayout } from "./box-layout";
 import {
   autosaveCanvas,
   forgetReadLegacyStorage,
   importLegacy,
   loadPlacedCanvas,
   planningDocumentDatabase,
-  planningPlacementDatabase,
+  diagramLayoutDatabase,
   readCanvasDocument,
   readLegacyStorage,
 } from "./planning-persistence";
@@ -125,7 +130,7 @@ export function PlanningDiagramPage({
   videos,
   draft,
   diagram,
-  placements,
+  diagramLayout,
   revalidate,
   branchParam = null,
   readOnly = false,
@@ -136,7 +141,7 @@ export function PlanningDiagramPage({
   videos: VideosByLesson;
   draft: PlanningDraft | null;
   diagram: SavedPlanningDocument;
-  placements: readonly SavedPlacement[];
+  diagramLayout: readonly SavedLayoutRow[];
   revalidate: () => void;
   branchParam?: string | null;
   readOnly?: boolean;
@@ -175,12 +180,12 @@ export function PlanningDiagramPage({
     })
   );
   useEffect(() => store.adoptDatabase(seed), [store, seed]);
-  const [placementStore] = useState(() =>
-    createPlacementStore({
-      saved: placements,
+  const [layoutStore] = useState(() =>
+    createDiagramLayoutStore({
+      saved: diagramLayout,
       database: readOnly
         ? READ_ONLY_PLACEMENTS
-        : planningPlacementDatabase(courseId),
+        : diagramLayoutDatabase(courseId),
       onFailed: (error) => {
         log.error("Couldn't save a box's position", error);
         toast.error("Couldn't save where that box is.");
@@ -188,8 +193,8 @@ export function PlanningDiagramPage({
     })
   );
   useEffect(
-    () => placementStore.adoptDatabase(placements),
-    [placementStore, placements]
+    () => layoutStore.adoptDatabase(diagramLayout),
+    [layoutStore, diagramLayout]
   );
   const diagramRef = useRef(diagram);
   diagramRef.current = diagram;
@@ -313,10 +318,12 @@ export function PlanningDiagramPage({
     const documents = documentsRef.current;
     documents?.flush();
     await documents?.settled();
+    const layout = legacyLayout(diff.request.document, store.getState());
     const answer = await importLegacy(
       courseId,
       {
         ...diff.request,
+        document: layout.notesAndDrawings,
         rev: documents?.rev() ?? diagramRef.current.rev,
       },
       branchParam
@@ -327,25 +334,19 @@ export function PlanningDiagramPage({
       return false;
     }
     forgetReadLegacyStorage(courseId, legacy);
-    if (answer.rev !== null && diff.request.document) {
+    for (const { box, spot } of layout.diagramLayout)
+      layoutStore.place(box, spot);
+    if (answer.rev !== null && layout.notesAndDrawings) {
       documents?.adoptDatabase({
-        document: diff.request.document,
+        document: layout.notesAndDrawings,
         rev: answer.rev,
       });
     }
     revalidateRef.current();
-    const describe = (loop: readonly string[]) =>
-      runtimeRef.current?.describeLoop(loop) ?? "";
-    const left = [
-      ...answer.refusedLoops.map(
-        (loop) => `Not saved, it would close a loop: ${describe(loop)}`
-      ),
-      ...(answer.notImported.length > 0
-        ? [
-            `${plural(answer.notImported.length, "dependency", "dependencies")} not saved: a goal changed elsewhere.`,
-          ]
-        : []),
-    ];
+    const left = leftUnsaved(
+      answer,
+      (loop) => runtimeRef.current?.describeLoop(loop) ?? ""
+    );
     if (left.length === 0) toast.success("Saved this browser's diagram.");
     else toast.warning(`Saved this browser's diagram. ${left.join(" ")}`);
     return true;
@@ -404,7 +405,7 @@ export function PlanningDiagramPage({
           onLessonDeleteRefused: (message) => toast.error(message),
           descriptions,
           videos: lessonVideos,
-          placements: placementStore,
+          diagramLayout: layoutStore,
         });
         runtimeRef.current = created;
         setRuntime(created);
@@ -417,12 +418,7 @@ export function PlanningDiagramPage({
           const running = runtimeRef.current;
           running?.dispose();
           try {
-            loadPlacedCanvas(
-              editor,
-              document,
-              store.getState(),
-              placementStore
-            );
+            loadPlacedCanvas(editor, document, store.getState(), layoutStore);
           } catch (error) {
             log.error("Couldn't load the saved Planning Diagram", error);
             toast.error("Couldn't load the saved Planning Diagram.");
@@ -444,14 +440,14 @@ export function PlanningDiagramPage({
       firstLoad = false;
       documentsRef.current = documents;
       if (!diagramRef.current.document) {
-        loadPlacedCanvas(editor, null, store.getState(), placementStore);
+        loadPlacedCanvas(editor, null, store.getState(), layoutStore);
       }
       startRuntime();
       editor.clearHistory();
       if (readOnly) editor.updateInstanceState({ isReadonly: true });
       const stopSaving = readOnly
         ? () => {}
-        : autosaveCanvas(editor, documents, placementStore);
+        : autosaveCanvas(editor, documents, layoutStore);
       return () => {
         stopSaving();
         documents.dispose();
@@ -465,7 +461,7 @@ export function PlanningDiagramPage({
     [
       courseId,
       store,
-      placementStore,
+      layoutStore,
       dispatch,
       descriptions,
       lessonVideos,
@@ -618,4 +614,34 @@ function PlanningHeader({
       </header>
     </>
   );
+}
+
+function legacyLayout(
+  document: PlanningDocument | null,
+  state: PlanningState
+): Pick<ReturnType<typeof legacyBoxLayout>, "diagramLayout"> & {
+  notesAndDrawings: PlanningDocument | null;
+} {
+  return document
+    ? legacyBoxLayout(document, state)
+    : { notesAndDrawings: null, diagramLayout: [] };
+}
+
+function leftUnsaved(
+  answer: {
+    refusedLoops: readonly (readonly string[])[];
+    notImported: readonly unknown[];
+  },
+  describe: (loop: readonly string[]) => string
+): string[] {
+  return [
+    ...answer.refusedLoops.map(
+      (loop) => `Not saved, it would close a loop: ${describe(loop)}`
+    ),
+    ...(answer.notImported.length > 0
+      ? [
+          `${plural(answer.notImported.length, "dependency", "dependencies")} not saved: a goal changed elsewhere.`,
+        ]
+      : []),
+  ];
 }

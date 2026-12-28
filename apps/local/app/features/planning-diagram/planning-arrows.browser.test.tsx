@@ -118,11 +118,11 @@ const ab = { prerequisiteId: "a", dependentId: "b" };
 const bc = { prerequisiteId: "b", dependentId: "c" };
 
 describe("arrows between goal boxes, drawn from the dependencies", () => {
-  it("stores the arrow between goals, and draws a dependency added elsewhere on reload", async () => {
+  it("never stores an arrow between goals, and draws a dependency added elsewhere on reload", async () => {
     const server = fakePlanningRoutes();
     await openDiagramOnDatabase(server);
     const saved = readCanvasDocument(editor);
-    expect(storedArrows(saved)).toHaveLength(3);
+    expect(storedArrows(saved)).toEqual([]);
 
     await server.database.writeDependency({
       type: "add-dependency",
@@ -146,10 +146,7 @@ describe("arrows between goal boxes, drawn from the dependencies", () => {
     await openDiagramOnDatabase(server, saved);
 
     expect(arrowCount()).toBe(1);
-    expect(arrowBetween("a", "b")).toMatchObject({
-      id: drawn.id,
-      props: { bend: 120 },
-    });
+    expect(arrowBetween("a", "b")).toMatchObject({ props: { bend: 120 } });
   });
 
   it("keeps an elbow arrow's midpoint through a save and a reload", async () => {
@@ -168,7 +165,6 @@ describe("arrows between goal boxes, drawn from the dependencies", () => {
 
     expect(arrowCount()).toBe(1);
     expect(arrowBetween("a", "b")).toMatchObject({
-      id: drawn.id,
       props: { kind: "elbow", elbowMidPoint: 0.25 },
     });
   });
@@ -239,7 +235,7 @@ describe("arrows between goal boxes, drawn from the dependencies", () => {
     await nextFrame();
     await nextFrame();
     const saved = readCanvasDocument(editor);
-    expect(storedArrows(saved)).toHaveLength(6);
+    expect(storedArrows(saved)).toHaveLength(3);
 
     await openDiagramOnDatabase(server, saved);
 

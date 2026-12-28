@@ -1,9 +1,9 @@
 import { Args, Command, Options } from "@effect/cli";
 import { Effect } from "effect";
 import {
-  PLACEMENT_KINDS,
+  LAYOUT_KINDS,
   SECTION_COLOUR_NAMES,
-} from "@cvm/core/lib/planning-placements";
+} from "@cvm/core/lib/diagram-layout";
 import { PlanningDiagramOperationsService } from "@/services/db-planning-diagram-operations.server";
 import { detail, emitNdjson, emitObject, parseError } from "@/cli/helpers";
 import { entityIdArg, entityIdOption } from "@/cli/entity-id";
@@ -11,13 +11,13 @@ import {
   COLOUR_HELP,
   GET_HELP,
   LIST_HELP,
-  PLACEMENT_HELP,
+  DIAGRAM_LAYOUT_HELP,
   SET_HELP,
-} from "./placement.help";
+} from "./diagram-layout.help";
 
 const course = entityIdOption("course", "course");
 const ref = Args.text({ name: "id-or-lineage" });
-const anyKind = Options.choice("kind", PLACEMENT_KINDS);
+const anyKind = Options.choice("kind", LAYOUT_KINDS);
 const boxKind = Options.choice("kind", ["goal", "lesson"]);
 const size = (name: "width" | "height") =>
   Options.float(name).pipe(
@@ -33,7 +33,7 @@ const listCmd = Command.make(
   ({ courseId }) =>
     Effect.gen(function* () {
       const ops = yield* PlanningDiagramOperationsService;
-      yield* emitNdjson(yield* ops.listPlacements(courseId));
+      yield* emitNdjson(yield* ops.listDiagramLayout(courseId));
     })
 ).pipe(Command.withDescription(detail(LIST_HELP)));
 
@@ -43,7 +43,7 @@ const getCmd = Command.make(
   ({ courseId, kind, ref: id }) =>
     Effect.gen(function* () {
       const ops = yield* PlanningDiagramOperationsService;
-      yield* emitObject(yield* ops.getPlacement(courseId, kind, id));
+      yield* emitObject(yield* ops.getLayoutRow(courseId, kind, id));
     })
 ).pipe(Command.withDescription(detail(GET_HELP)));
 
@@ -65,12 +65,12 @@ const setCmd = Command.make(
       if ([width, height].some((v) => v !== undefined && !(v > 0))) {
         return yield* parseError(
           "--width and --height must be positive",
-          "placement"
+          "diagram-layout"
         );
       }
       const ops = yield* PlanningDiagramOperationsService;
       yield* emitObject(
-        yield* ops.setPlacement(courseId, kind, id, {
+        yield* ops.setBox(courseId, kind, id, {
           x,
           y,
           w: width,
@@ -94,7 +94,7 @@ const colourCmd = Command.make(
     })
 ).pipe(Command.withDescription(detail(COLOUR_HELP)));
 
-export const placementCommand = Command.make("placement").pipe(
-  Command.withDescription(detail(PLACEMENT_HELP)),
+export const diagramLayoutCommand = Command.make("diagram-layout").pipe(
+  Command.withDescription(detail(DIAGRAM_LAYOUT_HELP)),
   Command.withSubcommands([listCmd, getCmd, setCmd, colourCmd])
 );

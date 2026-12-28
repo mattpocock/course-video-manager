@@ -86,10 +86,10 @@ beforeEach(async () => {
   s = await seed();
 });
 
-describe("cvm placement", () => {
-  it("sets a goal's Placement by its Lineage and reads it back by its id", async () => {
+describe("cvm diagram-layout", () => {
+  it("sets a goal's position by its Lineage and reads it back by its id", async () => {
     const set = await run([
-      "placement",
+      "diagram-layout",
       "set",
       "--course",
       s.courseId,
@@ -112,7 +112,7 @@ describe("cvm placement", () => {
     });
 
     const get = await run([
-      "placement",
+      "diagram-layout",
       "get",
       "--course",
       s.courseId,
@@ -128,10 +128,10 @@ describe("cvm placement", () => {
     });
   });
 
-  it("resizes a Lesson's box, keeps its size when only moved, and lists every Placement", async () => {
+  it("resizes a Lesson's box, keeps its size when only moved, and lists the whole Diagram Layout", async () => {
     const at = (...flags: string[]) =>
       run([
-        "placement",
+        "diagram-layout",
         "set",
         "--course",
         s.courseId,
@@ -143,7 +143,7 @@ describe("cvm placement", () => {
     await at("--left", "0", "--top", "0", "--width", "600", "--height", "400");
     await at("--left", "50", "--top", "60");
     await run([
-      "placement",
+      "diagram-layout",
       "colour",
       "--course",
       s.courseId,
@@ -153,7 +153,7 @@ describe("cvm placement", () => {
     ]);
 
     const listed = ndjson(
-      (await run(["placement", "list", s.courseId])).stdout
+      (await run(["diagram-layout", "list", s.courseId])).stdout
     );
     expect(listed).toEqual([
       expect.objectContaining({
@@ -172,9 +172,9 @@ describe("cvm placement", () => {
     ]);
   });
 
-  it("exits 2 for a box with no Placement, and for a Lineage the Course doesn't have", async () => {
+  it("exits 2 for a box with no position, and for a Lineage the Course doesn't have", async () => {
     const unplaced = await run([
-      "placement",
+      "diagram-layout",
       "get",
       "--course",
       s.courseId,
@@ -183,10 +183,12 @@ describe("cvm placement", () => {
       "goal-lineage",
     ]);
     expect(unplaced.exitCode).toBe(2);
-    expect(failureOf(unplaced).message).toContain("has no Placement");
+    expect(failureOf(unplaced).message).toContain(
+      "has no box on the Planning Diagram"
+    );
 
     const unknown = await run([
-      "placement",
+      "diagram-layout",
       "set",
       "--course",
       s.courseId,

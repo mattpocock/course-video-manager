@@ -1,10 +1,27 @@
-import type { PlacementKind } from "../db/schema.js";
+import type { ArrowLook, LayoutKind } from "../db/schema.js";
 
-export type { PlacementKind };
+export type { ArrowLook, LayoutKind };
 
-export type BoxKind = Exclude<PlacementKind, "section">;
+export type LineageKind = Exclude<LayoutKind, "bend">;
 
-export const PLACEMENT_KINDS = ["goal", "lesson", "section"] as const;
+export type BoxKind = Exclude<LineageKind, "section">;
+
+export const STRAIGHT_ARROW: ArrowLook = {
+  kind: "arc",
+  bend: 0,
+  elbowMidPoint: 0.5,
+};
+
+export const isStraightArrow = (look: ArrowLook) =>
+  look.kind === STRAIGHT_ARROW.kind &&
+  look.bend === STRAIGHT_ARROW.bend &&
+  look.elbowMidPoint === STRAIGHT_ARROW.elbowMidPoint;
+
+export const LAYOUT_KINDS = [
+  "goal",
+  "lesson",
+  "section",
+] as const satisfies readonly LineageKind[];
 
 export const DEFAULT_BOX_SIZE: Record<BoxKind, { w: number; h: number }> = {
   goal: { w: 260, h: 112 },
@@ -39,11 +56,18 @@ export interface BoxGeometry {
   h: number;
 }
 
-export type Placement =
+export type LayoutRow =
   | ({ kind: BoxKind; lineageId: string; updatedAt: Date } & BoxGeometry)
   | {
       kind: "section";
       lineageId: string;
       colour: SectionColourName | null;
+      updatedAt: Date;
+    }
+  | {
+      kind: "bend";
+      lineageId: string;
+      dependentLineageId: string;
+      look: ArrowLook;
       updatedAt: Date;
     };

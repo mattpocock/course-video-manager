@@ -13,11 +13,11 @@ colours) is saved per Course in `planning_diagram`.
   `New learning goal` button (a new goal has no Lesson). Then each Section,
   its Lessons in order, and under each Lesson its goals with no box. A Lesson
   with no box is a dashed, draggable row: drag it onto the canvas (or click
-  it) to place its box with those goals inside it. A placed Lesson is listed
-  only while it still has goals with no box, with a filled `Placed` pill.
-  Each listed Lesson has a grip: dragging it lists every Lesson (placed ones
-  too, with `Placed`) and shows a line in the Section's colour where it will
-  land. Let go in its own Section and it takes that place (WRITES the Draft's
+  it) to place its box with those goals inside it. Every Lesson is listed, in
+  Course order: a placed one with a filled `Placed` pill, and clicking it
+  selects its box and brings it into view (placing nothing). Each Lesson has
+  a grip: dragging it shows a line in the Section's colour where it will
+  land, and a placed Lesson's box stays where it is. Let go in its own Section and it takes that place (WRITES the Draft's
   `lesson` order, as `Move Up/Down` does); let go in another Section and it
   moves there, at the line, its goals with it (WRITES the Draft's `lesson`
   section and order, then reads the Draft back: if the Lesson the line was
@@ -61,8 +61,8 @@ colours) is saved per Course in `planning_diagram`.
   `learning_goal.lesson_id`; a drop that changes nothing writes nothing. A
   centre inside two boxes keeps the old Lesson, and so does a goal whose
   Lesson has no box. A goal box is never a child shape of a Lesson box; a
-  goal in a Lesson with a box has its Placement relative to the box, so
-  dragging a Lesson box moves only the box and writes its Placement and its
+  goal in a Lesson with a box has its position relative to the box, so
+  dragging a Lesson box moves only the box and writes its position and its
   goals' (resizing it moves nothing; alt-drag copies only the box). Making, placing, moving or resizing a Lesson box, or its
   automatic grow, puts a goal whose centre it alone now covers in that Lesson,
   and a goal of its Lesson the box leaves behind leaves it, staying where it
@@ -219,7 +219,7 @@ graph` shows it, after a reload too;
   `lesson_id` is null, and their boxes are where they were after a reload;
 - after `learning-goal set-lesson` moves a placed goal to another placed
   Lesson, a refocus draws its box inside the new Lesson's box, with no flag;
-- dragging a Lesson box writes its `planning_placement` row and its goals'
+- dragging a Lesson box writes its `diagram_layout` row and its goals'
   rows (still relative x/y), the goals don't move, and a reload shows them
   where they were;
 - the Ledger shows the server writing only `learning_goal` (renames, Lessons),

@@ -1,8 +1,12 @@
-# TLC on the TLA+ specs in specs/tla/, whenever a spec or the script that
-# checks them changes. A PR runs the fast set (`pnpm tla:check`); main and a
-# manual run check every model (`pnpm tla:check --full`), decision
-# mattpocock/personal-wiki#1217. Not part of `check`: no other job reads
+# TLC on the TLA+ specs in specs/tla/, whenever a spec, the script that checks
+# them, or the code they model changes (decisions mattpocock/personal-wiki#1217
+# and #1226). A PR runs the fast set (`pnpm tla:check`), and also the full set
+# (`pnpm tla:check --full`) when it touches PlanningDiagram.tla or Planning
+# Diagram membership code: the `membership` job's filter decides. Main and a
+# manual run check every model. Not part of `check`: no other job reads
 # specs/tla/, and TLC needs Java, which no other job installs.
+#
+# The `paths` lists below are the same in both triggers: keep them in step.
 name: TLA+
 
 on:
@@ -11,12 +15,26 @@ on:
       - "specs/tla/**"
       - "scripts/tla-check.sh"
       - ".github/workflows/tla.yml"
+      # The code the specs model.
+      - "apps/local/app/features/planning-diagram/**"
+      - "apps/local/app/packages/planning-diagram/**"
+      - "apps/local/app/packages/lesson-reorder/**"
+      - "apps/local/app/routes/_app.courses.$courseId.planning.tsx"
+      - "apps/local/app/routes/api.courses.$courseId.planning-*.ts"
+      - "packages/core/services/db-planning-*.server.ts"
   push:
     branches: [main]
     paths:
       - "specs/tla/**"
       - "scripts/tla-check.sh"
       - ".github/workflows/tla.yml"
+      # The code the specs model.
+      - "apps/local/app/features/planning-diagram/**"
+      - "apps/local/app/packages/planning-diagram/**"
+      - "apps/local/app/packages/lesson-reorder/**"
+      - "apps/local/app/routes/_app.courses.$courseId.planning.tsx"
+      - "apps/local/app/routes/api.courses.$courseId.planning-*.ts"
+      - "packages/core/services/db-planning-*.server.ts"
   workflow_dispatch:
 
 concurrency:
@@ -50,9 +68,41 @@ jobs:
           key: tla2tools-${{ hashFiles('scripts/tla-check.sh') }}
       - run: pnpm tla:check
 
+  # Does this PR touch Learning Goal membership? If so it runs the full model
+  # before merge, not an hour after it on main.
+  membership:
+    name: membership (specs/tla)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      full: ${{ steps.filter.outputs.membership }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          list-files: shell
+          filters: |
+            membership:
+              - "specs/tla/PlanningDiagram.tla"
+              - "specs/tla/PlanningDiagram.cfg"
+              - "apps/local/app/features/planning-diagram/box-placements.ts"
+              - "apps/local/app/features/planning-diagram/lesson-box-upkeep.ts"
+              - "apps/local/app/features/planning-diagram/lesson-membership.ts"
+              - "apps/local/app/features/planning-diagram/goal-containment.ts"
+              - "apps/local/app/packages/planning-diagram/flags.ts"
+      - run: 'echo "Full PlanningDiagram model on this PR: ${{ steps.filter.outputs.membership }} (${{ steps.filter.outputs.membership_files }})"'
+
   tlc-full:
     name: tlc full (specs/tla)
-    if: github.event_name != 'pull_request'
+    needs: membership
+    # On main and a manual run `membership` is skipped, and the full set runs.
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request'
+      || needs.membership.outputs.full == 'true')
     runs-on: ubuntu-latest
     # No budget for TLC: 360 minutes is the most GitHub allows a job.
     timeout-minutes: 360

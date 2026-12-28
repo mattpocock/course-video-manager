@@ -1,4 +1,4 @@
-import { and, asc, eq, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import { courseMembers, courses } from "../db/schema.js";
@@ -39,6 +39,27 @@ export interface MemberRightsInput {
   readonly canMerge?: boolean;
   readonly canPublish?: boolean;
 }
+
+export interface PersonSummary {
+  readonly name: string;
+  readonly displayName: string;
+}
+
+export interface MembersPageCourse {
+  readonly id: string;
+  readonly name: string;
+  readonly agentsMayMerge: boolean;
+}
+
+export type MembersPage =
+  | {
+      readonly kind: "manage";
+      readonly course: MembersPageCourse;
+      readonly members: ReadonlyArray<CourseMember>;
+      readonly admins: ReadonlyArray<PersonSummary>;
+      readonly addable: ReadonlyArray<PersonSummary>;
+    }
+  | { readonly kind: "read"; readonly course: MembersPageCourse };
 
 export interface MemberInput {
   readonly courseId: string;
@@ -299,7 +320,69 @@ export const createCourseMemberOperations = (db: Database) => {
     return rows.map(toMember);
   });
 
-  return { addMember, setMemberRights, removeMember, listMembers };
+  const membersPage = Effect.fn("membersPage")(function* (courseId: string) {
+    yield* authorize(db, "course.read", courseId);
+    const [course] = yield* tryDb(() =>
+      db
+        .select({
+          id: courses.id,
+          name: courses.name,
+          agentsMayMerge: courses.agentsMayMerge,
+        })
+        .from(courses)
+        .where(eq(courses.id, courseId))
+    );
+    if (!course) {
+      return yield* new NotFoundError({
+        type: "course",
+        params: { courseId },
+        message: `No Course ${courseId}`,
+      });
+    }
+    const manages = yield* authorize(db, "members.manage", courseId).pipe(
+      Effect.as(true),
+      Effect.catchTag("NotAllowedError", () => Effect.succeed(false))
+    );
+    if (!manages) {
+      const page: MembersPage = { kind: "read", course };
+      return page;
+    }
+    const members = yield* listMembers({ courseId });
+    const people = yield* tryDb(() =>
+      db
+        .select({
+          name: users.name,
+          displayName: users.displayName,
+          isAdmin: users.isAdmin,
+        })
+        .from(users)
+        .where(and(eq(users.kind, "person"), isNull(users.deactivatedAt)))
+        .orderBy(asc(users.name))
+    );
+    const memberNames = new Set(members.map((m) => m.user));
+    const summary = ({ name, displayName }: PersonSummary): PersonSummary => ({
+      name,
+      displayName,
+    });
+    const page: MembersPage = {
+      kind: "manage",
+      course,
+      members,
+      admins: people.filter((p) => p.isAdmin).map(summary),
+      addable: people
+        .filter((p) => !p.isAdmin && !memberNames.has(p.name))
+        .map(summary),
+    };
+    return page;
+  });
+
+  return {
+    addMember,
+    setMemberRights,
+    removeMember,
+    listMembers,
+    membersPage,
+  };
 };
 
 export class CourseMemberOperationsService extends Effect.Service<CourseMemberOperationsService>()(

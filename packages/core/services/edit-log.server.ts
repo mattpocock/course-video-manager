@@ -30,6 +30,7 @@ import {
   MAIN_BRANCH,
   type EditAction,
   type EditEntityKind,
+  editEntityKindOf,
 } from "../db/schema-edit.js";
 import { toDate } from "../features/time/clock.js";
 import { ActingUser } from "./acting-user.js";
@@ -45,7 +46,7 @@ const tryDb = <A>(fn: () => Promise<A>) =>
 
 export type RowEditKind = Exclude<
   EditEntityKind,
-  "placement" | "branch-editor"
+  "diagram-layout" | "branch-editor"
 >;
 
 export type EditTarget =
@@ -54,7 +55,7 @@ export type EditTarget =
       readonly id: string;
     }
   | {
-      readonly kind: "placement";
+      readonly kind: "diagram-layout";
       readonly lineage: string;
       readonly courseId: string;
     }
@@ -152,7 +153,7 @@ const resolveTarget = (
   db: Database,
   target: EditTarget
 ): Effect.Effect<Resolved | undefined, UnknownDBServiceError> => {
-  if (target.kind === "placement") {
+  if (target.kind === "diagram-layout") {
     return Effect.succeed({
       lineage: target.lineage,
       courseId: target.courseId,
@@ -557,7 +558,7 @@ export const createEditLogOperations = (db: Database) => {
       user,
       courseId: edit.courseId,
       branch: edit.branch,
-      kind: edit.entityKind,
+      kind: editEntityKindOf(edit.entityKind),
       lineage: edit.entityLineage,
       action: edit.action,
       commitId: edit.commitId,

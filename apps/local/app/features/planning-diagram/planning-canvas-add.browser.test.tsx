@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "@vitest/browser/context";
 import { createDatabasePlanningStore } from "@/packages/planning-diagram/database-store";
 import {
-  createPlacementStore,
-  type PlacementWrite,
-  type SavedPlacement,
-} from "@/packages/planning-diagram/placement-store";
+  createDiagramLayoutStore,
+  type LayoutWrite,
+  type SavedLayoutRow,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import {
   createInMemoryPlanningStore,
   type PlanningSeed,
@@ -167,7 +167,7 @@ describe("right-clicking empty canvas", () => {
 });
 
 describe("a Lesson box added before the database names the Lesson", () => {
-  it("saves its Placement under the saved Lesson, so a reload draws it there", async () => {
+  it("saves its position under the saved Lesson, so a reload draws it there", async () => {
     let answer: (lessonId: string) => void = () => {};
     const store = createDatabasePlanningStore({
       seed,
@@ -187,8 +187,8 @@ describe("a Lesson box added before the database names the Lesson", () => {
       onFailed: () => {},
       revalidate: () => {},
     });
-    const writes: PlacementWrite[] = [];
-    const placements = createPlacementStore({
+    const writes: LayoutWrite[] = [];
+    const diagramLayout = createDiagramLayoutStore({
       saved: [],
       database: {
         write: (write) => {
@@ -201,7 +201,7 @@ describe("a Lesson box added before the database names the Lesson", () => {
       },
       delayMs: 0,
     });
-    await openDiagramOn(store, { placements });
+    await openDiagramOn(store, { diagramLayout });
 
     const at = await rightClickEmptyCanvasAnsweringItsPagePoint();
     await submenu("planning-add-lesson-here").hover();
@@ -210,8 +210,8 @@ describe("a Lesson box added before the database names the Lesson", () => {
     answer("saved-lesson");
     await store.settled();
     await nextFrame();
-    placements.flush();
-    await placements.settled();
+    diagramLayout.flush();
+    await diagramLayout.settled();
 
     const saved = writes.filter(
       (w) => w.type === "place" && w.id === "saved-lesson"
@@ -221,11 +221,11 @@ describe("a Lesson box added before the database names the Lesson", () => {
     if (write?.type !== "place") throw new Error("no place write");
     expect(near(write.spot.x, at.x) && near(write.spot.y, at.y)).toBe(true);
 
-    const reloaded: SavedPlacement[] = [
+    const reloaded: SavedLayoutRow[] = [
       { kind: "lesson", lineageId: "saved-lesson", ...write.spot },
     ];
     await openDiagramOn(store, {
-      placements: createPlacementStore({
+      diagramLayout: createDiagramLayoutStore({
         saved: reloaded,
         database: { write: () => Promise.resolve() },
         onFailed: () => {},

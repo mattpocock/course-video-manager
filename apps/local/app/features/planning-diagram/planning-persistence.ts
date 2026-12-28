@@ -1,11 +1,18 @@
 import { Either, Schema } from "effect";
 import { withBranch } from "@/features/branch-bar/branch-param";
 import {
+  getArrowBindings,
+  getArrowTerminalsInArrowSpace,
   getSnapshot,
+  isShapeId,
   loadSnapshot,
   type Editor,
+  type TLArrowShape,
+  type TLBinding,
+  type TLShape,
   type TLStoreSnapshot,
 } from "tldraw";
+import { notesAndDrawingsOf } from "@cvm/core/lib/planning-notes-and-drawings";
 import { httpRequest } from "@/packages/http";
 import { readStored, removeStoredByPrefix } from "@/hooks/use-local-storage";
 import {
@@ -16,19 +23,13 @@ import {
   type PlanningDocumentStore,
 } from "@/packages/planning-diagram/document-store";
 import type {
-  PlacementDatabase,
-  PlacementStore,
-} from "@/packages/planning-diagram/placement-store";
+  LayoutDatabase,
+  DiagramLayoutStore,
+} from "@/packages/planning-diagram/diagram-layout-store";
 import type { PlanningState } from "@/packages/planning-diagram/store";
-import { withoutStaleGoalArrows } from "./stored-goal-arrows";
-import {
-  flattenGoalBoxes,
-  markGoalBoxesOnPage,
-  placeBoxes,
-  rekeyBoxes,
-  savedSpotOf,
-} from "./box-placements";
+import { placeBoxes } from "./box-layout";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
+import { isLessonShape } from "./lesson-shape-type";
 import type {
   LegacyData,
   LegacyImport,
@@ -62,65 +63,145 @@ export function planningDocumentDatabase(courseId: string): DocumentDatabase {
   };
 }
 
+const parkedBindings = new WeakMap<Editor, TLBinding[]>();
+
+const isArrowShape = (shape: TLShape | undefined): shape is TLArrowShape =>
+  shape?.type === "arrow";
+
+function withArrowEndsWhereTheyAre(
+  editor: Editor,
+  document: PlanningDocument
+): PlanningDocument {
+  const boundToBox = new Set(
+    Object.values(document.store).flatMap((record) => {
+      if (!isRecord(record) || record["typeName"] !== "binding") return [];
+      const toId = record["toId"];
+      const fromId = record["fromId"];
+      if (typeof toId !== "string" || typeof fromId !== "string") return [];
+      const target = isShapeId(toId) ? editor.getShape(toId) : undefined;
+      return target && (isLearningGoalShape(target) || isLessonShape(target))
+        ? [fromId]
+        : [];
+    })
+  );
+  if (boundToBox.size === 0) return document;
+  const store = { ...document.store };
+  for (const arrowId of boundToBox) {
+    const arrow = isShapeId(arrowId) ? editor.getShape(arrowId) : undefined;
+    const record = store[arrowId];
+    if (!isArrowShape(arrow) || !isRecord(record)) continue;
+    const ends = getArrowTerminalsInArrowSpace(
+      editor,
+      arrow,
+      getArrowBindings(editor, arrow)
+    );
+    const props = isRecord(record["props"]) ? record["props"] : {};
+    store[arrowId] = {
+      ...record,
+      props: {
+        ...props,
+        start: { x: ends.start.x, y: ends.start.y },
+        end: { x: ends.end.x, y: ends.end.y },
+      },
+    };
+  }
+  return { ...document, store };
+}
+
+function withParkedBindings(
+  editor: Editor,
+  document: PlanningDocument
+): PlanningDocument {
+  const parked = parkedBindings.get(editor) ?? [];
+  if (parked.length === 0) return document;
+  const boundEnds = new Set(
+    Object.values(document.store).flatMap((record) =>
+      isRecord(record) && record["typeName"] === "binding"
+        ? [`${String(record["fromId"])}:${terminalOf(record)}`]
+        : []
+    )
+  );
+  const back = parked.filter(
+    (binding) =>
+      binding.fromId in document.store &&
+      !boundEnds.has(`${binding.fromId}:${terminalOf(binding)}`)
+  );
+  if (back.length === 0) return document;
+  return {
+    ...document,
+    store: {
+      ...document.store,
+      ...Object.fromEntries(back.map((binding) => [binding.id, binding])),
+    },
+  };
+}
+
+const terminalOf = (record: unknown) => {
+  const props = isRecord(record) ? record["props"] : undefined;
+  return isRecord(props) ? String(props["terminal"]) : "";
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 export const readCanvasDocument = (editor: Editor): PlanningDocument =>
-  getSnapshot(editor.store).document;
+  withParkedBindings(
+    editor,
+    notesAndDrawingsOf(
+      withArrowEndsWhereTheyAre(editor, getSnapshot(editor.store).document)
+    )
+  );
 
 const isStoreSnapshot = (value: unknown): value is TLStoreSnapshot =>
   isPlanningDocument(value);
 
-export function loadCanvasDocument(
-  editor: Editor,
-  document: PlanningDocument,
-  state: PlanningState
-) {
-  const kept = flattenGoalBoxes(
-    withoutStaleGoalArrows(document, state.dependencies)
-  ).document;
-  if (!isStoreSnapshot(kept)) return;
-  loadSnapshot(editor.store, { document: kept });
-  editor.run(() => markGoalBoxesOnPage(editor), { history: "ignore" });
-}
+const isBindingRecord = (record: unknown): record is TLBinding =>
+  isRecord(record) &&
+  record["typeName"] === "binding" &&
+  typeof record["fromId"] === "string" &&
+  typeof record["toId"] === "string";
 
 export function loadPlacedCanvas(
   editor: Editor,
   document: PlanningDocument | null,
   state: PlanningState,
-  placements: PlacementStore
+  diagramLayout: DiagramLayoutStore
 ) {
-  let placedOnPage: ReadonlySet<string> = new Set();
+  let toBoxes: TLBinding[] = [];
   if (document) {
-    const flattened = flattenGoalBoxes(
-      rekeyBoxes(withoutStaleGoalArrows(document, state.dependencies), state)
+    const notesAndDrawings = notesAndDrawingsOf(document);
+    toBoxes = Object.values(notesAndDrawings.store).flatMap((record) =>
+      isBindingRecord(record) && !(record.toId in notesAndDrawings.store)
+        ? [record]
+        : []
     );
-    placedOnPage = flattened.placedOnPage;
-    if (isStoreSnapshot(flattened.document))
-      loadSnapshot(editor.store, { document: flattened.document });
+    const toBoxIds = new Set<string>(toBoxes.map((binding) => binding.id));
+    const loadable = {
+      ...notesAndDrawings,
+      store: Object.fromEntries(
+        Object.entries(notesAndDrawings.store).filter(
+          ([id]) => !toBoxIds.has(id)
+        )
+      ),
+    };
+    if (isStoreSnapshot(loadable))
+      loadSnapshot(editor.store, { document: loadable });
   }
-  editor.run(() => markGoalBoxesOnPage(editor), { history: "ignore" });
-  placeBoxes(editor, state, placements, { adoptUnplaced: true, placedOnPage });
-  resaveGoalsPlacedOnPage(editor, state, placements, placedOnPage);
+  placeBoxes(editor, state, diagramLayout);
+  const drawn = toBoxes.filter(
+    (binding) =>
+      editor.getShape(binding.toId) && editor.getShape(binding.fromId)
+  );
+  if (drawn.length > 0)
+    editor.run(() => editor.store.put(drawn), { history: "ignore" });
+  parkedBindings.set(
+    editor,
+    toBoxes.filter((binding) => !drawn.includes(binding))
+  );
 }
 
-function resaveGoalsPlacedOnPage(
-  editor: Editor,
-  state: PlanningState,
-  placements: PlacementStore,
-  placedOnPage: ReadonlySet<string>
-) {
-  for (const shape of editor.getCurrentPageShapes()) {
-    if (!isLearningGoalShape(shape) || !placedOnPage.has(shape.props.goalId))
-      continue;
-    const goal = state.goals.find((g) => g.id === shape.props.goalId);
-    if (!goal) continue;
-    placements.place(
-      { kind: "goal", lineageId: goal.lineageId ?? goal.id, id: goal.id },
-      savedSpotOf(editor, state, shape)
-    );
-  }
-}
-
-export function planningPlacementDatabase(courseId: string): PlacementDatabase {
-  const url = `/api/courses/${encodeURIComponent(courseId)}/planning-placements`;
+export function diagramLayoutDatabase(courseId: string): LayoutDatabase {
+  const url = `/api/courses/${encodeURIComponent(courseId)}/diagram-layout`;
   return {
     async write(write) {
       const response = await httpRequest(url, {
@@ -137,11 +218,11 @@ export function planningPlacementDatabase(courseId: string): PlacementDatabase {
 export function autosaveCanvas(
   editor: Editor,
   documents: PlanningDocumentStore,
-  placements?: PlacementStore
+  diagramLayout?: DiagramLayoutStore
 ): () => void {
   const flush = () => {
     documents.flush();
-    placements?.flush();
+    diagramLayout?.flush();
   };
   const stopListening = editor.store.listen(() => documents.changed(), {
     scope: "document",

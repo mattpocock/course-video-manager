@@ -5,6 +5,7 @@ import * as schema from "@/db/schema";
 import { ClipOperationsService } from "@/services/db-clip-operations.server";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
+import type { EditEntityKind } from "@cvm/core/db/schema-edit";
 import {
   createTestDb,
   truncateAllTables,
@@ -39,7 +40,7 @@ beforeEach(async () => {
   s = await seedWrite(testDb);
 });
 
-type Kind = (typeof schema.edits.$inferSelect)["entityKind"];
+type Kind = EditEntityKind;
 type Action = (typeof schema.edits.$inferSelect)["action"];
 
 const firstOf = async <T>(rows: Promise<T[]>): Promise<T> => {
@@ -120,7 +121,7 @@ const lineageOf = async (kind: Kind, id: string): Promise<string> => {
     case "thumbnail":
     case "video-file":
     case "learning-goal-dependency":
-    case "placement":
+    case "diagram-layout":
     case "branch":
     case "branch-editor":
       throw new Error(

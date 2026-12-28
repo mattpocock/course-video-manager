@@ -33,7 +33,7 @@ export const EDIT_ENTITY_KINDS = [
   "video-file",
   "learning-goal-dependency",
   "planning-diagram",
-  "placement",
+  "diagram-layout",
   "branch",
   "branch-editor",
   "conflict",
@@ -41,6 +41,17 @@ export const EDIT_ENTITY_KINDS = [
 ] as const;
 
 export type EditEntityKind = (typeof EDIT_ENTITY_KINDS)[number];
+
+export const STORED_EDIT_ENTITY_KINDS = [
+  ...EDIT_ENTITY_KINDS,
+  "placement",
+] as const;
+
+export type StoredEditEntityKind = (typeof STORED_EDIT_ENTITY_KINDS)[number];
+
+export const editEntityKindOf = (
+  stored: StoredEditEntityKind
+): EditEntityKind => (stored === "placement" ? "diagram-layout" : stored);
 
 export const EDIT_ACTIONS = [
   "create",
@@ -79,7 +90,7 @@ export const edits = createTable(
     userId: varchar("user_id", { length: 255 }).notNull(),
     courseId: varchar("course_id", { length: 255 }),
     branch: text("branch").notNull().default(MAIN_BRANCH),
-    entityKind: text("entity_kind").$type<EditEntityKind>().notNull(),
+    entityKind: text("entity_kind").$type<StoredEditEntityKind>().notNull(),
     entityLineage: varchar("entity_lineage", { length: 255 }).notNull(),
     action: text("action").$type<EditAction>().notNull(),
     commitId: varchar("commit_id", { length: 255 }),
@@ -95,7 +106,7 @@ export const edits = createTable(
     }),
     check(
       "edit_entity_kind_valid",
-      sql`${table.entityKind} IN (${quoted(EDIT_ENTITY_KINDS)})`
+      sql`${table.entityKind} IN (${quoted(STORED_EDIT_ENTITY_KINDS)})`
     ),
     check(
       "edit_action_valid",

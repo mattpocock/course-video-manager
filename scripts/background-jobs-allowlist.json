@@ -119,7 +119,7 @@
     {
       "file": "apps/local/app/features/planning-diagram/planning-persistence.ts",
       "count": 3,
-      "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal; POSTs one box's Placement to the app's own planning-placements route action a moment after the author moves it; and POSTs the author's one-time import of the diagram this browser kept before the database did to the app's own planning-import route action when he confirms it. Not outbound."
+      "reason": "Browser: POSTs the Course's Planning Diagram document, at the Rev it last read, to the app's own planning-diagram route action a moment after the author edits the canvas, and answers its Stale Write refusal; POSTs one box's position, a Section's colour or a goal arrow's bend to the app's own diagram-layout route action a moment after the author moves it; and POSTs the author's one-time import of the diagram this browser kept before the database did to the app's own planning-import route action when he confirms it. Not outbound."
     },
     {
       "file": "apps/local/app/routes/api.auth.dropbox.callback.ts",
