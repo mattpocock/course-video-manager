@@ -10,7 +10,8 @@ import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
-import { mainHeadOf, revertFromCommitList } from "./publish-page-revert.server";
+import { revertFromCommitList } from "./publish-page-revert.server";
+import { mainHeadOf } from "./main-head.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;

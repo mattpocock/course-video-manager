@@ -1,7 +1,5 @@
 import { Effect } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
-import { MAIN_BRANCH_NAME } from "@cvm/core/services/commit";
 import type { CommitListRevertResult } from "@/features/publish/revert-action";
 
 const refused = (error: { message: string }): CommitListRevertResult => ({
@@ -33,12 +31,3 @@ export const revertFromCommitList = (input: {
       NotAllowedError: (error) => Effect.succeed(refused(error)),
     })
   );
-
-export const mainHeadOf = Effect.fn("mainHeadOf")(function* (courseId: string) {
-  const branchOps = yield* BranchOperationsService;
-  const branches = yield* branchOps.listBranches(courseId);
-  const main = branches.find(
-    (branch) => branch.name === MAIN_BRANCH_NAME && branch.state === "open"
-  );
-  return main?.head?.id ?? null;
-});
