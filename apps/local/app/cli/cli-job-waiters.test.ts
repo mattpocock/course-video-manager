@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import {
   describe,
   it,
@@ -43,7 +44,8 @@ const fakeProbe = Layer.succeed(FootageProbe, {
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   const jobsLayer = JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb))),
+    Layer.merge(ActingUser.test)
   );
   run = makeRun(Layer.mergeAll(buildWriteLayer(testDb), jobsLayer, fakeProbe));
   vi.stubEnv(LOCAL_MACHINE_ENV_KEY, "true");
