@@ -59,6 +59,7 @@ export interface PlanningRuntime {
     lessonId: string,
     at?: { x: number; y: number }
   ): TLShapeId | undefined;
+  focusLesson(lessonId: string): void;
   dropLessonOnCanvas(
     lessonId: string,
     client: { x: number; y: number }
