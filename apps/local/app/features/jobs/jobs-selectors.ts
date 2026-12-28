@@ -485,7 +485,6 @@ const publishUploadEntries = (job: jobsReducer.JobView): UploadEntry[] => {
   const status = uploadStatusOf(job);
   const stage =
     job.stage !== null && isPublishStage(job.stage) ? job.stage : null;
-  const draftId = stringOf(job.result?.newDraftVersionId);
   const parent: PublishUploadEntry = {
     ...baseEntryOf(
       job,
@@ -501,7 +500,6 @@ const publishUploadEntries = (job: jobsReducer.JobView): UploadEntry[] => {
     terminal: status === "error",
     uploadType: "publish",
     publishStage: status === "success" ? null : (stage ?? "validating"),
-    draftId,
     courseId: job.subjectId ?? "",
   };
   const children = (job.videos ?? []).map((video) =>

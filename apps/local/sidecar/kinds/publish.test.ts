@@ -43,7 +43,6 @@ beforeEach(async () => {
 
 const RESULT = {
   commitId: "version-1",
-  draftId: "version-2",
   lessonCounts: { ships: 3, placeholders: 0, withheld: 1 },
 };
 
@@ -127,6 +126,7 @@ const publishEvents = (jobId: string) =>
 
 const PARAMS = {
   courseId: "course-1",
+  commitId: "version-1",
   name: "v1.2.0",
   description: "adds generics",
   includeTodoLessons: false,
@@ -144,8 +144,7 @@ describe("the publish Job kind", () => {
         expect(calls).toHaveLength(1);
         expect(calls[0]).toMatchObject({
           courseId: "course-1",
-          versionName: "v1.2.0",
-          versionDescription: "adds generics",
+          commitId: "version-1",
           includeTodoLessons: false,
         });
         expect(yield* publishEvents(job.id)).toEqual([
@@ -177,7 +176,6 @@ describe("the publish Job kind", () => {
         );
         expect(published?.data).toEqual({
           publishedVersionId: "version-1",
-          newDraftVersionId: "version-2",
           lessons: { ships: 3, placeholders: 0, withheld: 1 },
         });
       }).pipe(
@@ -266,7 +264,6 @@ describe("the publish Job kind", () => {
           _tag: "PublishCommitFailedError",
           reason: "sync_failed",
           commitId: "version-1",
-          newDraftVersionId: "version-2",
         });
       }).pipe(
         Effect.provide(
@@ -276,7 +273,6 @@ describe("the publish Job kind", () => {
               Effect.fail(
                 new PublishCommitFailedError({
                   commitId: "version-1",
-                  newDraftVersionId: "version-2",
                   reason: "sync_failed",
                   message:
                     "\nDropboxApiError: 503 from upload_session/finish\n    at …",
@@ -309,7 +305,6 @@ describe("the publish Job kind", () => {
               Effect.fail(
                 new PublishCommitFailedError({
                   commitId: "version-1",
-                  newDraftVersionId: "version-2",
                   reason: "missing_assets",
                   missingVideoIds: ["video-a", "video-b"],
                 })
@@ -346,28 +341,6 @@ describe("the publish Job kind", () => {
     )
   );
 
-  it.effect("a Publish refused for a taken name says so", () =>
-    Effect.gen(function* () {
-      const { ctx } = yield* startPublish;
-      const error = yield* publishJobKind.runRaw(PARAMS, ctx).pipe(Effect.flip);
-      expect(error).toMatchObject({ _tag: PUBLISH_REFUSED_TAG });
-      expect((error as Error).message).toBe(
-        'version name "v1.0.0" is already used by another version of this course'
-      );
-    }).pipe(
-      Effect.provide(
-        layer(
-          fakePublish(
-            () => {},
-            Effect.fail(
-              new PublishValidationError({ versionNameTaken: "v1.0.0" })
-            )
-          )
-        )
-      )
-    )
-  );
-
   it.effect(
     "passes a commitId on as the head Commit to release, not a new Commit",
     () =>
@@ -379,7 +352,6 @@ describe("the publish Job kind", () => {
           courseId: "course-1",
           commitId: "commit-9",
         });
-        expect(calls[0]?.versionName).toBeUndefined();
       }).pipe(Effect.provide(layer(fakePublish(() => {}))))
   );
 
@@ -429,6 +401,7 @@ describe("the publish Job kind", () => {
       expect(decoded._tag).toBe("ParseError");
       const defaults = yield* publishJobKind.decodeParams({
         courseId: "course-1",
+        commitId: "commit-1",
         name: "v1.0.0",
         description: "x",
       });

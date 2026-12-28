@@ -3,7 +3,11 @@ import { CommitOperationsService } from "@/services/db-commit-operations.server"
 import { LessonSectionOperationsService } from "@/services/db-lesson-section-operations.server";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { CliBranch } from "./branch-flag";
-import type { Write, World } from "./cli-edit-log-coverage-test-harness";
+import {
+  commitOnMain,
+  type Write,
+  type World,
+} from "./cli-edit-log-coverage-test-harness";
 
 const onWork = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.locally(CliBranch, { name: "work", echoes: [] }));
@@ -16,7 +20,7 @@ const commitOn = (w: World, name: string) =>
 const openOne = (w: World) =>
   Effect.gen(function* () {
     const branches = yield* BranchOperationsService;
-    yield* commitOn(w, "v1");
+    yield* commitOnMain(w, "v1");
     yield* branches.createBranch(w.courseId, "work");
     yield* onWork(
       Effect.flatMap(LessonSectionOperationsService, (l) =>

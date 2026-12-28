@@ -10,6 +10,7 @@ import {
   finishedVideosDir,
   setupPublishServiceTests,
   setupPublishableCourse as setup,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 
@@ -22,8 +23,7 @@ const publishCapturing = (courseId: string, events: CapturedEvent[]) =>
     const svc = yield* CoursePublishService;
     return yield* svc.publish({
       courseId,
-      versionName: "v1.0",
-      versionDescription: "First release",
+      commitId: yield* landDraft(courseId, "v1.0", "First release"),
       includeTodoLessons: true,
       placeholderFloor: ANNOUNCE_NOTHING,
       onDetailEvent: (e: PublishDetailEvent) => {

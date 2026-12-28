@@ -20,6 +20,7 @@ import {
   type RunResult,
   type WriteSeed,
 } from "./cli-write-test-harness";
+import { landOnMain } from "@/test-utils/fixture-branch";
 
 let testDb: TestDb;
 let seedLayer: Layer.Layer<ClipOperationsService | ActingUser>;
@@ -175,7 +176,7 @@ const write = async (
     expect.objectContaining({
       userId: "user_matt_legacy",
       courseId: s.courseId,
-      branch: "main",
+      branch: "draft",
       entityKind: expected.kind,
       entityLineage: await lineageOf(expected.kind, id),
       action: expected.action,
@@ -461,6 +462,7 @@ describe("cvm edit-log: each Draft write records exactly one Edit", () => {
     const v2 = idOf(
       (await run(["course", "commit", "--name", "v2", s.courseId])).stdout
     );
+    await landOnMain(testDb, s.courseId, v2);
 
     const revertEdits = await editsMadeBy(["commit", "revert", v2]);
     expect(revertEdits.result.exitCode, revertEdits.result.stderr).toBe(0);

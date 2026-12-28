@@ -152,7 +152,7 @@ OUTPUT
   done. Follow it in the Upload
   Manager, or run the command with --wait.
   With --wait: one pretty JSON object once the Publish succeeds: { jobId,
-  publishedVersionId, newDraftVersionId, name, description, lessons }.
+  publishedVersionId, name, description, lessons }.
   'lessons' is { ships, placeholders, withheld } — the three Lesson Publish
   Status counts for the release that just went out, under the floor and the
   to-do setting this run used. Together they are every Lesson in the version

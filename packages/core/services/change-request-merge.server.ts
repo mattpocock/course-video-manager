@@ -29,7 +29,7 @@ import { copyVersionIntoCommit } from "./db-version-copy.server.js";
 import { lockCourseForVersionMutation } from "./db-version-mutation.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import { asOneEdit } from "./edit-log.server.js";
-import { applyMergedTree } from "./merge-writer.server.js";
+import { applyMergeCommitTree } from "./merge-writer.server.js";
 import { TargetBranch } from "./target-branch.js";
 import { diffTrees, EMPTY_TREE, countChangedEntities } from "./tree-diff.js";
 import { mergeTrees } from "./tree-merge.js";
@@ -163,7 +163,7 @@ const buildMergeCommit = (
       });
     }
     if (input.mainHead !== null && diffTrees(ours, merged).length > 0) {
-      yield* applyMergedTree(tx, {
+      yield* applyMergeCommitTree(tx, {
         draftId: row.id,
         ours,
         theirs: main,

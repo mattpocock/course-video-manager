@@ -105,8 +105,7 @@ describe("SidecarContext", () => {
     const publish = Effect.flatMap(CoursePublishService, (service) =>
       service.publish({
         courseId: "a-course",
-        versionName: "v1.0.0",
-        versionDescription: "first cut",
+        commitId: "a-commit",
         includeTodoLessons: true,
         placeholderFloor: ANNOUNCE_NOTHING,
       })

@@ -83,10 +83,21 @@ const seedCommitGoals = async (
       .values({ name: "Shipped", slug: "shipped" })
       .returning()
   );
+  const draft = await inserted(
+    testDb
+      .insert(schema.commits)
+      .values({ repoId: course.id, name: "" })
+      .returning()
+  );
   const version = await inserted(
     testDb
       .insert(schema.commits)
-      .values({ repoId: course.id, name: "v1", commitState: "committed" })
+      .values({
+        repoId: course.id,
+        name: "v1",
+        commitState: "committed",
+        branchId: draft.branchId,
+      })
       .returning()
   );
   const section = await inserted(

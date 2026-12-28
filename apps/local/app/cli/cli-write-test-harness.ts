@@ -4,12 +4,18 @@ import nodeFs from "node:fs";
 import os from "node:os";
 import nodePath from "node:path";
 import { createTestDb, type TestDb } from "@/test-utils/test-db";
+import { landOnMain } from "@/test-utils/fixture-branch";
 import * as schema from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { buildProgram } from "@/cli/main";
 import { makeTestCliOutput } from "@/cli/output";
-import { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
+import { FIXTURE_BRANCH, withFixtureBranch } from "./cli-fixture-branch";
 
-export { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
+export {
+  FIXTURE_BRANCH,
+  onBranch,
+  withFixtureBranch,
+} from "./cli-fixture-branch";
 import {
   DiagramRenderError,
   FrameCaptureService,
@@ -53,14 +59,54 @@ export const makeRun =
   ) =>
   async (argv: ReadonlyArray<string>): Promise<RunResult> => {
     const out = makeTestCliOutput();
+    const run = withFixtureBranch(
+      argv,
+      options.branch === undefined ? FIXTURE_BRANCH : options.branch
+    );
     const exitCode = await Effect.runPromise(
-      buildProgram(onBranch(argv, options.branch ?? FIXTURE_BRANCH)).pipe(
+      buildProgram(run.argv).pipe(
         Effect.provide(out.layer),
         Effect.provide(layer)
       )
     );
-    return { stdout: out.stdout(), stderr: out.stderr(), exitCode };
+    return { stdout: out.stdout(), stderr: run.stderr(out.stderr()), exitCode };
   };
+
+export const fixtureBranchId = async (db: TestDb, courseId: string) => {
+  const [branch] = await db
+    .select({ id: schema.branches.id })
+    .from(schema.branches)
+    .where(
+      and(
+        eq(schema.branches.courseId, courseId),
+        eq(schema.branches.name, FIXTURE_BRANCH),
+        eq(schema.branches.state, "open")
+      )
+    );
+  if (branch === undefined) throw new Error(`no ${FIXTURE_BRANCH} Branch`);
+  return branch.id;
+};
+
+export const commitToMain = async (
+  run: (argv: ReadonlyArray<string>) => Promise<RunResult>,
+  db: TestDb,
+  courseId: string,
+  name: string
+) => {
+  const result = await run([
+    "--branch",
+    FIXTURE_BRANCH,
+    "course",
+    "commit",
+    "--name",
+    name,
+    courseId,
+  ]);
+  if (result.exitCode !== 0) throw new Error(result.stderr);
+  const made = one<{ id: string; name: string }>(result.stdout);
+  await landOnMain(db, courseId, made.id);
+  return made;
+};
 
 /** Parse NDJSON stdout into an array of objects (one per non-empty line). */
 export const ndjson = (stdout: string): unknown[] =>

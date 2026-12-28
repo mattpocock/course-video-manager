@@ -21,7 +21,7 @@ const RETIRED_ANIMATIC_EXPORT = ".animatic";
 /**
  * Garbage-collect stale exported files for a course.
  *
- * Collects all valid hashes across all versions in the DB, then deletes any
+ * Collects valid hashes across every Commit and open Branch Draft, deletes any
  * `{courseId}-*.mp4` files — and their `.sha256` digest sidecars — in the
  * `finished-videos/` folder of every Storage Root whose hash is not in that
  * set.
@@ -57,7 +57,7 @@ export const garbageCollect = (courseId: string) =>
     const listed = yield* listFinishedVideosDirectories(roots);
     const clipMockupOps = yield* ClipMockupOperationsService;
 
-    const versionsMeta = yield* versionOps.getDraftAndCommits(courseId);
+    const versionsMeta = yield* versionOps.getCommitsAndOpenDrafts(courseId);
     const allValidHashes = new Set<string>();
 
     for (const meta of versionsMeta) {

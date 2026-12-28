@@ -23,6 +23,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  commitToMain,
 } from "./cli-write-test-harness";
 
 let testDb: TestDb;
@@ -91,11 +92,20 @@ const renameVideo = async (title: string, branch?: string) =>
   );
 
 const committed = async (name: string, branch?: string) =>
-  one<{ id: string }>(
-    ok(
-      await cvm([...on(branch), "course", "commit", "--name", name, s.courseId])
-    ).stdout
-  );
+  branch === undefined
+    ? commitToMain(cvm, testDb, s.courseId, name)
+    : one<{ id: string }>(
+        ok(
+          await cvm([
+            ...on(branch),
+            "course",
+            "commit",
+            "--name",
+            name,
+            s.courseId,
+          ])
+        ).stdout
+      );
 
 const videoTitles = async (branch: string) => {
   const tree = one(
@@ -235,6 +245,7 @@ describe("cvm change-request (a Branch reaches main only through one)", () => {
     );
     expect(branches).toMatchObject([
       { name: "main", head: { id: merged.mergeCommit } },
+      { name: "draft", state: "open" },
       { name: "rework", state: "merged" },
     ]);
     expect(await videoTitles("main")).toEqual(["ours.mp4"]);

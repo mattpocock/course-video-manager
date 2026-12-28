@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { CourseOperationsService } from "./db-course-operations.server.js";
@@ -99,7 +100,9 @@ const duplicate = (sourceCourseId: string) =>
   run(
     Effect.gen(function* () {
       const courseOps = yield* CourseOperationsService;
-      return yield* courseOps.duplicateCourse({ sourceCourseId, name: "Dup" });
+      return yield* onFixtureBranch(
+        courseOps.duplicateCourse({ sourceCourseId, name: "Dup" })
+      );
     })
   );
 

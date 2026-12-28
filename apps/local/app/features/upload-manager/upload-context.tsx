@@ -89,14 +89,12 @@ export interface UploadContextType {
   startPublish: (
     courseId: string,
     courseName: string,
+    commitId: string,
     name: string,
     description: string,
     includeTodoLessons: boolean,
     /** The Placeholder Floor the publish page showed, as its band. */
-    placeholders: PlaceholderFloorBand,
-    /** The Autofill this Publish waits on, when one runs first. */
-    dependsOn?: string,
-    commitId?: string
+    placeholders: PlaceholderFloorBand
   ) => string;
   startAutofill: (
     courseId: string,
@@ -283,26 +281,23 @@ export function UploadProvider({
   // A Publish is a background Job: the Sidecar runs it in the `publish`
   // lane, one at a time, so closing the tab no longer stops it. It runs once
   // and is never re-run on its own: a Publish cut off after its Commit leaves
-  // it in progress, for the publish page to reconcile. It waits on the
-  // Course Autofill the publish page starts first, when there is one, and
-  // fails with it.
+  // it in progress, for the publish page to reconcile.
   const startPublish = useCallback(
     (
       courseId: string,
       courseName: string,
+      commitId: string,
       name: string,
       description: string,
       includeTodoLessons: boolean,
-      placeholders: PlaceholderFloorBand,
-      dependsOn?: string,
-      commitId?: string
+      placeholders: PlaceholderFloorBand
     ) =>
       startJob({
         kind: "publish",
         title: courseName,
         params: {
           courseId,
-          ...(commitId === undefined ? {} : { commitId }),
+          commitId,
           name,
           description,
           includeTodoLessons,
@@ -310,7 +305,7 @@ export function UploadProvider({
         },
         subject: { type: "course", id: courseId },
         attemptsSpent: 0,
-        dependsOn: dependsOn ?? null,
+        dependsOn: null,
       }),
     [startJob]
   );

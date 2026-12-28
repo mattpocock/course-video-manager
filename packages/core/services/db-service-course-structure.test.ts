@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -132,7 +133,9 @@ describe("getCourseStructureById - archived section filtering", () => {
       );
 
       const courseOps = yield* CourseOperationsService;
-      const result = yield* courseOps.getCourseStructureById(course!.id);
+      const result = yield* onFixtureBranch(
+        courseOps.getCourseStructureById(course!.id)
+      );
 
       const sections = result.versions[0]!.sections;
       expect(sections).toHaveLength(1);
@@ -148,7 +151,9 @@ describe("getCourseStructureById", () => {
         yield* Effect.promise(() => buildCourseWithVideos());
 
       const courseOps = yield* CourseOperationsService;
-      const result = yield* courseOps.getCourseStructureById(courseId);
+      const result = yield* onFixtureBranch(
+        courseOps.getCourseStructureById(courseId)
+      );
 
       expect(result.id).toBe(courseId);
       expect(result.name).toBe("Test Course");
@@ -174,7 +179,9 @@ describe("getCourseStructureById", () => {
       const { courseId } = yield* Effect.promise(() => buildCourseWithVideos());
 
       const courseOps = yield* CourseOperationsService;
-      const result = yield* courseOps.getCourseStructureById(courseId);
+      const result = yield* onFixtureBranch(
+        courseOps.getCourseStructureById(courseId)
+      );
 
       const lesson = result.versions[0]!.sections[0]!.lessons[0]!;
       expect((lesson as any).videos).toBeUndefined();
@@ -207,7 +214,9 @@ describe("getCourseStructureById", () => {
       );
 
       const courseOps = yield* CourseOperationsService;
-      const result = yield* courseOps.getCourseStructureById(course!.id);
+      const result = yield* onFixtureBranch(
+        courseOps.getCourseStructureById(course!.id)
+      );
 
       expect(result.memory).toBe("This is the AI context for the course");
     }).pipe(Effect.provide(testLayer))
@@ -266,7 +275,9 @@ describe("getCourseStructureById", () => {
       );
 
       const courseOps = yield* CourseOperationsService;
-      const result = yield* courseOps.getCourseStructureById(course!.id);
+      const result = yield* onFixtureBranch(
+        courseOps.getCourseStructureById(course!.id)
+      );
 
       const sections = result.versions[0]!.sections;
       expect(sections[0]!.title).toBe("basics");

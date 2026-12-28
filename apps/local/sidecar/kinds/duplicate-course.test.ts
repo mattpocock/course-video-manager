@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Exit, Layer } from "effect";
 import { ActingUser } from "@cvm/core/services/acting-user";
@@ -127,7 +128,7 @@ beforeEach(async () => {
 
 const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
   Effect.runPromiseExit(
-    effect.pipe(
+    onFixtureBranch(effect).pipe(
       Effect.provide(Layer.mergeAll(dbLayer, NodeContext.layer))
     ) as Effect.Effect<A, E, never>
   );

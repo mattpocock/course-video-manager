@@ -16,6 +16,7 @@ import {
   setupPublishServiceTests,
   setupPublishableCourse as setup,
   testDb,
+  landDraft,
 } from "./course-publish-service-test-setup";
 
 setupPublishServiceTests();
@@ -44,15 +45,15 @@ const publish = (
   versionName: string,
   placeholderFloor: PlaceholderFloor = ANNOUNCE_NOTHING
 ) =>
-  Effect.flatMap(CoursePublishService, (svc) =>
-    svc.publish({
+  Effect.gen(function* () {
+    const svc = yield* CoursePublishService;
+    return yield* svc.publish({
       courseId,
-      versionName,
-      versionDescription: "d",
+      commitId: yield* landDraft(courseId, versionName, "d"),
       includeTodoLessons: true,
       placeholderFloor,
-    })
-  );
+    });
+  });
 
 describe("Publish Readiness — active Clip Mockups", () => {
   it("names a shipping Video with active Clip Mockups, counting only the active ones", async () => {

@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { sql } from "drizzle-orm";
@@ -90,10 +91,12 @@ describe("duplicateCourse atomicity", () => {
         run(
           Effect.gen(function* () {
             const ops = yield* CourseOperationsService;
-            return yield* ops.duplicateCourse({
-              sourceCourseId: course!.id,
-              name: "Copy",
-            });
+            return yield* onFixtureBranch(
+              ops.duplicateCourse({
+                sourceCourseId: course!.id,
+                name: "Copy",
+              })
+            );
           })
         )
       ).rejects.toThrow();
@@ -113,10 +116,12 @@ describe("duplicateCourse atomicity", () => {
     const retried = await run(
       Effect.gen(function* () {
         const ops = yield* CourseOperationsService;
-        return yield* ops.duplicateCourse({
-          sourceCourseId: course!.id,
-          name: "Copy",
-        });
+        return yield* onFixtureBranch(
+          ops.duplicateCourse({
+            sourceCourseId: course!.id,
+            name: "Copy",
+          })
+        );
       })
     );
     expect(retried.course.name).toBe("Copy");

@@ -32,20 +32,9 @@ import {
 
 export type { VideoForExport } from "./course-publish-reads";
 
-export type PublishTarget =
-  | {
-      commitId: string;
-      versionName?: undefined;
-      versionDescription?: undefined;
-    }
-  | {
-      commitId?: undefined;
-      versionName: string;
-      versionDescription: string;
-    };
-
-export type PublishOptions = PublishTarget & {
+export type PublishOptions = {
   courseId: string;
+  commitId: string;
   includeTodoLessons: boolean;
   // The lowest Lesson Priority band whose unshippable Lessons are announced as
   // Placeholder Lessons. REQUIRED: `ANNOUNCE_NOTHING` is the announce-nothing
@@ -193,11 +182,6 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
         // Before the Commit, before any encoding — see `dropboxAppCredentials`.
         yield* dropboxAppCredentials;
 
-        const draft = yield* versionOps.getDraft(courseId);
-        if (!draft) {
-          return yield* Effect.die(new Error("No version found for course"));
-        }
-
         onStageChange?.("committing");
         const inProgress = yield* versionOps.getPublishInProgress(courseId);
         if (inProgress) {
@@ -206,27 +190,10 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
             commitId: inProgress.id,
           });
         }
-        const { commit } =
-          options.commitId === undefined
-            ? yield* versionOps
-                .commitDraftAndStartPublish({
-                  courseId,
-                  name: options.versionName,
-                  description: options.versionDescription,
-                })
-                .pipe(
-                  Effect.catchTag("CommitNameTakenError", (cause) =>
-                    Effect.fail(
-                      new PublishValidationError({
-                        versionNameTaken: cause.name,
-                      })
-                    )
-                  )
-                )
-            : yield* versionOps.startPublish({
-                courseId,
-                commitId: options.commitId,
-              });
+        const { commit } = yield* versionOps.startPublish({
+          courseId,
+          commitId: options.commitId,
+        });
         onCommitted?.({ commitId: commit.id });
 
         const endFailedPublish = (why: string) =>
@@ -431,7 +398,6 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           yield* endFailedPublish("the release did not land in Dropbox");
           return yield* new PublishCommitFailedError({
             commitId: commit.id,
-            newDraftVersionId: draft.id,
             reason: "sync_failed",
             // `sync_failed` names no cause; the Exit is the only place one is.
             message: Cause.pretty(landingExit.cause),
@@ -443,7 +409,6 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
           yield* endFailedPublish("video files are missing");
           return yield* new PublishCommitFailedError({
             commitId: commit.id,
-            newDraftVersionId: draft.id,
             reason: "missing_assets",
             missingVideoIds: landingExit.value.missingVideos.map(
               (video) => video.videoId
@@ -477,7 +442,6 @@ export class CoursePublishService extends Effect.Service<CoursePublishService>()
 
         return {
           commitId: commit.id,
-          draftId: draft.id,
           // What this release did with every Lesson, counted: a headless run
           // sees no publish page, so this is its only report of what the floor
           // announced and what it left behind.

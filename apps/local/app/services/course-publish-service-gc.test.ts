@@ -8,6 +8,7 @@ import {
   finishedVideosDir,
   setupPublishServiceTests,
   setupPublishableCourse as setup,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
@@ -32,8 +33,7 @@ describe("publish: garbage collection after the receipt", () => {
         const exit = yield* Effect.either(
           svc.publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
           })
@@ -49,6 +49,6 @@ describe("publish: garbage collection after the receipt", () => {
       })
     );
     expect(result.failed).toBe(false);
-    expect(result.statuses).toEqual(["draft", "landed"]);
+    expect(result.statuses).toEqual(["landed"]);
   });
 });

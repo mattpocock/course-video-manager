@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -210,11 +211,13 @@ describe("Chapter-based planning in a copy", () => {
     const { commit } = await Effect.runPromise(
       Effect.gen(function* () {
         const commits = yield* CommitOperationsService;
-        return yield* commits.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          commits.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       }).pipe(Effect.provide(Layer.merge(commitLayer, ActingUser.test)))
     );
 
@@ -231,10 +234,12 @@ describe("Chapter-based planning in a copy", () => {
     const { course, video } = await seedPlannedVideo();
 
     const { version } = await Effect.runPromise(
-      makeDuplicateCourse(db())({
-        sourceCourseId: course.id,
-        name: "Copy",
-      }).pipe(Effect.provide(ActingUser.test))
+      onFixtureBranch(
+        makeDuplicateCourse(db())({
+          sourceCourseId: course.id,
+          name: "Copy",
+        })
+      ).pipe(Effect.provide(ActingUser.test))
     );
 
     const source = await planOf(video.id);

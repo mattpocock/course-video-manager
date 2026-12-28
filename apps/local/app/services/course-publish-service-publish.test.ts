@@ -12,6 +12,7 @@ import {
   finishedVideosDir,
   setupPublishServiceTests,
   setupPublishableCourse as setup,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 import { publishStatusOf as publishStatusOfCommit } from "@cvm/core/services/commit";
@@ -59,8 +60,7 @@ describe("CoursePublishService — publish", () => {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
           onStageChange: (stage) => {
@@ -80,7 +80,6 @@ describe("CoursePublishService — publish", () => {
     expect(fs.existsSync(expectedPath)).toBe(true);
 
     expect(result).toHaveProperty("commitId");
-    expect(result).toHaveProperty("draftId");
   });
 
   it("skips exporting stage when all videos are already exported", async () => {
@@ -97,8 +96,7 @@ describe("CoursePublishService — publish", () => {
         const svc = yield* CoursePublishService;
         yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
           onStageChange: (stage) => {
@@ -112,16 +110,15 @@ describe("CoursePublishService — publish", () => {
     expect(stages).toContain("uploading");
   });
 
-  it("lands the Commit and leaves the Draft where it was on success", async () => {
-    const { course, version, run } = await setup();
+  it("lands the Commit on success", async () => {
+    const { course, run } = await setup();
 
     const result = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
         const outcome = yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });
@@ -131,16 +128,14 @@ describe("CoursePublishService — publish", () => {
       })
     );
 
-    expect(result.versions).toHaveLength(2);
+    expect(result.versions).toHaveLength(1);
     const published = result.versions.find(
       (v) => v.id === result.outcome.commitId
     );
-    const draft = result.versions.find((v) => v.id === result.outcome.draftId);
     expect(published).toMatchObject({
       name: "v1.0",
       commitState: "published",
     });
-    expect(draft).toMatchObject({ id: version.id, commitState: "draft" });
   });
 
   it("fails the Publish after one failed in-flight retry of the landing, keeping the Commit to Publish again", async () => {
@@ -192,8 +187,7 @@ describe("CoursePublishService — publish", () => {
         const outcome = yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: false,
             placeholderFloor: ANNOUNCE_NOTHING,
           })
@@ -221,7 +215,7 @@ describe("CoursePublishService — publish", () => {
     // for transient errors), then the outer publish retries the whole sync.
     const commitId = failedCommitIdOf(result.outcome);
     expect(await publishStatusOf(run, commitId)).toBe("failed");
-    expect(result.versions).toHaveLength(2);
+    expect(result.versions).toHaveLength(1);
 
     receiptRejected = false;
     await run(republish(course.id, commitId));
@@ -229,7 +223,7 @@ describe("CoursePublishService — publish", () => {
   });
 
   it("fails at once on missing assets, naming the missing videos, and keeps the Commit to Publish again", async () => {
-    const { course, version, video, exportHash, run } = await setup();
+    const { course, video, exportHash, run } = await setup();
 
     writeAlreadyExportedVideo(
       path.join(finishedVideosDir, `${course.id}-${exportHash}.mp4`),
@@ -242,8 +236,7 @@ describe("CoursePublishService — publish", () => {
         const outcome = yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
             onStageChange: (stage) => {
@@ -274,8 +267,7 @@ describe("CoursePublishService — publish", () => {
     });
     const commitId = failedCommitIdOf(result.outcome);
     expect(await publishStatusOf(run, commitId)).toBe("failed");
-    expect(result.versions.map((v) => v.id)).toContain(version.id);
-    expect(result.versions).toHaveLength(2);
+    expect(result.versions.map((v) => v.id)).toEqual([commitId]);
 
     await run(republish(course.id, commitId));
     expect(await publishStatusOf(run, commitId)).toBe("landed");
@@ -290,8 +282,7 @@ describe("CoursePublishService — publish", () => {
         const svc = yield* CoursePublishService;
         yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
           onDetailEvent: (e) => {
@@ -357,8 +348,7 @@ describe("CoursePublishService — publish", () => {
         return yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
             onDetailEvent: (e) => {
@@ -395,8 +385,7 @@ describe("CoursePublishService — publish", () => {
         const exit = yield* Effect.exit(
           svc.publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
           })
@@ -418,8 +407,7 @@ describe("CoursePublishService — publish", () => {
         path.join(finishedVideosDir, `${course.id}-${exportHash}.mp4`)
       )
     ).toBe(false);
-    // And nothing was Committed: the Draft is untouched.
     expect(result.versions).toHaveLength(1);
-    expect(result.versions[0]).toMatchObject({ commitState: "draft" });
+    expect(result.versions[0]).toMatchObject({ commitState: "committed" });
   });
 });

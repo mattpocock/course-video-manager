@@ -28,6 +28,7 @@ import {
   setupPublishableCourse as setup,
   isVideoUploadRequest,
   receiptManifest,
+  landDraft,
 } from "./course-publish-service-test-setup";
 
 setupPublishServiceTests();
@@ -44,7 +45,7 @@ const syllabusOnlyCourse = async () => {
 
 describe("CoursePublishService — a syllabus-only release", () => {
   it("Commits and lands a release that ships no video at all", async () => {
-    const { course, version, run } = await syllabusOnlyCourse();
+    const { course, run } = await syllabusOnlyCourse();
 
     const stages: string[] = [];
     const result = await run(
@@ -52,8 +53,11 @@ describe("CoursePublishService — a syllabus-only release", () => {
         const svc = yield* CoursePublishService;
         const outcome = yield* svc.publish({
           courseId: course.id,
-          versionName: "v0.1",
-          versionDescription: "The shape of the course",
+          commitId: yield* landDraft(
+            course.id,
+            "v0.1",
+            "The shape of the course"
+          ),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_P2,
           onStageChange: (stage) => stages.push(stage),
@@ -71,15 +75,10 @@ describe("CoursePublishService — a syllabus-only release", () => {
     expect(stages).toContain("uploading");
     expect(stages).toContain("complete");
 
-    // The Commit landed and the Draft stands.
     const published = result.versions.find(
       (version) => version.id === result.outcome.commitId
     );
-    const draft = result.versions.find(
-      (version) => version.id === result.outcome.draftId
-    );
     expect(published).toMatchObject({ name: "v0.1", commitState: "published" });
-    expect(draft).toMatchObject({ id: version.id, commitState: "draft" });
 
     // The course.json receipt is a syllabus: Sections and bare titles, no assets.
     const manifest = receiptManifest();
@@ -109,8 +108,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
         const svc = yield* CoursePublishService;
         const outcome = yield* svc.publish({
           courseId: course.id,
-          versionName: "v0.1",
-          versionDescription: "Nothing announced",
+          commitId: yield* landDraft(course.id, "v0.1", "Nothing announced"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });
@@ -145,8 +143,11 @@ describe("CoursePublishService — a syllabus-only release", () => {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
           courseId: course.id,
-          versionName: "v0.1",
-          versionDescription: "The shape of the course",
+          commitId: yield* landDraft(
+            course.id,
+            "v0.1",
+            "The shape of the course"
+          ),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_P2,
         });
@@ -158,7 +159,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
   }, 30_000);
 
   it("fails a refused landing, keeping the Commit, and leaves the syllabus safe in the Draft", async () => {
-    const { course, run } = await syllabusOnlyCourse();
+    const { course, version, run } = await syllabusOnlyCourse();
 
     // Refuse the one write that is the whole release: the receipt.
     const originalFetch = fakeDropbox.handleFetch;
@@ -192,8 +193,11 @@ describe("CoursePublishService — a syllabus-only release", () => {
         const outcome = yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v0.1",
-            versionDescription: "The shape of the course",
+            commitId: yield* landDraft(
+              course.id,
+              "v0.1",
+              "The shape of the course"
+            ),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_P2,
           })
@@ -204,9 +208,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
           );
         const versionOps = yield* CommitOperationsService;
         const versions = yield* versionOps.getDraftAndCommits(course.id);
-        const draft = yield* versionOps.getVersionWithSections(
-          (outcome as any).errorDetails.newDraftVersionId
-        );
+        const draft = yield* versionOps.getVersionWithSections(version.id);
         return { outcome, versions, draft };
       })
     );
@@ -218,7 +220,7 @@ describe("CoursePublishService — a syllabus-only release", () => {
     // The Commit's Publish failed; nothing was deleted.
     expect(
       result.versions.map((v) => (isCommit(v) ? publishStatusOf(v) : "draft"))
-    ).toEqual(["failed", "draft"]);
+    ).toEqual(["failed"]);
 
     // The author's edits are safe: the Draft still holds every
     // Lesson of the syllabus that failed to land.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
-import { sql, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
@@ -13,19 +13,17 @@ import {
   setupPublishableCourse as setup,
   testDb,
   videoUploadCount,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 
 setupPublishServiceTests();
 
 type Run = Awaited<ReturnType<typeof setup>>["run"];
 
 const commitDraft = (run: Run, courseId: string, name: string) =>
-  run(
-    Effect.flatMap(CommitOperationsService, (ops) =>
-      ops.commitDraft({ courseId, name, description: `${name} notes` })
-    )
-  ).then(({ commit }) => commit);
+  run(landDraft(courseId, name, `${name} notes`)).then((id) => ({ id }));
 
 const publishCommit = (run: Run, courseId: string, commitId: string) =>
   run(
@@ -66,13 +64,12 @@ const commitRows = async (courseId: string) =>
 
 describe("Publish releases the Main Branch's head Commit", () => {
   it("publishes the head Commit it is given, and Commits nothing new", async () => {
-    const { course, version, run } = await setup();
+    const { course, run } = await setup();
     const head = await commitDraft(run, course.id, "v1.0.0");
 
     const result = await publishCommit(run, course.id, head.id);
 
     expect(result.commitId).toBe(head.id);
-    expect(result.draftId).toBe(version.id);
     expect(receiptManifest().courseVersionId).toBe(head.id);
     const rows = await commitRows(course.id);
     expect(rows.map((row) => [row.name, row.commitState])).toEqual([
@@ -139,11 +136,13 @@ describe("Publish releases the Main Branch's head Commit", () => {
       const versionOps = yield* CommitOperationsService;
       const other = yield* courseOps.createCourse({ name: "other-course" });
       yield* versionOps.createDraft({ repoId: other.id, name: "" });
-      const { commit } = yield* versionOps.commitDraft({
-        courseId: other.id,
-        name: "v9.0.0",
-        description: "",
-      });
+      const { commit } = yield* onFixtureBranch(
+        versionOps.commitDraft({
+          courseId: other.id,
+          name: "v9.0.0",
+          description: "",
+        })
+      );
       return commit;
     }).pipe(Effect.provide(dbLayer), Effect.runPromise);
 
@@ -156,7 +155,7 @@ describe("Publish releases the Main Branch's head Commit", () => {
   });
 
   it("reads the head Commit's tree, not the Draft's edits made after it", async () => {
-    const { course, version, video, run, unfilm } = await setup();
+    const { course, video, run, unfilm } = await setup();
     const head = await commitDraft(run, course.id, "v1.0.0");
     await testDb
       .update(videosTable)
@@ -182,7 +181,6 @@ describe("Publish releases the Main Branch's head Commit", () => {
       .from(videosTable)
       .where(eq(videosTable.id, video.id));
     expect(draftVideo?.title).toBe("Edited after the Commit");
-    expect(version.id).toBe(result.draftId);
   });
 
   it("a failed Publish of an existing Commit keeps the Commit, failed", async () => {
@@ -202,101 +200,5 @@ describe("Publish releases the Main Branch's head Commit", () => {
       ["v1", "draft"],
       ["v1.0.0", "publish_failed"],
     ]);
-  });
-});
-
-describe("Commit and Publish, when the start of the release fails", () => {
-  it("leaves no Commit behind, the Draft untouched, and the name free", async () => {
-    const { course, version, section, run } = await setup();
-    await testDb
-      .update(commitsTable)
-      .set({ hasChanges: true })
-      .where(eq(commitsTable.id, version.id));
-    await testDb.execute(sql`
-      create or replace function refuse_publish_start() returns trigger as $$
-      begin
-        raise exception 'injected: the Publish could not start';
-      end;
-      $$ language plpgsql;
-    `);
-    await testDb.execute(sql`
-      create trigger refuse_publish_start
-      before update on ${commitsTable}
-      for each row when (new.state = 'publishing')
-      execute function refuse_publish_start();
-    `);
-    const publishNamed = (name: string) =>
-      run(
-        Effect.flatMap(CoursePublishService, (svc) =>
-          svc.publish({
-            courseId: course.id,
-            versionName: name,
-            versionDescription: "First release",
-            includeTodoLessons: true,
-            placeholderFloor: ANNOUNCE_NOTHING,
-          })
-        ).pipe(Effect.either)
-      );
-
-    try {
-      const failed = await publishNamed("v1.0.0");
-      expect(failed._tag).toBe("Left");
-      expect(await commitRows(course.id)).toEqual([
-        { id: version.id, name: "v1", commitState: "draft", hasChanges: true },
-      ]);
-      expect(section.commitId).toBe(version.id);
-    } finally {
-      await testDb.execute(
-        sql`drop trigger if exists refuse_publish_start on ${commitsTable}`
-      );
-      await testDb.execute(sql`drop function if exists refuse_publish_start`);
-    }
-
-    const retried = await publishNamed("v1.0.0");
-    expect(retried._tag).toBe("Right");
-    expect(
-      (await commitRows(course.id)).map((row) => [row.name, row.commitState])
-    ).toEqual([
-      ["v1", "draft"],
-      ["v1.0.0", "published"],
-    ]);
-  });
-
-  it("a Commit and Publish that does not land keeps its Commit, failed, and the Draft where it was", async () => {
-    const { course, version, run } = await setup();
-    await testDb
-      .update(commitsTable)
-      .set({ hasChanges: true })
-      .where(eq(commitsTable.id, version.id));
-    fakeDropbox.failNextRequests({
-      match: () => true,
-      times: 10_000,
-      status: 400,
-    });
-
-    const failed = await run(
-      Effect.flatMap(CoursePublishService, (svc) =>
-        svc.publish({
-          courseId: course.id,
-          versionName: "v1.0.0",
-          versionDescription: "First release",
-          includeTodoLessons: true,
-          placeholderFloor: ANNOUNCE_NOTHING,
-        })
-      ).pipe(Effect.flip)
-    );
-
-    expect(failed._tag).toBe("PublishCommitFailedError");
-    expect(
-      (await commitRows(course.id)).map((row) => ({
-        name: row.name,
-        commitState: row.commitState,
-        hasChanges: row.hasChanges,
-      }))
-    ).toEqual([
-      { name: "v1", commitState: "draft", hasChanges: false },
-      { name: "v1.0.0", commitState: "publish_failed", hasChanges: false },
-    ]);
-    expect((await commitRows(course.id))[0]?.id).toBe(version.id);
   });
 });

@@ -21,6 +21,8 @@ const isMainHeadRow = sql`${commits.id} = (select b."head_commit_id" from "cours
 export const isTreeOfBranch = (name: string): SQL =>
   name === MAIN_BRANCH_NAME ? isMainHeadRow : isDraftOfBranch(name);
 
+export const isCommitOrOpenDraft: SQL = sql`(${ne(commits.commitState, "draft")} or (${isDraftRow} and exists (select 1 from "course-video-manager_branch" b where b."id" = ${commits.branchId} and b."state" = 'open')))`;
+
 export const isCommitOrDraftOf = (name: string): SQL =>
   sql`(${ne(commits.commitState, "draft")} or ${isDraftOfBranch(name)})`;
 

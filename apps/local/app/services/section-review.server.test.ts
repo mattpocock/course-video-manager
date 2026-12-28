@@ -1,3 +1,4 @@
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Layer } from "effect";
 import * as schema from "@/db/schema";
@@ -27,6 +28,7 @@ beforeEach(async () => {
 });
 
 const services = Layer.mergeAll(
+  BranchBarService.Default,
   ActingUser.test,
   ClipMockupCommentOperationsService.Default,
   ClipMockupOperationsService.Default,

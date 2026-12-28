@@ -13,6 +13,7 @@ import {
   setupPublishableCourse as setup,
   testDb,
   videoUploadCount,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 
@@ -21,11 +22,7 @@ setupPublishServiceTests();
 type Run = Awaited<ReturnType<typeof setup>>["run"];
 
 const commitDraft = (run: Run, courseId: string, name: string) =>
-  run(
-    Effect.flatMap(CommitOperationsService, (ops) =>
-      ops.commitDraft({ courseId, name, description: "" })
-    )
-  ).then(({ commit }) => commit);
+  run(landDraft(courseId, name, "")).then((id) => ({ id }));
 
 const publishCommit = (run: Run, courseId: string, commitId: string) =>
   run(

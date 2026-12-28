@@ -1,3 +1,5 @@
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
+import { TargetBranch } from "@cvm/core/services/target-branch";
 import { Effect } from "effect";
 import {
   NO_ANIMATIC_NEIGHBOURS,
@@ -29,9 +31,17 @@ export const loadCourseAround = (videoId: string) =>
     const lesson = video.lesson;
     if (!lesson) return nothingAround;
 
-    const courseNav = yield* courseOps.getCourseNavigationData(
+    const branch = yield* (yield* BranchBarService).paramOfVideo(videoId);
+    const navigation = courseOps.getCourseNavigationData(
       lesson.section.commit.repo.id
     );
+    const courseNav = yield* branch === null
+      ? navigation
+      : Effect.provideService(
+          navigation,
+          TargetBranch,
+          TargetBranch.named(branch)
+        );
     const sections = courseNav.versions[0]?.sections ?? [];
     const section = sections.find(
       (candidate) => candidate.id === lesson.section.id

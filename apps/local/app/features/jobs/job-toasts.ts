@@ -158,16 +158,12 @@ function showSucceeded(effect: Toast<"show-job-succeeded-toast">): void {
         action: goTo("Back to Publish", `/courses/${decided.courseId}/publish`),
       });
       return;
-    case "publish": {
-      const { courseId, draftId } = decided;
+    case "publish":
       toast.success(`"${title}" published successfully`, {
         duration: Infinity,
-        action: draftId
-          ? goTo("Go to Draft", `/courses/${courseId}?versionId=${draftId}`)
-          : undefined,
+        action: goTo("Go to Course", `/courses/${decided.courseId}`),
       });
       return;
-    }
     case "generic": {
       const { revealVideoId } = decided;
       toast.success(`"${title}" ${decided.did}`, {

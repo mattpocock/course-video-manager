@@ -14,6 +14,7 @@ import {
   ndjson,
   one,
   seedWrite,
+  commitToMain,
   stderrError,
   type RunResult,
   type WriteSeed,
@@ -69,7 +70,7 @@ const ok = (result: RunResult) => {
 };
 
 const branchFromMain = async (name: string) => {
-  ok(await asMatt(["course", "commit", "--name", "v1", s.courseId]));
+  await commitToMain(asMatt, testDb, s.courseId, "v1");
   return one<{ id: string; name: string; head: { name: string } }>(
     ok(await asMatt(["branch", "create", "--course", s.courseId, name])).stdout
   );
@@ -157,7 +158,7 @@ describe("cvm --branch", () => {
     expect(refused.exitCode).toBe(3);
     expect(stderrError(refused.stderr)).toMatchObject({
       _tag: "OffTargetBranchError",
-      fromBranch: "main",
+      fromBranch: "draft",
       branch: "rework",
     });
     const [row] = await testDb
@@ -165,6 +166,66 @@ describe("cvm --branch", () => {
       .from(schema.videos)
       .where(eq(schema.videos.id, laterId));
     expect(row?.title).toBe("later.mp4");
+  });
+
+  it("refuses a Course write with no --branch, exit 3, listing the open Branches", async () => {
+    const noBranch = makeRun(
+      buildWriteLayer(testDb, { token: await mintTokenFor("user_matt") }),
+      { branch: null }
+    );
+
+    const refused = await noBranch([
+      "video",
+      "update",
+      "--name",
+      "nowhere.mp4",
+      s.lessonVideoId,
+    ]);
+
+    expect(refused.exitCode).toBe(3);
+    const error = stderrError<{
+      _tag: string;
+      reason: string;
+      openBranches: string[];
+    }>(refused.stderr);
+    expect(error).toMatchObject({
+      _tag: "BranchRefusedError",
+      reason: "branch-required",
+    });
+    expect(error.openBranches).toEqual(
+      expect.arrayContaining(["main", "draft"])
+    );
+    expect(await mainVideoTitle()).toBe("intro.mp4");
+  });
+
+  it("refuses --branch main on a write, exit 3, because main is read-only", async () => {
+    await commitToMain(asMatt, testDb, s.courseId, "v1");
+
+    const refused = await asMatt(rename("main.mp4", "main"));
+
+    expect(refused.exitCode).toBe(3);
+    expect(stderrError(refused.stderr)).toMatchObject({
+      _tag: "BranchRefusedError",
+      branch: "main",
+      reason: "main-read-only",
+    });
+  });
+
+  it("reads main's head with no --branch", async () => {
+    const noBranch = makeRun(
+      buildWriteLayer(testDb, { token: await mintTokenFor("user_matt") }),
+      { branch: null }
+    );
+    const tree = async () =>
+      ok(await noBranch(["course", "tree", "--depth", "all", s.courseId]))
+        .stdout;
+    await commitToMain(asMatt, testDb, s.courseId, "v1");
+    ok(
+      await asMatt(["video", "update", "--name", "later.mp4", s.lessonVideoId])
+    );
+
+    expect(await tree()).toContain("intro.mp4");
+    expect(await tree()).not.toContain("later.mp4");
   });
 
   it("reads the Branch with --branch, and main without it", async () => {
@@ -177,7 +238,7 @@ describe("cvm --branch", () => {
       ).stdout;
 
     expect(await titles(["--branch", "rework"])).toContain("renamed.mp4");
-    expect(await titles([])).not.toContain("renamed.mp4");
+    expect(await titles(["--branch", "main"])).not.toContain("renamed.mp4");
   });
 
   it("commits the Branch, moving its head and not main's", async () => {
@@ -202,6 +263,7 @@ describe("cvm --branch", () => {
       )
     ).toMatchObject([
       { name: "main", head: { name: "v1" } },
+      { name: "draft" },
       { name: "rework", head: { name: "rework-1" } },
     ]);
   });
@@ -236,7 +298,7 @@ describe("cvm --branch", () => {
   });
 
   it("lets a Member edit a Branch they created, though they cannot edit main", async () => {
-    ok(await asMatt(["course", "commit", "--name", "v1", s.courseId]));
+    await commitToMain(asMatt, testDb, s.courseId, "v1");
     ok(
       await asMatt(["course", "member", "add", "--person", "ada", s.courseId])
     );
@@ -265,7 +327,7 @@ describe("cvm --branch", () => {
       _tag: "BranchRefusedError",
       branch: "rework",
       reason: "closed",
-      openBranches: ["main"],
+      openBranches: ["main", "draft"],
     });
     const [row] = await testDb
       .select({ state: schema.branches.state })
@@ -289,7 +351,7 @@ describe("cvm --branch", () => {
     expect(edits).toHaveLength(2);
     expect(edits).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ kind: "video", branch: "main" }),
+        expect.objectContaining({ kind: "video", branch: "draft" }),
         expect.objectContaining({ kind: "video", branch: "rework" }),
       ])
     );

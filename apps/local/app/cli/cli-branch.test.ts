@@ -14,6 +14,7 @@ import {
   seedIntegration,
   type IntegrationSeed,
 } from "./cli-integration-test-harness";
+import { landOnMain } from "@/test-utils/fixture-branch";
 
 let testDb: TestDb;
 let run: (argv: ReadonlyArray<string>) => Promise<RunResult>;
@@ -76,16 +77,18 @@ describe("cvm branch list", () => {
         mergeBase: null,
         closedAt: null,
       }),
+      expect.objectContaining({ name: "draft", owner: "matt", state: "open" }),
     ]);
   });
 
-  it("moves main's head to a new Commit", async () => {
+  it("moves the committed Branch's head to a new Commit, leaving main's", async () => {
     const commitId = await commitDraft("v1.1.0");
 
     const { stdout } = await run(["branch", "list", "--course", s.courseAId]);
 
     expect(ndjson(stdout)).toMatchObject([
-      { name: "main", head: { id: commitId, name: "v1.1.0" } },
+      { name: "main", head: { id: s.publishedCommitId, name: "v1.0.0" } },
+      { name: "draft", head: { id: commitId, name: "v1.1.0" } },
     ]);
   });
 
@@ -111,7 +114,7 @@ describe("cvm branch list", () => {
 describe("cvm branch get", () => {
   it("prints one Branch by id, and reports a missing one (exit 2)", async () => {
     const listed = await run(["branch", "list", "--course", s.courseAId]);
-    const branchId = idIn(listed.stdout.trim());
+    const branchId = idIn(listed.stdout.split("\n")[0] ?? "");
 
     const found = await run(["branch", "get", branchId]);
     expect(found.exitCode).toBe(0);
@@ -132,8 +135,9 @@ describe("cvm branch get", () => {
 });
 
 describe("cvm commit parents", () => {
-  it("prints a new Commit's parent, the head it was made on, and marks it the head", async () => {
+  it("prints a new Commit's parent, the head it was made on, and marks it the head once it lands on main", async () => {
     const commitId = await commitDraft("v1.1.0");
+    await landOnMain(testDb, s.courseAId, commitId);
 
     const got = await run(["commit", "get", commitId]);
     expect(got.exitCode).toBe(0);

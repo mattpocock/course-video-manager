@@ -81,7 +81,7 @@ describe("cvm course commit", () => {
     const listed = await run(["commit", "list", "--course", s.courseAId]);
     expect(ndjson(listed.stdout)[0]).toMatchObject({
       id: commitId,
-      isHead: true,
+      isHead: false,
     });
   });
 
@@ -135,7 +135,7 @@ describe("cvm course commit", () => {
     }
   );
 
-  it("says so for a Course that does not exist (exit 2)", async () => {
+  it("refuses a Course that does not exist, which has no such Branch (exit 3)", async () => {
     const { exitCode, stderr } = await run([
       "course",
       "commit",
@@ -144,8 +144,12 @@ describe("cvm course commit", () => {
       "00000000-0000-0000-0000-000000000000",
     ]);
 
-    expect(exitCode).toBe(2);
-    expect(JSON.parse(stderr.trim())).toMatchObject({ _tag: "NotFoundError" });
+    expect(exitCode).toBe(3);
+    expect(JSON.parse(stderr.trim())).toMatchObject({
+      _tag: "BranchRefusedError",
+      reason: "unknown",
+      openBranches: [],
+    });
   });
 
   it("sends a write naming a Commit's Section to the Draft's Section of its Lineage", async () => {

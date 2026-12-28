@@ -23,12 +23,11 @@ export function usePublishPageReducer() {
       startPublish(
         effect.courseId,
         effect.courseName,
+        effect.commitId,
         effect.versionName,
         effect.description,
         effect.includeTodoLessons,
-        effect.placeholders,
-        undefined,
-        effect.commitId
+        effect.placeholders
       );
     },
     "open-course": (_state, effect) => {

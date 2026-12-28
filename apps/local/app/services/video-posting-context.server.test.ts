@@ -1,3 +1,4 @@
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 import { describe, it, expect } from "@effect/vitest";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -32,6 +33,7 @@ import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
 type TestServices =
+  | BranchBarService
   | ClipOperationsService
   | VideoOperationsService
   | CourseOperationsService
@@ -69,6 +71,7 @@ beforeAll(async () => {
   const drizzleLayer = Layer.succeed(DrizzleService, testDb as any);
   testLayer = Layer.mergeAll(
     ActingUser.test,
+    BranchBarService.Default,
     ClipOperationsService.Default,
     VideoOperationsService.Default,
     CourseOperationsService.Default,

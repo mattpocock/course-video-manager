@@ -1,3 +1,4 @@
+import { FIXTURE_BRANCH, landOnMain } from "../test-utils/fixture-branch.js";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -136,16 +137,19 @@ const newCourse = async () => {
       .values({ repoId: course.id, name: "" })
       .returning()
   );
-  return { courseId: course.id, mainDraftId: draft.id };
+  return { courseId: course.id, fixtureDraftId: draft.id };
 };
 
-const commit = (courseId: string, name: string, branch?: string) =>
-  run(
+const commit = async (courseId: string, name: string, branch?: string) => {
+  const made = await run(
     Effect.flatMap(CommitOperationsService, (ops) =>
       ops.commitDraft({ courseId, name, description: "" })
     ),
-    branch
-  ).then((made) => made.commit.id);
+    branch ?? FIXTURE_BRANCH
+  );
+  if (branch === undefined) await landOnMain(testDb, courseId, made.commit.id);
+  return made.commit.id;
+};
 
 const branchDraft = async (courseId: string, name: string) => {
   const branch = await run(
@@ -204,10 +208,10 @@ const parents = (commitId: string) =>
 
 describe("Update from main, against the database", () => {
   it("brings a whole tree main added into the Branch, with every row below it", async () => {
-    const { courseId, mainDraftId } = await newCourse();
+    const { courseId, fixtureDraftId } = await newCourse();
     const v1 = await commit(courseId, "v1");
     const workDraftId = await branchDraft(courseId, "work");
-    await generateInto(mainDraftId);
+    await generateInto(fixtureDraftId);
     const v2 = await commit(courseId, "v2");
 
     const added = await snapshot(v2);
@@ -228,9 +232,9 @@ describe("Update from main, against the database", () => {
   });
 
   it("merges each side's changes to the same tree", async () => {
-    const { courseId, mainDraftId } = await newCourse();
-    await generateInto(mainDraftId);
-    const start = await snapshot(mainDraftId);
+    const { courseId, fixtureDraftId } = await newCourse();
+    await generateInto(fixtureDraftId);
+    const start = await snapshot(fixtureDraftId);
     const [video0, video1] = live(start, "video");
     const [lesson0, lesson1] = live(start, "lesson");
     const sections = live(start, "section");
@@ -307,11 +311,11 @@ describe("Update from main, against the database", () => {
   });
 
   it("records an Edit on the Branch for each entity the Merge changed", async () => {
-    const { courseId, mainDraftId } = await newCourse();
-    await generateInto(mainDraftId);
+    const { courseId, fixtureDraftId } = await newCourse();
+    await generateInto(fixtureDraftId);
     await commit(courseId, "v1");
     await branchDraft(courseId, "work");
-    const [lesson] = live(await snapshot(mainDraftId), "lesson");
+    const [lesson] = live(await snapshot(fixtureDraftId), "lesson");
     await testDb
       .update(schema.lessons)
       .set({ title: "Theirs" })

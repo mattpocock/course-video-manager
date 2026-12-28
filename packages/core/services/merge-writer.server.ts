@@ -370,23 +370,33 @@ export const applyMergedTree = Effect.fn("applyMergedTree")(function* (
   input: ApplyMergedTreeInput
 ) {
   yield* requireDraft(tx, input.draftId);
-  const source = yield* loadSource(tx, input.theirsVersionId);
-  const plan: Plan = { ...input, source };
-  const ids = createIds(input.ours);
-  yield* archiveAndSetAside(tx, liveByKey(input.ours), liveByKey(input.merged));
-  const newChildren = yield* upsertEntities(tx, plan, ids);
-  yield* insertChildren(tx, plan, newChildren);
-  const placed = yield* loadTreeSnapshot(tx, input.draftId);
-  yield* replaceOwnedFields(tx, plan, placed);
-  yield* writeRelations(tx, plan, placed);
-  const written = yield* loadTreeSnapshot(tx, input.draftId);
-  const left = diffTrees(input.merged, written);
-  if (left.length > 0) {
-    return yield* Effect.die(
-      new Error(
-        `The Merge writer left the Draft unlike the merged tree: ${JSON.stringify(left.slice(0, 5))}`
-      )
-    );
-  }
-  return { edits: yield* recordMergeEdits(tx, input.ours, written) };
+  return yield* applyMergeCommitTree(tx, input);
 });
+
+export const applyMergeCommitTree = Effect.fn("applyMergeCommitTree")(
+  function* (tx: Database, input: ApplyMergedTreeInput) {
+    const source = yield* loadSource(tx, input.theirsVersionId);
+    const plan: Plan = { ...input, source };
+    const ids = createIds(input.ours);
+    yield* archiveAndSetAside(
+      tx,
+      liveByKey(input.ours),
+      liveByKey(input.merged)
+    );
+    const newChildren = yield* upsertEntities(tx, plan, ids);
+    yield* insertChildren(tx, plan, newChildren);
+    const placed = yield* loadTreeSnapshot(tx, input.draftId);
+    yield* replaceOwnedFields(tx, plan, placed);
+    yield* writeRelations(tx, plan, placed);
+    const written = yield* loadTreeSnapshot(tx, input.draftId);
+    const left = diffTrees(input.merged, written);
+    if (left.length > 0) {
+      return yield* Effect.die(
+        new Error(
+          `The Merge writer left the Draft unlike the merged tree: ${JSON.stringify(left.slice(0, 5))}`
+        )
+      );
+    }
+    return { edits: yield* recordMergeEdits(tx, input.ours, written) };
+  }
+);

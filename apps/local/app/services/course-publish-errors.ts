@@ -11,8 +11,6 @@ export class PublishValidationError extends Data.TaggedError(
   exportFailureMessage?: string;
   missingVideoIds?: string[];
   notACommitOfCourseId?: string;
-  /** The Commit found another Commit of the course already wearing this name. */
-  versionNameTaken?: string;
 }> {}
 
 /**
@@ -28,7 +26,6 @@ export class PublishCommitFailedError extends Data.TaggedError(
   "PublishCommitFailedError"
 )<{
   commitId: string;
-  newDraftVersionId: string;
   reason: "sync_failed" | "missing_assets";
   missingVideoIds?: string[];
   /**

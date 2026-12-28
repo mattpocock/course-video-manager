@@ -60,6 +60,7 @@ import { EXPORT_HASH_RENAME_MARKER } from "./export-hash-rename";
 import { assertUnder } from "./assert-under";
 import { nowMs, toDate } from "@/packages/clock";
 import { ActingUser } from "@cvm/core/services/acting-user";
+import { onFixtureBranch, landOnMain } from "@/test-utils/fixture-branch";
 
 export let testDb: TestDb;
 export let finishedVideosDir: string;
@@ -77,6 +78,20 @@ export const {
 } = bundleReaders(() => fakeDropbox);
 
 /** What the fake renderer writes when a test does not say otherwise. */
+export const landDraft = (
+  courseId: string,
+  name: string = "v1",
+  description: string = ""
+) =>
+  Effect.gen(function* () {
+    const versionOps = yield* CommitOperationsService;
+    const { commit } = yield* onFixtureBranch(
+      versionOps.commitDraft({ courseId, name, description })
+    );
+    yield* Effect.promise(() => landOnMain(testDb, courseId, commit.id));
+    return commit.id;
+  });
+
 export const DEFAULT_RENDERED_BYTES = "dummy-video-content";
 
 /** One run of the fake renderer, as seen by the test that is steering it. */

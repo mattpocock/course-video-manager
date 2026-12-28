@@ -4,6 +4,7 @@ import { LessonSectionOperationsService } from "@/services/db-lesson-section-ope
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { CliBranch } from "./branch-flag";
 import {
+  commitOnMain,
   PERSON,
   type Write,
   type World,
@@ -41,23 +42,14 @@ export const BRANCH_WRITES: Record<string, Write> = {
   "/rpc/branch/updateFromMain": {
     setup: (w) =>
       Effect.gen(function* () {
-        const commits = yield* CommitOperationsService;
-        yield* commits.commitDraft({
-          courseId: w.courseId,
-          name: "v1",
-          description: "",
-        });
+        yield* commitOnMain(w, "v1");
         yield* Effect.flatMap(BranchOperationsService, (b) =>
           b.createBranch(w.courseId, "work")
         );
         yield* Effect.flatMap(lessons, (l) =>
           l.updateSectionTitle(w.draftSectionId, "01-renamed", "unchecked")
         );
-        yield* commits.commitDraft({
-          courseId: w.courseId,
-          name: "v2",
-          description: "",
-        });
+        yield* commitOnMain(w, "v2");
       }),
     write: (w) =>
       Effect.flatMap(BranchOperationsService, (b) =>
@@ -75,11 +67,7 @@ export const BRANCH_WRITES: Record<string, Write> = {
           Effect.flatMap(lessons, (l) =>
             l.updateSectionTitle(w.draftSectionId, title, "unchecked")
           );
-        yield* commits.commitDraft({
-          courseId: w.courseId,
-          name: "v1",
-          description: "",
-        });
+        yield* commitOnMain(w, "v1");
         yield* branches.createBranch(w.courseId, "work");
         yield* work(rename("01-ours"));
         yield* work(
@@ -90,11 +78,7 @@ export const BRANCH_WRITES: Record<string, Write> = {
           })
         );
         yield* rename("01-theirs");
-        yield* commits.commitDraft({
-          courseId: w.courseId,
-          name: "v2",
-          description: "",
-        });
+        yield* commitOnMain(w, "v2");
         yield* work(branches.updateFromMain(w.courseId));
       }),
     write: (w) =>

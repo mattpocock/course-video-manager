@@ -172,15 +172,7 @@ describe("on a box that is not the author's", () => {
   });
 
   it("refuses cvm course publish", async () => {
-    const result = await run([
-      "course",
-      "publish",
-      "--name",
-      "v1.0.0",
-      "--description",
-      "first cut",
-      await courseIdOf(),
-    ]);
+    const result = await run(["course", "publish", await courseIdOf()]);
 
     expect(result.exitCode).toBe(7);
     expect(failureOf(result)._tag).toBe("LocalOnlyCommandError");
@@ -254,15 +246,13 @@ describe("on a box that is not the author's", () => {
   });
 
   it("refuses ahead of the command's own validation", async () => {
-    // A malformed --name is normally exit 3. The machine check comes first,
-    // because a valid name would not have helped either.
+    // A Commit that does not exist is normally refused. The machine check
+    // comes first, because a real Commit would not have helped either.
     const result = await run([
       "course",
       "publish",
-      "--name",
-      "not-a-semver",
-      "--description",
-      "first cut",
+      "--commit",
+      "no-such-commit",
       await courseIdOf(),
     ]);
 

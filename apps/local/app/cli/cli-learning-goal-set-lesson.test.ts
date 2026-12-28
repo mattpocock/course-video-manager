@@ -14,6 +14,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  fixtureBranchId,
 } from "./cli-write-test-harness";
 
 let testDb: TestDb;
@@ -225,7 +226,12 @@ describe("learning-goal set-lesson", () => {
     const version = await inserted(
       testDb
         .insert(schema.commits)
-        .values({ repoId: s.courseId, name: "v1", commitState: "committed" })
+        .values({
+          repoId: s.courseId,
+          name: "v1",
+          commitState: "committed",
+          branchId: await fixtureBranchId(testDb, s.courseId),
+        })
         .returning()
     );
     const committed = await inserted(

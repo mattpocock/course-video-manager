@@ -275,7 +275,6 @@ const runPublish = ({
     yield* emitObject({
       jobId: job.id,
       publishedVersionId: result.publishedVersionId,
-      newDraftVersionId: result.newDraftVersionId,
       name,
       description,
       // WHAT THE RELEASE DID WITH EVERY LESSON. A headless run has no publish

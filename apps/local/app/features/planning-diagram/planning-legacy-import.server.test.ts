@@ -1,3 +1,5 @@
+import { FIXTURE_BRANCH } from "@/test-utils/fixture-branch";
+import { TargetBranch } from "@cvm/core/services/target-branch";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -40,6 +42,7 @@ beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
     ActingUser.test,
+    Layer.succeed(TargetBranch, TargetBranch.named(FIXTURE_BRANCH)),
     CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
@@ -87,7 +90,7 @@ const doc = (name: string) => ({
 });
 
 const loaded = () =>
-  loadPlanningSeed("course-1").pipe(
+  loadPlanningSeed("course-1", FIXTURE_BRANCH).pipe(
     Effect.map((l) => ({
       dependencies: l.seed.dependencies,
       diagram: l.diagram,

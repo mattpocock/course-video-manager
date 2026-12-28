@@ -6,6 +6,7 @@ import { branchBarOfCourse, branchBarOfVideo } from "./branch-bar.server.js";
 import { createBranchOperations } from "./db-branch-operations.server.js";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { TargetBranch } from "./target-branch.js";
+import { FIXTURE_BRANCH } from "../test-utils/fixture-branch.js";
 import {
   commit,
   only,
@@ -90,18 +91,29 @@ describe("the Branch Bar of a Course page", () => {
     expect((await courseBar(seed.course.id, "rework")).uncommittedChanges).toBe(
       1
     );
-    expect((await courseBar(seed.course.id, null)).uncommittedChanges).toBe(0);
+    expect(
+      (await courseBar(seed.course.id, null)).uncommittedChanges
+    ).toBeNull();
   });
 
-  it("with no parameter shows main's Draft, which is still editable", async () => {
+  it("with no parameter shows main's head Commit read-only, with no count, whatever another Branch's Draft holds", async () => {
     const seed = await seedWithBranch();
-    await renameVideo(seed.untouched.id, "renamed on main's Draft");
-    expect(await courseBar(seed.course.id, null)).toMatchObject({
+    await renameVideo(seed.untouched.id, "renamed on another Branch's Draft");
+    const bar = await courseBar(seed.course.id, null);
+    expect(bar).toMatchObject({
       param: null,
       branch: "main",
-      readOnly: false,
-      uncommittedChanges: 1,
+      readOnly: true,
+      uncommittedChanges: null,
     });
+    expect(bar.options).toEqual([
+      { param: null, label: "main", current: true },
+      { param: FIXTURE_BRANCH, label: FIXTURE_BRANCH, current: false },
+      { param: "rework", label: "rework", current: false },
+    ]);
+    expect(
+      (await courseBar(seed.course.id, FIXTURE_BRANCH)).uncommittedChanges
+    ).toBe(1);
   });
 
   it("with branch=main shows main's head Commit read-only, with no count", async () => {
@@ -114,8 +126,8 @@ describe("the Branch Bar of a Course page", () => {
       uncommittedChanges: null,
     });
     expect(bar.options).toEqual([
-      { param: null, label: "main · Draft", current: false },
-      { param: "main", label: "main", current: true },
+      { param: null, label: "main", current: true },
+      { param: FIXTURE_BRANCH, label: FIXTURE_BRANCH, current: false },
       { param: "rework", label: "rework", current: false },
     ]);
   });
@@ -145,13 +157,13 @@ describe("the Branch Bar of a Video page", () => {
       uncommittedChanges: 0,
     });
     expect(bar?.options).toEqual([
+      { param: null, label: "main", current: false, videoId: onHead },
       {
-        param: null,
-        label: "main · Draft",
+        param: FIXTURE_BRANCH,
+        label: FIXTURE_BRANCH,
         current: false,
         videoId: seed.untouched.id,
       },
-      { param: "main", label: "main", current: false, videoId: onHead },
       { param: "rework", label: "rework", current: true, videoId: onRework },
     ]);
   });
@@ -160,7 +172,7 @@ describe("the Branch Bar of a Video page", () => {
     const seed = await seedWithBranch();
     const onHead = await videoIn(seed.v1.id, seed.untouched.lineageId);
     expect(await videoBar(onHead)).toMatchObject({
-      param: "main",
+      param: null,
       branch: "main",
       readOnly: true,
       uncommittedChanges: null,
@@ -199,7 +211,7 @@ describe("the Branch Bar of a Video page", () => {
 
     expect(bar?.options.map((o) => [o.param, o.videoId])).toEqual([
       [null, null],
-      ["main", null],
+      [FIXTURE_BRANCH, null],
       ["rework", added.id],
     ]);
   });

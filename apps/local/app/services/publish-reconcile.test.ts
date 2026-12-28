@@ -4,6 +4,7 @@
  * from the in-memory Dropbox fake: naming the Commit lands it, absent fails
  * it, unreadable leaves it in progress.
  */
+import { onFixtureBranch, landOnMain } from "@/test-utils/fixture-branch";
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
@@ -96,11 +97,16 @@ const setup = async () => {
     run(
       Effect.gen(function* () {
         const ops = yield* CommitOperationsService;
-        const { commit } = yield* ops.commitDraft({
-          courseId: seeded.course.id,
-          name: "v1.0.0",
-          description: "First release",
-        });
+        const { commit } = yield* onFixtureBranch(
+          ops.commitDraft({
+            courseId: seeded.course.id,
+            name: "v1.0.0",
+            description: "First release",
+          })
+        );
+        yield* Effect.promise(() =>
+          landOnMain(testDb, seeded.course.id, commit.id)
+        );
         yield* ops.startPublish({
           courseId: commit.repoId,
           commitId: commit.id,

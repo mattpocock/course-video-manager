@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import { onFixtureBranch, landOnMain } from "@/test-utils/fixture-branch";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "@cvm/core/services/acting-user";
 import {
@@ -85,7 +86,13 @@ const setup = async () => {
 
 const commit = (courseId: string, name = "v1.0.0") =>
   Effect.flatMap(CommitOperationsService, (versionOps) =>
-    versionOps.commitDraft({ courseId, name, description: "First release" })
+    onFixtureBranch(
+      versionOps.commitDraft({ courseId, name, description: "First release" })
+    )
+  ).pipe(
+    Effect.tap(({ commit: made }) =>
+      Effect.promise(() => landOnMain(testDb, courseId, made.id))
+    )
   );
 
 const commitAndPublish = (courseId: string, name = "v1.0.0") =>
@@ -134,7 +141,7 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
         ]);
         yield* commit(course.id);
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.getDraftAndCommits(course.id);
+        return yield* onFixtureBranch(versionOps.getDraftAndCommits(course.id));
       })
     );
 
@@ -248,7 +255,9 @@ describe("Commit lifecycle (Draft → Commit → Publish Status)", () => {
         });
         yield* versionOps.landPublish(made.id);
         const landed = yield* versionOps.getCommitById(made.id);
-        const versions = yield* versionOps.getDraftAndCommits(course.id);
+        const versions = yield* onFixtureBranch(
+          versionOps.getDraftAndCommits(course.id)
+        );
         return { failed, landed, versions };
       })
     );

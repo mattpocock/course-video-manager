@@ -14,6 +14,7 @@ import { mainBranchHeadId } from "./branch-lookup.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, desc, eq, isNull } from "drizzle-orm";
 import {
+  isCommitOrOpenDraft,
   readCommitOrDraftRow,
   readDraftRow,
   readTreeRow,
@@ -60,6 +61,17 @@ const createCommitOperations = (db: Database) => {
     );
     return versions;
   });
+
+  const getCommitsAndOpenDrafts = Effect.fn("getCommitsAndOpenDrafts")(
+    function* (repoId: string) {
+      return yield* makeDbCall(() =>
+        db.query.commits.findMany({
+          where: and(eq(commits.repoId, repoId), isCommitOrOpenDraft),
+          columns: { id: true },
+        })
+      );
+    }
+  );
 
   const findDraftRow = Effect.fn("findDraftRow")(function* (repoId: string) {
     const draftRow = yield* readDraftRow;
@@ -339,6 +351,7 @@ const createCommitOperations = (db: Database) => {
       findVersionSuccessor: successorOps.findVersionSuccessor,
     }),
     getDraftAndCommits,
+    getCommitsAndOpenDrafts,
     getDraftOrCommitById,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,

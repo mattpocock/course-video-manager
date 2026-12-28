@@ -22,6 +22,7 @@ import {
   setupPublishServiceTests,
   setupPublishableCourse as setup,
   testDb,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 
@@ -37,8 +38,7 @@ const publishExpectingFailure = (
       return yield* svc
         .publish({
           courseId,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(courseId, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         })

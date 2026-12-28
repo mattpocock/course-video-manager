@@ -341,7 +341,7 @@ describe("export-hash", () => {
       }));
 
       const dbLayer = Layer.succeed(CommitOperationsService, {
-        getDraftAndCommits: () => Effect.succeed(versionMeta),
+        getCommitsAndOpenDrafts: () => Effect.succeed(versionMeta),
         getVersionWithSections: (versionId: string) => {
           const ver = opts.versions.find((v) => v.id === versionId);
           return Effect.succeed({

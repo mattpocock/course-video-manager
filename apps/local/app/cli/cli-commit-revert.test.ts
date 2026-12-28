@@ -14,6 +14,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  commitToMain,
 } from "./cli-write-test-harness";
 
 let testDb: TestDb;
@@ -43,11 +44,20 @@ const on = (branch: string | undefined) =>
   branch === undefined ? [] : ["--branch", branch];
 
 const committed = async (name: string, branch?: string) =>
-  one<{ id: string }>(
-    ok(
-      await cvm([...on(branch), "course", "commit", "--name", name, s.courseId])
-    ).stdout
-  );
+  branch === undefined
+    ? commitToMain(cvm, testDb, s.courseId, name)
+    : one<{ id: string }>(
+        ok(
+          await cvm([
+            ...on(branch),
+            "course",
+            "commit",
+            "--name",
+            name,
+            s.courseId,
+          ])
+        ).stdout
+      );
 
 const renameVideo = (title: string, branch?: string) =>
   cvm([...on(branch), "video", "update", "--name", title, s.lessonVideoId]);
@@ -146,6 +156,7 @@ describe("cvm commit revert (any Commit, through a Branch and a Change Request)"
     );
     expect(branches).toMatchObject([
       { name: "main", head: { id: v3.id } },
+      { name: "draft", state: "open" },
       { name: revert.branch, owner: "matt/legacy", state: "open" },
     ]);
 
@@ -298,7 +309,7 @@ describe("cvm commit revert (any Commit, through a Branch and a Change Request)"
     });
     expect(
       ndjson(ok(await cvm(["branch", "list", "--course", s.courseId])).stdout)
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("'cvm course revert' is gone: it exits 3, writes nothing and points at 'cvm commit revert'", async () => {

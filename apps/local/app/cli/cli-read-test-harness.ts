@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import type { TestDb } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
 import { buildProgram } from "@/cli/main";
-import { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
+import { withFixtureBranch } from "./cli-fixture-branch";
 import { makeTestCliOutput } from "@/cli/output";
 import type { RemoteServices } from "./rpc-layer";
 import { buildRemoteLayer } from "./cli-remote-test-harness";
@@ -26,13 +26,14 @@ export const makeReadRun =
   (layer: ReadLayer) =>
   async (argv: ReadonlyArray<string>): Promise<RunResult> => {
     const out = makeTestCliOutput();
+    const run = withFixtureBranch(argv);
     const exitCode = await Effect.runPromise(
-      buildProgram(onBranch(argv, FIXTURE_BRANCH)).pipe(
+      buildProgram(run.argv).pipe(
         Effect.provide(out.layer),
         Effect.provide(layer)
       )
     );
-    return { stdout: out.stdout(), stderr: out.stderr(), exitCode };
+    return { stdout: out.stdout(), stderr: run.stderr(out.stderr()), exitCode };
   };
 
 export const ndjson = (stdout: string): unknown[] =>

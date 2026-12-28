@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Layer } from "effect";
 import { and, eq, inArray } from "drizzle-orm";
@@ -98,12 +99,14 @@ describe("copying a Version's Clip Mockups", () => {
     if (!draftPending) throw new Error("seeded no pending Clip Mockup");
 
     const { commit } = await run(
-      Effect.flatMap(CommitOperationsService, (ops) =>
-        ops.commitDraft({
-          courseId: courseId,
-          name: "v1",
-          description: "",
-        })
+      onFixtureBranch(
+        Effect.flatMap(CommitOperationsService, (ops) =>
+          ops.commitDraft({
+            courseId: courseId,
+            name: "v1",
+            description: "",
+          })
+        )
       )
     );
     await run(sweepUnqueuedVoices);

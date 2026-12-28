@@ -30,6 +30,7 @@ import {
   type TestDb,
 } from "@/test-utils/test-db";
 import type { RemoteServices } from "./rpc-layer";
+import { CliBranch } from "./branch-flag";
 import {
   buildWriteLayer,
   makeRun,
@@ -63,6 +64,11 @@ const raised = <A, E>(
 ): Promise<E> =>
   Effect.runPromise(effect.pipe(Effect.flip, Effect.provide(layer)));
 
+const raisedOnDraft = <A, E>(
+  effect: Effect.Effect<A, E, RemoteServices>
+): Promise<E> =>
+  raised(effect.pipe(Effect.locally(CliBranch, { name: "draft", echoes: [] })));
+
 interface PublishedFixture {
   readonly lessonId: string;
   readonly clipId: string;
@@ -78,12 +84,17 @@ const seedPublished = async (): Promise<PublishedFixture> => {
     .insert(schema.courses)
     .values({ name: "Shipped", slug: "shipped" })
     .returning();
+  const [draft] = await testDb
+    .insert(schema.commits)
+    .values({ repoId: course?.id ?? "", name: "" })
+    .returning();
   const [version] = await testDb
     .insert(schema.commits)
     .values({
       repoId: course!.id,
       name: "v1.0.0",
       commitState: "published",
+      branchId: draft?.branchId ?? null,
     })
     .returning();
   const [section] = await testDb
@@ -286,7 +297,7 @@ describe("NotDraftError keeps its own message", () => {
   it("arrives as the class, with the message it computes for itself", async () => {
     const { lessonId, versionId } = await seedPublished();
 
-    const error = await raised(
+    const error = await raisedOnDraft(
       Effect.flatMap(LessonSectionOperationsService, (svc) =>
         svc.updateLesson(lessonId, { title: "edited after publish" }, 0)
       )
@@ -390,7 +401,7 @@ describe("a Learning Goal Dependency loop arrives as itself", () => {
       .insert(schema.learningGoalDependencies)
       .values({ dependentId: b, prerequisiteId: a });
 
-    const error = await raised(
+    const error = await raisedOnDraft(
       Effect.flatMap(LearningGoalDependencyOperationsService, (svc) =>
         svc.addDependency(a, b)
       )
