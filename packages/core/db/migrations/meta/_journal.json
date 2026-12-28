@@ -640,6 +640,13 @@
       "breakpoints": true
     },
     {
+      "idx": 91,
+      "version": "7",
+      "when": 1798458836662,
+      "tag": "0091_drop_lesson_dependencies",
+      "breakpoints": true
+    },
+    {
       "idx": 92,
       "version": "7",
       "when": 1798460667647,

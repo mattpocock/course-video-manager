@@ -1,6 +1,6 @@
 {
   "id": "929b4c59-ec31-4862-aff2-da0b45e00e41",
-  "prevId": "c4ef30fe-989d-4f54-9720-896f3b001c87",
+  "prevId": "8376c62b-d699-4f54-a63c-f609bb843f17",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3849,12 +3849,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 2
-        },
-        "dependencies": {
-          "name": "dependencies",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
         },
         "authoring_status": {
           "name": "authoring_status",
