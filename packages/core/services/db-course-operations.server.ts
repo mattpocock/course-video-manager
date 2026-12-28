@@ -27,6 +27,7 @@ import {
 } from "../lib/transcript-builder.js";
 import { makeDuplicateCourse } from "./db-course-duplicate.server.js";
 import { makeUpdateCourseRole } from "./db-course-role.server.js";
+import { makeSetCourseSettings } from "./db-course-settings.server.js";
 import { makeGetFootageByRole } from "./db-footage-by-role.server.js";
 import { makeGetActiveTimeByActivity } from "./db-active-time.server.js";
 import { attachDerivedPaths } from "./path-projection.js";
@@ -650,6 +651,7 @@ const createCourseOperations = (db: Database) => {
     updateCourseMemory,
     updateCourseArchiveStatus,
     updateCourseRole: makeUpdateCourseRole(db),
+    setCourseSettings: makeSetCourseSettings(db),
     getFootageByRole: makeGetFootageByRole(db),
     getActiveTimeByActivity: makeGetActiveTimeByActivity(db),
     deleteCourse,
@@ -683,6 +685,7 @@ export class CourseOperationsService extends Effect.Service<CourseOperationsServ
         "updateCourseMemory",
         "updateCourseArchiveStatus",
         "updateCourseRole",
+        "setCourseSettings",
         "deleteCourse",
       ]);
     }),

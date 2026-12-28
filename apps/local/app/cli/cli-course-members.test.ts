@@ -199,7 +199,7 @@ describe("cvm course member", () => {
     );
   });
 
-  it("Publish needs Can Publish", async () => {
+  it("an Agent Publishes only with its owner's Can Publish, on a Course whose Agents may merge", async () => {
     await asMatt([
       "course",
       "member",
@@ -249,6 +249,12 @@ describe("cvm course member", () => {
       "yes",
       s.courseId,
     ]);
+    expect(await Effect.runPromise(Effect.flip(startPublish))).toMatchObject({
+      _tag: "NotAllowedError",
+      action: "publish",
+    });
+
+    await asMatt(["course", "set", "--agents-may-merge", "on", s.courseId]);
     const started = await Effect.runPromise(startPublish);
     expect(started.commit.id).toBe(commit.id);
   });
