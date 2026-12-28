@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
 import { and, eq, inArray } from "drizzle-orm";
@@ -21,8 +22,10 @@ useRevertTestDb();
 
 const duplicate = (sourceCourseId: string, name: string) =>
   Effect.runPromise(
-    Effect.flatMap(CourseOperationsService, (svc) =>
-      svc.duplicateCourse({ sourceCourseId, name })
+    onFixtureBranch(
+      Effect.flatMap(CourseOperationsService, (svc) =>
+        svc.duplicateCourse({ sourceCourseId, name })
+      )
     ).pipe(
       Effect.provide(
         CourseOperationsService.Default.pipe(
