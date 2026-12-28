@@ -144,8 +144,8 @@ const commitService = (client: RpcClient) =>
     commitDraft: rpcMethod((json) =>
       client.rpc.commit.commitDraft.$post({ json })
     ),
-    revertHeadCommit: rpcMethod((json) =>
-      client.rpc.commit.revertHeadCommit.$post({ json })
+    revertCommit: rpcMethod((json) =>
+      client.rpc.commit.revertCommit.$post({ json })
     ),
     findDraftSuccessor: rpcMethod((json) =>
       client.rpc.commit.findDraftSuccessor.$post({ json })
