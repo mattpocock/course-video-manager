@@ -41,9 +41,14 @@ export const DuplicatedVideo = Schema.Struct({
   newVideoId: Schema.String,
 });
 
+export const CopiedFrom = Schema.NullOr(
+  Schema.Struct({ branch: Schema.String })
+);
+
 export const CourseRowsCopied = Schema.Struct({
   courseId: Schema.String,
   videos: Schema.Array(DuplicatedVideo),
+  copiedFrom: Schema.optional(CopiedFrom),
 });
 export type CourseRowsCopied = typeof CourseRowsCopied.Type;
 
