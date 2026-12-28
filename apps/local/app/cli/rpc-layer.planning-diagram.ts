@@ -7,15 +7,13 @@ export const planningDiagramService = (client: RpcClient) =>
     getPlanningDiagram: rpcMethod((json) =>
       client.rpc.course.getPlanningDiagram.$post({ json })
     ),
-    listPlacements: rpcMethod((json) =>
-      client.rpc.course.listPlacements.$post({ json })
+    listDiagramLayout: rpcMethod((json) =>
+      client.rpc.course.listDiagramLayout.$post({ json })
     ),
-    getPlacement: rpcMethod((json) =>
-      client.rpc.course.getPlacement.$post({ json })
+    getLayoutRow: rpcMethod((json) =>
+      client.rpc.course.getLayoutRow.$post({ json })
     ),
-    setPlacement: rpcMethod((json) =>
-      client.rpc.course.setPlacement.$post({ json })
-    ),
+    setBox: rpcMethod((json) => client.rpc.course.setBox.$post({ json })),
     setSectionColour: rpcMethod((json) =>
       client.rpc.course.setSectionColour.$post({ json })
     ),

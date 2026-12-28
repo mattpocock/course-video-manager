@@ -74,6 +74,7 @@ const parsedCanvas = readLegacyData({
 const ACTION = "Save this browser's diagram to the database";
 
 let imports: unknown[] = [];
+let layoutWrites: unknown[] = [];
 let importAnswer: { status: number; body: unknown } = {
   status: 200,
   body: { ok: true, rev: 1, refusedLoops: [], notImported: [] },
@@ -82,13 +83,15 @@ let importAnswer: { status: number; body: unknown } = {
 beforeEach(async () => {
   await page.viewport(1440, 900);
   imports = [];
+  layoutWrites = [];
   importAnswer = {
     status: 200,
     body: { ok: true, rev: 1, refusedLoops: [], notImported: [] },
   };
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
-    if (url.endsWith("/planning-placements")) {
+    if (url.endsWith("/diagram-layout")) {
+      layoutWrites.push(JSON.parse(String(init?.body)));
       return Response.json({ ok: true });
     }
     if (url.endsWith("/planning-import")) {
@@ -132,7 +135,7 @@ function openPage(diagram: SavedPlanningDocument = { document: null, rev: 0 }) {
                 lessonRevs: {},
               }}
               diagram={diagram}
-              placements={[]}
+              diagramLayout={[]}
               revalidate={() => {}}
             />
           </div>
@@ -173,6 +176,20 @@ async function expectOffered(offered: boolean) {
   else await expect.element(importOption()).not.toBeInTheDocument();
   await userEvent.keyboard("{Escape}");
 }
+
+const shapeTypes = (document: unknown): unknown[] => {
+  const store = isObject(document) ? document["store"] : undefined;
+  return isObject(store)
+    ? Object.values(store).flatMap((record) =>
+        isObject(record) && record["typeName"] === "shape"
+          ? [record["type"]]
+          : []
+      )
+    : [];
+};
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 
 describe("Save this browser's diagram to the database", () => {
   it("lists, by goal title, what it would add, remove and skip, and the layout", async () => {
@@ -227,7 +244,7 @@ describe("Save this browser's diagram to the database", () => {
       .toBeInTheDocument();
   });
 
-  it("Confirm sends one import, clears this browser's legacy data and stops offering it", async () => {
+  it("Confirm sends one import of the notes and drawings alone, saves each box in the Diagram Layout, clears this browser's legacy data and stops offering it", async () => {
     holdLegacyData();
     openPage({ document: null, rev: 0 });
 
@@ -238,14 +255,30 @@ describe("Save this browser's diagram to the database", () => {
 
     await expect.element(dialog()).not.toBeInTheDocument();
     await expectOffered(false);
-    expect(imports).toEqual([
+    expect(imports).toMatchObject([
       {
         add: [{ prerequisiteId: B, dependentId: C }],
         remove: [{ prerequisiteId: C, dependentId: E }],
-        document: parsedCanvas,
         rev: 0,
       },
     ]);
+    const sent = JSON.stringify(imports);
+    const [sentImport] = imports;
+    const sentTypes = shapeTypes(
+      isObject(sentImport) ? sentImport["document"] : null
+    );
+    expect(sentTypes).toContain("note");
+    expect(sentTypes).not.toContain("cvm-learning-goal");
+    expect(sentTypes).not.toContain("cvm-lesson");
+    expect(sent).toContain("shape:note-1");
+    expect(sent).toContain("shape:free-1");
+    await expect.poll(() => layoutWrites.length).toBeGreaterThan(0);
+    expect(layoutWrites).toContainEqual({
+      type: "place",
+      kind: "goal",
+      id: A,
+      spot: { x: 0, y: 0, w: 260, h: 112 },
+    });
     expect(readStored(STORE_KEY)).toBeNull();
     expect(readStored(CANVAS_KEY)).toBeNull();
   });

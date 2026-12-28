@@ -6,19 +6,22 @@ import {
   commits,
   learningGoals,
   lessons,
-  planningPlacements,
+  diagramLayoutRows,
   sections,
 } from "../db/schema.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import {
   DEFAULT_BOX_SIZE,
   isSectionColourName,
+  STRAIGHT_ARROW,
+  isStraightArrow,
+  type ArrowLook,
   type BoxGeometry,
   type BoxKind,
-  type Placement,
-  type PlacementKind,
+  type LineageKind,
+  type LayoutRow,
   type SectionColourName,
-} from "../lib/planning-placements.js";
+} from "../lib/diagram-layout.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -26,9 +29,18 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
 
-type PlacementRow = typeof planningPlacements.$inferSelect;
+type LayoutTableRow = typeof diagramLayoutRows.$inferSelect;
 
-const toPlacement = (row: PlacementRow): Placement => {
+const toLayoutRow = (row: LayoutTableRow): LayoutRow => {
+  if (row.kind === "bend") {
+    return {
+      kind: "bend",
+      lineageId: row.lineageId,
+      dependentLineageId: row.dependentLineageId,
+      look: row.look ?? STRAIGHT_ARROW,
+      updatedAt: row.updatedAt,
+    };
+  }
   if (row.kind === "section") {
     return {
       kind: "section",
@@ -48,16 +60,16 @@ const toPlacement = (row: PlacementRow): Placement => {
   };
 };
 
-const NOUN: Record<PlacementKind, string> = {
+const NOUN: Record<LineageKind, string> = {
   goal: "learningGoal",
   lesson: "lesson",
   section: "section",
 };
 
-export const createPlanningPlacementOperations = (db: Database) => {
-  const placementLineage = Effect.fn("placementLineage")(function* (
+export const createDiagramLayoutOperations = (db: Database) => {
+  const layoutLineage = Effect.fn("layoutLineage")(function* (
     courseId: string,
-    kind: PlacementKind,
+    kind: LineageKind,
     ref: string
   ) {
     const byIdFirst = <T extends { id: unknown }>(table: T) =>
@@ -117,62 +129,67 @@ export const createPlanningPlacementOperations = (db: Database) => {
     return row.lineageId;
   });
 
-  const readPlacement = (
+  const readLayoutRow = (
     courseId: string,
-    kind: PlacementKind,
+    kind: LineageKind,
     lineageId: string
   ) =>
     makeDbCall(() =>
       db
         .select()
-        .from(planningPlacements)
+        .from(diagramLayoutRows)
         .where(
           and(
-            eq(planningPlacements.courseId, courseId),
-            eq(planningPlacements.kind, kind),
-            eq(planningPlacements.lineageId, lineageId)
+            eq(diagramLayoutRows.courseId, courseId),
+            eq(diagramLayoutRows.kind, kind),
+            eq(diagramLayoutRows.lineageId, lineageId),
+            eq(diagramLayoutRows.dependentLineageId, "")
           )
         )
     ).pipe(Effect.map(([row]) => row));
 
-  const listPlacements = Effect.fn("listPlacements")(function* (
+  const listDiagramLayout = Effect.fn("listDiagramLayout")(function* (
     courseId: string
   ) {
     const rows = yield* makeDbCall(() =>
       db
         .select()
-        .from(planningPlacements)
-        .where(eq(planningPlacements.courseId, courseId))
-        .orderBy(planningPlacements.kind, planningPlacements.lineageId)
+        .from(diagramLayoutRows)
+        .where(eq(diagramLayoutRows.courseId, courseId))
+        .orderBy(
+          diagramLayoutRows.kind,
+          diagramLayoutRows.lineageId,
+          diagramLayoutRows.dependentLineageId
+        )
     );
-    return rows.map(toPlacement);
+    return rows.map(toLayoutRow);
   });
 
-  const getPlacement = Effect.fn("getPlacement")(function* (
+  const getLayoutRow = Effect.fn("getLayoutRow")(function* (
     courseId: string,
-    kind: PlacementKind,
+    kind: LineageKind,
     ref: string
   ) {
-    const lineageId = yield* placementLineage(courseId, kind, ref);
-    const row = yield* readPlacement(courseId, kind, lineageId);
+    const lineageId = yield* layoutLineage(courseId, kind, ref);
+    const row = yield* readLayoutRow(courseId, kind, lineageId);
     if (!row) {
       return yield* new NotFoundError({
-        type: "placement",
+        type: "diagram-layout",
         params: { courseId, kind, lineageId },
-        message: `The ${kind} ${ref} has no Placement: it isn't on the Planning Diagram`,
+        message: `The ${kind} ${ref} has no box on the Planning Diagram`,
       });
     }
-    return toPlacement(row);
+    return toLayoutRow(row);
   });
 
-  const setPlacement = Effect.fn("setPlacement")(function* (
+  const setBox = Effect.fn("setBox")(function* (
     courseId: string,
     kind: BoxKind,
     ref: string,
     box: { x: number; y: number; w?: number; h?: number }
   ) {
-    const lineageId = yield* placementLineage(courseId, kind, ref);
-    const current = yield* readPlacement(courseId, kind, lineageId);
+    const lineageId = yield* layoutLineage(courseId, kind, ref);
+    const current = yield* readLayoutRow(courseId, kind, lineageId);
     const geometry: BoxGeometry = {
       x: box.x,
       y: box.y,
@@ -181,13 +198,14 @@ export const createPlanningPlacementOperations = (db: Database) => {
     };
     const [row] = yield* makeDbCall(() =>
       db
-        .insert(planningPlacements)
+        .insert(diagramLayoutRows)
         .values({ courseId, kind, lineageId, ...geometry })
         .onConflictDoUpdate({
           target: [
-            planningPlacements.courseId,
-            planningPlacements.kind,
-            planningPlacements.lineageId,
+            diagramLayoutRows.courseId,
+            diagramLayoutRows.kind,
+            diagramLayoutRows.lineageId,
+            diagramLayoutRows.dependentLineageId,
           ],
           set: { ...geometry, updatedAt: sql`CURRENT_TIMESTAMP` },
         })
@@ -195,37 +213,37 @@ export const createPlanningPlacementOperations = (db: Database) => {
     );
     if (!row) {
       return yield* new UnknownDBServiceError({
-        cause: "No Placement was returned from the database",
+        cause: "No Diagram Layout row was returned from the database",
       });
     }
     yield* recordEdit(db, {
-      kind: "placement",
+      kind: "diagram-layout",
       lineage: lineageId,
       courseId,
       action: "update",
     });
-    return toPlacement(row);
+    return toLayoutRow(row);
   });
 
-  const removePlacement = Effect.fn("removePlacement")(function* (
+  const removeBox = Effect.fn("removeBox")(function* (
     courseId: string,
     kind: BoxKind,
     ref: string
   ) {
-    const lineageId = yield* placementLineage(courseId, kind, ref);
+    const lineageId = yield* layoutLineage(courseId, kind, ref);
     yield* makeDbCall(() =>
       db
-        .delete(planningPlacements)
+        .delete(diagramLayoutRows)
         .where(
           and(
-            eq(planningPlacements.courseId, courseId),
-            eq(planningPlacements.kind, kind),
-            eq(planningPlacements.lineageId, lineageId)
+            eq(diagramLayoutRows.courseId, courseId),
+            eq(diagramLayoutRows.kind, kind),
+            eq(diagramLayoutRows.lineageId, lineageId)
           )
         )
     );
     yield* recordEdit(db, {
-      kind: "placement",
+      kind: "diagram-layout",
       lineage: lineageId,
       courseId,
       action: "delete",
@@ -238,16 +256,17 @@ export const createPlanningPlacementOperations = (db: Database) => {
     ref: string,
     colour: SectionColourName
   ) {
-    const lineageId = yield* placementLineage(courseId, "section", ref);
+    const lineageId = yield* layoutLineage(courseId, "section", ref);
     const [row] = yield* makeDbCall(() =>
       db
-        .insert(planningPlacements)
+        .insert(diagramLayoutRows)
         .values({ courseId, kind: "section", lineageId, colour })
         .onConflictDoUpdate({
           target: [
-            planningPlacements.courseId,
-            planningPlacements.kind,
-            planningPlacements.lineageId,
+            diagramLayoutRows.courseId,
+            diagramLayoutRows.kind,
+            diagramLayoutRows.lineageId,
+            diagramLayoutRows.dependentLineageId,
           ],
           set: { colour, updatedAt: sql`CURRENT_TIMESTAMP` },
         })
@@ -255,16 +274,84 @@ export const createPlanningPlacementOperations = (db: Database) => {
     );
     if (!row) {
       return yield* new UnknownDBServiceError({
-        cause: "No Placement was returned from the database",
+        cause: "No Diagram Layout row was returned from the database",
       });
     }
     yield* recordEdit(db, {
-      kind: "placement",
+      kind: "diagram-layout",
       lineage: lineageId,
       courseId,
       action: "update",
     });
-    return toPlacement(row);
+    return toLayoutRow(row);
+  });
+
+  const setArrowBend = Effect.fn("setArrowBend")(function* (
+    courseId: string,
+    prerequisiteRef: string,
+    dependentRef: string,
+    look: ArrowLook | null
+  ) {
+    const lineageId = yield* layoutLineage(courseId, "goal", prerequisiteRef);
+    const dependentLineageId = yield* layoutLineage(
+      courseId,
+      "goal",
+      dependentRef
+    );
+    const key = and(
+      eq(diagramLayoutRows.courseId, courseId),
+      eq(diagramLayoutRows.kind, "bend"),
+      eq(diagramLayoutRows.lineageId, lineageId),
+      eq(diagramLayoutRows.dependentLineageId, dependentLineageId)
+    );
+    if (look === null || isStraightArrow(look)) {
+      yield* makeDbCall(() => db.delete(diagramLayoutRows).where(key));
+      yield* recordEdit(db, {
+        kind: "diagram-layout",
+        lineage: lineageId,
+        courseId,
+        action: "delete",
+      });
+      return null;
+    }
+    const kept: ArrowLook = {
+      kind: look.kind,
+      bend: look.bend,
+      elbowMidPoint: look.elbowMidPoint,
+    };
+    const [row] = yield* makeDbCall(() =>
+      db
+        .insert(diagramLayoutRows)
+        .values({
+          courseId,
+          kind: "bend",
+          lineageId,
+          dependentLineageId,
+          look: kept,
+        })
+        .onConflictDoUpdate({
+          target: [
+            diagramLayoutRows.courseId,
+            diagramLayoutRows.kind,
+            diagramLayoutRows.lineageId,
+            diagramLayoutRows.dependentLineageId,
+          ],
+          set: { look: kept, updatedAt: sql`CURRENT_TIMESTAMP` },
+        })
+        .returning()
+    );
+    if (!row) {
+      return yield* new UnknownDBServiceError({
+        cause: "No bend was returned from the database",
+      });
+    }
+    yield* recordEdit(db, {
+      kind: "diagram-layout",
+      lineage: lineageId,
+      courseId,
+      action: "update",
+    });
+    return toLayoutRow(row);
   });
 
   const goalLineages = Effect.fn("goalLineages")(function* (versionId: string) {
@@ -279,11 +366,12 @@ export const createPlanningPlacementOperations = (db: Database) => {
 
   return {
     goalLineages,
-    placementLineage,
-    listPlacements,
-    getPlacement,
-    setPlacement,
-    removePlacement,
+    layoutLineage,
+    listDiagramLayout,
+    getLayoutRow,
+    setBox,
+    removeBox,
     setSectionColour,
+    setArrowBend,
   };
 };

@@ -132,6 +132,37 @@ describe("the Edit Log", () => {
       }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect(
+    "reads an Edit recorded as 'placement' before the Diagram Layout was named as kind diagram-layout",
+    () =>
+      Effect.gen(function* () {
+        const { courseId } = yield* Effect.promise(seedVideo);
+        yield* recordEdit(db, {
+          kind: "diagram-layout",
+          lineage: "goal-lineage",
+          courseId,
+          action: "update",
+        });
+        yield* Effect.promise(() =>
+          testDb.insert(schema.edits).values({
+            userId: ActingUser.testUser.id,
+            courseId,
+            entityKind: "placement",
+            entityLineage: "goal-lineage",
+            action: "update",
+          })
+        );
+
+        const listed = yield* Effect.flatMap(EditLogService, (log) =>
+          log.listEdits({ lineage: "goal-lineage" })
+        );
+        expect(listed.map(({ kind }) => kind)).toEqual([
+          "diagram-layout",
+          "diagram-layout",
+        ]);
+      }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("refuses UPDATE and DELETE on an Edit", () =>
     Effect.gen(function* () {
       const { video } = yield* Effect.promise(seedVideo);

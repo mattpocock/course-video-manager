@@ -19,7 +19,7 @@
 (* tray's Undo toast sends one more such move (back before the Lesson     *)
 (* that followed it there, or at the end), so MoveLesson covers it.       *)
 (*                                                                         *)
-(* Not modelled: placements, the content of a layout, the save delay's    *)
+(* Not modelled: box positions, the content of a layout, the save delay's    *)
 (* length, flush on hide, loop refusals, canvas undo, other writers.       *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets, TLC

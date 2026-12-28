@@ -10,28 +10,35 @@ import {
 import type { PlanningDraft } from "./planning-goal-database";
 import type { VideosByLesson } from "./lesson-videos";
 import type { PlanningSeed } from "@/packages/planning-diagram/store";
-import type { SavedPlacement } from "@/packages/planning-diagram/placement-store";
-import type { Placement } from "@cvm/core/lib/planning-placements";
+import type { SavedLayoutRow } from "@/packages/planning-diagram/diagram-layout-store";
+import type { LayoutRow } from "@cvm/core/lib/diagram-layout";
 import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 import { isMainParam } from "@/features/branch-bar/branch-param";
 
-const toSavedPlacements = (placements: readonly Placement[]) =>
-  placements.map((placement): SavedPlacement =>
-    placement.kind === "section"
+const toSavedLayout = (diagramLayout: readonly LayoutRow[]) =>
+  diagramLayout.map((layoutRow): SavedLayoutRow => {
+    if (layoutRow.kind === "bend")
+      return {
+        kind: "bend",
+        lineageId: layoutRow.lineageId,
+        dependentLineageId: layoutRow.dependentLineageId,
+        look: layoutRow.look,
+      };
+    return layoutRow.kind === "section"
       ? {
           kind: "section",
-          lineageId: placement.lineageId,
-          colour: placement.colour,
+          lineageId: layoutRow.lineageId,
+          colour: layoutRow.colour,
         }
       : {
-          kind: placement.kind,
-          lineageId: placement.lineageId,
-          x: placement.x,
-          y: placement.y,
-          w: placement.w,
-          h: placement.h,
-        }
-  );
+          kind: layoutRow.kind,
+          lineageId: layoutRow.lineageId,
+          x: layoutRow.x,
+          y: layoutRow.y,
+          w: layoutRow.w,
+          h: layoutRow.h,
+        };
+  });
 
 export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   courseId: string,
@@ -125,8 +132,8 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     document: isPlanningDocument(saved.document) ? saved.document : null,
     rev: saved.rev,
   };
-  const placements = toSavedPlacements(
-    yield* diagramOps.listPlacements(courseId)
+  const diagramLayout = toSavedLayout(
+    yield* diagramOps.listDiagramLayout(courseId)
   );
   return {
     branchParam,
@@ -136,6 +143,6 @@ export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
     videos,
     draft,
     diagram,
-    placements,
+    diagramLayout,
   };
 });

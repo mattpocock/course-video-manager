@@ -243,7 +243,7 @@ describe("the Branch Bar on each page that edits a Course", () => {
               videos={{}}
               draft={null}
               diagram={{ document: null, rev: 0 }}
-              placements={[]}
+              diagramLayout={[]}
               revalidate={() => {}}
               branchParam="rework"
             />
