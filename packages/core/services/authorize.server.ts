@@ -1,15 +1,17 @@
 import { and, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
-import { branchEditors, courseMembers } from "../db/schema.js";
+import { branchEditors, courseMembers, courses } from "../db/schema.js";
 import { users } from "../db/schema-user.js";
 import {
+  AGENT_GATED_ACTIONS,
   decide,
   decideOnBranch,
   isCourseAction,
   type Action,
   type BranchAction,
   type BranchRole,
+  type CourseSettings,
   type Rights,
   type Subject,
 } from "../features/users/actions.js";
@@ -86,6 +88,17 @@ const membershipOf = (
     })
   );
 
+const settingsOf = (db: Database, courseId: string | "any") =>
+  courseId === "any"
+    ? Effect.succeed<CourseSettings | null>({ agentsMayMerge: true })
+    : tryDb(() =>
+        db
+          .select({ agentsMayMerge: courses.agentsMayMerge })
+          .from(courses)
+          .where(eq(courses.id, courseId))
+          .limit(1)
+      ).pipe(Effect.map(([row]): CourseSettings | null => row ?? null));
+
 const decideFor = Effect.fn("authorize")(function* (
   db: Database,
   action: Action,
@@ -102,7 +115,21 @@ const decideFor = Effect.fn("authorize")(function* (
   if (decide(facts.subject, action, null)) return;
   if (!isCourseAction(action) || courseId === null) return yield* refused;
   const membership = yield* membershipOf(db, facts.personId, courseId);
-  if (!decide(facts.subject, action, membership)) return yield* refused;
+  const settings = yield* settingsOf(db, courseId);
+  if (decide(facts.subject, action, membership, settings)) return;
+  if (
+    facts.subject.kind === "agent" &&
+    AGENT_GATED_ACTIONS.has(action) &&
+    settings?.agentsMayMerge === false
+  ) {
+    return yield* new NotAllowedError({
+      action,
+      courseId,
+      user: user.name,
+      reason: `${user.name} may not ${action === "publish" ? "publish" : "merge a Change Request"} on Course ${courseId}: it is an Agent, and the Course's "Agents may merge Change Requests" setting is off. An Admin turns it on with 'cvm course set --agents-may-merge on ${courseId}'; until then, a Person with ${action === "publish" ? "Can Publish publishes" : "Can Merge merges"} it.`,
+    });
+  }
+  return yield* refused;
 });
 
 export const authorize = (

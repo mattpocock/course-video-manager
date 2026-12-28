@@ -18,6 +18,7 @@ let db: ReturnType<typeof DrizzleService.make>;
 
 const COURSE = "course_authorize";
 const OTHER_COURSE = "course_authorize_other";
+const AGENTS_MERGE_COURSE = "course_authorize_agents_merge";
 
 const PEOPLE = {
   admin: { isAdmin: true, member: null },
@@ -64,14 +65,15 @@ const ALLOWED: Record<Action, Subject[]> = {
   "draft.edit": withAgents(MERGERS),
   "commit.create": withAgents(MERGERS),
   revert: withAgents(MERGERS),
-  publish: withAgents(PUBLISHERS),
+  publish: PUBLISHERS,
   "change-request.open": withAgents(MEMBERS),
-  "change-request.merge": withAgents(MERGERS),
+  "change-request.merge": MERGERS,
   "branch.create": withAgents(MEMBERS),
   "branch.edit": withAgents(MEMBERS),
   "branch.delete": withAgents(MEMBERS),
   "branch.editor.manage": withAgents(MEMBERS),
   "members.manage": ["admin"],
+  "course.settings.manage": ["admin"],
   "users.manage": ["admin"],
   "login-link.create": ["admin"],
   "agent.create": PERSONS,
@@ -140,21 +142,24 @@ beforeAll(async () => {
   await testDb.insert(schema.courses).values([
     { id: COURSE, name: "Course" },
     { id: OTHER_COURSE, name: "Other" },
+    { id: AGENTS_MERGE_COURSE, name: "Agents merge", agentsMayMerge: true },
   ]);
   await testDb.insert(schema.courseMembers).values(
-    PERSONS.flatMap((p) => {
-      const member = PEOPLE[p].member;
-      return member === null
-        ? []
-        : [
-            {
-              courseId: COURSE,
-              userId: idOf(p),
-              grantedById: idOf("admin"),
-              ...member,
-            },
-          ];
-    })
+    [COURSE, AGENTS_MERGE_COURSE].flatMap((courseId) =>
+      PERSONS.flatMap((p) => {
+        const member = PEOPLE[p].member;
+        return member === null
+          ? []
+          : [
+              {
+                courseId,
+                userId: idOf(p),
+                grantedById: idOf("admin"),
+                ...member,
+              },
+            ];
+      })
+    )
   );
 });
 
@@ -177,6 +182,34 @@ describe("authorize", () => {
         ALL.map((subject) => [subject, ALLOWED[action].includes(subject)])
       );
       expect(decisions).toEqual(expected);
+    }
+  );
+
+  it.each([
+    ["change-request.merge", withAgents(MERGERS)],
+    ["publish", withAgents(PUBLISHERS)],
+  ] as const)(
+    "decides %s on a Course whose Agents may merge: an Agent acts with its owner's Right",
+    async (action, expectedAllowed) => {
+      const decisions = Object.fromEntries(
+        await Promise.all(
+          ALL.map(
+            async (subject) =>
+              [
+                subject,
+                await allowed(
+                  subject,
+                  authorize(db, action, AGENTS_MERGE_COURSE)
+                ),
+              ] as const
+          )
+        )
+      );
+      expect(decisions).toEqual(
+        Object.fromEntries(
+          ALL.map((subject) => [subject, expectedAllowed.includes(subject)])
+        )
+      );
     }
   );
 
@@ -212,6 +245,12 @@ describe("authorize", () => {
       true
     );
     expect(
+      await allowed(
+        "member/bot",
+        authorizeOnAnyCourse(db, "change-request.merge")
+      )
+    ).toBe(true);
+    expect(
       await allowed("outsider", authorizeOnAnyCourse(db, "draft.edit"))
     ).toBe(false);
     expect(
@@ -232,13 +271,13 @@ describe("authorize", () => {
           Effect.provideService(ActingUser, userOf(subject))
         )
       );
-      return ids === "all" ? ids : [...ids];
+      return ids === "all" ? ids : [...ids].sort();
     };
     const expected = (subject: Subject) =>
       subject === "admin" || subject === "admin/bot"
         ? "all"
         : ALLOWED["course.read"].includes(subject)
-          ? [COURSE]
+          ? [COURSE, AGENTS_MERGE_COURSE].sort()
           : [];
     for (const subject of ALL) {
       expect({ subject, readable: await readable(subject) }).toEqual({

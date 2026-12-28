@@ -75,6 +75,7 @@ export const courses = createTable(
     archived: boolean("archived").notNull().default(false),
     memory: text("memory").notNull().default(""),
     role: text("role").$type<CourseRole>(),
+    agentsMayMerge: boolean("agents_may_merge").notNull().default(false),
     createdAt: timestamp("created_at", {
       mode: "date",
       withTimezone: true,

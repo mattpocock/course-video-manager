@@ -258,9 +258,10 @@ export const createChangeRequestOperations = (db: Database) => {
   });
 
   const mergeChangeRequestById = Effect.fn("mergeChangeRequestById")(function* (
-    changeRequestId: string
+    changeRequestId: string,
+    approvalNote: string | null = null
   ) {
-    return yield* mergeChangeRequest(db, changeRequestId);
+    return yield* mergeChangeRequest(db, changeRequestId, approvalNote);
   });
 
   return {
