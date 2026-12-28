@@ -35,25 +35,11 @@ describe("trayLessons", () => {
     ]);
   });
 
-  it("keeps a placed Lesson, marked as placed, only while it heads goals with no box", () => {
+  it("lists every Lesson of the Section, placed ones marked as placed", () => {
     const rows = trayLessons("s1", lessons, {
-      unplacedLessons: [],
-      unplacedGoals: [goal("b", "l2")],
+      unplacedLessons: lessons.filter((l) => l.id === "l2"),
+      unplacedGoals: [],
     });
-
-    expect(rows.map((r) => [r.lesson.id, r.placed])).toEqual([["l2", true]]);
-  });
-
-  it("lists every Lesson of the Section, placed ones included, while a Lesson is dragged", () => {
-    const rows = trayLessons(
-      "s1",
-      lessons,
-      {
-        unplacedLessons: lessons.filter((l) => l.id === "l2"),
-        unplacedGoals: [],
-      },
-      { everyLesson: true }
-    );
 
     expect(rows.map((r) => [r.lesson.id, r.placed])).toEqual([
       ["l1", true],

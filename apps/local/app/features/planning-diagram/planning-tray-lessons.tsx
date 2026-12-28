@@ -45,7 +45,10 @@ export function TrayLesson({
     >
       <TrayLessonMenu runtime={runtime} lesson={lesson}>
         {placed ? (
-          <div className="group flex items-start gap-1.5 px-1 pt-1">
+          <div
+            onClick={() => runtime.focusLesson(lesson.id)}
+            className="group flex cursor-pointer items-start gap-1.5 px-1 pt-1"
+          >
             {grip}
             {heading}
             <span className="shrink-0 rounded-full bg-zinc-700 px-2 py-0.5 text-[11px] font-medium text-zinc-100">
