@@ -1,6 +1,6 @@
 {
-  "id": "0f2a06d8-1917-4704-abb1-b18b152dd365",
-  "prevId": "6742f40c-7d08-4005-a04c-2802f8ebd03c",
+  "id": "3cf25798-8657-4681-b706-843b3b9041e6",
+  "prevId": "e54f8c59-5d2a-4160-8491-47cdf90dbf9d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2726,6 +2726,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agents_may_merge": {
+          "name": "agents_may_merge",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3129,6 +3136,12 @@
         "job_id": {
           "name": "job_id",
           "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

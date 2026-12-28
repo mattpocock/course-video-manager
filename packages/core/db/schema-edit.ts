@@ -84,6 +84,7 @@ export const edits = createTable(
     action: text("action").$type<EditAction>().notNull(),
     commitId: varchar("commit_id", { length: 255 }),
     jobId: varchar("job_id", { length: 255 }),
+    note: text("note"),
     backfilled: boolean("backfilled").notNull().default(false),
   },
   (table) => [

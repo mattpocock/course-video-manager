@@ -114,6 +114,15 @@ export const courseRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, CourseOperationsService, "updateCourseRole", "admin")
     )
     .post(
+      "/setCourseSettings",
+      forward(
+        runtime,
+        CourseOperationsService,
+        "setCourseSettings",
+        "course.settings.manage"
+      )
+    )
+    .post(
       "/getFootageByRole",
       forward(runtime, CourseOperationsService, "getFootageByRole", "admin")
     )
