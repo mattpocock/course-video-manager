@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { ActingUser, type User } from "@cvm/core/services/acting-user";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import type { SidecarServices } from "./sidecar-layer";
 import type { EnqueueJob, JobKind } from "./job-kind";
@@ -86,17 +87,20 @@ export {
 
 /**
  * How a handler starts another Job (`ctx.enqueue`): `enqueueJob` over the
- * sidecar's registry and database, then `then` (the sidecar's nudge, so a
- * lane picks it up now rather than at the next poll).
+ * sidecar's registry and database, as `actingUser` (the running Job's
+ * starter, who so starts the new Job too), then `then` (the sidecar's nudge,
+ * so a lane picks it up now rather than at the next poll).
  */
 export const enqueueThrough =
   (opts: {
     readonly registry: JobKindSpecs;
     readonly ops: JobOperationsService;
     readonly then: Effect.Effect<void>;
+    readonly actingUser: User;
   }): EnqueueJob =>
   (request) =>
     enqueueJob({ id: null, ...request, registry: opts.registry }).pipe(
       Effect.provideService(JobOperationsService, opts.ops),
+      Effect.provideService(ActingUser, opts.actingUser),
       Effect.tap(() => opts.then)
     );
