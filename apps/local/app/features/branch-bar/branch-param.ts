@@ -3,7 +3,7 @@ import { MAIN_BRANCH_NAME } from "@cvm/core/services/commit";
 export const BRANCH_PARAM = "branch";
 
 export const isMainParam = (param: string | null): boolean =>
-  param === MAIN_BRANCH_NAME;
+  param === null || param === MAIN_BRANCH_NAME;
 
 export const branchParamOf = (url: string | URL): string | null => {
   const value = new URL(url, "http://localhost").searchParams.get(BRANCH_PARAM);

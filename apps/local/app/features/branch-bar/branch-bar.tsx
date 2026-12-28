@@ -13,6 +13,7 @@ import {
   switchHref,
   type BranchBarAddress,
 } from "./branch-href";
+import { NameYourBranch } from "./name-your-branch";
 import { useBranchBar } from "./use-branch-bar";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -43,7 +44,11 @@ export function BranchBar({
       {bar === undefined ? (
         <span>Reading the Branch…</span>
       ) : (
-        <BranchBarBody bar={bar} switcher={switcher} />
+        <BranchBarBody
+          bar={bar}
+          switcher={switcher}
+          nameBranch={address.kind === "course"}
+        />
       )}
     </div>
   );
@@ -52,9 +57,11 @@ export function BranchBar({
 function BranchBarBody({
   bar,
   switcher,
+  nameBranch,
 }: {
   bar: BranchBarData;
   switcher: boolean;
+  nameBranch: boolean;
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -70,9 +77,6 @@ function BranchBarBody({
       <span className="inline-flex items-center gap-1 font-semibold text-foreground">
         <GitBranch className="size-3.5" aria-hidden />
         <span aria-label="Branch">{bar.branch}</span>
-        {bar.param === null && !bar.readOnly && (
-          <span className="font-normal text-muted-foreground">· Draft</span>
-        )}
       </span>
       <span aria-hidden>·</span>
       {bar.readOnly ? (
@@ -84,6 +88,9 @@ function BranchBarBody({
         <span aria-label="Uncommitted changes">
           {plural(bar.uncommittedChanges ?? 0, "uncommitted change")}
         </span>
+      )}
+      {bar.readOnly && nameBranch && (
+        <NameYourBranch on={{ kind: "course", courseId: bar.courseId }} />
       )}
       {switcher && (
         <DropdownMenu>

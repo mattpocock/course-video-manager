@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { branches, commits } from "../db/schema.js";
 import {
   BranchRefusedError,
@@ -7,6 +7,7 @@ import {
 } from "./db-service-errors.js";
 import type { Database } from "./drizzle-service.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
+import { targetBranch } from "./target-branch.js";
 
 const tryDb = <A>(fn: () => Promise<A>) =>
   Effect.tryPromise({
@@ -50,6 +51,23 @@ export const openBranchNamed = Effect.fn("openBranchNamed")(function* (
   courseId: string,
   name: string
 ) {
+  const open = yield* openBranchRow(db, courseId, name);
+  if (open.draftId === null) {
+    return yield* branchRefused(
+      db,
+      courseId,
+      name,
+      name === MAIN_BRANCH_NAME ? "main-read-only" : "closed"
+    );
+  }
+  return { branch: open.branch, draftId: open.draftId };
+});
+
+export const openBranchRow = Effect.fn("openBranchRow")(function* (
+  db: Database,
+  courseId: string,
+  name: string
+) {
   const named = yield* tryDb(() =>
     db
       .select()
@@ -65,6 +83,9 @@ export const openBranchNamed = Effect.fn("openBranchNamed")(function* (
       named.length > 0 ? "closed" : "unknown"
     );
   }
+  if (branch.name === MAIN_BRANCH_NAME) {
+    return { branch, draftId: null };
+  }
   const [draft] = yield* tryDb(() =>
     db
       .select({ id: commits.id })
@@ -74,10 +95,19 @@ export const openBranchNamed = Effect.fn("openBranchNamed")(function* (
       )
       .limit(1)
   );
-  if (draft === undefined) {
-    return yield* branchRefused(db, courseId, name, "closed");
+  return { branch, draftId: draft?.id ?? null };
+});
+
+export const targetDraftOf = Effect.fn("targetDraftOf")(function* (
+  db: Database,
+  courseId: string
+) {
+  const target = yield* targetBranch;
+  const name = Option.isSome(target) ? target.value.name : null;
+  if (name === null) {
+    return yield* branchRefused(db, courseId, "", "branch-required");
   }
-  return { branch, draftId: draft.id };
+  return yield* openBranchNamed(db, courseId, name);
 });
 
 export const mainBranchHeadId = (db: Database, courseId: string) =>

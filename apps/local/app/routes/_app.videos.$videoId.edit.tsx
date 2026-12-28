@@ -86,7 +86,9 @@ export const ComponentInner = (props: Route.ComponentProps) => {
               sidePanel={sidePanel}
               controls={
                 onMain ? (
-                  <NameYourBranch videoId={props.loaderData.video.id} />
+                  <NameYourBranch
+                    on={{ kind: "video", videoId: props.loaderData.video.id }}
+                  />
                 ) : undefined
               }
               banner={

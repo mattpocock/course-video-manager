@@ -336,14 +336,19 @@ describe("commitDraft", () => {
     await run(commit(seed.course.id, "v1"));
     const { commit: second } = await run(commit(seed.course.id, "v2"));
 
-    const branch = await run(
+    const head = await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getMainBranch(seed.course.id)
+        svc.getMainHead(seed.course.id)
+      )
+    );
+    const draft = await run(
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.getDraftOrCommitById(seed.draft.id)
       )
     );
 
-    expect(branch.head?.id).toBe(second.id);
-    expect(branch.draft.id).toBe(seed.draft.id);
+    expect(head?.id).toBe(second.id);
+    expect(draft.commitState).toBe("draft");
   });
 
   it("moves main's head on its Branch row and records the Commit before it as its parent", async () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { TargetBranch } from "./target-branch.js";
 import { Effect, Layer } from "effect";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
@@ -122,58 +123,53 @@ describe("Commits", () => {
 });
 
 describe("the Draft and the Main Branch", () => {
-  it("reads the Course's Draft", async () => {
+  it("main has no Draft: a Course's Draft lives on its draft Branch", async () => {
     const { course, draft } = await seedCourse();
 
-    const found = await run(
+    const onMain = await run(
       Effect.flatMap(CommitOperationsService, (svc) => svc.getDraft(course.id))
     );
-
-    expect(found?.id).toBe(draft.id);
-  });
-
-  it("derives the Main Branch: its Draft, and its newest Commit as head", async () => {
-    const { course, second, draft } = await seedCourse();
-
-    const branch = await run(
-      Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getMainBranch(course.id)
+    const onDraftBranch = await run(
+      Effect.provideService(
+        Effect.flatMap(CommitOperationsService, (svc) =>
+          svc.getDraft(course.id)
+        ),
+        TargetBranch,
+        TargetBranch.named("draft")
       )
     );
 
-    expect(branch.name).toBe("main");
-    expect(branch.draft.id).toBe(draft.id);
-    expect(branch.head?.id).toBe(second.id);
+    expect(onMain).toBeUndefined();
+    expect(onDraftBranch?.id).toBe(draft.id);
+  });
+
+  it("reads main's tree as its head Commit", async () => {
+    const { course, second } = await seedCourse();
+
+    const head = await run(
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.getMainHead(course.id)
+      )
+    );
+    const tree = await run(
+      Effect.flatMap(CommitOperationsService, (svc) => svc.getTree(course.id))
+    );
+
+    expect(head?.id).toBe(second.id);
+    expect(tree?.id).toBe(second.id);
   });
 
   it("has no head on a Course that has never been Committed", async () => {
     const course = only(
       await testDb.insert(schema.courses).values({ name: "New" }).returning()
     );
-    const draft = only(
-      await testDb
-        .insert(schema.commits)
-        .values({ repoId: course.id, name: "" })
-        .returning()
-    );
 
-    const branch = await run(
+    const head = await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getMainBranch(course.id)
+        svc.getMainHead(course.id)
       )
     );
 
-    expect(branch.draft.id).toBe(draft.id);
-    expect(branch.head).toBeUndefined();
-  });
-
-  it("has no Main Branch for a Course that does not exist", async () => {
-    const error = await fail(
-      Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getMainBranch("no-such-course")
-      )
-    );
-
-    expect(error._tag).toBe("NotFoundError");
+    expect(head).toBeUndefined();
   });
 });

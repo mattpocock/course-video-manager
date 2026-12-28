@@ -35,11 +35,10 @@ import { PUBLISH_HELP } from "./course-publish-help";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 /**
- * `cvm course publish <courseId> --name vX.Y.Z` — the ONE write verb that
+ * `cvm course publish <courseId>` — the ONE write verb that
  * leaves the database.
  *
- * Publish (see GLOSSARY.md) releases the head Commit (Committing the Draft
- * first, without --commit) and sets its Publish Status in progress; any
+ * Publish (see GLOSSARY.md) releases main's head Commit and sets its Publish Status in progress; any
  * Unexported Video is then rendered while the landing mirrors the Commit's
  * shippable output to Dropbox (`.mp4`s + `course.json` +
  * `course.schema.json`) — the two overlap, a Video uploading as soon as its
@@ -54,16 +53,6 @@ import { ActingUser } from "@cvm/core/services/acting-user";
  * follows it to the end and keeps the output contract of the in-process
  * command it replaced: the same result object, the same tagged errors and
  * exit codes.
- *
- * NAME CONTRACT
- *   The version name MUST be a lowercase-'v' prefixed semver — `v1.2.3`,
- *   optionally with a `-prerelease` and/or `+build` suffix. We validate the
- *   SHAPE here (exit 3 on a bad name) and additionally refuse a name already
- *   worn by a Commit of this course. That check is only a fast
- *   path: the name is written at the Commit, inside the Job, so the Commit
- *   checks it again under the course lock (`CommitNameTakenError` →
- *   `PublishValidationError`) — two Publishes of one name queued back to back
- *   both pass this one.
  */
 
 // The official SemVer 2.0.0 regex, prefixed with a required lowercase `v`.
@@ -116,7 +105,7 @@ const descriptionOpt = Options.text("description").pipe(
 
 const commitOpt = Options.text("commit").pipe(
   Options.withDescription(
-    "the head Commit to publish (its id); refused unless it is the Main Branch's head. Default: Commit the Draft and publish that"
+    "the head Commit to publish (its id); refused unless it is the Main Branch's head. Default: main's head"
   )
 );
 
@@ -162,7 +151,7 @@ const requireHeadCommit = (courseId: string, commitId: string) =>
     if (target === undefined) {
       return yield* notFound("commit", commitId);
     }
-    const [head] = yield* commitOps.getCommits(courseId);
+    const head = yield* commitOps.getMainHead(courseId);
     const refuse = (reason: NotHeadCommitReason) =>
       new NotHeadCommitError({
         courseId,
@@ -176,9 +165,20 @@ const requireHeadCommit = (courseId: string, commitId: string) =>
     return head;
   });
 
-type PublishWhat =
-  | { readonly commitId: string }
-  | { readonly name: string; readonly description: string };
+const requireMainHead = (courseId: string) =>
+  Effect.gen(function* () {
+    const commitOps = yield* CommitOperationsService;
+    const head = yield* commitOps.getMainHead(courseId);
+    if (head === undefined) {
+      return yield* parseError(
+        `main of Course ${courseId} is empty: nothing to Publish until a Change Request merges`,
+        "course"
+      );
+    }
+    return head;
+  });
+
+type PublishWhat = { readonly commitId: string } | { readonly mainHead: true };
 
 export const planPublish = Effect.fn("planPublish")(function* (
   courseId: string,
@@ -191,28 +191,18 @@ export const planPublish = Effect.fn("planPublish")(function* (
   if (course === undefined) {
     return yield* notFound("course", courseId);
   }
-
-  if ("commitId" in what) {
-    const head = yield* requireHeadCommit(courseId, what.commitId);
-    return {
-      course,
-      release: {
-        commitId: head.id,
-        name: head.name,
-        description: head.description,
-      },
-    };
-  }
-
-  const commitOps = yield* CommitOperationsService;
-  const commits = yield* commitOps.getCommits(courseId);
-  if (commits.some((c) => c.name === what.name)) {
-    return yield* parseError(
-      `version name "${what.name}" is already used by a Commit of this course`,
-      "course"
-    );
-  }
-  return { course, release: { commitId: undefined, ...what } };
+  const head =
+    "commitId" in what
+      ? yield* requireHeadCommit(courseId, what.commitId)
+      : yield* requireMainHead(courseId);
+  return {
+    course,
+    release: {
+      commitId: head.id,
+      name: head.name,
+      description: head.description,
+    },
+  };
 });
 
 const runPublish = ({
@@ -237,19 +227,6 @@ const runPublish = ({
   // Job is ever queued.
   const machine = requireLocalMachine("cvm course publish", NEEDS_THE_SIDECAR);
 
-  // Shape gate SECOND, outside the provided layer: a malformed name fails fast
-  // (exit 3) without building the layer or reading .env config.
-  if ("name" in what && !isValidPublishVersionName(what.name)) {
-    return machine.pipe(
-      Effect.zipRight(
-        parseError(
-          `--name must be a lowercase-'v' semver (e.g. v1.2.0), got "${what.name}"`,
-          "course"
-        )
-      )
-    );
-  }
-
   const run = Effect.gen(function* () {
     const { course, release } = yield* planPublish(courseId, what);
     const { name, description } = release;
@@ -262,9 +239,7 @@ const runPublish = ({
       title: course.name,
       params: {
         courseId,
-        ...(release.commitId === undefined
-          ? {}
-          : { commitId: release.commitId }),
+        commitId: release.commitId,
         name,
         description,
         includeTodoLessons,
@@ -284,9 +259,7 @@ const runPublish = ({
       return yield* emitObject({
         jobId: job.id,
         status: "queued",
-        ...(release.commitId === undefined
-          ? {}
-          : { commitId: release.commitId }),
+        commitId: release.commitId,
         name,
         description,
         log,
@@ -347,36 +320,26 @@ export const publishCmd = Command.make(
     placeholders: placeholdersOpt,
     wait: waitOpt,
   },
-  ({ courseId, commit, name, description, ...flags }) => {
-    const missing = () => ValidationError.missingValue(HelpDoc.empty);
-    if (Option.isSome(commit)) {
+  ({ courseId, commit, name, description, ...flags }) =>
+    Effect.gen(function* () {
       if (Option.isSome(name) || Option.isSome(description)) {
-        return parseError(
-          "--commit publishes the Commit under its own name and description: drop --name and --description",
+        return yield* parseError(
+          "Commit and Publish is gone: main has no Draft to Commit. Publish releases main's head Commit under its own name and description: drop --name and --description",
           "course"
         );
       }
-      return Option.match(courseId, {
-        onNone: () => Effect.fail(missing()),
-        onSome: (id) =>
-          runPublish({
-            ...flags,
-            courseId: id,
-            what: { commitId: commit.value },
-          }),
+      if (Option.isNone(courseId)) {
+        return yield* Effect.fail(ValidationError.missingValue(HelpDoc.empty));
+      }
+      return yield* runPublish({
+        ...flags,
+        courseId: courseId.value,
+        what: Option.match(commit, {
+          onNone: (): PublishWhat => ({ mainHead: true }),
+          onSome: (commitId): PublishWhat => ({ commitId }),
+        }),
       });
-    }
-    return Option.all({ courseId, name, description }).pipe(
-      Effect.mapError(missing),
-      Effect.flatMap((required) =>
-        runPublish({
-          ...flags,
-          courseId: required.courseId,
-          what: { name: required.name, description: required.description },
-        })
-      )
-    );
-  }
+    })
 ).pipe(
   Command.withDescription(detail(PUBLISH_HELP)),
   Command.withSubcommands([reconcileCmd])

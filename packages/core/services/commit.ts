@@ -46,12 +46,6 @@ export const publishStatusOf = (commit: {
   readonly commitState: CommitStoredState;
 }): PublishStatus => PUBLISH_STATUS_OF[commit.commitState];
 
-export interface Branch {
-  readonly name: string;
-  readonly head: Commit | undefined;
-  readonly draft: Draft;
-}
-
 export const MAIN_BRANCH_NAME = "main";
 
 export const isDraft = <Row extends DraftOrCommitRow>(
@@ -61,13 +55,3 @@ export const isDraft = <Row extends DraftOrCommitRow>(
 export const isCommit = <Row extends DraftOrCommitRow>(
   row: Row
 ): row is Row & Commit => row.commitState !== "draft";
-
-export const mainBranchOf = <C extends Commit>(
-  draft: Draft,
-  commits: ReadonlyArray<C>,
-  headId: string | null
-): Branch => ({
-  name: MAIN_BRANCH_NAME,
-  draft,
-  head: commits.find((commit) => commit.id === headId),
-});

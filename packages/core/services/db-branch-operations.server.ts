@@ -215,10 +215,10 @@ export const createBranchOperations = (db: Database) => {
       Effect.gen(function* () {
         yield* authorize(tx, "course.read", courseId);
         yield* lockCourseForVersionMutation(tx, courseId);
-        const { branch, draftId } = yield* openBranchNamed(tx, courseId, name);
-        if (branch.name === MAIN_BRANCH_NAME) {
+        if (name === MAIN_BRANCH_NAME) {
           return yield* branchRefused(tx, courseId, name, "main");
         }
+        const { branch, draftId } = yield* openBranchNamed(tx, courseId, name);
         yield* authorizeBranch(tx, "branch.delete", branch);
         yield* refuseWhileRecording(tx, branch, draftId);
         yield* tryDb(() =>
@@ -288,10 +288,10 @@ export const createBranchOperations = (db: Database) => {
       Effect.gen(function* () {
         const actor = yield* ActingUser;
         yield* authorize(tx, "course.read", courseId);
-        const { branch } = yield* openBranchNamed(tx, courseId, name);
-        if (branch.name === MAIN_BRANCH_NAME) {
+        if (name === MAIN_BRANCH_NAME) {
           return yield* branchRefused(tx, courseId, name, "main");
         }
+        const { branch } = yield* openBranchNamed(tx, courseId, name);
         yield* authorizeBranch(tx, "branch.editor.manage", branch);
         const userId = yield* userNamed(tx, person);
         const changed = yield* tryDb(() =>

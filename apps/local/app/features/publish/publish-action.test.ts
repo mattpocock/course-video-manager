@@ -1,65 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   decideHeadPublishAction,
-  decidePublishAction,
   describePublishStatus,
   type HeadPublishActionInput,
-  type PublishActionInput,
 } from "./publish-action";
-
-const input = (overrides: Partial<PublishActionInput> = {}) =>
-  decidePublishAction({
-    publishInProgress: false,
-    hasBlockers: false,
-    hasVersionDescription: true,
-    autofillRunning: false,
-    publishRunning: false,
-    ...overrides,
-  });
-
-describe("the publish page's Publish button", () => {
-  it("is hidden while a Publish is left in progress", () => {
-    expect(input({ publishInProgress: true })).toEqual({ kind: "hidden" });
-  });
-
-  it("publishes when nothing the Autofill leaves behind blocks it", () => {
-    expect(input()).toEqual({
-      kind: "publish",
-      label: "Commit and Publish",
-      enabled: true,
-    });
-  });
-
-  it("is disabled when blockers the Autofill cannot clear remain", () => {
-    expect(input({ hasBlockers: true })).toEqual({
-      kind: "publish",
-      label: "Commit and Publish",
-      enabled: false,
-    });
-  });
-
-  it("refuses a Publish with no version description", () => {
-    expect(input({ hasVersionDescription: false })).toEqual({
-      kind: "publish",
-      label: "Commit and Publish",
-      enabled: false,
-    });
-  });
-
-  it("reads Filling… while the hidden Autofill runs, then Publishing…", () => {
-    // The Publish is queued behind the Autofill, so both are live at first.
-    expect(input({ autofillRunning: true, publishRunning: true })).toEqual({
-      kind: "publish",
-      label: "Filling…",
-      enabled: false,
-    });
-    expect(input({ publishRunning: true })).toEqual({
-      kind: "publish",
-      label: "Publishing…",
-      enabled: false,
-    });
-  });
-});
 
 const head = (overrides: Partial<HeadPublishActionInput> = {}) =>
   decideHeadPublishAction({
@@ -98,7 +42,7 @@ describe("the publish page's Publish of the head Commit", () => {
       label: "Publish v1.2.0",
       enabled: false,
       blocked:
-        "This Commit has 2 course warnings. Fix them in the Draft, then Commit and Publish.",
+        "This Commit has 2 course warnings. Fix them on a Branch and merge its Change Request.",
     });
   });
 
@@ -116,7 +60,7 @@ describe("the publish page's Publish of the head Commit", () => {
       label: "Publish v1.2.0",
       enabled: false,
       blocked:
-        "A Video in this Commit still has active Clip Mockups: intro/welcome/Problem. Clear Animatic in the Draft, then Commit and Publish.",
+        "A Video in this Commit still has active Clip Mockups: intro/welcome/Problem. Clear Animatic on a Branch and merge its Change Request.",
     });
     expect(
       head({
@@ -128,7 +72,7 @@ describe("the publish page's Publish of the head Commit", () => {
       })
     ).toMatchObject({
       blocked:
-        "Videos in this Commit still have active Clip Mockups: a/b/One, a/b/Two. Clear Animatic in the Draft, then Commit and Publish.",
+        "Videos in this Commit still have active Clip Mockups: a/b/One, a/b/Two. Clear Animatic on a Branch and merge its Change Request.",
     });
   });
 

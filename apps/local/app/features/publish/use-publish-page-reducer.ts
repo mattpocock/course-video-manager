@@ -12,7 +12,7 @@ import {
 export function usePublishPageReducer() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
-  const { startPublish, startAutofill } = useContext(UploadContext);
+  const { startPublish } = useContext(UploadContext);
 
   const [state, dispatch] = useEffectReducer<
     publishPageReducer.State,
@@ -20,19 +20,6 @@ export function usePublishPageReducer() {
     publishPageReducer.Effect
   >(publishPageReducer, createInitialPublishPageState, {
     "start-publish": (_state, effect) => {
-      // The Autofill is its own Job, never a stage inside the Publish (ADR
-      // 0024 (mattpocock/personal-wiki#1002)): the Publish waits on it and fails with it, so a model failure
-      // can never strand a Commit mid-Publish. A Video it could not fill still
-      // blocks, and the Publish is refused at validation, before the Commit.
-      const autofillJobId =
-        effect.autofillVersionId === null
-          ? undefined
-          : startAutofill(
-              effect.courseId,
-              effect.courseName,
-              effect.autofillVersionId,
-              effect.includeTodoLessons
-            );
       startPublish(
         effect.courseId,
         effect.courseName,
@@ -40,8 +27,8 @@ export function usePublishPageReducer() {
         effect.description,
         effect.includeTodoLessons,
         effect.placeholders,
-        autofillJobId,
-        effect.commitId ?? undefined
+        undefined,
+        effect.commitId
       );
     },
     "open-course": (_state, effect) => {

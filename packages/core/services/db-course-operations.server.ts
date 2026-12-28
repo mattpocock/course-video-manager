@@ -37,7 +37,7 @@ import {
   recordingSessionExportColumns,
 } from "./db-recording-session-relations.server.js";
 import { toSlug } from "./lesson-path-service.js";
-import { readCommitOrDraftRow, readDraftRow } from "./draft-row.js";
+import { readCommitOrDraftRow, readTreeRow } from "./draft-row.js";
 import { recordEdit } from "./edit-log.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
@@ -157,7 +157,7 @@ const createCourseOperations = (db: Database) => {
     function* (id: string, versionId?: string) {
       const draftRow =
         versionId === undefined
-          ? yield* readDraftRow
+          ? yield* readTreeRow
           : eq(commits.id, versionId);
       const course = yield* makeDbCall(() =>
         db.query.courses.findFirst({
@@ -254,7 +254,7 @@ const createCourseOperations = (db: Database) => {
 
   const getCourseWithSlimClipsById = Effect.fn("getCourseWithSlimClipsById")(
     function* (id: string, versionId?: string) {
-      const draftRow = yield* readDraftRow;
+      const draftRow = yield* readTreeRow;
       const course = yield* makeDbCall(() =>
         db.query.courses.findFirst({
           where: eq(courses.id, id),
@@ -390,7 +390,7 @@ const createCourseOperations = (db: Database) => {
   const getVideoTranscripts = Effect.fn("getVideoTranscripts")(function* (
     courseId: string
   ) {
-    const draftRow = yield* readDraftRow;
+    const draftRow = yield* readTreeRow;
     const course = yield* makeDbCall(() =>
       db.query.courses.findFirst({
         where: eq(courses.id, courseId),

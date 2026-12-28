@@ -17,7 +17,7 @@ import {
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { copiedThumbnailValues } from "./thumbnail-path-rebase.js";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { isMainDraftRow } from "./draft-row.js";
+import { readTreeRow } from "./draft-row.js";
 import { recordEdit } from "./edit-log.server.js";
 import { withDbTransaction } from "./with-db-transaction.server.js";
 import { Data, Effect } from "effect";
@@ -110,10 +110,10 @@ export const makeDuplicateCourse = (db: Database) =>
       });
     }
 
-    // The source's Draft, by its state: never the newest row (#2820).
+    const treeRow = yield* readTreeRow;
     const draft = yield* makeDbCall(() =>
       db.query.commits.findFirst({
-        where: and(eq(commits.repoId, input.sourceCourseId), isMainDraftRow),
+        where: and(eq(commits.repoId, input.sourceCourseId), treeRow),
       })
     );
 
@@ -121,7 +121,8 @@ export const makeDuplicateCourse = (db: Database) =>
       return yield* new NotFoundError({
         type: "duplicateCourse",
         params: { sourceCourseId: input.sourceCourseId },
-        message: "Source course has no Draft",
+        message:
+          "Source course has nothing to copy on that Branch: main is empty until its first Change Request merges",
       });
     }
 

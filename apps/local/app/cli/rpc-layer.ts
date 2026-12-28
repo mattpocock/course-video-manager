@@ -141,6 +141,7 @@ const commitService = (client: RpcClient) =>
       client.rpc.commit.getCommitWithSections.$post({ json })
     ),
     getDraft: rpcMethod((json) => client.rpc.commit.getDraft.$post({ json })),
+    getTree: rpcMethod((json) => client.rpc.commit.getTree.$post({ json })),
     commitDraft: rpcMethod((json) =>
       client.rpc.commit.commitDraft.$post({ json })
     ),

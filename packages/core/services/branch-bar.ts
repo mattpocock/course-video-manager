@@ -24,5 +24,3 @@ export interface VideoBranchBarOption extends BranchBarOption {
 export interface VideoBranchBar extends BranchBar {
   readonly options: readonly VideoBranchBarOption[];
 }
-
-export const MAIN_DRAFT_LABEL = "main · Draft";

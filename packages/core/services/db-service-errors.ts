@@ -464,7 +464,9 @@ export type BranchRefusedReason =
   | "reserved-name"
   | "invalid-name"
   | "main"
-  | "recording";
+  | "recording"
+  | "branch-required"
+  | "main-read-only";
 
 export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
   courseId: string;
@@ -489,6 +491,10 @@ export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
         return `The Main Branch of Course ${this.courseId} is never deleted.`;
       case "recording":
         return `Branch "${this.branch}" of Course ${this.courseId} has a Recording Session still recording on one of its Videos, so it is not closed: stop the recording first. ${open}.`;
+      case "branch-required":
+        return `A write to Course ${this.courseId} names its Branch: pass --branch <name>. main has no Draft, so nothing writes to it but a merged Change Request. ${open}.`;
+      case "main-read-only":
+        return `main is read-only: it has no Draft, and moves only by merging a Change Request. Write to one of Course ${this.courseId}'s Branches instead (--branch <name>), or create one with 'cvm branch create --course ${this.courseId} <name>'. ${open}.`;
     }
   }
 }

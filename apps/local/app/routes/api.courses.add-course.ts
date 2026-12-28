@@ -1,6 +1,5 @@
 import { Effect, Schema } from "effect";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
-import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeAction } from "@/services/route-action.server";
 import { redirect } from "react-router";
 
@@ -16,15 +15,9 @@ export const action = makeAction({
       const result = yield* Schema.decodeUnknown(addCourseSchema)(payload);
 
       const courseOps = yield* CourseOperationsService;
-      const commitOps = yield* CommitOperationsService;
 
       const course = yield* courseOps.createCourse({
         name: result.name,
-      });
-
-      yield* commitOps.createDraft({
-        repoId: course.id,
-        name: "v1.0",
       });
 
       return redirect(`/courses/${course.id}`);
