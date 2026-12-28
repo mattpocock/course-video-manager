@@ -11,6 +11,7 @@ import {
   SpeechSynthesisError,
 } from "@/services/clip-mockup-speech-service";
 import { buildWriteLayer, type RunResult } from "./cli-write-test-harness";
+import { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
 
 /**
  * The speech fake every `cvm clip-mockup` suite runs on.
@@ -110,7 +111,10 @@ export const makeClipMockupRun =
     const out = makeTestCliOutput();
     const layer = Layer.mergeAll(buildWriteLayer(db), speech.layer);
     const exitCode = await Effect.runPromise(
-      buildProgram(argv).pipe(Effect.provide(out.layer), Effect.provide(layer))
+      buildProgram(onBranch(argv, FIXTURE_BRANCH)).pipe(
+        Effect.provide(out.layer),
+        Effect.provide(layer)
+      )
     );
     return { stdout: out.stdout(), stderr: out.stderr(), exitCode };
   };

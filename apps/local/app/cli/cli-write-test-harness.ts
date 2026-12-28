@@ -7,6 +7,9 @@ import { createTestDb, type TestDb } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
 import { buildProgram } from "@/cli/main";
 import { makeTestCliOutput } from "@/cli/output";
+import { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
+
+export { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
 import {
   DiagramRenderError,
   FrameCaptureService,
@@ -44,11 +47,17 @@ export const buildWriteLayer = (
 
 /** A run() bound to a specific captured-output layer. */
 export const makeRun =
-  (layer: ReturnType<typeof buildWriteLayer>) =>
+  (
+    layer: ReturnType<typeof buildWriteLayer>,
+    options: { readonly branch?: string | null } = {}
+  ) =>
   async (argv: ReadonlyArray<string>): Promise<RunResult> => {
     const out = makeTestCliOutput();
     const exitCode = await Effect.runPromise(
-      buildProgram(argv).pipe(Effect.provide(out.layer), Effect.provide(layer))
+      buildProgram(onBranch(argv, options.branch ?? FIXTURE_BRANCH)).pipe(
+        Effect.provide(out.layer),
+        Effect.provide(layer)
+      )
     );
     return { stdout: out.stdout(), stderr: out.stderr(), exitCode };
   };

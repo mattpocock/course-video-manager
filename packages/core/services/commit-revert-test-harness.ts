@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach } from "vitest";
+import { landOnMain, onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { Effect, Layer } from "effect";
 import { and, eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
@@ -53,12 +54,17 @@ export const only = <T>(rows: readonly T[]): T => {
   return row;
 };
 
-export const commit = (courseId: string, name: string) =>
-  run(
-    Effect.flatMap(CommitOperationsService, (svc) =>
-      svc.commitDraft({ courseId, name, description: "" })
+export const commit = async (courseId: string, name: string) => {
+  const { commit: made } = await run(
+    onFixtureBranch(
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.commitDraft({ courseId, name, description: "" })
+      )
     )
-  ).then(({ commit }) => commit);
+  );
+  await landOnMain(testDb, courseId, made.id);
+  return made;
+};
 
 export const revert = (commitId: string) =>
   Effect.flatMap(CommitOperationsService, (svc) => svc.revertCommit(commitId));

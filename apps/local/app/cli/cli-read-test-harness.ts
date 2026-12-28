@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import type { TestDb } from "@/test-utils/test-db";
 import * as schema from "@/db/schema";
 import { buildProgram } from "@/cli/main";
+import { FIXTURE_BRANCH, onBranch } from "./cli-fixture-branch";
 import { makeTestCliOutput } from "@/cli/output";
 import type { RemoteServices } from "./rpc-layer";
 import { buildRemoteLayer } from "./cli-remote-test-harness";
@@ -26,7 +27,10 @@ export const makeReadRun =
   async (argv: ReadonlyArray<string>): Promise<RunResult> => {
     const out = makeTestCliOutput();
     const exitCode = await Effect.runPromise(
-      buildProgram(argv).pipe(Effect.provide(out.layer), Effect.provide(layer))
+      buildProgram(onBranch(argv, FIXTURE_BRANCH)).pipe(
+        Effect.provide(out.layer),
+        Effect.provide(layer)
+      )
     );
     return { stdout: out.stdout(), stderr: out.stderr(), exitCode };
   };

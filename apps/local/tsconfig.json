@@ -145,6 +145,9 @@
       "@/packages/lucide-icons": ["../../packages/lucide-icons/index"],
       "@/packages/lucide-icons/tldraw": ["../../packages/lucide-icons/tldraw"],
       "@/test-utils/test-db": ["../../packages/core/test-utils/test-db"],
+      "@/test-utils/fixture-branch": [
+        "../../packages/core/test-utils/fixture-branch"
+      ],
 
       "@/*": ["./app/*"],
       "*": ["./*"]
