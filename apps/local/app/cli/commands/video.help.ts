@@ -215,7 +215,7 @@ lesson is invalid input (exit 3). Echoes the created video row.
 
 Examples:
   cvm video create --name "Intro"
-  cvm video create --name "01-setup" --lesson les_abc
+  cvm video create --branch rework --name "01-setup" --lesson les_abc
   cvm video create --name "My Pitch Cut" --pitch pit_123
   cvm video create --name "Quick tip" --format short`;
 
@@ -230,8 +230,8 @@ not-found (exit 2). Moving into a lesson where the video's name is already taken
 is invalid input (exit 3). Flags must come BEFORE the <id>. Echoes the moved row.
 
 Examples:
-  cvm video move --lesson les_abc vid_123
-  cvm video move --pitch pit_123 vid_123`;
+  cvm video move --branch rework --lesson les_abc vid_123
+  cvm video move --branch rework --pitch pit_123 vid_123`;
 
 export const UPDATE_HELP = `Patch a Video by id. A PARTIAL update: pass only the fields you want to change,
 and only those columns are written (unset flags are left untouched). At least one
@@ -285,15 +285,15 @@ the updated video row, its new 'rev' included. An update bumps the Video's Rev;
 move, archive and unarchive leave it alone.
 
 Examples:
-  cvm video update --name "02-refactor" vid_123
-  cvm video update --description "Learn to refactor a reducer" vid_123
-  cvm video update --body "# Intro\\n\\nWelcome…" vid_123
-  cvm video update --body-file ./notes.md vid_123
+  cvm video update --branch rework --name "02-refactor" vid_123
+  cvm video update --branch rework --description "Learn to refactor a reducer" vid_123
+  cvm video update --branch rework --body "# Intro\\n\\nWelcome…" vid_123
+  cvm video update --branch rework --body-file ./notes.md vid_123
   some-tool | cvm video update --body-file - vid_123
-  cvm video update --name "03-final" --description "The finished cut" vid_123
-  cvm video update --format short vid_123   # re-homes to standalone, moves Footage Layers
-  cvm video update --setup-instructions "- [ ] Close Slack" vid_123
-  cvm video update --expected-rev 7 --setup-instructions-file ./setup.md vid_123`;
+  cvm video update --branch rework --name "03-final" --description "The finished cut" vid_123
+  cvm video update --branch rework --format short vid_123   # re-homes to standalone, moves Footage Layers
+  cvm video update --branch rework --setup-instructions "- [ ] Close Slack" vid_123
+  cvm video update --branch rework --expected-rev 7 --setup-instructions-file ./setup.md vid_123`;
 
 export const ARCHIVE_HELP = `Archive a Video by id — the soft delete. The row stays in the database with
 'archived' flipped to true; nothing is destroyed, and its Clips and Chapters
@@ -316,7 +316,7 @@ which is why re-archiving one is invalid input (exit 3) rather than a not-found.
 An unknown id is a not-found (exit 2). Echoes the archived row.
 
 Examples:
-  cvm video archive vid_123
+  cvm video archive --branch rework vid_123
   cvm video list --archived | jq -r '.id'   # what is in the archive now`;
 
 export const UNARCHIVE_HELP = `Unarchive a Video by id — the undo of 'archive'. Flips 'archived' back to
@@ -338,4 +338,4 @@ where it landed.
 
 Examples:
   cvm video list --archived | jq -r '.id'
-  cvm video unarchive vid_123`;
+  cvm video unarchive --branch rework vid_123`;

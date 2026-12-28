@@ -87,9 +87,15 @@ write to prove it appends an Edit; a new route fails it until it is named.
 
 ## Branches
 
-Every Draft belongs to a Branch (#3029). The guard asks `authorize` for
-`draft.edit` on `main`'s Draft and `branch.edit` on any other Branch's (its
-owner, its Branch Editors, Admins). When the request names a Target Branch
+Every Draft belongs to a Branch (#3029), and `main` has none (#3040): its
+head moves only when a Change Request merges. The guard asks `authorize` for
+`branch.edit` on the Draft's Branch (its owner, its Branch Editors, Admins).
+A row on `main`, a Draft left on `main` by an older writer, or a Draft on a
+closed Branch is refused with `BranchRefusedError` (`main-read-only`,
+`closed`). A request through the remote app that names no Branch runs with an
+unnamed Target Branch, and any Course write is refused with `branch-required`,
+listing the Course's open Branches (`cvm` exits 3). When the request names a
+Target Branch
 (`cvm --branch <name>`, the `x-cvm-branch` header), a row outside that Branch's
 Draft fails with `OffTargetBranchError`, even another Draft's: a write to the
 wrong Branch is a stranded write too. The remote app then swaps each id in the

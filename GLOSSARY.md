@@ -38,7 +38,7 @@ As a verb, to Commit is to record the **Draft** as a new Commit with a name and 
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
 **Draft**:
-A **Branch**'s one mutable working copy, and the only thing that accepts writes. It is never a Commit. Each Branch has its own; "the Course's Draft" is its **Main Branch**'s.
+A **Branch**'s one mutable working copy, and the only thing that accepts writes. It is never a Commit. Each Branch but the **Main Branch** has its own; main has none, so every write names a Branch other than main.
 _Avoid_: Working tree, Workspace, Draft Version, Current version, Working version
 
 **Branch**:
@@ -94,7 +94,7 @@ The strip on every page that edits a Course (the course page, the Video Editor, 
 _Avoid_: Branch header, Branch indicator
 
 **Main Branch**:
-A Course's **Branch** named `main`, open forever and owned by nobody. It keeps the author's **Draft**, and its head is the Course's newest Commit, or nothing while the Course has none.
+A Course's **Branch** named `main`, open forever and owned by nobody. It has no **Draft**: it is read-only, and its head moves only when a **Change Request** merges (or nothing while none has).
 _Avoid_: Trunk, Master, Default branch
 
 **Lineage**:
@@ -102,7 +102,7 @@ What makes a **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **
 _Avoid_: Stable id, Original id
 
 **Publish**:
-Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, then land the receipt. Only the head can be Published, so a release only moves forward. Commit and Publish, the one-step release, Commits the Draft first and Publishes that Commit.
+Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, then land the receipt. Only the head can be Published, so a release only moves forward. main has no Draft, so there is nothing to Commit first: a change reaches a release by merging its Change Request.
 _Avoid_: Deploy, Push, Rollback
 
 **Revert**:

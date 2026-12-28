@@ -80,10 +80,10 @@ EXAMPLES
   cvm section tree --depth all <sectionId> | jq '.children[].id'
 
   # Create, rename, reorder, then delete a section:
-  cvm section create --course <courseId> --title "New Section"
-  cvm section rename <sectionId> --title "A Better Title"
-  cvm section move <sectionId> --before <otherSectionId>
-  cvm section archive <sectionId>`;
+  cvm section create --branch rework --course <courseId> --title "New Section"
+  cvm section rename --branch rework <sectionId> --title "A Better Title"
+  cvm section move --branch rework <sectionId> --before <otherSectionId>
+  cvm section archive --branch rework <sectionId>`;
 
 export const LIST_HELP = `List ALL Sections of a Course's Draft or of one Commit (the complete set, never a UI-bounded subset), as NDJSON — one compact JSON object per line, ordered by 'order' ascending.
 
@@ -157,8 +157,8 @@ ever target the Draft. Echoes the
 created section row as one pretty JSON object.
 
 EXAMPLES
-  cvm section create --course <courseId> --title "New Section"
-  cvm section create --course <courseId> --title "Setup" --before <sectionId>`;
+  cvm section create --branch rework --course <courseId> --title "New Section"
+  cvm section create --branch rework --course <courseId> --title "Setup" --before <sectionId>`;
 
 export const RENAME_HELP = `Rename a section by id. Requires --title <t> (a non-empty display title — an
 empty/whitespace-only value is invalid input, exit 3).
@@ -179,12 +179,12 @@ the renamed section with its Draft/Course hierarchy (as
                       write is unchecked, and still bumps the Rev.
 
 EXAMPLES
-  cvm section rename <sectionId> --title "A clearer title"
-  cvm section rename --expected-rev 4 --title "A clearer title" <sectionId>`;
+  cvm section rename --branch rework <sectionId> --title "A clearer title"
+  cvm section rename --branch rework --expected-rev 4 --title "A clearer title" <sectionId>`;
 
 export const MOVE_HELP = `Reorder a section within the Draft.
 
-  cvm section move <id> [--before|--after <sectionId>]
+  cvm section move --branch rework <id> [--before|--after <sectionId>]
 
   --before <sectionId>  place immediately before that section.
   --after  <sectionId>  place immediately after that section.
@@ -202,9 +202,9 @@ the Draft, and must not be the section being moved — otherwise not-found
 Echoes the moved section with its Draft/Course hierarchy (as 'get').
 
 EXAMPLES
-  cvm section move <sectionId> --before <otherSectionId>
-  cvm section move <sectionId> --after <otherSectionId>
-  cvm section move <sectionId>                           # append to the end`;
+  cvm section move --branch rework <sectionId> --before <otherSectionId>
+  cvm section move --branch rework <sectionId> --after <otherSectionId>
+  cvm section move --branch rework <sectionId>                           # append to the end`;
 
 export const ARCHIVE_HELP = `WRITE. Hard, one-way soft-delete of a section — the only way to delete one.
 
@@ -219,7 +219,7 @@ ONE-WAY DOOR. There is no CLI verb, no HTTP route and no UI action that
 un-archives a section — reach for it accordingly.
 
 EXAMPLES
-  cvm section archive <sectionId>
+  cvm section archive --branch rework <sectionId>
   cvm section list --course <courseId> | jq -r 'select(.path=="Scratch") | .id' \\
     | xargs -n1 cvm section archive`;
 

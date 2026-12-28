@@ -149,8 +149,8 @@ lesson in the section is invalid input (exit 3). Echoes the created lesson row
 as one pretty JSON object.
 
 Examples:
-  cvm lesson create --section sec_123 --title "Intro to Effect"
-  cvm lesson create --section sec_123 --title "Setup" --before les_abc`;
+  cvm lesson create --branch rework --section sec_123 --title "Intro to Effect"
+  cvm lesson create --branch rework --section sec_123 --title "Setup" --before les_abc`;
 
 export const UPDATE_HELP = `Update a lesson by id. Change its display TITLE, its DESCRIPTION, its
 AUTHORING STATUS, its PRIORITY and/or whether it is OPTIONAL.
@@ -197,15 +197,15 @@ its new 'rev' included. An update bumps the Lesson's Rev; move, archive and
 unarchive leave it alone.
 
 Examples:
-  cvm lesson update les_abc --title "A clearer title"
-  cvm lesson update les_abc --description "What this lesson actually covers"
-  cvm lesson update les_abc --description ""          # clear a stale description
-  cvm lesson update les_abc --authoring-status done
-  cvm lesson update les_abc --authoring-status todo
-  cvm lesson update les_abc --title "Setup" --authoring-status todo
-  cvm lesson update --priority 3 les_abc
-  cvm lesson update --optional true les_abc           # an Optional Lesson
-  cvm lesson update --expected-rev 4 --title "Setup" les_abc`;
+  cvm lesson update --branch rework les_abc --title "A clearer title"
+  cvm lesson update --branch rework les_abc --description "What this lesson actually covers"
+  cvm lesson update --branch rework les_abc --description ""          # clear a stale description
+  cvm lesson update --branch rework les_abc --authoring-status done
+  cvm lesson update --branch rework les_abc --authoring-status todo
+  cvm lesson update --branch rework les_abc --title "Setup" --authoring-status todo
+  cvm lesson update --branch rework --priority 3 les_abc
+  cvm lesson update --branch rework --optional true les_abc           # an Optional Lesson
+  cvm lesson update --branch rework --expected-rev 4 --title "Setup" les_abc`;
 
 export const ARCHIVE_HELP = `WRITE. Archive a lesson — the only way to delete one.
 
@@ -221,7 +221,7 @@ Undo it with 'cvm lesson unarchive <id>' (the UI's Archived Lessons page does
 the same).
 
 EXAMPLES
-  cvm lesson archive les_abc
+  cvm lesson archive --branch rework les_abc
   cvm lesson list --section sec_123 | jq -r 'select(.title=="Scratch") | .id' \\
     | xargs -n1 cvm lesson archive`;
 
@@ -242,11 +242,11 @@ not-found (exit 2). Echoes the restored lesson, shaped like 'get'.
 
 EXAMPLES
   cvm lesson list --section sec_123 --archived | jq -r '.id'
-  cvm lesson unarchive les_abc`;
+  cvm lesson unarchive --branch rework les_abc`;
 
 export const MOVE_HELP = `Reposition a lesson: reorder it within its Section, or re-home it to another.
 
-  cvm lesson move <id> [--section <id>] [--before|--after <lessonId>]
+  cvm lesson move --branch rework <id> [--section <id>] [--before|--after <lessonId>]
 
   --section <id>       destination Section (omit to reorder within the lesson's
                        current section).
@@ -264,7 +264,7 @@ paths correct.
 Echoes the moved lesson with its Section/Draft/Course hierarchy (as 'get').
 
 Examples:
-  cvm lesson move les_abc --before les_def          # reorder within section
-  cvm lesson move les_abc --after les_def           # reorder within section
-  cvm lesson move les_abc --section sec_9            # append to another section
-  cvm lesson move les_abc --section sec_9 --before les_ghi`;
+  cvm lesson move --branch rework les_abc --before les_def          # reorder within section
+  cvm lesson move --branch rework les_abc --after les_def           # reorder within section
+  cvm lesson move --branch rework les_abc --section sec_9            # append to another section
+  cvm lesson move --branch rework les_abc --section sec_9 --before les_ghi`;
