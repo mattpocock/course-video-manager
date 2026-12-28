@@ -28,6 +28,14 @@ export class CourseDuplicateFailedError extends Data.TaggedError(
   readonly failedWith: string | null;
 }> {}
 
+export class CourseDuplicateRefusedError extends Data.TaggedError(
+  "CourseDuplicateRefusedError"
+)<{
+  readonly jobId: string;
+  readonly message: string;
+  readonly failedWith: string;
+}> {}
+
 export class CourseDuplicateInterruptedError extends Data.TaggedError(
   "CourseDuplicateInterruptedError"
 )<{ readonly jobId: string; readonly message: string }> {}
@@ -43,7 +51,7 @@ Files. The same Job the Duplicate Course modal enqueues.
 
 WHICH TREE IT COPIES
   --branch <name>   that Branch's Draft. An unknown or closed Branch is
-                    refused (exit 3, BranchRefusedError).
+                    refused (exit 3), naming the open Branches.
   no --branch       main's head. While main is empty (no Change Request has
                     merged yet), the 'draft' Branch's Draft. With neither,
                     the copy is an empty Course and 'copiedFrom' is null.
@@ -58,7 +66,8 @@ OUTPUT
 ERRORS
   exit 2  no such Course
   exit 3  the name is the source's own or another Course's
-          (DuplicateCourseNameError), or the Branch is refused
+          (DuplicateCourseNameError), or the Job refused the --branch
+          (CourseDuplicateRefusedError, failedWith BranchRefusedError)
   exit 4  the Job failed (CourseDuplicateFailedError names what with)
   exit 7  not the author's machine (LocalOnlyCommandError)
 
@@ -77,12 +86,22 @@ const noWaitOption = Options.boolean("no-wait").pipe(
   )
 );
 
-const rebuildFailure = (jobId: string, error: RecordedJobError) =>
-  new CourseDuplicateFailedError({
-    jobId,
-    message: error.message ?? "the duplicate failed",
-    failedWith: error.tag,
-  });
+const REFUSALS = new Set(["BranchRefusedError", "DuplicateCourseNameError"]);
+
+const rebuildFailure = (jobId: string, error: RecordedJobError) => {
+  const message = error.message ?? "the duplicate failed";
+  return error.tag !== null && REFUSALS.has(error.tag)
+    ? new CourseDuplicateRefusedError({
+        jobId,
+        message,
+        failedWith: error.tag,
+      })
+    : new CourseDuplicateFailedError({
+        jobId,
+        message,
+        failedWith: error.tag,
+      });
+};
 
 const waitForDuplicate = (jobId: string) =>
   Effect.flatMap(CliOutput, (out) =>

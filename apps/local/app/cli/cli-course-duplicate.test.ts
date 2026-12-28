@@ -205,4 +205,25 @@ describe("cvm course duplicate", () => {
     ]);
     expect(missing.exitCode).toBe(2);
   });
+
+  it("refuses a --branch the Course does not have (exit 3), naming its open Branches", async () => {
+    const source = await courseWithNoCommit("Source E", "01-from-draft");
+
+    const r = await run([
+      "--branch",
+      "nope",
+      "course",
+      "duplicate",
+      "--name",
+      "Copy E",
+      source,
+    ]);
+
+    expect(r.exitCode).toBe(3);
+    expect(r.stdout).toBe("");
+    expect(JSON.parse(r.stderr.trim())).toMatchObject({
+      failedWith: "BranchRefusedError",
+    });
+    expect(r.stderr).toContain("Open Branches: main, draft");
+  });
 });

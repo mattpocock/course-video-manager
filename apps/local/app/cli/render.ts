@@ -90,6 +90,7 @@ const EXIT_CODES: Record<string, number> = {
   NotAllowedError: 10,
   BranchRefusedError: 3,
   DuplicateCourseNameError: 3,
+  CourseDuplicateRefusedError: 3,
   CourseDuplicateFailedError: 4,
   CourseDuplicateInterruptedError: 4,
   CourseDuplicateLostError: 4,
