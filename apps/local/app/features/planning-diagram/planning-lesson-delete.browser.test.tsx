@@ -157,7 +157,34 @@ const unplacedLessonRow = () =>
     .element()
     .closest("[draggable=true]");
 
-it("Remove from Diagram takes only the Lesson box off the canvas: its goals stay, in their Lesson, and the Lesson goes back to the tray", async () => {
+async function selectLessonBox() {
+  await userEvent.click(
+    canvas().getByText("Synthetic Lesson", { exact: true })
+  );
+}
+
+for (const key of ["Delete", "Backspace"]) {
+  it(`the ${key} key on a selected Lesson box asks first, deleting nothing`, async () => {
+    openPage();
+    await dropLessonOnCanvas();
+    await selectLessonBox();
+
+    await userEvent.keyboard(`{${key}}`);
+
+    await expect
+      .element(dialog().getByRole("button", { name: "Remove from Diagram" }))
+      .toHaveFocus();
+    await expect
+      .element(dialog().getByRole("button", { name: "Delete Lesson" }))
+      .toBeVisible();
+    await expect
+      .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+      .toBeInTheDocument();
+    expect(courseEditorEvents).toEqual([]);
+  });
+}
+
+it("Remove from Diagram takes the Lesson box off the canvas: its goals stay where they are, in no Lesson, and the Lesson goes back to the tray", async () => {
   openPage();
   await dropLessonOnCanvas();
   await expect
@@ -178,8 +205,11 @@ it("Remove from Diagram takes only the Lesson box off the canvas: its goals stay
   await expect
     .element(canvas().getByText("Write a synthetic generic"))
     .toBeInTheDocument();
-  expect(goalBox("Read a synthetic annotation").textContent).toContain(
-    "Synthetic Section"
+  await expect
+    .poll(() => goalBox("Read a synthetic annotation").textContent)
+    .toContain("No Lesson");
+  expect(goalBox("Write a synthetic generic").textContent).toContain(
+    "No Lesson"
   );
   expect(courseEditorEvents).toEqual([]);
 
@@ -187,6 +217,9 @@ it("Remove from Diagram takes only the Lesson box off the canvas: its goals stay
   await expect
     .element(canvas().getByText("Synthetic Lesson", { exact: true }))
     .toBeInTheDocument();
+  await expect
+    .poll(() => goalBox("Read a synthetic annotation").textContent)
+    .toContain("Synthetic Section");
 });
 
 it("Delete asks first, then deletes the Lesson and frees its goals, which keep their boxes where they are", async () => {
@@ -209,7 +242,7 @@ it("Delete asks first, then deletes the Lesson and frees its goals, which keep t
     .toHaveFocus();
   expect(courseEditorEvents).toEqual([]);
   await userEvent.click(
-    dialog().getByRole("button", { name: "Delete", exact: true })
+    dialog().getByRole("button", { name: "Delete Lesson", exact: true })
   );
 
   await expect.element(dialog()).not.toBeInTheDocument();
@@ -233,7 +266,7 @@ it("Delete asks first, then deletes the Lesson and frees its goals, which keep t
   );
 });
 
-it("the Delete dialog's Remove from Diagram takes only the box off, deleting nothing", async () => {
+it("the Delete dialog's Remove from Diagram takes the box off and frees its goals, deleting nothing", async () => {
   openPage();
   await dropLessonOnCanvas();
 
@@ -249,29 +282,74 @@ it("the Delete dialog's Remove from Diagram takes only the box off, deleting not
     .not.toBeInTheDocument();
   expect(unplacedLessonRow()).not.toBeNull();
   await expect
-    .element(canvas().getByText("Read a synthetic annotation"))
-    .toBeInTheDocument();
+    .poll(() => goalBox("Read a synthetic annotation").textContent)
+    .toContain("No Lesson");
   expect(courseEditorEvents).toEqual([]);
 });
 
-it("refuses to Delete a Lesson that has Videos, with a toast that says why", async () => {
+it("deleting a Lesson box with a goal asks about the Lesson first, then about the goal", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await selectLessonBox();
+  await userEvent.click(canvas().getByText("Read a synthetic annotation"), {
+    modifiers: ["Shift"],
+  });
+
+  await userEvent.keyboard("{Delete}");
+  await expect
+    .element(dialog().getByRole("button", { name: "Delete Lesson" }))
+    .toBeVisible();
+  await userEvent.click(
+    dialog().getByRole("button", { name: "Remove from Diagram" })
+  );
+
+  await expect
+    .element(dialog().getByText("Remove learning goal from the diagram?"))
+    .toBeVisible();
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .not.toBeInTheDocument();
+  expect(courseEditorEvents).toEqual([]);
+});
+
+it("cutting a Lesson box asks first too", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await selectLessonBox();
+
+  await userEvent.keyboard("{Control>}x{/Control}");
+
+  await expect
+    .element(dialog().getByRole("button", { name: "Delete Lesson" }))
+    .toBeVisible();
+  await expect
+    .element(canvas().getByText("Synthetic Lesson", { exact: true }))
+    .toBeInTheDocument();
+});
+
+it("still asks about a Lesson that has Videos, saying why it can't be deleted, and can still remove it", async () => {
   openPage({ [LESSON]: [{ id: "video-1", title: "Problem" }] });
   await dropLessonOnCanvas();
+  await selectLessonBox();
 
-  await openLessonMenu();
-  await menuItem("planning-delete-lesson").click();
+  await userEvent.keyboard("{Delete}");
 
   await expect
     .element(
-      page.getByText(
+      dialog().getByText(
         "Synthetic Lesson has Videos, so it can't be deleted. Delete its Videos first."
       )
     )
     .toBeVisible();
-  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect
+    .element(dialog().getByRole("button", { name: "Delete Lesson" }))
+    .toBeDisabled();
+  await userEvent.click(
+    dialog().getByRole("button", { name: "Remove from Diagram" })
+  );
   await expect
     .element(canvas().getByText("Synthetic Lesson", { exact: true }))
-    .toBeInTheDocument();
+    .not.toBeInTheDocument();
   expect(courseEditorEvents).toEqual([]);
 });
 
