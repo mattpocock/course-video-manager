@@ -60,3 +60,35 @@ $$`,
   `DROP TRIGGER IF EXISTS "commit_moves_head" ON "course-video-manager_commit"`,
   `CREATE TRIGGER "commit_moves_head" AFTER INSERT ON "course-video-manager_commit" FOR EACH ROW WHEN (NEW."state" <> 'draft' AND NEW."branch_id" IS NOT NULL) EXECUTE FUNCTION "course-video-manager_commit_moves_head"()`,
 ] as const;
+
+export const DRAFT_BRANCH_TRIGGER_SQL = [
+  `CREATE OR REPLACE FUNCTION "course-video-manager_commit_on_branch"() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF NEW."branch_id" IS NULL THEN
+		INSERT INTO "course-video-manager_branch" ("id", "course_id", "name")
+		VALUES (gen_random_uuid()::text, NEW."course_id", 'main')
+		ON CONFLICT ("course_id", "name") WHERE "state" = 'open' DO NOTHING;
+		IF NEW."state" = 'draft' THEN
+			INSERT INTO "course-video-manager_branch" ("id", "course_id", "name", "owner_id", "head_commit_id", "merge_base_commit_id")
+			SELECT 'draft-of-' || NEW."id", m."course_id", 'draft',
+				(SELECT u."id" FROM "course-video-manager_user" u WHERE u."id" = 'user_matt'),
+				m."head_commit_id", m."head_commit_id"
+			FROM "course-video-manager_branch" m
+			WHERE m."course_id" = NEW."course_id" AND m."name" = 'main' AND m."state" = 'open'
+			ON CONFLICT DO NOTHING;
+			SELECT b."id" INTO NEW."branch_id"
+			FROM "course-video-manager_branch" b
+			WHERE b."id" = 'draft-of-' || NEW."id";
+			IF NEW."branch_id" IS NULL THEN
+				RAISE EXCEPTION 'main has no Draft, and Course % already has an open Branch named draft: insert the Draft with its Branch', NEW."course_id";
+			END IF;
+		ELSE
+			SELECT b."id" INTO NEW."branch_id"
+			FROM "course-video-manager_branch" b
+			WHERE b."course_id" = NEW."course_id" AND b."name" = 'main' AND b."state" = 'open';
+		END IF;
+	END IF;
+	RETURN NEW;
+END;
+$$`,
+] as const;
