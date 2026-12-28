@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Data, Effect } from "effect";
 import { jobEvents, jobs } from "../db/schema.js";
+import { ActingUser } from "./acting-user.js";
+import { createUserOperations } from "./db-user-operations.server.js";
 import type { Database } from "./drizzle-service.server.js";
 import { dependencyFailure, makeDbCall } from "./db-job-calls.server.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
@@ -29,7 +31,9 @@ export class JobIdTakenError extends Data.TaggedError("JobIdTakenError")<{
 
 /**
  * The one statement that adds a Job (the enqueue the kind registry's
- * `enqueueJob` checks first). Part of `JobOperationsService`.
+ * `enqueueJob` checks first), and the User who started one
+ * (`findJobStarter`: `null` once that User, or the Person who owns that
+ * Agent, is deactivated). Part of `JobOperationsService`.
  */
 export const createEnqueueJobOperations = (db: Database) => {
   const insertEvent = (
@@ -62,6 +66,10 @@ export const createEnqueueJobOperations = (db: Database) => {
    * `dependsOn` that a live Job of the same kind and subject says to wait
    * for is added waiting on the newest such Job, under the same lock, so
    * the two never run side by side.
+   *
+   * STARTED BY THE ACTING USER. The Job records who enqueued it, and the
+   * Sidecar runs it as them (#3010). A request that joins a live Job adds
+   * nothing, so that Job keeps the User who started it.
    */
   const enqueueJob = Effect.fn("enqueueJob")(function* (input: {
     /**
@@ -82,6 +90,7 @@ export const createEnqueueJobOperations = (db: Database) => {
     /** Whether this Job must wait for a live Job of this kind and subject. */
     queuesBehind?: (live: LiveJob) => boolean;
   }) {
+    const startedBy = yield* ActingUser;
     return yield* withDbTransaction(db, (tx) =>
       Effect.gen(function* () {
         const [parent] = input.dependsOn
@@ -169,6 +178,7 @@ export const createEnqueueJobOperations = (db: Database) => {
               dependsOn,
               subjectType: input.subject?.type ?? null,
               subjectId: input.subject?.id ?? null,
+              startedById: startedBy.id,
               ...(failure
                 ? {
                     status: "failed" as const,
@@ -197,5 +207,11 @@ export const createEnqueueJobOperations = (db: Database) => {
     );
   });
 
-  return { enqueueJob };
+  const findJobStarter = Effect.fn("findJobStarter")(function* (
+    userId: string
+  ) {
+    return yield* createUserOperations(db).findActiveUser(userId);
+  });
+
+  return { enqueueJob, findJobStarter };
 };

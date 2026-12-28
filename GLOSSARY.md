@@ -74,8 +74,12 @@ A **Merge** of the **Main Branch**'s head into a **Branch**: `cvm branch update 
 _Avoid_: Pull, Rebase, Sync
 
 **Change Request**:
-A **Member**'s request that a **Branch**'s Commits land on the **Main Branch**: a title, a description, an author and a state (open, merged or closed). A Branch has at most one open. Any Member may open one for a Branch other than main; its author or an **Admin** closes it without merging. A **User** with **Can Merge** merges it: one **Merge Commit** on main whose parents are main's head, then the Branch's head, carrying the Branch's tree merged with main's. The merge is refused while the Branch has **Uncommitted changes** or unresolved **Conflicts**, or when main's head conflicts with it; the author runs **Update from main** first. Merging closes the Branch as merged and drops its **Draft**; its Footage stays on disk. Opening, closing and merging each record an **Edit**. `cvm change-request` opens, lists, diffs, merges and closes them; its page (`/courses/<id>/change-requests/<id>`) shows the **Tree Diff** of main's head against the Branch's head and the merged order, and the **Branches page** links each Branch to its own.
+A **Member**'s request that a **Branch**'s Commits land on the **Main Branch**: a title, a description, an author and a state (open, merged or closed). A Branch has at most one open. Any Member may open one for a Branch other than main; its author or an **Admin** closes it without merging. A **User** with **Can Merge** merges it, but an **Agent** only where its Course's **Agents may merge Change Requests** is on, with a note of where a Person approved it: one **Merge Commit** on main whose parents are main's head, then the Branch's head, carrying the Branch's tree merged with main's. The merge is refused while the Branch has **Uncommitted changes** or unresolved **Conflicts**, or when main's head conflicts with it; the author runs **Update from main** first. Merging closes the Branch as merged and drops its **Draft**; its Footage stays on disk. Opening, closing and merging each record an **Edit**. `cvm change-request` opens, lists, diffs, merges and closes them; its page (`/courses/<id>/change-requests/<id>`) shows the **Tree Diff** of main's head against the Branch's head and the merged order, and the **Branches page** links each Branch to its own.
 _Avoid_: Pull Request, PR, Merge Request
+
+**Agents may merge Change Requests**:
+A Course's own setting, off by default, that an **Admin** sets as a Person (`cvm course set --agents-may-merge on|off`, or on the Members page). Off, no **Agent** merges a **Change Request** or Publishes on the Course, whatever its owner's rights. On, an Agent whose owner holds **Can Merge** merges one, passing an approval note (where a Person with Can Merge approved it, such as a board message) that its merge **Edit** keeps; one whose owner holds **Can Publish** Publishes. It narrows "an Agent acts with its owner's rights" for these two acts alone.
+_Avoid_: auto-merge, agent approval
 
 **Tree Diff**:
 What differs between two trees of a Course, a **Draft** or a **Commit** each, entity by entity, matched by **Lineage**. Each **Section**, **Lesson**, **Video**, **Learning Goal**, **Clip**, **Chapter**, **Clip Mockup** and **Thumbnail** is added, archived, moved (to another parent, or among its siblings) or changed, with the names of the fields that changed; one can be both moved and changed. An archived row counts as absent, as does one inside an archived entity, since a Commit copies neither; restoring one is an add. A row with no Lineage (a Clip's Layers, Overlays, Transcript Words, Web Links and agent session entries, a Video's Clip Mockup Comments) is one field of its owner. **Learning Goal Dependencies**, a Lesson's legacy stored dependencies and Chapter–goal links are added or removed by their Lineage pair, and count only while both ends are in the Course. An entity added or archived inside one added or archived the same way is part of that one change. Ids, Revs and timestamps never count, so an edit undone is no change. `cvm branch diff` prints a **Branch**'s head against the **Main Branch**'s head.
@@ -649,7 +653,7 @@ A flag on a **Person**: never on an **Agent**.
 _Avoid_: Superuser, Owner
 
 **Acting User**:
-The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app from the signed-in Person's desktop **Login** ([ADR 0069](https://github.com/mattpocock/personal-wiki/issues/1054)); the **Sidecar**, the recorder's ingest and the database-backed **Local-only Commands** act as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
+The **User** a request, a Job or a command runs as. The API resolves it from the request's **Agent Key** or **Login**; the desktop app from the signed-in Person's desktop **Login** ([ADR 0069](https://github.com/mattpocock/personal-wiki/issues/1054)); the recorder's ingest and the database-backed **Local-only Commands** act as `matt`. The **Sidecar** runs each **Job** as the User who started it, and work nobody started (its scheduled sweeps and ticks) as `matt`. Every write needs one: the **Draft** guard requires it. `cvm whoami` prints it.
 _Avoid_: Current user, Session user, Caller
 
 **Login**:
@@ -711,7 +715,7 @@ _Avoid_: Mode (that's a **Profile**), Category, Task, Idle (as an Activity: idle
 ### Background work
 
 **Job**:
-Work the author starts and walks away from, such as an export, a render, a post or a **Publish**. It keeps going when the browser closes.
+Work the author starts and walks away from, such as an export, a render, a post or a **Publish**. It keeps going when the browser closes. It records the **User** who started it, the **Acting User** that enqueued it, and runs as them: its **Edits** are theirs and carry its id, and the Jobs it starts are theirs too. Every Job made before Users is `matt`'s, marked backfilled.
 _Avoid_: Task, Upload, Background request
 
 **Sidecar**:

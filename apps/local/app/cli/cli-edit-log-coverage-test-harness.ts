@@ -207,6 +207,11 @@ export const WRITES: Record<string, Write> = {
       c.updateCourseRole({ repoId: w.courseId, role: "internal" })
     ),
   },
+  "/rpc/course/setCourseSettings": {
+    write: call(CourseOperationsService, (c, w) =>
+      c.setCourseSettings({ repoId: w.courseId, agentsMayMerge: true })
+    ),
+  },
   "/rpc/course-member/addMember": { write: addMember },
   "/rpc/course-member/setMemberRights": {
     setup: addMember,

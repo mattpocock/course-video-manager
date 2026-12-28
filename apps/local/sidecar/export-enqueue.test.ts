@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Layer } from "effect";
 import {
@@ -10,12 +11,13 @@ import { JobOperationsService } from "@cvm/core/services/db-job-operations.serve
 import { enqueueJob, JOB_KIND_SPECS } from "./job-specs";
 
 let testDb: TestDb;
-let jobOps: Layer.Layer<JobOperationsService>;
+let jobOps: Layer.Layer<JobOperationsService | ActingUser>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   jobOps = JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb))),
+    Layer.merge(ActingUser.test)
   );
 });
 
@@ -23,8 +25,9 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(effect: Effect.Effect<A, E, JobOperationsService>) =>
-  Effect.runPromise(effect.pipe(Effect.provide(jobOps)));
+const run = <A, E>(
+  effect: Effect.Effect<A, E, JobOperationsService | ActingUser>
+) => Effect.runPromise(effect.pipe(Effect.provide(jobOps)));
 
 const exportVideo = (videoId: string) =>
   enqueueJob({

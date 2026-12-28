@@ -10,6 +10,7 @@ import {
   POSTED_EVENT,
   POST_CHECK_EVENT,
 } from "./db-job-operations.server.js";
+import { ActingUser } from "./acting-user.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -19,14 +20,14 @@ import {
 import { toDate } from "../features/time/clock.js";
 
 let testDb: TestDb;
-let testLayer: Layer.Layer<JobOperationsService>;
+let testLayer: Layer.Layer<JobOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   testLayer = JobOperationsService.Default.pipe(
     Layer.provide(Layer.succeed(DrizzleService, testDb as any))
-  );
+  ).pipe(Layer.merge(ActingUser.test));
 });
 
 beforeEach(async () => {

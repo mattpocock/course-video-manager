@@ -9,6 +9,7 @@ import { readinessCmd } from "./course-readiness";
 import { graphCmd } from "./course-graph";
 import { validateCmd } from "./course-validate";
 import { updateCmd } from "./course-update";
+import { setCmd } from "./course-set";
 import { memberCmd } from "./course-member";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
@@ -324,6 +325,7 @@ export const courseCommand = Command.make("course").pipe(
     listCmd,
     getCmd,
     updateCmd,
+    setCmd,
     treeCmd,
     transcriptsCmd,
     graphCmd,

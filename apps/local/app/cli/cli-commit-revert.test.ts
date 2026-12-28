@@ -1,4 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import * as schema from "@/db/schema";
 import {
   createTestDb,
   truncateAllTables,
@@ -26,6 +28,10 @@ beforeAll(async () => {
 beforeEach(async () => {
   await truncateAllTables(testDb);
   s = await seedWrite(testDb);
+  await testDb
+    .update(schema.courses)
+    .set({ agentsMayMerge: true })
+    .where(eq(schema.courses.id, s.courseId));
 });
 
 const ok = (result: RunResult) => {
@@ -63,7 +69,15 @@ const reverted = async (commitId: string) =>
 
 const merged = async (changeRequestId: string) => {
   const cr = one<{ state: string; mergeCommit: string | null }>(
-    ok(await cvm(["change-request", "merge", changeRequestId])).stdout
+    ok(
+      await cvm([
+        "change-request",
+        "merge",
+        "--approval-note",
+        "approved in the test",
+        changeRequestId,
+      ])
+    ).stdout
   );
   expect(cr.state).toBe("merged");
   if (cr.mergeCommit === null) throw new Error("no merge Commit");

@@ -392,6 +392,66 @@ describe("cvm change-request (a Branch reaches main only through one)", () => {
     ).toBe("open");
   });
 
+  it("lets an Agent merge only where the Course allows it, with an approval note that the Edit Log keeps", async () => {
+    await testDb.insert(schema.users).values({
+      id: "user_matts_bot",
+      name: "matt/bot",
+      displayName: "Matt's bot",
+      kind: "agent",
+      ownerId: "user_matt",
+    });
+    const asBot = makeRun(
+      buildWriteLayer(testDb, { token: await mintTokenFor("user_matts_bot") })
+    );
+    await reworkBranch();
+    const cr = await opened("rework");
+    const note = "Matt approved it on the board: cookout #cvm 123";
+
+    const off = await asBot([
+      "change-request",
+      "merge",
+      "--approval-note",
+      note,
+      cr.id,
+    ]);
+    expect(off.exitCode, off.stderr).toBe(10);
+    expect(one<{ message: string }>(off.stderr).message).toContain(
+      `"Agents may merge Change Requests" setting is off`
+    );
+
+    const byBot = await asBot([
+      "course",
+      "set",
+      "--agents-may-merge",
+      "on",
+      s.courseId,
+    ]);
+    expect(byBot.exitCode, byBot.stderr).toBe(10);
+    expect(
+      one<{ agentsMayMerge: boolean }>(
+        ok(await cvm(["course", "set", "--agents-may-merge", "on", s.courseId]))
+          .stdout
+      ).agentsMayMerge
+    ).toBe(true);
+
+    const noNote = refusalOf(await asBot(["change-request", "merge", cr.id]));
+    expect(noNote.reason).toBe("approval-note-required");
+    expect(noNote.message).toContain("--approval-note");
+
+    const merged = one<ChangeRequest>(
+      ok(
+        await asBot(["change-request", "merge", "--approval-note", note, cr.id])
+      ).stdout
+    );
+    expect(merged).toMatchObject({ state: "merged", mergedBy: "matt/bot" });
+    expect(
+      ndjson(ok(await cvm(["edit-log", "--lineage", cr.id])).stdout)
+    ).toMatchObject([
+      { action: "merge", user: "matt/bot", note },
+      { action: "create", user: "matt", note: null },
+    ]);
+  });
+
   it("opens at most one per Branch, never for main, and lets only its author or an Admin close it unmerged", async () => {
     await reworkBranch();
     expect(refusalOf(await open("main")).reason).toBe("main");

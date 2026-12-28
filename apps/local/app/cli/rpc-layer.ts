@@ -105,6 +105,9 @@ const courseService = (client: RpcClient) =>
     updateCourseRole: rpcMethod((json) =>
       client.rpc.course.updateCourseRole.$post({ json })
     ),
+    setCourseSettings: rpcMethod((json) =>
+      client.rpc.course.setCourseSettings.$post({ json })
+    ),
     getFootageByRole: rpcMethod((json) =>
       client.rpc.course.getFootageByRole.$post({ json })
     ),

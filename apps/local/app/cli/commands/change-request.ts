@@ -9,7 +9,9 @@ export const CHANGE_REQUEST_HELP = `Change Requests — how a Branch reaches mai
 A CHANGE REQUEST asks for a Branch's Commits to land on main. Any Member of
 the Course opens one for a Branch (at most one open per Branch); its author
 or an Admin may close it unmerged; anyone with Can Merge merges it, their own included,
-in one step. Merging is the approval: there are no separate reviews.
+in one step. Merging is the approval: there are no separate reviews. An
+Agent merges only where its Course allows it ('cvm course set
+--agents-may-merge on'), and says where a Person approved it.
 
 Merging runs under the Course lock, in one transaction:
   - it is refused while the Branch has uncommitted changes, unresolved
@@ -47,15 +49,22 @@ VERBS
                                changed), the merged-order preview of Sections,
                                Lessons, Videos and Clips, and any Conflict a
                                merge would meet now.
-  merge <id>                   Merge it (Can Merge). Prints it, merged.
+  merge [--approval-note <text>] <id>
+                               Merge it (Can Merge). Prints it, merged. An
+                               Agent merges only where the Course's "Agents
+                               may merge Change Requests" setting is on, and
+                               must pass --approval-note: where a Person with
+                               Can Merge approved it.
   close <id>                   Close it unmerged (its author, or an Admin).
 
 EXIT CODES
   3   ChangeRequestRefusedError: for main, an empty title, one already open
       for the Branch, not open, uncommitted changes, unresolved or pending
-      Conflicts, nothing to merge, or a Conflict with main (its reason and
-      conflicts are in the error).
-  10  NotAllowedError: no Can Merge for merge; not the author for close.
+      Conflicts, nothing to merge, a Conflict with main (its reason and
+      conflicts are in the error), or an Agent's merge without
+      --approval-note (approval-note-required).
+  10  NotAllowedError: no Can Merge for merge, or an Agent on a Course whose
+      Agents may not merge; not the author for close.
 
 EXAMPLES
   cvm --branch rework-intro change-request open --course course_123 --title "Rework the intro"
@@ -124,10 +133,7 @@ EXAMPLES
 );
 
 type ByIdMethod =
-  | "getChangeRequest"
-  | "diffChangeRequest"
-  | "mergeChangeRequest"
-  | "closeChangeRequest";
+  "getChangeRequest" | "diffChangeRequest" | "closeChangeRequest";
 
 const byId = (name: string, help: string, method: ByIdMethod) =>
   Command.make(name, { id }, (input) =>
@@ -136,6 +142,40 @@ const byId = (name: string, help: string, method: ByIdMethod) =>
       yield* emitObject(yield* svc[method](input.id));
     })
   ).pipe(Command.withDescription(detail(help)));
+
+const mergeCmd = Command.make(
+  "merge",
+  {
+    approvalNote: Options.text("approval-note").pipe(
+      Options.withDescription(
+        "Where a Person with Can Merge approved it (required of an Agent). Kept on the merge's Edit."
+      ),
+      Options.optional
+    ),
+    id,
+  },
+  ({ approvalNote, id }) =>
+    Effect.gen(function* () {
+      const svc = yield* BranchOperationsService;
+      yield* emitObject(
+        yield* svc.mergeChangeRequest(id, Option.getOrNull(approvalNote))
+      );
+    })
+).pipe(
+  Command.withDescription(
+    detail(`Merge a Change Request into main (Can Merge). See 'cvm change-request
+--help' for what it refuses and what it writes.
+
+An Agent merges only on a Course whose "Agents may merge Change Requests"
+setting is on (an Admin sets it: 'cvm course set --agents-may-merge on'), only
+when its owner holds Can Merge, and only with --approval-note saying where the
+approval was given. The note shows in 'cvm edit-log'.
+
+EXAMPLES
+  cvm change-request merge cr_abc
+  cvm change-request merge --approval-note "Matt: ship it (cookout #cvm 14728)" cr_abc`)
+  )
+);
 
 export const changeRequestCommand = Command.make("change-request").pipe(
   Command.withDescription(detail(CHANGE_REQUEST_HELP)),
@@ -162,15 +202,7 @@ EXAMPLES
   cvm change-request diff cr_abc | jq '.changes[] | {entity, change, label}'`,
       "diffChangeRequest"
     ),
-    byId(
-      "merge",
-      `Merge a Change Request into main (Can Merge). See 'cvm change-request
---help' for what it refuses and what it writes.
-
-EXAMPLES
-  cvm change-request merge cr_abc`,
-      "mergeChangeRequest"
-    ),
+    mergeCmd,
     byId(
       "close",
       `Close a Change Request without merging (its author, or an Admin). The
