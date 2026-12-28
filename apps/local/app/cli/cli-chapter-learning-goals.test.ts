@@ -82,12 +82,17 @@ const committedChapterAndGoal = async () => {
     .insert(schema.courses)
     .values({ name: "Shipped", slug: "shipped" })
     .returning();
+  const [draft] = await testDb
+    .insert(schema.commits)
+    .values({ repoId: present(course).id, name: "" })
+    .returning();
   const [version] = await testDb
     .insert(schema.commits)
     .values({
       repoId: present(course).id,
       name: "v1",
       commitState: "committed",
+      branchId: present(draft).branchId,
     })
     .returning();
   const [section] = await testDb

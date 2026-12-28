@@ -91,7 +91,6 @@ const newRow = (
         ...base,
         uploadType,
         publishStage: "validating",
-        draftId: null,
         courseId: "c",
       };
     case "autofill":

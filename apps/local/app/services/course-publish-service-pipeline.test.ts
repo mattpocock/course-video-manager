@@ -15,6 +15,7 @@ import {
   setupPublishableCourse as setup,
   isVideoUploadRequest,
   remoteBundleVideoPaths,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import {
   honestRenderedDurationInSeconds,
@@ -37,8 +38,7 @@ const publish = (courseId: string) =>
     const svc = yield* CoursePublishService;
     return yield* svc.publish({
       courseId,
-      versionName: "v1.0",
-      versionDescription: "First release",
+      commitId: yield* landDraft(courseId, "v1.0", "First release"),
       includeTodoLessons: true,
       placeholderFloor: ANNOUNCE_NOTHING,
     });
@@ -146,8 +146,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
         return yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
           })
@@ -215,8 +214,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
         const outcome = yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
           })
@@ -248,7 +246,7 @@ describe("CoursePublishService — export/upload pipelining", () => {
     // And the Commit's Publish failed; the Commit is kept.
     expect(
       result.versions.map((v) => (isCommit(v) ? publishStatusOf(v) : "draft"))
-    ).toEqual(["failed", "draft"]);
+    ).toEqual(["failed"]);
   }, 30_000);
 
   it("garbage-collects stale exports only after every upload has finished", async () => {

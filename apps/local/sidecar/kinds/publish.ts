@@ -36,7 +36,7 @@ export const PUBLISH_EVENTS = {
   videoSucceeded: "video-succeeded",
   /** Its export or its upload failed: `{ videoId, message }`. */
   videoFailed: "video-failed",
-  /** The Publish landed: `{ publishedVersionId, newDraftVersionId, lessons }`. */
+  /** The Publish landed: `{ publishedVersionId, lessons }`. */
   published: "published",
   /**
    * Why the Publish stopped, as the error's own tag and fields — what the
@@ -177,12 +177,7 @@ export const publishJobKind = defineJobKind({
       const result = yield* publishService
         .publish({
           courseId: params.courseId,
-          ...(params.commitId === undefined
-            ? {
-                versionName: params.name,
-                versionDescription: params.description,
-              }
-            : { commitId: params.commitId }),
+          commitId: params.commitId,
           includeTodoLessons: params.includeTodoLessons,
           placeholderFloor: placeholderFloorFromBand(params.placeholders),
           onStageChange: (stage) =>
@@ -217,11 +212,6 @@ export const publishJobKind = defineJobKind({
                   `${cause.failedExportVideoIds.length} video(s) failed to export${headline ? `: ${headline.trim()}` : ""}`
                 );
               }
-              if (cause.versionNameTaken) {
-                parts.push(
-                  `version name "${cause.versionNameTaken}" is already used by another version of this course`
-                );
-              }
               return new PublishRefusedError({
                 message: parts.join("; ") || "Publish validation failed",
                 cause,
@@ -250,12 +240,10 @@ export const publishJobKind = defineJobKind({
 
       yield* ctx.emit(PUBLISH_EVENTS.published, {
         publishedVersionId: result.commitId,
-        newDraftVersionId: result.draftId,
         lessons: result.lessonCounts,
       });
       yield* Effect.logInfo("publish: done", {
         publishedVersionId: result.commitId,
-        newDraftVersionId: result.draftId,
         lessons: result.lessonCounts,
       });
     }),

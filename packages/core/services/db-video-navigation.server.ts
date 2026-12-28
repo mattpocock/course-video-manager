@@ -11,7 +11,8 @@ import type { CourseNavigationData } from "./db-course-operations.server.js";
  */
 export type VideoNavigationDeps = {
   getCourseNavigationData: (
-    id: string
+    id: string,
+    versionId?: string
   ) => Effect.Effect<CourseNavigationData, unknown>;
 };
 
@@ -21,7 +22,7 @@ type VideoWithLesson = {
   lesson: {
     id: string;
     videos: Array<{ id: string; title: string }>;
-    section: { commit: { repo: { id: string } } };
+    section: { commit: { id: string; repo: { id: string } } };
   } | null;
 };
 
@@ -70,7 +71,10 @@ export const createVideoNavigationOps = (deps: VideoNavigationDeps) => {
         // Off the end of this Lesson, so walk the Course's Lessons the same
         // way and take the first one that has a Video at all — an empty Lesson
         // in between is stepped over, not stopped at.
-        const courseNav = yield* getCourseNavigationData(repo.id);
+        const courseNav = yield* getCourseNavigationData(
+          repo.id,
+          currentLesson.section.commit.id
+        );
         const lessons = (courseNav.versions[0]?.sections ?? []).flatMap(
           (section) => section.lessons
         );
@@ -104,6 +108,7 @@ export const createVideoNavigationOps = (deps: VideoNavigationDeps) => {
         id: string;
         section: {
           commit: {
+            id: string;
             repo: { id: string };
           };
         };
@@ -117,7 +122,10 @@ export const createVideoNavigationOps = (deps: VideoNavigationDeps) => {
 
       // Need to get all sections and lessons to find next lesson without video.
       // Use the slim navigation query (no clips) — we only need video counts.
-      const repoWithVersions = yield* getCourseNavigationData(repo.id);
+      const repoWithVersions = yield* getCourseNavigationData(
+        repo.id,
+        currentSection.commit.id
+      );
       const latestVersionSections =
         repoWithVersions.versions[0]?.sections ?? [];
 

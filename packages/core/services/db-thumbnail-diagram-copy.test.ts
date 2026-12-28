@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -109,21 +110,25 @@ const copies = {
     run(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: fixture.course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: fixture.course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       })
     ).then((result) => ({ version: result.commit })),
   "Duplicate Course": (fixture: { course: { id: string } }) =>
     run(
       Effect.gen(function* () {
         const courseOps = yield* CourseOperationsService;
-        return yield* courseOps.duplicateCourse({
-          sourceCourseId: fixture.course.id,
-          name: "Dup",
-        });
+        return yield* onFixtureBranch(
+          courseOps.duplicateCourse({
+            sourceCourseId: fixture.course.id,
+            name: "Dup",
+          })
+        );
       })
     ),
 };

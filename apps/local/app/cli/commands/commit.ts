@@ -14,16 +14,16 @@ import {
 export const COMMIT_HELP = `Read Commits — the immutable, named copies of a Course's Draft.
 
 A Commit captures a whole Course tree (Sections, Lessons, Videos) and never
-changes. The DRAFT is the Course's one mutable working copy, and it is NOT a
-Commit: these verbs never show it (read it with 'cvm course get'). Every
-Course has a MAIN BRANCH ('cvm branch --help'), which holds the Draft and
-whose head is the newest Commit. Commits form a graph: each Commit names its
-parents, and a Commit made on a Branch has that Branch's previous head as its
-parent. Today history is a line, so every Commit but the first has exactly one.
+changes. A DRAFT is a Branch's one mutable working copy, and it is NOT a
+Commit: these verbs never show it (read it with 'cvm course get --branch
+<name>'). Every Course has a MAIN BRANCH ('cvm branch --help'), which has no
+Draft and whose head moves only when a Change Request merges. Commits form a
+graph: each Commit names its parents, and a Commit made on a Branch has that
+Branch's previous head as its parent.
 
-A Commit is made by 'cvm course commit' (or the publish page's Commit), by
-'cvm commit revert' (on its revert Branch), and by every Commit and Publish,
-which Commits the Draft and then releases that Commit. A failed Publish deletes nothing: its Commit shows "failed".
+A Commit is made by 'cvm course commit --branch <name>', by 'cvm commit
+revert' (on its revert Branch), and by merging a Change Request (a Merge
+Commit on main). A failed Publish deletes nothing: its Commit shows "failed".
 
 OUTPUT FIELDS
   id           Commit id (use this to pin --commit on other nouns).

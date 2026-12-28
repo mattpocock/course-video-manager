@@ -6,8 +6,6 @@ import {
 import {
   isCommit,
   isDraft,
-  mainBranchOf,
-  type Branch,
   type DraftOrCommitRow,
   type WithMaker,
 } from "./commit.js";
@@ -23,6 +21,9 @@ interface DraftAndCommitReaders<
     repoId: string
   ) => Effect.Effect<Listed[], UnknownDBServiceError>;
   readonly findDraftRow: (
+    repoId: string
+  ) => Effect.Effect<Row | undefined, UnknownDBServiceError>;
+  readonly findTreeRow: (
     repoId: string
   ) => Effect.Effect<Row | undefined, UnknownDBServiceError>;
   readonly getDraftOrCommitById: (
@@ -81,21 +82,15 @@ export const createCommitOps = <
     return row !== undefined && isDraft(row) ? row : undefined;
   });
 
-  const getMainBranch = Effect.fn("getMainBranch")(function* (
-    courseId: string
-  ) {
-    const draft = yield* getDraft(courseId);
-    if (draft === undefined) {
-      return yield* new NotFoundError({
-        type: "getMainBranch",
-        params: { courseId },
-        message: `Course ${courseId} has no Draft, so no Main Branch`,
-      });
-    }
-    const commits = yield* getCommits(courseId);
+  const getMainHead = Effect.fn("getMainHead")(function* (courseId: string) {
     const headId = yield* readers.findMainBranchHeadId(courseId);
-    const branch: Branch = mainBranchOf(draft, commits, headId);
-    return branch;
+    if (headId === null) return undefined;
+    const row = yield* readers.getDraftOrCommitById(headId);
+    return isCommit(row) ? row : undefined;
+  });
+
+  const getTree = Effect.fn("getTree")(function* (courseId: string) {
+    return yield* readers.findTreeRow(courseId);
   });
 
   return {
@@ -103,7 +98,8 @@ export const createCommitOps = <
     getCommitById,
     getCommitWithSections,
     getDraft,
-    getMainBranch,
+    getMainHead,
+    getTree,
     findDraftSuccessor: readers.findVersionSuccessor,
   };
 };

@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -109,7 +110,9 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   it("getDraft returns the Draft", async () => {
     const { course, draft } = await seedDraftOlderThanPublished();
     const found = await run(
-      Effect.flatMap(CommitOperationsService, (s) => s.getDraft(course.id))
+      Effect.flatMap(CommitOperationsService, (s) =>
+        onFixtureBranch(s.getDraft(course.id))
+      )
     );
     expect(found?.id).toBe(draft.id);
   });
@@ -118,7 +121,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course, draft } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.getCourseWithSlimClipsById(course.id)
+        onFixtureBranch(s.getCourseWithSlimClipsById(course.id))
       )
     );
     expect(result?.versions.map((v) => v.id)).toEqual([draft.id]);
@@ -131,7 +134,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course, published } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.getCourseWithSlimClipsById(course.id, published.id)
+        onFixtureBranch(s.getCourseWithSlimClipsById(course.id, published.id))
       )
     );
     expect(result?.versions[0]?.sections.map((s) => s.title)).toEqual([
@@ -143,7 +146,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.getCourseNavigationData(course.id)
+        onFixtureBranch(s.getCourseNavigationData(course.id))
       )
     );
     expect(result.versions[0]?.sections.map((s) => s.title)).toEqual([
@@ -155,7 +158,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course, draftTree } = await seedDraftOlderThanPublished();
     const transcripts = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.getVideoTranscripts(course.id)
+        onFixtureBranch(s.getVideoTranscripts(course.id))
       )
     );
     expect(Object.keys(transcripts)).toEqual([draftTree.video.id]);
@@ -165,7 +168,7 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course, draft } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.getCourseStructureById(course.id)
+        onFixtureBranch(s.getCourseStructureById(course.id))
       )
     );
     const drafts = result.versions.filter((v) => v.commitState === "draft");
@@ -176,7 +179,13 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(SearchOperationsService, (s) =>
-        s.search({ root: null, query: "section", types: new Set(["section"]) })
+        onFixtureBranch(
+          s.search({
+            root: null,
+            query: "section",
+            types: new Set(["section"]),
+          })
+        )
       )
     );
     expect(JSON.stringify(result)).toContain("draft section");
@@ -187,11 +196,13 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(SearchOperationsService, (s) =>
-        s.search({
-          root: { kind: "course", id: course.id },
-          query: "section",
-          types: new Set(["section"]),
-        })
+        onFixtureBranch(
+          s.search({
+            root: { kind: "course", id: course.id },
+            query: "section",
+            types: new Set(["section"]),
+          })
+        )
       )
     );
     expect(JSON.stringify(result)).toContain("draft section");
@@ -202,7 +213,9 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
     const { course } = await seedDraftOlderThanPublished();
     const duplicate = await run(
       Effect.flatMap(CourseOperationsService, (s) =>
-        s.duplicateCourse({ sourceCourseId: course.id, name: "Copy" })
+        onFixtureBranch(
+          s.duplicateCourse({ sourceCourseId: course.id, name: "Copy" })
+        )
       )
     );
     const newVersions = await testDb.query.commits.findMany({
@@ -215,12 +228,36 @@ describe("reads that mean the Draft, with a newer non-Draft row", () => {
   });
 });
 
+describe("reads on main, with no Target Branch", () => {
+  it("getCourseNavigationData reads main's head Commit, never a Draft", async () => {
+    const { course } = await seedDraftOlderThanPublished();
+    const result = await run(
+      Effect.flatMap(CourseOperationsService, (s) =>
+        s.getCourseNavigationData(course.id)
+      )
+    );
+    expect(result.versions[0]?.sections.map((s) => s.title)).toEqual([
+      "published section",
+    ]);
+  });
+
+  it("getDraft finds no Draft on main", async () => {
+    const { course } = await seedDraftOlderThanPublished();
+    const found = await run(
+      Effect.flatMap(CommitOperationsService, (s) => s.getDraft(course.id))
+    );
+    expect(found).toBeUndefined();
+  });
+});
+
 describe("Commit copies the Course's Draft, found by state", () => {
   it("copies from the Draft even when a newer non-Draft row exists", async () => {
     const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CommitOperationsService, (s) =>
-        s.commitDraft({ courseId: course.id, name: "v2", description: "" })
+        onFixtureBranch(
+          s.commitDraft({ courseId: course.id, name: "v2", description: "" })
+        )
       )
     );
     const copied = await testDb.query.sections.findMany({
@@ -229,7 +266,7 @@ describe("Commit copies the Course's Draft, found by state", () => {
     expect(copied.map((section) => section.title)).toEqual(["draft section"]);
   });
 
-  it("refuses a Course with no Draft", async () => {
+  it("refuses a Course with no Draft Branch", async () => {
     await seedDraftOlderThanPublished();
     const other = only(
       await testDb.insert(schema.courses).values({ name: "Other" }).returning()
@@ -237,10 +274,15 @@ describe("Commit copies the Course's Draft, found by state", () => {
     const error = await run(
       Effect.flip(
         Effect.flatMap(CommitOperationsService, (s) =>
-          s.commitDraft({ courseId: other.id, name: "v1", description: "" })
+          onFixtureBranch(
+            s.commitDraft({ courseId: other.id, name: "v1", description: "" })
+          )
         )
       )
     );
-    expect(error._tag).toBe("NotFoundError");
+    expect(error).toMatchObject({
+      _tag: "BranchRefusedError",
+      reason: "unknown",
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { landOnMain, onFixtureBranch } from "@/test-utils/fixture-branch";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -119,12 +120,17 @@ const seedDraftVideoWithThumbnailFiles = async () => {
   return { course, video };
 };
 
-const commit = (courseId: string, name: string) =>
-  run(
-    Effect.flatMap(CommitOperationsService, (ops) =>
-      ops.commitDraft({ courseId, name, description: "" })
+const commit = async (courseId: string, name: string) => {
+  const { commit: made } = await run(
+    onFixtureBranch(
+      Effect.flatMap(CommitOperationsService, (ops) =>
+        ops.commitDraft({ courseId, name, description: "" })
+      )
     )
-  ).then(({ commit }) => commit);
+  );
+  await landOnMain(testDb, courseId, made.id);
+  return made;
+};
 
 const deleteByName = (lineageId: string, relativePath: string) =>
   run(Effect.either(deleteVideoFileByName(lineageId, relativePath)));

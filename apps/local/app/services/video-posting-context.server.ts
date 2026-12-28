@@ -1,3 +1,5 @@
+import { BranchBarService } from "@cvm/core/services/branch-bar.server";
+import { TargetBranch } from "@cvm/core/services/target-branch";
 import { Effect } from "effect";
 import { loadOtherVideosQuizIds } from "@/services/course-quiz-ids.server";
 import path from "path";
@@ -44,6 +46,22 @@ export interface VideoPostingContext {
     createdAt: Date;
   }>;
 }
+
+const onVideosBranch = <A, E, R>(
+  videoId: string,
+  effect: Effect.Effect<A, E, R>
+) =>
+  Effect.flatMap(BranchBarService, (bars) => bars.paramOfVideo(videoId)).pipe(
+    Effect.flatMap((branch) =>
+      branch === null
+        ? effect
+        : Effect.provideService(
+            effect,
+            TargetBranch,
+            TargetBranch.named(branch)
+          )
+    )
+  );
 
 export const loadVideoPostingContext = Effect.fn("loadVideoPostingContext")(
   function* (videoId: string) {
@@ -93,12 +111,15 @@ export const loadVideoPostingContext = Effect.fn("loadVideoPostingContext")(
     const [currentSectionPath = "", currentLessonPath = ""] =
       relLessonDir.split("/");
 
-    const courseStructure = yield* loadCourseStructure(
-      courseOps,
-      section.commit.repoId,
-      section.commit.id,
-      currentSectionPath,
-      currentLessonPath
+    const courseStructure = yield* onVideosBranch(
+      videoId,
+      loadCourseStructure(
+        courseOps,
+        section.commit.repoId,
+        section.commit.id,
+        currentSectionPath,
+        currentLessonPath
+      )
     );
 
     return {
@@ -288,18 +309,21 @@ export const loadWriterContext = Effect.fn("loadWriterContext")(function* (
     videoId,
   });
 
-  const [courseStructure, repoWithSections] = yield* Effect.all(
-    [
-      loadCourseStructure(
-        courseOps,
-        section.commit.repoId,
-        section.commit.id,
-        currentSectionPath,
-        currentLessonPath
-      ),
-      courseOps.getCourseStructureById(section.commit.repoId),
-    ],
-    { concurrency: "unbounded" }
+  const [courseStructure, repoWithSections] = yield* onVideosBranch(
+    videoId,
+    Effect.all(
+      [
+        loadCourseStructure(
+          courseOps,
+          section.commit.repoId,
+          section.commit.id,
+          currentSectionPath,
+          currentLessonPath
+        ),
+        courseOps.getCourseStructureById(section.commit.repoId),
+      ],
+      { concurrency: "unbounded" }
+    )
   );
 
   return {

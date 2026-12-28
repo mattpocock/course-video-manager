@@ -116,7 +116,6 @@ describe("cvm course publish --wait", () => {
               type: "published",
               data: {
                 publishedVersionId: "version-1",
-                newDraftVersionId: "version-2",
                 lessons: { ships: 1, placeholders: 0, withheld: 0 },
               },
             },
@@ -128,7 +127,6 @@ describe("cvm course publish --wait", () => {
         );
         expect(result).toEqual({
           publishedVersionId: "version-1",
-          newDraftVersionId: "version-2",
           lessons: { ships: 1, placeholders: 0, withheld: 0 },
         });
         expect(lines).toEqual([

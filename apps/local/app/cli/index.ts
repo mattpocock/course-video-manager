@@ -52,17 +52,15 @@ Every other verb is read-only, and each verb's own --help is authoritative about
 whether it reads or writes.
 
 DOMAIN MODEL
-  A Course is the primary entity. It has one Draft (its mutable working copy,
-  the only thing that accepts writes) and zero or more Commits (immutable,
-  named copies of the Draft; see 'cvm commit --help'), each with a Publish
-  Status (none, in progress, landed or failed; at most one in progress per
-  Course). The Course's Main Branch ('cvm branch --help') holds its Draft,
-  and its head is the newest Commit; each Commit names its parents.
-  Structure reads default to the Draft.
-  Other Branches each hold their own Draft, started from main's head
-  ('cvm branch create'). The global --branch <name>, given on each
-  invocation and never remembered, points every read and write at that
-  Branch's Draft, and every write it makes prints "branch: <name>" on stderr.
+  A Course is the primary entity. Each of its Branches ('cvm branch --help')
+  holds one Draft (the mutable working copy, the only thing that accepts
+  writes); Commits are immutable, named copies of a Draft ('cvm commit
+  --help'), each with a Publish Status. The Main Branch has NO Draft: its
+  head moves only when a Change Request merges. EVERY WRITE NAMES ITS
+  BRANCH with the global --branch <name> (never remembered; each write
+  prints "branch: <name>" on stderr). A Course write without it, or with
+  --branch main, is refused (exit 3) listing the open Branches. Reads
+  without it read main's head.
   'cvm branch update' merges main's head into a Branch as a Merge Commit;
   what it can't merge are Conflicts, resolved on the Branch ('cvm conflict').
   A Branch reaches main only by a Change Request ('cvm change-request').
@@ -87,8 +85,9 @@ ADDRESSING (output is for agents)
   or 'cvm <noun> tree <id>' then pipe to jq to drill in.
 
 DRAFT OR COMMIT
-  Structure reads (course tree, course readiness, section list) default to the
-  Draft. Pass --commit <id> to pin a Commit ('cvm commit list' finds ids).
+  Structure reads (course tree, course readiness, section list) read the
+  --branch Branch's Draft, or main's head without --branch. Pass --commit
+  <id> to pin a Commit ('cvm commit list' finds ids).
 
 PUBLISH READINESS
   'cvm course readiness <courseId>' answers "what stands between this course and
@@ -298,14 +297,13 @@ WRITES
     course  update                   Set the Course Role, what a Course's
                                      filming is for (--role revenue|audience|
                                      internal|unclassified)
-    course  commit                   Record the Draft as a named Commit
-                                     (--name); releases nothing
+    course  commit                   Record the --branch Branch's Draft as a
+                                     named Commit (--name); releases nothing
     commit  revert <commitId>        Revert any Commit on main: a revert-…
                                      Branch holding the Revert, and a Change
                                      Request for it (main moves on merge)
-    course  publish                  Release the head Commit, land it in Dropbox
-                                     (--commit <id>, or --name vX.Y.Z to
-                                     Commit the Draft first)
+    course  publish                  Release main's head Commit, land it in
+                                     Dropbox (--commit <id> to pin it)
     course  member add/set/remove    Members and their Rights (Admin-only)
   See each noun's --help for the authoritative contract.
 

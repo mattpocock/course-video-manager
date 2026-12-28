@@ -1,3 +1,5 @@
+import { FIXTURE_BRANCH } from "@/test-utils/fixture-branch";
+import { TargetBranch } from "@cvm/core/services/target-branch";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -42,6 +44,7 @@ beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
     ActingUser.test,
+    Layer.succeed(TargetBranch, TargetBranch.named(FIXTURE_BRANCH)),
     CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
@@ -317,12 +320,20 @@ describe("writePlanningGoal", () => {
     "refuses an edit once the Course's Sections are in a Commit, not the Draft",
     () =>
       Effect.gen(function* () {
-        yield* Effect.promise(() =>
-          testDb
+        yield* Effect.promise(async () => {
+          const [committed] = await testDb
             .update(schema.commits)
             .set({ commitState: "published" })
             .where(eq(schema.commits.id, "version-1"))
-        );
+            .returning();
+          await testDb.insert(schema.commits).values({
+            id: "version-2",
+            repoId: "course-1",
+            name: "Draft",
+            commitState: "draft",
+            branchId: committed?.branchId,
+          });
+        });
 
         const answer = yield* writePlanningGoal("course-1", {
           type: "rename",
@@ -345,7 +356,7 @@ const withoutLineage = <T extends { lineageId?: string }>(rows: readonly T[]) =>
 describe("loadPlanningSeed", () => {
   it.effect("reads the goals the database has now, on every load", () =>
     Effect.gen(function* () {
-      const first = yield* loadPlanningSeed("course-1");
+      const first = yield* loadPlanningSeed("course-1", FIXTURE_BRANCH);
       expect(first.seed.goals.map((g) => g.id)).toEqual(["a", "b"]);
 
       yield* Effect.promise(() =>
@@ -373,7 +384,7 @@ describe("loadPlanningSeed", () => {
           .where(eq(schema.learningGoals.id, "a"))
       );
 
-      const second = yield* loadPlanningSeed("course-1");
+      const second = yield* loadPlanningSeed("course-1", FIXTURE_BRANCH);
       expect(withoutLineage(second.seed.goals)).toEqual([
         {
           id: "b",
@@ -427,7 +438,7 @@ describe("loadPlanningSeed", () => {
           ]);
         });
 
-        const loaded = yield* loadPlanningSeed("course-1");
+        const loaded = yield* loadPlanningSeed("course-1", FIXTURE_BRANCH);
 
         expect(withoutLineage(loaded.seed.sections)).toEqual([
           { id: "s0", title: "Intro" },
@@ -467,7 +478,7 @@ describe("loadPlanningSeed", () => {
           ]);
         });
 
-        const loaded = yield* loadPlanningSeed("course-1");
+        const loaded = yield* loadPlanningSeed("course-1", FIXTURE_BRANCH);
 
         expect(withoutLineage(loaded.seed.lessons)).toEqual([
           {
@@ -521,7 +532,7 @@ describe("loadPlanningSeed", () => {
           ])
         );
 
-        const loaded = yield* loadPlanningSeed("course-1");
+        const loaded = yield* loadPlanningSeed("course-1", FIXTURE_BRANCH);
 
         expect(loaded.videos).toEqual({
           l1: [

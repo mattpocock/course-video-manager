@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -123,11 +124,13 @@ describe("A Learning Goal's owner and Lesson on the copy paths", () => {
     const { commit } = await run(
       Effect.gen(function* () {
         const commits = yield* CommitOperationsService;
-        return yield* commits.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          commits.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       })
     );
 
@@ -141,10 +144,12 @@ describe("A Learning Goal's owner and Lesson on the copy paths", () => {
     const { version } = await run(
       Effect.gen(function* () {
         const courses = yield* CourseOperationsService;
-        return yield* courses.duplicateCourse({
-          sourceCourseId: course.id,
-          name: "Copy",
-        });
+        return yield* onFixtureBranch(
+          courses.duplicateCourse({
+            sourceCourseId: course.id,
+            name: "Copy",
+          })
+        );
       })
     );
 

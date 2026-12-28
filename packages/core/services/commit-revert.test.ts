@@ -25,10 +25,10 @@ const mainHead = async (courseId: string) =>
   (
     await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getMainBranch(courseId)
+        svc.getMainHead(courseId)
       )
     )
-  ).head?.id;
+  )?.id;
 
 const renameLesson = (id: string, title: string) =>
   testDb.update(schema.lessons).set({ title }).where(eq(schema.lessons.id, id));

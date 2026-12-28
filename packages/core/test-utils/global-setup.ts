@@ -3,7 +3,10 @@ import { pushSchema } from "drizzle-kit/api";
 import type { TestProject } from "vitest/node";
 import * as schema from "../db/schema.js";
 import { EDIT_LOG_APPEND_ONLY_SQL } from "../db/schema-edit.js";
-import { BRANCH_TRIGGERS_SQL } from "../db/schema-branch-sql.js";
+import {
+  BRANCH_TRIGGERS_SQL,
+  DRAFT_BRANCH_TRIGGER_SQL,
+} from "../db/schema-branch-sql.js";
 import { ActingUser } from "../services/acting-user.js";
 import {
   LEGACY_AGENT_USER_ID,
@@ -54,6 +57,7 @@ export default async function setup(project: TestProject) {
     for (const statement of [
       ...EDIT_LOG_APPEND_ONLY_SQL,
       ...BRANCH_TRIGGERS_SQL,
+      ...DRAFT_BRANCH_TRIGGER_SQL,
     ]) {
       await db.execute(sql.raw(statement));
     }

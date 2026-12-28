@@ -75,7 +75,7 @@ anything: _tag "LocalOnlyCommandError", exit 7. Stop; do not retry.
 
 Examples:
   cvm clip-mockup capture frames/*.html --sheet frames/sheet.png
-  cvm clip-mockup add --video vid_123 --clip-mockups-json frames/clip-mockups.json
+  cvm clip-mockup add --branch rework --video vid_123 --clip-mockups-json frames/clip-mockups.json
   cvm clip-mockup list --video vid_123 | jq -r .imageFile
   echo '[{"video":"vid_123","at":14,"say":"Shorter."}]' | cvm clip-mockup update --clip-mockups-json -`;
 
@@ -235,8 +235,8 @@ Example — frames/clip-mockups.json:
     { "say": "And here's the fix.", "image": "03.png" }
   ]
 
-  cvm clip-mockup add --video vid_123 --clip-mockups-json frames/clip-mockups.json
-  cvm clip-mockup add --video vid_123 --clip-mockups-json frames/clip-mockups.json | jq -r .id`;
+  cvm clip-mockup add --branch rework --video vid_123 --clip-mockups-json frames/clip-mockups.json
+  cvm clip-mockup add --branch rework --video vid_123 --clip-mockups-json frames/clip-mockups.json | jq -r .id`;
 
 export const GET_HELP = `READS. Read one or more Clip Mockups back by id. Variadic: pass as many ids
 as you like.
@@ -279,9 +279,9 @@ nothing is archived.
 ${ADDRESSING_HELP}
 
 Examples:
-  cvm clip-mockup delete cm_456
-  cvm clip-mockup delete cm_456 cm_789 cm_790
-  cvm clip-mockup delete --video vid_123 --at 14`;
+  cvm clip-mockup delete --branch rework cm_456
+  cvm clip-mockup delete --branch rework cm_456 cm_789 cm_790
+  cvm clip-mockup delete --branch rework --video vid_123 --at 14`;
 
 export const UPDATE_HELP = `WRITES. Change the frame, the line, or both, of any number of existing Clip
 Mockups — a whole round of notes in one call. The Clip Mockups may belong to
@@ -347,4 +347,4 @@ Example — notes.json:
     { "id": "cm_456", "image": "frames/fix.png", "say": "Both." }
   ]
 
-  cvm clip-mockup update --clip-mockups-json notes.json`;
+  cvm clip-mockup update --branch rework --clip-mockups-json notes.json`;

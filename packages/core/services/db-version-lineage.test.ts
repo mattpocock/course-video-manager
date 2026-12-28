@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -71,11 +72,13 @@ describe("lineageId copy-forward", () => {
     const result = await run(
       Effect.gen(function* () {
         const ops = yield* CommitOperationsService;
-        return yield* ops.commitDraft({
-          courseId: course!.id,
-          name: "v2",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          ops.commitDraft({
+            courseId: course!.id,
+            name: "v2",
+            description: "",
+          })
+        );
       })
     );
 

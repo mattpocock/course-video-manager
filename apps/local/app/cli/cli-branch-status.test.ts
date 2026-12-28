@@ -15,11 +15,13 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  commitToMain,
 } from "./cli-write-test-harness";
 
 let testDb: TestDb;
 let s: WriteSeed;
 let cvm: (argv: ReadonlyArray<string>) => Promise<RunResult>;
+let cvmOnNoBranch: (argv: ReadonlyArray<string>) => Promise<RunResult>;
 
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
@@ -37,6 +39,9 @@ beforeEach(async () => {
     ownerId: "user_matt",
   });
   cvm = makeRun(buildWriteLayer(testDb, { token: token.secret }));
+  cvmOnNoBranch = makeRun(buildWriteLayer(testDb, { token: token.secret }), {
+    branch: null,
+  });
 });
 
 const ok = (result: RunResult) => {
@@ -79,16 +84,19 @@ const renameVideo = async (title: string, branch?: string) =>
   );
 
 const commit = async (name: string, branch?: string) =>
-  ok(
-    await cvm([
-      ...(branch === undefined ? [] : ["--branch", branch]),
-      "course",
-      "commit",
-      "--name",
-      name,
-      s.courseId,
-    ])
-  );
+  branch === undefined
+    ? commitToMain(cvm, testDb, s.courseId, name)
+    : ok(
+        await cvm([
+          "--branch",
+          branch,
+          "course",
+          "commit",
+          "--name",
+          name,
+          s.courseId,
+        ])
+      );
 
 describe("cvm branch status", () => {
   it("counts uncommitted changes, Commits ahead and whether main moved", async () => {
@@ -142,9 +150,10 @@ describe("cvm branch status", () => {
     await commit("v1");
     await renameVideo("renamed.mp4");
     const onMain = one<Status>(
-      ok(await cvm(["branch", "status", "--course", s.courseId])).stdout
+      ok(await cvmOnNoBranch(["branch", "status", "--course", s.courseId]))
+        .stdout
     );
-    expect(onMain).toMatchObject({ name: "main", uncommittedChanges: 1 });
+    expect(onMain).toMatchObject({ name: "main", uncommittedChanges: 0 });
 
     const refused = await cvm([
       "--branch",

@@ -1,3 +1,4 @@
+import { landOnMain, onFixtureBranch } from "@/test-utils/fixture-branch";
 import { afterAll, describe, expect, it } from "vitest";
 import nodeFs from "node:fs";
 import os from "node:os";
@@ -117,10 +118,13 @@ const seedBranch = async () => {
   ]);
   const mainDraftVideo = required(videoIds["01-intro/Explainer"], "a Video");
   const { commit: v1 } = await run(
-    Effect.flatMap(CommitOperationsService, (svc) =>
-      svc.commitDraft({ courseId, name: "v1", description: "" })
+    onFixtureBranch(
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.commitDraft({ courseId, name: "v1", description: "" })
+      )
     )
   );
+  await landOnMain(testDb, courseId, v1.id);
   const rework = await run(branchOps().createBranch(courseId, "rework"));
   const { lineageId } = required(
     await testDb.query.videos.findFirst({

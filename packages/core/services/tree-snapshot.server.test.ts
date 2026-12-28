@@ -1,3 +1,4 @@
+import { landOnMain, onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -119,7 +120,9 @@ const committedTree = async () => {
   const { course, version } = await generatedDraft();
   const { commit } = await run(
     Effect.flatMap(CommitOperationsService, (ops) =>
-      ops.commitDraft({ courseId: course.id, name: "v1", description: "" })
+      onFixtureBranch(
+        ops.commitDraft({ courseId: course.id, name: "v1", description: "" })
+      )
     )
   );
   return { courseId: course.id, draftId: version.id, commitId: commit.id };
@@ -200,6 +203,7 @@ describe("Tree Diff of a Draft and its Commit, from the database", () => {
 
   it("finds nothing between a new Branch's Draft and its head", async () => {
     const { courseId, commitId } = await committedTree();
+    await landOnMain(testDb, courseId, commitId);
     const branch = await run(
       createBranchOperations(db()).createBranch(courseId, "work")
     );
@@ -356,7 +360,9 @@ describe("Tree Diff of a Draft and its Commit, from the database", () => {
 
     const { commit } = await run(
       Effect.flatMap(CommitOperationsService, (ops) =>
-        ops.commitDraft({ courseId, name: "v2", description: "" })
+        onFixtureBranch(
+          ops.commitDraft({ courseId, name: "v2", description: "" })
+        )
       )
     );
     expect(kinds(await diff(commitId, commit.id))).toEqual(draft);

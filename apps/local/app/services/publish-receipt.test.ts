@@ -4,6 +4,7 @@
  * most one, by the partial unique index) against the root Dropbox
  * `course.json` receipt downloaded via the Dropbox HTTP API.
  */
+import { onFixtureBranch, landOnMain } from "@/test-utils/fixture-branch";
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
@@ -95,11 +96,16 @@ const setup = async () => {
     run(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        const { commit } = yield* versionOps.commitDraft({
-          courseId: seeded.course.id,
-          name: "v1.0.0",
-          description: "First release",
-        });
+        const { commit } = yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: seeded.course.id,
+            name: "v1.0.0",
+            description: "First release",
+          })
+        );
+        yield* Effect.promise(() =>
+          landOnMain(testDb, seeded.course.id, commit.id)
+        );
         yield* versionOps.startPublish({
           courseId: commit.repoId,
           commitId: commit.id,

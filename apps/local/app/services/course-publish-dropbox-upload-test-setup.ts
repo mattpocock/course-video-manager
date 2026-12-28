@@ -8,6 +8,7 @@
  * their own.
  */
 
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 import { beforeAll, afterEach } from "vitest";
 import type { ManifestVideo } from "./course-publish-reuse-plan";
 import { ConfigProvider, Effect, Layer } from "effect";
@@ -233,11 +234,13 @@ export const setupUploads = async (opts?: {
   // Commit's, so a test that edits one changes what `sync` lands.
   const { commit, videoIdMappings } = await runDb(
     Effect.flatMap(CommitOperationsService, (versionOps) =>
-      versionOps.commitDraft({
-        courseId: course.id,
-        name: "v1",
-        description: "",
-      })
+      onFixtureBranch(
+        versionOps.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
+        })
+      )
     )
   );
   const commitVideoIds = new Map(
@@ -382,11 +385,13 @@ export const commitLatestDraft = (
   run(
     Effect.gen(function* () {
       const versionOps = yield* CommitOperationsService;
-      const { commit } = yield* versionOps.commitDraft({
-        courseId: course.id,
-        name: "second release",
-        description: "",
-      });
+      const { commit } = yield* onFixtureBranch(
+        versionOps.commitDraft({
+          courseId: course.id,
+          name: "second release",
+          description: "",
+        })
+      );
       return commit.id;
     })
   );

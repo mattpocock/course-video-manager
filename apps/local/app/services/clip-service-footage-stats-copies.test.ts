@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "@cvm/core/services/acting-user";
@@ -131,13 +132,15 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
     // Commit: a frozen snapshot of the same Videos, not a copy, so the
     // take still counts, exactly once.
     await run(
-      Effect.gen(function* () {
-        return yield* (yield* CommitOperationsService).commitDraft({
-          courseId: course.id,
-          name: "v1.0.0",
-          description: "First release",
-        });
-      })
+      onFixtureBranch(
+        Effect.gen(function* () {
+          return yield* (yield* CommitOperationsService).commitDraft({
+            courseId: course.id,
+            name: "v1.0.0",
+            description: "First release",
+          });
+        })
+      )
     );
     expect(await stats()).toEqual(filmed);
   });

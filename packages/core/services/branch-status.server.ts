@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { commitParents } from "../db/schema.js";
 import { authorize } from "./authorize.server.js";
-import { mainBranchHeadId, openBranchNamed } from "./branch-lookup.server.js";
+import { mainBranchHeadId, openBranchRow } from "./branch-lookup.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
 import type { Database } from "./drizzle-service.server.js";
@@ -67,7 +67,7 @@ const targetOf = Effect.fn("branchTarget")(function* (
 ) {
   yield* authorize(db, "course.read", courseId);
   const name = yield* readBranchName;
-  const { branch, draftId } = yield* openBranchNamed(db, courseId, name);
+  const { branch, draftId } = yield* openBranchRow(db, courseId, name);
   const mainHead = yield* mainBranchHeadId(db, courseId);
   return { branch, draftId, mainHead };
 });
@@ -78,8 +78,10 @@ export const branchStatus = Effect.fn("branchStatus")(function* (
 ) {
   const { branch, draftId, mainHead } = yield* targetOf(db, courseId);
   const head = yield* snapshotOf(db, branch.headCommitId);
-  const draft = yield* loadTreeSnapshot(db, draftId);
-  const uncommitted = diffTrees(head, draft);
+  const uncommitted =
+    draftId === null
+      ? []
+      : diffTrees(head, yield* loadTreeSnapshot(db, draftId));
   const isMain = branch.name === MAIN_BRANCH_NAME;
   const status: BranchStatus = {
     branchId: branch.id,

@@ -35,8 +35,8 @@ ${ADDRESSING_HELP}
 Echoes the moved row as one pretty JSON object.
 
 Examples:
-  cvm clip-mockup move --before cm_123 cm_456
-  cvm clip-mockup move --after cm_123 --video vid_123 --at 14
-  cvm clip-mockup move --after clip_42 cm_456
-  cvm clip-mockup move --chapter ch_789 cm_456
-  cvm clip-mockup move --video vid_123 --at 1`;
+  cvm clip-mockup move --branch rework --before cm_123 cm_456
+  cvm clip-mockup move --branch rework --after cm_123 --video vid_123 --at 14
+  cvm clip-mockup move --branch rework --after clip_42 cm_456
+  cvm clip-mockup move --branch rework --chapter ch_789 cm_456
+  cvm clip-mockup move --branch rework --video vid_123 --at 1`;

@@ -115,6 +115,9 @@ describe("video clear-animatic", () => {
         .values({ name: "Frozen", slug: "frozen-course" })
         .returning()
     );
+    await testDb
+      .insert(schema.commits)
+      .values({ repoId: oldCourse.id, name: "" });
     const oldCommit = await insertOne(
       testDb
         .insert(schema.commits)
@@ -153,7 +156,9 @@ describe("video clear-animatic", () => {
 
     expect(exitCode).not.toBe(0);
     expect(stdout).toBe("");
-    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe("NotDraftError");
+    expect(stderrError<{ _tag: string }>(stderr)._tag).toBe(
+      "OffTargetBranchError"
+    );
     expect((await mockupsOf(oldVideo.id)).map((m) => m.archived)).toEqual([
       false,
     ]);

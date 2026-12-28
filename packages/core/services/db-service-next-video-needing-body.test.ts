@@ -54,7 +54,11 @@ const buildCourse = async (
     )[0]!.id;
   const [version] = await testDb
     .insert(schema.commits)
-    .values({ repoId, name: versionName })
+    .values({
+      repoId,
+      name: versionName,
+      commitState: courseId === null ? "draft" : "committed",
+    })
     .returning();
 
   const ids: Record<string, string> = {};

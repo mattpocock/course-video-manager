@@ -55,7 +55,7 @@ describe("course publish help", () => {
       )
       .slice(0, 2)
       .join(" ");
-    expect(summary).toMatch(/course {2}publish .* land it in Dropbox/);
+    expect(summary).toMatch(/course {2}publish .* land it in\s+Dropbox/);
     expect(callsTheDropboxStepACommit(ROOT_HELP)).toBeNull();
   });
 

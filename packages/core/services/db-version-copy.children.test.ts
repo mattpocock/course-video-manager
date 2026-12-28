@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -30,11 +31,13 @@ const commit = (repoId: string) =>
   Effect.runPromise(
     Effect.gen(function* () {
       const versionOps = yield* CommitOperationsService;
-      return yield* versionOps.commitDraft({
-        courseId: repoId,
-        name: "v1",
-        description: "",
-      });
+      return yield* onFixtureBranch(
+        versionOps.commitDraft({
+          courseId: repoId,
+          name: "v1",
+          description: "",
+        })
+      );
     }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
   );
 

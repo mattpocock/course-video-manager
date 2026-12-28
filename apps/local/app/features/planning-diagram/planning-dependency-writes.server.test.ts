@@ -1,3 +1,5 @@
+import { FIXTURE_BRANCH } from "@/test-utils/fixture-branch";
+import { TargetBranch } from "@cvm/core/services/target-branch";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -44,6 +46,7 @@ beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   testLayer = Layer.mergeAll(
     ActingUser.test,
+    Layer.succeed(TargetBranch, TargetBranch.named(FIXTURE_BRANCH)),
     CommitOperationsService.Default,
     CourseOperationsService.Default,
     LearningGoalOperationsService.Default,
@@ -100,7 +103,9 @@ const add = (dependency: { prerequisiteId: string; dependentId: string }) =>
   });
 
 const dependencies = () =>
-  loadPlanningSeed("course-1").pipe(Effect.map((l) => l.seed.dependencies));
+  loadPlanningSeed("course-1", FIXTURE_BRANCH).pipe(
+    Effect.map((l) => l.seed.dependencies)
+  );
 
 const archive = (goalId: string) =>
   Effect.promise(() =>
@@ -167,12 +172,20 @@ describe("writePlanningDependency", () => {
     "refuses an arrow once the goals are in a Commit, not the Draft",
     () =>
       Effect.gen(function* () {
-        yield* Effect.promise(() =>
-          testDb
+        yield* Effect.promise(async () => {
+          const [committed] = await testDb
             .update(schema.commits)
             .set({ commitState: "published" })
             .where(eq(schema.commits.id, "version-1"))
-        );
+            .returning();
+          await testDb.insert(schema.commits).values({
+            id: "version-3",
+            repoId: "course-1",
+            name: "Draft",
+            commitState: "draft",
+            branchId: committed?.branchId,
+          });
+        });
 
         const answer = yield* add(ab);
 

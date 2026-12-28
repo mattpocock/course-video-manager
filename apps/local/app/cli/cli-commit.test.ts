@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { Effect } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { CliBranch } from "./branch-flag";
 import {
   createTestDb,
   truncateAllTables,
@@ -24,7 +25,10 @@ let layer: ReturnType<typeof buildWriteLayer>;
 
 const call = <A, E>(f: (svc: CommitOperationsService) => Effect.Effect<A, E>) =>
   Effect.runPromise(
-    Effect.flatMap(CommitOperationsService, f).pipe(Effect.provide(layer))
+    Effect.flatMap(CommitOperationsService, f).pipe(
+      Effect.locally(CliBranch, { name: "draft", echoes: [] }),
+      Effect.provide(layer)
+    )
   );
 
 beforeAll(async () => {

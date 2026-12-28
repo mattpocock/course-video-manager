@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { onFixtureBranch, landOnMain } from "@/test-utils/fixture-branch";
 import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
 import {
@@ -61,9 +62,14 @@ const seedTwoCommits = async () => {
   const commit = (name: string) =>
     run(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.commitDraft({ courseId: course.id, name, description: "" })
+        onFixtureBranch(
+          svc.commitDraft({ courseId: course.id, name, description: "" })
+        )
       )
-    ).then(({ commit }) => commit);
+    ).then(async ({ commit }) => {
+      await landOnMain(testDb, course.id, commit.id);
+      return commit;
+    });
   const v1 = await commit("v1");
   await testDb
     .update(schema.sections)
@@ -106,7 +112,7 @@ describe("the Commit list's Revert", () => {
     );
 
     expect(result).toHaveProperty("refused");
-    expect(await testDb.select().from(schema.branches)).toHaveLength(1);
+    expect(await testDb.select().from(schema.branches)).toHaveLength(2);
   });
 
   it("says why the first Commit cannot be reverted, and writes nothing", async () => {
@@ -119,7 +125,7 @@ describe("the Commit list's Revert", () => {
     expect("refused" in result && result.refused).toContain(
       "first Commit, so it has no parent"
     );
-    expect(await testDb.select().from(schema.branches)).toHaveLength(1);
+    expect(await testDb.select().from(schema.branches)).toHaveLength(2);
   });
 
   it("keeps main's head, so the list can tell main's Commits from the revert Branch's", async () => {

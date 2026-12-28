@@ -2,18 +2,19 @@ export const PUBLISH_HELP = `Publish a Course: release the Main Branch's head Co
 then mark it Published.
 
 Publish is the release operation (see GLOSSARY.md): it releases the Main
-Branch's head Commit — not the newest Commit on any other Branch — and only
-that one. It only moves forward: an older Commit is never Published (to change
-a release, change the Draft, then Commit and Publish). Two ways in:
+Branch's head Commit (not the newest Commit on any other Branch), and only that
+one. It only moves forward: an older Commit is never Published. main has no
+Draft, so there is nothing to Commit first: to change a release, edit on a
+Branch, merge its Change Request, then Publish main's new head. It is released under its own name and description.
 
-  --commit <commitId>  Publish that Commit, if it is the head. It is released
-                       under its own name and description.
-  Without --commit     Commit and Publish: Commit the Draft (a new Commit named
-                       with --name and --description; the Draft stays put, ids
-                       and all, so editing carries on) and release that. If the
-                       Publish cannot start, nothing is Committed.
+  Without --commit     Publish main's head. An empty main (no Change Request
+                       merged yet) is refused, exit 3.
+  --commit <commitId>  Publish that Commit, if it is main's head: a guard
+                       against main moving between reading and publishing.
 
-Either way it (1) starts the Publish, refusing anything but the head Commit
+--name and --description are refused (exit 3): Commit and Publish is gone.
+
+It (1) starts the Publish, refusing anything but the head Commit
 (NotHeadCommitError, exit 3) — a Commit made after that does not cancel it,
 (2) validates the Commit's shippable output, (3) EXPORTS any Unexported Video
 and LANDS the release at the same time — each Video starts uploading the
@@ -59,16 +60,6 @@ ADDRESSING
   ("other-course"); the error names the head. The Publish checks again when it
   starts. An unknown id is NotFoundError (exit 2).
 
-VERSION NAME (--name, required without --commit)
-  Must be a lowercase-'v' prefixed SemVer: v<major>.<minor>.<patch>, optionally
-  with a -prerelease and/or +build suffix. Examples: v1.0.0, v2.3.1,
-  v1.0.0-beta.2. A malformed name, or one already used by a Commit of this
-  course, is rejected (exit 3) before anything is written. The name is checked
-  again at the Commit, so a second Publish of the same name queued before the
-  first ran ends PublishValidationError { versionNameTaken } (exit 3, with
-  --wait) and releases nothing. With --commit, --name and --description are
-  refused (exit 3): the Commit already has its name.
-
 THE PLACEHOLDER FLOOR (--placeholders)
   A PLACEHOLDER LESSON is a Lesson this release announces by title alone — no
   video, no body, no description — so a learner can read the shape of a Course
@@ -109,8 +100,7 @@ VALIDATION
 PUBLISH STATUS AND FAILURE HANDLING
   Every Commit shows a Publish Status ('cvm commit list'): none, in progress,
   landed or failed. Starting a Publish sets the Commit in progress, and a
-  second Publish of the Course while one is in progress is refused. The Draft
-  stays put.
+  second Publish of the Course while one is in progress is refused.
 
   Publish then exports any Unexported Video and the landing uploads it to
   Dropbox, ending in the atomic course.json rename (the receipt): the release
@@ -126,16 +116,12 @@ PUBLISH STATUS AND FAILURE HANDLING
 
   Every caught failure, either way in, sets the Commit's Publish Status to
   failed and deletes nothing. The Commit stays, so fix the cause and Publish
-  it again with --commit while it is the head. After a Commit and Publish,
-  the Draft already matches that Commit, so its name is taken: re-Publish
-  it, rather than Commit and Publish again. The upload is content-addressed,
+  it again while it is the head. The upload is content-addressed,
   so a re-publish re-uploads nothing that already landed. A Publish
   interrupted partway is never resumed: see below.
 
-  Edits racing a publish are safe: a write to the Draft serializes with the
-  Commit and lands either before the copy (carried into the release) or after
-  it (in the Draft only). A cvm write naming a Commit's row is redirected to
-  the Draft's row of the same Lineage, with a note on stderr naming it.
+  Edits racing a publish are safe: every edit lands on a Branch's Draft, never
+  on main, so nothing changes the Commit being released.
 
   A Publish cut off mid-run (its Sidecar stopped or died) ends "interrupted"
   and is NEVER re-run on its own. If it got past the Commit, the Commit is
@@ -151,11 +137,7 @@ PUBLISH STATUS AND FAILURE HANDLING
 
 FLAGS
   --commit <commitId> publish this Commit; refused unless it is the Main
-                      Branch's head. Without it, the Draft is Committed and
-                      that Commit is published.
-  --name <vX.Y.Z>     (required without --commit) the new Commit's name.
-  --description <text> (required without --commit) the new Commit's
-                      description.
+                      Branch's head. Without it, main's head is published.
   --exclude-todo      withhold to-do Lessons (default ships every Lesson, matching
                       the standalone Dropbox mirror).
   --placeholders <band>
@@ -166,11 +148,11 @@ FLAGS
 
 OUTPUT
   Without --wait: one pretty JSON object, { jobId, status: "queued",
-  commitId (with --commit), name, description, log } — the Job is queued, not
+  commitId, name, description, log } — the Job is queued, not
   done. Follow it in the Upload
   Manager, or run the command with --wait.
   With --wait: one pretty JSON object once the Publish succeeds: { jobId,
-  publishedVersionId, newDraftVersionId, name, description, lessons }.
+  publishedVersionId, name, description, lessons }.
   'lessons' is { ships, placeholders, withheld } — the three Lesson Publish
   Status counts for the release that just went out, under the floor and the
   to-do setting this run used. Together they are every Lesson in the version
@@ -185,8 +167,7 @@ OUTPUT
   Errors go to STDERR as the usual tagged contract object.
 
 EXAMPLES
+  cvm course publish course_123 --wait
   cvm course publish course_123 --commit cv_456 --wait
-  cvm course publish course_123 --name v1.0.0 --description "first cut"
-  cvm course publish course_123 --name v1.1.0 --description "adds the testing section" --wait
-  cvm course publish course_123 --name v2.0.0-beta.1 --description "beta" --exclude-todo
-  cvm course publish course_123 --name v0.1.0 --description "the syllabus" --placeholders p2`;
+  cvm course publish course_123 --exclude-todo
+  cvm course publish course_123 --placeholders p2`;

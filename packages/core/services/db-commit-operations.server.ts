@@ -13,7 +13,12 @@ import {
 import { mainBranchHeadId } from "./branch-lookup.server.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { asc, and, desc, eq, isNull } from "drizzle-orm";
-import { readCommitOrDraftRow, readDraftRow } from "./draft-row.js";
+import {
+  isCommitOrOpenDraft,
+  readCommitOrDraftRow,
+  readDraftRow,
+  readTreeRow,
+} from "./draft-row.js";
 import { Effect } from "effect";
 import { attachDerivedPaths } from "./path-projection.js";
 import { overlayExportRelation } from "./db-overlay-operations.server.js";
@@ -57,6 +62,17 @@ const createCommitOperations = (db: Database) => {
     return versions;
   });
 
+  const getCommitsAndOpenDrafts = Effect.fn("getCommitsAndOpenDrafts")(
+    function* (repoId: string) {
+      return yield* makeDbCall(() =>
+        db.query.commits.findMany({
+          where: and(eq(commits.repoId, repoId), isCommitOrOpenDraft),
+          columns: { id: true },
+        })
+      );
+    }
+  );
+
   const findDraftRow = Effect.fn("findDraftRow")(function* (repoId: string) {
     const draftRow = yield* readDraftRow;
     const draft = yield* makeDbCall(() =>
@@ -66,6 +82,16 @@ const createCommitOperations = (db: Database) => {
       })
     );
     return draft;
+  });
+
+  const findTreeRow = Effect.fn("findTreeRow")(function* (repoId: string) {
+    const treeRow = yield* readTreeRow;
+    return yield* makeDbCall(() =>
+      db.query.commits.findFirst({
+        where: and(eq(commits.repoId, repoId), treeRow),
+        with: { madeBy: madeByColumns },
+      })
+    );
   });
 
   const getDraftOrCommitById = Effect.fn("getDraftOrCommitById")(function* (
@@ -318,12 +344,14 @@ const createCommitOperations = (db: Database) => {
     ...createCommitOps({
       getDraftAndCommits,
       findDraftRow,
+      findTreeRow,
       getDraftOrCommitById,
       getVersionWithSections,
       findMainBranchHeadId: (courseId) => mainBranchHeadId(db, courseId),
       findVersionSuccessor: successorOps.findVersionSuccessor,
     }),
     getDraftAndCommits,
+    getCommitsAndOpenDrafts,
     getDraftOrCommitById,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,

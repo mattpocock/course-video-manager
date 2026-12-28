@@ -19,7 +19,7 @@ log, research notes, a spec.
 The usual preparation loop:
   cvm video transcript <videoId>        # read what was actually said
   ...gather/author supporting material into local files...
-  cvm file add --video <videoId> notes.md snippet.ts
+  cvm file add --branch rework --video <videoId> notes.md snippet.ts
   ...then open the writer, where those files are selectable context.
 
 Files whose extension is one of ts/tsx/js/jsx/json/md/mdx/txt/csv are TICKED BY
@@ -62,9 +62,9 @@ the drive; once it is remounted, re-run the same command.
 
 Examples:
   cvm file list --video vid_123
-  cvm file add --video vid_123 ./notes.md
+  cvm file add --branch rework --video vid_123 ./notes.md
   cvm file get --video vid_123 notes.md | jq -r .content
-  cvm file delete --video vid_123 notes.md`;
+  cvm file delete --branch rework --video vid_123 notes.md`;
 
 export const LIST_HELP = `List every file attached to a Video as NDJSON (one compact JSON object per
 line; no files prints nothing, exit 0). Requires --video <videoId>.
@@ -110,10 +110,10 @@ A missing/unreadable source path, or a target that escapes the Video's
 directory (absolute, or climbing out with ..), is invalid input (exit 3).
 
 Examples:
-  cvm file add --video vid_123 ./notes.md
-  cvm file add --video vid_123 ./a.ts ./b.ts ./readme.md
-  cvm file add --video vid_123 --as notes/snippet.md /tmp/scratch.md
-  cvm file add --video vid_123 --force ./notes.md`;
+  cvm file add --branch rework --video vid_123 ./notes.md
+  cvm file add --branch rework --video vid_123 ./a.ts ./b.ts ./readme.md
+  cvm file add --branch rework --video vid_123 --as notes/snippet.md /tmp/scratch.md
+  cvm file add --branch rework --video vid_123 --force ./notes.md`;
 
 export const GET_HELP = `Read a single attached file's contents back. Requires --video <videoId> and
 the file's <path> RELATIVE to the Video's directory (as printed by
@@ -147,4 +147,4 @@ Echoes { videoId, path, deleted: true }. An unknown path is a not-found
 (exit 2); a path that escapes the Video's directory is invalid input (exit 3).
 
 Example:
-  cvm file delete --video vid_123 notes/snippet.md`;
+  cvm file delete --branch rework --video vid_123 notes/snippet.md`;

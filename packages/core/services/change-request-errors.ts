@@ -10,7 +10,6 @@ export type ChangeRequestRefusedReason =
   | "pending-merge"
   | "nothing-to-merge"
   | "conflicts-with-main"
-  | "main-draft-conflicts"
   | "approval-note-required";
 
 export interface ChangeRequestConflict {
@@ -59,8 +58,6 @@ export class ChangeRequestRefusedError extends Data.TaggedError(
         return `main has moved since Branch "${this.branch}" last merged it, and the two conflict (${this.conflicts.length} Conflict(s), listed in conflicts), so its Change Request is not merged. ${update}`;
       case "approval-note-required":
         return `An Agent merges Change Request ${this.changeRequestId} only with --approval-note <text> saying where a Person with Can Merge approved it (a board message, say), so it was not merged. Ask for the approval, then merge again with the note.`;
-      case "main-draft-conflicts":
-        return `main's Draft has uncommitted changes that conflict with Branch "${this.branch}" (${this.conflicts.length} Conflict(s), listed in conflicts), so its Change Request is not merged. Commit or undo those changes on main's Draft, then merge again.`;
     }
   }
 }

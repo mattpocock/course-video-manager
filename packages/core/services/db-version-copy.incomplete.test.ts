@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -95,11 +96,13 @@ describe("Commit refuses a copy that leaves a table short", () => {
     const error = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course!.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course!.id,
+            name: "v1",
+            description: "",
+          })
+        );
       }).pipe(
         Effect.flip,
         Effect.provide(Layer.merge(testLayer, ActingUser.test))

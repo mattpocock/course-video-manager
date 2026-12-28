@@ -12,7 +12,7 @@ import { jobUploadEntries, jobUploadEntry } from "./jobs-selectors";
  *
  * - a post toasts as the browser-driven upload did (same words, same links;
  *   AI Hero and the Skills Changelog also save their link to the global links);
- * - a Publish says "published successfully", with "Go to Draft";
+ * - a Publish says "published successfully", with "Go to Course";
  * - an Autofill says "<title> finished", with "Back to Publish";
  * - every other kind is `generic`: "<title> <did>", with **Open** to reveal
  *   the exported file when there is one.
@@ -23,7 +23,7 @@ export type SucceededToast =
   | { shape: "buffer"; videoId: string }
   | { shape: "ai-hero"; videoId: string; slug: string | null }
   | { shape: "skills-changelog"; videoId: string; slug: string | null }
-  | { shape: "publish"; courseId: string; draftId: string | null }
+  | { shape: "publish"; courseId: string }
   | { shape: "autofill"; courseId: string }
   | { shape: "generic"; did: string; revealVideoId: string | null };
 
@@ -75,11 +75,7 @@ export const succeededToastOf = (job: jobsReducer.JobView): SucceededToast => {
         slug: entry.skillsChangelogSlug,
       };
     case "publish":
-      return {
-        shape: "publish",
-        courseId: entry.courseId,
-        draftId: entry.draftId,
-      };
+      return { shape: "publish", courseId: entry.courseId };
     case "autofill":
       return { shape: "autofill", courseId: entry.courseId };
     // An export or a render draws a row of its own, but its toast is generic.

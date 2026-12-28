@@ -1,3 +1,4 @@
+import { landOnMain, onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -187,11 +188,13 @@ describe("Commit round trip — the Commit is the Draft, row for row", () => {
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
     );
 
@@ -225,11 +228,14 @@ describe("Branch create round trip — the Branch's Draft is main's head Commit,
     const { commit, draftId } = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        const { commit } = yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        const { commit } = yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
+        yield* Effect.promise(() => landOnMain(testDb, course.id, commit.id));
         const branch = yield* createBranchOperations(
           DrizzleService.make(testDb)
         ).createBranch(course.id, "work");
@@ -310,10 +316,12 @@ describe("Duplicate Course round trip — the copy's Draft is the source's, row 
     const { course, version } = await generateVersionTree();
 
     const result = await Effect.runPromise(
-      makeDuplicateCourse(DrizzleService.make(testDb))({
-        sourceCourseId: course.id,
-        name: "Copy",
-      }).pipe(Effect.provide(ActingUser.test))
+      onFixtureBranch(
+        makeDuplicateCourse(DrizzleService.make(testDb))({
+          sourceCourseId: course.id,
+          name: "Copy",
+        })
+      ).pipe(Effect.provide(ActingUser.test))
     );
 
     const of = await signaturesBelow(

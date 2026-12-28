@@ -1,3 +1,4 @@
+import { FIXTURE_BRANCH } from "../test-utils/fixture-branch.js";
 import { it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { beforeAll, beforeEach, describe, expect } from "vitest";
@@ -95,7 +96,7 @@ describe("the Edit Log", () => {
           {
             user: ActingUser.testUser.name,
             courseId,
-            branch: "main",
+            branch: FIXTURE_BRANCH,
             kind: "video",
             lineage: video.lineageId,
             action: "update",

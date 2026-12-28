@@ -21,7 +21,7 @@ import { eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { authorize, authorizeBranch } from "./authorize.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
-import { openBranchNamed } from "./branch-lookup.server.js";
+import { branchRefused, openBranchNamed } from "./branch-lookup.server.js";
 import { reportLanding, targetBranch } from "./target-branch.js";
 
 /**
@@ -60,9 +60,12 @@ import { reportLanding, targetBranch } from "./target-branch.js";
  * anything about the Draft. A Video outside any Course (standalone, a Short)
  * is work outside a Course, which only an Admin may edit.
  *
- * Branches (#3029). Every Draft belongs to a Branch. `main`'s is edited under
- * `draft.edit`; any other Branch's under `branch.edit` (its owner, its Branch
- * Editors, Admins). When the request names a Target Branch (`cvm --branch`),
+ * Branches (#3029). Every Draft belongs to a Branch, edited under
+ * `branch.edit` (its owner, its Branch Editors, Admins). `main` has no Draft
+ * (#3040): a Draft found on it, or on a closed Branch, is refused. A request
+ * that names no Target Branch where one is required (`cvm` without
+ * `--branch`) is refused with the Course's open Branches. When the request
+ * names a Target Branch (`cvm --branch`),
  * a row outside that Branch's Draft fails with OffTargetBranchError, which
  * the remote app answers by redirecting the request's ids to the rows of the
  * same Lineage on the Target Branch (`branch-redirect.server.ts`) and trying
@@ -75,6 +78,32 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
     try: fn,
     catch: (cause) => new UnknownDBServiceError({ cause }),
   });
+
+const assertOnTarget = Effect.fn("assertOnTarget")(function* (
+  db: Database,
+  version: { readonly id: string; readonly courseId: string },
+  branch: { readonly id: string; readonly name: string } | undefined
+) {
+  const target = yield* targetBranch;
+  if (Option.isNone(target)) return;
+  if (target.value.name === null) {
+    return yield* branchRefused(db, version.courseId, "", "branch-required");
+  }
+  const onTarget = yield* openBranchNamed(
+    db,
+    version.courseId,
+    target.value.name
+  );
+  if (branch?.id !== onTarget.branch.id) {
+    return yield* new OffTargetBranchError({
+      courseId: version.courseId,
+      versionId: version.id,
+      fromBranch: branch?.name ?? MAIN_BRANCH_NAME,
+      branch: onTarget.branch.name,
+      targetDraftId: onTarget.draftId,
+    });
+  }
+});
 
 /**
  * Lock the version row FOR UPDATE, assert it is a Draft, and mark it changed.
@@ -105,38 +134,39 @@ const lockAndAssertDraft = Effect.fn("lockAndAssertDraft")(function* (
       : yield* makeDbCall(() =>
           db.query.branches.findFirst({ where: eq(branches.id, branchId) })
         );
-  const target = yield* targetBranch;
-  if (Option.isSome(target)) {
-    const onTarget = yield* openBranchNamed(
-      db,
-      version.courseId,
-      target.value.name
-    );
-    if (branch?.id !== onTarget.branch.id) {
-      return yield* new OffTargetBranchError({
-        courseId: version.courseId,
+  yield* assertOnTarget(db, version, branch);
+  const onBranch =
+    branch !== undefined && branch.name !== MAIN_BRANCH_NAME
+      ? branch
+      : undefined;
+  if (onBranch === undefined) {
+    if (version.commitState !== "draft") {
+      return yield* new NotDraftError({
         versionId: version.id,
-        fromBranch: branch?.name ?? MAIN_BRANCH_NAME,
-        branch: onTarget.branch.name,
-        targetDraftId: onTarget.draftId,
+        commitState: version.commitState,
       });
     }
+    return yield* branchRefused(
+      db,
+      version.courseId,
+      MAIN_BRANCH_NAME,
+      "main-read-only"
+    );
   }
-  if (branch === undefined || branch.name === MAIN_BRANCH_NAME) {
-    yield* authorize(db, "draft.edit", version.courseId);
-  } else {
-    yield* authorizeBranch(db, "branch.edit", branch);
-  }
+  yield* authorizeBranch(db, "branch.edit", onBranch);
   if (version.commitState !== "draft") {
     return yield* new NotDraftError({
       versionId: version.id,
       commitState: version.commitState,
     });
   }
+  if (onBranch.state !== "open") {
+    return yield* branchRefused(db, version.courseId, onBranch.name, "closed");
+  }
   if (!version.hasChanges) {
     yield* markVersionChanged(db, version.id);
   }
-  yield* reportLanding(branch?.name ?? MAIN_BRANCH_NAME);
+  yield* reportLanding(onBranch.name);
 });
 
 /** Flip a Draft's `hasChanges` flag on, once, inside the caller's transaction. */

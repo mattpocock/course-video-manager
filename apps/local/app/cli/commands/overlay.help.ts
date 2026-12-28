@@ -155,14 +155,14 @@ Verbs (flags come BEFORE the positional <id> — a flag after it exits 3):
 
 Examples:
   cvm overlay list --video vid_123
-  cvm overlay add --clip clip_9 --at 4.25 --duration 5 \\
+  cvm overlay add --branch rework --clip clip_9 --at 4.25 --duration 5 \\
     --title "Hydration" --description "Attaching event handlers to server HTML."
-  cvm overlay add --clip clip_9 --at 12 --duration 9 --kind bulletPanel \\
+  cvm overlay add --branch rework --clip clip_9 --at 12 --duration 9 --kind bulletPanel \\
     --title "Three checks" --bullets-json ./bullets.json
-  cvm overlay add --clip clip_1 --at 0 --duration 5 --kind callToAction
-  cvm overlay update --at 6 ovl_456
-  cvm overlay update --clip clip_10 --at 0 ovl_456
-  cvm overlay delete ovl_456`;
+  cvm overlay add --branch rework --clip clip_1 --at 0 --duration 5 --kind callToAction
+  cvm overlay update --branch rework --at 6 ovl_456
+  cvm overlay update --branch rework --clip clip_10 --at 0 ovl_456
+  cvm overlay delete --branch rework ovl_456`;
 
 export const LIST_HELP = `List every Overlay on a Video as NDJSON (one compact JSON object per line; a
 Video with no Overlays prints nothing and exits 0). Requires --video <videoId>.
@@ -275,13 +275,13 @@ Clip Zoom: the two crops compound rather than compose.
 Echoes the created Overlay row, including its new id, as one pretty JSON object.
 
 Examples:
-  cvm overlay add --clip clip_9 --at 4.25 --duration 5 \\
+  cvm overlay add --branch rework --clip clip_9 --at 4.25 --duration 5 \\
     --title "Hydration" --description "Attaching event handlers to server HTML."
-  cvm overlay add --clip clip_9 --at 12 --duration 9 --kind bulletPanel \\
+  cvm overlay add --branch rework --clip clip_9 --at 12 --duration 9 --kind bulletPanel \\
     --title "Three checks" --bullets-json ./bullets.json
-  cvm overlay add --clip clip_9 --at 0 --duration 20 --kind chatCard
-  cvm overlay add --clip clip_1 --at 0 --duration 5 --kind callToAction
-  cvm overlay add --clip clip_9 --at 3 --duration 4 --kind callToAction \\
+  cvm overlay add --branch rework --clip clip_9 --at 0 --duration 20 --kind chatCard
+  cvm overlay add --branch rework --clip clip_1 --at 0 --duration 5 --kind callToAction
+  cvm overlay add --branch rework --clip clip_9 --at 3 --duration 4 --kind callToAction \\
     --title "example.com" --description "Free newsletter"`;
 
 export const UPDATE_HELP = `Patch a single Overlay by id. At least one flag is required (an update with no
@@ -339,10 +339,10 @@ Echoes the updated row. Flags must come BEFORE the <id> (a flag after it
 exits 3).
 
 Examples:
-  cvm overlay update --at 6.5 ovl_456
-  cvm overlay update --duration 8 --description "..." ovl_456
-  cvm overlay update --clip clip_10 --at 0 ovl_456   # move to the next Clip
-  cvm overlay update --bullets-json ./bullets.json ovl_456`;
+  cvm overlay update --branch rework --at 6.5 ovl_456
+  cvm overlay update --branch rework --duration 8 --description "..." ovl_456
+  cvm overlay update --branch rework --clip clip_10 --at 0 ovl_456   # move to the next Clip
+  cvm overlay update --branch rework --bullets-json ./bullets.json ovl_456`;
 
 export const DELETE_HELP = `Delete a single Overlay by id. This is a HARD delete: the row is removed, not
 archived. There is no restore verb and no --archived listing to find it in
@@ -353,4 +353,4 @@ Echoes the row that was deleted, so the words are at least on your terminal if
 you deleted the wrong one. An unknown id is a not-found (exit 2).
 
 Example:
-  cvm overlay delete ovl_456`;
+  cvm overlay delete --branch rework ovl_456`;

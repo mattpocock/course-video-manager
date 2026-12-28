@@ -189,24 +189,15 @@ describe("showJobSucceededToast", () => {
   });
 
   describe("publish", () => {
-    it("goes to the new Draft", () => {
+    it("goes to the Course", () => {
       const { headline, options } = show(
-        { shape: "publish", courseId: "c1", draftId: "ver-2" },
+        { shape: "publish", courseId: "c1" },
         "Generics"
       );
       expect(headline).toBe('"Generics" published successfully');
-      expect(options.action!.label).toBe("Go to Draft");
+      expect(options.action!.label).toBe("Go to Course");
       options.action!.onClick();
-      expect(location.href).toBe("/courses/c1?versionId=ver-2");
-    });
-
-    it("has no button without a new Draft", () => {
-      const { options } = show({
-        shape: "publish",
-        courseId: "c1",
-        draftId: null,
-      });
-      expect(options.action).toBeUndefined();
+      expect(location.href).toBe("/courses/c1");
     });
   });
 

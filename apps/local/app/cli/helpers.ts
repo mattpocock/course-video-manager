@@ -329,7 +329,8 @@ export const emitGet = <A, E, R, R2 = never>(params: {
 /**
  * Resolve the id of the tree a structure read walks: the Draft or a Commit.
  *
- * - `commit` omitted / None  -> the course's DRAFT. No Draft ->
+ * - `commit` omitted / None  -> the `--branch` Branch's Draft, or main's
+ *   head Commit without `--branch` (main has no Draft). Neither ->
  *   NotFoundError("draft", courseId), exit 2.
  * - `commit` provided        -> validated against the db; unknown id ->
  *   NotFoundError("commit", id), exit 2. The Draft's own id is accepted too.
@@ -364,11 +365,11 @@ export const resolveDraftOrCommitId = (opts: {
       return row.id;
     }
 
-    const draft = yield* commitOps.getDraft(opts.courseId);
-    if (draft === undefined) {
+    const tree = yield* commitOps.getTree(opts.courseId);
+    if (tree === undefined) {
       return yield* notFound("draft", opts.courseId);
     }
-    return draft.id;
+    return tree.id;
   });
 
 // ---------------------------------------------------------------------------

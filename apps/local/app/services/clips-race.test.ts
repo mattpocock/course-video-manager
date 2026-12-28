@@ -10,6 +10,7 @@
  * wholly after it (in the Draft only). A write naming a Commit's row fails
  * with the terminal NotDraftError. Never a stranded clip.
  */
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 import { describe, it, expect, beforeAll } from "vitest";
 import { Effect, Exit, Layer } from "effect";
 import type { TestDbClient } from "@/test-utils/test-db";
@@ -92,14 +93,16 @@ const setup = async () => {
 
   const commit = () =>
     run(
-      Effect.gen(function* () {
-        const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: seeded.course.id,
-          name: "v1.0.0",
-          description: "First release",
-        });
-      })
+      onFixtureBranch(
+        Effect.gen(function* () {
+          const versionOps = yield* CommitOperationsService;
+          return yield* versionOps.commitDraft({
+            courseId: seeded.course.id,
+            name: "v1.0.0",
+            description: "First release",
+          });
+        })
+      )
     );
 
   const clipCountForVideo = async (videoId: string) =>
@@ -212,14 +215,16 @@ describe("clips-during-publish race (#1403)", () => {
     const runLogged = makeRunner(loggedDb as any);
 
     await runLogged(
-      Effect.gen(function* () {
-        const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1.0.0",
-          description: "First release",
-        });
-      })
+      onFixtureBranch(
+        Effect.gen(function* () {
+          const versionOps = yield* CommitOperationsService;
+          return yield* versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1.0.0",
+            description: "First release",
+          });
+        })
+      )
     );
 
     const idxLock = queries.findIndex(

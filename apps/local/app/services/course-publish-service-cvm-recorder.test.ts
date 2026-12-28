@@ -14,6 +14,7 @@ import {
   setupPublishServiceTests,
   setupPublishableCourse as setup,
   type FakeRenderRun,
+  landDraft,
 } from "./course-publish-service-test-setup";
 
 setupPublishServiceTests();
@@ -34,8 +35,7 @@ describe("CoursePublishService — a Video of CVM-recorder Clips", () => {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });

@@ -71,6 +71,10 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
       )
     )
     .post(
+      "/getTree",
+      forward(runtime, CommitOperationsService, "getTree", reads(["course", 0]))
+    )
+    .post(
       "/commitDraft",
       forward(runtime, CommitOperationsService, "commitDraft", "commit.create")
     )

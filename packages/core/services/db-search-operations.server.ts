@@ -15,7 +15,7 @@ import {
   type VideoFormat,
 } from "../features/videos/video-format.js";
 import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
-import { readDraftRow } from "./draft-row.js";
+import { readTreeRow } from "./draft-row.js";
 import { Effect } from "effect";
 import { escapeLike } from "../lib/escape-like.js";
 
@@ -255,7 +255,7 @@ const createSearchOperations = (db: Database) => {
 
     // -- Resolve the scoped subtree (or every course for a top-level search) --
 
-    const draftRow = yield* readDraftRow;
+    const draftRow = yield* readTreeRow;
 
     let courseHead: CourseHead | null = null; // present => emit a course hit path
     let courseId = ""; // owning course for the walked subtree

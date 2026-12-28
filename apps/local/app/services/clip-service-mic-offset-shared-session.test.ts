@@ -5,6 +5,7 @@
  * in a Version that is not a Draft: the Commit's export must not
  * move under it (issue #2010).
  */
+import { onFixtureBranch } from "@/test-utils/fixture-branch";
 import { describe, it, expect, beforeAll } from "vitest";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { eq } from "drizzle-orm";
@@ -132,14 +133,16 @@ describe("update-mic-offset on a shared Recording Session", () => {
     expect(Exit.isSuccess(beforeCommit)).toBe(true);
 
     const { videoIdMappings } = await run(
-      Effect.gen(function* () {
-        const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1.0.0",
-          description: "First release",
-        });
-      })
+      onFixtureBranch(
+        Effect.gen(function* () {
+          const versionOps = yield* CommitOperationsService;
+          return yield* versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1.0.0",
+            description: "First release",
+          });
+        })
+      )
     );
     const commitVideoId = videoIdMappings[0]?.newVideoId ?? "";
     const [frozenClip] = await testDb.query.clips.findMany({

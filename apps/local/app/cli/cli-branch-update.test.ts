@@ -15,6 +15,7 @@ import {
   seedWrite,
   type RunResult,
   type WriteSeed,
+  commitToMain,
 } from "./cli-write-test-harness";
 
 let testDb: TestDb;
@@ -60,11 +61,20 @@ const renameVideo = async (title: string, branch?: string) =>
   );
 
 const commit = async (name: string, branch?: string) =>
-  one<{ id: string }>(
-    ok(
-      await cvm([...on(branch), "course", "commit", "--name", name, s.courseId])
-    ).stdout
-  );
+  branch === undefined
+    ? commitToMain(cvm, testDb, s.courseId, name)
+    : one<{ id: string }>(
+        ok(
+          await cvm([
+            ...on(branch),
+            "course",
+            "commit",
+            "--name",
+            name,
+            s.courseId,
+          ])
+        ).stdout
+      );
 
 const update = (branch: string) =>
   cvm(["--branch", branch, "branch", "update", "--course", s.courseId]);

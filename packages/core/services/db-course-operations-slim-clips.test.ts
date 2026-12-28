@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -86,7 +87,9 @@ describe("getCourseWithSlimClipsById", () => {
         );
         const svc = yield* CourseOperationsService;
 
-        const result = yield* svc.getCourseWithSlimClipsById(course.id);
+        const result = yield* onFixtureBranch(
+          svc.getCourseWithSlimClipsById(course.id)
+        );
 
         const [version] = result.versions;
         const [onlySection] = version?.sections ?? [];

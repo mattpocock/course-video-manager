@@ -96,7 +96,7 @@ const plan = (videos: ReturnType<typeof courseVideo>[]) =>
 /** GC over one Commit holding `videos`, on the real disk. */
 const gc = (videos: ReturnType<typeof courseVideo>[]) => {
   const versionOps = Layer.succeed(CommitOperationsService, {
-    getDraftAndCommits: () => Effect.succeed([{ id: "v1" }]),
+    getCommitsAndOpenDrafts: () => Effect.succeed([{ id: "v1" }]),
     getVersionWithSections: () =>
       Effect.succeed({
         sections: [{ lessons: [{ videos }] }],

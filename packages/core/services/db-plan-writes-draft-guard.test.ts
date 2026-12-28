@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
@@ -100,28 +101,32 @@ describe("Clip Mockup writes and the Draft guard", () => {
               .returning()
           )
         );
-        yield* commits.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        yield* onFixtureBranch(
+          commits.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
         yield* Effect.promise(() =>
           testDb
             .update(schema.chapters)
             .set({ name: "Opening" })
             .where(eq(schema.chapters.id, chapter.id))
         );
-        yield* commits.commitDraft({
-          courseId: course.id,
-          name: "v2",
-          description: "",
-        });
+        yield* onFixtureBranch(
+          commits.commitDraft({
+            courseId: course.id,
+            name: "v2",
+            description: "",
+          })
+        );
 
         const mockups = yield* ClipMockupOperationsService;
         yield* mockups.updateClipMockups([
           { id: mockup.id, expectedRev: "unchecked", say: { line: "Hello" } },
         ]);
-        const draft = yield* commits.getDraft(course.id);
+        const draft = yield* onFixtureBranch(commits.getDraft(course.id));
 
         expect(draft?.hasChanges).toBe(true);
       }).pipe(Effect.provide(testLayer))

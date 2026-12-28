@@ -1,3 +1,4 @@
+import { FIXTURE_BRANCH } from "../test-utils/fixture-branch.js";
 import { describe, expect, it } from "vitest";
 import { Effect, Exit } from "effect";
 import { and, asc, eq } from "drizzle-orm";
@@ -40,8 +41,14 @@ const asExit = <A, E>(user: User, effect: Effect.Effect<A, E, ActingUser>) =>
   Effect.runPromiseExit(Effect.provideService(effect, ActingUser, user));
 
 const ops = () => createBranchOperations(testDb);
+const notFixture = (b: { readonly name: string }) => b.name !== FIXTURE_BRANCH;
+
 const page = (user: User, courseId: string) =>
-  as(user, branchesPage(testDb, courseId));
+  as(user, branchesPage(testDb, courseId)).then((p) => ({
+    ...p,
+    open: p.open.filter(notFixture),
+    closed: p.closed.filter(notFixture),
+  }));
 
 const seedMembers = async () => {
   const seed = await seedCourse();

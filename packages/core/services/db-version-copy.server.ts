@@ -19,10 +19,8 @@ import { copiedVoice } from "../features/clip-mockups/voice-status.js";
 import { assertCopyComplete } from "./version-copy-check.server.js";
 import {
   commitDraft as commitDraftTransaction,
-  commitDraftThen,
   type CommitDraftInput,
 } from "./db-version-mutation.server.js";
-import { startPublishIn } from "./db-version-lifecycle.server.js";
 import {
   copyClipMockupCommentValues,
   newIdsFor,
@@ -428,21 +426,5 @@ export const createVersionCopyOps = (db: Database) => {
     return yield* commitDraftTransaction(db, input, copyVersionIntoCommit);
   });
 
-  const commitDraftAndStartPublish = Effect.fn("commitDraftAndStartPublish")(
-    function* (input: CommitDraftInput) {
-      const { after: started } = yield* commitDraftThen(
-        db,
-        input,
-        copyVersionIntoCommit,
-        (transaction, commit) =>
-          startPublishIn(transaction, {
-            courseId: input.courseId,
-            commitId: commit.id,
-          })
-      );
-      return started;
-    }
-  );
-
-  return { commitDraft, commitDraftAndStartPublish };
+  return { commitDraft };
 };

@@ -1,3 +1,4 @@
+import { landOnMain, onFixtureBranch } from "@/test-utils/fixture-branch";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -180,12 +181,17 @@ const edit = (thumbnailId: string, overrides: Partial<ThumbnailEdit> = {}) =>
     }).pipe(Effect.provide(ActingUser.test))
   );
 
-const commit = (courseId: string, name: string) =>
-  run(
-    Effect.flatMap(CommitOperationsService, (ops) =>
-      ops.commitDraft({ courseId, name, description: "" })
+const commit = async (courseId: string, name: string) => {
+  const { commit: made } = await run(
+    onFixtureBranch(
+      Effect.flatMap(CommitOperationsService, (ops) =>
+        ops.commitDraft({ courseId, name, description: "" })
+      )
     )
-  ).then(({ commit }) => commit);
+  );
+  await landOnMain(testDb, courseId, made.id);
+  return made;
+};
 
 const thumbnailsIn = async (commitId: string, lineageId: string) => {
   const rows = await testDb

@@ -101,9 +101,9 @@ moment: its start and span move with the cut):
   clamped Definition Card is in the wrong place until you move it.
 
 Examples:
-  cvm clip update clip_abc --zoom subtle
-  cvm clip update clip_abc --start 12.4 --end 18.9
-  cvm clip update clip_abc --end 18.9 --zoom none
+  cvm clip update --branch rework clip_abc --zoom subtle
+  cvm clip update --branch rework clip_abc --start 12.4 --end 18.9
+  cvm clip update --branch rework clip_abc --end 18.9 --zoom none
 
   # Zoom every camera clip on a video:
   cvm clip list --video vid_123 \
@@ -131,10 +131,10 @@ This jumps straight to an arbitrary position in one call, unlike a step-by-step 
 Immediate — there is no confirmation prompt (this is an agent-facing tool).
 
 Examples:
-  cvm clip move clip_abc --before clip_def   # clip_abc lands immediately before clip_def
-  cvm clip move clip_abc --after clip_def    # clip_abc lands immediately after clip_def
-  cvm clip move --video vid_456 clip_abc     # clip_abc moves to the end of vid_456
-  cvm clip move --video vid_456 --before clip_xyz clip_abc   # onto vid_456, before clip_xyz
+  cvm clip move --branch rework clip_abc --before clip_def   # clip_abc lands immediately before clip_def
+  cvm clip move --branch rework clip_abc --after clip_def    # clip_abc lands immediately after clip_def
+  cvm clip move --branch rework --video vid_456 clip_abc     # clip_abc moves to the end of vid_456
+  cvm clip move --branch rework --video vid_456 --before clip_xyz clip_abc   # onto vid_456, before clip_xyz
 
   # Move every clip of one Video onto another, keeping their order:
   cvm clip list --video vid_123 | jq -r '.id' \\
@@ -184,9 +184,9 @@ its Video to be in the Draft (a Commit's is refused).
 
 Examples:
   cvm footage transcribe raw-footage/take.mkv
-  cvm clip add --video vid_123 --source raw-footage/take.mkv --start 12.4 --end 40.0
-  cvm clip add --video vid_123 --source /mnt/d/raw-footage/take.mkv --start 5 --end 9 --before clip_def
-  cvm clip add --video vid_123 --source "$(cvm footage import ~/Downloads/interview.mp4 | jq -r .path)" --start 0 --end 30`;
+  cvm clip add --branch rework --video vid_123 --source raw-footage/take.mkv --start 12.4 --end 40.0
+  cvm clip add --branch rework --video vid_123 --source /mnt/d/raw-footage/take.mkv --start 5 --end 9 --before clip_def
+  cvm clip add --branch rework --video vid_123 --source "$(cvm footage import ~/Downloads/interview.mp4 | jq -r .path)" --start 0 --end 30`;
 
 export const DELETE_HELP = `Archive (soft-delete) a Clip.
 
@@ -200,7 +200,7 @@ on delete at the database level; nothing else references a Clip by foreign key, 
 does not orphan any Chapter.
 
 Examples:
-  cvm clip delete clip_abc
+  cvm clip delete --branch rework clip_abc
   cvm clip restore clip_abc   # undo`;
 
 export const RESTORE_HELP = `Restore an archived (soft-deleted) Clip back to active. Undoes 'clip delete'.

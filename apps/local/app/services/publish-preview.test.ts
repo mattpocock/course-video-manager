@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { onFixtureBranch, landOnMain } from "@/test-utils/fixture-branch";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { NodeContext } from "@effect/platform-node";
 import { eq } from "drizzle-orm";
@@ -127,9 +128,12 @@ const setup = async () => {
   const commit = (name: string) =>
     run(
       Effect.flatMap(CommitOperationsService, (ops) =>
-        ops.commitDraft({ courseId, name, description: "" })
+        onFixtureBranch(ops.commitDraft({ courseId, name, description: "" }))
       )
-    ).then(({ commit }) => commit.id);
+    ).then(async ({ commit }) => {
+      await landOnMain(testDb, courseId, commit.id);
+      return commit.id;
+    });
 
   const land = (commitId: string) =>
     run(

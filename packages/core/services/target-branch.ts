@@ -7,7 +7,7 @@ export interface BranchReport {
 }
 
 export interface TargetBranchRequest {
-  readonly name: string;
+  readonly name: string | null;
   readonly report: BranchReport;
 }
 
@@ -19,6 +19,11 @@ export class TargetBranch extends Context.Tag("TargetBranch")<
     name,
     report: { landedOn: new Set(), notes: [] },
   });
+
+  static readonly unnamed = (): TargetBranchRequest => ({
+    name: null,
+    report: { landedOn: new Set(), notes: [] },
+  });
 }
 
 export const targetBranch = Effect.serviceOption(TargetBranch);
@@ -26,7 +31,7 @@ export const targetBranch = Effect.serviceOption(TargetBranch);
 export const readBranchName = Effect.map(targetBranch, (target) =>
   Option.match(target, {
     onNone: () => MAIN_BRANCH_NAME,
-    onSome: (t) => t.name,
+    onSome: (t) => t.name ?? MAIN_BRANCH_NAME,
   })
 );
 

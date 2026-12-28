@@ -147,7 +147,9 @@ const narrowed = <A, E, R>(
  * its answer after.
  *
  * A request that names a Target Branch (`cvm --branch`, #3029) runs with it
- * provided, and its answer carries back where its writes landed.
+ * provided, and its answer carries back where its writes landed. One that
+ * names none runs with an unnamed Target Branch: it reads main, and any
+ * write to a Course is refused, listing the Course's Branches (#3040).
  */
 export const runRpc = async <A, E>(
   runtime: RemoteRuntime,
@@ -161,7 +163,8 @@ export const runRpc = async <A, E>(
   loginId: string | null = null,
   branch: string | null = null
 ): Promise<RpcResponse<unknown>> => {
-  const target = branch === null ? null : TargetBranch.named(branch);
+  const target =
+    branch === null ? TargetBranch.unnamed() : TargetBranch.named(branch);
   const run = Effect.zipRight(
     authorizeRoute(onBranch(access, branch)),
     narrowed(access, effect)
@@ -170,7 +173,7 @@ export const runRpc = async <A, E>(
     Effect.provideService(CurrentLogin, { loginId })
   );
   const exit = await runtime.runPromiseExit(
-    target === null ? run : Effect.provideService(run, TargetBranch, target)
+    Effect.provideService(run, TargetBranch, target)
   );
   return withBranchEcho(toRpcResponse(exit), target);
 };
@@ -182,9 +185,9 @@ export const branchOf = (c: HonoContext): string | null => {
 
 const withBranchEcho = (
   response: RpcResponse<unknown>,
-  target: TargetBranchRequest | null
+  target: TargetBranchRequest
 ): RpcResponse<unknown> =>
-  target === null || !response.ok
+  target.name === null || !response.ok
     ? response
     : {
         ...response,

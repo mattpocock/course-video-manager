@@ -56,14 +56,14 @@ Every write echoes the affected row as one pretty JSON object ('depend' and
 Examples:
   cvm learning-goal list --course crs_123
   cvm learning-goal list --course crs_123 --lesson les_123
-  cvm learning-goal create --course crs_123 --title "Explain closures" --priority 1
-  cvm learning-goal create --course crs_123 --lesson les_123 --title "Explain closures"
-  cvm learning-goal update --description "..." lg_456
-  cvm learning-goal move --after lg_789 lg_456
-  cvm learning-goal set-lesson --lesson les_123 lg_456
-  cvm learning-goal set-lesson --none lg_456
-  cvm learning-goal delete lg_456
-  cvm learning-goal depend --on lg_123 lg_456   # lg_456 builds on lg_123`;
+  cvm learning-goal create --branch rework --course crs_123 --title "Explain closures" --priority 1
+  cvm learning-goal create --branch rework --course crs_123 --lesson les_123 --title "Explain closures"
+  cvm learning-goal update --branch rework --description "..." lg_456
+  cvm learning-goal move --branch rework --after lg_789 lg_456
+  cvm learning-goal set-lesson --branch rework --lesson les_123 lg_456
+  cvm learning-goal set-lesson --branch rework --none lg_456
+  cvm learning-goal delete --branch rework lg_456
+  cvm learning-goal depend --branch rework --on lg_123 lg_456   # lg_456 builds on lg_123`;
 
 export const LIST_HELP = `List a Course's live Learning Goals as NDJSON (one compact JSON object per
 line; empty list prints nothing). Requires --course <courseId>; reads its
@@ -129,9 +129,9 @@ Lesson (or, without --lesson, have no Lesson), otherwise it is a not-found
 (exit 2).
 
 Examples:
-  cvm learning-goal create --course crs_123 --title "Explain closures"
-  cvm learning-goal create --course crs_123 --lesson les_123 --title "Explain closures" --priority 1
-  cvm learning-goal create --course crs_123 --title "Set up the repo" --before lg_456`;
+  cvm learning-goal create --branch rework --course crs_123 --title "Explain closures"
+  cvm learning-goal create --branch rework --course crs_123 --lesson les_123 --title "Explain closures" --priority 1
+  cvm learning-goal create --branch rework --course crs_123 --title "Set up the repo" --before lg_456`;
 
 export const UPDATE_HELP = `Patch a single Learning Goal's content by id. At least one of --title /
 --description / --priority is required (an update with none of them is an invalid-input error, exit 3).
@@ -153,8 +153,8 @@ Echoes the updated Learning Goal row. An unknown or already-deleted Learning
 Goal id is a not-found (exit 2). Flags must come BEFORE the <id> (a flag after it exits 3).
 
 Examples:
-  cvm learning-goal update --title "Explain closures" lg_456
-  cvm learning-goal update --priority 1 --description "..." lg_456`;
+  cvm learning-goal update --branch rework --title "Explain closures" lg_456
+  cvm learning-goal update --branch rework --priority 1 --description "..." lg_456`;
 
 export const MOVE_HELP = `Reorder a Learning Goal among the goals that share its Lesson (or, for a goal
 with no Lesson, among the goals with no Lesson). It never changes the goal's
@@ -171,9 +171,9 @@ row with its new computed order. Flags must come BEFORE the <id> (a flag
 after it exits 3).
 
 Examples:
-  cvm learning-goal move --after lg_789 lg_456   # reorder in place
-  cvm learning-goal move --before lg_789 lg_456
-  cvm learning-goal move lg_456                  # to the end`;
+  cvm learning-goal move --branch rework --after lg_789 lg_456   # reorder in place
+  cvm learning-goal move --branch rework --before lg_789 lg_456
+  cvm learning-goal move --branch rework lg_456                  # to the end`;
 
 export const SET_LESSON_HELP = `Put a Learning Goal in a Lesson, or take it out of its Lesson. Pass exactly
 one of:
@@ -199,8 +199,8 @@ Flags must come BEFORE the <id> (a flag after it exits 3). Find lesson ids
 with 'cvm course graph <courseId>' or 'cvm section tree <id>'.
 
 Examples:
-  cvm learning-goal set-lesson --lesson les_123 lg_456
-  cvm learning-goal set-lesson --none lg_456`;
+  cvm learning-goal set-lesson --branch rework --lesson les_123 lg_456
+  cvm learning-goal set-lesson --branch rework --none lg_456`;
 
 export const DELETE_HELP = `Delete (archive) a single Learning Goal by id. archived == deleted: the
 Learning Goal is removed from its Course's list and can never be listed or
@@ -211,7 +211,7 @@ Echoes the now-archived row ({ ..., archived: true }). An unknown or
 already-deleted id is a not-found (exit 2).
 
 Example:
-  cvm learning-goal delete lg_456`;
+  cvm learning-goal delete --branch rework lg_456`;
 
 const DEPS_SHAPE = `{ id, dependencies: [...], dependents: [...] }, where each entry is a
 live Learning Goal's { id, title, priority, sectionId } (sectionId is its
@@ -254,7 +254,7 @@ Refused, with nothing written:
 Flags must come BEFORE the <id> (a flag after it exits 3).
 
 Example:
-  cvm learning-goal depend --on lg_123 lg_456   # lg_456 builds on lg_123`;
+  cvm learning-goal depend --branch rework --on lg_123 lg_456   # lg_456 builds on lg_123`;
 
 export const UNDEPEND_HELP = `Remove one Learning Goal Dependency: <id> no longer depends on the --on
 goal. Writes the Draft only.
@@ -268,4 +268,4 @@ Commit is refused (NotDraftError, exit 3); an unknown id is a
 not-found (exit 2). Flags must come BEFORE the <id>.
 
 Example:
-  cvm learning-goal undepend --on lg_123 lg_456`;
+  cvm learning-goal undepend --branch rework --on lg_123 lg_456`;

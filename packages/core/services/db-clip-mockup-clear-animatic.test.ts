@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Either, Layer } from "effect";
@@ -205,11 +206,13 @@ describe("clearAnimatic", () => {
     Effect.gen(function* () {
       const { course, video } = yield* seed();
       const commits = yield* CommitOperationsService;
-      yield* commits.commitDraft({
-        courseId: course.id,
-        name: "v1",
-        description: "",
-      });
+      yield* onFixtureBranch(
+        commits.commitDraft({
+          courseId: course.id,
+          name: "v1",
+          description: "",
+        })
+      );
       const committed = only(
         yield* Effect.promise(() =>
           testDb.query.videos.findMany({

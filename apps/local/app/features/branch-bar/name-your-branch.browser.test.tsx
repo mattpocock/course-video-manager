@@ -31,7 +31,17 @@ function VideoOnMain() {
   return (
     <>
       <h1>Video Editor {videoId}</h1>
-      <NameYourBranch videoId={videoId} />
+      <NameYourBranch on={{ kind: "video", videoId }} />
+    </>
+  );
+}
+
+function CoursePage() {
+  const { courseId = "" } = useParams();
+  return (
+    <>
+      <h1>Course page</h1>
+      <NameYourBranch on={{ kind: "course", courseId }} />
     </>
   );
 }
@@ -40,7 +50,7 @@ const open = (path: string) => {
   const router = createMemoryRouter(
     [
       { path: "/videos/:videoId/edit", Component: VideoOnMain },
-      { path: "/courses/:courseId", Component: () => <h1>Course page</h1> },
+      { path: "/courses/:courseId", Component: CoursePage },
     ],
     { initialEntries: [path] }
   );
@@ -106,5 +116,23 @@ describe("Name your Branch, on a Video on main", () => {
       .element(page.getByRole("alert"))
       .toHaveTextContent("already has an open Branch");
     expect(router.state.location.pathname).toBe("/videos/video-on-main/edit");
+  });
+});
+
+describe("Name your Branch, on a Course page on main", () => {
+  it("creates the Branch and opens the Course on it, ready to edit", async () => {
+    answer = () =>
+      Response.json({ courseId: "course-1", branch: "rework", videoId: null });
+    const router = open("/courses/course-1");
+
+    await nameBranch("rework");
+
+    await expect
+      .poll(() => router.state.location.search)
+      .toBe("?branch=rework");
+    expect(router.state.location.pathname).toBe("/courses/course-1");
+    expect(sent).toEqual([
+      { path: "/api/courses/course-1/name-branch", name: "rework" },
+    ]);
   });
 });

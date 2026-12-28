@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import * as schema from "../db/schema.js";
+import { FIXTURE_BRANCH } from "../test-utils/fixture-branch.js";
 import type { Activity } from "../features/active-time/activity.js";
 import { zonedToEpochMs } from "../features/time/london-time.js";
 import {
@@ -349,6 +350,20 @@ const mainOf = async (courseId: string) => {
   return main.id;
 };
 
+const fixtureBranchOf = async (courseId: string) => {
+  const [branch] = await testDb
+    .select({ id: schema.branches.id })
+    .from(schema.branches)
+    .where(
+      and(
+        eq(schema.branches.courseId, courseId),
+        eq(schema.branches.name, FIXTURE_BRANCH)
+      )
+    );
+  if (!branch) throw new Error("no fixture Branch");
+  return branch.id;
+};
+
 const seedBranch = async (courseId: string, name: string, ownerId: string) => {
   const [branch] = await testDb
     .insert(schema.branches)
@@ -386,6 +401,7 @@ describe("Active Time by Branch and by User", () => {
     const someone = await seedUser("someone");
     const branch = await seedBranch(course.courseId, "rework", someone.id);
     const main = await mainOf(course.courseId);
+    const fixtureBranch = await fixtureBranchOf(course.courseId);
     const at = (minutes: number) => NOW_MS - minutes * MINUTE;
 
     await span(
@@ -420,7 +436,11 @@ describe("Active Time by Branch and by User", () => {
           userId: someone.id,
         },
         { route: "/courses/:courseId", branchId: main, userId: someone.id },
-        { route: "/videos/:id/edit", branchId: main, userId: someone.id },
+        {
+          route: "/videos/:id/edit",
+          branchId: fixtureBranch,
+          userId: someone.id,
+        },
         { route: "/", branchId: null, userId: someone.id },
         { route: "/gone", branchId: null, userId: null },
       ])

@@ -82,9 +82,9 @@ passing both --before and --after is invalid input (exit 3). Immediate, no
 confirmation (agent-facing tool); needs the Video to be in the Draft.
 
 Examples:
-  cvm chapter add --video vid_123 --title "Introduction"
-  cvm chapter add --video vid_123 --title "Setup" --after clip_abc
-  cvm chapter add --video vid_123 --title "Wrap up" --before chap_def`;
+  cvm chapter add --branch rework --video vid_123 --title "Introduction"
+  cvm chapter add --branch rework --video vid_123 --title "Setup" --after clip_abc
+  cvm chapter add --branch rework --video vid_123 --title "Wrap up" --before chap_def`;
 
 export const UPDATE_HELP = `Rename a Chapter. Requires --title <t> (the new title).
 
@@ -104,8 +104,8 @@ confirmation (agent-facing tool); needs the Video to be in the Draft. Flags
 must come BEFORE the <id> (a flag after it exits 3).
 
 Examples:
-  cvm chapter update --title "Getting started" chap_abc
-  cvm chapter update --expected-rev 2 --title "Getting started" chap_abc`;
+  cvm chapter update --branch rework --title "Getting started" chap_abc
+  cvm chapter update --branch rework --expected-rev 2 --title "Getting started" chap_abc`;
 
 export const MOVE_HELP = `Reposition a Chapter within its Video's timeline.
 
@@ -118,8 +118,8 @@ not exist / is archived, is a not-found (exit 2); passing both flags or neither
 is invalid input (exit 3). Needs the Video to be in the Draft.
 
 Examples:
-  cvm chapter move chap_abc --before chap_def
-  cvm chapter move chap_abc --after clip_ghi`;
+  cvm chapter move --branch rework chap_abc --before chap_def
+  cvm chapter move --branch rework chap_abc --after clip_ghi`;
 
 export const DELETE_HELP = `Archive (soft-delete) a Chapter.
 
@@ -132,7 +132,7 @@ Its Clips and Clip Mockups are never archived with it, nor moved: they stay
 where they are, now under the Chapter above (or none, above the first).
 
 Example:
-  cvm chapter delete chap_abc`;
+  cvm chapter delete --branch rework chap_abc`;
 
 export const LINK_GOAL_HELP = `Make a Chapter serve one or more Learning Goals.
 
@@ -156,8 +156,8 @@ A link is not a save, so it takes no --expected-rev and leaves the Rev alone.
 Needs the Video to be in the Draft. Flags come BEFORE the <chapterId>.
 
 Examples:
-  cvm chapter link-goal --learning-goal lg_abc chap_123
-  cvm chapter link-goal --learning-goal lg_abc --learning-goal lg_def chap_123`;
+  cvm chapter link-goal --branch rework --learning-goal lg_abc chap_123
+  cvm chapter link-goal --branch rework --learning-goal lg_abc --learning-goal lg_def chap_123`;
 
 export const UNLINK_GOAL_HELP = `Make a Chapter stop serving one or more Learning Goals.
 
@@ -169,4 +169,4 @@ error. Echoes the Chapter with its learningGoalIds. An unknown or archived
 Chapter is a not-found (exit 2). Needs the Video to be in the Draft.
 
 Example:
-  cvm chapter unlink-goal --learning-goal lg_abc chap_123`;
+  cvm chapter unlink-goal --branch rework --learning-goal lg_abc chap_123`;

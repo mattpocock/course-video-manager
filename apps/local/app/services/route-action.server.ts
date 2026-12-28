@@ -3,7 +3,8 @@ import { data, type RouterContextProvider } from "react-router";
 import type { ActingUser } from "@cvm/core/services/acting-user";
 import type { CurrentLogin } from "@cvm/core/services/current-login";
 import { TargetBranch } from "@cvm/core/services/target-branch";
-import { branchParamOf, isMainParam } from "@/features/branch-bar/branch-param";
+import { branchParamOf } from "@/features/branch-bar/branch-param";
+import { MAIN_BRANCH_NAME } from "@cvm/core/services/commit";
 import {
   asSignedIn,
   makeSignInGate,
@@ -85,7 +86,7 @@ export const MAIN_IS_READ_ONLY =
   "main is read-only: its head Commit changes only by merging a Change Request. Switch to a Branch to edit.";
 
 const refuseOnMain = (request: Request) => {
-  if (isMainParam(branchParamOf(request.url))) {
+  if (branchParamOf(request.url) === MAIN_BRANCH_NAME) {
     throw data(
       { ok: false as const, refused: MAIN_IS_READ_ONLY },
       { status: 409 }

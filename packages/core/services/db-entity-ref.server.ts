@@ -5,7 +5,7 @@ import { type VersionSuccessor } from "./db-version-successor.server.js";
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 import { type AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
-import { readDraftRow } from "./draft-row.js";
+import { readTreeRow } from "./draft-row.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) =>
   Effect.tryPromise({
@@ -100,7 +100,7 @@ export const createEntityRefOps = (
               ? undefined
               : eq(commits.repoId, draftOnly.repoId)
           );
-    return Effect.flatMap(readDraftRow, (draftRow) =>
+    return Effect.flatMap(readTreeRow, (draftRow) =>
       findRowWhere(entity, (extra) => scope(extra, draftRow), where)
     );
   };

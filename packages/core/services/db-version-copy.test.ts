@@ -1,3 +1,4 @@
+import { onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { ActingUser } from "./acting-user.js";
@@ -44,11 +45,13 @@ const commitDraft = (repoId: string) =>
   run(
     Effect.gen(function* () {
       const versionOps = yield* CommitOperationsService;
-      return yield* versionOps.commitDraft({
-        courseId: repoId,
-        name: "v2",
-        description: "",
-      });
+      return yield* onFixtureBranch(
+        versionOps.commitDraft({
+          courseId: repoId,
+          name: "v2",
+          description: "",
+        })
+      );
     })
   );
 
@@ -298,11 +301,13 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       })
     );
 
@@ -344,11 +349,13 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
     const result = await run(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       })
     );
 

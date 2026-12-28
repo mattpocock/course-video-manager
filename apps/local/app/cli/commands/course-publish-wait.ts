@@ -61,7 +61,6 @@ export const PUBLISH_REFUSED_TAG = "PublishRefusedError";
 
 export interface PublishedResult {
   readonly publishedVersionId: string;
-  readonly newDraftVersionId: string;
   readonly lessons: unknown;
 }
 
@@ -162,7 +161,6 @@ const rebuildFailure = (
 
 const PublishedEvent = Schema.Struct({
   publishedVersionId: Schema.String,
-  newDraftVersionId: Schema.String,
   lessons: Schema.optional(Schema.Unknown),
 });
 
@@ -209,7 +207,6 @@ export const waitForPublishJob = (input: {
   }).pipe(
     Effect.map((published): PublishedResult => ({
       publishedVersionId: published.publishedVersionId,
-      newDraftVersionId: published.newDraftVersionId,
       lessons: published.lessons ?? null,
     }))
   );

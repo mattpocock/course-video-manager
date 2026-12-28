@@ -1,3 +1,4 @@
+import { landOnMain, onFixtureBranch } from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { eq, sql } from "drizzle-orm";
@@ -219,11 +220,13 @@ const RUN_PATH: Record<
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        return yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        return yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
       }).pipe(Effect.provide(versionLayer))
     );
     return result.commit.id;
@@ -232,11 +235,14 @@ const RUN_PATH: Record<
     const branch = await Effect.runPromise(
       Effect.gen(function* () {
         const versionOps = yield* CommitOperationsService;
-        yield* versionOps.commitDraft({
-          courseId: course.id,
-          name: "v1",
-          description: "",
-        });
+        const { commit } = yield* onFixtureBranch(
+          versionOps.commitDraft({
+            courseId: course.id,
+            name: "v1",
+            description: "",
+          })
+        );
+        yield* Effect.promise(() => landOnMain(testDb, course.id, commit.id));
         return yield* createBranchOperations(db()).createBranch(
           course.id,
           "work"
@@ -252,10 +258,12 @@ const RUN_PATH: Record<
   },
   duplicateCourse: async ({ course }) => {
     const result = await Effect.runPromise(
-      makeDuplicateCourse(db())({
-        sourceCourseId: course.id,
-        name: "Copy",
-      }).pipe(Effect.provide(ActingUser.test))
+      onFixtureBranch(
+        makeDuplicateCourse(db())({
+          sourceCourseId: course.id,
+          name: "Copy",
+        })
+      ).pipe(Effect.provide(ActingUser.test))
     );
     return result.version.id;
   },

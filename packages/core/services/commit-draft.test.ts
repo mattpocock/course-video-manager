@@ -1,3 +1,7 @@
+import {
+  FIXTURE_BRANCH,
+  onFixtureBranch,
+} from "../test-utils/fixture-branch.js";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { Effect, Exit, Layer } from "effect";
 import { eq } from "drizzle-orm";
@@ -133,7 +137,7 @@ async function seedDraftWithLiveAndArchivedRows() {
 
 const commit = (courseId: string, name: string, description = "") =>
   Effect.flatMap(CommitOperationsService, (svc) =>
-    svc.commitDraft({ courseId, name, description })
+    onFixtureBranch(svc.commitDraft({ courseId, name, description }))
   );
 
 async function treeOf(versionId: string) {
@@ -222,31 +226,20 @@ describe("commitDraft", () => {
     }
   });
 
-  it("records the Acting User as the Commit's User, also on the Publish path", async () => {
+  it("records the Acting User as the Commit's User", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
 
     const { commit: made } = await run(commit(seed.course.id, "v1"));
-    const published = await run(
-      Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.commitDraftAndStartPublish({
-          courseId: seed.course.id,
-          name: "v2",
-          description: "",
-        })
-      )
-    );
 
     const testUser = {
       id: ActingUser.testUser.id,
       name: ActingUser.testUser.name,
     };
     expect(made.madeBy).toEqual(testUser);
-    for (const id of [made.id, published.commit.id]) {
-      expect(await versionRow(id)).toMatchObject({
-        madeById: testUser.id,
-        madeByBackfilled: false,
-      });
-    }
+    expect(await versionRow(made.id)).toMatchObject({
+      madeById: testUser.id,
+      madeByBackfilled: false,
+    });
     expect((await versionRow(seed.draft.id)).madeById).toBeNull();
   });
 
@@ -331,22 +324,28 @@ describe("commitDraft", () => {
     expect(secondSection.lineageId).toBe(seed.section.lineageId);
   });
 
-  it("makes the new Commit the Main Branch's head, keeping the same Draft", async () => {
+  it("makes the new Commit its Branch's head, keeping the same Draft, and leaves main where it was", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
     await run(commit(seed.course.id, "v1"));
     const { commit: second } = await run(commit(seed.course.id, "v2"));
 
-    const branch = await run(
+    const head = await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getMainBranch(seed.course.id)
+        svc.getMainHead(seed.course.id)
+      )
+    );
+    const draft = await run(
+      Effect.flatMap(CommitOperationsService, (svc) =>
+        svc.getDraftOrCommitById(seed.draft.id)
       )
     );
 
-    expect(branch.head?.id).toBe(second.id);
-    expect(branch.draft.id).toBe(seed.draft.id);
+    expect(head).toBeUndefined();
+    expect(second.branchId).toBe(draft.branchId);
+    expect(draft.commitState).toBe("draft");
   });
 
-  it("moves main's head on its Branch row and records the Commit before it as its parent", async () => {
+  it("moves its Branch's head, not main's, and records the Commit before it as its parent", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
     const { commit: first } = await run(commit(seed.course.id, "v1"));
     const mainOf = () =>
@@ -356,13 +355,15 @@ describe("commitDraft", () => {
         )
       );
     expect(await mainOf()).toMatchObject([
-      { name: "main", owner: null, state: "open", head: { id: first.id } },
+      { name: "main", owner: null, state: "open", head: null },
+      { name: FIXTURE_BRANCH, state: "open", head: { id: first.id } },
     ]);
 
     const { commit: second } = await run(commit(seed.course.id, "v2"));
 
     expect(await mainOf()).toMatchObject([
-      { name: "main", head: { id: second.id, name: "v2" } },
+      { name: "main", head: null },
+      { name: FIXTURE_BRANCH, head: { id: second.id, name: "v2" } },
     ]);
     const parentsOf = (id: string) =>
       run(

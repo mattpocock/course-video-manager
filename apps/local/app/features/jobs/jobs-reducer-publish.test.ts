@@ -128,7 +128,7 @@ describe("a Publish Job", () => {
     expect(tester.getEffects()).toEqual([]);
   });
 
-  it("succeeds with the browser's toast: 'Go to Draft' needs the new Draft's id", () => {
+  it("succeeds with the browser's toast, which goes to the Course", () => {
     const tester = newTester()
       .send(announced())
       .send(publish("video-succeeded", { videoId: "video-a" }))
@@ -137,7 +137,6 @@ describe("a Publish Job", () => {
       .send(
         publish("published", {
           publishedVersionId: "version-1",
-          newDraftVersionId: "version-2",
           lessons: { ships: 2, placeholders: 0, withheld: 0 },
         })
       )
@@ -147,7 +146,6 @@ describe("a Publish Job", () => {
       status: "success",
       progress: 100,
       publishStage: null,
-      draftId: "version-2",
     });
     expect(children.map((c) => c.status)).toEqual(["success", "success"]);
     expect(tester.getEffects()).toContainEqual({
@@ -158,7 +156,6 @@ describe("a Publish Job", () => {
       toast: {
         shape: "publish",
         courseId: "course-1",
-        draftId: "version-2",
       },
     });
   });

@@ -12,6 +12,7 @@ import {
   remoteBundleDirs,
   remoteBundleVideoPaths,
   videoUploadCount,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import { ANNOUNCE_NOTHING } from "@/packages/course-json";
 
@@ -61,8 +62,11 @@ const publish = (courseId: string, versionName: string) =>
     const svc = yield* CoursePublishService;
     return yield* svc.publish({
       courseId,
-      versionName,
-      versionDescription: `${versionName} release`,
+      commitId: yield* landDraft(
+        courseId,
+        versionName,
+        `${versionName} release`
+      ),
       includeTodoLessons: true,
       placeholderFloor: ANNOUNCE_NOTHING,
     });

@@ -27,7 +27,30 @@ export const namedBranchHref = (named: NamedBranch): string =>
     ? withBranch(`/courses/${encodeURIComponent(named.courseId)}`, named.branch)
     : `/videos/${encodeURIComponent(named.videoId)}/edit`;
 
-export function NameYourBranch(props: { videoId: string }) {
+export type NameYourBranchOn =
+  | { readonly kind: "video"; readonly videoId: string }
+  | { readonly kind: "course"; readonly courseId: string };
+
+const nameBranchUrl = (on: NameYourBranchOn): string =>
+  on.kind === "video"
+    ? `/api/videos/${encodeURIComponent(on.videoId)}/name-branch`
+    : `/api/courses/${encodeURIComponent(on.courseId)}/name-branch`;
+
+const COPY = {
+  video: {
+    title: "main is read-only: name a Branch to film or edit this Video",
+    description:
+      "main is read-only. Your Branch starts from main and opens this Video on it, ready to film.",
+  },
+  course: {
+    title: "main is read-only: name a Branch to edit this Course",
+    description:
+      "main is read-only. Your Branch starts from main and opens this Course on it, ready to edit.",
+  },
+} as const;
+
+export function NameYourBranch(props: { on: NameYourBranchOn }) {
+  const copy = COPY[props.on.kind];
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -43,10 +66,7 @@ export function NameYourBranch(props: { videoId: string }) {
     setRefusal(null);
     try {
       const named = Schema.decodeUnknownSync(NamedBranch)(
-        await postAction(
-          `/api/videos/${encodeURIComponent(props.videoId)}/name-branch`,
-          form
-        )
+        await postAction(nameBranchUrl(props.on), form)
       );
       setOpen(false);
       await navigate(namedBranchHref(named));
@@ -65,7 +85,7 @@ export function NameYourBranch(props: { videoId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="main is read-only: name a Branch to film or edit this Video"
+        title={copy.title}
         className="flex items-center gap-1.5 rounded bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-500/25 dark:text-amber-300"
       >
         <GitBranch className="size-3.5" aria-hidden />
@@ -75,10 +95,7 @@ export function NameYourBranch(props: { videoId: string }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Name your Branch</DialogTitle>
-            <DialogDescription>
-              main is read-only. Your Branch starts from main and opens this
-              Video on it, ready to film.
-            </DialogDescription>
+            <DialogDescription>{copy.description}</DialogDescription>
           </DialogHeader>
           <form
             className="space-y-4"

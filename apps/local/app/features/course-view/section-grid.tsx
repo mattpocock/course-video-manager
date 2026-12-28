@@ -106,7 +106,7 @@ export function SectionGrid({
     submitEvent,
     onSectionDragEnd: handleSectionDragEnd(
       displaySections,
-      data.selectedVersion!.id
+      data.selectedVersion?.id ?? ""
     ),
     lessonSelection,
     dispatch,

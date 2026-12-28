@@ -12,6 +12,7 @@ import {
   setupPublishServiceTests,
   setupPublishableCourse as setup,
   testDb,
+  landDraft,
 } from "./course-publish-service-test-setup";
 import {
   honestRenderedDurationInSeconds,
@@ -47,13 +48,12 @@ describe("CoursePublishService — Commit before export", () => {
 
     const before = await exportHashesFor(version.id);
 
-    const { commitId, draftId } = await run(
+    const { commitId } = await run(
       Effect.gen(function* () {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
         });
@@ -62,9 +62,6 @@ describe("CoursePublishService — Commit before export", () => {
 
     expect(before).toHaveLength(1);
     expect(before[0]).toBeTruthy();
-    // Unchanged on the Draft, which stays put, and carried verbatim into the
-    // Commit that was Published.
-    expect(draftId).toBe(version.id);
     expect(commitId).not.toBe(version.id);
     expect(await exportHashesFor(version.id)).toEqual(before);
     expect(await exportHashesFor(commitId)).toEqual(before);
@@ -103,8 +100,7 @@ describe("CoursePublishService — Commit before export", () => {
         const svc = yield* CoursePublishService;
         yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
           onStageChange: (stage) => {
@@ -134,8 +130,7 @@ describe("CoursePublishService — Commit before export", () => {
         const svc = yield* CoursePublishService;
         return yield* svc.publish({
           courseId: course.id,
-          versionName: "v1.0",
-          versionDescription: "First release",
+          commitId: yield* landDraft(course.id, "v1.0", "First release"),
           includeTodoLessons: true,
           placeholderFloor: ANNOUNCE_NOTHING,
           onStageChange: (stage) => {
@@ -160,8 +155,7 @@ describe("CoursePublishService — Commit before export", () => {
       const svc = yield* CoursePublishService;
       return yield* svc.publish({
         courseId: course.id,
-        versionName: "v1.0.0",
-        versionDescription: "d",
+        commitId: yield* landDraft(course.id, "v1.0.0", "d"),
         includeTodoLessons: true,
         placeholderFloor: ANNOUNCE_NOTHING,
         onCommitted: ({ commitId }) => {
@@ -182,7 +176,7 @@ describe("CoursePublishService — Commit before export", () => {
 
   it("marks the Commit failed when export fails, and the head Publishes again once it exports", async () => {
     let encoderBroken = true;
-    const { course, version, run } = await setup({
+    const { course, run } = await setup({
       renderDurationInSeconds: (render) =>
         encoderBroken
           ? render.requestedDurationInSeconds - 5
@@ -196,8 +190,7 @@ describe("CoursePublishService — Commit before export", () => {
         yield* svc
           .publish({
             courseId: course.id,
-            versionName: "v1.0",
-            versionDescription: "First release",
+            commitId: yield* landDraft(course.id, "v1.0", "First release"),
             includeTodoLessons: true,
             placeholderFloor: ANNOUNCE_NOTHING,
             onCommitted: (committed) => {
@@ -213,11 +206,8 @@ describe("CoursePublishService — Commit before export", () => {
     );
 
     // The Commit runs first, so a failed export finds a Commit in progress.
-    // It is marked failed, never deleted, and the Draft stays where it was.
     expect(publishStatusOf(failed.commit)).toBe("failed");
-    expect(failed.versions.map((v) => v.id).sort()).toEqual(
-      [version.id, failed.commit.id].sort()
-    );
+    expect(failed.versions.map((v) => v.id)).toEqual([failed.commit.id]);
 
     encoderBroken = false;
     const landed = await run(
