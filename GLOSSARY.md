@@ -630,6 +630,10 @@ _Avoid_: Goal map, Learning graph, Diagram (that's a drawing for Clips)
 Where one goal's or Lesson's box sits on a Course's **Planning Diagram** (its x, y, width and height), or a **Section**'s colour there: one per box, keyed by the Course, the kind and the **Lineage** of the goal, Lesson or Section. A goal whose Lesson has a box is placed relative to that box, so moved to another Lesson elsewhere it keeps its spot in the new box, pulled inside it if needed. Moving a box saves its Placement; moving a Lesson's box also resaves its goals' Placements, since they stay where they were on the canvas. The last save wins: it has no **Rev**. A box is drawn only where the shown Draft has a goal or Lesson of that Lineage; a Placement whose Lineage the Draft lacks draws nothing and is kept, so the box comes back where it was if the Lineage does. Remove from Diagram deletes the box's Placement; deleting the goal or Lesson keeps it.
 _Avoid_: Position, Layout (the whole canvas)
 
+**Scribbles**:
+What a Course's **Planning Diagram** stores as a drawing: its notes, rectangles, drawings and free arrows (to a note, a rectangle, a box or nothing), shared by every Draft and Branch, with a **Rev**. Never a goal or Lesson box, an arrow between goals, or a colour. A free arrow bound to a box the shown Draft doesn't draw is shown unbound at its last end point, and bound again when the box is back.
+_Avoid_: Canvas document, Layout (that includes the Placements)
+
 **Unplaced Goal**:
 A **Learning Goal** with no box on the **Planning Diagram**.
 _Avoid_: Parked, Stashed, Unassigned

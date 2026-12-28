@@ -1,6 +1,6 @@
 import type { TLBaseShape, TLShape } from "tldraw";
 
-import { LEARNING_GOAL_SHAPE_TYPE } from "@cvm/core/lib/planning-goal-boxes";
+import { LEARNING_GOAL_SHAPE_TYPE } from "@cvm/core/lib/planning-scribbles";
 
 export { LEARNING_GOAL_SHAPE_TYPE };
 

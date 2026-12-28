@@ -24,8 +24,11 @@ import {
 } from "./lesson-videos";
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import { PlanningRuntimeProvider } from "./planning-context";
-import { loadCanvasDocument, loadPlacedCanvas } from "./planning-persistence";
-import type { PlacementStore } from "@/packages/planning-diagram/placement-store";
+import { loadPlacedCanvas } from "./planning-persistence";
+import {
+  createPlacementStore,
+  type PlacementStore,
+} from "@/packages/planning-diagram/placement-store";
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
   createPlanningRuntime,
@@ -137,6 +140,17 @@ export const nextFrame = () =>
 
 export const nextId = () => `new-${++ids}`;
 let ids = 0;
+let lastPlacements: PlacementStore | null = null;
+const inMemoryPlacements = () =>
+  createPlacementStore({
+    saved: [],
+    database: { write: () => Promise.resolve() },
+    onFailed: (error) => {
+      throw error;
+    },
+    delayMs: 0,
+  });
+
 export async function openDiagram(): Promise<PlanningStore> {
   return openDiagramOn(createInMemoryPlanningStore(seed, { newId: nextId }));
 }
@@ -155,16 +169,17 @@ export async function openDiagramOn<Store extends PlanningStore>(
   editor.run(() => editor.deleteShapes([...editor.getCurrentPageShapeIds()]), {
     history: "ignore",
   });
-  if (options.placements) {
-    loadPlacedCanvas(
-      editor,
-      options.document ?? null,
-      store.getState(),
-      options.placements
-    );
-  } else if (options.document) {
-    loadCanvasDocument(editor, options.document, store.getState());
-  }
+  const placements =
+    options.placements ??
+    (options.document ? lastPlacements : null) ??
+    inMemoryPlacements();
+  lastPlacements = placements;
+  loadPlacedCanvas(
+    editor,
+    options.document ?? null,
+    store.getState(),
+    placements
+  );
   loops = [];
   deleteRequests = [];
   addVideoRequests = [];
@@ -178,7 +193,7 @@ export async function openDiagramOn<Store extends PlanningStore>(
     onLessonDeleteRefused: () => {},
     descriptions: options.descriptions,
     videos: lessonVideos,
-    placements: options.placements,
+    placements,
   });
   if (!options.document && !options.placements) runtime.layOutEverything();
   editor.clearHistory();

@@ -253,8 +253,6 @@ describe("Placements on the Planning Diagram", () => {
     ).toEqual(["a", "b"]);
     expect(lessonBoxes(editor)).toHaveLength(1);
     const drift = runtime?.drift.get();
-    expect(drift?.deletedGoalBoxes).toEqual([]);
-    expect(drift?.deletedLessonBoxes).toEqual([]);
     expect(drift?.unplacedGoals).toEqual([]);
     expect(routes.writes).toEqual([]);
   });
@@ -295,12 +293,6 @@ describe("a goal's box inside its Lesson's box", () => {
       h: 112,
     },
   ];
-
-  const lessonBox = () => {
-    const [box] = lessonBoxes(editor);
-    if (!box) throw new Error("no Lesson box");
-    return box;
-  };
 
   it("is drawn on the page at its Placement, which is relative to the box", async () => {
     await open(fakePlacementRoutes(away));
@@ -425,89 +417,5 @@ describe("a goal's box inside its Lesson's box", () => {
     expect(
       routes.rows().find((p) => p.lineageId === "goal-c-lineage")
     ).toMatchObject({ x: 200, y: 250 });
-  });
-
-  const legacyDocument = (goal: { parentId: string; x: number; y: number }) => {
-    const document = readCanvasDocument(editor);
-    const store = Object.fromEntries(
-      Object.entries(document.store).map(([id, record]) => {
-        if (id === boxOf("a").id) return [id, { ...Object(record), ...goal }];
-        if (id === boxOf("b").id)
-          return [
-            id,
-            { ...Object(record), parentId: lessonBox().id, x: 40, y: 220 },
-          ];
-        if (id === "document:document")
-          return [id, { ...Object(record), meta: {} }];
-        return [id, record];
-      })
-    );
-    return { ...document, store };
-  };
-
-  const reopen = async (
-    saved: readonly SavedPlacement[],
-    document: PlanningDocument
-  ) => {
-    const routes = fakePlacementRoutes(saved);
-    const placements = createPlacementStore({
-      saved: routes.rows(),
-      database: routes.database,
-      onFailed: (error) => {
-        throw error;
-      },
-      delayMs: 0,
-    });
-    await openDiagramOn(createInMemoryPlanningStore(draft, { newId: nextId }), {
-      placements,
-      document,
-    });
-    for (let i = 0; i < 4; i++) await nextFrame();
-    placements.flush();
-    await placements.settled();
-    return routes;
-  };
-
-  it("saved as a child of the box, before goals left it, is drawn on the page with no write", async () => {
-    await open(fakePlacementRoutes(away));
-    const nested = legacyDocument({ parentId: lessonBox().id, x: 40, y: 80 });
-
-    const routes = await reopen(away, nested);
-
-    expect(boxOf("a")).toMatchObject({
-      parentId: editor.getCurrentPageId(),
-      x: 1040,
-      y: 580,
-    });
-    expect(routes.writes).toEqual([]);
-  });
-
-  it("saved on the page before goals were children is turned relative on first open", async () => {
-    await open(fakePlacementRoutes(away));
-    const onPage = { x: 1040, y: 580 };
-    const legacy = legacyDocument({
-      parentId: editor.getCurrentPageId(),
-      ...onPage,
-    });
-
-    const routes = await reopen(
-      away.map((p) =>
-        p.lineageId === "goal-a-lineage" ? { ...p, ...onPage } : p
-      ),
-      legacy
-    );
-
-    expect(boxOf("a")).toMatchObject({
-      parentId: editor.getCurrentPageId(),
-      ...onPage,
-    });
-    expect(routes.writes).toEqual([
-      {
-        type: "place",
-        kind: "goal",
-        id: "a",
-        spot: { x: 40, y: 80, w: 260, h: 112 },
-      },
-    ]);
   });
 });

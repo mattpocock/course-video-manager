@@ -4,6 +4,7 @@ import {
   type TLCreateShapePartial,
   type TLShapeId,
 } from "tldraw";
+import { scribblesOf } from "@cvm/core/lib/planning-scribbles";
 import type { PlanningDocument } from "@/packages/planning-diagram/document-store";
 import type {
   BoxKind,
@@ -122,6 +123,55 @@ export function rekeyBoxes(
   return { ...document, store };
 }
 
+const numberOr = (value: unknown, fallback: number) =>
+  typeof value === "number" ? value : fallback;
+
+export function legacyBoxPlacements(
+  legacy: PlanningDocument,
+  state: PlanningState
+): {
+  placements: { box: PlacedBox; spot: BoxSpot }[];
+  scribbles: PlanningDocument;
+} {
+  const document = rekeyBoxes(legacy, state);
+  const records = document.store;
+  const lessonBoxIdOf = new Map(
+    state.lessons.map((lesson) => [lesson.id, lessonBoxShapeId(lesson)])
+  );
+  const placements = Object.values(records).flatMap((record) => {
+    const box = rowOfRecord(record, state);
+    if (!box?.row || !isRecord(record)) return [];
+    const props = isRecord(record["props"]) ? record["props"] : {};
+    let x = numberOr(record["x"], 0);
+    let y = numberOr(record["y"], 0);
+    const parentId = record["parentId"];
+    const onPage = typeof parentId === "string" && parentId.startsWith("page:");
+    const lessonId =
+      box.kind === "goal"
+        ? state.goals.find((g) => g.id === box.row?.id)?.lessonId
+        : null;
+    const lessonBox = lessonId
+      ? records[lessonBoxIdOf.get(lessonId) ?? ""]
+      : undefined;
+    if (onPage && isRecord(lessonBox)) {
+      x -= numberOr(lessonBox["x"], 0);
+      y -= numberOr(lessonBox["y"], 0);
+    }
+    return [
+      {
+        box: { kind: box.kind, lineageId: lineageOf(box.row), id: box.row.id },
+        spot: {
+          x,
+          y,
+          w: numberOr(props["w"], 0),
+          h: numberOr(props["h"], 0),
+        },
+      },
+    ];
+  });
+  return { placements, scribbles: scribblesOf(document) };
+}
+
 const spotOf = (shape: BoxShape): BoxSpot => ({
   x: shape.x,
   y: shape.y,
@@ -165,83 +215,6 @@ export function savedSpotOf(
   return { ...spot, x: spot.x - origin.x, y: spot.y - origin.y };
 }
 
-export const GOAL_BOXES_ON_PAGE = "goalBoxesOnPage";
-
-export interface FlattenedDocument {
-  document: PlanningDocument;
-  placedOnPage: ReadonlySet<string>;
-}
-
-export function flattenGoalBoxes(
-  document: PlanningDocument
-): FlattenedDocument {
-  const records = document.store;
-  const documentRecord = records["document:document"];
-  const meta = isRecord(documentRecord) ? documentRecord["meta"] : undefined;
-  const flat = isRecord(meta) && meta[GOAL_BOXES_ON_PAGE] === true;
-  const placedOnPage = new Set<string>();
-  interface PageOrigin {
-    x: number;
-    y: number;
-    pageId: unknown;
-  }
-  const pageOrigin = (parentId: unknown, seen: Set<unknown>): PageOrigin => {
-    const parent = typeof parentId === "string" ? records[parentId] : undefined;
-    if (
-      !isRecord(parent) ||
-      parent["typeName"] !== "shape" ||
-      seen.has(parentId)
-    )
-      return { x: 0, y: 0, pageId: parentId };
-    seen.add(parentId);
-    const above = pageOrigin(parent["parentId"], seen);
-    const own = (key: "x" | "y") =>
-      typeof parent[key] === "number" ? parent[key] : 0;
-    return {
-      x: above.x + own("x"),
-      y: above.y + own("y"),
-      pageId: above.pageId,
-    };
-  };
-  const store = Object.fromEntries(
-    Object.entries(records).map(([id, record]) => {
-      if (
-        !isRecord(record) ||
-        record["typeName"] !== "shape" ||
-        record["type"] !== LEARNING_GOAL_SHAPE_TYPE
-      )
-        return [id, record];
-      const props = record["props"];
-      const parentId = record["parentId"];
-      const parent =
-        typeof parentId === "string" ? records[parentId] : undefined;
-      if (!isRecord(parent) || parent["typeName"] !== "shape") {
-        if (!flat && isRecord(props) && typeof props["goalId"] === "string")
-          placedOnPage.add(props["goalId"]);
-        return [id, record];
-      }
-      const origin = pageOrigin(parentId, new Set());
-      const at = (key: "x" | "y") => {
-        const own = record[key];
-        return typeof own === "number" ? own + origin[key] : own;
-      };
-      return [
-        id,
-        { ...record, parentId: origin.pageId, x: at("x"), y: at("y") },
-      ];
-    })
-  );
-  return { document: { ...document, store }, placedOnPage };
-}
-
-export function markGoalBoxesOnPage(editor: Editor) {
-  const { meta } = editor.getDocumentSettings();
-  if (meta[GOAL_BOXES_ON_PAGE] === true) return;
-  editor.updateDocumentSettings({
-    meta: { ...meta, [GOAL_BOXES_ON_PAGE]: true },
-  });
-}
-
 const placedBoxOf = (
   shape: BoxShape,
   state: PlanningState
@@ -261,10 +234,8 @@ const placedBoxOf = (
 export function placeBoxes(
   editor: Editor,
   state: PlanningState,
-  placements: PlacementStore,
-  options: { adoptUnplaced: boolean; placedOnPage?: ReadonlySet<string> }
+  placements: PlacementStore
 ) {
-  const placedOnPage = options.placedOnPage ?? new Set<string>();
   const boxes = editor.getCurrentPageShapes().filter(isBox);
   const drawn = new Set(boxes.map((box) => box.id));
   const updateOf = (shape: BoxShape, spot: BoxSpot) =>
@@ -283,10 +254,7 @@ export function placeBoxes(
     const box = placedBoxOf(shape, state);
     if (!box) return [];
     const spot = placements.spot(box.kind, box.lineageId);
-    if (!spot) {
-      if (options.adoptUnplaced) placements.place(box, spotOf(shape));
-      return [];
-    }
+    if (!spot) return [];
     return updateOf(shape, spot);
   });
   const lessons = state.lessons.flatMap(
@@ -316,7 +284,6 @@ export function placeBoxes(
   const placeGoals = () => {
     const origins = lessonBoxOrigins(editor);
     const onCanvas = (goalId: string, spot: BoxSpot): BoxSpot => {
-      if (placedOnPage.has(goalId)) return spot;
       const origin = goalOrigin(origins, state, goalId);
       return { ...spot, x: spot.x + origin.x, y: spot.y + origin.y };
     };
@@ -324,11 +291,7 @@ export function placeBoxes(
       const box = placedBoxOf(shape, state);
       if (!box) return [];
       const spot = placements.spot(box.kind, box.lineageId);
-      if (!spot) {
-        if (options.adoptUnplaced)
-          placements.place(box, savedSpotOf(editor, state, shape));
-        return [];
-      }
+      if (!spot) return [];
       return updateOf(shape, onCanvas(shape.props.goalId, spot));
     });
     const goals = state.goals.flatMap(

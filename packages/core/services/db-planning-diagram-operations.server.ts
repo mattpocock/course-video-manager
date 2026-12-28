@@ -9,6 +9,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { staleWriteMessage } from "./stale-write-message.js";
 import { createPlanningPlacementOperations } from "./db-planning-placement-operations.server.js";
+import { scribblesOf } from "../lib/planning-scribbles.js";
 import { recordEdit } from "./edit-log.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
 
@@ -54,17 +55,18 @@ const createPlanningDiagramOperations = (db: Database) => {
     );
     return {
       courseId,
-      document: row?.document ?? null,
+      document: row ? scribblesOf(row.document) : null,
       rev: row?.rev ?? 0,
     } satisfies PlanningDiagramDocument;
   });
 
   const savePlanningDiagram = Effect.fn("savePlanningDiagram")(function* (
     courseId: string,
-    document: unknown,
+    sent: unknown,
     expectedRev: number
   ) {
     yield* requireCourse(courseId);
+    const document = scribblesOf(sent);
     const bumped = sql`${planningDiagrams.rev} + 1`;
     const saved = yield* makeDbCall(() =>
       expectedRev === 0
