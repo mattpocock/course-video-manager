@@ -64,7 +64,7 @@ const ALLOWED: Record<Action, Subject[]> = {
   "course.read": withAgents(MEMBERS),
   "draft.edit": withAgents(MERGERS),
   "commit.create": withAgents(MERGERS),
-  revert: withAgents(MERGERS),
+  revert: withAgents(MEMBERS),
   publish: PUBLISHERS,
   "change-request.open": withAgents(MEMBERS),
   "change-request.merge": MERGERS,

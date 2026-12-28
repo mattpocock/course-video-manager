@@ -24,7 +24,7 @@ import {
 import { loadTreeSnapshot } from "./tree-snapshot.server.js";
 import {
   tryDb,
-  OWNED_FIELDS,
+  isOwnedField,
   isClipChildField,
   EDIT_KIND,
   updateRow,
@@ -171,7 +171,7 @@ const replaceOwnedFields = (tx: Database, plan: Plan, written: TreeSnapshot) =>
       if (held === undefined || side === undefined) continue;
       const differing = Object.keys(entity.fields).filter(
         (field) =>
-          OWNED_FIELDS.has(field) &&
+          isOwnedField(entity.kind, field) &&
           entity.fields[field] !== held.fields[field] &&
           entity.fields[field] === side.fields[field]
       );

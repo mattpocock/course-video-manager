@@ -1,47 +1,19 @@
-export interface RevertTarget {
-  readonly headId: string;
-  readonly headName: string;
-  readonly parentName: string;
-}
-
-export interface RevertActionInput {
-  readonly target: RevertTarget | null;
-  readonly draftHasChanges: boolean;
-  readonly publishInProgress: boolean;
-  readonly publishRunning: boolean;
-  readonly reverting: boolean;
-}
-
-export type RevertAction =
-  | { readonly kind: "hidden" }
+export type CommitListRevertResult =
   | {
-      readonly kind: "shown";
-      readonly label: string;
-      readonly enabled: boolean;
-      readonly blocked: string | null;
-    };
-
-const blockedBy = (input: RevertActionInput): string | null => {
-  if (input.publishInProgress || input.publishRunning) {
-    return "A Publish is in progress. Revert once it has finished.";
-  }
-  if (input.draftHasChanges) {
-    return "The Draft has uncommitted changes, and a Revert rewrites the Draft. Commit them first.";
-  }
-  return null;
-};
-
-export const decideRevertAction = (input: RevertActionInput): RevertAction => {
-  if (input.target === null) return { kind: "hidden" };
-  const blocked = blockedBy(input);
-  return {
-    kind: "shown",
-    label: input.reverting ? "Reverting…" : `Revert ${input.target.headName}`,
-    enabled: blocked === null && !input.reverting,
-    blocked,
-  };
-};
-
-export type PublishPageRevertResult =
-  | { readonly reverted: { readonly id: string; readonly name: string } }
+      readonly reverted: {
+        readonly branch: string;
+        readonly changeRequestId: string;
+        readonly conflicts: number;
+      };
+    }
   | { readonly refused: string };
+
+export const revertConfirmDescription = (commitName: string) =>
+  `This undoes "${commitName}" and keeps every Commit after it. It makes a new Branch holding the Revert and opens a Change Request for it; main changes only when someone with Can Merge merges that Change Request. What "${commitName}" added is archived, what it archived comes back, and what it edited goes back. Any Conflicts with later Commits wait on the Branch.`;
+
+export const revertOutcome = (result: CommitListRevertResult): string =>
+  "refused" in result
+    ? result.refused
+    : result.reverted.conflicts === 0
+      ? `Reverted on Branch ${result.reverted.branch}. Its Change Request is open.`
+      : `Reverted on Branch ${result.reverted.branch}, with ${result.reverted.conflicts} ${result.reverted.conflicts === 1 ? "Conflict" : "Conflicts"} to resolve there. Its Change Request is open.`;
