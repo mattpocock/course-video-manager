@@ -25,6 +25,8 @@ import {
   type JobContext,
 } from "./job-kind";
 import { makeKindCleanup } from "./kind-cleanup";
+import { makeRunAsStarter } from "./job-starter";
+import type { ActingUser } from "@cvm/core/services/acting-user";
 import { makeLeaseRenewal } from "./lease-renewal";
 import { settleCancelled } from "./settle-cancelled";
 import { retryingSettleOps } from "./settle-retry";
@@ -125,8 +127,16 @@ export const runSidecar = <R>(opts: {
   /** Starts the socket once the lease is held; it is closed first on the way out. */
   readonly serve: (
     handle: SidecarHandle
-  ) => Effect.Effect<void, unknown, Scope.Scope | JobOperationsService>;
-}): Effect.Effect<SidecarOutcome, unknown, JobOperationsService | R> =>
+  ) => Effect.Effect<
+    void,
+    unknown,
+    Scope.Scope | JobOperationsService | ActingUser
+  >;
+}): Effect.Effect<
+  SidecarOutcome,
+  unknown,
+  JobOperationsService | ActingUser | R
+> =>
   Effect.scoped(
     Effect.gen(function* () {
       const { identity, registry, timing, stop } = opts;
@@ -212,10 +222,14 @@ export const runSidecar = <R>(opts: {
       const kindOf = (name: string) =>
         Object.hasOwn(registry, name) ? registry[name] : undefined;
 
-      const enqueue = enqueueThrough({ registry, ops, then: nudge });
+      const runAsStarter = makeRunAsStarter({
+        ops,
+        enqueueAs: (actingUser) =>
+          enqueueThrough({ registry, ops, then: nudge, actingUser }),
+      });
 
       const { afterLostRun, afterFinalFailure, afterRecovered, endedForGood } =
-        makeKindCleanup({ kindOf, enqueue });
+        makeKindCleanup({ kindOf, runAsStarter });
 
       const settle = (job: Job, exit: Exit.Exit<void, unknown>) =>
         Exit.match(exit, {
@@ -334,7 +348,7 @@ export const runSidecar = <R>(opts: {
             const kind = Object.hasOwn(registry, job.kind)
               ? registry[job.kind]
               : undefined;
-            const ctx: JobContext = {
+            const ctxWith = (enqueue: JobContext["enqueue"]): JobContext => ({
               jobId: job.id,
               attempt: job.attempt,
               maxAttempts: job.maxAttempts,
@@ -346,14 +360,16 @@ export const runSidecar = <R>(opts: {
                     logCause("job: could not record an event")
                   ),
               enqueue,
-            };
+            });
             yield* Effect.logInfo("job started", {
               title: job.title,
               lane,
               maxAttempts: job.maxAttempts,
             });
             const work = kind
-              ? kind.runRaw(job.params, ctx)
+              ? runAsStarter(job)((enqueue) =>
+                  kind.runRaw(job.params, ctxWith(enqueue))
+                )
               : Effect.fail(
                   new UnknownJobKindError({
                     kind: job.kind,

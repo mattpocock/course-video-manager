@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { describe, expect, it } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer, Option, Queue } from "effect";
@@ -29,7 +30,8 @@ beforeEach(async () => {
 
 const layer = () =>
   JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+    Layer.merge(ActingUser.test)
   );
 
 const run = (statement: ReturnType<typeof sql>) =>

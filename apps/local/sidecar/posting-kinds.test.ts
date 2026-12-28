@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -153,7 +154,8 @@ afterEach(() => {
 const layer = () =>
   Layer.mergeAll(
     JobOperationsService.Default.pipe(
-      Layer.provide(Layer.succeed(DrizzleService, testDb as any))
+      Layer.provide(Layer.succeed(DrizzleService, testDb as any)),
+      Layer.merge(ActingUser.test)
     ),
     Logger.replace(
       Logger.defaultLogger,
