@@ -127,10 +127,7 @@ export const action = makeAction({
       };
       if (form.intent === "add") {
         const added = yield* members.addMember(input);
-        return {
-          error: null,
-          added: added.displayName,
-        } satisfies ActionResult;
+        return { error: null, added: added.user } satisfies ActionResult;
       }
       if (form.intent === "set") yield* members.setMemberRights(input);
       if (form.intent === "remove") yield* members.removeMember(input);
@@ -436,6 +433,7 @@ function MembersCard({
 }) {
   const fetcher = useFetcher<ActionResult>();
   const result = fetcher.state === "idle" ? fetcher.data : undefined;
+  const added = members.find((m) => m.user === result?.added);
   return (
     <Card>
       <CardHeader>
@@ -453,9 +451,9 @@ function MembersCard({
             fetcher={fetcher}
           />
           <InlineError error={result?.error} />
-          {result?.added !== undefined && result.error === null && (
+          {added !== undefined && (
             <p role="status" className="text-sm text-green-600">
-              Added {result.added}.
+              Added {added.displayName}.
             </p>
           )}
         </div>
@@ -587,7 +585,7 @@ export default function CourseMembers(props: Route.ComponentProps) {
   const { course } = page;
   return (
     <div className="flex-1 overflow-y-auto bg-background text-foreground">
-      <div className="p-8 max-w-3xl space-y-8">
+      <div className="p-8 max-w-4xl space-y-8">
         <div>
           <Link to={`/courses/${course.id}`}>
             <Button variant="ghost" size="sm" className="mb-4 -ml-2">
