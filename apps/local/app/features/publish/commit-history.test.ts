@@ -57,4 +57,16 @@ describe("the publish page's Commit list", () => {
       createdAt: "2026-12-01T00:00:00.000Z",
     });
   });
+
+  it("offers a Revert only for a Commit with a parent to go back to", () => {
+    const rows = toCommitHistory([
+      commit({ id: "c2", parents: [{ parentId: "c1" }] }),
+      commit({ parents: [] }),
+    ]);
+
+    expect(rows.map((r) => [r.id, r.revertable])).toEqual([
+      ["c2", true],
+      ["c1", false],
+    ]);
+  });
 });

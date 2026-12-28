@@ -263,22 +263,29 @@ describe("Editing a Thumbnail", () => {
 
   it("lets a Revert restore the image the Commit had", async () => {
     const { course, video, thumbnail } = await seedDraftThumbnail();
-    const draftId = only(
-      await testDb
-        .select({ id: schema.commits.id })
-        .from(schema.commits)
-        .where(eq(schema.commits.repoId, course.id))
-    ).id;
     await commit(course.id, "v1");
     await edit(thumbnail.id);
     const v2 = await commit(course.id, "v2");
 
-    await run(
-      Effect.flatMap(CommitOperationsService, (ops) =>
-        ops.revertHeadCommit({ courseId: course.id, commitId: v2.id })
-      )
+    const { branch } = await run(
+      Effect.flatMap(CommitOperationsService, (ops) => ops.revertCommit(v2.id))
     );
 
+    const draftId = only(
+      await testDb
+        .select({ id: schema.commits.id })
+        .from(schema.commits)
+        .innerJoin(
+          schema.branches,
+          eq(schema.branches.id, schema.commits.branchId)
+        )
+        .where(
+          and(
+            eq(schema.branches.name, branch),
+            eq(schema.commits.commitState, "draft")
+          )
+        )
+    ).id;
     const restored = only(await thumbnailsIn(draftId, video.lineageId));
     expect(imagesOf(restored)).toEqual(V1);
   });

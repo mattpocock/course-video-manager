@@ -10,12 +10,12 @@ import {
   runExit,
   only,
   commit,
-  revert,
+  revertedDraft,
   seedCourse,
   testDb,
   useRevertTestDb,
   type Seed,
-} from "./revert-head-commit-test-harness.js";
+} from "./commit-revert-test-harness.js";
 
 useRevertTestDb();
 
@@ -29,12 +29,6 @@ const addGoal = async (seed: Seed, title: string, order: number) =>
       .values({ commitId: seed.draft.id, lessonId: seed.kept.id, title, order })
       .returning()
   );
-
-const liveDraftGoals = (seed: Seed) =>
-  testDb.query.learningGoals.findMany({
-    where: (g, { and, eq }) =>
-      and(eq(g.commitId, seed.draft.id), eq(g.archived, false)),
-  });
 
 const at = (placement: Placement) =>
   placement.kind === "section"
@@ -120,11 +114,16 @@ describe("Placements", () => {
       .update(schema.learningGoals)
       .set({ title: "First, reworded" })
       .where(eq(schema.learningGoals.id, first.id));
-    await commit(seed.course.id, "v2");
+    const v2 = await commit(seed.course.id, "v2");
 
-    await run(revert({ courseId: seed.course.id }));
+    const { draftId } = await revertedDraft(v2.id);
 
-    const restored = only(await liveDraftGoals(seed));
+    const restored = only(
+      await testDb.query.learningGoals.findMany({
+        where: (g, { and, eq }) =>
+          and(eq(g.commitId, draftId), eq(g.archived, false)),
+      })
+    );
     expect(restored.id).not.toBe(first.id);
     expect(restored.title).toBe("First");
     expect(

@@ -48,10 +48,9 @@ import { isCommit, publishStatusOf } from "@cvm/core/services/commit";
 import { commitFromPublishPage } from "@/services/publish-page-commit.server";
 import { previewRelease } from "@/services/publish-preview.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
-import { RevertPanel } from "@/features/publish/revert-panel";
 import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
 import { toCommitHistory } from "@/features/publish/commit-history";
-import { revertFromPublishPage } from "@/services/publish-page-revert.server";
+import { revertFromCommitList } from "@/services/publish-page-revert.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -109,16 +108,6 @@ export const loader = makeLoader({
                 },
               };
             });
-
-      const parentCommit = commits[1] ?? null;
-      const revertTarget =
-        headCommit === null || parentCommit === null
-          ? null
-          : {
-              headId: headCommit.id,
-              headName: headCommit.name,
-              parentName: parentCommit.name,
-            };
 
       // The previous release's name (commits are sorted newest first).
       const previousVersion =
@@ -204,7 +193,6 @@ export const loader = makeLoader({
         course,
         inProgressPublish,
         draft: draftMeta,
-        draftHasChanges: draft.hasChanges,
         head:
           head === null
             ? null
@@ -218,7 +206,6 @@ export const loader = makeLoader({
                       }
                     : null,
               },
-        revertTarget,
         commitHistory: toCommitHistory(commits),
         previousVersionName: previousVersion?.name ?? null,
         withTodo: pagePosition(withTodo, true),
@@ -257,8 +244,7 @@ export const action = makeAction({
         });
       }
       if (intent === "revert") {
-        return yield* revertFromPublishPage({
-          courseId,
+        return yield* revertFromCommitList({
           commitId: typeof commitId === "string" ? commitId : "",
           confirmed: confirmed === "yes",
         });
@@ -276,9 +262,7 @@ export default function Component(props: Route.ComponentProps) {
     inProgressPublish,
     previousVersionName,
     draft,
-    draftHasChanges,
     head,
-    revertTarget,
     commitHistory,
     withTodo,
     withoutTodo,
@@ -540,19 +524,12 @@ export default function Component(props: Route.ComponentProps) {
           onPublish={handlePublishHead}
         />
 
-        <RevertPanel
-          target={revertTarget}
-          draftHasChanges={draftHasChanges}
-          publishInProgress={inProgressPublish !== null}
-          publishRunning={publishRunning}
-        />
-
         <CommitPanel
           description={description}
           publishRunning={publishRunning}
         />
 
-        <CommitHistoryPanel commits={commitHistory} />
+        <CommitHistoryPanel courseId={course.id} commits={commitHistory} />
       </div>
     </div>
   );

@@ -9,12 +9,12 @@ import {
   run,
   only,
   commit,
-  revert,
+  revertedDraft,
   seedCourse,
   testDb,
   useRevertTestDb,
   type Seed,
-} from "./revert-head-commit-test-harness.js";
+} from "./commit-revert-test-harness.js";
 import { ActingUser } from "./acting-user.js";
 
 useRevertTestDb();
@@ -156,43 +156,41 @@ describe("Lesson Dependencies across copies", () => {
       .update(schema.lessons)
       .set({ dependencies: [] })
       .where(eq(schema.lessons.id, seed.doomed.id));
-    await commit(seed.course.id, "v2");
-    return run(revert({ courseId: seed.course.id }));
+    const v2 = await commit(seed.course.id, "v2");
+    return revertedDraft(v2.id);
   };
 
-  it("a Revert restores the Draft's dependencies onto the Draft's own Lessons", async () => {
+  it("a Revert restores the dependencies onto the revert Branch's own Lessons", async () => {
     const seed = await seedWhereSetupDependsOnWelcome();
 
-    const { commit: reverted } = await reviseAndRevert(seed);
+    const { commit: reverted, draftId } = await reviseAndRevert(seed);
 
-    expect(await dependencyTitlesByLessonTitle(seed.draft.id)).toEqual({
+    expect(await dependencyTitlesByLessonTitle(draftId)).toEqual({
       "01.01-welcome": [],
       "01.02-setup": ["01.01-welcome"],
     });
+    const lessons = await lessonsIn(draftId);
+    const welcome = only(lessons.filter((l) => l.title === "01.01-welcome"));
     expect(
-      only(
-        (await lessonsIn(seed.draft.id)).filter(
-          (l) => l.title === "01.02-setup"
-        )
-      ).dependencies
-    ).toEqual([seed.kept.id]);
-    expect(await dependencyTitlesByLessonTitle(reverted.id)).toEqual({
+      only(lessons.filter((l) => l.title === "01.02-setup")).dependencies
+    ).toEqual([welcome.id]);
+    expect(await dependencyTitlesByLessonTitle(reverted?.id ?? "")).toEqual({
       "01.01-welcome": [],
       "01.02-setup": ["01.01-welcome"],
     });
   });
 
-  it("a Revert that brings back a removed Lesson points dependencies at its new Draft row", async () => {
+  it("a Revert that brings back a removed Lesson points dependencies at its new Branch row", async () => {
     const seed = await seedWhereSetupDependsOnWelcome();
     await commit(seed.course.id, "v1");
     await testDb
       .delete(schema.lessons)
       .where(eq(schema.lessons.id, seed.kept.id));
-    await commit(seed.course.id, "v2");
+    const v2 = await commit(seed.course.id, "v2");
 
-    await run(revert({ courseId: seed.course.id }));
+    const { draftId } = await revertedDraft(v2.id);
 
-    expect(await dependencyTitlesByLessonTitle(seed.draft.id)).toEqual({
+    expect(await dependencyTitlesByLessonTitle(draftId)).toEqual({
       "01.01-welcome": [],
       "01.02-setup": ["01.01-welcome"],
     });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "@effect/vitest";
 import { beforeAll, beforeEach } from "vitest";
-import { Effect, Either, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { ClipMockupOperationsService } from "./db-clip-mockup-operations.server.js";
@@ -73,7 +73,7 @@ const seed = () =>
 
 describe("Clip Mockup writes and the Draft guard", () => {
   it.effect(
-    "a Clip Mockup edited after the head Commit makes a Revert refuse with uncommitted-changes",
+    "a Clip Mockup edited after the head Commit leaves the Draft with uncommitted changes",
     () =>
       Effect.gen(function* () {
         const { course, video } = yield* seed();
@@ -121,15 +121,9 @@ describe("Clip Mockup writes and the Draft guard", () => {
         yield* mockups.updateClipMockups([
           { id: mockup.id, expectedRev: "unchecked", say: { line: "Hello" } },
         ]);
-        const result = yield* commits
-          .revertHeadCommit({ courseId: course.id })
-          .pipe(Effect.either);
+        const draft = yield* commits.getDraft(course.id);
 
-        expect(
-          Either.isLeft(result) &&
-            result.left._tag === "RevertRefusedError" &&
-            result.left.reason
-        ).toBe("uncommitted-changes");
+        expect(draft?.hasChanges).toBe(true);
       }).pipe(Effect.provide(testLayer))
   );
 });

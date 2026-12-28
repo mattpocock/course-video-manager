@@ -102,7 +102,7 @@ Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, t
 _Avoid_: Deploy, Push, Rollback
 
 **Revert**:
-A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Only the **Main Branch**'s head can be reverted for now, so a Revert holds its parent's content. A Revert can itself be reverted. To undo a release, Revert, then Publish the new head. Reverting rewrites the **Draft** to match, so it waits until the Draft has no uncommitted changes.
+A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Any Commit in the **Main Branch**'s history can be reverted: a merged **Change Request**'s **Merge Commit** (undoing the whole Change Request) or one Commit from inside it. It is a **Merge** with the reverted Commit as **Merge Base**, `main`'s head as ours and the reverted Commit's first parent as theirs, put on a new **Branch** `revert-<short id>` owned by the **Acting User**, as a Commit named after the reverted one, with a Change Request opened for it. Any **Member** may revert; `main` moves only when someone with **Can Merge** merges that Change Request. **Conflicts** with later Commits wait on the revert Branch and are resolved like any other. What the reverted Commit added is archived, never hard-deleted, and archived Clips and Clip Mockup comments are kept. A Revert can itself be reverted. To undo a release, Revert, merge, then Publish the new head.
 _Avoid_: Rollback, Restore, Undo
 
 **Publish Status**:
@@ -669,7 +669,7 @@ A **Person** on a Course, granted by an **Admin**. A Member may read the Course 
 _Avoid_: Collaborator, Contributor, Participant
 
 **Rights**:
-What a **Member** may do on their Course beyond reading it: **Can Merge** (edit the **Draft**, Commit and Revert; until Branches exist, the Draft is the Main Branch's) and **Can Publish** (Publish). Each is granted and removed per Member, and each change is an **Edit** (`grant` or `revoke`). Everything not Course-scoped is Admin-only. One `authorize(user, action)` decides every act.
+What a **Member** may do on their Course beyond reading it: **Can Merge** (edit the **Draft** and Commit, until Branches exist the Draft is the Main Branch's; and merge a **Change Request**, a Revert's included) and **Can Publish** (Publish). Each is granted and removed per Member, and each change is an **Edit** (`grant` or `revoke`). Everything not Course-scoped is Admin-only. One `authorize(user, action)` decides every act.
 _Avoid_: Permissions, Roles, Scopes
 
 **Edit Log**:

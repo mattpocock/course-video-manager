@@ -1,9 +1,10 @@
 import { beforeAll, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { ClipOperationsService } from "./db-clip-operations.server.js";
+import { BranchOperationsService } from "./db-branch-operations.server.js";
 import { DrizzleService } from "./drizzle-service.server.js";
 import {
   createTestDb,
@@ -18,6 +19,7 @@ type Services =
   | CommitOperationsService
   | LessonSectionOperationsService
   | ClipOperationsService
+  | BranchOperationsService
   | ActingUser;
 let layer: Layer.Layer<Services>;
 
@@ -29,7 +31,8 @@ export const useRevertTestDb = () => {
       ActingUser.test,
       CommitOperationsService.Default,
       LessonSectionOperationsService.Default,
-      ClipOperationsService.Default
+      ClipOperationsService.Default,
+      BranchOperationsService.Default
     ).pipe(Layer.provide(drizzle));
   });
 
@@ -57,13 +60,34 @@ export const commit = (courseId: string, name: string) =>
     )
   ).then(({ commit }) => commit);
 
-export const revert = (input: {
-  courseId: string;
-  commitId?: string;
-  name?: string;
-  description?: string;
-}) =>
-  Effect.flatMap(CommitOperationsService, (svc) => svc.revertHeadCommit(input));
+export const revert = (commitId: string) =>
+  Effect.flatMap(CommitOperationsService, (svc) => svc.revertCommit(commitId));
+
+export const draftOfBranch = async (courseId: string, name: string) => {
+  const branch = await testDb.query.branches.findFirst({
+    where: (b, { and, eq }) =>
+      and(eq(b.courseId, courseId), eq(b.name, name), eq(b.state, "open")),
+  });
+  if (!branch) throw new Error(`no open Branch ${name}`);
+  const draft = await testDb.query.commits.findFirst({
+    where: (c, { and, eq }) =>
+      and(eq(c.branchId, branch.id), eq(c.commitState, "draft")),
+  });
+  if (!draft) throw new Error(`Branch ${name} has no Draft`);
+  return draft.id;
+};
+
+export const revertedDraft = async (commitId: string) => {
+  const result = await run(revert(commitId));
+  const course = await testDb.query.commits.findFirst({
+    where: (c, { eq }) => eq(c.id, commitId),
+  });
+  if (!course) throw new Error("no reverted Commit");
+  return {
+    ...result,
+    draftId: await draftOfBranch(course.repoId, result.branch),
+  };
+};
 
 export async function seedCourse() {
   const course = only(
@@ -267,3 +291,21 @@ export async function commitV1ThenChangeAndCommitV2(seed: Seed) {
   const v2 = await commit(seed.course.id, "v2");
   return { v1, v2, added };
 }
+
+export const videoIn = async (versionId: string, lineageId: string) => {
+  const rows = await testDb
+    .select({ id: schema.videos.id })
+    .from(schema.videos)
+    .innerJoin(schema.lessons, eq(schema.lessons.id, schema.videos.lessonId))
+    .innerJoin(
+      schema.sections,
+      eq(schema.sections.id, schema.lessons.sectionId)
+    )
+    .where(
+      and(
+        eq(schema.sections.commitId, versionId),
+        eq(schema.videos.lineageId, lineageId)
+      )
+    );
+  return only(rows).id;
+};

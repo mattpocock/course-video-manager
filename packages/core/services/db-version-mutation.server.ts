@@ -20,6 +20,7 @@ import { withDbTransaction } from "./with-db-transaction.server.js";
 import { recordEdit } from "./edit-log.server.js";
 import { authorize, authorizeBranch } from "./authorize.server.js";
 import { openBranchNamed } from "./branch-lookup.server.js";
+import { isInHistoryOf } from "./commit-ancestry.server.js";
 import { isMainDraftRow } from "./draft-row.js";
 import { reportLanding, targetBranch } from "./target-branch.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
@@ -103,22 +104,30 @@ const pendingMerge = (
 
 const completeMerge = (
   transaction: Database,
-  branchId: string,
+  branch: { id: string; headCommitId: string | null },
   commitId: string,
   mergedCommitId: string
 ) =>
   Effect.gen(function* () {
-    yield* makeDbCall(() =>
-      transaction
-        .insert(commitParents)
-        .values({ commitId, parentId: mergedCommitId, position: 1 })
+    const branchId = branch.id;
+    const alreadyIn = yield* isInHistoryOf(
+      transaction,
+      mergedCommitId,
+      branch.headCommitId
     );
-    yield* makeDbCall(() =>
-      transaction
-        .update(branches)
-        .set({ mergeBaseCommitId: mergedCommitId })
-        .where(eq(branches.id, branchId))
-    );
+    if (!alreadyIn) {
+      yield* makeDbCall(() =>
+        transaction
+          .insert(commitParents)
+          .values({ commitId, parentId: mergedCommitId, position: 1 })
+      );
+      yield* makeDbCall(() =>
+        transaction
+          .update(branches)
+          .set({ mergeBaseCommitId: mergedCommitId })
+          .where(eq(branches.id, branchId))
+      );
+    }
     yield* makeDbCall(() =>
       transaction
         .update(conflicts)
@@ -265,7 +274,7 @@ export const commitDraftThen = <A, E, B, E2>(
         parentCommitId: parent?.id ?? null,
       });
       if (on !== null && merging !== null) {
-        yield* completeMerge(transaction, on.branch.id, row.id, merging);
+        yield* completeMerge(transaction, on.branch, row.id, merging);
       }
       yield* makeDbCall(() =>
         transaction

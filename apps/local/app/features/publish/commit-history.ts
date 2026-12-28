@@ -11,12 +11,13 @@ export interface CommitHistoryRow {
   readonly publishStatus: PublishStatus;
   readonly createdAt: string;
   readonly madeBy: string;
+  readonly revertable: boolean;
 }
 
 type CommitSummary = Pick<
   WithMaker<Commit>,
   "id" | "name" | "commitState" | "createdAt" | "madeBy" | "madeByBackfilled"
->;
+> & { readonly parents?: ReadonlyArray<unknown> };
 
 const madeByLabel = (commit: CommitSummary): string => {
   if (commit.madeBy === null) return "unknown User";
@@ -34,4 +35,5 @@ export const toCommitHistory = (
     publishStatus: publishStatusOf(commit),
     createdAt: commit.createdAt.toISOString(),
     madeBy: madeByLabel(commit),
+    revertable: (commit.parents?.length ?? 0) > 0,
   }));

@@ -457,22 +457,20 @@ describe("cvm edit-log: each Draft write records exactly one Edit", () => {
     ]);
 
     await run(["lesson", "update", "--title", "Changed", s.lessonId]);
-    await run(["course", "commit", "--name", "v2", s.courseId]);
+    const v2 = idOf(
+      (await run(["course", "commit", "--name", "v2", s.courseId])).stdout
+    );
 
-    const revertEdits = await editsMadeBy([
-      "course",
-      "revert",
-      "--yes",
-      s.courseId,
-    ]);
-    expect(revertEdits.result.stderr).toBe("");
-    expect(revertEdits.added).toEqual([
+    const revertEdits = await editsMadeBy(["commit", "revert", v2]);
+    expect(revertEdits.result.exitCode, revertEdits.result.stderr).toBe(0);
+    expect(revertEdits.added).toContainEqual(
       expect.objectContaining({
         entityKind: "commit",
+        entityLineage: v2,
         action: "revert",
         courseId: s.courseId,
-      }),
-    ]);
+      })
+    );
   });
 
   it("records nothing for a write that fails", async () => {

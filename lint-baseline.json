@@ -4117,9 +4117,6 @@
     "typescript(no-floating-promises)": 1,
     "typescript(no-non-null-assertion)": 1
   },
-  "apps/local/app/routes/_app.courses.$courseId.changelog.tsx": {
-    "typescript(no-non-null-assertion)": 2
-  },
   "apps/local/app/routes/_app.courses.$courseId.publish.tsx": {
     "local(no-comments)": 57,
     "local(no-unsafe-as)": 2,

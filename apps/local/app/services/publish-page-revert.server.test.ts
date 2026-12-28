@@ -9,7 +9,7 @@ import {
 import * as schema from "@/db/schema";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { revertFromPublishPage } from "./publish-page-revert.server";
+import { revertFromCommitList } from "./publish-page-revert.server";
 import { ActingUser } from "@cvm/core/services/acting-user";
 
 let testDb: TestDb;
@@ -71,72 +71,45 @@ const sectionTitle = async (id: string) =>
     })
   )?.title;
 
-describe("the publish page's Revert", () => {
-  it("reverts the head Commit and rewrites the Draft", async () => {
+describe("the Commit list's Revert", () => {
+  it("reverts the Commit on a revert Branch and opens its Change Request, leaving main's Draft alone", async () => {
     const seed = await seedTwoCommits();
 
     const result = await run(
-      revertFromPublishPage({
-        courseId: seed.courseId,
-        commitId: seed.v2.id,
-        confirmed: true,
-      })
+      revertFromCommitList({ commitId: seed.v2.id, confirmed: true })
     );
 
-    expect(result).toMatchObject({ reverted: { name: 'Revert "v2"' } });
-    expect(await sectionTitle(seed.section.id)).toBe("01-intro");
+    expect(result).toMatchObject({
+      reverted: { branch: `revert-${seed.v2.id.slice(0, 8)}`, conflicts: 0 },
+    });
+    const [cr] = await testDb.select().from(schema.changeRequests);
+    expect("reverted" in result && result.reverted.changeRequestId).toBe(
+      cr?.id
+    );
+    expect(await sectionTitle(seed.section.id)).toBe("01-renamed");
   });
 
   it("does nothing unconfirmed", async () => {
     const seed = await seedTwoCommits();
 
     const result = await run(
-      revertFromPublishPage({
-        courseId: seed.courseId,
-        commitId: seed.v2.id,
-        confirmed: false,
-      })
+      revertFromCommitList({ commitId: seed.v2.id, confirmed: false })
     );
 
     expect(result).toHaveProperty("refused");
-    expect(await sectionTitle(seed.section.id)).toBe("01-renamed");
+    expect(await testDb.select().from(schema.branches)).toHaveLength(1);
   });
 
-  it("says why when the page's head is stale, and writes nothing", async () => {
+  it("says why the first Commit cannot be reverted, and writes nothing", async () => {
     const seed = await seedTwoCommits();
 
     const result = await run(
-      revertFromPublishPage({
-        courseId: seed.courseId,
-        commitId: seed.v1.id,
-        confirmed: true,
-      })
+      revertFromCommitList({ commitId: seed.v1.id, confirmed: true })
     );
 
     expect("refused" in result && result.refused).toContain(
-      "not the Main Branch's head Commit"
+      "first Commit, so it has no parent"
     );
-    expect(await sectionTitle(seed.section.id)).toBe("01-renamed");
-  });
-
-  it("refuses while the Draft has uncommitted changes, keeping them", async () => {
-    const seed = await seedTwoCommits();
-    await testDb
-      .update(schema.commits)
-      .set({ hasChanges: true })
-      .where(eq(schema.commits.id, seed.draftId));
-
-    const result = await run(
-      revertFromPublishPage({
-        courseId: seed.courseId,
-        commitId: seed.v2.id,
-        confirmed: true,
-      })
-    );
-
-    expect("refused" in result && result.refused).toContain(
-      "uncommitted changes"
-    );
-    expect(await sectionTitle(seed.section.id)).toBe("01-renamed");
+    expect(await testDb.select().from(schema.branches)).toHaveLength(1);
   });
 });
