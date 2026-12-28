@@ -11,7 +11,9 @@
 (* Boxes sit on a tiny grid; a goal box is the cell its centre is in.      *)
 (*                                                                         *)
 (* A Lesson box's create, move, resize or automatic grow settles which    *)
-(* goals it has, as a goal box's drop does (#3082).                        *)
+(* goals it has, as a goal box's drop does (#3082). Deleting a Lesson box  *)
+(* always asks first; either answer, Delete or Remove from Diagram, takes  *)
+(* its goals out of the Lesson (personal-wiki#1232).                       *)
 (*                                                                         *)
 (* Not modelled: pointer events, the frames of a drag, selection, the      *)
 (* camera, rendering, store diffs, real coordinates, undo and redo,        *)
@@ -207,21 +209,40 @@ DuplicateLesson(l, d, n) ==
     /\ Begin([NoGesture EXCEPT !.kind = "duplicateLesson",
               !.lesson = n, !.goals = goals], {}, {n})
 
-(* store.deleteLesson clears its goals' Lesson, and the goals stay: they   *)
-(* are not the box's children. Every goal its box covered is               *)
-(* reconsidered, since one may now sit in a single other box.              *)
+(* Freeing a Lesson's goals: each of them is in no Lesson. *)
+Freed(l) == [g \in goals |-> IF lessonOf[g] = l THEN None ELSE lessonOf[g]]
+
+(* The modal's Delete: store.deleteLesson clears its goals' Lesson, and the *)
+(* goals stay: they are not the box's children. Every goal its box covered *)
+(* is reconsidered, since one may now sit in a single other box.           *)
 DeleteLesson(l) ==
     /\ Idle /\ l \in lessons
     /\ lessons' = lessons \ {l}
     /\ box' = [m \in lessons' |-> box[m]]
-    /\ lessonOf' = [g \in goals |-> IF lessonOf[g] = l THEN None ELSE lessonOf[g]]
+    /\ lessonOf' = Freed(l)
     /\ UNCHANGED <<goals, pos>>
-    /\ Begin([NoGesture EXCEPT !.kind = "deleteLesson", !.goals = goals],
+    /\ Begin([NoGesture EXCEPT !.kind = "deleteLesson", !.lesson = l,
+              !.goals = goals, !.before = pos, !.members = MembersOf(l)],
              MembersOf(l) \cup Under(box[l]), {})
 
-(* lesson-box-upkeep's fitAll: a settled Lesson box grows right and down  *)
-(* to fit its own goals, heading and Videos (any growth, here). Like a     *)
-(* resize, it reboxes its Lesson, so a goal it comes to cover joins it.    *)
+(* The modal's Remove from Diagram (personal-wiki#1232): the box goes, the *)
+(* Lesson goes back to the tray, and its goals leave it as they do for a   *)
+(* delete, staying where they are. Every goal the box covered is           *)
+(* reconsidered, as for a delete.                                          *)
+RemoveFromDiagram(l) ==
+    /\ Idle /\ l \in Boxed
+    /\ box' = [box EXCEPT ![l] = NoBox]
+    /\ lessonOf' = Freed(l)
+    /\ UNCHANGED <<goals, pos, lessons>>
+    /\ Begin([NoGesture EXCEPT !.kind = "removeFromDiagram", !.lesson = l,
+              !.goals = goals, !.before = pos, !.members = MembersOf(l)],
+             MembersOf(l) \cup Under(box[l]), {})
+
+(* lesson-box-upkeep's fitAll: a settled Lesson box grows down to fit its *)
+(* heading and Videos, never its goals (personal-wiki#1233), so the step   *)
+(* reads no goal, position or membership: any growth of the box, here.     *)
+(* Like a resize, it reboxes its Lesson, so a goal it comes to cover joins *)
+(* it (#1233 amends #1221).                                                *)
 AutoGrow(l, r) ==
     /\ Idle /\ l \in Boxed /\ r # box[l]
     /\ r.x1 = box[l].x1 /\ r.y1 = box[l].y1
@@ -284,7 +305,7 @@ Next ==
     \/ \E l \in Lessons, r \in Rects : AutoGrow(l, r)
     \/ \E l \in Lessons, d \in Offsets : MoveLesson(l, d)
     \/ \E l, n \in Lessons, d \in Offsets : DuplicateLesson(l, d, n)
-    \/ \E l \in Lessons : DeleteLesson(l)
+    \/ \E l \in Lessons : DeleteLesson(l) \/ RemoveFromDiagram(l)
     \/ Drop
     \/ Contain
 
@@ -323,9 +344,14 @@ DragMovesOnlyLesson ==
 DuplicateStartsEmpty ==
     Idle /\ last.kind = "duplicateLesson" => goals = last.goals
 
-(* Deleting a Lesson keeps its goals and their arrows. *)
+(* Deleting a Lesson, or removing its box from the diagram, keeps its      *)
+(* goals where they were, with their arrows, and none of them is left in   *)
+(* that Lesson (personal-wiki#1232).                                       *)
 DeleteKeepsGoals ==
-    Idle /\ last.kind = "deleteLesson" => goals = last.goals /\ deps = last.deps
+    Idle /\ last.kind \in {"deleteLesson", "removeFromDiagram"} =>
+        /\ goals = last.goals /\ deps = last.deps
+        /\ pos = last.before
+        /\ \A g \in last.members : lessonOf[g] # last.lesson
 
 (* The dependency graph never has a loop. *)
 NoLoops == \A g \in goals : <<g, g>> \notin Closure(deps)
@@ -334,8 +360,8 @@ NoLoops == \A g \in goals : <<g, g>> \notin Closure(deps)
 ArrowsJoinGoals == \A e \in deps : e[1] \in goals /\ e[2] \in goals
 
 (* Only drawing, removing or a goal's deletion changes the arrows, and a   *)
-(* deleted goal's go with it: moving, duplicating or deleting a box keeps  *)
-(* them.                                                                   *)
+(* deleted goal's go with it: moving, duplicating, deleting or removing a  *)
+(* box keeps them.                                                         *)
 ArrowsKept ==
     \/ last.kind \in {"addArrow", "removeArrow"}
     \/ last.kind = "deleteGoal" /\ deps = {e \in last.deps : {e[1], e[2]} \subseteq goals}

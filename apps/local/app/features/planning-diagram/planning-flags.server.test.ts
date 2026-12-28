@@ -53,15 +53,9 @@ beforeEach(async () => {
     { id: "s2", commitId: "draft-1", title: "02-two", order: 2 },
   ]);
   await testDb.insert(schema.lessons).values([
-    { id: "l1", sectionId: "s1", title: "One", order: 1, dependencies: ["l3"] },
+    { id: "l1", sectionId: "s1", title: "One", order: 1 },
     { id: "l2", sectionId: "s1", title: "Two", order: 2 },
-    {
-      id: "l3",
-      sectionId: "s2",
-      title: "Three",
-      order: 1,
-      dependencies: ["l2"],
-    },
+    { id: "l3", sectionId: "s2", title: "Three", order: 1 },
   ]);
   await testDb.insert(schema.learningGoals).values([
     { id: "a", commitId: "draft-1", lessonId: "l1", title: "A", order: 1 },
@@ -77,7 +71,7 @@ beforeEach(async () => {
 
 describe("loadCoursePlanningFlags", () => {
   it.effect(
-    "raises an Order Violation for a prerequisite in a later Lesson of the same Section and one in a later Section, and none for stored Lesson dependencies that disagree with the goals",
+    "raises an Order Violation for a prerequisite in a later Lesson of the same Section and one in a later Section",
     () =>
       Effect.gen(function* () {
         yield* Effect.promise(() =>

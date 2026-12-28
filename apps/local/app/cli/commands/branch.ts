@@ -146,8 +146,7 @@ const TREE_DIFF_FIELDS = `Each change names one entity, matched across the two t
               "overlays", "transcriptWords", "webLinks" and
               "agentSessionEntries", a Video's "clipMockupComments".
 or one relation, by its Lineage pair:
-  relation    "learningGoalDependency" | "lessonDependency" |
-              "chapterLearningGoal".
+  relation    "learningGoalDependency" | "chapterLearningGoal".
   change      "added" | "removed".
   from, to    The dependent (or the Chapter) and the prerequisite (or the
               Learning Goal).`;

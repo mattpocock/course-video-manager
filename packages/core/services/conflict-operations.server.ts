@@ -84,7 +84,6 @@ const toMergeConflict = (row: ConflictRow): MergeConflict | null => {
     "clipMockup",
     "thumbnail",
     "learningGoalDependency",
-    "lessonDependency",
     "chapterLearningGoal",
   ] as const;
   const matched = known.find((k) => k === kind);
