@@ -35,6 +35,7 @@ import {
 import { toastStaleWrite } from "@/lib/stale-write-toast";
 import { DriftOverlay } from "./drift-overlay";
 import { LearningGoalShapeUtil } from "./learning-goal-shape";
+import { askBeforeCuttingLessonBoxes, useLessonBoxCutAsks } from "./lesson-cut";
 import { LessonDeleteDialog } from "./lesson-delete-dialog";
 import { LessonShapeUtil } from "./lesson-shape";
 import {
@@ -206,6 +207,10 @@ export function PlanningDiagramPage({
   const originalActions = useRef<
     Partial<Record<DeleteAction, (source: TLUiEventSource) => void>>
   >({});
+  const copySelection = useRef<((source: TLUiEventSource) => void) | null>(
+    null
+  );
+  useLessonBoxCutAsks(editorRef, runtimeRef, copySelection);
 
   const page = useEffectStore(
     planningPageReducer,
@@ -365,16 +370,16 @@ export function PlanningDiagramPage({
             onSelect: (source) => {
               const current = runtimeRef.current;
               if (!current) return original.onSelect(source);
-              dispatch({
-                type: "delete-requested",
-                request: current.deletionRequest(
-                  editor.getSelectedShapeIds(),
-                  via
-                ),
-              });
+              current.requestDeletion(editor.getSelectedShapeIds());
             },
           };
         }
+        askBeforeCuttingLessonBoxes(
+          editor,
+          actions,
+          () => runtimeRef.current,
+          copySelection
+        );
         for (const name of ["undo", "redo"] satisfies HistoryAction[]) {
           const original = actions[name];
           if (!original) continue;

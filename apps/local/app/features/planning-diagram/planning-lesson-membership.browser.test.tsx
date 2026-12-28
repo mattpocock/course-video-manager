@@ -456,7 +456,7 @@ describe("resizing a Lesson box", () => {
     expectAt(boxOf("a").id, a);
   });
 
-  it("by its automatic grow takes a goal the grow covers into its Lesson", async () => {
+  it("never grows to fit a goal dropped at its edge", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
       x: 3000,
@@ -464,14 +464,33 @@ describe("resizing a Lesson box", () => {
       w: 600,
       h: 400,
     });
-    await dropGoalCentredOn("c", { x: 3612, y: 200 });
+    await settled();
+
+    await dropGoalCentredOn("a", { x: 3580, y: 380 });
+    await settled();
+
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+    const bounds = editor.getShapePageBounds(lesson);
+    expect(bounds?.w).toBe(600);
+    expect(bounds?.h).toBe(400);
+  });
+
+  it("by its automatic grow for its Videos takes a goal the grow covers into its Lesson", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 600,
+      h: 400,
+    });
+    await dropGoalCentredOn("c", { x: 3300, y: 440 });
     expect(lessonOf(store, "c")).toBeNull();
 
-    await dropGoalCentredOn("a", { x: 3580, y: 200 });
+    runtime?.lessonBoxUpkeep.fit(lesson, { heading: 80, videos: 420 });
     await settled();
 
     const grown = editor.getShapePageBounds(lesson);
-    expect(grown?.w).toBeGreaterThan(600);
+    expect(grown?.h).toBe(500);
     expect(grown?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
     expect(lessonOf(store, "c")).toBe("lesson-1");
   });
@@ -493,7 +512,7 @@ describe("a new Lesson box", () => {
 });
 
 describe("removing a Lesson box", () => {
-  it("asks about none of its goals, and leaves them on the page where they were", async () => {
+  it("from the diagram asks about none of its goals, and leaves them where they were, in no Lesson, until undone", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
       x: 3000,
@@ -508,20 +527,48 @@ describe("removing a Lesson box", () => {
 
     const request = runtime?.deletionRequest([lesson], "delete");
     expect(request?.goals).toEqual([]);
-    editor.markHistoryStoppingPoint("delete");
-    editor.deleteShapes([lesson]);
-    await nextFrame();
+    runtime?.removeFromDiagram([lesson]);
+    await settled();
 
+    expect(editor.getShape(lesson)).toBeUndefined();
     expect(boxOf("a").parentId).toBe(editor.getCurrentPageId());
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
-    expect(lessonOf(store, "a")).toBe("lesson-1");
+    expect(lessonOf(store, "a")).toBeNull();
+    expect(lessonOf(store, "b")).toBeNull();
 
     runtime?.replay(() => editor.undo());
-    await nextFrame();
+    await settled();
 
     expect(editor.getShape(lesson)).toBeDefined();
     expect(boxOf("a").parentId).toBe(editor.getCurrentPageId());
     expect(centreOf(boxOf("a").id)).toMatchObject(a);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
+  });
+
+  it("with the eraser asks first, and erases nothing", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await settled();
+    const edge = { x: 3002, y: 300 };
+
+    editor.centerOnPoint(edge);
+    editor.setCurrentTool("eraser");
+    pointer("pointer_down", edge);
+    pointer("pointer_move", { x: edge.x + 1, y: edge.y + 1 });
+    pointer("pointer_up", { x: edge.x + 1, y: edge.y + 1 });
+    await settled();
+    editor.setCurrentTool("select");
+
+    expect(editor.getShape(lesson)).toBeDefined();
+    expect(
+      runtime?.lessonDeletion.request.get()?.lessons.map((l) => l.lessonId)
+    ).toEqual(["lesson-1"]);
+    expect(lessonOf(store, "a")).toBe("lesson-1");
   });
 
   it("puts a goal it shared with another box in the box left holding it", async () => {
