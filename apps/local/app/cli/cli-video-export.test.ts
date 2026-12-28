@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import {
   describe,
   it,
@@ -65,7 +66,7 @@ const unusedVersions = Layer.succeed(
 );
 
 let testDb: TestDb;
-let jobsLayer: Layer.Layer<JobOperationsService>;
+let jobsLayer: Layer.Layer<JobOperationsService | ActingUser>;
 let cliLayer: Layer.Layer<
   Layer.Layer.Success<ReturnType<typeof buildWriteLayer>> | JobOperationsService
 >;
@@ -97,7 +98,8 @@ const getJob = (jobId: string) =>
 beforeAll(async () => {
   testDb = (await createTestDb()).testDb;
   jobsLayer = JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb)))
+    Layer.provide(Layer.succeed(DrizzleService, DrizzleService.make(testDb))),
+    Layer.merge(ActingUser.test)
   );
   cliLayer = Layer.merge(buildWriteLayer(testDb), jobsLayer);
   vi.stubEnv(LOCAL_MACHINE_ENV_KEY, "true");

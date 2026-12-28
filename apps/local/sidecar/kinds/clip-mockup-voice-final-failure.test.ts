@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -86,6 +87,7 @@ const layer = () => {
     ClipMockupVoiceOperationsService.Default
   ).pipe(
     Layer.provide(db),
+    Layer.merge(ActingUser.test),
     Layer.merge(
       Layer.succeed(ClipMockupSpeechService, {
         synthesizeLine: () =>

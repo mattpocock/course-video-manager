@@ -1,3 +1,4 @@
+import { ActingUser } from "@cvm/core/services/acting-user";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Effect, Layer } from "effect";
 import {
@@ -11,13 +12,14 @@ import { CLIP_TRANSCRIPTION_EVENTS } from "@/features/video-editor/transcribe-cl
 import { enqueueJob, JOB_KIND_SPECS } from "./job-specs";
 
 let testDb: TestDb;
-let jobOps: Layer.Layer<JobOperationsService>;
+let jobOps: Layer.Layer<JobOperationsService | ActingUser>;
 
 beforeAll(async () => {
   const result = await createTestDb();
   testDb = result.testDb;
   jobOps = JobOperationsService.Default.pipe(
-    Layer.provide(Layer.succeed(DrizzleService, testDb as never))
+    Layer.provide(Layer.succeed(DrizzleService, testDb as never)),
+    Layer.merge(ActingUser.test)
   );
 });
 
@@ -25,8 +27,9 @@ beforeEach(async () => {
   await truncateAllTables(testDb);
 });
 
-const run = <A, E>(effect: Effect.Effect<A, E, JobOperationsService>) =>
-  Effect.runPromise(effect.pipe(Effect.provide(jobOps)));
+const run = <A, E>(
+  effect: Effect.Effect<A, E, JobOperationsService | ActingUser>
+) => Effect.runPromise(effect.pipe(Effect.provide(jobOps)));
 
 const transcribe = (
   clipIds: string[],
