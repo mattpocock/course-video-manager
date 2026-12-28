@@ -152,10 +152,11 @@ describe("Add Video", () => {
   });
 });
 
-describe("a Lesson box grows to fit its goals", () => {
-  it("takes in a goal of its Lesson dropped across its edge", async () => {
+describe("a Lesson box never grows to fit its goals", () => {
+  it("keeps its size when a goal of its Lesson is dropped across its edge", async () => {
     await openWithVideos({});
     const box = lessonBoxOf("lesson-of-section-1");
+    const before = { w: box.props.w, h: box.props.h };
     const goal = boxOf("a");
     const bounds = editor.getShapePageBounds(goal);
     if (!bounds) throw new Error("no bounds");
@@ -173,9 +174,8 @@ describe("a Lesson box grows to fit its goals", () => {
     await nextFrame();
     await nextFrame();
 
-    const grown = editor.getShapePageBounds(lessonBoxOf("lesson-of-section-1"));
-    const moved = editor.getShapePageBounds(boxOf("a"));
+    const after = lessonBoxOf("lesson-of-section-1").props;
     expect(current().goal("a")?.lessonId).toBe("lesson-of-section-1");
-    expect(grown && moved && grown.contains(moved)).toBe(true);
+    expect({ w: after.w, h: after.h }).toEqual(before);
   });
 });

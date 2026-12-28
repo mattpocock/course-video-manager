@@ -1,6 +1,6 @@
 import { react, type Editor, type Signal, type TLShapeId } from "tldraw";
 import type { PlanningState } from "@/packages/planning-diagram/store";
-import { goalBoxes, lessonBoxes } from "./canvas-facts";
+import { lessonBoxes } from "./canvas-facts";
 import { lessonBoxFit } from "./lesson-fit";
 import { isMidGesture } from "./planning-sync";
 
@@ -31,17 +31,8 @@ export function attachLessonBoxUpkeep(
     const updates = lessonBoxes(editor).flatMap((box) => {
       const [rect] = bounds(box.id);
       if (!rect) return [];
-      const held = new Set(
-        state
-          .get()
-          .goals.filter((g) => g.lessonId === box.props.lessonId)
-          .map((g) => g.id)
-      );
-      const goals = goalBoxes(editor)
-        .filter((g) => held.has(g.props.goalId))
-        .flatMap((g) => bounds(g.id));
       const room = rooms.get(box.id) ?? { heading: 0, videos: 0 };
-      const size = lessonBoxFit(rect, { ...room, goals });
+      const size = lessonBoxFit(rect, room);
       if (size.w <= box.props.w && size.h <= box.props.h) return [];
       return [{ id: box.id, type: box.type, props: size }];
     });
@@ -80,7 +71,6 @@ export function attachLessonBoxUpkeep(
   const stopFitting = react("planning-diagram: fit Lesson boxes", () => {
     state.get();
     for (const box of lessonBoxes(editor)) editor.getShapePageBounds(box);
-    for (const box of goalBoxes(editor)) editor.getShapePageBounds(box);
     if (!busy()) editor.timers.requestAnimationFrame(fitAll);
   });
 

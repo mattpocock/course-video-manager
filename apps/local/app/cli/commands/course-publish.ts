@@ -14,6 +14,8 @@ import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
+import { mainHeadOf } from "@/services/main-head.server";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import {
   NotHeadCommitError,
   type NotHeadCommitReason,
@@ -88,6 +90,7 @@ const publishLayer = Layer.mergeAll(
   ActingUser.matt,
   CourseOperationsService.Default,
   CommitOperationsService.Default,
+  BranchOperationsService.Default,
   JobOperationsService.Default,
   NodeContext.layer
 ).pipe(
@@ -162,18 +165,18 @@ const requireHeadCommit = (courseId: string, commitId: string) =>
     if (target === undefined) {
       return yield* notFound("commit", commitId);
     }
-    const [head] = yield* commitOps.getCommits(courseId);
+    const headId = yield* mainHeadOf(courseId);
     const refuse = (reason: NotHeadCommitReason) =>
       new NotHeadCommitError({
         courseId,
         commitId,
-        headCommitId: head?.id ?? null,
+        headCommitId: headId,
         reason,
       });
     if (target.repoId !== courseId) return yield* refuse("other-course");
     if (target.commitState === "draft") return yield* refuse("draft");
-    if (head?.id !== target.id) return yield* refuse("older-commit");
-    return head;
+    if (headId !== target.id) return yield* refuse("older-commit");
+    return target;
   });
 
 type PublishWhat =

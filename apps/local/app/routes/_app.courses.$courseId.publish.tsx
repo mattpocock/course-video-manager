@@ -49,11 +49,12 @@ import { commitFromPublishPage } from "@/services/publish-page-commit.server";
 import { previewRelease } from "@/services/publish-preview.server";
 import { CommitPanel } from "@/features/publish/commit-panel";
 import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
-import { toCommitHistory } from "@/features/publish/commit-history";
 import {
-  mainHeadOf,
-  revertFromCommitList,
-} from "@/services/publish-page-revert.server";
+  mainHeadCommitOf,
+  toCommitHistory,
+} from "@/features/publish/commit-history";
+import { mainHeadOf } from "@/services/main-head.server";
+import { revertFromCommitList } from "@/services/publish-page-revert.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
 import { Effect } from "effect";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -88,7 +89,7 @@ export const loader = makeLoader({
       }
 
       const commits = allVersions.filter(isCommit);
-      const headCommit = commits[0] ?? null;
+      const headCommit = mainHeadCommitOf(commits, mainHead);
       const head =
         headCommit === null
           ? null
