@@ -4,10 +4,8 @@ import { generateChangelog } from "@/services/changelog-service";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { makeAction, makeLoader } from "@/services/route-action.server";
-import {
-  mainHeadOf,
-  revertFromCommitList,
-} from "@/services/publish-page-revert.server";
+import { mainHeadOf } from "@/services/main-head.server";
+import { revertFromCommitList } from "@/services/publish-page-revert.server";
 import { CommitHistoryPanel } from "@/features/publish/commit-history-panel";
 import { toCommitHistory } from "@/features/publish/commit-history";
 import { isCommit } from "@cvm/core/services/commit";

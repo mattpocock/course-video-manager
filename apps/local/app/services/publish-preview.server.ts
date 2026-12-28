@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
 import { generateReleasePreview } from "./changelog-service";
+import { mainHeadOf } from "./main-head.server";
 import {
   readPublishReceipt,
   type PublishReceipt,
@@ -28,8 +29,11 @@ export const previewRelease = Effect.fn("previewRelease")(function* (input: {
   courseName: string;
 }) {
   const versionOps = yield* CommitOperationsService;
-  const commits = yield* versionOps.getCommits(input.courseId);
-  const head = commits[0];
+  const [commits, headId] = yield* Effect.all(
+    [versionOps.getCommits(input.courseId), mainHeadOf(input.courseId)],
+    { concurrency: "unbounded" }
+  );
+  const head = commits.find((c) => c.id === headId);
   if (head === undefined) return null;
 
   const receipt = yield* readPublishReceipt({ courseName: input.courseName });

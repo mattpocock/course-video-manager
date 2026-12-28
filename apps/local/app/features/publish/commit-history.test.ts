@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCommitHistory } from "./commit-history";
+import { mainHeadCommitOf, toCommitHistory } from "./commit-history";
 import { toDate } from "@/packages/clock";
 
 const commit = (
@@ -108,5 +108,23 @@ describe("the publish page's Commit list", () => {
     );
 
     expect(rows.map((r) => r.revertable)).toEqual([false]);
+  });
+});
+
+describe("the publish page's head Commit", () => {
+  it("is main's head, even when another Branch holds a newer Commit", () => {
+    const revertBranchCommit = commit({ id: "c3", name: "revert-c2" });
+    const mainHead = commit({ id: "c2", name: "v1.1.0" });
+
+    const head = mainHeadCommitOf(
+      [revertBranchCommit, mainHead, commit()],
+      "c2"
+    );
+
+    expect(head?.name).toBe("v1.1.0");
+  });
+
+  it("is nothing before main has a head", () => {
+    expect(mainHeadCommitOf([commit()], null)).toBeNull();
   });
 });

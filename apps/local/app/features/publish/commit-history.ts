@@ -60,3 +60,8 @@ export const toCommitHistory = (
     revertable: onMain.has(commit.id) && (commit.parents?.length ?? 0) > 0,
   }));
 };
+
+export const mainHeadCommitOf = <C extends { readonly id: string }>(
+  commits: ReadonlyArray<C>,
+  mainHeadId: string | null
+): C | null => commits.find((commit) => commit.id === mainHeadId) ?? null;

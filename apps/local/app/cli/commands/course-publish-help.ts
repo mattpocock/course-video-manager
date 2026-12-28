@@ -2,9 +2,9 @@ export const PUBLISH_HELP = `Publish a Course: release the Main Branch's head Co
 then mark it Published.
 
 Publish is the release operation (see GLOSSARY.md): it releases the Main
-Branch's head Commit — the Course's newest Commit — and only that one. It only
-moves forward: an older Commit is never Published (to change a release,
-change the Draft, then Commit and Publish). Two ways in:
+Branch's head Commit — not the newest Commit on any other Branch — and only
+that one. It only moves forward: an older Commit is never Published (to change
+a release, change the Draft, then Commit and Publish). Two ways in:
 
   --commit <commitId>  Publish that Commit, if it is the head. It is released
                        under its own name and description.
@@ -52,9 +52,9 @@ CONCURRENCY
 
 ADDRESSING
   The positional argument is the COURSE id (find it via 'cvm course list').
-  --commit <commitId> names the head Commit ('cvm commit list <courseId>' lists
-  the Commits, newest — the head — first). It is refused, before any Job is
-  queued, with NotHeadCommitError (exit 3) when it names an older Commit
+  --commit <commitId> names the head Commit ('cvm commit list <courseId>' marks
+  it isHead: true). It is refused, before any Job is queued, with
+  NotHeadCommitError (exit 3) when it names an older Commit
   (reason "older-commit"), the Draft ("draft") or another Course's Commit
   ("other-course"); the error names the head. The Publish checks again when it
   starts. An unknown id is NotFoundError (exit 2).
