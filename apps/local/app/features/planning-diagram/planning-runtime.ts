@@ -49,6 +49,7 @@ import {
 } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
 import { createLessonDeletion } from "./lesson-deletion";
+import { createLessonOrdering } from "./lesson-ordering";
 import { createLessonPlacing, relabelSavedLessons } from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
@@ -424,12 +425,7 @@ export function createPlanningRuntime(
     moveLesson(lessonId, direction) {
       store.moveLesson(lessonId, direction);
     },
-    moveLessonToSection(lessonId, sectionId, beforeLessonId = null) {
-      store.moveLessonToSection(lessonId, sectionId, beforeLessonId);
-    },
-    reorderLessons(sectionId, lessonIds) {
-      store.reorderLessons(sectionId, lessonIds);
-    },
+    ...createLessonOrdering(store, state),
     addLesson(sectionId, title) {
       store.addLesson({ sectionId, title });
     },

@@ -25,6 +25,7 @@ import type {
   NewSection,
   PlanningGoal,
 } from "@/packages/planning-diagram/store";
+import { NO_ORDER_FLAG_CHANGE, orderFlagChange } from "./order-flag-preview";
 import type { PlanningRuntime } from "./planning-runtime";
 import { NO_LESSON_GROUP, type TrayFolding } from "./tray-folding";
 import { TrayGoals } from "./planning-tray-goals";
@@ -318,7 +319,7 @@ function TraySectionLessons({
   const lineBefore = (lessonId: string | null) =>
     dropIndicator?.targetSectionId === sectionId &&
     dropIndicator.beforeLessonId === lessonId ? (
-      <DropLine colourName={colourName} />
+      <DropLine runtime={runtime} colourName={colourName} />
     ) : null;
   return (
     <SortableContext
@@ -343,14 +344,38 @@ function TraySectionLessons({
 
 const rowsStayPutUnderTheDropLine: SortingStrategy = () => null;
 
-function DropLine({ colourName }: { colourName: SectionColourName }) {
+function DropLine({
+  runtime,
+  colourName,
+}: {
+  runtime: PlanningRuntime;
+  colourName: SectionColourName;
+}) {
+  const delta = useValue(
+    "planning-diagram: drop line flags",
+    () => runtime.orderFlagPreview.get()?.delta ?? NO_ORDER_FLAG_CHANGE,
+    [runtime]
+  );
   return (
     <div
       role="separator"
       aria-label="Drop here"
-      className="my-0.5 h-0.5 rounded-full"
+      className="relative my-0.5 h-0.5 rounded-full"
       style={{ backgroundColor: SECTION_COLOURS[colourName] }}
-    />
+    >
+      <span
+        className={cn(
+          "pointer-events-none absolute top-1 right-0 z-10 rounded-md border px-2 py-0.5 text-[11px] whitespace-nowrap",
+          delta.added.length > 0
+            ? "border-amber-400 bg-amber-950 text-amber-200"
+            : delta.cleared.length > 0
+              ? "border-green-500 bg-green-950 text-green-200"
+              : "border-zinc-700 bg-zinc-800 text-zinc-200"
+        )}
+      >
+        {orderFlagChange(delta)}
+      </span>
+    </div>
   );
 }
 

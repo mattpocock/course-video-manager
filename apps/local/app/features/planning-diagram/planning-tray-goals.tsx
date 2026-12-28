@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useValue } from "tldraw";
 import { GripVertical } from "lucide-react";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EntityMenuContent } from "@/features/action-menu/action-menu";
@@ -7,6 +8,7 @@ import type { PlanningGoal } from "@/packages/planning-diagram/store";
 import { usePlanningCourseId } from "./planning-context";
 import type { PlanningRuntime } from "./planning-runtime";
 import { PriorityBadge } from "./priority-badge";
+import { OrderFlagPills } from "./order-flag-pills";
 import { GoalDescriptionInput } from "./goal-description-input";
 
 export const GOAL_DRAG_TYPE = "application/x-cvm-learning-goal";
@@ -41,6 +43,7 @@ export function TrayGoals({
               {goal.title || "Untitled goal"}
             </span>
             <PriorityBadge priority={goal.priority} />
+            <TrayGoalAddedFlags runtime={runtime} goalId={goal.id} />
           </button>
         </ContextMenuTrigger>
         <EntityMenuContent
@@ -84,3 +87,22 @@ export function TrayGoals({
     </div>
   ));
 }
+
+function TrayGoalAddedFlags({
+  runtime,
+  goalId,
+}: {
+  runtime: PlanningRuntime;
+  goalId: string;
+}) {
+  const added = useValue(
+    "planning-diagram: tray goal added flags",
+    () => runtime.orderFlagPreview.get()?.goals.get(goalId)?.added ?? NONE,
+    [runtime, goalId]
+  );
+  return added.length === 0 ? null : (
+    <OrderFlagPills kinds={[]} preview={{ added, cleared: [] }} />
+  );
+}
+
+const NONE: readonly never[] = [];

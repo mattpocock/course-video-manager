@@ -13,11 +13,12 @@ export const ORDER_VIOLATION_STYLES = {
   "order-violation": {
     label: "Order violation",
     pill: "bg-amber-400 text-zinc-950",
+    dashed: "border-amber-400 text-amber-300",
     stroke: "#fbbf24",
   },
 } as const satisfies Record<
   OrderViolationKind,
-  { label: string; pill: string; stroke: string }
+  { label: string; pill: string; dashed: string; stroke: string }
 >;
 
 export interface CanvasFlags<ArrowId> {
@@ -25,7 +26,9 @@ export interface CanvasFlags<ArrowId> {
   arrows: readonly { arrowId: ArrowId; kind: OrderViolationKind }[];
 }
 
-const ORDER: readonly OrderViolationKind[] = ["order-violation"];
+export const ORDER_VIOLATION_KINDS: readonly OrderViolationKind[] = [
+  "order-violation",
+];
 
 export function canvasFlags<ArrowId>(
   state: PlanningState,
@@ -50,7 +53,7 @@ export function canvasFlags<ArrowId>(
     goals: new Map(
       [...goals].map(([goalId, kinds]) => [
         goalId,
-        ORDER.filter((kind) => kinds.has(kind)),
+        ORDER_VIOLATION_KINDS.filter((kind) => kinds.has(kind)),
       ])
     ),
     arrows: arrows.flatMap(({ arrowId, prerequisiteId, dependentId }) => {

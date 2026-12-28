@@ -172,3 +172,39 @@ export function resolveLessonMove(opts: {
     ? { kind: "reorder", sectionId: source.id, lessonIds }
     : null;
 }
+
+/**
+ * The moves that undo `move`, given the Sections as they were before it, in
+ * the order to make them. A reorder puts the Section's old order back. A move
+ * to another Section moves each Lesson back, the last first, before the
+ * Lesson that followed it there (`null`: it was the last).
+ */
+export function undoLessonMove(
+  before: readonly ReorderSection[],
+  move: LessonMove
+): LessonMove[] {
+  if (move.kind === "reorder") {
+    const section = before.find((s) => s.id === move.sectionId);
+    if (!section) return [];
+    return [
+      {
+        kind: "reorder",
+        sectionId: section.id,
+        lessonIds: section.lessons.map((l) => l.id),
+      },
+    ];
+  }
+  return move.lessonIds.toReversed().flatMap((lessonId): LessonMove[] => {
+    const source = before.find((s) => s.lessons.some((l) => l.id === lessonId));
+    if (!source) return [];
+    const at = source.lessons.findIndex((l) => l.id === lessonId);
+    return [
+      {
+        kind: "move-to-section",
+        lessonIds: [lessonId],
+        targetSectionId: source.id,
+        beforeLessonId: source.lessons[at + 1]?.id ?? null,
+      },
+    ];
+  });
+}
