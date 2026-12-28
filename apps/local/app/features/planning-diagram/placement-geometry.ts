@@ -17,7 +17,9 @@ export function planningGeometryFromPlacements(
     const found = placements.find(
       (p) => p.kind === kind && p.lineageId === lineageId
     );
-    return found && found.kind !== "section" ? found : undefined;
+    return found && found.kind !== "section" && found.kind !== "bend"
+      ? found
+      : undefined;
   };
   const lessonBoxes = new Map(
     draft.lessons.flatMap((lesson) => {

@@ -16,8 +16,15 @@ import { BranchBarService } from "@cvm/core/services/branch-bar.server";
 import { isMainParam } from "@/features/branch-bar/branch-param";
 
 const toSavedPlacements = (placements: readonly Placement[]) =>
-  placements.map((placement): SavedPlacement =>
-    placement.kind === "section"
+  placements.map((placement): SavedPlacement => {
+    if (placement.kind === "bend")
+      return {
+        kind: "bend",
+        lineageId: placement.lineageId,
+        dependentLineageId: placement.dependentLineageId,
+        look: placement.look,
+      };
+    return placement.kind === "section"
       ? {
           kind: "section",
           lineageId: placement.lineageId,
@@ -30,8 +37,8 @@ const toSavedPlacements = (placements: readonly Placement[]) =>
           y: placement.y,
           w: placement.w,
           h: placement.h,
-        }
-  );
+        };
+  });
 
 export const loadPlanningSeed = Effect.fn("loadPlanningSeed")(function* (
   courseId: string,

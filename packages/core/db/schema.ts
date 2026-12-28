@@ -1745,11 +1745,15 @@ export const planningPlacements = createTable(
       .references(() => courses.id, { onDelete: "cascade" }),
     kind: text("kind").$type<PlacementKind>().notNull(),
     lineageId: varchar("lineage_id", { length: 255 }).notNull(),
+    dependentLineageId: varchar("dependent_lineage_id", { length: 255 })
+      .notNull()
+      .default(""),
     x: doublePrecision("x"),
     y: doublePrecision("y"),
     w: doublePrecision("w"),
     h: doublePrecision("h"),
     colour: text("colour"),
+    look: jsonb("look").$type<ArrowLook>(),
     updatedAt: timestamp("updated_at", {
       mode: "date",
       withTimezone: true,
@@ -1758,19 +1762,36 @@ export const planningPlacements = createTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [
-    primaryKey({ columns: [table.courseId, table.kind, table.lineageId] }),
+    primaryKey({
+      columns: [
+        table.courseId,
+        table.kind,
+        table.lineageId,
+        table.dependentLineageId,
+      ],
+    }),
     check(
       "planning_placement_kind_valid",
-      sql`${table.kind} IN ('goal', 'lesson', 'section')`
+      sql`${table.kind} IN ('goal', 'lesson', 'section', 'bend')`
     ),
     check(
       "planning_placement_box_has_geometry",
-      sql`${table.kind} = 'section' OR (${table.x} IS NOT NULL AND ${table.y} IS NOT NULL AND ${table.w} IS NOT NULL AND ${table.h} IS NOT NULL)`
+      sql`${table.kind} IN ('section', 'bend') OR (${table.x} IS NOT NULL AND ${table.y} IS NOT NULL AND ${table.w} IS NOT NULL AND ${table.h} IS NOT NULL)`
+    ),
+    check(
+      "planning_placement_bend_has_look",
+      sql`(${table.kind} = 'bend') = (${table.look} IS NOT NULL AND ${table.dependentLineageId} <> '')`
     ),
   ]
 );
 
-export type PlacementKind = "goal" | "lesson" | "section";
+export type PlacementKind = "goal" | "lesson" | "section" | "bend";
+
+export interface ArrowLook {
+  kind: "arc" | "elbow";
+  bend: number;
+  elbowMidPoint: number;
+}
 
 export namespace DB {
   export interface Clip extends Omit<InferSelectModel<typeof clips>, "id"> {

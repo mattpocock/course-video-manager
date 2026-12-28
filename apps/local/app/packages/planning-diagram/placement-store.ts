@@ -1,11 +1,13 @@
 import { after } from "@/packages/clock";
-import type {
-  BoxGeometry,
-  BoxKind,
-  SectionColourName,
+import {
+  isStraightArrow,
+  type ArrowLook,
+  type BoxGeometry,
+  type BoxKind,
+  type SectionColourName,
 } from "@cvm/core/lib/planning-placements";
 
-export type { BoxKind, SectionColourName };
+export type { ArrowLook, BoxKind, SectionColourName };
 
 /** Where one goal or Lesson box sits on the page. */
 export type BoxSpot = BoxGeometry;
@@ -13,7 +15,25 @@ export type BoxSpot = BoxGeometry;
 /** A Placement as the page loaded it, keyed by Lineage. */
 export type SavedPlacement =
   | ({ kind: BoxKind; lineageId: string } & BoxSpot)
-  | { kind: "section"; lineageId: string; colour: SectionColourName | null };
+  | { kind: "section"; lineageId: string; colour: SectionColourName | null }
+  | {
+      kind: "bend";
+      lineageId: string;
+      dependentLineageId: string;
+      look: ArrowLook;
+    };
+
+/** A goal, by its Lineage and its row on this page. */
+export interface PlacedGoal {
+  lineageId: string;
+  id: string;
+}
+
+/** The two goals a goal arrow joins. */
+export interface GoalArrowEnds {
+  prerequisite: PlacedGoal;
+  dependent: PlacedGoal;
+}
 
 /** A box: its kind, its Lineage, and the row of that Lineage on this page. */
 export interface PlacedBox {
@@ -30,7 +50,14 @@ export interface PlacedBox {
 export type PlacementWrite =
   | { type: "place"; kind: BoxKind; id: string; spot: BoxSpot }
   | { type: "remove"; kind: BoxKind; id: string }
-  | { type: "colour"; sectionId: string; colour: SectionColourName };
+  | { type: "colour"; sectionId: string; colour: SectionColourName }
+  | {
+      type: "bend";
+      prerequisiteId: string;
+      dependentId: string;
+      /** Null: the arrow is straight, so no bend is kept. */
+      look: ArrowLook | null;
+    };
 
 /** Where Placements are saved. Rejects when the write failed. */
 export interface PlacementDatabase {
@@ -50,6 +77,13 @@ export interface PlacementStore {
     section: { lineageId: string; id: string },
     colour: SectionColourName
   ): void;
+  /** The bend kept for the arrow between these two goal Lineages, if any. */
+  bend(
+    prerequisiteLineageId: string,
+    dependentLineageId: string
+  ): ArrowLook | undefined;
+  /** A goal arrow was bent (or straightened): saved at once. */
+  setBend(ends: GoalArrowEnds, look: ArrowLook): void;
   /**
    * The database's Placements (on a revalidation) replace this page's,
    * except for a box with a save of its own waiting or on its way.
@@ -77,6 +111,14 @@ const SAVE_DELAY_MS = 400;
 const keyOf = (kind: BoxKind | "section", lineageId: string) =>
   `${kind}:${lineageId}`;
 
+const bendKeyOf = (prerequisiteLineageId: string, dependentLineageId: string) =>
+  `bend:${prerequisiteLineageId}\u0000${dependentLineageId}`;
+
+const sameLook = (a: ArrowLook | undefined, b: ArrowLook | undefined) =>
+  a?.kind === b?.kind &&
+  a?.bend === b?.bend &&
+  a?.elbowMidPoint === b?.elbowMidPoint;
+
 const sameSpot = (a: BoxSpot | undefined, b: BoxSpot) =>
   a !== undefined && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
@@ -95,6 +137,7 @@ export function createPlacementStore(
   const delayMs = options.delayMs ?? SAVE_DELAY_MS;
   const spots = new Map<string, BoxSpot>();
   const colours = new Map<string, SectionColourName>();
+  const bends = new Map<string, ArrowLook>();
   const saved = new Map<string, BoxSpot>();
   const waiting = new Map<string, { cancel: () => void; send: () => void }>();
   const sending = new Map<string, number>();
@@ -103,6 +146,13 @@ export function createPlacementStore(
 
   const take = (placements: readonly SavedPlacement[]) => {
     for (const placement of placements) {
+      if (placement.kind === "bend") {
+        bends.set(
+          bendKeyOf(placement.lineageId, placement.dependentLineageId),
+          placement.look
+        );
+        continue;
+      }
       if (placement.kind === "section") {
         if (placement.colour)
           colours.set(placement.lineageId, placement.colour);
@@ -136,6 +186,31 @@ export function createPlacementStore(
   const cancelWaiting = (key: string) => {
     waiting.get(key)?.cancel();
     waiting.delete(key);
+  };
+
+  const adoptBends = (placements: readonly SavedPlacement[]) => {
+    const incoming = new Map(
+      placements.flatMap((placement) =>
+        placement.kind === "bend"
+          ? [
+              [
+                bendKeyOf(placement.lineageId, placement.dependentLineageId),
+                placement.look,
+              ] as const,
+            ]
+          : []
+      )
+    );
+    let changed = false;
+    for (const key of new Set([...bends.keys(), ...incoming.keys()])) {
+      if (busy(key)) continue;
+      const next = incoming.get(key);
+      if (sameLook(bends.get(key), next)) continue;
+      if (next === undefined) bends.delete(key);
+      else bends.set(key, next);
+      changed = true;
+    }
+    return changed;
   };
 
   return {
@@ -176,10 +251,26 @@ export function createPlacementStore(
         colour,
       });
     },
+    bend: (prerequisiteLineageId, dependentLineageId) =>
+      bends.get(bendKeyOf(prerequisiteLineageId, dependentLineageId)),
+    setBend({ prerequisite, dependent }, look) {
+      const key = bendKeyOf(prerequisite.lineageId, dependent.lineageId);
+      const straight = isStraightArrow(look);
+      if (straight ? !bends.has(key) : sameLook(bends.get(key), look)) return;
+      if (straight) bends.delete(key);
+      else bends.set(key, { ...look });
+      send(key, {
+        type: "bend",
+        prerequisiteId: prerequisite.id,
+        dependentId: dependent.id,
+        look: straight ? null : { ...look },
+      });
+    },
     adoptDatabase(placements) {
       const incoming = new Map<string, BoxSpot>();
       const incomingColours = new Map<string, SectionColourName>();
       for (const placement of placements) {
+        if (placement.kind === "bend") continue;
         if (placement.kind === "section") {
           if (placement.colour)
             incomingColours.set(placement.lineageId, placement.colour);
@@ -188,7 +279,7 @@ export function createPlacementStore(
         const { kind, lineageId, x, y, w, h } = placement;
         incoming.set(keyOf(kind, lineageId), { x, y, w, h });
       }
-      let changed = false;
+      let changed = adoptBends(placements);
       for (const key of new Set([...spots.keys(), ...incoming.keys()])) {
         if (busy(key)) continue;
         const next = incoming.get(key);

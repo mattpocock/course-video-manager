@@ -12,7 +12,12 @@ import type {
   PlanningDocument,
   SavedPlanningDocument,
 } from "@/packages/planning-diagram/document-store";
-import type { SavedPlacement } from "@/packages/planning-diagram/placement-store";
+import { Schema } from "effect";
+import { PlacementWriteSchema } from "./goal-write-schema";
+import type {
+  PlacementWrite,
+  SavedPlacement,
+} from "@/packages/planning-diagram/placement-store";
 import { delay } from "@/packages/clock";
 import { isPlanningDocument } from "@/packages/planning-diagram/document-store";
 import { PlanningDiagramPage } from "./planning-diagram-page";
@@ -59,12 +64,25 @@ let database: {
   loads: number;
 };
 
+function savePlacement(write: PlacementWrite) {
+  if (write.type !== "place") return;
+  const lineageId = write.id;
+  database.placements = [
+    ...database.placements.filter(
+      (p) => !(p.kind === write.kind && p.lineageId === lineageId)
+    ),
+    { kind: write.kind, lineageId, ...write.spot },
+  ];
+}
+
 beforeEach(async () => {
   await page.viewport(1440, 900);
   database = { diagram: { document: null, rev: 0 }, placements: [], loads: 0 };
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
     if (url.endsWith("/planning-placements")) {
+      const body: unknown = JSON.parse(String(init?.body));
+      savePlacement(Schema.decodeUnknownSync(PlacementWriteSchema)(body));
       return Response.json({ ok: true });
     }
     if (url.endsWith("/planning-diagram")) {

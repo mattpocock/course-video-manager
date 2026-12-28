@@ -48,6 +48,7 @@ import {
   isLessonShape,
 } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
+import { attachArrowBends } from "./goal-arrow-bends";
 import { takeOffBoxesOfGoneRows as takeOffGoneBoxes } from "./gone-row-boxes";
 import { createLessonDeletion } from "./lesson-deletion";
 import { createLessonOrdering } from "./lesson-ordering";
@@ -135,6 +136,10 @@ export function createPlanningRuntime(
     state.set(store.getState());
     editor.timers.requestAnimationFrame(() => takeOffBoxesOfGoneRows());
   });
+  const arrowBends = attachArrowBends(editor, {
+    state: () => store.getState(),
+    placements,
+  });
   const stopAdoptingPlacements = placements.subscribe(() => {
     placementsChanged.update((n) => n + 1);
     placementSaving.quietly(() =>
@@ -142,6 +147,7 @@ export function createPlanningRuntime(
         placeBoxes(editor, store.getState(), placements)
       )
     );
+    arrowBends.adoptSaved();
   });
   const sectionColours = computed("planning-diagram: section colours", () => {
     placementsChanged.get();
@@ -634,6 +640,7 @@ export function createPlanningRuntime(
     dispose() {
       disposed = true;
       stopAdoptingPlacements();
+      arrowBends.dispose();
       placementSaving.dispose();
       stopReplayingLessonChanges();
       membership.dispose();

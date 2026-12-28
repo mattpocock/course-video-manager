@@ -43,5 +43,13 @@ export const writePlacement = Effect.fn("writePlacement")(function* (
     case "colour":
       yield* diagrams.setSectionColour(courseId, write.sectionId, write.colour);
       return;
+    case "bend":
+      yield* diagrams.setArrowBend(
+        courseId,
+        write.prerequisiteId,
+        write.dependentId,
+        write.look
+      );
+      return;
   }
 });

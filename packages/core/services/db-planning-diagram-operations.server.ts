@@ -130,6 +130,7 @@ export class PlanningDiagramOperationsService extends Effect.Service<PlanningDia
         "setPlacement",
         "removePlacement",
         "setSectionColour",
+        "setArrowBend",
       ]);
     }),
   }

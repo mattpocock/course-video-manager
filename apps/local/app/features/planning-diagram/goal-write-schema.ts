@@ -93,5 +93,17 @@ export const PlacementWriteSchema = Schema.Union(
     type: Schema.Literal("colour"),
     sectionId: Schema.String,
     colour: Schema.Literal(...SECTION_COLOUR_NAMES),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("bend"),
+    prerequisiteId: Schema.String,
+    dependentId: Schema.String,
+    look: Schema.NullOr(
+      Schema.Struct({
+        kind: Schema.Literal("arc", "elbow"),
+        bend: Finite,
+        elbowMidPoint: Finite,
+      })
+    ),
   })
 );

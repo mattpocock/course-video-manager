@@ -37,7 +37,7 @@ const liveDraftGoals = (seed: Seed) =>
   });
 
 const at = (placement: Placement) =>
-  placement.kind === "section"
+  placement.kind === "section" || placement.kind === "bend"
     ? placement
     : { x: placement.x, y: placement.y, w: placement.w, h: placement.h };
 
@@ -86,6 +86,53 @@ describe("Placements", () => {
       ops.getPlacement(seed.course.id, "goal", goal.id)
     );
     expect(Exit.isFailure(gone)).toBe(true);
+  });
+
+  it("keeps a goal arrow's bend keyed by its two goals' Lineages, and a straight arrow keeps none", async () => {
+    const seed = await seedCourse();
+    const a = await addGoal(seed, "First", 1);
+    const b = await addGoal(seed, "Second", 2);
+    const ops = placements();
+
+    const bent = await run(
+      ops.setArrowBend(seed.course.id, a.id, b.lineageId, {
+        kind: "arc",
+        bend: 120,
+        elbowMidPoint: 0.5,
+      })
+    );
+    expect(bent).toMatchObject({
+      kind: "bend",
+      lineageId: a.lineageId,
+      dependentLineageId: b.lineageId,
+      look: { kind: "arc", bend: 120, elbowMidPoint: 0.5 },
+    });
+    await run(
+      ops.setArrowBend(seed.course.id, b.id, a.id, {
+        kind: "elbow",
+        bend: 0,
+        elbowMidPoint: 0.25,
+      })
+    );
+    const listed = await run(ops.listPlacements(seed.course.id));
+    expect(
+      listed.flatMap((p) =>
+        p.kind === "bend" ? [[p.lineageId, p.dependentLineageId]] : []
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        [a.lineageId, b.lineageId],
+        [b.lineageId, a.lineageId],
+      ])
+    );
+
+    await run(ops.setArrowBend(seed.course.id, a.id, b.id, null));
+    const left = await run(ops.listPlacements(seed.course.id));
+    expect(
+      left.flatMap((p) =>
+        p.kind === "bend" ? [[p.lineageId, p.dependentLineageId]] : []
+      )
+    ).toEqual([[b.lineageId, a.lineageId]]);
   });
 
   it("refuses a box that names no row of the Course", async () => {

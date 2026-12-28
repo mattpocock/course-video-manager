@@ -13,10 +13,13 @@ import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import {
   DEFAULT_BOX_SIZE,
   isSectionColourName,
+  STRAIGHT_ARROW,
+  isStraightArrow,
+  type ArrowLook,
   type BoxGeometry,
   type BoxKind,
+  type LineageKind,
   type Placement,
-  type PlacementKind,
   type SectionColourName,
 } from "../lib/planning-placements.js";
 
@@ -29,6 +32,15 @@ const makeDbCall = <T>(fn: () => Promise<T>) =>
 type PlacementRow = typeof planningPlacements.$inferSelect;
 
 const toPlacement = (row: PlacementRow): Placement => {
+  if (row.kind === "bend") {
+    return {
+      kind: "bend",
+      lineageId: row.lineageId,
+      dependentLineageId: row.dependentLineageId,
+      look: row.look ?? STRAIGHT_ARROW,
+      updatedAt: row.updatedAt,
+    };
+  }
   if (row.kind === "section") {
     return {
       kind: "section",
@@ -48,7 +60,7 @@ const toPlacement = (row: PlacementRow): Placement => {
   };
 };
 
-const NOUN: Record<PlacementKind, string> = {
+const NOUN: Record<LineageKind, string> = {
   goal: "learningGoal",
   lesson: "lesson",
   section: "section",
@@ -57,7 +69,7 @@ const NOUN: Record<PlacementKind, string> = {
 export const createPlanningPlacementOperations = (db: Database) => {
   const placementLineage = Effect.fn("placementLineage")(function* (
     courseId: string,
-    kind: PlacementKind,
+    kind: LineageKind,
     ref: string
   ) {
     const byIdFirst = <T extends { id: unknown }>(table: T) =>
@@ -119,7 +131,7 @@ export const createPlanningPlacementOperations = (db: Database) => {
 
   const readPlacement = (
     courseId: string,
-    kind: PlacementKind,
+    kind: LineageKind,
     lineageId: string
   ) =>
     makeDbCall(() =>
@@ -130,7 +142,8 @@ export const createPlanningPlacementOperations = (db: Database) => {
           and(
             eq(planningPlacements.courseId, courseId),
             eq(planningPlacements.kind, kind),
-            eq(planningPlacements.lineageId, lineageId)
+            eq(planningPlacements.lineageId, lineageId),
+            eq(planningPlacements.dependentLineageId, "")
           )
         )
     ).pipe(Effect.map(([row]) => row));
@@ -143,14 +156,18 @@ export const createPlanningPlacementOperations = (db: Database) => {
         .select()
         .from(planningPlacements)
         .where(eq(planningPlacements.courseId, courseId))
-        .orderBy(planningPlacements.kind, planningPlacements.lineageId)
+        .orderBy(
+          planningPlacements.kind,
+          planningPlacements.lineageId,
+          planningPlacements.dependentLineageId
+        )
     );
     return rows.map(toPlacement);
   });
 
   const getPlacement = Effect.fn("getPlacement")(function* (
     courseId: string,
-    kind: PlacementKind,
+    kind: LineageKind,
     ref: string
   ) {
     const lineageId = yield* placementLineage(courseId, kind, ref);
@@ -188,6 +205,7 @@ export const createPlanningPlacementOperations = (db: Database) => {
             planningPlacements.courseId,
             planningPlacements.kind,
             planningPlacements.lineageId,
+            planningPlacements.dependentLineageId,
           ],
           set: { ...geometry, updatedAt: sql`CURRENT_TIMESTAMP` },
         })
@@ -248,6 +266,7 @@ export const createPlanningPlacementOperations = (db: Database) => {
             planningPlacements.courseId,
             planningPlacements.kind,
             planningPlacements.lineageId,
+            planningPlacements.dependentLineageId,
           ],
           set: { colour, updatedAt: sql`CURRENT_TIMESTAMP` },
         })
@@ -256,6 +275,78 @@ export const createPlanningPlacementOperations = (db: Database) => {
     if (!row) {
       return yield* new UnknownDBServiceError({
         cause: "No Placement was returned from the database",
+      });
+    }
+    yield* recordEdit(db, {
+      kind: "placement",
+      lineage: lineageId,
+      courseId,
+      action: "update",
+    });
+    return toPlacement(row);
+  });
+
+  const setArrowBend = Effect.fn("setArrowBend")(function* (
+    courseId: string,
+    prerequisiteRef: string,
+    dependentRef: string,
+    look: ArrowLook | null
+  ) {
+    const lineageId = yield* placementLineage(
+      courseId,
+      "goal",
+      prerequisiteRef
+    );
+    const dependentLineageId = yield* placementLineage(
+      courseId,
+      "goal",
+      dependentRef
+    );
+    const key = and(
+      eq(planningPlacements.courseId, courseId),
+      eq(planningPlacements.kind, "bend"),
+      eq(planningPlacements.lineageId, lineageId),
+      eq(planningPlacements.dependentLineageId, dependentLineageId)
+    );
+    if (look === null || isStraightArrow(look)) {
+      yield* makeDbCall(() => db.delete(planningPlacements).where(key));
+      yield* recordEdit(db, {
+        kind: "placement",
+        lineage: lineageId,
+        courseId,
+        action: "delete",
+      });
+      return null;
+    }
+    const kept: ArrowLook = {
+      kind: look.kind,
+      bend: look.bend,
+      elbowMidPoint: look.elbowMidPoint,
+    };
+    const [row] = yield* makeDbCall(() =>
+      db
+        .insert(planningPlacements)
+        .values({
+          courseId,
+          kind: "bend",
+          lineageId,
+          dependentLineageId,
+          look: kept,
+        })
+        .onConflictDoUpdate({
+          target: [
+            planningPlacements.courseId,
+            planningPlacements.kind,
+            planningPlacements.lineageId,
+            planningPlacements.dependentLineageId,
+          ],
+          set: { look: kept, updatedAt: sql`CURRENT_TIMESTAMP` },
+        })
+        .returning()
+    );
+    if (!row) {
+      return yield* new UnknownDBServiceError({
+        cause: "No bend was returned from the database",
       });
     }
     yield* recordEdit(db, {
@@ -285,5 +376,6 @@ export const createPlanningPlacementOperations = (db: Database) => {
     setPlacement,
     removePlacement,
     setSectionColour,
+    setArrowBend,
   };
 };

@@ -176,6 +176,56 @@ describe("Placements, saved one box at a time", () => {
     await page.placements.settled();
   });
 
+  it("reads a goal arrow's bend by its two goals' Lineages, saves a new one at once, and a straight arrow removes it", async () => {
+    const curved = { kind: "arc" as const, bend: 120, elbowMidPoint: 0.5 };
+    const page = openPage([
+      {
+        kind: "bend",
+        lineageId: "lineage-a",
+        dependentLineageId: "lineage-b",
+        look: curved,
+      },
+    ]);
+    expect(page.placements.bend("lineage-a", "lineage-b")).toEqual(curved);
+    expect(page.placements.bend("lineage-b", "lineage-a")).toBeUndefined();
+
+    const elbow = { kind: "elbow" as const, bend: 0, elbowMidPoint: 0.25 };
+    page.placements.setBend({ prerequisite: goalB, dependent: goalA }, elbow);
+    page.placements.setBend(
+      { prerequisite: goalA, dependent: goalB },
+      { kind: "arc", bend: 0, elbowMidPoint: 0.5 }
+    );
+    await page.placements.settled();
+
+    expect(page.writes).toEqual([
+      { type: "bend", prerequisiteId: "b", dependentId: "a", look: elbow },
+      { type: "bend", prerequisiteId: "a", dependentId: "b", look: null },
+    ]);
+    expect(page.placements.bend("lineage-b", "lineage-a")).toEqual(elbow);
+    expect(page.placements.bend("lineage-a", "lineage-b")).toBeUndefined();
+  });
+
+  it("takes another writer's bend from the database and tells listeners", () => {
+    const page = openPage([]);
+    let told = 0;
+    page.placements.subscribe(() => told++);
+    const look = { kind: "arc" as const, bend: -40, elbowMidPoint: 0.5 };
+
+    page.placements.adoptDatabase([
+      {
+        kind: "bend",
+        lineageId: "lineage-a",
+        dependentLineageId: "lineage-b",
+        look,
+      },
+    ]);
+
+    expect(page.placements.bend("lineage-a", "lineage-b")).toEqual(look);
+    expect(told).toBe(1);
+    page.placements.adoptDatabase([]);
+    expect(page.placements.bend("lineage-a", "lineage-b")).toBeUndefined();
+  });
+
   it("keeps a move whose save failed, and reports it", async () => {
     const page = openPage([]);
     page.answerWith(() => Promise.reject(new Error("offline")));

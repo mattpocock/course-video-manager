@@ -95,6 +95,21 @@ function fakePlacementRoutes(
           const lineageId = lineages.get(write.id) ?? write.id;
           save({ kind: write.kind, lineageId, ...write.spot });
         }
+        if (write.type === "bend") {
+          const lineageId = lineages.get(write.prerequisiteId) ?? "";
+          const dependentLineageId = lineages.get(write.dependentId) ?? "";
+          const bendKey = `bend:${lineageId}:${dependentLineageId}`;
+          rows = rows.filter((p) =>
+            p.kind === "bend"
+              ? `bend:${p.lineageId}:${p.dependentLineageId}` !== bendKey
+              : true
+          );
+          if (write.look)
+            rows = [
+              ...rows,
+              { kind: "bend", lineageId, dependentLineageId, look: write.look },
+            ];
+        }
         return Promise.resolve();
       },
     },
@@ -172,29 +187,104 @@ describe("Placements on the Planning Diagram", () => {
     expect(boxOf("b")).toMatchObject({ x: 40, y: 200 });
   });
 
-  it("a bent arrow between two goals keeps its bend through a reload", async () => {
-    const routes = fakePlacementRoutes(initial);
-    const withDependency: PlanningSeed = {
-      ...draft,
-      dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
-    };
-    await open(routes, withDependency);
-    await nextFrame();
-    const arrow = editor
-      .getCurrentPageShapes()
-      .find((shape) => shape.type === "arrow");
+  const withDependency: PlanningSeed = {
+    ...draft,
+    dependencies: [{ prerequisiteId: "a", dependentId: "b" }],
+  };
+  const drawnArrows = () =>
+    editor.getCurrentPageShapes().filter((shape) => shape.type === "arrow");
+  const bendTheArrow = async (props: Record<string, unknown>) => {
+    const [arrow] = drawnArrows();
     if (!arrow) throw new Error("no arrow drawn");
-    editor.updateShape({ id: arrow.id, type: "arrow", props: { bend: -80 } });
+    editor.updateShape({ id: arrow.id, type: "arrow", props });
+    await nextFrame();
+  };
+
+  it("a bent arrow between two goals saves its bend by the goals' Lineages, not in the document, and keeps it through a reload", async () => {
+    const routes = fakePlacementRoutes(initial);
+    const placements = await open(routes, withDependency);
+    await nextFrame();
+    await bendTheArrow({ bend: -80 });
+    await saved(placements);
     const document = readCanvasDocument(editor);
+
+    expect(routes.writes).toEqual([
+      {
+        type: "bend",
+        prerequisiteId: "a",
+        dependentId: "b",
+        look: { kind: "arc", bend: -80, elbowMidPoint: 0.5 },
+      },
+    ]);
+    expect(
+      Object.values(document.store).filter(
+        (record) =>
+          typeof record === "object" &&
+          record !== null &&
+          "type" in record &&
+          record.type === "arrow"
+      )
+    ).toEqual([]);
 
     await open(routes, withDependency, document);
     await nextFrame();
+    await nextFrame();
 
-    const arrows = editor
-      .getCurrentPageShapes()
-      .filter((shape) => shape.type === "arrow");
-    expect(arrows).toHaveLength(1);
-    expect(arrows[0]).toMatchObject({ id: arrow.id, props: { bend: -80 } });
+    expect(drawnArrows()).toHaveLength(1);
+    expect(drawnArrows()[0]).toMatchObject({ props: { bend: -80 } });
+  });
+
+  it("keeps an arrow's bend while the shown Draft lacks its dependency, and bends it again when the dependency is back", async () => {
+    const routes = fakePlacementRoutes(initial);
+    const placements = await open(routes, withDependency);
+    await nextFrame();
+    await bendTheArrow({ kind: "elbow", elbowMidPoint: 0.25 });
+    await saved(placements);
+
+    await open(routes, draft);
+    await nextFrame();
+    expect(drawnArrows()).toEqual([]);
+    await open(routes, withDependency);
+    await nextFrame();
+    await nextFrame();
+
+    expect(drawnArrows()).toHaveLength(1);
+    expect(drawnArrows()[0]).toMatchObject({
+      props: { kind: "elbow", elbowMidPoint: 0.25 },
+    });
+    expect(routes.rows().filter((row) => row.kind === "bend")).toHaveLength(1);
+  });
+
+  it("straightening a bent arrow removes its bend", async () => {
+    const routes = fakePlacementRoutes(initial);
+    const placements = await open(routes, withDependency);
+    await nextFrame();
+    await bendTheArrow({ bend: 60 });
+    await bendTheArrow({ bend: 0 });
+    await saved(placements);
+
+    expect(routes.rows().filter((row) => row.kind === "bend")).toEqual([]);
+  });
+
+  it("bends an arrow another writer bent, when the database is read again", async () => {
+    const routes = fakePlacementRoutes(initial);
+    const placements = await open(routes, withDependency);
+    await nextFrame();
+
+    placements.adoptDatabase([
+      ...routes.rows(),
+      {
+        kind: "bend",
+        lineageId: "goal-a-lineage",
+        dependentLineageId: "goal-b-lineage",
+        look: { kind: "arc", bend: 30, elbowMidPoint: 0.5 },
+      },
+    ]);
+    await nextFrame();
+
+    expect(drawnArrows()[0]).toMatchObject({ props: { bend: 30 } });
+    await saved(placements);
+    expect(routes.writes).toEqual([]);
   });
 
   it("another writer's save of a different box neither reloads the canvas nor loses this move", async () => {
