@@ -182,6 +182,7 @@ function moveWithUndo(
   toast(
     `Moved “${title}”. ${flagSentence(orderFlagDelta(before, runtime.state.get()))}`,
     {
+      duration: UNDO_TOAST_MS,
       action: {
         label: "Undo",
         onClick: () => {
@@ -191,6 +192,8 @@ function moveWithUndo(
     }
   );
 }
+
+const UNDO_TOAST_MS = 8000;
 
 const flagSentence = (delta: OrderFlagDelta) => {
   const change = orderFlagChange(delta);
