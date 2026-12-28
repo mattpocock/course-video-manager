@@ -30,6 +30,7 @@ import {
   MAIN_BRANCH,
   type EditAction,
   type EditEntityKind,
+  editEntityKindOf,
 } from "../db/schema-edit.js";
 import { toDate } from "../features/time/clock.js";
 import { ActingUser } from "./acting-user.js";
@@ -557,7 +558,7 @@ export const createEditLogOperations = (db: Database) => {
       user,
       courseId: edit.courseId,
       branch: edit.branch,
-      kind: edit.entityKind,
+      kind: editEntityKindOf(edit.entityKind),
       lineage: edit.entityLineage,
       action: edit.action,
       commitId: edit.commitId,
