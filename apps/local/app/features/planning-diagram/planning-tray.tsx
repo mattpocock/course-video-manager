@@ -307,14 +307,12 @@ function TraySectionLessons({
   sectionId: string;
   colourName: SectionColourName;
 }) {
-  const { dragging, dropIndicator } = useTrayLessonDrag();
+  const { dropIndicator } = useTrayLessonDrag();
   const rows = useValue(
     "planning-diagram: tray lessons",
     () =>
-      trayLessons(sectionId, runtime.state.get().lessons, runtime.drift.get(), {
-        everyLesson: dragging,
-      }),
-    [runtime, sectionId, dragging]
+      trayLessons(sectionId, runtime.state.get().lessons, runtime.drift.get()),
+    [runtime, sectionId]
   );
   const lineBefore = (lessonId: string | null) =>
     dropIndicator?.targetSectionId === sectionId &&

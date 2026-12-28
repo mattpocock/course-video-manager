@@ -165,6 +165,7 @@ const canvas = () => {
 
 const lessonBoxAt = () => {
   const box = page
+    .elementLocator(canvas())
     .getByText("Synthetic Lesson", { exact: true })
     .element()
     .closest(".tl-shape");
@@ -193,7 +194,11 @@ async function placeTheLesson() {
   canvas().dispatchEvent(new DragEvent("dragover", at));
   canvas().dispatchEvent(new DragEvent("drop", at));
   await expect
-    .element(page.getByText("Synthetic Lesson", { exact: true }))
+    .element(
+      page
+        .elementLocator(canvas())
+        .getByText("Synthetic Lesson", { exact: true })
+    )
     .toBeInTheDocument();
 }
 
