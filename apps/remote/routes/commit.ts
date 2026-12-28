@@ -75,8 +75,8 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, CommitOperationsService, "commitDraft", "commit.create")
     )
     .post(
-      "/revertHeadCommit",
-      forward(runtime, CommitOperationsService, "revertHeadCommit", "revert")
+      "/revertCommit",
+      forward(runtime, CommitOperationsService, "revertCommit", "revert")
     )
     .post(
       "/findDraftSuccessor",

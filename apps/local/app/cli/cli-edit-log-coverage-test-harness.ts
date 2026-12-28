@@ -234,15 +234,22 @@ export const WRITES: Record<string, Write> = {
       c.commitDraft({ courseId: w.courseId, name: "v1", description: "" })
     ),
   },
-  "/rpc/commit/revertHeadCommit": {
+  "/rpc/commit/revertCommit": {
     setup: call(CommitOperationsService, (c, w) =>
       Effect.zipRight(
         c.commitDraft({ courseId: w.courseId, name: "v1", description: "" }),
-        c.commitDraft({ courseId: w.courseId, name: "v2", description: "" })
+        Effect.zipRight(
+          call(lessons, (l) =>
+            l.updateSectionTitle(w.draftSectionId, "01-changed", "unchecked")
+          )(w),
+          c.commitDraft({ courseId: w.courseId, name: "v2", description: "" })
+        )
       )
     ),
     write: call(CommitOperationsService, (c, w) =>
-      c.revertHeadCommit({ courseId: w.courseId })
+      Effect.flatMap(c.getCommits(w.courseId), ([head]) =>
+        c.revertCommit(head?.id ?? "")
+      )
     ),
   },
   "/rpc/section/createSections": {

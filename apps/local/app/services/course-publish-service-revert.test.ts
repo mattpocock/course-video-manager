@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { ActingUser } from "@cvm/core/services/acting-user";
+import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
+import { DrizzleService } from "@/services/drizzle-service.server";
 import { eq } from "drizzle-orm";
 import { CoursePublishService } from "@/services/course-publish-service";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
@@ -37,7 +40,7 @@ const publishCommit = (run: Run, courseId: string, commitId: string) =>
   );
 
 describe("Publishing a Revert", () => {
-  it("releases the Revert as the head, re-uploading nothing an earlier release landed", async () => {
+  it("releases the merged Revert as the head, re-uploading nothing an earlier release landed", async () => {
     const { course, video, run } = await setup();
     const first = await commitDraft(run, course.id, "v1.0.0");
     await publishCommit(run, course.id, first.id);
@@ -50,15 +53,30 @@ describe("Publishing a Revert", () => {
     expect(JSON.stringify(receiptManifest())).toContain("A bad edit");
     const uploadsBefore = videoUploadCount();
 
-    const { commit: revert } = await run(
-      Effect.flatMap(CommitOperationsService, (ops) =>
-        ops.revertHeadCommit({ courseId: course.id, commitId: bad.id })
+    const { changeRequest } = await run(
+      Effect.flatMap(CommitOperationsService, (ops) => ops.revertCommit(bad.id))
+    );
+    const merged = await Effect.runPromise(
+      Effect.flatMap(BranchOperationsService, (ops) =>
+        ops.mergeChangeRequest(changeRequest.id)
+      ).pipe(
+        Effect.provide(
+          Layer.merge(
+            BranchOperationsService.Default.pipe(
+              Layer.provide(
+                Layer.succeed(DrizzleService, DrizzleService.make(testDb))
+              )
+            ),
+            ActingUser.test
+          )
+        )
       )
     );
-    const result = await publishCommit(run, course.id, revert.id);
+    const head = merged.mergeCommit ?? "";
+    const result = await publishCommit(run, course.id, head);
 
-    expect(result.commitId).toBe(revert.id);
-    expect(receiptManifest().courseVersionId).toBe(revert.id);
+    expect(result.commitId).toBe(head);
+    expect(receiptManifest().courseVersionId).toBe(head);
     expect(JSON.stringify(receiptManifest())).not.toContain("A bad edit");
     expect(videoUploadCount()).toBe(uploadsBefore);
   });

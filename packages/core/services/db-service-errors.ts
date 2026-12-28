@@ -127,31 +127,26 @@ export class NotHeadCommitError extends Data.TaggedError("NotHeadCommitError")<{
 }
 
 export type RevertRefusedReason =
-  | "not-head"
-  | "first-commit"
-  | "no-commit"
-  | "uncommitted-changes"
-  | "publish-in-progress";
+  "not-on-main" | "first-commit" | "already-reverting" | "nothing-to-revert";
 
 interface RevertRefusedFields {
   courseId: string;
-  commitId: string | null;
+  commitId: string;
   headCommitId: string | null;
+  branch: string;
   reason: RevertRefusedReason;
 }
 
 const revertRefusedMessage = (e: RevertRefusedFields) => {
   switch (e.reason) {
-    case "not-head":
-      return `Revert refused: ${e.commitId} is not the Main Branch's head Commit (${e.headCommitId ?? "none"}). Only the head Commit can be reverted for now; reverting an older Commit comes later.`;
+    case "not-on-main":
+      return `Revert refused: Commit ${e.commitId} is not in the Main Branch's history (its head is ${e.headCommitId ?? "none"}). Only a Commit that reached main, or one inside a merged Change Request, can be reverted.`;
     case "first-commit":
-      return `Revert refused: ${e.headCommitId} is the Course's first Commit, so it has no parent to go back to.`;
-    case "no-commit":
-      return "Revert refused: the Course has no Commit yet.";
-    case "uncommitted-changes":
-      return "Revert refused: the Draft has uncommitted changes, and a Revert rewrites the Draft. Commit them first (they can be reverted afterwards), then Revert.";
-    case "publish-in-progress":
-      return `Revert refused: a Publish is in progress. Wait for it to finish, or reconcile a cut-off one with 'cvm course publish reconcile ${e.courseId}' or on the publish page.`;
+      return `Revert refused: ${e.commitId} is the Course's first Commit, so it has no parent to go back to.`;
+    case "already-reverting":
+      return `Revert refused: Branch "${e.branch}" is already open for this Commit's Revert. Merge or delete it first ('cvm branch delete --course ${e.courseId} ${e.branch}').`;
+    case "nothing-to-revert":
+      return `Revert refused: main's head already holds none of Commit ${e.commitId}'s changes, so its Revert would change nothing.`;
   }
 };
 

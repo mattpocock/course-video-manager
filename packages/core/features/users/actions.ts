@@ -29,7 +29,7 @@ const COURSE_ACTIONS = {
   "course.read": "member",
   "draft.edit": "can-merge",
   "commit.create": "can-merge",
-  revert: "can-merge",
+  revert: "member",
   publish: "can-publish",
   "change-request.open": "member",
   "change-request.merge": "can-merge",
