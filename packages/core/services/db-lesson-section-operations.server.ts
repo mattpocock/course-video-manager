@@ -260,7 +260,6 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
     lesson: {
       title?: string;
       description?: string;
-      dependencies?: string[];
       icon?: string | null;
       priority?: number;
       authoringStatus?: string | null;
@@ -276,7 +275,6 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         .set({
           title: lesson.title,
           description: lesson.description,
-          dependencies: lesson.dependencies,
           icon: lesson.icon,
           priority: lesson.priority,
           authoringStatus: lesson.authoringStatus,

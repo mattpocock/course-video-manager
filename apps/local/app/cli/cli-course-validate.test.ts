@@ -88,12 +88,6 @@ const depend = (dependentId: string, prerequisiteId: string) =>
     .insert(schema.learningGoalDependencies)
     .values({ dependentId, prerequisiteId });
 
-const setLessonDependencies = (lessonId: string, dependencies: string[]) =>
-  testDb
-    .update(schema.lessons)
-    .set({ dependencies })
-    .where(eq(schema.lessons.id, lessonId));
-
 const validate = () => run(["course", "validate", s.courseId]);
 
 describe("course validate", () => {
@@ -103,21 +97,18 @@ describe("course validate", () => {
     const free = await goal("Free", null);
     await depend(b, a);
     await depend(a, free);
-    await setLessonDependencies(laterLessonId, [s.lessonId]);
 
     const result = await validate();
 
     expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
   });
 
-  it("prints each data flag as one NDJSON line and still exits 0, and none for stored Lesson dependencies that disagree with the goals", async () => {
+  it("prints each data flag as one NDJSON line and still exits 0", async () => {
     const a = await goal("A", s.lessonId);
     const b = await goal("B", laterLessonId);
     const c = await goal("C", laterSectionLessonId);
     await depend(a, b);
     await depend(b, c);
-    await setLessonDependencies(s.lessonId, [laterLessonId]);
-    await setLessonDependencies(laterSectionLessonId, [s.lessonId]);
 
     const { stdout, stderr, exitCode } = await validate();
 
@@ -150,7 +141,6 @@ describe("course validate", () => {
     const inBoth = await goal("In both", s.lessonId);
     const covered = await goal("Covered", null);
     const strayed = await goal("Strayed", laterSectionLessonId);
-    await setLessonDependencies(laterSectionLessonId, []);
     const lineageOfLesson = async (id: string) => {
       const [row] = await testDb
         .select({ lineageId: schema.lessons.lineageId })

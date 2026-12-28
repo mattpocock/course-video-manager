@@ -49,7 +49,6 @@ const ENTITY: Record<TreeEntityKind, string> = {
 
 const RELATION: Record<TreeRelationKind, string> = {
   learningGoalDependency: "Learning Goal Dependency",
-  lessonDependency: "Lesson Dependency",
   chapterLearningGoal: "Chapter–goal link",
 };
 

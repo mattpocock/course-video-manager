@@ -31,10 +31,6 @@ import {
 } from "./copy-child-rows.js";
 import { newIdsFor } from "./clip-mockup-comment-copy.js";
 import {
-  copiedLessonDependencies,
-  lessonDependencyCopyFor,
-} from "./lesson-dependency-copy.js";
-import {
   goalKeysOf,
   goalsContentKey,
   linkedGoalIds,
@@ -94,18 +90,13 @@ const sectionFields = (s: SourceSection) => ({
   description: s.description,
 });
 
-const lessonFields = (
-  l: SourceLesson,
-  sectionId: string,
-  dependencies: string[] | null
-) => ({
+const lessonFields = (l: SourceLesson, sectionId: string) => ({
   sectionId,
   order: l.order,
   title: l.title,
   description: l.description,
   icon: l.icon,
   priority: l.priority,
-  dependencies,
   authoringStatus: l.authoringStatus,
   optional: l.optional,
 });
@@ -210,9 +201,17 @@ const restoreSections = (
     })
   );
 
-type DependenciesOf = (l: SourceLesson) => string[] | null;
+const settleLessonIds = (
+  source: VersionTree,
+  draft: Map<string, LessonRow>,
+  plan: Plan
+) => {
+  for (const l of source.flatMap((s) => s.lessons)) {
+    plan.lessonIds.set(l.id, draft.get(l.lineageId)?.id ?? crypto.randomUUID());
+  }
+};
 
-const settleLessonIdsAndDependencies = (
+const restoreLessons = (
   transaction: Database,
   source: VersionTree,
   draft: Map<string, LessonRow>,
@@ -220,35 +219,11 @@ const settleLessonIdsAndDependencies = (
 ) =>
   Effect.gen(function* () {
     const sourceLessons = source.flatMap((s) => s.lessons);
-    for (const l of sourceLessons) {
-      plan.lessonIds.set(
-        l.id,
-        draft.get(l.lineageId)?.id ?? crypto.randomUUID()
-      );
-    }
-    const copy = yield* makeDbCall(() =>
-      lessonDependencyCopyFor(transaction, sourceLessons, plan.lessonIds)
-    );
-    const dependenciesOf: DependenciesOf = (l) =>
-      copiedLessonDependencies(l.dependencies, copy);
-    return dependenciesOf;
-  });
-
-const restoreLessons = (
-  transaction: Database,
-  source: VersionTree,
-  draft: Map<string, LessonRow>,
-  plan: Plan,
-  dependenciesOf: DependenciesOf
-) =>
-  Effect.gen(function* () {
-    const sourceLessons = source.flatMap((s) => s.lessons);
     yield* Effect.forEach(sourceLessons, (l) =>
       Effect.gen(function* () {
         const fields = lessonFields(
           l,
-          yield* mapped(plan.sectionIds, l.sectionId),
-          dependenciesOf(l)
+          yield* mapped(plan.sectionIds, l.sectionId)
         );
         const row = draft.get(l.lineageId);
         if (row === undefined) {
@@ -270,7 +245,6 @@ const restoreLessons = (
           description,
           icon,
           priority,
-          dependencies,
           authoringStatus,
           optional,
         } = fields;
@@ -284,7 +258,6 @@ const restoreLessons = (
               description,
               icon,
               priority,
-              dependencies,
               authoringStatus,
               optional,
               archived: false,
@@ -609,11 +582,7 @@ const toArchive = (draftRows: DraftRows, source: VersionTree) => {
   };
 };
 
-const movingAside = (
-  draftRows: DraftRows,
-  source: VersionTree,
-  dependenciesOf: DependenciesOf
-) => {
+const movingAside = (draftRows: DraftRows, source: VersionTree) => {
   const target = sourceByLineage(source);
   const draftSectionLineage = new Map(
     draftRows.map((s) => [s.id, s.lineageId])
@@ -626,7 +595,7 @@ const movingAside = (
     const l = target.lessons.get(row.lineageId);
     return (
       l !== undefined &&
-      (differs(row, lessonFields(l, row.sectionId, dependenciesOf(l))) ||
+      (differs(row, lessonFields(l, row.sectionId)) ||
         draftSectionLineage.get(row.sectionId) !==
           target.sectionLineage.get(l.sectionId))
     );
@@ -700,17 +669,9 @@ export const restoreDraftTo = (
       touchedVideoIds: new Set(),
     };
     const draftLessonsByLineage = byLineage(draftLessons, notArchived);
-    const dependenciesOf = yield* settleLessonIdsAndDependencies(
-      transaction,
-      source,
-      draftLessonsByLineage,
-      plan
-    );
+    settleLessonIds(source, draftLessonsByLineage, plan);
     yield* archiveRows(transaction, toArchive(draftRows, source));
-    yield* setAside(
-      transaction,
-      movingAside(draftRows, source, dependenciesOf)
-    );
+    yield* setAside(transaction, movingAside(draftRows, source));
     yield* restoreSections(
       transaction,
       input.draftId,
@@ -718,13 +679,7 @@ export const restoreDraftTo = (
       byLineage(draftRows, sectionLive),
       plan
     );
-    yield* restoreLessons(
-      transaction,
-      source,
-      draftLessonsByLineage,
-      plan,
-      dependenciesOf
-    );
+    yield* restoreLessons(transaction, source, draftLessonsByLineage, plan);
     yield* restoreVideos(
       transaction,
       source,

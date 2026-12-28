@@ -12,7 +12,6 @@ function makeLesson(overrides: Partial<Lesson> = {}): Lesson {
     description: null,
     icon: null,
     priority: 2,
-    dependencies: null,
     authoringStatus: "done",
     createdAt: "2026-01-01",
     order: "a0",
