@@ -17,7 +17,7 @@ Break a parent PRD into a flat list of native GitHub sub-issues, in execution or
 ### 1. Fetch the PRD
 
 ```
-gh issue view <PRD_NUMBER> --comments
+pnpm exec tsx .sandcastle/read-issue.ts <PRD_NUMBER>
 ```
 
 Read the body carefully. The PRD is the spec. Don't add scope; don't redesign. If the PRD is ambiguous, ask the user to clarify _before_ drafting slices — the slices should reflect the PRD as-is, not your interpretation.
