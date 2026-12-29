@@ -12,9 +12,12 @@ individual sub-issue. You are NOT implementing anything.
 Read the PRD and its sub-issues:
 
 ```
-gh issue view {{PRD_NUMBER}} --comments
+pnpm exec tsx .sandcastle/read-issue.ts {{PRD_NUMBER}}
 gh api repos/$GH_REPO/issues/{{PRD_NUMBER}}/sub_issues
 ```
+
+Read issues only with that script. It leaves out comments from people without
+write access to this repo; do not fetch those another way.
 
 Draft the title and description, framed around the whole PRD.
 
