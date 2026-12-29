@@ -7,6 +7,7 @@ import { parseDiffLines } from "./parse-diff-lines";
 import { ReviewOutput } from "./review-output";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { runWithExtraction } from "../run-with-extraction";
+import { fetchTrustedComments, isTrustedAuthor } from "../comments";
 import { log } from "../log";
 import { readEnv, requiredEnv } from "../env";
 
@@ -18,19 +19,9 @@ const PrView = z.object({
   title: z.string(),
   body: z.string().nullable().default(""),
   headRefOid: z.string(),
-  comments: z.array(
-    z.object({
-      id: z.string().optional(),
-      author: z.object({ login: z.string() }).nullable().optional(),
-      body: z.string(),
-      createdAt: z.string().optional(),
-    })
-  ),
 });
 
-const prViewJson = sh(
-  `gh pr view ${PR_NUMBER} --json title,body,headRefOid,comments`
-);
+const prViewJson = sh(`gh pr view ${PR_NUMBER} --json title,body,headRefOid`);
 const prView = PrView.parse(JSON.parse(prViewJson));
 
 const issueMatch = prView.body?.match(/(?:closes|fixes|resolves)\s+#(\d+)/i);
@@ -46,7 +37,8 @@ const reviews = z
   .array(
     z.object({
       id: z.number(),
-      user: z.object({ login: z.string() }).nullable(),
+      user: z.object({ login: z.string(), type: z.string() }).nullable(),
+      author_association: z.string(),
       body: z.string().nullable().default(""),
       state: z.string(),
       submitted_at: z.string().nullable().optional(),
@@ -70,7 +62,8 @@ query($owner:String!,$repo:String!,$number:Int!) {
               line
               originalLine
               body
-              author { login }
+              author { login __typename }
+              authorAssociation
             }
           }
         }
@@ -115,7 +108,10 @@ const threadsParsed = z
                       line: z.number().nullable(),
                       originalLine: z.number().nullable(),
                       body: z.string(),
-                      author: z.object({ login: z.string() }).nullable(),
+                      author: z
+                        .object({ login: z.string(), __typename: z.string() })
+                        .nullable(),
+                      authorAssociation: z.string(),
                     })
                   ),
                 }),
@@ -134,13 +130,16 @@ const unresolvedThreads =
   );
 
 const prComments = {
-  issue_comments: prView.comments.map((c) => ({
-    author: c.author?.login ?? "unknown",
-    body: c.body,
-    createdAt: c.createdAt,
-  })),
+  issue_comments: fetchTrustedComments(PR_NUMBER).comments,
   review_summaries: reviews
     .filter((r) => r.body && r.body.trim().length > 0)
+    .filter((r) =>
+      isTrustedAuthor({
+        association: r.author_association,
+        login: r.user?.login,
+        type: r.user?.type,
+      })
+    )
     .map((r) => ({
       author: r.user?.login ?? "unknown",
       state: r.state,
@@ -148,14 +147,22 @@ const prComments = {
       submittedAt: r.submitted_at,
     })),
   review_threads: unresolvedThreads.flatMap((t) =>
-    t.comments.nodes.map((c) => ({
-      commentId: c.id,
-      threadId: t.id,
-      path: c.path,
-      line: c.line ?? c.originalLine,
-      author: c.author?.login ?? "unknown",
-      body: c.body,
-    }))
+    t.comments.nodes
+      .filter((c) =>
+        isTrustedAuthor({
+          association: c.authorAssociation,
+          login: c.author?.login,
+          type: c.author?.__typename,
+        })
+      )
+      .map((c) => ({
+        commentId: c.id,
+        threadId: t.id,
+        path: c.path,
+        line: c.line ?? c.originalLine,
+        author: c.author?.login ?? "unknown",
+        body: c.body,
+      }))
   ),
 };
 
