@@ -1,6 +1,4 @@
 import { useEffect, useRef } from "react";
-import { VideoOffIcon } from "lucide-react";
-import { RemountCommand } from "@/components/remount-command";
 import type { FootageNotFound } from "@/services/clip-source-files.server";
 import type { ClipOnDatabase, FrontendId } from "./clip-state-reducer";
 import { cn } from "@/lib/utils";
@@ -22,6 +20,7 @@ import type { RunningState } from "./video-state-reducer";
 import { OverlayPreview, type ClipOverlay } from "./overlay-preview";
 import { clipPlaybackBase, clipPlaybackStyles } from "./clip-playback-picture";
 import { FootageLayersPreview } from "./footage-layers-preview";
+import { FootageMockClip } from "./components/footage-mock-clip";
 import { footagePlaybackFrame } from "./footage-playback-frame";
 import { useStillsWaitForVideo } from "./components/queued-still";
 import { usePreloadableClipReducer } from "./hooks/use-preloadable-clip-reducer";
@@ -62,11 +61,6 @@ export const PreloadableClip = (props: {
    * that is still running is in here too, with a negative `at`.
    */
   overlays: ClipOverlay[];
-  /**
-   * "Footage not found (E: offline?): …" when this Clip's Footage is on no
-   * reachable Storage Root: shown in place of the player.
-   */
-  footageNotFound: FootageNotFound | undefined;
   /** The gain (dB) its sound is played at (`preview-gain.ts`). */
   gainDb: number;
   volume: number;
@@ -268,28 +262,6 @@ export const PreloadableClip = (props: {
         props.hidden && "hidden"
       )}
     >
-      {props.footageNotFound !== undefined && (
-        <div
-          className={cn(
-            "flex w-full flex-col items-center justify-center gap-2 bg-[#101011] p-6 text-center",
-            props.profile === "TikTok" ? "w-92 aspect-[9/16]" : "aspect-[16/9]"
-          )}
-          data-testid="footage-not-found"
-        >
-          <VideoOffIcon className="size-10 text-destructive" />
-          <p className="text-sm font-medium text-destructive">
-            {props.footageNotFound.headline}
-          </p>
-          <p className="text-xs text-muted-foreground break-all">
-            {props.footageNotFound.path}
-          </p>
-          {props.footageNotFound.remountCommands.map((command) => (
-            <div key={command} className="w-full max-w-xl pt-2">
-              <RemountCommand command={command} />
-            </div>
-          ))}
-        </div>
-      )}
       {/* The Clip's picture: every Layer, bottom to top, slid together by
           the Transform. */}
       <div className="relative w-full" style={styles.picture}>
@@ -304,8 +276,7 @@ export const PreloadableClip = (props: {
             // The clock is heard, not seen, when something else draws the
             // picture: a CVM-recorder Clip's composite, or the black base of
             // a Clip with no Scene Layer.
-            (picture || base === "black") && "hidden",
-            props.footageNotFound !== undefined && "hidden"
+            (picture || base === "black") && "hidden"
           )}
           // The Clip Zoom, formatted from the same numbers as the export's
           // ffmpeg filter (features/videos/clip-zoom), so what plays here is
@@ -313,7 +284,7 @@ export const PreloadableClip = (props: {
           style={styles.scene}
           ref={ref}
         />
-        {picture && props.footageNotFound === undefined && (
+        {picture && (
           <CompositePlayback
             clock={ref}
             picture={picture}
@@ -325,7 +296,7 @@ export const PreloadableClip = (props: {
         )}
         {/* No Scene Layer: the Footage Layers are drawn on black, as the
             export's layered segment draws them. */}
-        {base === "black" && props.footageNotFound === undefined && (
+        {base === "black" && (
           <div
             className={cn("w-full bg-black", frameClass)}
             data-testid="clip-black-base"
@@ -333,16 +304,15 @@ export const PreloadableClip = (props: {
         )}
         {/* Over the Clip's picture, under any card. Mounted for a preloading
             Clip too, so its Footage Layers are ready when the Clip comes up. */}
-        {props.footageNotFound === undefined &&
-          (!props.hidden || props.aggressivePreload) && (
-            <FootageLayersPreview
-              layers={layersOver}
-              currentTime={overlayCurrentTime}
-              playing={isPlaying}
-              playbackRate={props.playbackRate}
-              videoFormat={props.videoFormat}
-            />
-          )}
+        {(!props.hidden || props.aggressivePreload) && (
+          <FootageLayersPreview
+            layers={layersOver}
+            currentTime={overlayCurrentTime}
+            playing={isPlaying}
+            playbackRate={props.playbackRate}
+            videoFormat={props.videoFormat}
+          />
+        )}
       </div>
       {/* Only mounted for the Clip actually on screen — every other Clip in
           the manager is preloading off-screen (`hidden`), and there is no
@@ -377,7 +347,10 @@ export const PreloadableClipManager = (props: {
    * needs every Clip's length, not only the preloaded Clips in `clips` above.
    */
   overlaysByClipId: Map<string, ClipOverlay[]>;
-  /** Clips whose Footage is on no reachable Storage Root, by database id. */
+  /**
+   * Clips whose Footage is on no reachable Storage Root, by database id: each
+   * plays as a subtitled mock frame (`FootageMockClip`) instead.
+   */
   footageNotFound: Record<string, FootageNotFound>;
   /**
    * The gain (dB) the preview adds to each Clip, by database id. A Clip not
@@ -412,6 +385,29 @@ export const PreloadableClipManager = (props: {
           ? { ...clip, sourceEndTime: clip.sourceEndTime + FINAL_VIDEO_PADDING }
           : clip;
 
+        const footageNotFound = props.footageNotFound[clip.databaseId];
+        if (footageNotFound !== undefined) {
+          return (
+            <div key={clip.frontendId}>
+              <FootageMockClip
+                clip={modifiedClip}
+                footageNotFound={footageNotFound}
+                hidden={!isCurrentlyPlaying}
+                state={props.state}
+                playbackRate={props.playbackRate}
+                videoFormat={props.videoFormat}
+                profile={props.currentClipProfile}
+                scrubSeekTime={
+                  isCurrentlyPlaying ? props.scrubSeekTime : undefined
+                }
+                restarts={isCurrentlyPlaying ? props.playheadRestarts : 0}
+                onFinish={onFinish}
+                onUpdateCurrentTime={props.onUpdateCurrentTime}
+              />
+            </div>
+          );
+        }
+
         return (
           <div key={clip.frontendId}>
             <PreloadableClip
@@ -432,7 +428,6 @@ export const PreloadableClipManager = (props: {
                 }
               }}
               onPreloadComplete={() => {}}
-              footageNotFound={props.footageNotFound[clip.databaseId]}
               gainDb={clipPreviewGainDb(
                 props.previewGainDb,
                 clip.databaseId,

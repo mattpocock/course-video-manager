@@ -79,9 +79,12 @@ export const clipFrameRequest = (input: {
   currentTimeInClip: number;
   /** Which Stop the stills were last asked for after (`stillRound`). */
   round: string;
+  footageMissing: boolean;
 }): ClipFrameRequest | null => {
   const { clip } = input;
-  if (!clip || input.runningState === "playing") return null;
+  if (!clip || input.runningState === "playing" || input.footageMissing) {
+    return null;
+  }
   const time =
     input.scrubSeekTime !== undefined
       ? input.scrubSeekTime - clip.sourceStartTime

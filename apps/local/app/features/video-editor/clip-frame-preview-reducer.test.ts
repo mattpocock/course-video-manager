@@ -26,12 +26,17 @@ const paused: Parameters<typeof clipFrameRequest>[0] = {
   scrubSeekTime: undefined,
   currentTimeInClip: 0,
   round: "",
+  footageMissing: false,
 };
 
 describe("clipFrameRequest", () => {
   it("asks for nothing while playing, or with no saved Clip", () => {
     expect(clipFrameRequest({ ...paused, runningState: "playing" })).toBeNull();
     expect(clipFrameRequest({ ...paused, clip: undefined })).toBeNull();
+  });
+
+  it("asks for nothing over a Clip whose Footage can't be found: its mock frame is the picture", () => {
+    expect(clipFrameRequest({ ...paused, footageMissing: true })).toBeNull();
   });
 
   it("asks for the frame showing at the scrub, in seconds into the Clip on the render's 60 fps", () => {

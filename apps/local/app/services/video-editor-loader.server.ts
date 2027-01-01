@@ -119,11 +119,12 @@ export const loadVideoEditor = (videoId: string) =>
         })
       : [];
 
-    // Shown in place of the player: "Footage not found (E: offline?)".
+    // Played as a mock frame, subtitled from the Clip's Transcript Words.
     const roots = yield* storageRootsConfig;
     const footageNotFound = yield* findClipsWithMissingFootage(
       video.clips,
-      roots
+      roots,
+      clipOps.listTranscriptWordsByClipId
     );
 
     // The gain the preview adds to each Clip (#2719), from its file's

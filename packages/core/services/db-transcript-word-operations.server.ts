@@ -1,7 +1,7 @@
 import type { Database } from "./drizzle-service.server.js";
 import { clips, clipTranscriptWords } from "../db/schema.js";
 import { UnknownDBServiceError } from "./db-service-errors.js";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { requireDraftForClip } from "./draft-guard.server.js";
 import { retextTranscriptWords } from "../features/videos/retext-transcript-words.js";
@@ -116,6 +116,32 @@ export const createTranscriptWordOperationsUnwrapped = (db: Database) => {
     );
   });
 
+  const listTranscriptWordsByClipId = Effect.fn("listTranscriptWordsByClipId")(
+    function* (clipIds: ReadonlyArray<string>) {
+      if (clipIds.length === 0) return {};
+      const rows = yield* makeDbCall(() =>
+        db
+          .select({
+            clipId: clipTranscriptWords.clipId,
+            start: clipTranscriptWords.start,
+            end: clipTranscriptWords.end,
+            text: clipTranscriptWords.text,
+          })
+          .from(clipTranscriptWords)
+          .where(inArray(clipTranscriptWords.clipId, [...clipIds]))
+          .orderBy(
+            asc(clipTranscriptWords.clipId),
+            asc(clipTranscriptWords.start)
+          )
+      );
+      const byClipId: Record<string, TranscriptWordInput[]> = {};
+      for (const { clipId, ...word } of rows) {
+        (byClipId[clipId] ??= []).push(word);
+      }
+      return byClipId;
+    }
+  );
+
   /**
    * Replace a Clip's Transcript Words wholesale. Passing `[]` clears them.
    * Guarded by the owning version's Draft check like every other Clip write.
@@ -173,6 +199,7 @@ export const createTranscriptWordOperationsUnwrapped = (db: Database) => {
 
   return {
     listTranscriptWords,
+    listTranscriptWordsByClipId,
     replaceTranscriptWords,
     setClipText,
     listClipIdsWithTranscriptWords,
