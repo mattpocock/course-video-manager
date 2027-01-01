@@ -292,7 +292,10 @@ const createCommitOperations = (db: Database) => {
     name: string;
   }) {
     const [version] = yield* makeDbCall(() =>
-      db.insert(commits).values(input).returning()
+      db
+        .insert(commits)
+        .values({ ...input, message: input.name })
+        .returning()
     );
 
     if (!version) {

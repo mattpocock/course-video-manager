@@ -113,8 +113,7 @@ const copies = {
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: fixture.course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       })

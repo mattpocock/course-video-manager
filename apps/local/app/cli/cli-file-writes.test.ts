@@ -378,7 +378,7 @@ describe("file delete", () => {
     const committed = await run([
       "course",
       "commit",
-      "--name",
+      "--message",
       "first cut",
       s.courseId,
     ]);

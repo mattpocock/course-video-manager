@@ -48,8 +48,7 @@ const commitDraft = (repoId: string) =>
       return yield* onFixtureBranch(
         versionOps.commitDraft({
           courseId: repoId,
-          name: "v2",
-          description: "",
+          message: "v2",
         })
       );
     })
@@ -304,8 +303,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       })
@@ -352,8 +350,7 @@ describe("Commit — the Commit keeps how each Clip looks", () => {
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       })

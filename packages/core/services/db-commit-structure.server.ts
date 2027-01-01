@@ -63,8 +63,7 @@ export const createCommitStructureOps = (db: Database) => {
           const derivedPaths = projectVersionPaths(row.sections);
           return {
             id: row.id,
-            name: row.name,
-            description: row.description,
+            message: row.message,
             commitState: row.commitState,
             createdAt: row.createdAt,
             sections: row.sections.map((s) => ({

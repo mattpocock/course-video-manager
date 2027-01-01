@@ -104,8 +104,7 @@ describe("Clip Mockup writes and the Draft guard", () => {
         yield* onFixtureBranch(
           commits.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
         yield* Effect.promise(() =>
@@ -117,8 +116,7 @@ describe("Clip Mockup writes and the Draft guard", () => {
         yield* onFixtureBranch(
           commits.commitDraft({
             courseId: course.id,
-            name: "v2",
-            description: "",
+            message: "v2",
           })
         );
 

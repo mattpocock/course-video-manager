@@ -1,3 +1,4 @@
+import { commitMessageSummary } from "@cvm/core/services/commit-message";
 import { DuplicateCourseModal } from "@/components/duplicate-course-modal";
 import { PurgeExportsModal } from "@/components/purge-exports-modal";
 import { CopyTranscriptModal } from "@/components/copy-transcript-modal";
@@ -503,7 +504,7 @@ export function RouteModals({
         <PurgeExportsModal
           repoId={currentCourse.id}
           versionId={data.selectedVersion.id}
-          versionName={data.selectedVersion.name}
+          versionName={commitMessageSummary(data.selectedVersion.message)}
           open={viewState.isPurgeExportsModalOpen}
           onOpenChange={(open) =>
             dispatch({ type: "set-purge-exports-modal-open", open })

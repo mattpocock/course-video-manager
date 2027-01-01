@@ -192,6 +192,7 @@ export const createBranchOperations = (db: Database) => {
             .values({
               repoId: courseId,
               name,
+              message: name,
               commitState: "draft",
               branchId: branch.id,
               madeById: owner.id,
@@ -280,7 +281,7 @@ export const createBranchOperations = (db: Database) => {
         yield* tryDb(() =>
           tx
             .update(commits)
-            .set({ name: newName })
+            .set({ name: newName, message: newName })
             .where(
               and(
                 eq(commits.branchId, branch.id),

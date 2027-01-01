@@ -1,3 +1,4 @@
+import { commitMessageSummary } from "@cvm/core/services/commit-message";
 import {
   publishStatusOf,
   type Commit,
@@ -16,7 +17,7 @@ export interface CommitHistoryRow {
 
 type CommitSummary = Pick<
   WithMaker<Commit>,
-  "id" | "name" | "commitState" | "createdAt" | "madeBy" | "madeByBackfilled"
+  "id" | "message" | "commitState" | "createdAt" | "madeBy" | "madeByBackfilled"
 > & { readonly parents?: ReadonlyArray<{ readonly parentId: string }> };
 
 const madeByLabel = (commit: CommitSummary): string => {
@@ -53,7 +54,7 @@ export const toCommitHistory = (
   const onMain = historyOf(commitsNewestFirst, mainHeadId);
   return commitsNewestFirst.map((commit) => ({
     id: commit.id,
-    name: commit.name,
+    name: commitMessageSummary(commit.message),
     publishStatus: publishStatusOf(commit),
     createdAt: commit.createdAt.toISOString(),
     madeBy: madeByLabel(commit),

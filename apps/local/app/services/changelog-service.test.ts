@@ -74,8 +74,7 @@ function makeVersion(
 ): CommitWithStructure {
   return {
     id,
-    name,
-    description: "",
+    message: name,
     commitState: name === "" ? "draft" : "published",
     createdAt: new Date(),
     sections,

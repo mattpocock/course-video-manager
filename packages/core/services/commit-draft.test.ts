@@ -135,9 +135,9 @@ async function seedDraftWithLiveAndArchivedRows() {
   return { course, draft, section, clip };
 }
 
-const commit = (courseId: string, name: string, description = "") =>
+const commit = (courseId: string, message: string) =>
   Effect.flatMap(CommitOperationsService, (svc) =>
-    onFixtureBranch(svc.commitDraft({ courseId, name, description }))
+    onFixtureBranch(svc.commitDraft({ courseId, message }))
   );
 
 async function treeOf(versionId: string) {
@@ -198,13 +198,12 @@ describe("commitDraft", () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
 
     const { commit: made } = await run(
-      commit(seed.course.id, "v1", "First cut")
+      commit(seed.course.id, "  v1\r\n\r\nFirst cut\nof the intro\n")
     );
 
     expect(made).toMatchObject({
       repoId: seed.course.id,
-      name: "v1",
-      description: "First cut",
+      message: "v1\n\nFirst cut\nof the intro",
       commitState: "committed",
     });
     const copy = await treeOf(made.id);

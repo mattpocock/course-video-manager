@@ -1,3 +1,7 @@
+import {
+  commitMessageBody,
+  commitMessageSummary,
+} from "@cvm/core/services/commit-message";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -65,8 +69,8 @@ const readMainHead = Effect.fn("readMainHead")(function* (
     yield* publishService.validatePublishabilityOfTree(headTree);
   const head = {
     id: headCommit.id,
-    name: headCommit.name,
-    description: headCommit.description,
+    name: commitMessageSummary(headCommit.message),
+    description: commitMessageBody(headCommit.message),
     publishStatus: publishStatusOf(headCommit),
     lintCount: {
       withTodo: readiness.withTodo.courseViewLintCount,

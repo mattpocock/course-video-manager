@@ -1,3 +1,4 @@
+import { commitMessage } from "./commit-message.js";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect } from "effect";
 import {
@@ -132,13 +133,15 @@ const buildMergeCommit = (
     const maker = yield* ActingUser;
     const mainId = yield* mainBranchId(tx, cr.courseId);
     const name = yield* freeCommitName(tx, cr.courseId, `Merge ${cr.title}`);
+    const mergeDescription = `Merges Change Request "${cr.title}" from Branch "${cr.branch}" into main.`;
     const [row] = yield* tryDb(() =>
       tx
         .insert(commits)
         .values({
           repoId: cr.courseId,
           name,
-          description: `Merges Change Request "${cr.title}" from Branch "${cr.branch}" into main.`,
+          description: mergeDescription,
+          message: commitMessage(name, mergeDescription),
           commitState: "draft",
           branchId: mainId,
           madeById: maker.id,

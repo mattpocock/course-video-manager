@@ -100,7 +100,7 @@ const committed = async (name: string, branch?: string) =>
             ...on(branch),
             "course",
             "commit",
-            "--name",
+            "--message",
             name,
             s.courseId,
           ])

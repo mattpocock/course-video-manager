@@ -1,5 +1,6 @@
 import { BranchesPageService } from "@cvm/core/services/branches-page.server";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
+import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { TargetBranch } from "@cvm/core/services/target-branch";
 import { Effect, Schema } from "effect";
 import {
@@ -34,6 +35,11 @@ const BranchForm = Schema.Union(
     intent: Schema.Literal("rename"),
     name: Name,
     newName: Name,
+  }),
+  Schema.Struct({
+    intent: Schema.Literal("commit"),
+    name: Name,
+    message: Schema.String,
   }),
   Schema.Struct({
     intent: Schema.Literal("open-change-request"),
@@ -76,6 +82,18 @@ export const action = makeAction({
         case "remove-editor":
           yield* branches.removeBranchEditor(courseId, form.name, form.person);
           break;
+        case "commit":
+          if (form.message === "") {
+            return { error: "Write a Commit Message first." };
+          }
+          yield* Effect.provideService(
+            Effect.flatMap(CommitOperationsService, (commits) =>
+              commits.commitDraft({ courseId, message: form.message })
+            ),
+            TargetBranch,
+            TargetBranch.named(form.name)
+          );
+          break;
         case "open-change-request":
           yield* Effect.provideService(
             branches.openChangeRequest(courseId, form.title, form.description),
@@ -93,6 +111,8 @@ export const action = makeAction({
         BranchRefusedError: failed,
         BranchUpdateRefusedError: failed,
         ChangeRequestRefusedError: failed,
+        CommitNameTakenError: failed,
+        UnresolvedConflictsError: failed,
         NotAllowedError: failed,
         NotFoundError: failed,
       })

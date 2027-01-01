@@ -237,8 +237,7 @@ export const setupUploads = async (opts?: {
       onFixtureBranch(
         versionOps.commitDraft({
           courseId: course.id,
-          name: "v1",
-          description: "",
+          message: "v1",
         })
       )
     )
@@ -388,8 +387,7 @@ export const commitLatestDraft = (
       const { commit } = yield* onFixtureBranch(
         versionOps.commitDraft({
           courseId: course.id,
-          name: "second release",
-          description: "",
+          message: "second release",
         })
       );
       return commit.id;

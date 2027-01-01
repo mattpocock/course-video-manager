@@ -165,7 +165,7 @@ describe("renaming a Branch", () => {
     await run(
       Effect.provideService(
         Effect.flatMap(CommitOperationsService, (svc) =>
-          svc.commitDraft({ courseId, name: "rework it", description: "" })
+          svc.commitDraft({ courseId, message: "rework it" })
         ),
         TargetBranch,
         TargetBranch.named("rework")
@@ -430,7 +430,7 @@ describe("the Branches page", () => {
     await run(
       onRework(
         Effect.flatMap(CommitOperationsService, (svc) =>
-          svc.commitDraft({ courseId, name: "rework it", description: "" })
+          svc.commitDraft({ courseId, message: "rework it" })
         )
       )
     );

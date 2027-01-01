@@ -92,3 +92,16 @@ BEGIN
 END;
 $$`,
 ] as const;
+
+export const COMMIT_MESSAGE_TRIGGER_SQL = [
+  `CREATE OR REPLACE FUNCTION "course-video-manager_commit_message_from_name"() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF NEW."message" = '' THEN
+		NEW."message" := NEW."name" || CASE WHEN NEW."description" <> '' THEN E'\\n\\n' || NEW."description" ELSE '' END;
+	END IF;
+	RETURN NEW;
+END;
+$$`,
+  `DROP TRIGGER IF EXISTS "commit_message_from_name" ON "course-video-manager_commit"`,
+  `CREATE TRIGGER "commit_message_from_name" BEFORE INSERT ON "course-video-manager_commit" FOR EACH ROW EXECUTE FUNCTION "course-video-manager_commit_message_from_name"()`,
+] as const;

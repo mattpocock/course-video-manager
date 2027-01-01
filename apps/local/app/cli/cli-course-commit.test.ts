@@ -53,28 +53,28 @@ const sectionIdsOf = async (versionId: string) =>
     .sort();
 
 describe("cvm course commit", () => {
-  it("records a named Commit, leaving the Draft's ids where they were", async () => {
+  it("records a Commit with a message, leaving the Draft's ids where they were", async () => {
     const before = await sectionIdsOf(s.draftId);
 
     const { stdout, stderr, exitCode } = await run([
       "course",
       "commit",
-      "--name",
-      "v1.1.0",
-      "--description",
-      "second cut",
+      "--message",
+      "v1.1.0\n\nsecond cut",
       s.courseAId,
     ]);
 
     expect(stderr).toBe("");
     expect(exitCode).toBe(0);
     const commitId = commitIdIn(stdout);
-    expect(JSON.parse(stdout)).toMatchObject({
+    const printed: unknown = JSON.parse(stdout);
+    expect(printed).toMatchObject({
       courseId: s.courseAId,
-      name: "v1.1.0",
-      description: "second cut",
+      message: "v1.1.0\n\nsecond cut",
       publishStatus: "none",
     });
+    expect(printed).not.toHaveProperty("name");
+    expect(printed).not.toHaveProperty("description");
     expect(commitId).not.toBe(s.draftId);
     expect(await sectionIdsOf(s.draftId)).toEqual(before);
 
@@ -89,7 +89,7 @@ describe("cvm course commit", () => {
     const { stdout, exitCode } = await run([
       "course",
       "commit",
-      "--name",
+      "--message",
       "v1.1.0",
       s.courseAId,
     ]);
@@ -107,7 +107,7 @@ describe("cvm course commit", () => {
     const { stdout, stderr, exitCode } = await run([
       "course",
       "commit",
-      "--name",
+      "--message",
       "v1.0.0",
       s.courseAId,
     ]);
@@ -120,8 +120,27 @@ describe("cvm course commit", () => {
     });
   });
 
-  it.each([[[]], [["--name", "  "]]])(
-    "needs a non-empty --name (exit 3): %j",
+  it.each([
+    [["--name", "v2"], "--message"],
+    [["--message", "v2", "--description", "d"], "--message"],
+  ])(
+    "refuses the retired --name and --description, pointing at --message (exit 3): %j",
+    async (args, hint) => {
+      const { exitCode, stderr } = await run([
+        "course",
+        "commit",
+        ...args,
+        s.courseAId,
+      ]);
+
+      expect(exitCode).toBe(3);
+      expect(JSON.parse(stderr.trim())).toMatchObject({ _tag: "ParseError" });
+      expect(stderr).toContain(hint);
+    }
+  );
+
+  it.each([[[]], [["--message", "  \n "]]])(
+    "needs a non-empty --message (exit 3): %j",
     async (nameArgs) => {
       const { exitCode, stderr } = await run([
         "course",
@@ -139,7 +158,7 @@ describe("cvm course commit", () => {
     const { exitCode, stderr } = await run([
       "course",
       "commit",
-      "--name",
+      "--message",
       "v9",
       "00000000-0000-0000-0000-000000000000",
     ]);
@@ -156,7 +175,7 @@ describe("cvm course commit", () => {
     const committed = await run([
       "course",
       "commit",
-      "--name",
+      "--message",
       "v1.1.0",
       s.courseAId,
     ]);

@@ -1,3 +1,4 @@
+import { commitMessage } from "./commit-message.js";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect } from "effect";
 import {
@@ -209,8 +210,10 @@ export const revertCommit = Effect.fn("revertCommit")(function* (
           tx,
           {
             courseId,
-            name,
-            description: defaultRevertDescription(found, restored),
+            message: commitMessage(
+              name,
+              defaultRevertDescription(found, restored)
+            ),
           },
           (transaction, copy) =>
             Effect.gen(function* () {
