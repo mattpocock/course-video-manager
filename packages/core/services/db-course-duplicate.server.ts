@@ -234,6 +234,7 @@ export const makeDuplicateCourse = (db: Database) =>
             description: sourceVideo.description,
             script: sourceVideo.script,
             setupInstructions: sourceVideo.setupInstructions,
+            free: sourceVideo.free,
             format: sourceVideo.format,
             recorder: sourceVideo.recorder,
           });

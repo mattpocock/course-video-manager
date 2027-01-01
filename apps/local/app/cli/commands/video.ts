@@ -450,6 +450,13 @@ const updateFormatOption = Options.choice("format", [...VIDEO_FORMATS]).pipe(
   ),
   Options.optional
 );
+const updateFreeOption = Options.choice("free", ["on", "off"]).pipe(
+  Options.withDescription(
+    "Mark the Video a Free Video ('on') or not ('off'): released free on " +
+      "YouTube and the AI Hero site. Only a flag: nothing publishes from it."
+  ),
+  Options.optional
+);
 
 /**
  * Read text from a file path, or from STDIN when the path is '-'. An unreadable
@@ -477,6 +484,7 @@ const updateCmd = Command.make(
     setupInstructions: updateSetupInstructionsOption,
     setupInstructionsFile: updateSetupInstructionsFileOption,
     format: updateFormatOption,
+    free: updateFreeOption,
     expectedRev: expectedRevOption,
   },
   ({
@@ -488,6 +496,7 @@ const updateCmd = Command.make(
     setupInstructions,
     setupInstructionsFile,
     format,
+    free,
     expectedRev,
   }) =>
     Effect.gen(function* () {
@@ -500,6 +509,8 @@ const updateCmd = Command.make(
       const inlineSetup = Option.getOrUndefined(setupInstructions);
       const setupFilePath = Option.getOrUndefined(setupInstructionsFile);
       const newFormat = Option.getOrUndefined(format);
+      const freeFlag = Option.getOrUndefined(free);
+      const newFree = freeFlag === undefined ? undefined : freeFlag === "on";
 
       yield* rejectBothFlags({
         a: inlineBody,
@@ -521,10 +532,11 @@ const updateCmd = Command.make(
         newDescription === undefined &&
         inlineSetup === undefined &&
         setupFilePath === undefined &&
-        newFormat === undefined
+        newFormat === undefined &&
+        newFree === undefined
       ) {
         return yield* parseError(
-          "update needs at least one of --name / --body / --body-file / --description / --setup-instructions / --setup-instructions-file / --format",
+          "update needs at least one of --name / --body / --body-file / --description / --setup-instructions / --setup-instructions-file / --format / --free",
           "video"
         );
       }
@@ -557,6 +569,7 @@ const updateCmd = Command.make(
             description: newDescription,
             setupInstructions: newSetupInstructions,
             format: newFormat,
+            free: newFree,
           },
           expectedRev: expected,
         })

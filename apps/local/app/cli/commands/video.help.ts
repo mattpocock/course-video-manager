@@ -50,7 +50,8 @@ Verbs:
   chapters <id>        each Chapter's start time in the exported video (as YouTube / course.json get them)
   create --name <n>    create a Video (--lesson <id> | --pitch <id> | neither=standalone; --format for standalone) (WRITE)
   move <id>            re-home a Video to a lesson/pitch (--lesson | --pitch) (WRITE)
-  update <id>          patch a Video's name / body / SEO description / Setup Instructions / format (WRITE)
+  update <id>          patch a Video's name / body / SEO description / Setup Instructions / format /
+                       free flag (WRITE)
   archive <id>         soft-delete a Video (WRITE)
   unarchive <id>       restore an archived Video to where it was (WRITE)
   clear-animatic <id>  Clear Animatic: archive every active Clip Mockup of a filmed Video (WRITE)
@@ -125,6 +126,9 @@ directly with 'cvm course get <courseId>'.
 
 Selected fields:
   id, title, lessonId, pitchId, archived
+  free       true for a FREE VIDEO: released free, on YouTube and the AI Hero
+             site, while the rest of its Course is paid (set with
+             'video update --free on|off'). Only a flag.
   clipCount  number of non-archived Clips (the Clips themselves: 'cvm clip list')
   chapters[] { id, order, name } — named YouTube-style dividers
   setupInstructions  the SETUP INSTRUCTIONS: the Markdown checklist of things
@@ -236,7 +240,8 @@ Examples:
 export const UPDATE_HELP = `Patch a Video by id. A PARTIAL update: pass only the fields you want to change,
 and only those columns are written (unset flags are left untouched). At least one
 of --name / --body / --body-file / --description / --setup-instructions /
---setup-instructions-file / --format is required (an update with none is invalid input, exit 3).
+--setup-instructions-file / --format / --free is required (an update with none is
+invalid input, exit 3).
 
 Fields:
   --name <n>          the Video's 'name' (its 'title' column). For lesson-bound
@@ -267,6 +272,15 @@ Fields:
                       frame, the Source Crop narrowed about its centre to the
                       box's new aspect (never stretched), as 'short create'
                       does. Scene Layers are unchanged. Refused without a Draft.
+  --free on|off       make the Video a FREE VIDEO ('on') or not ('off'): one
+                      released free, on YouTube and the AI Hero site, while the
+                      rest of its Course is paid. Only a flag: nothing is
+                      published, uploaded or synced differently. A field of the
+                      Course tree, so it is written on a Branch and Commit,
+                      Merge, Tree Diff and Duplicate Course carry it. The
+                      Course page shows the Course's free share once any Video
+                      is free. 'video get' prints it as 'free'. Any other
+                      value is invalid input (exit 3).
   --expected-rev <n>  the Rev you last read: the 'rev' every get and every
                       write prints. The write lands only while the row is
                       still at that Rev. If anything saved it since (the app,
@@ -293,6 +307,7 @@ Examples:
   cvm video update --branch rework --name "03-final" --description "The finished cut" vid_123
   cvm video update --branch rework --format short vid_123   # re-homes to standalone, moves Footage Layers
   cvm video update --branch rework --setup-instructions "- [ ] Close Slack" vid_123
+  cvm video update --branch rework --free on vid_123        # a Free Video
   cvm video update --branch rework --expected-rev 7 --setup-instructions-file ./setup.md vid_123`;
 
 export const ARCHIVE_HELP = `Archive a Video by id — the soft delete. The row stays in the database with

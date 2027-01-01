@@ -16,6 +16,7 @@ import {
   FileText,
   FileX,
   FilmIcon,
+  Gift,
   MonitorSpeaker,
   PlayIcon,
   RefreshCwIcon,
@@ -59,6 +60,8 @@ export interface VideoMenuActions {
   autofillDescription?: VideoAction;
   autofillChapters?: VideoAction;
   clearAnimatic?: VideoAction;
+  markFree?: VideoAction;
+  markPaid?: VideoAction;
   /** Only on an archived Video: puts it back where it was. */
   unarchive?: VideoAction;
   /** The next Recording Session's Silence Length. Fixed while one records. */
@@ -171,6 +174,8 @@ export function videoMenuGroups(
           a.autofillChapters
         ),
         leaf({ label: "Clear Animatic", icon: Eraser }, a.clearAnimatic),
+        leaf({ label: "Mark as Free", icon: Gift }, a.markFree),
+        leaf({ label: "Mark as Paid", icon: Gift }, a.markPaid),
         leaf(STANDARD_ACTIONS.unarchive, a.unarchive),
       ]),
       a.silenceLength && silenceLengthPicker(a.silenceLength),

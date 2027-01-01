@@ -4,8 +4,10 @@ import { courseViewReducer } from "@/features/course-view/course-view-reducer";
 import { useVideoDialogs } from "@/features/video-menu/video-dialogs";
 import { videoMenuGroups } from "@/features/video-menu/video-menu";
 import { Suspense, use, type ReactNode } from "react";
-import { toast } from "@/components/ui/toast";
-import type { useFetcher } from "react-router";
+import { toast, toastError } from "@/components/ui/toast";
+import { useRevalidator, type useFetcher } from "react-router";
+import { postRowSave, StaleWriteRefused } from "@/lib/post-row-save";
+import { toastStaleWrite } from "@/lib/stale-write-toast";
 import type { LoaderData, Section, Lesson, Video } from "./course-view-types";
 import { useAutofillChaptersAction } from "./autofill-chapters-context";
 import { VIDEO_WARNING_LABELS } from "./video-warning-labels";
@@ -73,6 +75,23 @@ function VideoMenu({
   isExported,
 }: MenuProps & { isExported: boolean }) {
   const openAutofillChapters = useAutofillChaptersAction();
+  const { revalidate } = useRevalidator();
+  const setFree = (free: boolean) => {
+    postRowSave({
+      key: `video:${video.id}`,
+      baseRev: video.rev,
+      action: `/api/videos/${video.id}/free`,
+      fields: { free: String(free) },
+    })
+      .then(() => revalidate())
+      .catch((error: unknown) => {
+        if (error instanceof StaleWriteRefused) {
+          toastStaleWrite(error.message);
+        } else {
+          toastError(error, "Failed to mark the video");
+        }
+      });
+  };
   const canEdit = data.isDraft;
   const videoPath = `${section.title}/${lesson.path}/${video.title}`;
   const missingBody = video.warnings.some((w) => w.kind === "missingBody");
@@ -107,6 +126,9 @@ function VideoMenu({
               ? VIDEO_WARNING_LABELS.missingBody
               : undefined,
           },
+          ...(video.free
+            ? { markPaid: () => setFree(false) }
+            : { markFree: () => setFree(true) }),
           autofillDescription: () =>
             dispatch({ type: "open-seo-description", videoId: video.id }),
           autofillChapters:

@@ -259,6 +259,25 @@ describe("copyVideoImpl — copyScript", () => {
   });
 });
 
+describe("copyVideoImpl — a Free Video", () => {
+  it("starts the copy paid: it is a new Video, not yet released free", async () => {
+    const source = await createVideo({ title: "problem", free: true });
+
+    const newVideoId = await run(
+      copyVideoImpl(db(), {
+        sourceVideoId: source.id,
+        newTitle: "problem (copy)",
+        copyClips: false,
+        copyScript: false,
+        renameOld: false,
+      })
+    );
+
+    expect((await getVideo(newVideoId))?.free).toBe(false);
+    expect((await getVideo(source.id))?.free).toBe(true);
+  });
+});
+
 describe("copyVideoImpl — CVM-recorder Clips", () => {
   it("carries the Recording Session and Scene Override, sharing the session", async () => {
     const source = await createVideo({ recorder: "cvm" });

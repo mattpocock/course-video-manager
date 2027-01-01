@@ -55,6 +55,7 @@ const NOUN_TABLES = {
       "setupInstructions",
       "youtubeDraftTitle",
       "youtubeDraftDescription",
+      "free",
       "format",
       "recorder",
     ],

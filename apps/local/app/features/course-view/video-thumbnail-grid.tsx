@@ -1,4 +1,5 @@
 import { formatDuration } from "@/lib/format-duration";
+import { FreeVideoBadge } from "./free-video-badge";
 import { courseViewReducer } from "@/features/course-view/course-view-reducer";
 import { AlertTriangle, FileVideo } from "lucide-react";
 import { Suspense } from "react";
@@ -78,6 +79,7 @@ function VideoThumbnailItem({
             <span className="text-xs truncate text-foreground transition-colors">
               {video.title}
             </span>
+            <FreeVideoBadge free={video.free} />
             {showWarning && (
               <TooltipProvider>
                 <Tooltip>
