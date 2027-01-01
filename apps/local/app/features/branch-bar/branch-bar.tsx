@@ -146,6 +146,15 @@ function BranchBarBody({
         onDone={doneRenaming}
         movesAddress={movesAddress}
       />
+      {bar.head !== null && (
+        <span
+          aria-label="Head Commit"
+          title={`${bar.head.shortId} ${bar.head.summary}`}
+          className="font-mono"
+        >
+          {bar.head.shortId}
+        </span>
+      )}
       <span aria-hidden>·</span>
       {bar.readOnly ? (
         <span className="inline-flex items-center gap-1">

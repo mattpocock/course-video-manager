@@ -140,6 +140,15 @@ describe("the Branch Bar of a Course page", () => {
     ]);
   });
 
+  it("names the head Commit of the Branch it shows by short id and summary", async () => {
+    const seed = await seedWithBranch();
+    const head = { shortId: seed.v1.id.slice(0, 7), summary: "v1" };
+
+    expect((await courseBar(seed.course.id, null)).head).toEqual(head);
+    expect((await courseBar(seed.course.id, "rework")).head).toEqual(head);
+    expect(head.shortId).toHaveLength(7);
+  });
+
   it("refuses a Branch the Course doesn't have open", async () => {
     const seed = await seedWithBranch();
     const exit = await runExit(branchBarOfCourse(testDb, seed.course.id, "x"));

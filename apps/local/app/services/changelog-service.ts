@@ -1,3 +1,4 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import {
   commitMessageBody,
   commitMessageSummary,
@@ -324,7 +325,9 @@ const isCommitRow = (
 } => row.commitState !== "draft";
 
 function pushHeading(commit: CommitWithStructure, lines: string[]): void {
-  lines.push(`## ${commitMessageSummary(commit.message)}`);
+  lines.push(
+    `## ${commitMessageSummary(commit.message)} (${shortCommitId(commit.id)})`
+  );
   lines.push("");
   const body = commitMessageBody(commit.message);
   if (body) {
@@ -387,7 +390,7 @@ export function generateReleasePreview(
     return lines.join("\n");
   }
   lines.push(
-    `Compared with ${commitMessageSummary(live.message)}, the live Commit.`
+    `Compared with ${commitMessageSummary(live.message)} (${shortCommitId(live.id)}), the live Commit.`
   );
   lines.push("");
   renderChanges(head, live, lines);

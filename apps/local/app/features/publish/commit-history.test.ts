@@ -24,6 +24,21 @@ describe("the publish page's Commit list", () => {
     expect(rows.map((r) => r.name)).toEqual(["Tighten the intro"]);
   });
 
+  it("shows each Commit's short id, so two Commits with one summary are told apart", () => {
+    const rows = toCommitHistory(
+      [
+        commit({ id: "9f8e7d6c-1111-4000-8000-000000000001" }),
+        commit({ id: "1a2b3c4d-2222-4000-8000-000000000002" }),
+      ],
+      null
+    );
+
+    expect(rows.map((r) => [r.name, r.shortId])).toEqual([
+      ["v1.0.0", "9f8e7d6"],
+      ["v1.0.0", "1a2b3c4"],
+    ]);
+  });
+
   it("names the User who made each Commit, newest first as given", () => {
     const rows = toCommitHistory(
       [

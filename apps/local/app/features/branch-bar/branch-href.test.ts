@@ -9,6 +9,7 @@ const bar: BranchBar = {
   param: "rework",
   branch: "rework",
   readOnly: false,
+  head: null,
   uncommittedChanges: 2,
   commitsAhead: 0,
   changeRequest: null,

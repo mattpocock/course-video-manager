@@ -1,3 +1,4 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import {
   commitMessageBody,
   commitMessageSummary,
@@ -59,7 +60,16 @@ export function VersionSelectorModal({
               >
                 <div className="flex flex-col items-start text-left min-w-0 overflow-hidden">
                   <span className="truncate w-full">
-                    {summary || <span className="italic">Draft</span>}{" "}
+                    {summary ? (
+                      <>
+                        <span className="font-mono text-muted-foreground">
+                          {shortCommitId(version.id)}
+                        </span>{" "}
+                        {summary}
+                      </>
+                    ) : (
+                      <span className="italic">Draft</span>
+                    )}{" "}
                     <span className="text-muted-foreground">
                       ({new Date(version.createdAt).toLocaleDateString()})
                     </span>
