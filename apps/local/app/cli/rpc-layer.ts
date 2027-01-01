@@ -128,6 +128,9 @@ const commitService = (client: RpcClient) =>
     getVersionWithSections: rpcMethod((json) =>
       client.rpc.commit.getVersionWithSections.$post({ json })
     ),
+    resolveCommitRef: rpcMethod((json) =>
+      client.rpc.commit.resolveCommitRef.$post({ json })
+    ),
     resolveEntityRef: rpcMethod((json) =>
       client.rpc.commit.resolveEntityRef.$post({ json })
     ),

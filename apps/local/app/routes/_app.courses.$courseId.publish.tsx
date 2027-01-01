@@ -1,3 +1,8 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
+import {
+  commitMessageBody,
+  commitMessageSummary,
+} from "@cvm/core/services/commit-message";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -65,8 +70,9 @@ const readMainHead = Effect.fn("readMainHead")(function* (
     yield* publishService.validatePublishabilityOfTree(headTree);
   const head = {
     id: headCommit.id,
-    name: headCommit.name,
-    description: headCommit.description,
+    shortId: shortCommitId(headCommit.id),
+    name: commitMessageSummary(headCommit.message),
+    description: commitMessageBody(headCommit.message),
     publishStatus: publishStatusOf(headCommit),
     lintCount: {
       withTodo: readiness.withTodo.courseViewLintCount,
@@ -148,7 +154,10 @@ export const loader = makeLoader({
                 preview:
                   preview?.headCommitId === head.id
                     ? {
-                        liveName: preview.live?.name ?? null,
+                        liveName:
+                          preview.live === null
+                            ? null
+                            : `${preview.live.name} (${shortCommitId(preview.live.id)})`,
                         changelog: preview.changelog,
                       }
                     : null,

@@ -11,6 +11,10 @@ import {
 import * as NodeContext from "@effect/platform-node/NodeContext";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
+import {
+  commitMessageBody,
+  commitMessageSummary,
+} from "@cvm/core/services/commit-message";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
@@ -22,7 +26,13 @@ import {
 import { nudgeSidecar } from "@/services/sidecar-socket.server";
 import { loadRepoEnv } from "@/packages/env";
 import { NEEDS_THE_SIDECAR, requireLocalMachine } from "@/cli/local-only";
-import { detail, emitObject, notFound, parseError } from "@/cli/helpers";
+import {
+  detail,
+  emitObject,
+  notFound,
+  parseError,
+  resolveCommitId,
+} from "@/cli/helpers";
 import { CliOutput } from "@/cli/output";
 import {
   ANNOUNCE_NOTHING_BAND,
@@ -107,7 +117,7 @@ const descriptionOpt = Options.text("description").pipe(
 
 const commitOpt = Options.text("commit").pipe(
   Options.withDescription(
-    "the head Commit to publish (its id); refused unless it is the Main Branch's head. Default: main's head"
+    "the head Commit to publish (its id or short id); refused unless it is the Main Branch's head. Default: main's head"
   )
 );
 
@@ -147,9 +157,10 @@ export { PUBLISH_HELP };
 const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const target = yield* commitOps
-      .getDraftOrCommitById(commitId)
-      .pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
+    const target = yield* resolveCommitId(commitOps, commitId).pipe(
+      Effect.flatMap((id) => commitOps.getDraftOrCommitById(id)),
+      Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
+    );
     if (target === undefined) {
       return yield* notFound("commit", commitId);
     }
@@ -201,8 +212,8 @@ export const planPublish = Effect.fn("planPublish")(function* (
     course,
     release: {
       commitId: head.id,
-      name: head.name,
-      description: head.description,
+      name: commitMessageSummary(head.message),
+      description: commitMessageBody(head.message),
     },
   };
 });
@@ -325,7 +336,7 @@ export const publishCmd = Command.make(
     Effect.gen(function* () {
       if (Option.isSome(name) || Option.isSome(description)) {
         return yield* parseError(
-          "Commit and Publish is gone: main has no Draft to Commit. Publish releases main's head Commit under its own name and description: drop --name and --description",
+          "Commit and Publish is gone: main has no Draft to Commit. Publish releases main's head Commit under the first line of its Commit Message: drop --name and --description",
           "course"
         );
       }

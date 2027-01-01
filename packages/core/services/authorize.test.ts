@@ -71,6 +71,7 @@ const ALLOWED: Record<Action, Subject[]> = {
   "branch.create": withAgents(MEMBERS),
   "branch.edit": withAgents(MEMBERS),
   "branch.delete": withAgents(MEMBERS),
+  "branch.rename": withAgents(MEMBERS),
   "branch.editor.manage": withAgents(MEMBERS),
   "members.manage": ["admin"],
   "course.settings.manage": ["admin"],
@@ -326,6 +327,7 @@ describe("authorizeBranch", () => {
   it.each([
     ["branch.edit", EDITORS],
     ["branch.delete", OWNERS],
+    ["branch.rename", OWNERS],
     ["branch.editor.manage", OWNERS],
   ] as const)(
     "decides %s: its owner, Admins, and for edits its Branch Editors",

@@ -99,8 +99,9 @@ get <id>' or 'lesson list --section <id>' to drill in.
 
 You MUST scope the read:
   --course <id>    the course's DRAFT, resolved automatically.
-  --commit <id>    pin a Commit (find ids with 'cvm commit list'; the Draft's
-                   own id is accepted too).
+  --commit <id>    pin a Commit (find ids with 'cvm commit list'; its short
+                   id or any longer unique prefix works too, and so does the
+                   Draft's own full id).
 Pass exactly one. Archived (deleted) sections are never included.
 
 EXAMPLES

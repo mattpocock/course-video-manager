@@ -1,3 +1,8 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
+import {
+  commitMessageBody,
+  commitMessageSummary,
+} from "@cvm/core/services/commit-message";
 import { publishStatusOf, type PublishStatus } from "@cvm/core/services/commit";
 import { isTodoLesson } from "@cvm/core/lib/authoring-status";
 import {
@@ -320,10 +325,13 @@ const isCommitRow = (
 } => row.commitState !== "draft";
 
 function pushHeading(commit: CommitWithStructure, lines: string[]): void {
-  lines.push(`## ${commit.name}`);
+  lines.push(
+    `## ${commitMessageSummary(commit.message)} (${shortCommitId(commit.id)})`
+  );
   lines.push("");
-  if (commit.description) {
-    lines.push(commit.description);
+  const body = commitMessageBody(commit.message);
+  if (body) {
+    lines.push(body);
     lines.push("");
   }
 }
@@ -381,7 +389,9 @@ export function generateReleasePreview(
     lines.push("");
     return lines.join("\n");
   }
-  lines.push(`Compared with ${live.name}, the live Commit.`);
+  lines.push(
+    `Compared with ${commitMessageSummary(live.message)} (${shortCommitId(live.id)}), the live Commit.`
+  );
   lines.push("");
   renderChanges(head, live, lines);
   return lines.join("\n");

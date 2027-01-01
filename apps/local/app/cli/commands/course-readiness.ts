@@ -74,7 +74,8 @@ equivalent — see WHAT ACTUALLY BLOCKS A PUBLISH.
 
 ADDRESSING
   The positional argument is the COURSE id (find it via 'cvm course list'). By
-  default the course's DRAFT is measured; --commit <id> pins a Commit.
+  default the course's DRAFT is measured; --commit <id> pins a Commit (its
+  id, short id or any longer unique prefix).
 
 THE TO-DO TOGGLE
   A publish ships every Lesson by default; --exclude-todo withholds Lessons whose

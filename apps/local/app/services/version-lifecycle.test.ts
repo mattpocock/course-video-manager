@@ -87,7 +87,7 @@ const setup = async () => {
 const commit = (courseId: string, name = "v1.0.0") =>
   Effect.flatMap(CommitOperationsService, (versionOps) =>
     onFixtureBranch(
-      versionOps.commitDraft({ courseId, name, description: "First release" })
+      versionOps.commitDraft({ courseId, message: `${name}\n\nFirst release` })
     )
   ).pipe(
     Effect.tap(({ commit: made }) =>

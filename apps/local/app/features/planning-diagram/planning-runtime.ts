@@ -42,12 +42,7 @@ import {
   createDescriptionVisibility,
   type DescriptionVisibility,
 } from "./goal-descriptions";
-import {
-  LESSON_BOX_HEIGHT,
-  LESSON_BOX_WIDTH,
-  LESSON_SHAPE_TYPE,
-  isLessonShape,
-} from "./lesson-shape-type";
+import { LESSON_SHAPE_TYPE, isLessonShape } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
 import { attachArrowBends } from "./goal-arrow-bends";
 import { takeOffBoxesOfGoneRows as takeOffGoneBoxes } from "./gone-row-boxes";
@@ -56,7 +51,11 @@ import {
   removeBoxesFreeingLessonGoals,
 } from "./lesson-deletion";
 import { createLessonOrdering } from "./lesson-ordering";
-import { createLessonPlacing, relabelSavedLessons } from "./lesson-placement";
+import {
+  boxSizesHolding,
+  createLessonPlacing,
+  relabelSavedLessons,
+} from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
@@ -69,6 +68,7 @@ import {
 import { writeTrayDeletion } from "./tray-deletions";
 import { replayLessonChanges, writeLessonChanges } from "./lesson-history";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
+import { attachGoalSwap } from "./goal-swap";
 import { sectionColourName, type SectionColourName } from "./section-colours";
 import {
   attachBoxSaving,
@@ -365,6 +365,14 @@ export function createPlanningRuntime(
     },
   });
 
+  const goalSwap = attachGoalSwap(editor, {
+    store,
+    diagramLayout,
+    arrowBends,
+    replaying: () => replaying,
+    quietly: (run) => membership.withoutDropping(run),
+  });
+
   const deletionRequest = (
     shapeIds: readonly TLShapeId[],
     via: PlanningDeleteVia
@@ -445,13 +453,19 @@ export function createPlanningRuntime(
       moveBoxesQuietly,
       placedHeight,
       onceBoxesFit,
+      videoCount: (lessonId) => deps.videos.of(lessonId).length,
     }),
     placeMissingLessons() {
       const missing = drift.get().unplacedLessons;
       if (missing.length === 0) return;
       editor.markHistoryStoppingPoint("planning: place missing lessons");
+      const sizeOf = boxSizesHolding(
+        editor,
+        state.get().goals,
+        (lessonId) => deps.videos.of(lessonId).length
+      );
       const spots = lessonSpots(missing, {
-        size: { w: LESSON_BOX_WIDTH, h: LESSON_BOX_HEIGHT },
+        size: sizeOf,
         gap: SPACING.columnGap / 2,
         freeSpace: rightOfContent(),
         sectionGoals: sectionGoalsBounds,
@@ -473,8 +487,7 @@ export function createPlanningRuntime(
               lessonId: target.id,
               seenTitle: target.title,
               sectionId: target.sectionId,
-              w: LESSON_BOX_WIDTH,
-              h: LESSON_BOX_HEIGHT,
+              ...sizeOf(target.id),
             },
           });
           return id;
@@ -529,6 +542,8 @@ export function createPlanningRuntime(
         }))
       );
     },
+    canSwapGoals: (shapeIds) => goalSwap.pairOf(shapeIds) !== null,
+    swapGoals: (shapeIds) => goalSwap.swap(shapeIds),
     unplace(shapeIds) {
       editor.markHistoryStoppingPoint("planning: remove from diagram");
       sync.unplace(() => editor.deleteShapes([...shapeIds]));
@@ -652,6 +667,7 @@ export function createPlanningRuntime(
       arrowBends.dispose();
       boxSaving.dispose();
       stopReplayingLessonChanges();
+      goalSwap.dispose();
       membership.dispose();
       lessonBoxUpkeep.dispose();
       lessonDeletion.dispose();

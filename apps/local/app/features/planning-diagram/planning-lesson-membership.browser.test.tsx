@@ -9,6 +9,7 @@ import {
   boxOf,
   centreOf,
   editor,
+  lessonVideos,
   mountPlanningCanvas,
   nextFrame,
   nextId,
@@ -121,6 +122,21 @@ const settled = async () => {
   for (let i = 0; i < 4; i++) await nextFrame();
 };
 
+const smallBoxHoldingA = async (y: number) => {
+  const store = await open();
+  const lesson = placeLessonBoxAwayFromGoals("lesson-2", {
+    x: 3000,
+    y: 0,
+    w: 260,
+    h: 240,
+  });
+  await settled();
+  await dropGoalCentredOn("a", { x: 3130, y });
+  await settled();
+  expect(lessonOf(store, "a")).toBe("lesson-2");
+  return { store, lesson };
+};
+
 const goalOfNoLessonInTwoBoxes = async () => {
   const store = await open();
   const second = placeLessonBoxAwayFromGoals("lesson-2", {
@@ -164,7 +180,12 @@ describe("dropping a goal box", () => {
 
   it("outside every Lesson box takes the goal out of its Lesson", async () => {
     const store = await open();
-    const lesson = placeLessonBoxAwayFromGoals("lesson-1", { x: 3000, y: 0 });
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 600,
+      h: 400,
+    });
     await dropGoalCentredOn("a", centreOf(lesson));
     expect(lessonOf(store, "a")).toBe("lesson-1");
 
@@ -241,7 +262,12 @@ describe("undoing a drop", () => {
 
   it("puts a goal dropped out of every box back in its Lesson", async () => {
     const store = await open();
-    const lesson = placeLessonBoxAwayFromGoals("lesson-1", { x: 3000, y: 0 });
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 600,
+      h: 400,
+    });
     await dropGoalCentredOn("a", centreOf(lesson));
     await dropGoalCentredOn("a", { x: 3000, y: 900 });
     expect(lessonOf(store, "a")).toBeNull();
@@ -475,7 +501,32 @@ describe("resizing a Lesson box", () => {
     expect(bounds?.h).toBe(400);
   });
 
-  it("by its automatic grow for its Videos takes a goal the grow covers into its Lesson", async () => {
+  it("never grows when a goal joins its Lesson from outside the canvas and the box is full", async () => {
+    const { store, lesson } = await smallBoxHoldingA(150);
+
+    store.setGoalLesson("c", "lesson-2");
+    await settled();
+
+    const bounds = editor.getShapePageBounds(lesson);
+    expect([bounds?.w, bounds?.h]).toEqual([260, 240]);
+    expect(bounds?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
+    expect(lessonOf(store, "c")).toBe("lesson-2");
+  });
+
+  it("never grows when a goal box at its bottom edge gets taller and its centre leaves the box", async () => {
+    const { store, lesson } = await smallBoxHoldingA(225);
+
+    const before = boxOf("a").props.h;
+    store.renameGoal("a", "Read a synthetic annotation ".repeat(6));
+    await settled();
+    expect(boxOf("a").props.h).toBeGreaterThan(before + 40);
+
+    const bounds = editor.getShapePageBounds(lesson);
+    expect([bounds?.w, bounds?.h]).toEqual([260, 240]);
+    expect(lessonOf(store, "a")).toBe("lesson-2");
+  });
+
+  it("never grows for its Videos, so it takes no goal below it", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
       x: 3000,
@@ -486,17 +537,34 @@ describe("resizing a Lesson box", () => {
     await dropGoalCentredOn("c", { x: 3300, y: 440 });
     expect(lessonOf(store, "c")).toBeNull();
 
-    runtime?.lessonBoxUpkeep.fit(lesson, { heading: 80, videos: 420 });
+    editor.centerOnPoint(centreOf(lesson));
+    for (let i = 0; i < 40; i++)
+      lessonVideos.add("lesson-1", { id: `v${i}`, title: `Video ${i}` });
     await settled();
 
-    const grown = editor.getShapePageBounds(lesson);
-    expect(grown?.h).toBe(500);
-    expect(grown?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
-    expect(lessonOf(store, "c")).toBe("lesson-1");
+    const bounds = editor.getShapePageBounds(lesson);
+    expect(bounds?.h).toBe(400);
+    expect(lessonOf(store, "c")).toBeNull();
   });
 });
 
 describe("a new Lesson box", () => {
+  it("keeps its size while it draws its Lesson's goals in", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 260,
+      h: 240,
+    });
+    await settled();
+
+    const bounds = editor.getShapePageBounds(lesson);
+    expect([bounds?.w, bounds?.h]).toEqual([260, 240]);
+    expect(bounds?.containsPoint(centreOf(boxOf("b").id))).toBe(true);
+    expect(lessonOf(store, "b")).toBe("lesson-1");
+  });
+
   it("added over a goal takes the goal into its new Lesson", async () => {
     const store = await open();
     const c = centreOf(boxOf("c").id);
@@ -619,5 +687,49 @@ describe("alt-dragging a Lesson box", () => {
     expect(store.getState().goals).toHaveLength(goalsBefore);
     expectAt(boxOf("a").id, a);
     expect(lessonOf(store, "a")).toBe("lesson-1");
+  });
+
+  it("makes a new Lesson in the same Section with the same title, not a second box of the same Lesson", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await settled();
+    const lessonsBefore = store.getState().lessons;
+
+    editor.setCurrentTool("select");
+    editor.selectNone();
+    editor.cancelDoubleClick();
+    const grab = { x: 3050, y: 580 };
+    editor.centerOnPoint(grab);
+    pointer("pointer_down", grab, { altKey: true });
+    pointer(
+      "pointer_move",
+      { x: grab.x + 10, y: grab.y + 10 },
+      { altKey: true }
+    );
+    pointer("pointer_move", { x: grab.x + 2000, y: grab.y }, { altKey: true });
+    pointer("pointer_up", { x: grab.x + 2000, y: grab.y }, { altKey: true });
+    await settled();
+
+    const copy = editor
+      .getCurrentPageShapes()
+      .find((s) => s.type === LESSON_SHAPE_TYPE && s.id !== lesson);
+    if (copy?.type !== LESSON_SHAPE_TYPE) throw new Error("no copied box");
+    const copyLessonId = copy.props.lessonId;
+    expect(copyLessonId).not.toBe("lesson-1");
+    const lessons = store.getState().lessons;
+    expect(lessons).toHaveLength(lessonsBefore.length + 1);
+    expect(lessons.find((l) => l.id === copyLessonId)).toMatchObject({
+      sectionId: "section-1",
+      title: "Synthetic Lesson",
+    });
+    expect(lessons.find((l) => l.id === "lesson-1")).toEqual(
+      lessonsBefore.find((l) => l.id === "lesson-1")
+    );
+    expect(editor.getShapePageBounds(copy.id)?.x).toBeCloseTo(5000, 6);
   });
 });

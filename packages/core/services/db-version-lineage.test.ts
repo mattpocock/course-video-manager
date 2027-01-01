@@ -75,8 +75,7 @@ describe("lineageId copy-forward", () => {
         return yield* onFixtureBranch(
           ops.commitDraft({
             courseId: course!.id,
-            name: "v2",
-            description: "",
+            message: "v2",
           })
         );
       })

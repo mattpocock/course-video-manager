@@ -112,6 +112,29 @@ const insertCommitOnBranch = async (
 };
 
 describe("cvm course publish --commit", () => {
+  it("plans the Publish under the first line of the Commit Message, the rest as its description", async () => {
+    const [head] = await testDb
+      .insert(schema.commits)
+      .values({
+        repoId: s.courseAId,
+        name: "not-the-message",
+        description: "",
+        message: "v2.0.0\n\nSection 4 refilmed\nand retitled",
+        commitState: "committed",
+        createdAt: toDate("2030-01-01T00:00:00Z"),
+      })
+      .returning();
+    if (head === undefined) throw new Error("the Commit row was not inserted");
+
+    const result = await plan(s.courseAId, head.id);
+
+    expect(result.planned).toEqual({
+      commitId: head.id,
+      name: "v2.0.0",
+      description: "Section 4 refilmed\nand retitled",
+    });
+  });
+
   it("plans the head Commit's Publish under the Commit's own name", async () => {
     const result = await plan(s.courseAId, s.publishedCommitId);
 
@@ -123,6 +146,16 @@ describe("cvm course publish --commit", () => {
         name: "v1.0.0",
         description: "first publish",
       },
+    });
+  });
+
+  it("takes the head Commit's short id, planning it under its full id", async () => {
+    const result = await plan(s.courseAId, s.publishedCommitId.slice(0, 7));
+
+    expect(result).toMatchObject({
+      exitCode: 0,
+      error: null,
+      planned: { commitId: s.publishedCommitId, name: "v1.0.0" },
     });
   });
 

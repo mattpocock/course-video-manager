@@ -136,8 +136,7 @@ describe("ClipService.getFootageStats — Clip Origin `copy`", () => {
         Effect.gen(function* () {
           return yield* (yield* CommitOperationsService).commitDraft({
             courseId: course.id,
-            name: "v1.0.0",
-            description: "First release",
+            message: "v1.0.0\n\nFirst release",
           });
         })
       )

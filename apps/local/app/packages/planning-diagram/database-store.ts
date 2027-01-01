@@ -18,7 +18,8 @@ export type GoalWrite =
   | { type: "set-description"; goalId: string; description: string }
   | { type: "delete"; goalId: string }
   | { type: "restore"; goal: PlanningGoal }
-  | { type: "set-lesson"; goalId: string; lessonId: string | null };
+  | { type: "set-lesson"; goalId: string; lessonId: string | null }
+  | { type: "swap"; goalId: string; otherGoalId: string };
 
 /**
  * Made, or refused with the message to show (the goal changed elsewhere). A
@@ -136,6 +137,8 @@ const refusedDependencyOf = (loop: readonly string[]) =>
  * truth (with its drift warnings) rather than the edit. A read that lands
  * while edits are on their way is held off, and asked for again once they
  * are answered, so it can't undo an edit it predates.
+ *
+ * A swap of two goals is one edit, so the database makes it all or none.
  *
  * Section edits (add, move up or down, rename) and Lesson edits (add, rename,
  * move up or down, move to another Section, delete, priority, Lesson
@@ -463,6 +466,13 @@ export function createDatabasePlanningStore(
           goalId,
           lessonId: lessonId === null ? null : savedLessonId(lessonId),
         }));
+      }
+      return result;
+    },
+    swapGoals(goalId, otherGoalId) {
+      const result = memory.swapGoals(goalId, otherGoalId);
+      if (result.ok && goalId !== otherGoalId) {
+        sendGoal(() => ({ type: "swap", goalId, otherGoalId }));
       }
       return result;
     },

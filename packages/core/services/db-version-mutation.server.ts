@@ -1,4 +1,9 @@
 import {
+  commitMessageBody,
+  commitMessageSummary,
+  normalizedCommitMessage,
+} from "./commit-message.js";
+import {
   branches,
   commitParents,
   conflicts,
@@ -8,7 +13,6 @@ import {
 import type { Database } from "./drizzle-service.server.js";
 import {
   type BranchRefusedError,
-  CommitNameTakenError,
   type NotAllowedError,
   NotFoundError,
   UnknownDBServiceError,
@@ -22,13 +26,12 @@ import { authorizeBranch } from "./authorize.server.js";
 import { targetDraftOf } from "./branch-lookup.server.js";
 import { isInHistoryOf } from "./commit-ancestry.server.js";
 import { reportLanding } from "./target-branch.js";
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 export type CommitDraftInput = {
   courseId: string;
-  name: string;
-  description: string;
+  message: string;
 };
 
 export type CopyDraftIntoCommit<A, E> = (
@@ -140,7 +143,6 @@ export const commitDraft = <A, E>(
 ): Effect.Effect<
   { commit: WithMaker<Commit> } & A,
   | E
-  | CommitNameTakenError
   | UnresolvedConflictsError
   | BranchRefusedError
   | NotAllowedError
@@ -167,7 +169,6 @@ export const commitDraftThen = <A, E, B, E2>(
   { commit: WithMaker<Commit>; after: B } & A,
   | E
   | E2
-  | CommitNameTakenError
   | UnresolvedConflictsError
   | BranchRefusedError
   | NotAllowedError
@@ -195,23 +196,8 @@ export const commitDraftThen = <A, E, B, E2>(
           message: `Course ${input.courseId} has no Draft to Commit`,
         });
       }
-      const sameName = yield* makeDbCall(() =>
-        transaction.query.commits.findFirst({
-          where: and(
-            eq(commits.repoId, input.courseId),
-            eq(commits.name, input.name),
-            ne(commits.commitState, "draft")
-          ),
-          columns: { id: true },
-        })
-      );
-      if (sameName) {
-        return yield* new CommitNameTakenError({
-          repoId: input.courseId,
-          name: input.name,
-          existingVersionId: sameName.id,
-        });
-      }
+      const message = normalizedCommitMessage(input.message);
+      const name = commitMessageSummary(message);
       const parent =
         on.branch.headCommitId === null
           ? undefined
@@ -221,8 +207,9 @@ export const commitDraftThen = <A, E, B, E2>(
           .insert(commits)
           .values({
             repoId: input.courseId,
-            name: input.name,
-            description: input.description,
+            name,
+            description: commitMessageBody(message),
+            message,
             commitState: "committed",
             madeById: maker.id,
             branchId: on.branch.id,

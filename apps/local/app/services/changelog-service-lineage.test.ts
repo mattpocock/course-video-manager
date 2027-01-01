@@ -40,9 +40,8 @@ const commit = (
   sections: Section[],
   commitState: CommitWithStructure["commitState"] = "committed"
 ): CommitWithStructure => ({
-  id: name,
-  name,
-  description: "",
+  id: `${name.padEnd(7, "0")}-4000-8000`,
+  message: name,
   commitState,
   createdAt: now(),
   sections,
@@ -118,9 +117,9 @@ describe("diffing two non-adjacent Commits by Lineage", () => {
     expect(adjacent).toContain("#### Marked TODO");
   });
 
-  it("names the live Commit it compares with", () => {
-    expect(preview).toContain("## v3");
-    expect(preview).toContain("Compared with v1, the live Commit.");
+  it("names the live Commit it compares with, by its summary and short id", () => {
+    expect(preview).toContain("## v3 (v300000)");
+    expect(preview).toContain("Compared with v1 (v100000), the live Commit.");
   });
 
   it("is the first release when nothing is live", () => {

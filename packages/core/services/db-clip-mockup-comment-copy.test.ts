@@ -115,8 +115,7 @@ describe("Clip Mockup Comments in a copy", () => {
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v2",
-            description: "",
+            message: "v2",
           })
         );
       }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))

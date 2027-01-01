@@ -338,6 +338,77 @@ describe("Learning Goal Dependencies", () => {
   );
 });
 
+describe("Swapping two Learning Goals", () => {
+  it.effect(
+    "relabels every dependency of or on either goal, flipping the one between them",
+    () =>
+      Effect.gen(function* () {
+        const { goal } = yield* makeDraft(["A", "B", "X", "Y"]);
+        const deps = yield* LearningGoalDependencyOperationsService;
+        yield* deps.addDependency(goal("A"), goal("X"));
+        yield* deps.addDependency(goal("B"), goal("A"));
+        yield* deps.addDependency(goal("Y"), goal("B"));
+
+        yield* deps.swapLearningGoals(goal("A"), goal("B"));
+
+        const a = yield* deps.listDependencies(goal("A"));
+        const b = yield* deps.listDependencies(goal("B"));
+        expect(titlesOf(b.dependencies)).toEqual(["X"]);
+        expect(titlesOf(b.dependents)).toEqual(["A"]);
+        expect(titlesOf(a.dependencies)).toEqual(["B"]);
+        expect(titlesOf(a.dependents)).toEqual(["Y"]);
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("puts each goal in the other's Lesson, in its place there", () =>
+    Effect.gen(function* () {
+      const { goal } = yield* makeDraft(["A", "C"], ["B"]);
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const goalOps = yield* LearningGoalOperationsService;
+      const before = {
+        a: yield* goalOps.getLearningGoalById(goal("A")),
+        b: yield* goalOps.getLearningGoalById(goal("B")),
+      };
+
+      yield* deps.swapLearningGoals(goal("A"), goal("B"));
+
+      const a = yield* goalOps.getLearningGoalById(goal("A"));
+      const b = yield* goalOps.getLearningGoalById(goal("B"));
+      expect({ lessonId: a.lessonId, order: a.order }).toEqual({
+        lessonId: before.b.lessonId,
+        order: before.b.order,
+      });
+      expect({ lessonId: b.lessonId, order: b.order }).toEqual({
+        lessonId: before.a.lessonId,
+        order: before.a.order,
+      });
+    }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("refuses a Commit's goals, and an archived goal", () =>
+    Effect.gen(function* () {
+      const draft = yield* makeDraft(["A", "B", "C"]);
+      const deps = yield* LearningGoalDependencyOperationsService;
+      const goalOps = yield* LearningGoalOperationsService;
+      yield* deps.addDependency(draft.goal("B"), draft.goal("A"));
+      yield* goalOps.deleteLearningGoal(draft.goal("C"));
+
+      const archived = yield* deps
+        .swapLearningGoals(draft.goal("A"), draft.goal("C"))
+        .pipe(Effect.flip);
+      yield* Effect.promise(() => makeCommit(draft.versionId));
+      const committed = yield* deps
+        .swapLearningGoals(draft.goal("A"), draft.goal("B"))
+        .pipe(Effect.flip);
+
+      expect(archived._tag).toBe("LearningGoalArchivedError");
+      expect(committed._tag).toBe("NotDraftError");
+      const b = yield* deps.listDependencies(draft.goal("B"));
+      expect(titlesOf(b.dependencies)).toEqual(["A"]);
+    }).pipe(Effect.provide(testLayer))
+  );
+});
+
 const makeCommit = async (versionId: string) => {
   await testDb
     .update(commits)

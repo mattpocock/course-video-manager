@@ -14,7 +14,7 @@ const onWork = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 const commitOn = (w: World, name: string) =>
   Effect.flatMap(CommitOperationsService, (c) =>
-    c.commitDraft({ courseId: w.courseId, name, description: "" })
+    c.commitDraft({ courseId: w.courseId, message: name })
   );
 
 const openOne = (w: World) =>

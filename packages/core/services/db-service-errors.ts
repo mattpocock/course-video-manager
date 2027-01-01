@@ -183,25 +183,17 @@ export class CommitCopyIncompleteError extends Data.TaggedError(
 }
 
 /**
- * Commit refused: another Commit of this course already wears the name.
- * Checked inside the Commit's transaction, under the course lock, so two
- * Publishes of one name queued before either ran cannot both land — the
- * CLI's pre-enqueue check alone could not see the first one's name yet.
+ * A Commit id prefix (a short id, say) that more than one Commit starts with
+ * (mattpocock/personal-wiki#1259). A usage error: give more characters.
  */
-interface NameTakenFields {
-  repoId: string;
-  name: string;
-  existingVersionId: string;
-}
-
-const nameTakenMessage = (e: NameTakenFields) =>
-  `Commit name "${e.name}" is already used by another Commit of this course (${e.existingVersionId})`;
-
-export class CommitNameTakenError extends Data.TaggedError(
-  "CommitNameTakenError"
-)<NameTakenFields> {
+export class AmbiguousCommitIdError extends Data.TaggedError(
+  "AmbiguousCommitIdError"
+)<{
+  prefix: string;
+  commitIds: ReadonlyArray<string>;
+}> {
   override get message() {
-    return nameTakenMessage(this);
+    return `more than one Commit starts with ${this.prefix}; use more characters`;
   }
 }
 
@@ -462,6 +454,7 @@ export type BranchRefusedReason =
   | "closed"
   | "name-taken"
   | "reserved-name"
+  | "main-renamed"
   | "invalid-name"
   | "main"
   | "recording"
@@ -489,6 +482,8 @@ export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
         return `"${this.branch}" is not a Branch name: use 1 to 100 letters, digits, ".", "_", "-" or "/", starting with a letter or digit.`;
       case "main":
         return `The Main Branch of Course ${this.courseId} is never deleted.`;
+      case "main-renamed":
+        return `The Main Branch of Course ${this.courseId} is never renamed.`;
       case "recording":
         return `Branch "${this.branch}" of Course ${this.courseId} has a Recording Session still recording on one of its Videos, so it is not closed: stop the recording first. ${open}.`;
       case "branch-required":

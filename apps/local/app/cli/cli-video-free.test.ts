@@ -129,7 +129,7 @@ describe("video update --free (a Free Video)", () => {
         "free-intro",
         "course",
         "commit",
-        "--name",
+        "--message",
         "Give the intro away",
         s.courseId,
       ])

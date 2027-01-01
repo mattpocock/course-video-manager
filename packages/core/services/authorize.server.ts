@@ -182,6 +182,12 @@ const roleOn = (db: Database, branch: BranchToAuthorize, personId: string) =>
     return role;
   });
 
+const BRANCH_VERB: Record<Exclude<BranchAction, "branch.edit">, string> = {
+  "branch.delete": "delete Branch",
+  "branch.rename": "rename Branch",
+  "branch.editor.manage": "manage the Branch Editors of",
+};
+
 export const authorizeBranch = Effect.fn("authorizeBranch")(function* (
   db: Database,
   action: BranchAction,
@@ -195,7 +201,7 @@ export const authorizeBranch = Effect.fn("authorizeBranch")(function* (
     reason:
       action === "branch.edit"
         ? `${user.name} may not edit Branch "${branch.name}" of Course ${branch.courseId}: only its owner, its Branch Editors and Admins may`
-        : `${user.name} may not ${action === "branch.delete" ? "delete Branch" : "manage the Branch Editors of"} "${branch.name}" of Course ${branch.courseId}: only its owner and Admins may`,
+        : `${user.name} may not ${BRANCH_VERB[action]} "${branch.name}" of Course ${branch.courseId}: only its owner and Admins may`,
   });
   const facts = yield* factsOf(db, user.id);
   if (facts === null) return yield* refused;

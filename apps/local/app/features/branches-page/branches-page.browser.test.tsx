@@ -44,6 +44,7 @@ const pageOf = (): BranchesPageData => ({
       changeRequest: b.changeRequest ?? null,
       canEdit: owns || b.editors.includes(viewer),
       canDelete: owns,
+      canRename: owns,
       canManageEditors: owns,
     };
   }),
@@ -320,7 +321,7 @@ describe("the Branches page", () => {
           id: "cr-9",
           title: "Land the outline",
           state: "merged",
-          mergeCommit: "commit-42",
+          mergeCommit: "42a1b2c3-1111-4000-8000-000000000001",
           mergedBy: "alice",
         },
       },
@@ -331,6 +332,8 @@ describe("the Branches page", () => {
         closedRow("landed").getByRole("link", { name: "Land the outline" })
       )
       .toHaveAttribute("href", `/courses/${COURSE.id}/change-requests/cr-9`);
-    await expect.element(closedRow("landed")).toHaveTextContent("commit-42");
+    await expect
+      .element(closedRow("landed").getByLabelText("Merge Commit"))
+      .toHaveTextContent(/^42a1b2c$/);
   });
 });

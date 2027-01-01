@@ -5,6 +5,7 @@ import * as schema from "../db/schema.js";
 import { EDIT_LOG_APPEND_ONLY_SQL } from "../db/schema-edit.js";
 import {
   BRANCH_TRIGGERS_SQL,
+  COMMIT_MESSAGE_TRIGGER_SQL,
   DRAFT_BRANCH_TRIGGER_SQL,
 } from "../db/schema-branch-sql.js";
 import { ActingUser } from "../services/acting-user.js";
@@ -58,6 +59,7 @@ export default async function setup(project: TestProject) {
       ...EDIT_LOG_APPEND_ONLY_SQL,
       ...BRANCH_TRIGGERS_SQL,
       ...DRAFT_BRANCH_TRIGGER_SQL,
+      ...COMMIT_MESSAGE_TRIGGER_SQL,
     ]) {
       await db.execute(sql.raw(statement));
     }

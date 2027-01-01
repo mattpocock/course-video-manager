@@ -99,8 +99,7 @@ const setup = async () => {
         const { commit } = yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: seeded.course.id,
-            name: "v1.0.0",
-            description: "First release",
+            message: "v1.0.0\n\nFirst release",
           })
         );
         yield* Effect.promise(() =>

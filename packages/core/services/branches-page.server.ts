@@ -176,6 +176,7 @@ export const branchesPage = Effect.fn("branchesPage")(function* (
       changeRequest: changeRequests.get(row.id) ?? null,
       canEdit: yield* may(authorizeBranch(db, "branch.edit", row)),
       canDelete: yield* may(authorizeBranch(db, "branch.delete", row)),
+      canRename: yield* may(authorizeBranch(db, "branch.rename", row)),
       canManageEditors: yield* may(
         authorizeBranch(db, "branch.editor.manage", row)
       ),

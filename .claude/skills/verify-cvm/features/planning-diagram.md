@@ -65,8 +65,8 @@ colours) is saved per Course in `planning_diagram`.
   Lesson has no box. A goal box is never a child shape of a Lesson box; a
   goal in a Lesson with a box has its position relative to the box, so
   dragging a Lesson box moves only the box and writes its position and its
-  goals' (resizing it moves nothing; alt-drag copies only the box). Making, placing, moving or resizing a Lesson box, or its
-  automatic grow, puts a goal whose centre it alone now covers in that Lesson,
+  goals' (resizing it moves nothing; alt-drag makes a new Lesson, same title and
+  Section, with a box of its own and none of the goals). Making, placing, moving or resizing a Lesson box puts a goal whose centre it alone now covers in that Lesson,
   and a goal of its Lesson the box leaves behind leaves it, staying where it
   is. A goal moved to
   another Lesson elsewhere (`cvm learning-goal set-lesson`) is drawn inside
@@ -77,9 +77,13 @@ colours) is saved per Course in `planning_diagram`.
   right-click menu): a dialog names the Video (prefilled like the course
   view's, e.g. `Problem`, `Solution`) and it WRITES a `video` row in that
   Lesson through `/api/lessons/:lessonId/add-video`. A title the Lesson
-  already has is refused with a toast and the dialog stays open. A box grows
-  (down only) so its title and its Videos fit whole; it never grows for its
-  goals, so dropping a goal across its edge leaves its size alone.
+  already has is refused with a toast and the dialog stays open. A box
+  never grows or resizes itself (personal-wiki#1258): not for its title, its
+  Videos or its goals. What doesn't fit is clipped at its edge. A goal of its
+  Lesson that has to be drawn back inside it (joined elsewhere, or its box
+  grew taller at the edge) overlaps another goal if there's no free spot.
+  A box made by "Add missing Lessons", or placed from the tray, starts big
+  enough for its Lesson's goals and Videos.
   `Remove from Diagram` in its right-click menu takes the Lesson box off and
   its goals out of the Lesson: their boxes stay where they are, grey and
   labelled "No Lesson", and the Lesson is listed in the tray again (Ctrl+Z

@@ -80,6 +80,9 @@ export const branchService = (client: RpcClient) =>
     deleteBranch: rpcMethod((json) =>
       client.rpc.branch.deleteBranch.$post({ json })
     ),
+    renameBranch: rpcMethod((json) =>
+      client.rpc.branch.renameBranch.$post({ json })
+    ),
     addBranchEditor: rpcMethod((json) =>
       client.rpc.branch.addBranchEditor.$post({ json })
     ),

@@ -1,13 +1,13 @@
 import { Command, Options } from "@effect/cli";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { detail, emitObject, parseError } from "@/cli/helpers";
 import { entityIdArg } from "../entity-id";
 import { toCommitJson } from "./commit";
 
-export const COURSE_COMMIT_HELP = `Commit a Course's Draft: record it as a new, immutable, named Commit (WRITE).
+export const COURSE_COMMIT_HELP = `Commit a Course's Draft: record it as a new, immutable Commit with a message (WRITE).
 
-A COMMIT is an immutable, named snapshot of the Course's Sections, Lessons and
+A COMMIT is an immutable snapshot of the Course's Sections, Lessons and
 Videos (see 'cvm commit --help'). Committing copies the Draft's tree into a
 new Commit and releases nothing: nothing is rendered, nothing goes to Dropbox,
 and no learner sees it. To release, use 'cvm course publish'.
@@ -28,54 +28,65 @@ ADDRESSING
   The Course's Draft is what gets Committed; you never pass its id.
 
 OPTIONS
-  --name <name>           Required, non-empty. Unique among the Course's
-                          Commits (a Published Commit's name counts).
-  --description <text>    Optional; defaults to "".
+  --message <text>        Required, non-empty. Its first line is the
+                          Commit's summary and its publish name; any lines
+                          after it are the rest of the message. Two Commits
+                          may share a summary: the short id tells them
+                          apart. Quote it, with $'...' for newlines:
+                          --message $'v1.3.0\\n\\nSection 4 refilmed'.
   --branch <name>         Global. Commit that Branch's Draft instead of
                           main's: its head moves, main's does not.
+  --name, --description   Retired: refused with a ParseError. Put both in
+                          --message.
 
 OUTPUT
   The new Commit as one pretty JSON object, in 'cvm commit get' fields:
-  id, courseId, name, description, publishStatus ("none"), createdAt,
-  madeBy (you: the User 'cvm whoami' prints), madeByBackfilled (false).
+  id, shortId, courseId, message, publishStatus ("none"), createdAt, madeBy (you: the
+  User 'cvm whoami' prints), madeByBackfilled (false).
 
 EXIT CODES
   0  Committed.
   2  NotFoundError: no such Course, or it has no Draft.
-  3  ParseError: --name missing or blank.
+  3  ParseError: --message missing or blank, or a retired flag.
   3  BranchRefusedError: --branch names no open Branch of the Course.
-  4  CommitNameTakenError: another Commit of the Course wears that name.
-     Nothing was written.
   10 NotAllowedError: not yours to Commit (main: Can Merge; a Branch: its
      owner, its Branch Editors, Admins).
 
 EXAMPLES
-  cvm course commit --name "before the big reorder" course_123
-  cvm course commit --name v1.3.0 --description "Section 4 refilmed" course_123`;
+  cvm course commit --message "before the big reorder" course_123
+  cvm course commit --message $'v1.3.0\\n\\nSection 4 refilmed' course_123`;
 
-const name = Options.text("name").pipe(
-  Options.withDescription("The Commit's name, unique within the Course.")
-);
-const description = Options.text("description").pipe(
-  Options.withDescription("What the Commit records."),
+const message = Options.text("message").pipe(
+  Options.withDescription("The Commit Message: its first line is the summary."),
   Options.withDefault("")
 );
+const retiredName = Options.text("name").pipe(Options.optional);
+const retiredDescription = Options.text("description").pipe(Options.optional);
 
 export const commitCmd = Command.make(
   "commit",
-  { name, description, courseId: entityIdArg("course") },
-  ({ name, description, courseId }) =>
+  {
+    message,
+    name: retiredName,
+    description: retiredDescription,
+    courseId: entityIdArg("course"),
+  },
+  ({ message, name, description, courseId }) =>
     Effect.gen(function* () {
-      const trimmedName = name.trim();
-      if (trimmedName.length === 0) {
-        return yield* parseError("commit needs a non-empty --name", "course");
+      if (Option.isSome(name) || Option.isSome(description)) {
+        return yield* parseError(
+          "commit takes one --message now: --name and --description are retired. Put the summary on its first line and the rest below it",
+          "course"
+        );
+      }
+      if (message.trim().length === 0) {
+        return yield* parseError(
+          "commit needs a non-empty --message",
+          "course"
+        );
       }
       const { commit } = yield* Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.commitDraft({
-          courseId,
-          name: trimmedName,
-          description: description.trim(),
-        })
+        svc.commitDraft({ courseId, message })
       );
       yield* emitObject(toCommitJson(commit));
     })

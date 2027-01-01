@@ -62,7 +62,7 @@ const renameVideo = async (title: string, branch?: string) =>
   );
 
 const commit = (name: string, branch?: string) =>
-  cvm([...on(branch), "course", "commit", "--name", name, s.courseId]);
+  cvm([...on(branch), "course", "commit", "--message", name, s.courseId]);
 
 const committed = async (name: string, branch?: string) =>
   branch === undefined

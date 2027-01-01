@@ -6,7 +6,7 @@ const commit = (
   overrides: Partial<Parameters<typeof toCommitHistory>[0][number]> = {}
 ) => ({
   id: "c1",
-  name: "v1.0.0",
+  message: "v1.0.0",
   commitState: "committed" as const,
   createdAt: toDate("2026-12-01T00:00:00Z"),
   madeBy: { id: "user_ada", name: "ada" },
@@ -15,12 +15,36 @@ const commit = (
 });
 
 describe("the publish page's Commit list", () => {
+  it("shows each Commit by the first line of its Commit Message", () => {
+    const rows = toCommitHistory(
+      [commit({ message: "Tighten the intro\n\nCut it to one Video." })],
+      null
+    );
+
+    expect(rows.map((r) => r.name)).toEqual(["Tighten the intro"]);
+  });
+
+  it("shows each Commit's short id, so two Commits with one summary are told apart", () => {
+    const rows = toCommitHistory(
+      [
+        commit({ id: "9f8e7d6c-1111-4000-8000-000000000001" }),
+        commit({ id: "1a2b3c4d-2222-4000-8000-000000000002" }),
+      ],
+      null
+    );
+
+    expect(rows.map((r) => [r.name, r.shortId])).toEqual([
+      ["v1.0.0", "9f8e7d6"],
+      ["v1.0.0", "1a2b3c4"],
+    ]);
+  });
+
   it("names the User who made each Commit, newest first as given", () => {
     const rows = toCommitHistory(
       [
         commit({
           id: "c2",
-          name: "v1.1.0",
+          message: "v1.1.0",
           madeBy: { id: "a", name: "ada/robot" },
         }),
         commit(),
@@ -113,15 +137,15 @@ describe("the publish page's Commit list", () => {
 
 describe("the publish page's head Commit", () => {
   it("is main's head, even when another Branch holds a newer Commit", () => {
-    const revertBranchCommit = commit({ id: "c3", name: "revert-c2" });
-    const mainHead = commit({ id: "c2", name: "v1.1.0" });
+    const revertBranchCommit = commit({ id: "c3", message: "revert-c2" });
+    const mainHead = commit({ id: "c2", message: "v1.1.0" });
 
     const head = mainHeadCommitOf(
       [revertBranchCommit, mainHead, commit()],
       "c2"
     );
 
-    expect(head?.name).toBe("v1.1.0");
+    expect(head?.message).toBe("v1.1.0");
   });
 
   it("is nothing before main has a head", () => {

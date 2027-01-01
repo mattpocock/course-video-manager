@@ -33,6 +33,7 @@ import {
 interface SeededCourse {
   readonly courseId: string;
   readonly draftId: string;
+  readonly commitId: string;
   readonly sectionId: string;
   readonly lessonId: string;
   readonly videoId: string;
@@ -82,6 +83,17 @@ const seedCourse = async (name: string): Promise<SeededCourse> => {
     await testDb
       .insert(schema.commits)
       .values({ repoId: course.id, name: "" })
+      .returning()
+  );
+  const commit = only(
+    await testDb
+      .insert(schema.commits)
+      .values({
+        repoId: course.id,
+        name: `${name} v1`,
+        message: `${name} v1`,
+        commitState: "committed",
+      })
       .returning()
   );
   const section = only(
@@ -159,6 +171,7 @@ const seedCourse = async (name: string): Promise<SeededCourse> => {
   return {
     courseId: course.id,
     draftId: draft.id,
+    commitId: commit.id,
     sectionId: section.id,
     lessonId: lesson.id,
     videoId: video.id,
@@ -176,6 +189,7 @@ const readVerbs = (c: SeededCourse): ReadonlyArray<ReadonlyArray<string>> => [
   ["course", "graph", c.courseId],
   ["course", "search", c.courseId, "a"],
   ["commit", "list", "--course", c.courseId],
+  ["commit", "get", c.commitId.slice(0, 7)],
   ["section", "list", "--course", c.courseId],
   ["section", "get", c.sectionId],
   ["section", "tree", c.sectionId],

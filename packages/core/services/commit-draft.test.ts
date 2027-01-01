@@ -135,9 +135,9 @@ async function seedDraftWithLiveAndArchivedRows() {
   return { course, draft, section, clip };
 }
 
-const commit = (courseId: string, name: string, description = "") =>
+const commit = (courseId: string, message: string) =>
   Effect.flatMap(CommitOperationsService, (svc) =>
-    onFixtureBranch(svc.commitDraft({ courseId, name, description }))
+    onFixtureBranch(svc.commitDraft({ courseId, message }))
   );
 
 async function treeOf(versionId: string) {
@@ -198,13 +198,12 @@ describe("commitDraft", () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
 
     const { commit: made } = await run(
-      commit(seed.course.id, "v1", "First cut")
+      commit(seed.course.id, "  v1\r\n\r\nFirst cut\nof the intro\n")
     );
 
     expect(made).toMatchObject({
       repoId: seed.course.id,
-      name: "v1",
-      description: "First cut",
+      message: "v1\n\nFirst cut\nof the intro",
       commitState: "committed",
     });
     const copy = await treeOf(made.id);
@@ -261,22 +260,20 @@ describe("commitDraft", () => {
     expect((await versionRow(seed.draft.id)).hasChanges).toBe(true);
   });
 
-  it("refuses a name another Commit of the Course already wears", async () => {
+  it("records a second Commit whose message starts with the same line", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
-    await run(commit(seed.course.id, "v1"));
+    const { commit: first } = await run(commit(seed.course.id, "v1"));
 
-    const exit = await runExit(commit(seed.course.id, "v1"));
+    const { commit: second } = await run(commit(seed.course.id, "v1"));
 
-    expect(exit).toMatchObject({
-      _tag: "Failure",
-      cause: { error: { _tag: "CommitNameTakenError", name: "v1" } },
-    });
+    expect(second.id).not.toBe(first.id);
+    expect(second.message).toBe("v1");
     const commits = await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
         svc.getCommits(seed.course.id)
       )
     );
-    expect(commits).toHaveLength(1);
+    expect(commits).toHaveLength(2);
   });
 
   it("refuses a write to a Commit's row with the Draft guard's error", async () => {

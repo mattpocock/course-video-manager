@@ -11,8 +11,13 @@ import {
   videos,
 } from "../db/schema.js";
 import { mainBranchHeadId } from "./branch-lookup.server.js";
-import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
-import { asc, and, desc, eq, isNull } from "drizzle-orm";
+import {
+  AmbiguousCommitIdError,
+  NotFoundError,
+  UnknownDBServiceError,
+} from "./db-service-errors.js";
+import { MIN_COMMIT_ID_PREFIX } from "./commit-short-id.js";
+import { asc, and, desc, eq, isNull, like, ne } from "drizzle-orm";
 import {
   isCommitOrOpenDraft,
   readCommitOrDraftRow,
@@ -113,6 +118,44 @@ const createCommitOperations = (db: Database) => {
     }
 
     return version;
+  });
+
+  const resolveCommitRef = Effect.fn("resolveCommitRef")(function* (
+    ref: string
+  ) {
+    const exact = yield* makeDbCall(() =>
+      db.query.commits.findFirst({
+        where: eq(commits.id, ref),
+        columns: { id: true },
+      })
+    );
+    if (exact) return exact.id;
+    const notFound = new NotFoundError({
+      type: "resolveCommitRef",
+      params: { commitId: ref },
+      message: `No Commit ${ref}`,
+    });
+    if (ref.length < MIN_COMMIT_ID_PREFIX) return yield* notFound;
+    const escaped = ref.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const matches = yield* makeDbCall(() =>
+      db
+        .select({ id: commits.id })
+        .from(commits)
+        .where(
+          and(like(commits.id, `${escaped}%`), ne(commits.commitState, "draft"))
+        )
+        .orderBy(asc(commits.id))
+        .limit(5)
+    );
+    const [only, second] = matches;
+    if (only === undefined) return yield* notFound;
+    if (second !== undefined) {
+      return yield* new AmbiguousCommitIdError({
+        prefix: ref,
+        commitIds: matches.map((m) => m.id),
+      });
+    }
+    return only.id;
   });
 
   const getCourseWithSectionsByVersion = Effect.fn(
@@ -299,7 +342,10 @@ const createCommitOperations = (db: Database) => {
     name: string;
   }) {
     const [version] = yield* makeDbCall(() =>
-      db.insert(commits).values(input).returning()
+      db
+        .insert(commits)
+        .values({ ...input, message: input.name })
+        .returning()
     );
 
     if (!version) {
@@ -360,6 +406,7 @@ const createCommitOperations = (db: Database) => {
     getDraftAndCommits,
     getCommitsAndOpenDrafts,
     getDraftOrCommitById,
+    resolveCommitRef,
     getCourseWithSectionsByVersion,
     getCourseWithSectionsByVersionSlim,
     getVersionWithSections,

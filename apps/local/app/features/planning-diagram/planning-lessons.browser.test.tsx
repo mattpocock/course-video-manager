@@ -211,7 +211,7 @@ describe("a Lesson box", () => {
     );
   });
 
-  it("keeps its position, and at least its size (the canvas only grows a box to fit), through a reload from its position", async () => {
+  it("keeps its position and its size through a reload from its position", async () => {
     await openLessons();
     runCommand("add-missing-lessons");
     const box = lessonBoxOf("lesson-of-section-1");
@@ -231,8 +231,8 @@ describe("a Lesson box", () => {
 
     const reloaded = lessonBoxOf("lesson-of-section-1");
     expect(reloaded).toMatchObject({ x: 1234, y: -567 });
-    expect(reloaded.props.w).toBeGreaterThanOrEqual(640);
-    expect(reloaded.props.h).toBeGreaterThanOrEqual(360);
+    expect(reloaded.props.w).toBe(640);
+    expect(reloaded.props.h).toBe(360);
   });
 });
 

@@ -5,12 +5,13 @@ Publish is the release operation (see GLOSSARY.md): it releases the Main
 Branch's head Commit (not the newest Commit on any other Branch), and only that
 one. It only moves forward: an older Commit is never Published. main has no
 Draft, so there is nothing to Commit first: to change a release, edit on a
-Branch, merge its Change Request, then Publish main's new head. It is released under its own name and description.
+Branch, merge its Change Request, then Publish main's new head. It is released under the first line of its Commit Message, with the rest of the message as its description.
 
   Without --commit     Publish main's head. An empty main (no Change Request
                        merged yet) is refused, exit 3.
   --commit <commitId>  Publish that Commit, if it is main's head: a guard
                        against main moving between reading and publishing.
+                       Its short id, or any longer unique prefix, works too.
 
 --name and --description are refused (exit 3): Commit and Publish is gone.
 

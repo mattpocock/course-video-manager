@@ -167,17 +167,8 @@ describe("video clear-animatic", () => {
   it("refuses a Commit's Video id, never redirecting it to the Draft copy", async () => {
     await giveAnimatic(s.lessonVideoId, [false]);
     expect(
-      (
-        await run([
-          "course",
-          "commit",
-          "--name",
-          "v1.0.0",
-          "--description",
-          "d",
-          s.courseId,
-        ])
-      ).exitCode
+      (await run(["course", "commit", "--message", "v1.0.0\n\nd", s.courseId]))
+        .exitCode
     ).toBe(0);
     const committed = await testDb.query.videos.findFirst({
       where: (v, { and, eq, ne }) =>

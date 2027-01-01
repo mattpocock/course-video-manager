@@ -185,7 +185,7 @@ const commit = async (courseId: string, name: string) => {
   const { commit: made } = await run(
     onFixtureBranch(
       Effect.flatMap(CommitOperationsService, (ops) =>
-        ops.commitDraft({ courseId, name, description: "" })
+        ops.commitDraft({ courseId, message: name })
       )
     )
   );

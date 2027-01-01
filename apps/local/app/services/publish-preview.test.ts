@@ -128,7 +128,7 @@ const setup = async () => {
   const commit = (name: string) =>
     run(
       Effect.flatMap(CommitOperationsService, (ops) =>
-        onFixtureBranch(ops.commitDraft({ courseId, name, description: "" }))
+        onFixtureBranch(ops.commitDraft({ courseId, message: name }))
       )
     ).then(async ({ commit }) => {
       await landOnMain(testDb, courseId, commit.id);
@@ -206,7 +206,9 @@ describe("previewRelease", () => {
       headCommitId: v3,
       live: { id: v1, name: "v1" },
     });
-    expect(result?.changelog).toContain("Compared with v1, the live Commit.");
+    expect(result?.changelog).toContain(
+      `Compared with v1 (${v1.slice(0, 7)}), the live Commit.`
+    );
     expect(result?.changelog).toContain("#### Renamed");
     expect(result?.changelog).toContain("hello-world");
     expect(result?.changelog).toContain("#### Marked Ready");

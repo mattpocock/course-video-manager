@@ -120,9 +120,7 @@ const committedTree = async () => {
   const { course, version } = await generatedDraft();
   const { commit } = await run(
     Effect.flatMap(CommitOperationsService, (ops) =>
-      onFixtureBranch(
-        ops.commitDraft({ courseId: course.id, name: "v1", description: "" })
-      )
+      onFixtureBranch(ops.commitDraft({ courseId: course.id, message: "v1" }))
     )
   );
   return { courseId: course.id, draftId: version.id, commitId: commit.id };
@@ -360,9 +358,7 @@ describe("Tree Diff of a Draft and its Commit, from the database", () => {
 
     const { commit } = await run(
       Effect.flatMap(CommitOperationsService, (ops) =>
-        onFixtureBranch(
-          ops.commitDraft({ courseId, name: "v2", description: "" })
-        )
+        onFixtureBranch(ops.commitDraft({ courseId, message: "v2" }))
       )
     );
     expect(kinds(await diff(commitId, commit.id))).toEqual(draft);

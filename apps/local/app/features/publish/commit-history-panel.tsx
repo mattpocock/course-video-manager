@@ -29,7 +29,7 @@ function RevertCommitButton({
         disabled={fetcher.state !== "idle"}
         onClick={() =>
           confirm({
-            title: `Revert ${commit.name}?`,
+            title: `Revert ${commit.name} (${commit.shortId})?`,
             description: revertConfirmDescription(commit.name),
             confirmLabel: "Revert through a Change Request",
             onConfirm: () => {
@@ -86,6 +86,9 @@ export function CommitHistoryPanel({
       <ul className="space-y-1 text-sm">
         {commits.map((commit) => (
           <li key={commit.id} className="flex flex-wrap items-center gap-x-2">
+            <span className="font-mono text-muted-foreground">
+              {commit.shortId}
+            </span>
             <span className="font-mono">{commit.name}</span>
             <span className="text-muted-foreground">by {commit.madeBy}</span>
             <span className="text-muted-foreground">

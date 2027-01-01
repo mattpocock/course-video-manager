@@ -33,7 +33,12 @@ const VIDEO_ON: Record<string, string | null> = {
 };
 
 let uncommitted: Record<string, number> = {};
+let ahead: Record<string, number> = {};
+let changeRequests: Record<string, BranchBarData["changeRequest"]> = {};
 let sent: string[] = [];
+let forms: Record<string, string>[] = [];
+let renamable = true;
+let renamedVideo: string | null = null;
 
 const barOf = (param: string | null, video: boolean) => {
   const readOnly = param === "main";
@@ -43,7 +48,16 @@ const barOf = (param: string | null, video: boolean) => {
     param,
     branch: param ?? "main",
     readOnly,
+    head: readOnly
+      ? { shortId: "1a2b3c4", summary: "v1.0.0" }
+      : { shortId: "9f8e7d6", summary: "Tighten the intro" },
     uncommittedChanges: readOnly ? null : (uncommitted[param ?? ""] ?? 0),
+    commitsAhead: readOnly ? null : (ahead[param ?? ""] ?? 0),
+    changeRequest: readOnly ? null : (changeRequests[param ?? ""] ?? null),
+    canRename: !readOnly && renamable,
+    canCommit: false,
+    uncommitted: [],
+    unresolvedConflicts: readOnly ? null : 0,
     options: OPTIONS.map((o) => ({
       ...o,
       current: o.param === param,
@@ -65,14 +79,23 @@ const raise = (param: string | null) => {
 beforeEach(async () => {
   await page.viewport(1280, 800);
   uncommitted = {};
+  ahead = {};
+  changeRequests = {};
   sent = [];
+  forms = [];
+  renamable = true;
+  renamedVideo = null;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(String(input), "http://localhost");
     sent.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
     const video = /^\/api\/videos\/([^/]+)\/branch-bar$/.exec(url.pathname);
     if (video) {
+      const onBranch = BRANCH_OF_VIDEO[video[1] ?? ""] ?? null;
       return Response.json(
-        barOf(BRANCH_OF_VIDEO[video[1] ?? ""] ?? null, true)
+        barOf(
+          onBranch === "rework" ? (renamedVideo ?? onBranch) : onBranch,
+          true
+        )
       );
     }
     if (url.pathname === `/api/courses/${COURSE}/branch-bar`) {
@@ -159,6 +182,40 @@ function open(
         },
       },
       ...extra,
+      {
+        path: "/courses/:courseId/branches",
+        action: async ({ request }) => {
+          const form = Object.fromEntries(
+            [...(await request.formData())].map(([k, v]) => [k, String(v)])
+          );
+          forms.push(form);
+          if (form.intent === "rename") {
+            if (form.newName === "main") {
+              return {
+                error:
+                  '"main" is reserved for the Main Branch; name your Branch something else.',
+              };
+            }
+            if (form.newName === "fix-typos") {
+              return {
+                error:
+                  'Course course-1 already has an open Branch named "fix-typos".',
+              };
+            }
+            renamedVideo = form.newName ?? null;
+            return { error: null };
+          }
+          if ((form.title ?? "") === "") {
+            return { error: "A Change Request needs a title." };
+          }
+          changeRequests[form.name ?? ""] = {
+            id: "cr-1",
+            title: form.title ?? "",
+            state: "open",
+          };
+          return { error: null };
+        },
+      },
     ],
     { initialEntries: [path] }
   );
@@ -269,6 +326,23 @@ describe("the Branch Bar on each page that edits a Course", () => {
   });
 });
 
+describe("the head Commit", () => {
+  it("shows the Branch's head Commit by its short id, with its summary on hover", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    const head = bar().getByLabelText("Head Commit");
+    await expect.element(head).toHaveTextContent("9f8e7d6");
+    await expect
+      .element(head)
+      .toHaveAttribute("title", "9f8e7d6 Tighten the intro");
+    cleanup();
+
+    open(`/courses/${COURSE}?branch=main`);
+    await expect
+      .element(bar().getByLabelText("Head Commit"))
+      .toHaveTextContent("1a2b3c4");
+  });
+});
+
 describe("main", () => {
   it("branch=main is read-only, in a colour no Branch has", async () => {
     open(`/courses/${COURSE}?branch=rework`);
@@ -339,5 +413,191 @@ describe("the switcher", () => {
     await expect
       .element(page.getByRole("heading", { name: `Branches of ${COURSE}` }))
       .toBeVisible();
+  });
+});
+
+describe("the Change Request", () => {
+  it("is offered once the Branch has Commits ahead, and opening one links the bar to it", async () => {
+    ahead = { rework: 2 };
+    const router = open(`/courses/${COURSE}?branch=rework`);
+    await expect
+      .element(bar().getByLabelText("Commits ahead of main"))
+      .toHaveTextContent("2 Commits ahead");
+
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    const dialog = page.getByRole("dialog");
+    await expect
+      .element(dialog.getByRole("heading"))
+      .toHaveTextContent('Open a Change Request for "rework"');
+    await expect.element(dialog).toHaveTextContent("2 Commits");
+    await userEvent.fill(dialog.getByLabelText("Title"), "Rework the intro");
+    await userEvent.fill(dialog.getByLabelText("Description"), "Tighter.");
+    await userEvent.click(dialog.getByRole("button", { name: "Open" }));
+
+    await expect
+      .element(bar().getByRole("link", { name: /Rework the intro/ }))
+      .toHaveAttribute("href", `/courses/${COURSE}/change-requests/cr-1`);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(forms).toEqual([
+      {
+        intent: "open-change-request",
+        name: "rework",
+        title: "Rework the intro",
+        description: "Tighter.",
+      },
+    ]);
+    expect(router.state.location.pathname).toBe(`/courses/${COURSE}`);
+  });
+
+  it("shows a refusal in the dialog", async () => {
+    ahead = { rework: 1 };
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    const dialog = page.getByRole("dialog");
+    await userEvent.click(dialog.getByRole("button", { name: "Open" }));
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent("needs a title");
+  });
+
+  it("warns that uncommitted changes aren't in it", async () => {
+    ahead = { rework: 2 };
+    uncommitted = { rework: 1 };
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    await expect
+      .element(page.getByRole("dialog"))
+      .toHaveTextContent(
+        "1 uncommitted change isn't in this Change Request. Commit it first, or it stays on the Branch."
+      );
+  });
+
+  it("isn't offered with nothing ahead of main, nor on main", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await expect.element(count()).toBeVisible();
+    expect(
+      bar().getByRole("button", { name: "Open Change Request" }).elements()
+    ).toHaveLength(0);
+    expect(
+      bar().getByLabelText("Commits ahead of main").elements()
+    ).toHaveLength(0);
+    cleanup();
+
+    open(`/courses/${COURSE}?branch=main`);
+    await expect.element(bar()).toHaveTextContent("Read-only");
+    expect(
+      bar().getByRole("button", { name: "Open Change Request" }).elements()
+    ).toHaveLength(0);
+  });
+
+  it("once open, the bar links to it in place of the Commits-ahead count", async () => {
+    ahead = { rework: 2 };
+    changeRequests = {
+      rework: { id: "cr-7", title: "Shorter intro", state: "open" },
+    };
+    open("/videos/video-on-rework/edit");
+    const link = bar().getByRole("link", { name: /Shorter intro/ });
+    await expect
+      .element(link)
+      .toHaveAttribute("href", `/courses/${COURSE}/change-requests/cr-7`);
+    await expect.element(link).toHaveTextContent("open");
+    expect(
+      bar().getByRole("button", { name: "Open Change Request" }).elements()
+    ).toHaveLength(0);
+    expect(
+      bar().getByLabelText("Commits ahead of main").elements()
+    ).toHaveLength(0);
+  });
+});
+
+describe("renaming the Branch", () => {
+  const name = () => bar().getByLabelText("Branch");
+  const input = () => bar().getByRole("textbox", { name: "Branch name" });
+
+  it("renames inline on the Branch name with Enter, and moves the page to the new name", async () => {
+    const router = open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await expect.element(input()).toHaveValue("rework");
+    await expect.element(input()).toHaveFocus();
+    await userEvent.fill(input(), "rework-v2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(name()).toHaveTextContent("rework-v2");
+    expect(router.state.location.search).toBe("?branch=rework-v2");
+    expect(forms).toEqual([
+      { intent: "rename", name: "rework", newName: "rework-v2" },
+    ]);
+  });
+
+  it("Esc cancels, sending nothing", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await userEvent.fill(input(), "something-else");
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(name()).toHaveTextContent("rework");
+    expect(input().elements()).toHaveLength(0);
+    expect(forms).toEqual([]);
+  });
+
+  it("shows a refusal under the name and keeps editing", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await userEvent.fill(input(), "fix-typos");
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .element(bar().getByRole("alert"))
+      .toHaveTextContent('already has an open Branch named "fix-typos"');
+    await expect.element(input()).toHaveValue("fix-typos");
+  });
+
+  it("is in the Switch Branch menu too", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(page.getByRole("button", { name: "Switch Branch" }));
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Rename Branch" })
+    );
+
+    await expect.element(input()).toHaveValue("rework");
+  });
+
+  it("on the Video Editor, re-reads the bar under the new name", async () => {
+    const router = open("/videos/video-on-rework/edit");
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await userEvent.fill(input(), "rework-v2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(name()).toHaveTextContent("rework-v2");
+    expect(router.state.location.pathname).toBe("/videos/video-on-rework/edit");
+  });
+
+  it("isn't offered on main, nor to someone who may not rename the Branch", async () => {
+    open(`/courses/${COURSE}?branch=main`);
+    await expect.element(bar()).toHaveTextContent("Read-only");
+    expect(
+      bar().getByRole("button", { name: "Rename Branch" }).elements()
+    ).toHaveLength(0);
+    cleanup();
+
+    renamable = false;
+    open(`/courses/${COURSE}?branch=rework`);
+    await expect.element(count()).toBeVisible();
+    expect(
+      bar().getByRole("button", { name: "Rename Branch" }).elements()
+    ).toHaveLength(0);
+    await userEvent.click(page.getByRole("button", { name: "Switch Branch" }));
+    await expect
+      .element(page.getByRole("menuitem", { name: "Manage Branches" }))
+      .toBeVisible();
+    expect(
+      page.getByRole("menuitem", { name: "Rename Branch" }).elements()
+    ).toHaveLength(0);
   });
 });

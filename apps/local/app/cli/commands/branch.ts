@@ -51,6 +51,8 @@ VERBS
                                Start a Branch from main's head.
   delete --course <courseId> <name>
                                Close an open Branch as "deleted".
+  rename --course <courseId> <name> <new-name>
+                               Rename an open Branch.
   editor add|remove --course <courseId> --person <name> <branch>
                                Grant or take back Branch Editor.
   status --course <courseId> [--branch <name>]
@@ -66,7 +68,7 @@ VERBS
 
 EXIT CODES
   3   BranchRefusedError: no open Branch of that name, a closed one, a taken,
-      reserved or malformed name, main (never deleted), or a 'branch
+      reserved or malformed name, main (never deleted or renamed), or a 'branch
       delete' while one of its Videos is recording. Lists the open
       Branches. OffTargetBranchError: a row with no Lineage on the Branch.
       BranchUpdateRefusedError: 'branch update' on main, with main unmoved,
@@ -79,11 +81,12 @@ EXAMPLES
   cvm branch get br_abc
   cvm branch create --course course_123 rework-intro
   cvm --branch rework-intro video update --title "New title" vid_abc
-  cvm course commit --branch rework-intro --name "Rework intro" course_123
+  cvm course commit --branch rework-intro --message "Rework intro" course_123
   cvm branch editor add --course course_123 --person ada rework-intro
   cvm branch status --course course_123 --branch rework-intro
   cvm branch diff --course course_123 --branch rework-intro
   cvm branch update --course course_123 --branch rework-intro
+  cvm branch rename --course course_123 rework-intro tighten-intro
   cvm branch delete --course course_123 rework-intro`;
 
 const CREATE_HELP = `Start a Branch of a Course from main's head Commit.
@@ -103,6 +106,17 @@ main is never deleted.
 
 EXAMPLES
   cvm branch delete --course course_123 rework-intro`;
+
+const RENAME_HELP = `Rename an open Branch. Only the name changes: its Commits, Draft,
+Change Request, Branch Editors and Edit Log keep their place, all held by the
+Branch's id. Its owner or an Admin may rename it; main is never renamed, and
+"main" is reserved. The new name follows the same rules as 'branch create':
+unique among the Course's open Branches (a closed Branch's name is free).
+Records an Edit (action "update"). Edits made before keep the name they were
+made under. Pass the new name to --branch from then on.
+
+EXAMPLES
+  cvm branch rename --course course_123 rework-intro tighten-intro`;
 
 const EDITOR_HELP = `Grant or take back Branch Editor on a Branch.
 
@@ -290,6 +304,22 @@ const deleteCmd = Command.make(
     })
 ).pipe(Command.withDescription(detail(DELETE_HELP)));
 
+const newName = Args.text({ name: "new-name" }).pipe(
+  Args.withDescription("The Branch's new name.")
+);
+
+const renameCmd = Command.make(
+  "rename",
+  { course: courseOpt, name, newName },
+  ({ course, name, newName }) =>
+    Effect.gen(function* () {
+      const svc = yield* BranchOperationsService;
+      yield* emitObject(
+        toBranchJson(yield* svc.renameBranch(course, name, newName))
+      );
+    })
+).pipe(Command.withDescription(detail(RENAME_HELP)));
+
 const person = Options.text("person").pipe(
   Options.withDescription("The Person, by name or id.")
 );
@@ -342,6 +372,7 @@ export const branchCommand = Command.make("branch").pipe(
     getCmd,
     createCmd,
     deleteCmd,
+    renameCmd,
     editorGroup,
     statusCmd,
     diffCmd,

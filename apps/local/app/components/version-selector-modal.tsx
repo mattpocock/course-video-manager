@@ -1,3 +1,8 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
+import {
+  commitMessageBody,
+  commitMessageSummary,
+} from "@cvm/core/services/commit-message";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,8 +15,7 @@ import { Check } from "lucide-react";
 
 interface Version {
   id: string;
-  name: string;
-  description: string;
+  message: string;
   createdAt: Date;
 }
 
@@ -39,6 +43,8 @@ export function VersionSelectorModal({
         <div className="space-y-2 py-4 overflow-y-auto max-h-[60vh]">
           {versions.map((version) => {
             const isSelected = version.id === selectedVersionId;
+            const summary = commitMessageSummary(version.message);
+            const body = commitMessageBody(version.message);
             return (
               <Button
                 key={version.id}
@@ -54,17 +60,26 @@ export function VersionSelectorModal({
               >
                 <div className="flex flex-col items-start text-left min-w-0 overflow-hidden">
                   <span className="truncate w-full">
-                    {version.name || <span className="italic">Draft</span>}{" "}
+                    {summary ? (
+                      <>
+                        <span className="font-mono text-muted-foreground">
+                          {shortCommitId(version.id)}
+                        </span>{" "}
+                        {summary}
+                      </>
+                    ) : (
+                      <span className="italic">Draft</span>
+                    )}{" "}
                     <span className="text-muted-foreground">
                       ({new Date(version.createdAt).toLocaleDateString()})
                     </span>
                   </span>
-                  {version.description && (
+                  {body && (
                     <span className="text-xs text-muted-foreground line-clamp-2 text-wrap">
-                      {version.description}
+                      {body}
                     </span>
                   )}
-                  {version.name && (
+                  {summary && (
                     <span className="text-xs text-muted-foreground">
                       Published (read-only)
                     </span>

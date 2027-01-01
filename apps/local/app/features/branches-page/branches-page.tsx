@@ -1,3 +1,4 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import { useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { ArrowLeft, GitBranch, Trash2, UserMinus } from "lucide-react";
@@ -19,7 +20,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { withBranch } from "@/features/branch-bar/branch-param";
-import type { BranchChangeRequest } from "@cvm/core/services/change-request-page";
+import {
+  ChangeRequestLink,
+  OpenChangeRequest,
+} from "@/features/change-requests/open-change-request";
 
 export type BranchesIntent =
   | "create"
@@ -27,13 +31,16 @@ export type BranchesIntent =
   | "add-editor"
   | "remove-editor"
   | "update"
-  | "open-change-request";
+  | "open-change-request"
+  | "rename";
 
 export type BranchesActionResult = { readonly error: string | null };
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const dateOf = (at: Date) => toDate(at.valueOf()).toLocaleDateString();
+
+const shortIdOf = (id: string | null) => (id === null ? "" : shortCommitId(id));
 
 function useBranchesFetcher() {
   const fetcher = useFetcher<BranchesActionResult>();
@@ -199,95 +206,6 @@ function UpdateFromMain({ branch }: { branch: OpenBranchRow }) {
   );
 }
 
-const changeRequestUrl = (courseId: string, cr: BranchChangeRequest) =>
-  `/courses/${encodeURIComponent(courseId)}/change-requests/${encodeURIComponent(cr.id)}`;
-
-function ChangeRequestLink({
-  courseId,
-  changeRequest,
-}: {
-  courseId: string;
-  changeRequest: BranchChangeRequest;
-}) {
-  return (
-    <Link
-      to={changeRequestUrl(courseId, changeRequest)}
-      className="text-foreground hover:underline"
-    >
-      {changeRequest.title}
-    </Link>
-  );
-}
-
-function OpenChangeRequest({ branch }: { branch: OpenBranchRow }) {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const { submit, busy, error } = useBranchesFetcher();
-  return (
-    <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Open Change Request
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Open a Change Request for "{branch.name}"</DialogTitle>
-            <DialogDescription>
-              It asks for the Branch's {plural(branch.commitsAhead, "Commit")}{" "}
-              to land on main. Anyone with Can Merge merges it.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`cr-title-${branch.name}`}>Title</Label>
-              <Input
-                id={`cr-title-${branch.name}`}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`cr-description-${branch.name}`}>
-                Description
-              </Label>
-              <textarea
-                id={`cr-description-${branch.name}`}
-                className="min-h-20 rounded-md border bg-transparent px-3 py-2 text-sm"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={() =>
-                submit({
-                  intent: "open-change-request",
-                  name: branch.name,
-                  title,
-                  description,
-                })
-              }
-            >
-              Open
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
 function OpenBranch({
   courseId,
   branch,
@@ -350,7 +268,12 @@ function OpenBranch({
             changeRequest={branch.changeRequest}
           />
         ) : branch.commitsAhead > 0 ? (
-          <OpenChangeRequest branch={branch} />
+          <OpenChangeRequest
+            courseId={courseId}
+            branch={branch.name}
+            commitsAhead={branch.commitsAhead}
+            uncommittedChanges={branch.uncommittedChanges}
+          />
         ) : (
           "none"
         )}
@@ -395,7 +318,7 @@ function ClosedBranch({
         )}
       </td>
       <td className="py-2 pr-4 font-mono text-xs" aria-label="Merge Commit">
-        {branch.changeRequest?.mergeCommit ?? ""}
+        {shortIdOf(branch.changeRequest?.mergeCommit ?? null)}
       </td>
     </tr>
   );
