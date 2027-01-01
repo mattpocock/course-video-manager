@@ -1,0 +1,12 @@
+diff --git a/dist/index.js b/dist/index.js
+index ccabbe78b68e1bb57a10cfd89219b3bc4489d963..4c7e02cc77850dcd7267e34c9864e437e2f3632e 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -382,6 +382,7 @@ var AsynchronouslyCreatedResourcePool = class {
+ 		return this.pendingItems.size + this.readyItems.size;
+ 	}
+ 	maybeAvailable(item) {
++		if (!this.readyItems.has(item)) return;
+ 		/* istanbul ignore else */
+ 		if (item.currentUsage() < this.maximumUsage) for (const listener of this.onAvailableListeners) listener(item);
+ 	}

@@ -282,6 +282,37 @@ describe("mergeTrees: overlaps are Conflicts", () => {
     ]);
   });
 
+  it("reports a row added inside an entity archived against an edit", () => {
+    const section = entity("section", "s1");
+    const base = tree([section]);
+    const ours = tree([{ ...section, live: false }]);
+    const theirs = tree([
+      { ...section, fields: { title: text("renamed") } },
+      lesson("l1"),
+    ]);
+    expect(mergeTrees(base, ours, theirs).conflicts).toMatchObject([
+      { kind: "section", lineageId: "s1", field: "archived" },
+      { kind: "lesson", lineageId: "l1", field: "parent" },
+    ]);
+  });
+
+  it("reports, and keeps, a row moved into an entity archived against an edit", () => {
+    const [s1, s2] = [entity("section", "s1"), entity("section", "s2")];
+    const base = tree([s1, s2, lesson("l1")]);
+    const ours = tree([s1, { ...s2, live: false }, lesson("l1")]);
+    const theirs = tree([
+      s1,
+      { ...s2, fields: { title: text("renamed") } },
+      lesson("l1", { parent: "s2" }),
+    ]);
+    const result = mergeTrees(base, ours, theirs);
+    expect(result.conflicts).toMatchObject([
+      { kind: "section", lineageId: "s2", field: "archived" },
+      { kind: "lesson", lineageId: "l1", field: "parent" },
+    ]);
+    expect(shape(result)["lesson:l1"]).toMatchObject({ parent: "s1" });
+  });
+
   it("reports a relation added to an entity the other side archived", () => {
     const goals = ["g1", "g2"].map((g) => entity("learningGoal", g));
     const base = tree(goals);

@@ -158,10 +158,10 @@ describe("dragging a Lesson in the tray previews the order flags", () => {
 
     let drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "after");
-    expect(dropLineCount()).toBe("+1 Order violation");
-    expect(trayGoal("b").querySelector("ins")?.textContent).toBe(
-      "+ Order violation"
-    );
+    await expect.poll(dropLineCount).toBe("+1 Order violation");
+    await expect
+      .poll(() => trayGoal("b").querySelector("ins")?.textContent)
+      .toBe("+ Order violation");
     expect(trayGoal("a").querySelector("ins")).toBeNull();
     await userEvent.keyboard("{Escape}");
     await drag.drop();
@@ -170,9 +170,9 @@ describe("dragging a Lesson in the tray previews the order flags", () => {
     await nextFrame();
     drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "after");
-    expect(goalBoxElement("b").querySelector("ins")?.textContent).toBe(
-      "+ Order violation"
-    );
+    await expect
+      .poll(() => goalBoxElement("b").querySelector("ins")?.textContent)
+      .toBe("+ Order violation");
     await userEvent.keyboard("{Escape}");
     await drag.drop();
   });
@@ -189,10 +189,10 @@ describe("dragging a Lesson in the tray previews the order flags", () => {
     const drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "before");
 
-    expect(dropLineCount()).toBe("-1 Order violation");
-    expect(goalBoxElement("b").querySelector("del")?.textContent).toBe(
-      "Order violation"
-    );
+    await expect.poll(dropLineCount).toBe("-1 Order violation");
+    await expect
+      .poll(() => goalBoxElement("b").querySelector("del")?.textContent)
+      .toBe("Order violation");
     await userEvent.keyboard("{Escape}");
     await drag.drop();
   });
@@ -202,42 +202,46 @@ describe("dragging a Lesson in the tray previews the order flags", () => {
 
     const drag = await pickUp("Third Lesson");
     await drag.over("Second Lesson", "after");
-    expect(dropLineCount()).toBe("no flag change");
+    await expect.poll(dropLineCount).toBe("no flag change");
     await drag.over("First Lesson", "before");
-    expect(dropLineCount()).toBe("+1 Order violation");
+    await expect.poll(dropLineCount).toBe("+1 Order violation");
     await drag.over("Second Lesson", "before");
-    expect(dropLineCount()).toBe("+1 Order violation");
+    await expect.poll(dropLineCount).toBe("+1 Order violation");
     await drag.over("Second Lesson", "after");
-    expect(dropLineCount()).toBe("no flag change");
+    await expect.poll(dropLineCount).toBe("no flag change");
     await userEvent.keyboard("{Escape}");
     await drag.drop();
   });
 
   it("leaves nothing behind after a drop, a cancel, or leaving the tray", async () => {
     await open();
-    const nothingPreviewed = () => {
-      expect(current().orderFlagPreview.get()).toBeNull();
-      expect(document.querySelectorAll("ins, del")).toHaveLength(0);
-    };
+    const nothingPreviewed = () =>
+      expect
+        .poll(() => ({
+          preview: current().orderFlagPreview.get(),
+          pills: document.querySelectorAll("ins, del").length,
+        }))
+        .toEqual({ preview: null, pills: 0 });
 
     let drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "after");
     await userEvent.keyboard("{Escape}");
     await drag.drop();
-    nothingPreviewed();
+    await nothingPreviewed();
 
     drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "after");
     await drag.drop();
-    nothingPreviewed();
+    await nothingPreviewed();
 
     drag = await pickUp("First Lesson");
-    await drag.over("Second Lesson", "after");
+    await drag.over("Second Lesson", "before");
+    await expect.poll(() => current().orderFlagPreview.get()).not.toBeNull();
     const tray = inTray().element().getBoundingClientRect();
     await drag.to({ x: tray.left / 2, y: tray.top + tray.height / 2 });
-    nothingPreviewed();
+    await nothingPreviewed();
     await drag.drop();
-    nothingPreviewed();
+    await nothingPreviewed();
   });
 });
 
