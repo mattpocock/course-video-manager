@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   CommitCopyIncompleteError,
-  CommitNameTakenError,
   CourseNameTakenError,
   NotDraftError,
   NotFoundError,
@@ -97,14 +96,6 @@ describe("the Commit-language errors round-trip", () => {
         commitState: "published",
       }),
       fields: { versionId: "ver_1" },
-    },
-    {
-      error: new CommitNameTakenError({
-        repoId: "course_1",
-        name: "v1.0.0",
-        existingVersionId: "ver_1",
-      }),
-      fields: { name: "v1.0.0" },
     },
     {
       error: new CommitCopyIncompleteError({

@@ -16,6 +16,8 @@ import { UNCOMMITTED_SHOWN } from "./branches-page.server.js";
 import { describeChange } from "./branches-page.js";
 import { changeRequestsByBranch } from "./change-request-page.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
+import { commitMessageSummary } from "./commit-message.js";
+import { shortCommitId } from "./commit-short-id.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
 import { TargetBranch } from "./target-branch.js";
@@ -38,6 +40,30 @@ const openBranchesOf = (db: Database, courseId: string) =>
       .from(branches)
       .where(and(eq(branches.courseId, courseId), eq(branches.state, "open")))
       .orderBy(branches.createdAt, branches.name)
+  );
+
+const headOf = (db: Database, courseId: string, branch: string) =>
+  tryDb(() =>
+    db
+      .select({ id: commits.id, message: commits.message })
+      .from(branches)
+      .innerJoin(commits, eq(commits.id, branches.headCommitId))
+      .where(
+        and(
+          eq(branches.courseId, courseId),
+          eq(branches.name, branch),
+          eq(branches.state, "open")
+        )
+      )
+  ).pipe(
+    Effect.map(([row]) =>
+      row === undefined
+        ? null
+        : {
+            shortId: shortCommitId(row.id),
+            summary: commitMessageSummary(row.message),
+          }
+    )
   );
 
 type OpenBranch = { readonly id: string; readonly name: string };
@@ -139,6 +165,7 @@ export const branchBarOfCourse = Effect.fn("branchBarOfCourse")(function* (
     param,
     branch,
     readOnly,
+    head: yield* headOf(db, courseId, branch),
     uncommittedChanges: status?.uncommittedChanges ?? null,
     uncommitted:
       status?.uncommitted.slice(0, UNCOMMITTED_SHOWN).map(describeChange) ?? [],

@@ -111,7 +111,6 @@ export const action = makeAction({
         BranchRefusedError: failed,
         BranchUpdateRefusedError: failed,
         ChangeRequestRefusedError: failed,
-        CommitNameTakenError: failed,
         UnresolvedConflictsError: failed,
         NotAllowedError: failed,
         NotFoundError: failed,

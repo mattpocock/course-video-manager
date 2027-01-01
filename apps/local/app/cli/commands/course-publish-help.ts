@@ -11,6 +11,7 @@ Branch, merge its Change Request, then Publish main's new head. It is released u
                        merged yet) is refused, exit 3.
   --commit <commitId>  Publish that Commit, if it is main's head: a guard
                        against main moving between reading and publishing.
+                       Its short id, or any longer unique prefix, works too.
 
 --name and --description are refused (exit 3): Commit and Publish is gone.
 

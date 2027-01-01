@@ -85,9 +85,13 @@ export function courseViewEffect(input: {
 
     if (selectedVersionId) {
       selectedVersion = yield* commitOps
-        .getDraftOrCommitById(selectedVersionId)
+        .resolveCommitRef(selectedVersionId)
         .pipe(
-          Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
+          Effect.flatMap((id) => commitOps.getDraftOrCommitById(id)),
+          Effect.catchTags({
+            NotFoundError: () => Effect.succeed(undefined),
+            AmbiguousCommitIdError: () => Effect.succeed(undefined),
+          })
         );
     } else {
       selectedVersion = yield* commitOps.getDraft(selectedCourseId);

@@ -48,6 +48,9 @@ const barOf = (param: string | null, video: boolean) => {
     param,
     branch: param ?? "main",
     readOnly,
+    head: readOnly
+      ? { shortId: "1a2b3c4", summary: "v1.0.0" }
+      : { shortId: "9f8e7d6", summary: "Tighten the intro" },
     uncommittedChanges: readOnly ? null : (uncommitted[param ?? ""] ?? 0),
     commitsAhead: readOnly ? null : (ahead[param ?? ""] ?? 0),
     changeRequest: readOnly ? null : (changeRequests[param ?? ""] ?? null),
@@ -320,6 +323,23 @@ describe("the Branch Bar on each page that edits a Course", () => {
       `POST /api/courses/${COURSE}/planning-goals?branch=rework`
     );
     await expect.element(count()).toHaveTextContent("1 uncommitted change");
+  });
+});
+
+describe("the head Commit", () => {
+  it("shows the Branch's head Commit by its short id, with its summary on hover", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    const head = bar().getByLabelText("Head Commit");
+    await expect.element(head).toHaveTextContent("9f8e7d6");
+    await expect
+      .element(head)
+      .toHaveAttribute("title", "9f8e7d6 Tighten the intro");
+    cleanup();
+
+    open(`/courses/${COURSE}?branch=main`);
+    await expect
+      .element(bar().getByLabelText("Head Commit"))
+      .toHaveTextContent("1a2b3c4");
   });
 });
 

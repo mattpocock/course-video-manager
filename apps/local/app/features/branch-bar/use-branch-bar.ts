@@ -20,6 +20,9 @@ const BarSchema = Schema.Struct({
   param: Schema.NullOr(Schema.String),
   branch: Schema.String,
   readOnly: Schema.Boolean,
+  head: Schema.NullOr(
+    Schema.Struct({ shortId: Schema.String, summary: Schema.String })
+  ),
   uncommittedChanges: Schema.NullOr(Schema.Number),
   commitsAhead: Schema.NullOr(Schema.Number),
   canRename: Schema.Boolean,

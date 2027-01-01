@@ -1,4 +1,5 @@
 import { commitMessageSummary } from "@cvm/core/services/commit-message";
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import {
   publishStatusOf,
   type Commit,
@@ -8,6 +9,7 @@ import {
 
 export interface CommitHistoryRow {
   readonly id: string;
+  readonly shortId: string;
   readonly name: string;
   readonly publishStatus: PublishStatus;
   readonly createdAt: string;
@@ -54,6 +56,7 @@ export const toCommitHistory = (
   const onMain = historyOf(commitsNewestFirst, mainHeadId);
   return commitsNewestFirst.map((commit) => ({
     id: commit.id,
+    shortId: shortCommitId(commit.id),
     name: commitMessageSummary(commit.message),
     publishStatus: publishStatusOf(commit),
     createdAt: commit.createdAt.toISOString(),

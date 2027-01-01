@@ -176,7 +176,8 @@ DEPTH
 
 DRAFT OR COMMIT
   Defaults to the Draft. Pass --commit <id> to pin a Commit (find ids with
-  'cvm commit list'); an unknown id exits 2.
+  'cvm commit list'; its shortId, or any longer unique prefix, works too); an
+  unknown id exits 2, a prefix more than one Commit starts with exits 3.
 
 NOTE ON FLAG ORDER
   Options must come BEFORE the positional id (e.g. 'tree --depth all <id>', NOT

@@ -51,7 +51,7 @@ const READS = new Set(
     "commit/getDraftAndCommits commit/getDraftOrCommitById",
     "commit/getVersionWithSections commit/resolveEntityRef commit/getCommits",
     "commit/getCommitById commit/getCommitWithSections commit/getDraft",
-    "commit/findDraftSuccessor commit/getTree",
+    "commit/findDraftSuccessor commit/getTree commit/resolveCommitRef",
     "section/getSectionsByDraftOrCommitId section/getSectionWithHierarchyById",
     "learning-goal/listLearningGoalsByVersionId",
     "learning-goal/listLearningGoalsBySectionId",

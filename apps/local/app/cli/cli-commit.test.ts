@@ -53,6 +53,7 @@ describe("cvm commit list", () => {
     expect(ndjson(stdout)).toEqual([
       {
         id: s.publishedCommitId,
+        shortId: s.publishedCommitId.slice(0, 7),
         courseId: s.courseAId,
         message: "v1.0.0\n\nfirst publish",
         publishStatus: "landed",

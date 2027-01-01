@@ -2,8 +2,15 @@ import { Args, Command } from "@effect/cli";
 import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { detail, emitGet, emitNdjson, emitObject } from "@/cli/helpers";
+import {
+  detail,
+  emitGet,
+  emitNdjson,
+  emitObject,
+  resolveCommitId,
+} from "@/cli/helpers";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import {
   MAIN_BRANCH_NAME,
   publishStatusOf,
@@ -27,9 +34,15 @@ Commit on main). A failed Publish deletes nothing: its Commit shows "failed".
 
 OUTPUT FIELDS
   id           Commit id (use this to pin --commit on other nouns).
+  shortId      The id's first 7 characters, as git shows a short SHA.
+               Anywhere a Commit id is taken (--commit, get, revert), its
+               short id or any longer prefix of 4+ characters works too, so
+               long as only one Commit starts with it; a prefix more than one
+               Commit starts with exits 3 (use more characters).
   courseId     id of the owning Course.
-  message      The Commit Message. Its first line is the summary, unique
-               within the Course and the publish name of a Published Commit.
+  message      The Commit Message. Its first line is the summary, and the
+               publish name of a Published Commit. Two Commits may share it:
+               the short id tells them apart.
   publishStatus
                The outcome of the Commit's latest Publish: "none" (never
                Published) | "in_progress" (a Publish is running, or was cut
@@ -58,7 +71,8 @@ VERBS
 EXAMPLES
   cvm commit list --course course_123
   cvm commit list --course course_123 | jq -r 'select(.isHead).id'
-  cvm commit get ver_abc`;
+  cvm commit get ver_abc
+  cvm commit get 1a2b3c4`;
 
 const LIST_HELP = `List a Course's Commits, newest first.
 
@@ -70,14 +84,14 @@ EXAMPLES
   cvm commit list --course course_123
   cvm commit list --course course_123 | jq -r '[.id, (.message | split("\\n")[0])] | @tsv'`;
 
-const GET_HELP = `Fetch one or more Commits by id (variadic, ids only).
+const GET_HELP = `Fetch one or more Commits by id or short id (variadic).
 
 Each result is the Commit plus its Sections (id, path, order, description),
 but not the Lessons or Videos inside them ('cvm course tree --commit <id>
 <courseId>' descends). One
 id => one pretty JSON object; several => NDJSON of the found Commits, with any
 missing ids reported on stderr and exit code 2. The Draft's id is not a Commit
-and is reported missing.
+and is reported missing. A prefix more than one Commit starts with exits 3.
 
 EXAMPLES
   cvm commit get ver_abc
@@ -91,6 +105,7 @@ const parentsOf = (commit: {
 
 export const toCommitJson = (commit: WithMaker<Commit>) => ({
   id: commit.id,
+  shortId: shortCommitId(commit.id),
   courseId: commit.repoId,
   message: commit.message,
   publishStatus: publishStatusOf(commit),
@@ -127,7 +142,9 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
     ids,
     fetch: (id) =>
       Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.getCommitWithSections(id)
+        Effect.flatMap(resolveCommitId(svc, id), (full) =>
+          svc.getCommitWithSections(full)
+        )
       ).pipe(
         Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)),
         Effect.map((commit) =>
@@ -188,6 +205,7 @@ OUTPUT
 EXIT CODES
   0  Reverted onto the Branch (with or without Conflicts).
   2  NotFoundError: no such Commit (the Draft is not a Commit).
+  3  AmbiguousCommitIdError: more than one Commit starts with that prefix.
   3  RevertRefusedError, with a reason. Nothing was written:
        not-on-main        the Commit is not in main's history;
        first-commit       the Course's first Commit has no parent;
@@ -206,7 +224,9 @@ const revertCmd = Command.make(
   ({ id }) =>
     Effect.gen(function* () {
       const revert = yield* Effect.flatMap(CommitOperationsService, (svc) =>
-        svc.revertCommit(id)
+        Effect.flatMap(resolveCommitId(svc, id), (full) =>
+          svc.revertCommit(full)
+        )
       );
       yield* emitObject({
         branch: revert.branch,

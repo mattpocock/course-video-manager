@@ -28,6 +28,7 @@ const barOf = (param: string | null): BranchBarData => {
     param,
     branch: param ?? "main",
     readOnly,
+    head: null,
     uncommittedChanges: readOnly ? null : uncommitted,
     uncommitted: readOnly ? [] : changeLines,
     unresolvedConflicts: readOnly ? null : conflicts,
