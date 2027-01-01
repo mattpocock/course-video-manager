@@ -28,7 +28,8 @@ describe("spotsInsideLessons", () => {
         ],
         lessons: [lesson],
       },
-      new Map([["l1", ["s1", "s2"]]])
+      new Map([["l1", ["s1", "s2"]]]),
+      new Set()
     );
 
     const s1 = result.goals.get("s1");
@@ -41,14 +42,15 @@ describe("spotsInsideLessons", () => {
     expect(result.lessonHeights.size).toBe(0);
   });
 
-  it("grows a full Lesson box downward to make room", () => {
+  it("grows a full Lesson box just put on the canvas downward to make room", () => {
     const lesson = { lessonId: "l1", rect: { x: 0, y: 0, w: 260, h: 200 } };
     const result = spotsInsideLessons(
       {
         goals: [goal("home", 24, 72), goal("stray", 2000, 0)],
         lessons: [lesson],
       },
-      new Map([["l1", ["stray"]]])
+      new Map([["l1", ["stray"]]]),
+      new Set(["l1"])
     );
 
     const at = result.goals.get("stray");
@@ -58,12 +60,28 @@ describe("spotsInsideLessons", () => {
     expect(at.y).toBeGreaterThanOrEqual(172);
   });
 
+  it("never grows a full Lesson box already on the canvas: the goal overlaps a goal inside it", () => {
+    const lesson = { lessonId: "l1", rect: { x: 0, y: 0, w: 260, h: 200 } };
+    const result = spotsInsideLessons(
+      {
+        goals: [goal("home", 24, 72), goal("stray", 2000, 0)],
+        lessons: [lesson],
+      },
+      new Map([["l1", ["stray"]]]),
+      new Set()
+    );
+
+    expect(result.lessonHeights.size).toBe(0);
+    expect(result.goals.get("stray")).toEqual({ x: 24, y: 72 });
+  });
+
   it("avoids a spot whose centre is inside another Lesson's box", () => {
     const own = { lessonId: "l1", rect: { x: 0, y: 0, w: 600, h: 400 } };
     const other = { lessonId: "l2", rect: { x: 0, y: 0, w: 300, h: 400 } };
     const result = spotsInsideLessons(
       { goals: [goal("stray", 2000, 0)], lessons: [own, other] },
-      new Map([["l1", ["stray"]]])
+      new Map([["l1", ["stray"]]]),
+      new Set()
     );
 
     const at = result.goals.get("stray");
@@ -80,7 +98,8 @@ describe("spotsInsideLessons", () => {
         goals: [goal("home", 24, 72), goal("stray", 2000, 0)],
         lessons: [lesson, below],
       },
-      new Map([["l1", ["stray"]]])
+      new Map([["l1", ["stray"]]]),
+      new Set(["l1"])
     );
 
     const at = result.goals.get("stray");

@@ -77,7 +77,11 @@ colours) is saved per Course in `planning_diagram`.
   Lesson through `/api/lessons/:lessonId/add-video`. A title the Lesson
   already has is refused with a toast and the dialog stays open. A box grows
   (down only) so its title and its Videos fit whole; it never grows for its
-  goals, so dropping a goal across its edge leaves its size alone.
+  goals, so dropping a goal across its edge leaves its size alone, and so
+  does a goal of its Lesson that has to be drawn back inside it (joined
+  elsewhere, or its box grew taller at the edge): with no free spot it
+  overlaps another goal. Only a box just put on the canvas (say by "Add
+  missing Lessons") grows to take its Lesson's goals in.
   `Remove from Diagram` in its right-click menu takes the Lesson box off and
   its goals out of the Lesson: their boxes stay where they are, grey and
   labelled "No Lesson", and the Lesson is listed in the tray again (Ctrl+Z

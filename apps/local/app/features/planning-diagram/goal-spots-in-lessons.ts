@@ -21,7 +21,8 @@ export function spotsInsideLessons(
     goals: readonly { goalId: string; rect: Rect }[];
     lessons: readonly { lessonId: string; rect: Rect }[];
   },
-  strays: ReadonlyMap<string, readonly string[]>
+  strays: ReadonlyMap<string, readonly string[]>,
+  growableLessons: ReadonlySet<string>
 ): GoalSpotsInLessons {
   const moving = new Set([...strays.values()].flat());
   const occupied: Rect[] = canvas.goals
@@ -68,7 +69,8 @@ export function spotsInsideLessons(
       if (!rect) continue;
       const size = { w: rect.w, h: rect.h };
       let spot = clearOfGoals(size);
-      for (let grown = 0; !spot && grown < MAX_GROWTH; grown++) {
+      const growths = growableLessons.has(lessonId) ? MAX_GROWTH : 0;
+      for (let grown = 0; !spot && grown < growths; grown++) {
         const grownH = Math.max(h + size.h + GAP, TITLE_SPACE + size.h + PAD);
         if (growthMeetsAnotherLesson(grownH)) break;
         h = grownH;

@@ -475,6 +475,56 @@ describe("resizing a Lesson box", () => {
     expect(bounds?.h).toBe(400);
   });
 
+  it("never grows when a goal joins its Lesson from outside the canvas and the box is full", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-2", {
+      x: 3000,
+      y: 0,
+      w: 260,
+      h: 240,
+    });
+    await settled();
+    await dropGoalCentredOn("a", { x: 3130, y: 150 });
+    await settled();
+    expect(lessonOf(store, "a")).toBe("lesson-2");
+
+    store.setGoalLesson("c", "lesson-2");
+    await settled();
+
+    const bounds = editor.getShapePageBounds(lesson);
+    expect(bounds?.w).toBe(260);
+    expect(bounds?.h).toBe(240);
+    expect(bounds?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
+    expect(lessonOf(store, "c")).toBe("lesson-2");
+  });
+
+  it("never grows when a goal box at its bottom edge gets taller and its centre leaves the box", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-2", {
+      x: 3000,
+      y: 0,
+      w: 260,
+      h: 240,
+    });
+    await settled();
+    await dropGoalCentredOn("a", { x: 3130, y: 225 });
+    await settled();
+    expect(lessonOf(store, "a")).toBe("lesson-2");
+
+    const before = boxOf("a").props.h;
+    store.renameGoal(
+      "a",
+      "Read a synthetic annotation that wraps onto many more lines than before, so its box gets much taller than it was"
+    );
+    await settled();
+    expect(boxOf("a").props.h).toBeGreaterThan(before + 40);
+
+    const bounds = editor.getShapePageBounds(lesson);
+    expect(bounds?.w).toBe(260);
+    expect(bounds?.h).toBe(240);
+    expect(lessonOf(store, "a")).toBe("lesson-2");
+  });
+
   it("by its automatic grow for its Videos takes a goal the grow covers into its Lesson", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
