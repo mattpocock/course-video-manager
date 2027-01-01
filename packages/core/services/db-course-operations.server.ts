@@ -40,6 +40,7 @@ import { toSlug } from "./lesson-path-service.js";
 import { readCommitOrDraftRow, readTreeRow } from "./draft-row.js";
 import { recordEdit } from "./edit-log.server.js";
 import { transactionalizeWrites } from "./with-db-transaction.server.js";
+import { lessonPriority } from "../lib/lesson-priority.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -371,6 +372,7 @@ const createCourseOperations = (db: Database) => {
               ),
               lessons: section.lessons.map((lesson) => ({
                 ...lesson,
+                ...lessonPriority(lesson),
                 videos: lesson.videos.map((video) => ({
                   ...video,
                   clips: video.clips.map((clip) => ({

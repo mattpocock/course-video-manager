@@ -23,6 +23,7 @@ import { transactionalizeWrites } from "./with-db-transaction.server.js";
 import { bumpRev, type ExpectedRev } from "./stale-write-guard.server.js";
 import { now } from "../features/time/clock.js";
 import { movedByReorder, recordEdit, recordEdits } from "./edit-log.server.js";
+import { goalPriorities, withLessonPriority } from "./lesson-priority-read.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -50,6 +51,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       db.query.lessons.findFirst({
         where: eq(lessons.id, id),
         with: {
+          learningGoals: goalPriorities,
           videos: {
             orderBy: asc(videos.title),
           },
@@ -64,21 +66,23 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
       });
     }
 
-    return lesson;
+    return withLessonPriority(lesson);
   });
 
   const getLessonsBySectionId = Effect.fn("getLessonsBySectionId")(function* (
     sectionId: string
   ) {
-    return yield* makeDbCall(() =>
+    const rows = yield* makeDbCall(() =>
       db.query.lessons.findMany({
         where: and(
           eq(lessons.sectionId, sectionId),
           eq(lessons.archived, false)
         ),
         orderBy: asc(lessons.order),
+        with: { learningGoals: goalPriorities },
       })
     );
+    return rows.map(withLessonPriority);
   });
 
   const getLessonWithHierarchyById = Effect.fn("getLessonWithHierarchyById")(
@@ -87,6 +91,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         db.query.lessons.findFirst({
           where: eq(lessons.id, id),
           with: {
+            learningGoals: goalPriorities,
             section: {
               with: {
                 commit: {
@@ -107,7 +112,7 @@ const createLessonSectionOperationsUnwrapped = (db: Database) => {
         });
       }
 
-      return lesson;
+      return withLessonPriority(lesson);
     }
   );
 

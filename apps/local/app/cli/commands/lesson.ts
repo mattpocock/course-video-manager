@@ -328,7 +328,8 @@ const LESSON_PRIORITIES = [1, 2, 3] as const;
 const updatePriority = Options.integer("priority").pipe(
   Options.withDescription(
     "Set the Lesson Priority: 1, 2 (the default for new lessons) or 3; " +
-      "lower is more important."
+      "lower is more important. Refused on a Lesson with Learning Goals, " +
+      "which takes its most important goal's priority."
   ),
   Options.optional
 );
@@ -402,6 +403,16 @@ const updateCmd = Command.make(
       if (lesson.archived) return yield* notFoundOrStale("lesson", id);
 
       yield* assertDraftLesson(lesson);
+
+      if (priorityValue !== undefined && lesson.priorityFromGoals) {
+        return yield* parseError(
+          "--priority is read-only on a Lesson with Learning Goals: it takes " +
+            "its most important goal's priority (P" +
+            lesson.priority +
+            "). Change a goal's with 'cvm learning-goal update --priority'.",
+          "lesson"
+        );
+      }
 
       yield* svc.updateLesson(id, patch, expected);
 
