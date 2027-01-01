@@ -31,6 +31,13 @@ export const BRANCH_WRITES: Record<string, Write> = {
         b.deleteBranch(w.courseId, "work")
       ),
   },
+  "/rpc/branch/renameBranch": {
+    setup: work,
+    write: (w) =>
+      Effect.flatMap(BranchOperationsService, (b) =>
+        b.renameBranch(w.courseId, "work", "work-renamed")
+      ),
+  },
   "/rpc/branch/addBranchEditor": { setup: work, write: addEditor },
   "/rpc/branch/removeBranchEditor": {
     setup: (w) => Effect.zipRight(work(w), addEditor(w)),

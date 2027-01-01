@@ -44,6 +44,7 @@ const pageOf = (): BranchesPageData => ({
       changeRequest: b.changeRequest ?? null,
       canEdit: owns || b.editors.includes(viewer),
       canDelete: owns,
+      canRename: owns,
       canManageEditors: owns,
     };
   }),

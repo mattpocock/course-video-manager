@@ -37,6 +37,8 @@ let ahead: Record<string, number> = {};
 let changeRequests: Record<string, BranchBarData["changeRequest"]> = {};
 let sent: string[] = [];
 let forms: Record<string, string>[] = [];
+let renamable = true;
+let renamedVideo: string | null = null;
 
 const barOf = (param: string | null, video: boolean) => {
   const readOnly = param === "main";
@@ -49,6 +51,7 @@ const barOf = (param: string | null, video: boolean) => {
     uncommittedChanges: readOnly ? null : (uncommitted[param ?? ""] ?? 0),
     commitsAhead: readOnly ? null : (ahead[param ?? ""] ?? 0),
     changeRequest: readOnly ? null : (changeRequests[param ?? ""] ?? null),
+    canRename: !readOnly && renamable,
     options: OPTIONS.map((o) => ({
       ...o,
       current: o.param === param,
@@ -74,13 +77,19 @@ beforeEach(async () => {
   changeRequests = {};
   sent = [];
   forms = [];
+  renamable = true;
+  renamedVideo = null;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(String(input), "http://localhost");
     sent.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
     const video = /^\/api\/videos\/([^/]+)\/branch-bar$/.exec(url.pathname);
     if (video) {
+      const onBranch = BRANCH_OF_VIDEO[video[1] ?? ""] ?? null;
       return Response.json(
-        barOf(BRANCH_OF_VIDEO[video[1] ?? ""] ?? null, true)
+        barOf(
+          onBranch === "rework" ? (renamedVideo ?? onBranch) : onBranch,
+          true
+        )
       );
     }
     if (url.pathname === `/api/courses/${COURSE}/branch-bar`) {
@@ -174,6 +183,22 @@ function open(
             [...(await request.formData())].map(([k, v]) => [k, String(v)])
           );
           forms.push(form);
+          if (form.intent === "rename") {
+            if (form.newName === "main") {
+              return {
+                error:
+                  '"main" is reserved for the Main Branch; name your Branch something else.',
+              };
+            }
+            if (form.newName === "fix-typos") {
+              return {
+                error:
+                  'Course course-1 already has an open Branch named "fix-typos".',
+              };
+            }
+            renamedVideo = form.newName ?? null;
+            return { error: null };
+          }
           if ((form.title ?? "") === "") {
             return { error: "A Change Request needs a title." };
           }
@@ -464,6 +489,92 @@ describe("the Change Request", () => {
     ).toHaveLength(0);
     expect(
       bar().getByLabelText("Commits ahead of main").elements()
+    ).toHaveLength(0);
+  });
+});
+
+describe("renaming the Branch", () => {
+  const name = () => bar().getByLabelText("Branch");
+  const input = () => bar().getByRole("textbox", { name: "Branch name" });
+
+  it("renames inline on the Branch name with Enter, and moves the page to the new name", async () => {
+    const router = open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await expect.element(input()).toHaveValue("rework");
+    await expect.element(input()).toHaveFocus();
+    await userEvent.fill(input(), "rework-v2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(name()).toHaveTextContent("rework-v2");
+    expect(router.state.location.search).toBe("?branch=rework-v2");
+    expect(forms).toEqual([
+      { intent: "rename", name: "rework", newName: "rework-v2" },
+    ]);
+  });
+
+  it("Esc cancels, sending nothing", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await userEvent.fill(input(), "something-else");
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(name()).toHaveTextContent("rework");
+    expect(input().elements()).toHaveLength(0);
+    expect(forms).toEqual([]);
+  });
+
+  it("shows a refusal under the name and keeps editing", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await userEvent.fill(input(), "fix-typos");
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .element(bar().getByRole("alert"))
+      .toHaveTextContent('already has an open Branch named "fix-typos"');
+    await expect.element(input()).toHaveValue("fix-typos");
+  });
+
+  it("is in the Switch Branch menu too", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(page.getByRole("button", { name: "Switch Branch" }));
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Rename Branch" })
+    );
+
+    await expect.element(input()).toHaveValue("rework");
+  });
+
+  it("on the Video Editor, re-reads the bar under the new name", async () => {
+    const router = open("/videos/video-on-rework/edit");
+    await userEvent.click(bar().getByRole("button", { name: "Rename Branch" }));
+    await userEvent.fill(input(), "rework-v2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(name()).toHaveTextContent("rework-v2");
+    expect(router.state.location.pathname).toBe("/videos/video-on-rework/edit");
+  });
+
+  it("isn't offered on main, nor to someone who may not rename the Branch", async () => {
+    open(`/courses/${COURSE}?branch=main`);
+    await expect.element(bar()).toHaveTextContent("Read-only");
+    expect(
+      bar().getByRole("button", { name: "Rename Branch" }).elements()
+    ).toHaveLength(0);
+    cleanup();
+
+    renamable = false;
+    open(`/courses/${COURSE}?branch=rework`);
+    await expect.element(count()).toBeVisible();
+    expect(
+      bar().getByRole("button", { name: "Rename Branch" }).elements()
+    ).toHaveLength(0);
+    await userEvent.click(page.getByRole("button", { name: "Switch Branch" }));
+    await expect
+      .element(page.getByRole("menuitem", { name: "Manage Branches" }))
+      .toBeVisible();
+    expect(
+      page.getByRole("menuitem", { name: "Rename Branch" }).elements()
     ).toHaveLength(0);
   });
 });

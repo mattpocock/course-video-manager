@@ -17,6 +17,7 @@ export interface OpenBranchRow {
   readonly changeRequest: BranchChangeRequest | null;
   readonly canEdit: boolean;
   readonly canDelete: boolean;
+  readonly canRename: boolean;
   readonly canManageEditors: boolean;
 }
 

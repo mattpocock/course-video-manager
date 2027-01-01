@@ -97,6 +97,13 @@ describe("the Branch Bar of a Course page", () => {
     ).toBeNull();
   });
 
+  it("offers Rename on a Branch its viewer owns, never on main", async () => {
+    const seed = await seedWithBranch();
+    expect((await courseBar(seed.course.id, "rework")).canRename).toBe(true);
+    expect((await courseBar(seed.course.id, null)).canRename).toBe(false);
+    expect((await courseBar(seed.course.id, "main")).canRename).toBe(false);
+  });
+
   it("with no parameter shows main's head Commit read-only, with no count, whatever another Branch's Draft holds", async () => {
     const seed = await seedWithBranch();
     await renameVideo(seed.untouched.id, "renamed on another Branch's Draft");
