@@ -39,7 +39,7 @@ gh issue list --label "source:architecture-review" --state all --limit 200 \
 
 Read every result. Build a mental list of: which modules each prior PRD touches, what friction it addresses, and whether it was merged, closed-without-merge, or still open. **All of these count as "already proposed"** — the goal is novelty, not re-litigation.
 
-If a prior proposal was closed-without-merge with a comment giving a load-bearing reason, treat that reason as binding: do not re-propose anything matching that reasoning.
+For a prior proposal that was closed-without-merge, read its comments with `pnpm exec tsx .sandcastle/read-issue.ts <number>`. It leaves out comments from people without write access to this repo; do not fetch those another way. If a comment there gives a load-bearing reason, treat that reason as binding: do not re-propose anything matching that reasoning.
 
 ### 2. Explore the codebase
 

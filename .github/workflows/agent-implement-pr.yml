@@ -8,7 +8,12 @@ on:
 
 jobs:
   implement-pr:
-    if: github.event.label.name == 'agent:implement'
+    # Same-repo PRs only. This job runs the PR branch's own code (pnpm install,
+    # the agent scripts) with this repo's secrets, so a labelled PR from a fork
+    # would hand a stranger those secrets. A fork's PR is skipped.
+    if: >-
+      github.event.label.name == 'agent:implement' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Shared with agent-review.yml — both push to the PR branch.
@@ -75,7 +80,9 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          token: ${{ secrets.AGENT_PAT || secrets.GITHUB_TOKEN }}
+          # Keep no token in .git/config, where the agent (and anything it runs)
+          # could read it. Only the push step gets one.
+          persist-credentials: false
 
       - name: Ensure main is available for diffing
         if: steps.state.outputs.proceed == 'true' && steps.inputs.outputs.proceed == 'true'
@@ -119,14 +126,23 @@ jobs:
       - name: Push branch (abort cleanly if non-fast-forward)
         if: steps.state.outputs.proceed == 'true' && steps.inputs.outputs.proceed == 'true' && success()
         id: push
+        env:
+          # AGENT_PAT for the same reason as in agent-review.yml.
+          # The push below runs with hooks off: the agent could have written one.
+          PUSH_TOKEN: ${{ secrets.AGENT_PAT || secrets.GITHUB_TOKEN }}
         run: |
+          auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
           has_commits=$(cat "${RUNNER_TEMP}/has_commits.txt")
           if [ "$has_commits" != "true" ]; then
             echo "No commits this run — skipping push."
             exit 0
           fi
           set +e
-          git push --force-with-lease="refs/heads/$BRANCH:$BRANCH_HEAD_SHA" origin "$BRANCH" 2> push_err.txt
+          git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --force-with-lease="refs/heads/$BRANCH:$BRANCH_HEAD_SHA" \
+            "https://github.com/${GH_REPO}.git" "$BRANCH" 2> push_err.txt
           status=$?
           set -e
           if [ $status -ne 0 ]; then
