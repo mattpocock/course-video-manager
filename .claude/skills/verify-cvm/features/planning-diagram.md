@@ -48,7 +48,9 @@ colours) is saved per Course in `planning_diagram`.
   `planning-diagram:<courseId>:descriptions-hidden`.
 - **Lesson boxes** — a Draft Lesson (ghost or real) drawn as a box in its
   Section's colour, always behind goal boxes and arrows, with its Lesson's
-  priority as a filled pill in the app's P1/P2/P3 colours. The palette's
+  priority as a filled pill in the app's P1/P2/P3 colours: its most
+  important goal's priority, following its goals live, or its own
+  `lesson.priority` when it holds none. The palette's
   `Add missing Lessons (N)` places every Lesson with no box near its
   Section's goals. Double-click a box, or `Rename` in its right-click menu,
   to edit the Lesson's title (Enter or clicking away saves, Escape cancels):
@@ -98,8 +100,10 @@ colours) is saved per Course in `planning_diagram`.
   colour, and the Order Violations update at once.
 - **Priority on a selection** — right-click any mix of goal and Lesson
   boxes: `Priority` (P1, P2, P3) sets it on every one of them, checked when
-  they all share one. A goal's WRITES `learning_goal.priority`, a Lesson's
-  the Draft's `lesson.priority`. Undo puts back the goals' priorities only.
+  they all share one. A goal's WRITES `learning_goal.priority`, a goal-less
+  Lesson's the Draft's `lesson.priority`. A Lesson box with goals is left
+  out (its goals set its priority), so it alone offers no `Priority`. Undo
+  puts back the goals' priorities only.
 - **Planning Flags** — a goal whose prerequisite is in a later Lesson of its
   Section shows an amber "Lesson order" pill, and its arrow an amber glow; a
   prerequisite in a later Section's Lesson shows a fuchsia "Section order"
@@ -215,8 +219,10 @@ What proves it works:
   goals inside after a reload;
 - a goal dropped into a Lesson box has that `lesson_id`, and `cvm course
 graph` shows it, after a reload too;
-- Priority on two Lesson boxes and two goal boxes leaves all four rows at
-  that priority, and their pills show it after a reload;
+- Priority on two goal-less Lesson boxes and two goal boxes leaves all four
+  rows at that priority, and their pills show it after a reload; a Lesson
+  box with goals keeps its `lesson.priority` row and shows its most
+  important goal's;
 - a Video added from a Lesson box is a `video` row with that `lesson_id`,
   listed in the box at once and after a reload;
 - a Lesson deleted from its box is `archived` in `lesson`, its goals'
