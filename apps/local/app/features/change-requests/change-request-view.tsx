@@ -1,3 +1,4 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import { Link, useFetcher } from "react-router";
 import { ArrowLeft, GitMerge } from "lucide-react";
 import type {
@@ -112,7 +113,10 @@ export function ChangeRequestView({ page }: { page: ChangeRequestPage }) {
         </p>
         {cr.state === "merged" && (
           <p className="mb-2 text-sm">
-            Merged by {cr.mergedBy ?? "unknown"} as {cr.mergeCommit}
+            Merged by {cr.mergedBy ?? "unknown"} as{" "}
+            <span className="font-mono">
+              {cr.mergeCommit === null ? "" : shortCommitId(cr.mergeCommit)}
+            </span>
             {cr.closedAt !== null && ` on ${dateOf(cr.closedAt)}`}.
           </p>
         )}

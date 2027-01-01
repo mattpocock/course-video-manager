@@ -9,6 +9,7 @@ import {
 
 export interface HeadCommit {
   readonly id: string;
+  readonly shortId: string;
   readonly name: string;
   readonly description: string;
   readonly publishStatus: PublishStatus;
@@ -64,7 +65,7 @@ export function HeadCommitPanel({
     <div className="mb-8 rounded-lg border border-border p-4 space-y-2">
       <p className="font-medium">Publish the head Commit</p>
       <p className="text-sm text-muted-foreground">
-        {head.name}
+        <span className="font-mono">{head.shortId}</span> {head.name}
         {head.description ? ` — ${head.description.replace(/\.$/, "")}` : ""}.
         Releases this Commit as it stands: no new Commit, and no Autofill.
       </p>

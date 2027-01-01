@@ -181,25 +181,24 @@ describe("commitDraft — what a Commit copies", () => {
     ]);
   });
 
-  it("serializes two concurrent Commits of one name: one lands", async () => {
+  it("serializes two concurrent Commits of one name: both land, one on the other", async () => {
     const { course } = await createCourseAndVersion();
 
-    const results = await Promise.allSettled([
+    const [first, second] = await Promise.all([
       commitDraft(course.id),
       commitDraft(course.id),
     ]);
 
-    expect(
-      results.filter((result) => result.status === "fulfilled")
-    ).toHaveLength(1);
-    expect(
-      results.filter((result) => result.status === "rejected")
-    ).toHaveLength(1);
-    expect(
-      await testDb.query.commits.findMany({
-        where: (row, { eq }) => eq(row.repoId, course.id),
-      })
-    ).toHaveLength(2);
+    expect(first.commit.id).not.toBe(second.commit.id);
+    const parents = await testDb.query.commitParents.findMany({
+      where: (row, { inArray }) =>
+        inArray(row.commitId, [first.commit.id, second.commit.id]),
+    });
+    const childOf = new Map(parents.map((p) => [p.commitId, p.parentId]));
+    expect([
+      childOf.get(second.commit.id) === first.commit.id,
+      childOf.get(first.commit.id) === second.commit.id,
+    ]).toContain(true);
   });
 });
 

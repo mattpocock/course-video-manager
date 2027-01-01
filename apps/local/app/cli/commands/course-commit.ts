@@ -29,11 +29,11 @@ ADDRESSING
 
 OPTIONS
   --message <text>        Required, non-empty. Its first line is the
-                          Commit's summary, which is unique among the
-                          Course's Commits (a Published Commit's counts) and
-                          is its publish name; any lines after it are the
-                          rest of the message. Quote it, with $'...' for
-                          newlines: --message $'v1.3.0\\n\\nSection 4 refilmed'.
+                          Commit's summary and its publish name; any lines
+                          after it are the rest of the message. Two Commits
+                          may share a summary: the short id tells them
+                          apart. Quote it, with $'...' for newlines:
+                          --message $'v1.3.0\\n\\nSection 4 refilmed'.
   --branch <name>         Global. Commit that Branch's Draft instead of
                           main's: its head moves, main's does not.
   --name, --description   Retired: refused with a ParseError. Put both in
@@ -41,7 +41,7 @@ OPTIONS
 
 OUTPUT
   The new Commit as one pretty JSON object, in 'cvm commit get' fields:
-  id, courseId, message, publishStatus ("none"), createdAt, madeBy (you: the
+  id, shortId, courseId, message, publishStatus ("none"), createdAt, madeBy (you: the
   User 'cvm whoami' prints), madeByBackfilled (false).
 
 EXIT CODES
@@ -49,8 +49,6 @@ EXIT CODES
   2  NotFoundError: no such Course, or it has no Draft.
   3  ParseError: --message missing or blank, or a retired flag.
   3  BranchRefusedError: --branch names no open Branch of the Course.
-  4  CommitNameTakenError: another Commit of the Course has that summary
-     line. Nothing was written.
   10 NotAllowedError: not yours to Commit (main: Can Merge; a Branch: its
      owner, its Branch Editors, Admins).
 
@@ -59,9 +57,7 @@ EXAMPLES
   cvm course commit --message $'v1.3.0\\n\\nSection 4 refilmed' course_123`;
 
 const message = Options.text("message").pipe(
-  Options.withDescription(
-    "The Commit Message: its first line is the summary, unique within the Course."
-  ),
+  Options.withDescription("The Commit Message: its first line is the summary."),
   Options.withDefault("")
 );
 const retiredName = Options.text("name").pipe(Options.optional);

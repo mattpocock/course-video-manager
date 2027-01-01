@@ -103,8 +103,8 @@ describe("cvm course commit", () => {
     expect(ndjson(listed.stdout)[0]).toMatchObject(madeBy);
   });
 
-  it("refuses a name another Commit already wears (exit 4)", async () => {
-    const { stdout, stderr, exitCode } = await run([
+  it("records a Commit whose first line another Commit already has (exit 0)", async () => {
+    const { stdout, exitCode } = await run([
       "course",
       "commit",
       "--message",
@@ -112,12 +112,13 @@ describe("cvm course commit", () => {
       s.courseAId,
     ]);
 
-    expect(exitCode).toBe(4);
-    expect(stdout).toBe("");
-    expect(JSON.parse(stderr.trim())).toMatchObject({
-      _tag: "CommitNameTakenError",
-      name: "v1.0.0",
-    });
+    expect(exitCode).toBe(0);
+    const listed = await run(["commit", "list", "--course", s.courseAId]);
+    const firstLines = ndjson(listed.stdout).map(
+      (c) => String(Reflect.get(Object(c), "message")).split("\n")[0]
+    );
+    expect(firstLines.filter((line) => line === "v1.0.0")).toHaveLength(2);
+    expect(commitIdIn(stdout)).not.toBe("");
   });
 
   it.each([

@@ -260,22 +260,20 @@ describe("commitDraft", () => {
     expect((await versionRow(seed.draft.id)).hasChanges).toBe(true);
   });
 
-  it("refuses a name another Commit of the Course already wears", async () => {
+  it("records a second Commit whose message starts with the same line", async () => {
     const seed = await seedDraftWithLiveAndArchivedRows();
-    await run(commit(seed.course.id, "v1"));
+    const { commit: first } = await run(commit(seed.course.id, "v1"));
 
-    const exit = await runExit(commit(seed.course.id, "v1"));
+    const { commit: second } = await run(commit(seed.course.id, "v1"));
 
-    expect(exit).toMatchObject({
-      _tag: "Failure",
-      cause: { error: { _tag: "CommitNameTakenError", name: "v1" } },
-    });
+    expect(second.id).not.toBe(first.id);
+    expect(second.message).toBe("v1");
     const commits = await run(
       Effect.flatMap(CommitOperationsService, (svc) =>
         svc.getCommits(seed.course.id)
       )
     );
-    expect(commits).toHaveLength(1);
+    expect(commits).toHaveLength(2);
   });
 
   it("refuses a write to a Commit's row with the Draft guard's error", async () => {

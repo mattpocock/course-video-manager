@@ -26,7 +26,13 @@ import {
 import { nudgeSidecar } from "@/services/sidecar-socket.server";
 import { loadRepoEnv } from "@/packages/env";
 import { NEEDS_THE_SIDECAR, requireLocalMachine } from "@/cli/local-only";
-import { detail, emitObject, notFound, parseError } from "@/cli/helpers";
+import {
+  detail,
+  emitObject,
+  notFound,
+  parseError,
+  resolveCommitId,
+} from "@/cli/helpers";
 import { CliOutput } from "@/cli/output";
 import {
   ANNOUNCE_NOTHING_BAND,
@@ -111,7 +117,7 @@ const descriptionOpt = Options.text("description").pipe(
 
 const commitOpt = Options.text("commit").pipe(
   Options.withDescription(
-    "the head Commit to publish (its id); refused unless it is the Main Branch's head. Default: main's head"
+    "the head Commit to publish (its id or short id); refused unless it is the Main Branch's head. Default: main's head"
   )
 );
 
@@ -151,9 +157,10 @@ export { PUBLISH_HELP };
 const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const target = yield* commitOps
-      .getDraftOrCommitById(commitId)
-      .pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
+    const target = yield* resolveCommitId(commitOps, commitId).pipe(
+      Effect.flatMap((id) => commitOps.getDraftOrCommitById(id)),
+      Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
+    );
     if (target === undefined) {
       return yield* notFound("commit", commitId);
     }

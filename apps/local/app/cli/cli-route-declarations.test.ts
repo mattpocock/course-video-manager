@@ -73,6 +73,7 @@ describe("remote route declarations", () => {
       "/rpc/course/getVideoTranscripts",
       "/rpc/commit/getDraftOrCommitById",
       "/rpc/commit/getVersionWithSections",
+      "/rpc/commit/resolveCommitRef",
       "/rpc/commit/resolveEntityRef",
       "/rpc/commit/getCommits",
       "/rpc/commit/getCommitWithSections",

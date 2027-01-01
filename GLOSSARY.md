@@ -38,8 +38,12 @@ As a verb, to Commit is to record the **Draft** as a new Commit with a **Commit 
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
 
 **Commit Message**:
-What a **Commit** says about itself, as in git: one text whose first line is its summary and whose other lines, if any, say more. The summary is unique among the Course's Commits, names the Commit wherever Commits are listed, and is a Published Commit's release name.
+What a **Commit** says about itself, as in git: one text whose first line is its summary and whose other lines, if any, say more. The summary names the Commit wherever Commits are listed, beside its **Short id**, and is a Published Commit's release name. Two Commits of a Course, and so two releases, may share a summary.
 _Avoid_: Commit name, Commit description, Title
+
+**Short id**:
+The first 7 characters of a **Commit**'s id, as git shows a short SHA; nothing is stored for it. It tells Commits apart wherever they are shown: the **Branch Bar**'s head, the Commit lists, a **Change Request**'s **Merge Commit** and Publish. Anywhere a Commit id is taken (`--commit`, `cvm commit get`, `cvm commit revert`, the course page's `?versionId=`), the short id or any longer prefix of at least 4 characters works, so long as only one Commit starts with it; a prefix more than one Commit starts with is refused, asking for more characters.
+_Avoid_: Hash, SHA
 
 **Draft**:
 A **Branch**'s one mutable working copy, and the only thing that accepts writes. It is never a Commit. Each Branch but the **Main Branch** has its own; main has none, so every write names a Branch other than main.
@@ -94,7 +98,7 @@ How many entities and relations a **Branch**'s **Draft** differs in from its hea
 _Avoid_: Dirty count, Pending changes
 
 **Branch Bar**:
-The strip on every page that edits a Course (the course page, the Video Editor, the **Diagram** and the teleprompter) naming where its edits land: Course · **Branch** · "N **uncommitted changes**" · Commit, blocked while the Branch has unresolved **Conflicts** · the Commits ahead of main, with Open **Change Request**, or a link to the Branch's open Change Request · a switcher to the same page on another Branch, keeping the **Video** by **Lineage** where that Branch has it. A Course page names its Branch in its URL (`?branch=<name>`); a Video page reads it from the Video's row. With no Branch, or `?branch=main`, it shows the **Main Branch**'s head **Commit**, read-only, in amber.
+The strip on every page that edits a Course (the course page, the Video Editor, the **Diagram** and the teleprompter) naming where its edits land: Course · **Branch** and its head Commit's **Short id** · "N **uncommitted changes**" · Commit, blocked while the Branch has unresolved **Conflicts** · the Commits ahead of main, with Open **Change Request**, or a link to the Branch's open Change Request · a switcher to the same page on another Branch, keeping the **Video** by **Lineage** where that Branch has it. A Course page names its Branch in its URL (`?branch=<name>`); a Video page reads it from the Video's row. With no Branch, or `?branch=main`, it shows the **Main Branch**'s head **Commit**, read-only, in amber.
 _Avoid_: Branch header, Branch indicator
 
 **Main Branch**:
@@ -110,7 +114,7 @@ Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, t
 _Avoid_: Deploy, Push, Rollback
 
 **Revert**:
-A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Any Commit in the **Main Branch**'s history can be reverted: a merged **Change Request**'s **Merge Commit** (undoing the whole Change Request) or one Commit from inside it. It is a **Merge** with the reverted Commit as **Merge Base**, `main`'s head as ours and the reverted Commit's first parent as theirs, put on a new **Branch** `revert-<short id>` owned by the **Acting User**, as a Commit whose **Commit Message** names the reverted one, with a Change Request opened for it. Any **Member** may revert; `main` moves only when someone with **Can Merge** merges that Change Request. **Conflicts** with later Commits wait on the revert Branch and are resolved like any other. What the reverted Commit added is archived, never hard-deleted, and archived Clips and Clip Mockup comments are kept. A Revert can itself be reverted. To undo a release, Revert, merge, then Publish the new head.
+A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Any Commit in the **Main Branch**'s history can be reverted: a merged **Change Request**'s **Merge Commit** (undoing the whole Change Request) or one Commit from inside it. It is a **Merge** with the reverted Commit as **Merge Base**, `main`'s head as ours and the reverted Commit's first parent as theirs, put on a new **Branch** `revert-<first 8 characters of its id>` owned by the **Acting User**, as a Commit whose **Commit Message** names the reverted one, with a Change Request opened for it. Any **Member** may revert; `main` moves only when someone with **Can Merge** merges that Change Request. **Conflicts** with later Commits wait on the revert Branch and are resolved like any other. What the reverted Commit added is archived, never hard-deleted, and archived Clips and Clip Mockup comments are kept. A Revert can itself be reverted. To undo a release, Revert, merge, then Publish the new head.
 _Avoid_: Rollback, Restore, Undo
 
 **Publish Status**:

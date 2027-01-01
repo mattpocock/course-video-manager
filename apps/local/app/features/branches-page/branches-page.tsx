@@ -1,3 +1,4 @@
+import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import { useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { ArrowLeft, GitBranch, Trash2, UserMinus } from "lucide-react";
@@ -38,6 +39,8 @@ export type BranchesActionResult = { readonly error: string | null };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const dateOf = (at: Date) => toDate(at.valueOf()).toLocaleDateString();
+
+const shortIdOf = (id: string | null) => (id === null ? "" : shortCommitId(id));
 
 function useBranchesFetcher() {
   const fetcher = useFetcher<BranchesActionResult>();
@@ -315,7 +318,7 @@ function ClosedBranch({
         )}
       </td>
       <td className="py-2 pr-4 font-mono text-xs" aria-label="Merge Commit">
-        {branch.changeRequest?.mergeCommit ?? ""}
+        {shortIdOf(branch.changeRequest?.mergeCommit ?? null)}
       </td>
     </tr>
   );

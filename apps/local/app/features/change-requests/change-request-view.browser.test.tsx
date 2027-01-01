@@ -75,7 +75,7 @@ const App = createRoutesStub([
           changeRequest: {
             ...page.changeRequest,
             state: "merged",
-            mergeCommit: "commit-merge",
+            mergeCommit: "4d3c2b1a-1111-4000-8000-000000000001",
             mergedBy: "matt",
             closedAt: toDate(1_796_086_400_000),
           },
@@ -116,7 +116,7 @@ describe("the Change Request page", () => {
       .element(screen.getByLabelText("State"))
       .toHaveTextContent("merged");
     await expect
-      .element(screen.getByText(/Merged by matt as commit-merge/))
+      .element(screen.getByText(/Merged by matt as 4d3c2b1(?!a)/))
       .toBeVisible();
     await expect
       .element(screen.getByRole("button", { name: "Merge" }))

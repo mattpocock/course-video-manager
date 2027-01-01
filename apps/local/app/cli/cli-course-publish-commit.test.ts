@@ -149,6 +149,16 @@ describe("cvm course publish --commit", () => {
     });
   });
 
+  it("takes the head Commit's short id, planning it under its full id", async () => {
+    const result = await plan(s.courseAId, s.publishedCommitId.slice(0, 7));
+
+    expect(result).toMatchObject({
+      exitCode: 0,
+      error: null,
+      planned: { commitId: s.publishedCommitId, name: "v1.0.0" },
+    });
+  });
+
   it("refuses a Commit that is no longer the head, exit 3", async () => {
     const head = await insertCommit(
       s.courseAId,

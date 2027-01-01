@@ -12,6 +12,11 @@ export interface BranchBarChangeRequest {
   readonly state: ChangeRequestState;
 }
 
+export interface BranchBarHead {
+  readonly shortId: string;
+  readonly summary: string;
+}
+
 export interface BranchBar {
   readonly courseId: string;
   readonly courseName: string;
@@ -20,6 +25,7 @@ export interface BranchBar {
   readonly branch: string;
 
   readonly readOnly: boolean;
+  readonly head: BranchBarHead | null;
 
   readonly uncommittedChanges: number | null;
   readonly uncommitted: readonly string[];

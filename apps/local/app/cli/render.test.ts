@@ -6,7 +6,6 @@ import { makeTestCliOutput } from "./output";
 import { renderToExitCode } from "./render";
 import {
   CommitCopyIncompleteError,
-  CommitNameTakenError,
   NotDraftError,
 } from "@/services/db-service-errors";
 import { readEnv } from "@/packages/env";
@@ -65,7 +64,6 @@ describe("renderToExitCode, on a renamed error", () => {
   };
 
   const notDraft = { versionId: "ver_1", commitState: "published" };
-  const nameTaken = { repoId: "c", name: "v1.0.0", existingVersionId: "ver_1" };
   const copyShort = {
     table: "lessons",
     sourceCount: 3,
@@ -75,7 +73,6 @@ describe("renderToExitCode, on a renamed error", () => {
 
   it.each([
     [new NotDraftError(notDraft), 3],
-    [new CommitNameTakenError(nameTaken), 4],
     [new CommitCopyIncompleteError(copyShort), 4],
   ])("%s exits %i", async (error, code) => {
     expect(await exitCodeOf(error)).toMatchObject({
