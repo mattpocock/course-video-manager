@@ -16,8 +16,8 @@ import { delay, nowMs } from "../features/time/clock.js";
  * lives on a tmpfs inside the container, so it is fast and throwaway: a
  * restart of the container (or of Docker Desktop) wipes it, and the next run
  * rebuilds its template. Set `CVM_TEST_DATABASE_URL` to point the suite at a
- * server of your own instead (a Sandcastle sandbox reaches the host's
- * container through `host.docker.internal`).
+ * server of your own instead (from inside a Docker container, the host's
+ * container is at `host.docker.internal`).
  */
 
 export const CONTAINER_NAME = "cvm-test-postgres";

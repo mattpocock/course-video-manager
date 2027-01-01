@@ -40,11 +40,17 @@
       "persistent": true
     },
     "//#test:root": {
-      "inputs": [".sandcastle/**", "vitest.config.ts"],
+      "inputs": ["tests/**", "lint/**", "scripts/**", "vitest.config.ts"],
       "outputs": []
     },
     "//#typecheck:root": {
-      "inputs": [".sandcastle/**", "tests/**", "tsconfig.json"]
+      "inputs": [
+        "tests/**",
+        "scripts/**",
+        "lint/**",
+        "vitest.config.ts",
+        "tsconfig.json"
+      ]
     }
   }
 }
