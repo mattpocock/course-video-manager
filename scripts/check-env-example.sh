@@ -11,9 +11,9 @@
 set -uo pipefail
 
 # Supplied by the runtime or by the workflow that spawns the process, never
-# by .env: OUTPUT_DIR and TSX_TSCONFIG_PATH belong to the .sandcastle harness;
-# the VERCEL_* keys are Vercel system variables, set in its build.
-RUNTIME_KEYS=(CI NODE_ENV VITEST OUTPUT_DIR TSX_TSCONFIG_PATH PATH
+# by .env: TSX_TSCONFIG_PATH is set by the process that spawns tsx; the
+# VERCEL_* keys are Vercel system variables, set in its build.
+RUNTIME_KEYS=(CI NODE_ENV VITEST TSX_TSCONFIG_PATH PATH
   VERCEL_ENV VERCEL_GIT_PROVIDER VERCEL_GIT_COMMIT_REF VERCEL_GIT_COMMIT_SHA)
 
 # Known gaps, from before this check existed. THIS LIST ONLY SHRINKS — document
@@ -26,13 +26,11 @@ KNOWN_GAPS=(
 )
 
 # Each readEnv owner's name list (the quoted names in its `NAMES = [ ... ]
-# as const` array, or in a multi-line `type ...EnvName =` union) and the
-# .env.example that documents them. A name read
+# as const` array) and the .env.example that documents them. A name read
 # through readEnv("NAME") is in one of these lists, so the check cannot miss it.
 OWNER_LISTS=(
   "apps/local/app/packages/env/lib/env-names.ts:.env.example"
   "packages/core/features/env/read-env.ts:.env.example"
-  ".sandcastle/env.ts:.sandcastle/.env.example"
 )
 
 ignored=$(printf '%s\n' "${RUNTIME_KEYS[@]}" "${KNOWN_GAPS[@]}" | sort -u)
@@ -49,7 +47,7 @@ for entry in "${OWNER_LISTS[@]}"; do
     echo "ERROR: check-env-example: $list or $example is missing; update OWNER_LISTS."
     exit 1
   fi
-  names=$(sed -n '/NAMES = \[/,/\] as const/p; /EnvName =$/,/;$/p' "$list" | grep -oP '"\K[A-Z_0-9]+(?=")' | sort -u)
+  names=$(sed -n '/NAMES = \[/,/\] as const/p' "$list" | grep -oP '"\K[A-Z_0-9]+(?=")' | sort -u)
   if [ -z "$names" ]; then
     echo "ERROR: check-env-example: no name list in $list."
     exit 1

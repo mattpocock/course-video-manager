@@ -1,11 +1,11 @@
 ---
 name: to-issues-project
-description: Break a PRD into native GitHub sub-issues attached to the parent PRD. Project-local variant of /to-issues, adapted for this repo's PRD-as-parent + native sub-issues + agent:implement multi-session workflow. Argument is the parent PRD issue number.
+description: Break a PRD into native GitHub sub-issues attached to the parent PRD. Project-local variant of /to-issues, adapted for this repo's PRD-as-parent + native sub-issues layout. Argument is the parent PRD issue number.
 ---
 
 # To Issues (project)
 
-Break a parent PRD into a flat list of native GitHub sub-issues, in execution order. Each sub-issue is a tracer-bullet vertical slice that the PRD-mode `agent:implement` workflow will pick up one at a time.
+Break a parent PRD into a flat list of native GitHub sub-issues, in execution order. Each sub-issue is a tracer-bullet vertical slice that an agent session picks up one at a time.
 
 ## Inputs
 
@@ -17,7 +17,7 @@ Break a parent PRD into a flat list of native GitHub sub-issues, in execution or
 ### 1. Fetch the PRD
 
 ```
-pnpm exec tsx .sandcastle/read-issue.ts <PRD_NUMBER>
+node scripts/read-issue.ts <PRD_NUMBER>
 ```
 
 Read the body carefully. The PRD is the spec. Don't add scope; don't redesign. If the PRD is ambiguous, ask the user to clarify _before_ drafting slices — the slices should reflect the PRD as-is, not your interpretation.
@@ -48,9 +48,9 @@ Break the PRD into **tracer-bullet** sub-issues. Each slice is a thin vertical c
 - Sub-issues run in **list order** under the PRD. Order them so dependencies are satisfied: if slice B builds on slice A's schema, A must come first
 </vertical-slice-rules>
 
-The PRD-mode workflow implements sub-issues one at a time, each in its own agent session, committing to a shared branch. Keep that in mind:
+Sub-issues are implemented one at a time, each in its own agent session. Keep that in mind:
 
-- Each slice must stand on its own in a single session — no slice should require state from a previous session beyond what's on the branch.
+- Each slice must stand on its own in a single session — no slice should require state from a previous session beyond what's merged or on the branch.
 - A reasonable session can build a couple of files, write tests, and run typecheck/test. Don't draft slices that are unrealistic for one session.
 
 ### 5. Quiz the user
@@ -97,9 +97,7 @@ Publish in order. For each slice:
    gh api -X POST "repos/$GH_REPO/issues/<PRD_NUMBER>/sub_issues" \
      -f sub_issue_id=<sub_issue_id>
    ```
-   This is the native sub-issues link — it shows up in the PRD's progress bar and is what the `agent-implement-prd.yml` workflow reads.
-
-Do **not** apply `agent:implement` to the sub-issues — they're never labeled directly. The user (or you, if asked) adds `agent:implement` to the **PRD** when ready to start work.
+   This is the native sub-issues link — it shows up in the PRD's progress bar.
 
 ### 7. Sub-issue body template
 
@@ -127,10 +125,9 @@ Exception: a prototype-derived snippet (state machine, reducer, schema, type sha
 If this slice builds on an earlier sub-issue's work, name it (e.g. "Sub-issue #N — &lt;title&gt;"). If not, omit this section.
 </sub-issue-template>
 
-The body intentionally does NOT include a `Closes` directive. Closing this sub-issue is the PRD-mode workflow's job (it closes the sub-issue at the end of its implementation run). Closing the PRD itself happens when the bundled PR merges via `Closes #<PRD>` in the PR description.
+The body intentionally does NOT include a `Closes` directive: the PR that implements a sub-issue closes it with `Closes #<sub-issue>` in its description.
 
 ## After publishing
 
 - Output the PRD URL and the count of sub-issues attached.
-- Tell the user: "Add `agent:implement` to PRD #&lt;N&gt; when ready. The workflow will implement sub-issues in order, accumulating commits on a single `agent/prd-<N>-...` branch, and open a draft PR after the first sub-issue."
-- Remind them that the order of sub-issues in the PRD determines execution order. If they want to reorder, they can drag in the GitHub UI before labeling, or use the `PATCH /repos/{owner}/{repo}/issues/{issue_number}/sub_issues/priority` endpoint.
+- Remind them that the order of sub-issues in the PRD is the order to implement them. If they want to reorder, they can drag in the GitHub UI, or use the `PATCH /repos/{owner}/{repo}/issues/{issue_number}/sub_issues/priority` endpoint.

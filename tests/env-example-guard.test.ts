@@ -14,10 +14,8 @@ import { ROOT } from "./lint-probe.ts";
 const COPIED = [
   "scripts/check-env-example.sh",
   ".env.example",
-  ".sandcastle/.env.example",
   "apps/local/app/packages/env/lib/env-names.ts",
   "packages/core/features/env/read-env.ts",
-  ".sandcastle/env.ts",
 ];
 
 const dirs: string[] = [];
@@ -59,18 +57,12 @@ describe("check-env-example, over each readEnv owner's name list", () => {
   it.each([
     ["apps/local/app/packages/env/lib/env-names.ts", "ENV_NAMES = ["],
     ["packages/core/features/env/read-env.ts", "CORE_ENV_NAMES = ["],
-    [".sandcastle/env.ts", "SandcastleEnvName ="],
   ])(
     "fails a name added to %s but absent from its .env.example",
     (file, list) => {
       const dir = checkout();
       edit(dir, file, (text) =>
-        text.replace(
-          list,
-          list.endsWith("=")
-            ? `${list}\n  | "CVM_UNDOCUMENTED_PROBE"`
-            : `${list}\n  "CVM_UNDOCUMENTED_PROBE",`
-        )
+        text.replace(list, `${list}\n  "CVM_UNDOCUMENTED_PROBE",`)
       );
       const result = check(dir);
       expect(result.status).toBe(1);

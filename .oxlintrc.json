@@ -212,7 +212,7 @@
       },
       {
         "name": "console",
-        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
       },
       {
         "name": "localStorage",
@@ -226,7 +226,7 @@
       {
         "object": "process",
         "property": "env",
-        "message": "In Effect code use Config. Elsewhere in apps/local use readEnv or the .env reader from @/packages/env; in packages/core the database URL comes from packages/core/db/database-url.ts and every other variable from readEnv in features/env/read-env.ts; in .sandcastle use readEnv or requiredEnv from .sandcastle/env.ts."
+        "message": "In Effect code use Config. Elsewhere in apps/local use readEnv or the .env reader from @/packages/env; in packages/core the database URL comes from packages/core/db/database-url.ts and every other variable from readEnv in features/env/read-env.ts."
       },
       {
         "object": "Math",
@@ -356,22 +356,22 @@
       {
         "object": "globalThis",
         "property": "console",
-        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
       },
       {
         "object": "window",
         "property": "console",
-        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
       },
       {
         "object": "self",
         "property": "console",
-        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
       },
       {
         "object": "global",
         "property": "console",
-        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+        "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
       },
       {
         "object": "globalThis",
@@ -668,19 +668,18 @@
           },
           {
             "name": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           }
         ]
       }
     },
     {
       // Owns process.env: the env package in apps/local; the database-URL
-      // resolver and readEnv in packages/core; the .sandcastle harness's env.
+      // resolver and readEnv in packages/core.
       "files": [
         "apps/local/app/packages/env/lib/**",
         "packages/core/db/database-url.ts",
-        "packages/core/features/env/read-env.ts",
-        ".sandcastle/env.ts"
+        "packages/core/features/env/read-env.ts"
       ],
       "rules": {
         "no-restricted-properties": [
@@ -813,22 +812,22 @@
           {
             "object": "globalThis",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "window",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "self",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "global",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "globalThis",
@@ -881,7 +880,7 @@
           },
           {
             "name": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "name": "localStorage",
@@ -902,7 +901,7 @@
           },
           {
             "name": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "name": "localStorage",
@@ -925,7 +924,7 @@
           },
           {
             "name": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "name": "localStorage",
@@ -1104,22 +1103,22 @@
           {
             "object": "globalThis",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "window",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "self",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "global",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "globalThis",
@@ -1153,7 +1152,7 @@
           {
             "object": "process",
             "property": "env",
-            "message": "In Effect code use Config. Elsewhere in apps/local use readEnv or the .env reader from @/packages/env; in packages/core the database URL comes from packages/core/db/database-url.ts and every other variable from readEnv in features/env/read-env.ts; in .sandcastle use readEnv or requiredEnv from .sandcastle/env.ts."
+            "message": "In Effect code use Config. Elsewhere in apps/local use readEnv or the .env reader from @/packages/env; in packages/core the database URL comes from packages/core/db/database-url.ts and every other variable from readEnv in features/env/read-env.ts."
           },
           {
             "object": "globalThis",
@@ -1278,22 +1277,22 @@
           {
             "object": "globalThis",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "window",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "self",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "global",
             "property": "console",
-            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts; in .sandcastle use log from .sandcastle/log.ts."
+            "message": "In Effect code use Effect.log*; the Sidecar logs through its JSON logger (sidecar/json-logger.ts). Elsewhere in apps/local use log from @/packages/log (recorder-service imports it by a relative path), and CLI commands write through CliOutput (app/cli/output.ts). In packages/core use log from features/log/log.ts."
           },
           {
             "object": "globalThis",
@@ -1319,12 +1318,10 @@
       }
     },
     {
-      // Owns console: the log package in apps/local, packages/core's log, and
-      // the .sandcastle harness's log.
+      // Owns console: the log package in apps/local and packages/core's log.
       "files": [
         "apps/local/app/packages/log/lib/**",
-        "packages/core/features/log/log.ts",
-        ".sandcastle/log.ts"
+        "packages/core/features/log/log.ts"
       ],
       "rules": {
         "no-restricted-globals": [
