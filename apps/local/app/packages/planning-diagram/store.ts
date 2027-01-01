@@ -127,6 +127,13 @@ export interface PlanningStore {
    * `null`. Setting the Lesson it already has changes nothing.
    */
   setGoalLesson(goalId: string, lessonId: string | null): PlanningWriteResult;
+  /**
+   * Two goals trade places: each takes the other's Lesson (so its Section)
+   * and its place in the order, and every dependency of or on one becomes
+   * one of or on the other, so one between them flips. Relabelling the
+   * graph can't close a loop.
+   */
+  swapGoals(goalId: string, otherGoalId: string): PlanningWriteResult;
 }
 
 /** The priorities a Lesson can have, as in the database. */
@@ -480,6 +487,44 @@ export function createInMemoryPlanningStore(
         lessons: state.lessons.map((l) =>
           l.id === lessonId ? { ...l, priority } : l
         ),
+      });
+      return { ok: true };
+    },
+    swapGoals(goalId, otherGoalId) {
+      const one = state.goals.find((g) => g.id === goalId);
+      const other = state.goals.find((g) => g.id === otherGoalId);
+      if (!one) return { ok: false, reason: "missing-goal", goalId };
+      if (!other) {
+        return { ok: false, reason: "missing-goal", goalId: otherGoalId };
+      }
+      if (one === other) return { ok: true };
+      const swapped = (id: string) =>
+        id === goalId ? otherGoalId : id === otherGoalId ? goalId : id;
+      const relabel = (d: LearningGoalDependency) => ({
+        prerequisiteId: swapped(d.prerequisiteId),
+        dependentId: swapped(d.dependentId),
+      });
+      const inPlaceOf = (goal: PlanningGoal, place: PlanningGoal) => ({
+        ...goal,
+        lessonId: place.lessonId,
+        sectionId: place.sectionId,
+      });
+      deleted = new Map(
+        [...deleted].map(([id, record]) => [
+          id,
+          { ...record, dependencies: record.dependencies.map(relabel) },
+        ])
+      );
+      commit({
+        ...state,
+        goals: state.goals.map((g) =>
+          g === one
+            ? inPlaceOf(other, one)
+            : g === other
+              ? inPlaceOf(one, other)
+              : g
+        ),
+        dependencies: state.dependencies.map(relabel),
       });
       return { ok: true };
     },

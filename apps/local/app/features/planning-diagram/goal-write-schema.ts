@@ -37,6 +37,11 @@ export const GoalWriteSchema: Schema.Schema<GoalWrite> = Schema.Union(
     type: Schema.Literal("set-lesson"),
     goalId: Schema.String,
     lessonId: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("swap"),
+    goalId: Schema.String,
+    otherGoalId: Schema.String,
   })
 );
 

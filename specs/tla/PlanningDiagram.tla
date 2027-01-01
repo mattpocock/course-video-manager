@@ -23,7 +23,13 @@
 (* Learning Goal Dependencies are the goal arrows: <<p, d>> means p is a   *)
 (* prerequisite of d. The store refuses one that would close a loop (a     *)
 (* self-arrow included) and deleteGoal drops a goal's own; nothing else    *)
-(* touches them. Today and the target agree on them.                       *)
+(* touches them, but Swap, which relabels them. Today and the target      *)
+(* agree on them.                                                          *)
+(*                                                                         *)
+(* Swap trades two goals' places (personal-wiki#1256): each box takes the  *)
+(* other's cell and the goal the other's Lesson, and the arrows stay put   *)
+(* with the two goals trading places in them. The boxes move quietly, so   *)
+(* nothing is dropped.                                                     *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, TLC
 
@@ -84,7 +90,8 @@ AmbiguitiesAt(p) ==
                         \A l, m \in q : Overlap(box[l], box[m])}]
 
 NoGesture == [kind |-> "none", lesson |-> None, deps |-> {},
-              before |-> <<>>, goals |-> {}, members |-> {}]
+              before |-> <<>>, goals |-> {}, members |-> {},
+              lessonsBefore |-> <<>>]
 
 (* A gesture: tldraw's effect has happened; our handlers have not run. *)
 BeginWith(rec, drop, rebox) ==
@@ -160,6 +167,20 @@ RemoveArrow(p, d) ==
     /\ last' = [NoGesture EXCEPT !.kind = "removeArrow", !.deps = deps]
     /\ UNCHANGED <<goals, pos, lessonOf, lessons, box, phase, dropped,
                    reboxed, shown>>
+
+(* One goal's id for the other's, and the other's for the one's. *)
+Swapped(x, pair) ==
+    IF x \in pair THEN CHOOSE y \in pair : y # x ELSE x
+
+(* Right-click Swap on two selected goal boxes: one undoable change. *)
+SwapGoals(a, b) ==
+    /\ Idle /\ a \in goals /\ b \in goals /\ a # b
+    /\ pos' = [g \in goals |-> pos[Swapped(g, {a, b})]]
+    /\ lessonOf' = [g \in goals |-> lessonOf[Swapped(g, {a, b})]]
+    /\ deps' = {<<Swapped(e[1], {a, b}), Swapped(e[2], {a, b})>> : e \in deps}
+    /\ UNCHANGED <<goals, lessons, box>>
+    /\ BeginWith([NoGesture EXCEPT !.kind = "swapGoals", !.goals = {a, b},
+                  !.before = pos, !.lessonsBefore = lessonOf], {}, {})
 
 (* A Lesson made on the canvas (the tray's drag or right-click "Add Lesson *)
 (* here") with box r, or in the tray with no box.                          *)
@@ -300,6 +321,7 @@ Next ==
     \/ \E g \in Goals, l \in Lessons, c \in Cells : GoalArrives(g, l, c)
     \/ \E g \in Goals : DeleteGoal(g)
     \/ \E p, d \in Goals : AddArrow(p, d) \/ RemoveArrow(p, d)
+    \/ \E a, b \in Goals : SwapGoals(a, b)
     \/ \E l \in Lessons, r \in Rects \cup {NoBox} : CreateLesson(l, r)
     \/ \E l \in Lessons, r \in Rects : PlaceLesson(l, r) \/ ResizeLesson(l, r)
     \/ \E l \in Lessons, r \in Rects : AutoGrow(l, r)
@@ -365,6 +387,7 @@ ArrowsJoinGoals == \A e \in deps : e[1] \in goals /\ e[2] \in goals
 ArrowsKept ==
     \/ last.kind \in {"addArrow", "removeArrow"}
     \/ last.kind = "deleteGoal" /\ deps = {e \in last.deps : {e[1], e[2]} \subseteq goals}
+    \/ last.kind = "swapGoals"
     \/ last.kind = "none" \/ deps = last.deps
 
 (* A goal an automatic grow leaves inside that box alone joins its Lesson. *)
@@ -385,6 +408,15 @@ StayersStay ==
     Idle /\ last.kind \in {"moveLesson", "resizeLesson"} =>
         \A g \in last.members \cap goals :
             Inside(pos[g], box[last.lesson]) => lessonOf[g] = last.lesson
+
+(* A swap trades the two goals' cells, Lessons and arrows, and nothing    *)
+(* else moves, settled or not.                                             *)
+SwapTrades ==
+    last.kind = "swapGoals" =>
+        /\ pos = [g \in goals |-> last.before[Swapped(g, last.goals)]]
+        /\ lessonOf = [g \in goals |-> last.lessonsBefore[Swapped(g, last.goals)]]
+        /\ deps = {<<Swapped(e[1], last.goals), Swapped(e[2], last.goals)>> :
+                    e \in last.deps}
 
 (* Each Ambiguity Flag shows exactly when its ambiguity exists. *)
 FlagsTruthful == Idle => shown = AmbiguitiesAt(pos)

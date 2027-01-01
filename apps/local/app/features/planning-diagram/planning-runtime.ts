@@ -68,6 +68,7 @@ import {
 import { writeTrayDeletion } from "./tray-deletions";
 import { replayLessonChanges, writeLessonChanges } from "./lesson-history";
 import { attachPlanningSync, isMidGesture } from "./planning-sync";
+import { attachGoalSwap } from "./goal-swap";
 import { sectionColourName, type SectionColourName } from "./section-colours";
 import {
   attachBoxSaving,
@@ -364,6 +365,14 @@ export function createPlanningRuntime(
     },
   });
 
+  const goalSwap = attachGoalSwap(editor, {
+    store,
+    diagramLayout,
+    arrowBends,
+    replaying: () => replaying,
+    quietly: (run) => membership.withoutDropping(run),
+  });
+
   const deletionRequest = (
     shapeIds: readonly TLShapeId[],
     via: PlanningDeleteVia
@@ -523,6 +532,8 @@ export function createPlanningRuntime(
         }))
       );
     },
+    canSwapGoals: (shapeIds) => goalSwap.pairOf(shapeIds) !== null,
+    swapGoals: (shapeIds) => goalSwap.swap(shapeIds),
     unplace(shapeIds) {
       editor.markHistoryStoppingPoint("planning: remove from diagram");
       sync.unplace(() => editor.deleteShapes([...shapeIds]));
@@ -646,6 +657,7 @@ export function createPlanningRuntime(
       arrowBends.dispose();
       boxSaving.dispose();
       stopReplayingLessonChanges();
+      goalSwap.dispose();
       membership.dispose();
       lessonBoxUpkeep.dispose();
       lessonDeletion.dispose();

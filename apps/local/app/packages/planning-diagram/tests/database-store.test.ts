@@ -682,4 +682,40 @@ describe("arrows in a Planning store whose dependencies live in the database", (
     });
     expect(page.loops).toEqual([]);
   });
+
+  it("swaps two goals at once here, and sends the database one swap", async () => {
+    const page = openPage({
+      seed: {
+        ...seed,
+        lessons: [
+          ...seed.lessons,
+          { id: "lesson-s2", sectionId: "s2", title: "Inference" },
+        ],
+        goals: [a, b, { ...c, lessonId: "lesson-s2", sectionId: "s2" }],
+        dependencies: [{ prerequisiteId: "a", dependentId: "c" }],
+      },
+    });
+
+    expect(page.store.swapGoals("a", "c")).toEqual({ ok: true });
+
+    expect(page.store.getState().dependencies).toEqual([
+      { prerequisiteId: "c", dependentId: "a" },
+    ]);
+    expect(
+      page.store.getState().goals.find((g) => g.id === "a")?.lessonId
+    ).toBe("lesson-s2");
+    await page.store.settled();
+    expect(page.db.writes).toEqual([
+      { type: "swap", goalId: "a", otherGoalId: "c" },
+    ]);
+  });
+
+  it("sends nothing swapping a goal it doesn't have", async () => {
+    const page = openPage();
+
+    page.store.swapGoals("a", "gone");
+
+    await page.store.settled();
+    expect(page.db.writes).toEqual([]);
+  });
 });

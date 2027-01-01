@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { LearningGoalDependencyOperationsService } from "@/services/db-learning-goal-dependency-operations.server";
 import { LearningGoalOperationsService } from "@/services/db-learning-goal-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { staleWriteMessage } from "@/services/stale-write-message";
@@ -36,6 +37,30 @@ const draftOf = (courseId: string) =>
     versions.getDraft(courseId)
   );
 
+const swapGoals = Effect.fn("swapGoals")(function* (
+  courseId: string,
+  goalId: string,
+  otherGoalId: string
+) {
+  const dependencies = yield* LearningGoalDependencyOperationsService;
+  for (const id of [goalId, otherGoalId]) {
+    if ((yield* placeInCourse(courseId, { goalId: id })) !== "here") {
+      return CHANGED_ELSEWHERE;
+    }
+  }
+  return yield* dependencies.swapLearningGoals(goalId, otherGoalId).pipe(
+    Effect.as(MADE),
+    Effect.catchTags({
+      NotFoundError: () => Effect.succeed(CHANGED_ELSEWHERE),
+      LearningGoalArchivedError: () => Effect.succeed(CHANGED_ELSEWHERE),
+      LearningGoalDependencyCrossVersionError: () =>
+        Effect.succeed(CHANGED_ELSEWHERE),
+      NotDraftError: (error) =>
+        Effect.succeed<GoalWriteAnswer>({ ok: false, refused: error.message }),
+    })
+  );
+});
+
 export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
   courseId: string,
   write: GoalWrite
@@ -48,6 +73,9 @@ export const writePlanningGoal = Effect.fn("writePlanningGoal")(function* (
         : write.goalId,
   });
   if (place === "elsewhere") return CHANGED_ELSEWHERE;
+  if (write.type === "swap") {
+    return yield* swapGoals(courseId, write.goalId, write.otherGoalId);
+  }
   const draft = yield* draftOf(courseId);
   const isLive = (goalId: string) =>
     goals.getLearningGoalById(goalId).pipe(
