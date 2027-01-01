@@ -22,6 +22,7 @@ const BarSchema = Schema.Struct({
   readOnly: Schema.Boolean,
   uncommittedChanges: Schema.NullOr(Schema.Number),
   commitsAhead: Schema.NullOr(Schema.Number),
+  canRename: Schema.Boolean,
   changeRequest: Schema.NullOr(
     Schema.Struct({
       id: Schema.String,

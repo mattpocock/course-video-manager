@@ -12,6 +12,7 @@ const bar: BranchBar = {
   uncommittedChanges: 2,
   commitsAhead: 0,
   changeRequest: null,
+  canRename: true,
   options: [
     { param: null, label: "main · Draft", current: false },
     { param: "main", label: "main", current: false },

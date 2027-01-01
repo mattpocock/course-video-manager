@@ -8,8 +8,8 @@ import {
   sections,
   videos,
 } from "../db/schema.js";
-import { authorize } from "./authorize.server.js";
-import { mainBranchHeadId } from "./branch-lookup.server.js";
+import { authorize, authorizeBranch } from "./authorize.server.js";
+import { mainBranchHeadId, openBranchRow } from "./branch-lookup.server.js";
 import { branchStatus } from "./branch-status.server.js";
 import { changeRequestsByBranch } from "./change-request-page.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
@@ -91,6 +91,14 @@ const openChangeRequestOf = (
       : { id: cr.id, title: cr.title, state: cr.state };
   });
 
+const mayRename = (db: Database, courseId: string, branch: string) =>
+  Effect.flatMap(openBranchRow(db, courseId, branch), (open) =>
+    authorizeBranch(db, "branch.rename", open.branch)
+  ).pipe(
+    Effect.as(true),
+    Effect.catchTag("NotAllowedError", () => Effect.succeed(false))
+  );
+
 export const branchBarOfCourse = Effect.fn("branchBarOfCourse")(function* (
   db: Database,
   courseId: string,
@@ -115,6 +123,7 @@ export const branchBarOfCourse = Effect.fn("branchBarOfCourse")(function* (
       status === null
         ? null
         : yield* openChangeRequestOf(db, courseId, status.branchId),
+    canRename: readOnly ? false : yield* mayRename(db, courseId, branch),
     options: optionsOf(open, onMain ? null : param),
   };
   return bar;

@@ -30,7 +30,8 @@ export type BranchesIntent =
   | "add-editor"
   | "remove-editor"
   | "update"
-  | "open-change-request";
+  | "open-change-request"
+  | "rename";
 
 export type BranchesActionResult = { readonly error: string | null };
 

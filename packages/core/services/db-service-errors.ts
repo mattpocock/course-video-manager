@@ -462,6 +462,7 @@ export type BranchRefusedReason =
   | "closed"
   | "name-taken"
   | "reserved-name"
+  | "main-renamed"
   | "invalid-name"
   | "main"
   | "recording"
@@ -489,6 +490,8 @@ export class BranchRefusedError extends Data.TaggedError("BranchRefusedError")<{
         return `"${this.branch}" is not a Branch name: use 1 to 100 letters, digits, ".", "_", "-" or "/", starting with a letter or digit.`;
       case "main":
         return `The Main Branch of Course ${this.courseId} is never deleted.`;
+      case "main-renamed":
+        return `The Main Branch of Course ${this.courseId} is never renamed.`;
       case "recording":
         return `Branch "${this.branch}" of Course ${this.courseId} has a Recording Session still recording on one of its Videos, so it is not closed: stop the recording first. ${open}.`;
       case "branch-required":

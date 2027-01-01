@@ -1,6 +1,6 @@
 import { FIXTURE_BRANCH } from "../test-utils/fixture-branch.js";
 import { describe, expect, it } from "vitest";
-import { Effect, Exit } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { and, asc, eq } from "drizzle-orm";
 import * as schema from "../db/schema.js";
 import { edits } from "../db/schema-edit.js";
@@ -147,6 +147,136 @@ describe("Branch writes record Edits", () => {
         entityLineage: branch.id,
         action: "delete",
       },
+    ]);
+  });
+});
+
+describe("renaming a Branch", () => {
+  const refusal = async (exit: Exit.Exit<unknown, unknown>) => {
+    expect(Exit.isFailure(exit)).toBe(true);
+    return Exit.isFailure(exit) ? String(Cause.squash(exit.cause)) : "";
+  };
+
+  it("changes only the name: its Commits, Draft and Change Request stay, and it records an Edit", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    const rework = await as(ALICE, ops().createBranch(courseId, "rework"));
+    await renameVideosIn(await draftOf(rework.id), "welcome, reworked");
+    await run(
+      Effect.provideService(
+        Effect.flatMap(CommitOperationsService, (svc) =>
+          svc.commitDraft({ courseId, name: "rework it", description: "" })
+        ),
+        TargetBranch,
+        TargetBranch.named("rework")
+      )
+    );
+    const cr = await as(
+      ALICE,
+      Effect.provideService(
+        ops().openChangeRequest(courseId, "Rework the intro", ""),
+        TargetBranch,
+        TargetBranch.named("rework")
+      )
+    );
+    const before = await as(ALICE, ops().getBranch(rework.id));
+
+    const renamed = await as(
+      ALICE,
+      ops().renameBranch(courseId, "rework", "rework-v2")
+    );
+
+    expect(renamed).toEqual({ ...before, name: "rework-v2" });
+    expect((await page(BOB, courseId)).open).toMatchObject([
+      {
+        name: "rework-v2",
+        owner: "alice",
+        commitsAhead: 1,
+        changeRequest: { id: cr.id, state: "open" },
+      },
+    ]);
+    expect(await as(ALICE, changeRequestPage(testDb, cr.id))).toMatchObject({
+      changeRequest: { branch: "rework-v2" },
+    });
+    const status = await as(
+      ALICE,
+      Effect.provideService(
+        ops().getBranchStatus(courseId),
+        TargetBranch,
+        TargetBranch.named("rework-v2")
+      )
+    );
+    expect(status).toMatchObject({ branchId: rework.id, commitsAhead: 1 });
+    expect(
+      (await branchEdits()).filter(
+        (e) => e.entityKind === "branch" && e.action === "update"
+      )
+    ).toEqual([
+      {
+        userId: ALICE.id,
+        courseId,
+        branch: "rework-v2",
+        entityKind: "branch",
+        entityLineage: rework.id,
+        action: "update",
+      },
+    ]);
+  });
+
+  it("is for its owner and Admins only", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    await as(ALICE, ops().createBranch(courseId, "rework"));
+    await as(ALICE, ops().addBranchEditor(courseId, "rework", "bob"));
+
+    expect(
+      await refusal(
+        await asExit(BOB, ops().renameBranch(courseId, "rework", "bobs"))
+      )
+    ).toContain('bob may not rename Branch "rework"');
+    expect((await page(BOB, courseId)).open[0]).toMatchObject({
+      name: "rework",
+      canRename: false,
+    });
+    expect((await page(ALICE, courseId)).open[0]?.canRename).toBe(true);
+
+    await as(ADMIN, ops().renameBranch(courseId, "rework", "admins"));
+    expect((await page(ALICE, courseId)).open[0]?.name).toBe("admins");
+  });
+
+  it("refuses main, a name another open Branch has, and a malformed name; a closed Branch's name is free", async () => {
+    const seed = await seedMembers();
+    const courseId = seed.course.id;
+    await as(ALICE, ops().createBranch(courseId, "rework"));
+    await as(ALICE, ops().createBranch(courseId, "fix-typos"));
+    await as(ALICE, ops().createBranch(courseId, "old"));
+    await as(ALICE, ops().deleteBranch(courseId, "old"));
+
+    expect(
+      await refusal(
+        await asExit(ADMIN, ops().renameBranch(courseId, "main", "trunk"))
+      )
+    ).toContain("never renamed");
+    expect(
+      await refusal(
+        await asExit(ALICE, ops().renameBranch(courseId, "rework", "main"))
+      )
+    ).toContain('"main" is reserved');
+    expect(
+      await refusal(
+        await asExit(ALICE, ops().renameBranch(courseId, "rework", "fix-typos"))
+      )
+    ).toContain('already has an open Branch named "fix-typos"');
+    expect(
+      await refusal(
+        await asExit(ALICE, ops().renameBranch(courseId, "rework", "no spaces"))
+      )
+    ).toContain("is not a Branch name");
+
+    await as(ALICE, ops().renameBranch(courseId, "rework", "old"));
+    expect((await page(ALICE, courseId)).open.map((b) => b.name)).toEqual([
+      "old",
+      "fix-typos",
     ]);
   });
 });

@@ -24,6 +24,7 @@ export interface BranchBar {
   readonly uncommittedChanges: number | null;
   readonly commitsAhead: number | null;
   readonly changeRequest: BranchBarChangeRequest | null;
+  readonly canRename: boolean;
   readonly options: readonly BranchBarOption[];
 }
 
