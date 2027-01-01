@@ -51,9 +51,6 @@ export function TrayLesson({
           >
             {grip}
             {heading}
-            <span className="shrink-0 rounded-full bg-zinc-700 px-2 py-0.5 text-[11px] font-medium text-zinc-100">
-              Placed
-            </span>
           </div>
         ) : (
           <div
