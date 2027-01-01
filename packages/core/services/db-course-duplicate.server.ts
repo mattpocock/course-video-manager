@@ -370,7 +370,12 @@ export const makeDuplicateCourse = (db: Database) =>
           // A single fresh Draft
           const [newVersion] = await tx
             .insert(commits)
-            .values({ id: newVersionId, repoId: newCourseId, name: "v1.0" })
+            .values({
+              id: newVersionId,
+              repoId: newCourseId,
+              name: "v1.0",
+              message: "v1.0",
+            })
             .returning();
 
           // Parents before children, so every foreign key already resolves.

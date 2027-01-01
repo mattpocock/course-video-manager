@@ -441,7 +441,7 @@ describe("cvm edit-log: each Draft write records exactly one Edit", () => {
     const commitEdits = await editsMadeBy([
       "course",
       "commit",
-      "--name",
+      "--message",
       "v1",
       s.courseId,
     ]);
@@ -460,7 +460,7 @@ describe("cvm edit-log: each Draft write records exactly one Edit", () => {
 
     await run(["lesson", "update", "--title", "Changed", s.lessonId]);
     const v2 = idOf(
-      (await run(["course", "commit", "--name", "v2", s.courseId])).stdout
+      (await run(["course", "commit", "--message", "v2", s.courseId])).stdout
     );
     await landOnMain(testDb, s.courseId, v2);
 
@@ -504,7 +504,7 @@ describe("cvm edit-log: each Draft write records exactly one Edit", () => {
 describe("cvm edit-log", () => {
   it("follows a Video's Lineage across a Commit", async () => {
     await run(["video", "update", "--name", "before.mp4", s.lessonVideoId]);
-    await run(["course", "commit", "--name", "v1", s.courseId]);
+    await run(["course", "commit", "--message", "v1", s.courseId]);
     await run(["video", "update", "--name", "after.mp4", s.lessonVideoId]);
 
     const { stdout, exitCode } = await run([

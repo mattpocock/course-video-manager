@@ -47,7 +47,7 @@ const commitDraft = async (name: string) => {
   const { stdout, exitCode, stderr } = await run([
     "course",
     "commit",
-    "--name",
+    "--message",
     name,
     s.courseAId,
   ]);

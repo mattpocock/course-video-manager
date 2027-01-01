@@ -139,8 +139,7 @@ describe("Publish releases the Main Branch's head Commit", () => {
       const { commit } = yield* onFixtureBranch(
         versionOps.commitDraft({
           courseId: other.id,
-          name: "v9.0.0",
-          description: "",
+          message: "v9.0.0",
         })
       );
       return commit;

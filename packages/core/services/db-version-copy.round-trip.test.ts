@@ -191,8 +191,7 @@ describe("Commit round trip — the Commit is the Draft, row for row", () => {
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))
@@ -231,8 +230,7 @@ describe("Branch create round trip — the Branch's Draft is main's head Commit,
         const { commit } = yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
         yield* Effect.promise(() => landOnMain(testDb, course.id, commit.id));

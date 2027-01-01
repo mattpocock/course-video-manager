@@ -98,7 +98,7 @@ export const commitToMain = async (
     FIXTURE_BRANCH,
     "course",
     "commit",
-    "--name",
+    "--message",
     name,
     courseId,
   ]);

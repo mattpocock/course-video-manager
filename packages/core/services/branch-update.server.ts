@@ -1,3 +1,4 @@
+import { commitMessage } from "./commit-message.js";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect } from "effect";
 import {
@@ -212,8 +213,10 @@ export const updateBranchFromMain = Effect.fn("updateBranchFromMain")(
       db,
       {
         courseId,
-        name: commitName,
-        description: `Merges main's head Commit into Branch "${name}".`,
+        message: commitMessage(
+          commitName,
+          `Merges main's head Commit into Branch "${name}".`
+        ),
       },
       (transaction, copy) =>
         Effect.gen(function* () {

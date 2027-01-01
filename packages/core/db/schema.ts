@@ -127,6 +127,7 @@ export const commits = createTable(
       .notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    message: text("message").notNull().default(""),
     commitState: text("state")
       .$type<DraftOrCommitState>()
       .notNull()

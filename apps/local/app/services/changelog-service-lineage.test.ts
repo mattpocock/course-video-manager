@@ -41,8 +41,7 @@ const commit = (
   commitState: CommitWithStructure["commitState"] = "committed"
 ): CommitWithStructure => ({
   id: name,
-  name,
-  description: "",
+  message: name,
   commitState,
   createdAt: now(),
   sections,

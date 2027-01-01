@@ -6,7 +6,7 @@ const commit = (
   overrides: Partial<Parameters<typeof toCommitHistory>[0][number]> = {}
 ) => ({
   id: "c1",
-  name: "v1.0.0",
+  message: "v1.0.0",
   commitState: "committed" as const,
   createdAt: toDate("2026-12-01T00:00:00Z"),
   madeBy: { id: "user_ada", name: "ada" },
@@ -15,12 +15,21 @@ const commit = (
 });
 
 describe("the publish page's Commit list", () => {
+  it("shows each Commit by the first line of its Commit Message", () => {
+    const rows = toCommitHistory(
+      [commit({ message: "Tighten the intro\n\nCut it to one Video." })],
+      null
+    );
+
+    expect(rows.map((r) => r.name)).toEqual(["Tighten the intro"]);
+  });
+
   it("names the User who made each Commit, newest first as given", () => {
     const rows = toCommitHistory(
       [
         commit({
           id: "c2",
-          name: "v1.1.0",
+          message: "v1.1.0",
           madeBy: { id: "a", name: "ada/robot" },
         }),
         commit(),
@@ -113,15 +122,15 @@ describe("the publish page's Commit list", () => {
 
 describe("the publish page's head Commit", () => {
   it("is main's head, even when another Branch holds a newer Commit", () => {
-    const revertBranchCommit = commit({ id: "c3", name: "revert-c2" });
-    const mainHead = commit({ id: "c2", name: "v1.1.0" });
+    const revertBranchCommit = commit({ id: "c3", message: "revert-c2" });
+    const mainHead = commit({ id: "c2", message: "v1.1.0" });
 
     const head = mainHeadCommitOf(
       [revertBranchCommit, mainHead, commit()],
       "c2"
     );
 
-    expect(head?.name).toBe("v1.1.0");
+    expect(head?.message).toBe("v1.1.0");
   });
 
   it("is nothing before main has a head", () => {

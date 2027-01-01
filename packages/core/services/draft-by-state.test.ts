@@ -255,9 +255,7 @@ describe("Commit copies the Course's Draft, found by state", () => {
     const { course } = await seedDraftOlderThanPublished();
     const result = await run(
       Effect.flatMap(CommitOperationsService, (s) =>
-        onFixtureBranch(
-          s.commitDraft({ courseId: course.id, name: "v2", description: "" })
-        )
+        onFixtureBranch(s.commitDraft({ courseId: course.id, message: "v2" }))
       )
     );
     const copied = await testDb.query.sections.findMany({
@@ -274,9 +272,7 @@ describe("Commit copies the Course's Draft, found by state", () => {
     const error = await run(
       Effect.flip(
         Effect.flatMap(CommitOperationsService, (s) =>
-          onFixtureBranch(
-            s.commitDraft({ courseId: other.id, name: "v1", description: "" })
-          )
+          onFixtureBranch(s.commitDraft({ courseId: other.id, message: "v1" }))
         )
       )
     );

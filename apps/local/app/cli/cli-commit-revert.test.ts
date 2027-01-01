@@ -52,7 +52,7 @@ const committed = async (name: string, branch?: string) =>
             ...on(branch),
             "course",
             "commit",
-            "--name",
+            "--message",
             name,
             s.courseId,
           ])
@@ -199,9 +199,9 @@ describe("cvm commit revert (any Commit, through a Branch and a Change Request)"
 
     const commits = ndjson(
       ok(await cvm(["commit", "list", "--course", s.courseId])).stdout
-    ).map((row) => one<{ id: string; name: string }>(JSON.stringify(row)));
-    const revertCommit = commits.find(
-      (c) => c.name === 'Revert "Merge Rename the intro"'
+    ).map((row) => one<{ id: string; message: string }>(JSON.stringify(row)));
+    const revertCommit = commits.find((c) =>
+      c.message.startsWith('Revert "Merge Rename the intro"\n\n')
     );
     if (revertCommit === undefined) throw new Error("no revert Commit");
     const redo = await reverted(revertCommit.id);

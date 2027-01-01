@@ -142,8 +142,7 @@ describe("Learning Goal Dependencies on the copy paths", () => {
         return yield* onFixtureBranch(
           commits.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       })

@@ -156,7 +156,7 @@ describe("the Branch Bar's Change Request", () => {
     run(
       onRework(
         Effect.flatMap(CommitOperationsService, (svc) =>
-          svc.commitDraft({ courseId, name, description: "" })
+          svc.commitDraft({ courseId, message: name })
         )
       )
     );
@@ -206,6 +206,62 @@ describe("the Branch Bar's Change Request", () => {
     expect(
       (await courseBar(seed.course.id, "rework")).changeRequest
     ).toBeNull();
+  });
+});
+
+describe("the Branch Bar's Commit", () => {
+  const conflictOn = (
+    branchId: string,
+    mergedCommitId: string,
+    resolution: "ours" | null
+  ) =>
+    testDb.insert(schema.conflicts).values({
+      branchId,
+      rule: "field",
+      entityKind: "video",
+      lineageId: `lineage-${resolution ?? "open"}`,
+      label: 'Video "welcome"',
+      field: "title",
+      mergedCommitId,
+      resolution,
+    });
+
+  it("lists the uncommitted changes it would Commit", async () => {
+    const seed = await seedWithBranch();
+    expect((await courseBar(seed.course.id, "rework")).uncommitted).toEqual([]);
+
+    await renameVideo(
+      await videoIn(seed.reworkDraft, seed.untouched.lineageId),
+      "welcome, reworked"
+    );
+
+    const bar = await courseBar(seed.course.id, "rework");
+    expect(bar.uncommitted).toHaveLength(1);
+    expect(bar.uncommitted[0]).toContain("welcome, reworked");
+  });
+
+  it("counts the Branch's unresolved Conflicts, which block it", async () => {
+    const seed = await seedWithBranch();
+    expect(
+      (await courseBar(seed.course.id, "rework")).unresolvedConflicts
+    ).toBe(0);
+
+    await conflictOn(seed.branch.id, seed.v1.id, null);
+    await conflictOn(seed.branch.id, seed.v1.id, "ours");
+
+    expect(
+      (await courseBar(seed.course.id, "rework")).unresolvedConflicts
+    ).toBe(1);
+    expect(
+      (await courseBar(seed.course.id, null)).unresolvedConflicts
+    ).toBeNull();
+  });
+
+  it("is offered to whoever may edit the Branch, never on main", async () => {
+    const seed = await seedWithBranch();
+    expect((await courseBar(seed.course.id, "rework")).canCommit).toBe(true);
+    expect((await courseBar(seed.course.id, null)).canCommit).toBe(false);
+    expect((await courseBar(seed.course.id, "main")).canCommit).toBe(false);
   });
 });
 

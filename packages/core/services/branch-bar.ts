@@ -22,6 +22,9 @@ export interface BranchBar {
   readonly readOnly: boolean;
 
   readonly uncommittedChanges: number | null;
+  readonly uncommitted: readonly string[];
+  readonly unresolvedConflicts: number | null;
+  readonly canCommit: boolean;
   readonly commitsAhead: number | null;
   readonly changeRequest: BranchBarChangeRequest | null;
   readonly canRename: boolean;

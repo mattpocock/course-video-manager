@@ -98,8 +98,7 @@ const setup = async () => {
           const versionOps = yield* CommitOperationsService;
           return yield* versionOps.commitDraft({
             courseId: seeded.course.id,
-            name: "v1.0.0",
-            description: "First release",
+            message: "v1.0.0\n\nFirst release",
           });
         })
       )
@@ -220,8 +219,7 @@ describe("clips-during-publish race (#1403)", () => {
           const versionOps = yield* CommitOperationsService;
           return yield* versionOps.commitDraft({
             courseId: course.id,
-            name: "v1.0.0",
-            description: "First release",
+            message: "v1.0.0\n\nFirst release",
           });
         })
       )

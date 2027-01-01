@@ -34,8 +34,7 @@ const commit = (repoId: string) =>
       return yield* onFixtureBranch(
         versionOps.commitDraft({
           courseId: repoId,
-          name: "v1",
-          description: "",
+          message: "v1",
         })
       );
     }).pipe(Effect.provide(Layer.merge(testLayer, ActingUser.test)))

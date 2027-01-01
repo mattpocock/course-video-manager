@@ -223,8 +223,7 @@ const RUN_PATH: Record<
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       }).pipe(Effect.provide(versionLayer))
@@ -238,8 +237,7 @@ const RUN_PATH: Record<
         const { commit } = yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
         yield* Effect.promise(() => landOnMain(testDb, course.id, commit.id));

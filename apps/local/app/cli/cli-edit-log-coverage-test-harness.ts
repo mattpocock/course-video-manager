@@ -158,8 +158,7 @@ export const commitOnMain = (w: World, name: string) =>
     const commits = yield* CommitOperationsService;
     const { commit } = yield* commits.commitDraft({
       courseId: w.courseId,
-      name,
-      description: "",
+      message: name,
     });
     yield* Effect.promise(() => landOnMain(w.db, w.courseId, commit.id));
     return commit;
@@ -246,7 +245,7 @@ export const WRITES: Record<string, Write> = {
   },
   "/rpc/commit/commitDraft": {
     write: call(CommitOperationsService, (c, w) =>
-      c.commitDraft({ courseId: w.courseId, name: "v1", description: "" })
+      c.commitDraft({ courseId: w.courseId, message: "v1" })
     ),
   },
   "/rpc/commit/revertCommit": {

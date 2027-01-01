@@ -62,9 +62,7 @@ const seedTwoCommits = async () => {
   const commit = (name: string) =>
     run(
       Effect.flatMap(CommitOperationsService, (svc) =>
-        onFixtureBranch(
-          svc.commitDraft({ courseId: course.id, name, description: "" })
-        )
+        onFixtureBranch(svc.commitDraft({ courseId: course.id, message: name }))
       )
     ).then(async ({ commit }) => {
       await landOnMain(testDb, course.id, commit.id);

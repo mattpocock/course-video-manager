@@ -1,4 +1,9 @@
 import {
+  commitMessageBody,
+  commitMessageSummary,
+  normalizedCommitMessage,
+} from "./commit-message.js";
+import {
   branches,
   commitParents,
   conflicts,
@@ -27,8 +32,7 @@ import { Effect } from "effect";
 
 export type CommitDraftInput = {
   courseId: string;
-  name: string;
-  description: string;
+  message: string;
 };
 
 export type CopyDraftIntoCommit<A, E> = (
@@ -195,11 +199,13 @@ export const commitDraftThen = <A, E, B, E2>(
           message: `Course ${input.courseId} has no Draft to Commit`,
         });
       }
+      const message = normalizedCommitMessage(input.message);
+      const name = commitMessageSummary(message);
       const sameName = yield* makeDbCall(() =>
         transaction.query.commits.findFirst({
           where: and(
             eq(commits.repoId, input.courseId),
-            eq(commits.name, input.name),
+            eq(commits.name, name),
             ne(commits.commitState, "draft")
           ),
           columns: { id: true },
@@ -208,7 +214,7 @@ export const commitDraftThen = <A, E, B, E2>(
       if (sameName) {
         return yield* new CommitNameTakenError({
           repoId: input.courseId,
-          name: input.name,
+          name,
           existingVersionId: sameName.id,
         });
       }
@@ -221,8 +227,9 @@ export const commitDraftThen = <A, E, B, E2>(
           .insert(commits)
           .values({
             repoId: input.courseId,
-            name: input.name,
-            description: input.description,
+            name,
+            description: commitMessageBody(message),
+            message,
             commitState: "committed",
             madeById: maker.id,
             branchId: on.branch.id,

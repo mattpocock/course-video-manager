@@ -99,8 +99,7 @@ describe("Commit refuses a copy that leaves a table short", () => {
         return yield* onFixtureBranch(
           versionOps.commitDraft({
             courseId: course!.id,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         );
       }).pipe(

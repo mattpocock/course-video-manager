@@ -209,8 +209,7 @@ describe("clearAnimatic", () => {
       yield* onFixtureBranch(
         commits.commitDraft({
           courseId: course.id,
-          name: "v1",
-          description: "",
+          message: "v1",
         })
       );
       const committed = only(

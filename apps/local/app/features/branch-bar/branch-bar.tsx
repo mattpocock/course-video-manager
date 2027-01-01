@@ -18,6 +18,7 @@ import {
   switchHref,
   type BranchBarAddress,
 } from "./branch-href";
+import { CommitBranch, ConflictsChip } from "./commit-branch";
 import { NameYourBranch } from "./name-your-branch";
 import { BranchName } from "./rename-branch";
 import { useBranchBar } from "./use-branch-bar";
@@ -61,6 +62,10 @@ export function BranchBar({
   );
 }
 
+const nextStepIsCommit = (bar: BranchBarData) =>
+  bar.canCommit &&
+  ((bar.uncommittedChanges ?? 0) > 0 || (bar.unresolvedConflicts ?? 0) > 0);
+
 function ChangeRequestAction({ bar }: { bar: BranchBarData }) {
   if (bar.changeRequest !== null) {
     return (
@@ -82,8 +87,31 @@ function ChangeRequestAction({ bar }: { bar: BranchBarData }) {
       branch={bar.branch}
       commitsAhead={bar.commitsAhead ?? 0}
       uncommittedChanges={bar.uncommittedChanges ?? 0}
+      variant={nextStepIsCommit(bar) ? "outline" : "default"}
       className="h-6 px-2 text-xs"
     />
+  );
+}
+
+function BranchWork({ bar }: { bar: BranchBarData }) {
+  const ahead = bar.changeRequest === null ? (bar.commitsAhead ?? 0) : 0;
+  return (
+    <>
+      <span aria-label="Uncommitted changes">
+        {plural(bar.uncommittedChanges ?? 0, "uncommitted change")}
+      </span>
+      <ConflictsChip bar={bar} />
+      {bar.canCommit && <CommitBranch bar={bar} />}
+      {ahead > 0 && (
+        <>
+          <span aria-hidden>·</span>
+          <span aria-label="Commits ahead of main">
+            {plural(ahead, "Commit")} ahead
+          </span>
+        </>
+      )}
+      <ChangeRequestAction bar={bar} />
+    </>
   );
 }
 
@@ -125,21 +153,8 @@ function BranchBarBody({
           Read-only: switch to a Branch to edit
         </span>
       ) : (
-        <span aria-label="Uncommitted changes">
-          {plural(bar.uncommittedChanges ?? 0, "uncommitted change")}
-        </span>
+        <BranchWork bar={bar} />
       )}
-      {!bar.readOnly &&
-        bar.changeRequest === null &&
-        (bar.commitsAhead ?? 0) > 0 && (
-          <>
-            <span aria-hidden>·</span>
-            <span aria-label="Commits ahead of main">
-              {plural(bar.commitsAhead ?? 0, "Commit")} ahead
-            </span>
-          </>
-        )}
-      {!bar.readOnly && <ChangeRequestAction bar={bar} />}
       {bar.readOnly && nameBranch && (
         <NameYourBranch on={{ kind: "course", courseId: bar.courseId }} />
       )}

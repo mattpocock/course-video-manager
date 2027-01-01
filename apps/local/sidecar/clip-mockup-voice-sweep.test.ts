@@ -103,8 +103,7 @@ describe("copying a Version's Clip Mockups", () => {
         Effect.flatMap(CommitOperationsService, (ops) =>
           ops.commitDraft({
             courseId: courseId,
-            name: "v1",
-            description: "",
+            message: "v1",
           })
         )
       )
