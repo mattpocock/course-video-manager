@@ -52,6 +52,9 @@ const barOf = (param: string | null, video: boolean) => {
     commitsAhead: readOnly ? null : (ahead[param ?? ""] ?? 0),
     changeRequest: readOnly ? null : (changeRequests[param ?? ""] ?? null),
     canRename: !readOnly && renamable,
+    canCommit: false,
+    uncommitted: [],
+    unresolvedConflicts: readOnly ? null : 0,
     options: OPTIONS.map((o) => ({
       ...o,
       current: o.param === param,

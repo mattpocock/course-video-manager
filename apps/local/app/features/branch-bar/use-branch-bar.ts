@@ -23,6 +23,9 @@ const BarSchema = Schema.Struct({
   uncommittedChanges: Schema.NullOr(Schema.Number),
   commitsAhead: Schema.NullOr(Schema.Number),
   canRename: Schema.Boolean,
+  uncommitted: Schema.Array(Schema.String),
+  unresolvedConflicts: Schema.NullOr(Schema.Number),
+  canCommit: Schema.Boolean,
   changeRequest: Schema.NullOr(
     Schema.Struct({
       id: Schema.String,

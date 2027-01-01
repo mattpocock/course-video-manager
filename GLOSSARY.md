@@ -94,7 +94,7 @@ How many entities and relations a **Branch**'s **Draft** differs in from its hea
 _Avoid_: Dirty count, Pending changes
 
 **Branch Bar**:
-The strip on every page that edits a Course (the course page, the Video Editor, the **Diagram** and the teleprompter) naming where its edits land: Course · **Branch** · "N **uncommitted changes**" · the Commits ahead of main, with Open **Change Request**, or a link to the Branch's open Change Request · a switcher to the same page on another Branch, keeping the **Video** by **Lineage** where that Branch has it. A Course page names its Branch in its URL (`?branch=<name>`); a Video page reads it from the Video's row. With no Branch, or `?branch=main`, it shows the **Main Branch**'s head **Commit**, read-only, in amber.
+The strip on every page that edits a Course (the course page, the Video Editor, the **Diagram** and the teleprompter) naming where its edits land: Course · **Branch** · "N **uncommitted changes**" · Commit, blocked while the Branch has unresolved **Conflicts** · the Commits ahead of main, with Open **Change Request**, or a link to the Branch's open Change Request · a switcher to the same page on another Branch, keeping the **Video** by **Lineage** where that Branch has it. A Course page names its Branch in its URL (`?branch=<name>`); a Video page reads it from the Video's row. With no Branch, or `?branch=main`, it shows the **Main Branch**'s head **Commit**, read-only, in amber.
 _Avoid_: Branch header, Branch indicator
 
 **Main Branch**:
