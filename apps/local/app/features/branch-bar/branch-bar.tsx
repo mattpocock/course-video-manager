@@ -6,6 +6,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ActionMenuContent } from "@/features/action-menu/action-menu";
+import {
+  ChangeRequestLink,
+  OpenChangeRequest,
+} from "@/features/change-requests/open-change-request";
 import { cn } from "@/lib/utils";
 import {
   branchesPageHref,
@@ -54,6 +58,32 @@ export function BranchBar({
   );
 }
 
+function ChangeRequestAction({ bar }: { bar: BranchBarData }) {
+  if (bar.changeRequest !== null) {
+    return (
+      <ChangeRequestLink
+        courseId={bar.courseId}
+        changeRequest={bar.changeRequest}
+        className="inline-flex max-w-64 items-center gap-1.5 truncate font-medium"
+      >
+        <span className="rounded bg-green-500/15 px-1.5 py-px text-[10px] font-semibold uppercase text-green-700 dark:text-green-400">
+          {bar.changeRequest.state}
+        </span>
+      </ChangeRequestLink>
+    );
+  }
+  if ((bar.commitsAhead ?? 0) === 0) return null;
+  return (
+    <OpenChangeRequest
+      courseId={bar.courseId}
+      branch={bar.branch}
+      commitsAhead={bar.commitsAhead ?? 0}
+      uncommittedChanges={bar.uncommittedChanges ?? 0}
+      className="h-6 px-2 text-xs"
+    />
+  );
+}
+
 function BranchBarBody({
   bar,
   switcher,
@@ -89,6 +119,17 @@ function BranchBarBody({
           {plural(bar.uncommittedChanges ?? 0, "uncommitted change")}
         </span>
       )}
+      {!bar.readOnly &&
+        bar.changeRequest === null &&
+        (bar.commitsAhead ?? 0) > 0 && (
+          <>
+            <span aria-hidden>·</span>
+            <span aria-label="Commits ahead of main">
+              {plural(bar.commitsAhead ?? 0, "Commit")} ahead
+            </span>
+          </>
+        )}
+      {!bar.readOnly && <ChangeRequestAction bar={bar} />}
       {bar.readOnly && nameBranch && (
         <NameYourBranch on={{ kind: "course", courseId: bar.courseId }} />
       )}

@@ -11,6 +11,7 @@ import {
 import { authorize } from "./authorize.server.js";
 import { mainBranchHeadId } from "./branch-lookup.server.js";
 import { branchStatus } from "./branch-status.server.js";
+import { changeRequestsByBranch } from "./change-request-page.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
 import { NotFoundError, UnknownDBServiceError } from "./db-service-errors.js";
 import { DrizzleService, type Database } from "./drizzle-service.server.js";
@@ -71,15 +72,24 @@ const courseNameOf = Effect.fn("courseNameOf")(function* (
   return course.name;
 });
 
-const uncommittedOn = (db: Database, courseId: string, branch: string) =>
-  Effect.map(
-    Effect.provideService(
-      branchStatus(db, courseId),
-      TargetBranch,
-      TargetBranch.named(branch)
-    ),
-    (status) => status.uncommittedChanges
+const statusOn = (db: Database, courseId: string, branch: string) =>
+  Effect.provideService(
+    branchStatus(db, courseId),
+    TargetBranch,
+    TargetBranch.named(branch)
   );
+
+const openChangeRequestOf = (
+  db: Database,
+  courseId: string,
+  branchId: string
+) =>
+  Effect.map(changeRequestsByBranch(db, courseId), (byBranch) => {
+    const cr = byBranch.get(branchId);
+    return cr === undefined || cr.state !== "open"
+      ? null
+      : { id: cr.id, title: cr.title, state: cr.state };
+  });
 
 export const branchBarOfCourse = Effect.fn("branchBarOfCourse")(function* (
   db: Database,
@@ -92,16 +102,19 @@ export const branchBarOfCourse = Effect.fn("branchBarOfCourse")(function* (
   const onMain = param === null || param === MAIN_BRANCH_NAME;
   const readOnly = onMain;
   const branch = param ?? MAIN_BRANCH_NAME;
-  const uncommittedChanges = readOnly
-    ? null
-    : yield* uncommittedOn(db, courseId, branch);
+  const status = readOnly ? null : yield* statusOn(db, courseId, branch);
   const bar: BranchBar = {
     courseId,
     courseName,
     param,
     branch,
     readOnly,
-    uncommittedChanges,
+    uncommittedChanges: status?.uncommittedChanges ?? null,
+    commitsAhead: status?.commitsAhead ?? null,
+    changeRequest:
+      status === null
+        ? null
+        : yield* openChangeRequestOf(db, courseId, status.branchId),
     options: optionsOf(open, onMain ? null : param),
   };
   return bar;

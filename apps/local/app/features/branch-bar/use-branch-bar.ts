@@ -21,6 +21,14 @@ const BarSchema = Schema.Struct({
   branch: Schema.String,
   readOnly: Schema.Boolean,
   uncommittedChanges: Schema.NullOr(Schema.Number),
+  commitsAhead: Schema.NullOr(Schema.Number),
+  changeRequest: Schema.NullOr(
+    Schema.Struct({
+      id: Schema.String,
+      title: Schema.String,
+      state: Schema.Literal("open", "merged", "closed"),
+    })
+  ),
   options: Schema.Array(Option_),
 });
 

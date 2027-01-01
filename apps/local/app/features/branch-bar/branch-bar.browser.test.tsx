@@ -33,7 +33,10 @@ const VIDEO_ON: Record<string, string | null> = {
 };
 
 let uncommitted: Record<string, number> = {};
+let ahead: Record<string, number> = {};
+let changeRequests: Record<string, BranchBarData["changeRequest"]> = {};
 let sent: string[] = [];
+let forms: Record<string, string>[] = [];
 
 const barOf = (param: string | null, video: boolean) => {
   const readOnly = param === "main";
@@ -44,6 +47,8 @@ const barOf = (param: string | null, video: boolean) => {
     branch: param ?? "main",
     readOnly,
     uncommittedChanges: readOnly ? null : (uncommitted[param ?? ""] ?? 0),
+    commitsAhead: readOnly ? null : (ahead[param ?? ""] ?? 0),
+    changeRequest: readOnly ? null : (changeRequests[param ?? ""] ?? null),
     options: OPTIONS.map((o) => ({
       ...o,
       current: o.param === param,
@@ -65,7 +70,10 @@ const raise = (param: string | null) => {
 beforeEach(async () => {
   await page.viewport(1280, 800);
   uncommitted = {};
+  ahead = {};
+  changeRequests = {};
   sent = [];
+  forms = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(String(input), "http://localhost");
     sent.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
@@ -159,6 +167,24 @@ function open(
         },
       },
       ...extra,
+      {
+        path: "/courses/:courseId/branches",
+        action: async ({ request }) => {
+          const form = Object.fromEntries(
+            [...(await request.formData())].map(([k, v]) => [k, String(v)])
+          );
+          forms.push(form);
+          if ((form.title ?? "") === "") {
+            return { error: "A Change Request needs a title." };
+          }
+          changeRequests[form.name ?? ""] = {
+            id: "cr-1",
+            title: form.title ?? "",
+            state: "open",
+          };
+          return { error: null };
+        },
+      },
     ],
     { initialEntries: [path] }
   );
@@ -339,5 +365,105 @@ describe("the switcher", () => {
     await expect
       .element(page.getByRole("heading", { name: `Branches of ${COURSE}` }))
       .toBeVisible();
+  });
+});
+
+describe("the Change Request", () => {
+  it("is offered once the Branch has Commits ahead, and opening one links the bar to it", async () => {
+    ahead = { rework: 2 };
+    const router = open(`/courses/${COURSE}?branch=rework`);
+    await expect
+      .element(bar().getByLabelText("Commits ahead of main"))
+      .toHaveTextContent("2 Commits ahead");
+
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    const dialog = page.getByRole("dialog");
+    await expect
+      .element(dialog.getByRole("heading"))
+      .toHaveTextContent('Open a Change Request for "rework"');
+    await expect.element(dialog).toHaveTextContent("2 Commits");
+    await userEvent.fill(dialog.getByLabelText("Title"), "Rework the intro");
+    await userEvent.fill(dialog.getByLabelText("Description"), "Tighter.");
+    await userEvent.click(dialog.getByRole("button", { name: "Open" }));
+
+    await expect
+      .element(bar().getByRole("link", { name: /Rework the intro/ }))
+      .toHaveAttribute("href", `/courses/${COURSE}/change-requests/cr-1`);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(forms).toEqual([
+      {
+        intent: "open-change-request",
+        name: "rework",
+        title: "Rework the intro",
+        description: "Tighter.",
+      },
+    ]);
+    expect(router.state.location.pathname).toBe(`/courses/${COURSE}`);
+  });
+
+  it("shows a refusal in the dialog", async () => {
+    ahead = { rework: 1 };
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    const dialog = page.getByRole("dialog");
+    await userEvent.click(dialog.getByRole("button", { name: "Open" }));
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent("needs a title");
+  });
+
+  it("warns that uncommitted changes aren't in it", async () => {
+    ahead = { rework: 2 };
+    uncommitted = { rework: 1 };
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    await expect
+      .element(page.getByRole("dialog"))
+      .toHaveTextContent(
+        "1 uncommitted change isn't in this Change Request. Commit it first, or it stays on the Branch."
+      );
+  });
+
+  it("isn't offered with nothing ahead of main, nor on main", async () => {
+    open(`/courses/${COURSE}?branch=rework`);
+    await expect.element(count()).toBeVisible();
+    expect(
+      bar().getByRole("button", { name: "Open Change Request" }).elements()
+    ).toHaveLength(0);
+    expect(
+      bar().getByLabelText("Commits ahead of main").elements()
+    ).toHaveLength(0);
+    cleanup();
+
+    open(`/courses/${COURSE}?branch=main`);
+    await expect.element(bar()).toHaveTextContent("Read-only");
+    expect(
+      bar().getByRole("button", { name: "Open Change Request" }).elements()
+    ).toHaveLength(0);
+  });
+
+  it("once open, the bar links to it in place of the Commits-ahead count", async () => {
+    ahead = { rework: 2 };
+    changeRequests = {
+      rework: { id: "cr-7", title: "Shorter intro", state: "open" },
+    };
+    open("/videos/video-on-rework/edit");
+    const link = bar().getByRole("link", { name: /Shorter intro/ });
+    await expect
+      .element(link)
+      .toHaveAttribute("href", `/courses/${COURSE}/change-requests/cr-7`);
+    await expect.element(link).toHaveTextContent("open");
+    expect(
+      bar().getByRole("button", { name: "Open Change Request" }).elements()
+    ).toHaveLength(0);
+    expect(
+      bar().getByLabelText("Commits ahead of main").elements()
+    ).toHaveLength(0);
   });
 });

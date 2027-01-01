@@ -1,7 +1,15 @@
+import type { ChangeRequestState } from "./change-request-page.js";
+
 export interface BranchBarOption {
   readonly param: string | null;
   readonly label: string;
   readonly current: boolean;
+}
+
+export interface BranchBarChangeRequest {
+  readonly id: string;
+  readonly title: string;
+  readonly state: ChangeRequestState;
 }
 
 export interface BranchBar {
@@ -14,6 +22,8 @@ export interface BranchBar {
   readonly readOnly: boolean;
 
   readonly uncommittedChanges: number | null;
+  readonly commitsAhead: number | null;
+  readonly changeRequest: BranchBarChangeRequest | null;
   readonly options: readonly BranchBarOption[];
 }
 
