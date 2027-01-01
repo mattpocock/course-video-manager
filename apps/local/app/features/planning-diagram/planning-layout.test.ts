@@ -78,7 +78,7 @@ describe("columnLayout", () => {
 
 describe("lessonSpots", () => {
   const options = {
-    size: { w: 400, h: 200 },
+    size: () => ({ w: 400, h: 200 }),
     gap: 40,
     freeSpace: { x: 2000, y: 0 },
   };

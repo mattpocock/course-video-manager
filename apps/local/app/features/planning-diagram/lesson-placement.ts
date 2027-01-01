@@ -5,13 +5,14 @@ import type {
   PlanningLesson,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { lessonBoxes } from "./canvas-facts";
+import { goalBoxes, lessonBoxes } from "./canvas-facts";
+import { lessonBoxHolding } from "./goal-spots-in-lessons";
 import { GOAL_BOX_HEIGHT, GOAL_BOX_WIDTH } from "./learning-goal-shape-type";
 import {
   LESSON_BOX_HEIGHT,
   LESSON_BOX_WIDTH,
   LESSON_SHAPE_TYPE,
-  isLessonShape,
+  lessonVideosHeight,
 } from "./lesson-shape-type";
 import { lessonInterior, type Point } from "./planning-layout";
 
@@ -46,6 +47,26 @@ interface LessonCanvas {
   moveBoxesQuietly: (positions: Map<string, Point>) => void;
   placedHeight: (goalId: string) => number | undefined;
   onceBoxesFit: (run: () => void) => void;
+  videoCount: (lessonId: string) => number;
+}
+
+export function boxSizesHolding(
+  editor: Editor,
+  goals: readonly PlanningGoal[],
+  videoCount: (lessonId: string) => number
+) {
+  const boxes = goalBoxes(editor);
+  return (lessonId: string) =>
+    lessonBoxHolding(
+      boxes
+        .filter(
+          (box) =>
+            goals.find((g) => g.id === box.props.goalId)?.lessonId === lessonId
+        )
+        .map((box) => box.props),
+      { w: LESSON_BOX_WIDTH, h: LESSON_BOX_HEIGHT },
+      lessonVideosHeight(videoCount(lessonId))
+    );
 }
 
 const NEW_LESSON_TITLE = "New lesson";
@@ -113,6 +134,10 @@ function placeLessonWithGoals(
     y: centre.y - LESSON_BOX_HEIGHT / 2,
   };
   const first = lessonInterior(goalIds, origin, LESSON_INTERIOR);
+  const goalsOnly = lessonInterior(goalIds, origin, {
+    ...LESSON_INTERIOR,
+    minSize: { w: 0, h: 0 },
+  });
   const shapeId = lessonBoxShapeId(lesson);
   const id = editor.getShape(shapeId) ? createShapeId() : shapeId;
   editor.markHistoryStoppingPoint("planning: place lesson");
@@ -126,7 +151,12 @@ function placeLessonWithGoals(
         lessonId: lesson.id,
         seenTitle: lesson.title,
         sectionId: lesson.sectionId,
-        ...first.size,
+        w: first.size.w,
+        h: Math.max(
+          first.size.h,
+          Math.max(LESSON_INTERIOR.header, goalsOnly.size.h) +
+            lessonVideosHeight(canvas.videoCount(lesson.id))
+        ),
       },
     });
     for (const goal of goals) {
@@ -145,17 +175,6 @@ function placeLessonWithGoals(
       canvas.placedHeight
     );
     canvas.moveBoxesQuietly(fitted.positions);
-    const box = editor.getShape(id);
-    if (!isLessonShape(box)) return;
-    editor.run(
-      () =>
-        editor.updateShape({
-          id,
-          type: LESSON_SHAPE_TYPE,
-          props: { h: Math.max(box.props.h, fitted.size.h) },
-        }),
-      { history: "ignore" }
-    );
   });
   return id;
 }

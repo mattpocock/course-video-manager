@@ -147,9 +147,6 @@ function placeStrays(
   for (const [lessonId, goals] of strays) {
     const target = boxes.get(lessonId);
     if (!target) continue;
-    const h = placed.lessonHeights.get(lessonId);
-    if (h !== undefined)
-      editor.updateShape({ id: target.id, type: target.type, props: { h } });
     for (const goal of goals) {
       const at = placed.goals.get(goal.props.goalId);
       if (at) editor.updateShape({ id: goal.id, type: goal.type, ...at });

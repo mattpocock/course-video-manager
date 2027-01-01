@@ -123,7 +123,7 @@ const lessonBoxAround = (lessonId: string, goalId: string) => {
         type: LESSON_SHAPE_TYPE,
         x: centre.x - 200,
         y: centre.y - 100,
-        props: { lessonId, seenTitle: lessonId, sectionId: "", w: 400, h: 200 },
+        props: { lessonId, seenTitle: lessonId, sectionId: "", w: 400, h: 400 },
       }),
     { history: "ignore" }
   );
@@ -269,6 +269,9 @@ describe("swapping two Learning Goals on the canvas", () => {
 
   it("each lands in the other's Lesson box, and stays there", async () => {
     const { store } = await open();
+    const farC = boxOf("c");
+    editor.updateShape({ id: farC.id, type: farC.type, x: 2000, y: 0 });
+    await settled();
     lessonBoxAround("lesson-1", "a");
     lessonBoxAround("lesson-2", "c");
     await settled();

@@ -41,12 +41,7 @@ import {
   createDescriptionVisibility,
   type DescriptionVisibility,
 } from "./goal-descriptions";
-import {
-  LESSON_BOX_HEIGHT,
-  LESSON_BOX_WIDTH,
-  LESSON_SHAPE_TYPE,
-  isLessonShape,
-} from "./lesson-shape-type";
+import { LESSON_SHAPE_TYPE, isLessonShape } from "./lesson-shape-type";
 import { attachLessonBoxUpkeep } from "./lesson-box-upkeep";
 import { attachArrowBends } from "./goal-arrow-bends";
 import { takeOffBoxesOfGoneRows as takeOffGoneBoxes } from "./gone-row-boxes";
@@ -55,7 +50,11 @@ import {
   removeBoxesFreeingLessonGoals,
 } from "./lesson-deletion";
 import { createLessonOrdering } from "./lesson-ordering";
-import { createLessonPlacing, relabelSavedLessons } from "./lesson-placement";
+import {
+  boxSizesHolding,
+  createLessonPlacing,
+  relabelSavedLessons,
+} from "./lesson-placement";
 import type { LessonVideos } from "./lesson-videos";
 import { keepLessonBoxesBehind } from "./lesson-layer";
 import { attachLessonMembership } from "./lesson-membership";
@@ -453,13 +452,19 @@ export function createPlanningRuntime(
       moveBoxesQuietly,
       placedHeight,
       onceBoxesFit,
+      videoCount: (lessonId) => deps.videos.of(lessonId).length,
     }),
     placeMissingLessons() {
       const missing = drift.get().unplacedLessons;
       if (missing.length === 0) return;
       editor.markHistoryStoppingPoint("planning: place missing lessons");
+      const sizeOf = boxSizesHolding(
+        editor,
+        state.get().goals,
+        (lessonId) => deps.videos.of(lessonId).length
+      );
       const spots = lessonSpots(missing, {
-        size: { w: LESSON_BOX_WIDTH, h: LESSON_BOX_HEIGHT },
+        size: sizeOf,
         gap: SPACING.columnGap / 2,
         freeSpace: rightOfContent(),
         sectionGoals: sectionGoalsBounds,
@@ -481,8 +486,7 @@ export function createPlanningRuntime(
               lessonId: target.id,
               seenTitle: target.title,
               sectionId: target.sectionId,
-              w: LESSON_BOX_WIDTH,
-              h: LESSON_BOX_HEIGHT,
+              ...sizeOf(target.id),
             },
           });
           return id;
