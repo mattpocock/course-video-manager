@@ -153,3 +153,52 @@ describe("cvm commit parents", () => {
     ]);
   });
 });
+
+describe("cvm branch rename", () => {
+  it("renames an open Branch, keeping its id, and refuses main and a taken name (exit 3)", async () => {
+    const created = await run([
+      "branch",
+      "create",
+      "--course",
+      s.courseAId,
+      "rework",
+    ]);
+    const branchId = idIn(created.stdout);
+    await run(["branch", "create", "--course", s.courseAId, "fix-typos"]);
+
+    const renamed = await run([
+      "branch",
+      "rename",
+      "--course",
+      s.courseAId,
+      "rework",
+      "rework-v2",
+    ]);
+    expect(renamed.stderr).toBe("");
+    expect(renamed.exitCode).toBe(0);
+    expect(JSON.parse(renamed.stdout)).toMatchObject({
+      id: branchId,
+      name: "rework-v2",
+      state: "open",
+    });
+
+    const taken = await run([
+      "branch",
+      "rename",
+      "--course",
+      s.courseAId,
+      "rework-v2",
+      "fix-typos",
+    ]);
+    expect(taken.exitCode).toBe(3);
+    const main = await run([
+      "branch",
+      "rename",
+      "--course",
+      s.courseAId,
+      "main",
+      "trunk",
+    ]);
+    expect(main.exitCode).toBe(3);
+  });
+});

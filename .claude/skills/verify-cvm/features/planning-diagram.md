@@ -63,7 +63,8 @@ colours) is saved per Course in `planning_diagram`.
   Lesson has no box. A goal box is never a child shape of a Lesson box; a
   goal in a Lesson with a box has its position relative to the box, so
   dragging a Lesson box moves only the box and writes its position and its
-  goals' (resizing it moves nothing; alt-drag copies only the box). Making, placing, moving or resizing a Lesson box, or its
+  goals' (resizing it moves nothing; alt-drag makes a new Lesson, same title and
+  Section, with a box of its own and none of the goals). Making, placing, moving or resizing a Lesson box, or its
   automatic grow, puts a goal whose centre it alone now covers in that Lesson,
   and a goal of its Lesson the box leaves behind leaves it, staying where it
   is. A goal moved to

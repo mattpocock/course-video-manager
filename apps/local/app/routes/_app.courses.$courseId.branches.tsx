@@ -31,6 +31,11 @@ const BranchForm = Schema.Union(
     person: Name,
   }),
   Schema.Struct({
+    intent: Schema.Literal("rename"),
+    name: Name,
+    newName: Name,
+  }),
+  Schema.Struct({
     intent: Schema.Literal("open-change-request"),
     name: Name,
     title: Schema.String,
@@ -61,6 +66,9 @@ export const action = makeAction({
             TargetBranch,
             TargetBranch.named(form.name)
           );
+          break;
+        case "rename":
+          yield* branches.renameBranch(courseId, form.name, form.newName);
           break;
         case "add-editor":
           yield* branches.addBranchEditor(courseId, form.name, form.person);

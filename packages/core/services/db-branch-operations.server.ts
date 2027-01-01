@@ -95,6 +95,35 @@ const insertedRow = <A>(insert: () => Promise<A[]>) =>
       : Effect.succeed(row)
   );
 
+const refuseNewName = Effect.fn("refuseNewName")(function* (
+  tx: Database,
+  courseId: string,
+  name: string
+) {
+  if (name === MAIN_BRANCH_NAME) {
+    return yield* branchRefused(tx, courseId, name, "reserved-name");
+  }
+  if (!BRANCH_NAME.test(name)) {
+    return yield* branchRefused(tx, courseId, name, "invalid-name");
+  }
+  yield* lockCourseForVersionMutation(tx, courseId);
+  const [taken] = yield* tryDb(() =>
+    tx
+      .select({ id: branches.id })
+      .from(branches)
+      .where(
+        and(
+          eq(branches.courseId, courseId),
+          eq(branches.name, name),
+          eq(branches.state, "open")
+        )
+      )
+  );
+  if (taken !== undefined) {
+    return yield* branchRefused(tx, courseId, name, "name-taken");
+  }
+});
+
 export const createBranchOperations = (db: Database) => {
   const listBranches = Effect.fn("listBranches")(function* (courseId: string) {
     yield* authorize(db, "course.read", courseId);
@@ -143,28 +172,7 @@ export const createBranchOperations = (db: Database) => {
     return yield* withDbTransaction(db, (tx) =>
       Effect.gen(function* () {
         yield* authorize(tx, "branch.create", courseId);
-        if (name === MAIN_BRANCH_NAME) {
-          return yield* branchRefused(tx, courseId, name, "reserved-name");
-        }
-        if (!BRANCH_NAME.test(name)) {
-          return yield* branchRefused(tx, courseId, name, "invalid-name");
-        }
-        yield* lockCourseForVersionMutation(tx, courseId);
-        const [taken] = yield* tryDb(() =>
-          tx
-            .select({ id: branches.id })
-            .from(branches)
-            .where(
-              and(
-                eq(branches.courseId, courseId),
-                eq(branches.name, name),
-                eq(branches.state, "open")
-              )
-            )
-        );
-        if (taken !== undefined) {
-          return yield* branchRefused(tx, courseId, name, "name-taken");
-        }
+        yield* refuseNewName(tx, courseId, name);
         const headId = yield* mainBranchHeadId(tx, courseId);
         const branch = yield* insertedRow(() =>
           tx
@@ -241,6 +249,50 @@ export const createBranchOperations = (db: Database) => {
           kind: "branch",
           id: branch.id,
           action: "delete",
+        });
+        return yield* viewOf(tx, branch.id);
+      })
+    );
+  });
+
+  const renameBranch = Effect.fn("renameBranch")(function* (
+    courseId: string,
+    name: string,
+    newName: string
+  ) {
+    return yield* withDbTransaction(db, (tx) =>
+      Effect.gen(function* () {
+        yield* authorize(tx, "course.read", courseId);
+        if (name === MAIN_BRANCH_NAME) {
+          return yield* branchRefused(tx, courseId, name, "main-renamed");
+        }
+        yield* lockCourseForVersionMutation(tx, courseId);
+        const { branch } = yield* openBranchNamed(tx, courseId, name);
+        yield* authorizeBranch(tx, "branch.rename", branch);
+        if (newName === name) return yield* viewOf(tx, branch.id);
+        yield* refuseNewName(tx, courseId, newName);
+        yield* tryDb(() =>
+          tx
+            .update(branches)
+            .set({ name: newName })
+            .where(eq(branches.id, branch.id))
+        );
+        yield* tryDb(() =>
+          tx
+            .update(commits)
+            .set({ name: newName })
+            .where(
+              and(
+                eq(commits.branchId, branch.id),
+                eq(commits.commitState, "draft")
+              )
+            )
+        );
+        yield* recordEdit(tx, {
+          kind: "branch",
+          id: branch.id,
+          action: "update",
+          note: `renamed from "${name}"`,
         });
         return yield* viewOf(tx, branch.id);
       })
@@ -388,6 +440,7 @@ export const createBranchOperations = (db: Database) => {
     getBranch,
     createBranch,
     deleteBranch,
+    renameBranch,
     addBranchEditor,
     removeBranchEditor,
     getBranchStatus,

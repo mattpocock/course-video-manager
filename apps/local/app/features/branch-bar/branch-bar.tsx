@@ -1,4 +1,5 @@
-import { ChevronDown, GitBranch, Lock, Settings2 } from "lucide-react";
+import { useCallback, useState } from "react";
+import { ChevronDown, GitBranch, Lock, Pencil, Settings2 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { BranchBar as BranchBarData } from "@cvm/core/services/branch-bar";
 import {
@@ -6,6 +7,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ActionMenuContent } from "@/features/action-menu/action-menu";
+import {
+  ChangeRequestLink,
+  OpenChangeRequest,
+} from "@/features/change-requests/open-change-request";
 import { cn } from "@/lib/utils";
 import {
   branchesPageHref,
@@ -14,6 +19,7 @@ import {
   type BranchBarAddress,
 } from "./branch-href";
 import { NameYourBranch } from "./name-your-branch";
+import { BranchName } from "./rename-branch";
 import { useBranchBar } from "./use-branch-bar";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -48,9 +54,36 @@ export function BranchBar({
           bar={bar}
           switcher={switcher}
           nameBranch={address.kind === "course"}
+          movesAddress={address.kind === "course"}
         />
       )}
     </div>
+  );
+}
+
+function ChangeRequestAction({ bar }: { bar: BranchBarData }) {
+  if (bar.changeRequest !== null) {
+    return (
+      <ChangeRequestLink
+        courseId={bar.courseId}
+        changeRequest={bar.changeRequest}
+        className="inline-flex max-w-64 items-center gap-1.5 truncate font-medium"
+      >
+        <span className="rounded bg-green-500/15 px-1.5 py-px text-[10px] font-semibold uppercase text-green-700 dark:text-green-400">
+          {bar.changeRequest.state}
+        </span>
+      </ChangeRequestLink>
+    );
+  }
+  if ((bar.commitsAhead ?? 0) === 0) return null;
+  return (
+    <OpenChangeRequest
+      courseId={bar.courseId}
+      branch={bar.branch}
+      commitsAhead={bar.commitsAhead ?? 0}
+      uncommittedChanges={bar.uncommittedChanges ?? 0}
+      className="h-6 px-2 text-xs"
+    />
   );
 }
 
@@ -58,13 +91,17 @@ function BranchBarBody({
   bar,
   switcher,
   nameBranch,
+  movesAddress,
 }: {
   bar: BranchBarData;
   switcher: boolean;
   nameBranch: boolean;
+  movesAddress: boolean;
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [renaming, setRenaming] = useState(false);
+  const doneRenaming = useCallback(() => setRenaming(false), []);
   return (
     <>
       <Link
@@ -74,10 +111,13 @@ function BranchBarBody({
         {bar.courseName}
       </Link>
       <span aria-hidden>·</span>
-      <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-        <GitBranch className="size-3.5" aria-hidden />
-        <span aria-label="Branch">{bar.branch}</span>
-      </span>
+      <BranchName
+        bar={bar}
+        editing={renaming}
+        onEdit={() => setRenaming(true)}
+        onDone={doneRenaming}
+        movesAddress={movesAddress}
+      />
       <span aria-hidden>·</span>
       {bar.readOnly ? (
         <span className="inline-flex items-center gap-1">
@@ -89,6 +129,17 @@ function BranchBarBody({
           {plural(bar.uncommittedChanges ?? 0, "uncommitted change")}
         </span>
       )}
+      {!bar.readOnly &&
+        bar.changeRequest === null &&
+        (bar.commitsAhead ?? 0) > 0 && (
+          <>
+            <span aria-hidden>·</span>
+            <span aria-label="Commits ahead of main">
+              {plural(bar.commitsAhead ?? 0, "Commit")} ahead
+            </span>
+          </>
+        )}
+      {!bar.readOnly && <ChangeRequestAction bar={bar} />}
       {bar.readOnly && nameBranch && (
         <NameYourBranch on={{ kind: "course", courseId: bar.courseId }} />
       )}
@@ -110,6 +161,15 @@ function BranchBarBody({
                   void navigate(switchHref(bar, option, pathname)),
               })),
               edit: [
+                ...(bar.canRename
+                  ? [
+                      {
+                        label: "Rename Branch",
+                        icon: Pencil,
+                        onSelect: () => setRenaming(true),
+                      },
+                    ]
+                  : []),
                 {
                   label: "Manage Branches",
                   icon: Settings2,

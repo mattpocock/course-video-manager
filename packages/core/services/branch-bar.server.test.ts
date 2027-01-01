@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import * as schema from "../db/schema.js";
 import { branchBarOfCourse, branchBarOfVideo } from "./branch-bar.server.js";
 import { createBranchOperations } from "./db-branch-operations.server.js";
+import { CommitOperationsService } from "./db-commit-operations.server.js";
 import { LessonSectionOperationsService } from "./db-lesson-section-operations.server.js";
 import { TargetBranch } from "./target-branch.js";
 import { FIXTURE_BRANCH } from "../test-utils/fixture-branch.js";
@@ -96,6 +97,13 @@ describe("the Branch Bar of a Course page", () => {
     ).toBeNull();
   });
 
+  it("offers Rename on a Branch its viewer owns, never on main", async () => {
+    const seed = await seedWithBranch();
+    expect((await courseBar(seed.course.id, "rework")).canRename).toBe(true);
+    expect((await courseBar(seed.course.id, null)).canRename).toBe(false);
+    expect((await courseBar(seed.course.id, "main")).canRename).toBe(false);
+  });
+
   it("with no parameter shows main's head Commit read-only, with no count, whatever another Branch's Draft holds", async () => {
     const seed = await seedWithBranch();
     await renameVideo(seed.untouched.id, "renamed on another Branch's Draft");
@@ -138,6 +146,66 @@ describe("the Branch Bar of a Course page", () => {
     expect(Exit.isFailure(exit) && JSON.stringify(exit.cause)).toContain(
       "BranchRefusedError"
     );
+  });
+});
+
+describe("the Branch Bar's Change Request", () => {
+  const onRework = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.provideService(effect, TargetBranch, TargetBranch.named("rework"));
+  const commitRework = (courseId: string, name: string) =>
+    run(
+      onRework(
+        Effect.flatMap(CommitOperationsService, (svc) =>
+          svc.commitDraft({ courseId, name, description: "" })
+        )
+      )
+    );
+  const ops = () => createBranchOperations(testDb);
+
+  it("counts the Commits ahead of main, and has no Change Request until one is opened", async () => {
+    const seed = await seedWithBranch();
+    expect(await courseBar(seed.course.id, "rework")).toMatchObject({
+      commitsAhead: 0,
+      changeRequest: null,
+    });
+
+    await renameVideo(
+      await videoIn(seed.reworkDraft, seed.untouched.lineageId),
+      "welcome, reworked"
+    );
+    await commitRework(seed.course.id, "rework it");
+
+    expect(await courseBar(seed.course.id, "rework")).toMatchObject({
+      commitsAhead: 1,
+      changeRequest: null,
+    });
+    expect(await courseBar(seed.course.id, null)).toMatchObject({
+      commitsAhead: null,
+      changeRequest: null,
+    });
+  });
+
+  it("links the Branch's open Change Request, and drops it once it is closed", async () => {
+    const seed = await seedWithBranch();
+    await renameVideo(
+      await videoIn(seed.reworkDraft, seed.untouched.lineageId),
+      "welcome, reworked"
+    );
+    await commitRework(seed.course.id, "rework it");
+    const cr = await run(
+      onRework(ops().openChangeRequest(seed.course.id, "Rework the intro", ""))
+    );
+
+    expect((await courseBar(seed.course.id, "rework")).changeRequest).toEqual({
+      id: cr.id,
+      title: "Rework the intro",
+      state: "open",
+    });
+
+    await run(ops().closeChangeRequest(cr.id));
+    expect(
+      (await courseBar(seed.course.id, "rework")).changeRequest
+    ).toBeNull();
   });
 });
 

@@ -9,6 +9,7 @@ export const ACTIONS = [
   "branch.create",
   "branch.edit",
   "branch.delete",
+  "branch.rename",
   "branch.editor.manage",
   "members.manage",
   "course.settings.manage",
@@ -36,6 +37,7 @@ const COURSE_ACTIONS = {
   "branch.create": "member",
   "branch.edit": "member",
   "branch.delete": "member",
+  "branch.rename": "member",
   "branch.editor.manage": "member",
 } as const satisfies Record<string, CourseNeed>;
 
@@ -135,7 +137,7 @@ export type BranchRole = "owner" | "editor" | null;
 
 export type BranchAction = Extract<
   Action,
-  "branch.edit" | "branch.delete" | "branch.editor.manage"
+  "branch.edit" | "branch.delete" | "branch.rename" | "branch.editor.manage"
 >;
 
 export const decideOnBranch = (

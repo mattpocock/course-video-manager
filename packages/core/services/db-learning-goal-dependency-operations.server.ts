@@ -388,11 +388,111 @@ const createLearningGoalDependencyOperations = (db: Database) => {
     return refusedLoops;
   });
 
+  const swapLearningGoals = Effect.fn("swapLearningGoals")(function* (
+    aId: string,
+    bId: string
+  ) {
+    const a = yield* goalRow(aId);
+    const b = yield* goalRow(bId);
+    yield* requireDraftForLearningGoal(db, aId);
+    if (a.versionId !== b.versionId) {
+      return yield* new LearningGoalDependencyCrossVersionError({
+        dependentId: aId,
+        prerequisiteId: bId,
+      });
+    }
+    for (const goal of [a, b]) {
+      if (!isLive(goal)) {
+        return yield* new LearningGoalArchivedError({
+          learningGoalId: goal.id,
+        });
+      }
+    }
+    if (aId === bId) return;
+    const places = yield* makeDbCall(() =>
+      db
+        .select({
+          id: learningGoals.id,
+          lessonId: learningGoals.lessonId,
+          order: learningGoals.order,
+        })
+        .from(learningGoals)
+        .where(or(eq(learningGoals.id, aId), eq(learningGoals.id, bId)))
+    );
+    const placeOf = (id: string) => places.find((p) => p.id === id);
+    for (const [id, other] of [
+      [aId, bId],
+      [bId, aId],
+    ] as const) {
+      const theirs = placeOf(other);
+      if (!theirs) continue;
+      yield* makeDbCall(() =>
+        db
+          .update(learningGoals)
+          .set({ lessonId: theirs.lessonId, order: theirs.order })
+          .where(eq(learningGoals.id, id))
+      );
+      yield* recordEdit(db, { kind: "learning-goal", id, action: "move" });
+    }
+    const touching = or(
+      eq(learningGoalDependencies.dependentId, aId),
+      eq(learningGoalDependencies.prerequisiteId, aId),
+      eq(learningGoalDependencies.dependentId, bId),
+      eq(learningGoalDependencies.prerequisiteId, bId)
+    );
+    const own = yield* makeDbCall(() =>
+      db
+        .select({
+          dependentId: learningGoalDependencies.dependentId,
+          prerequisiteId: learningGoalDependencies.prerequisiteId,
+        })
+        .from(learningGoalDependencies)
+        .where(touching)
+    );
+    const swapped = (id: string) => (id === aId ? bId : id === bId ? aId : id);
+    const keyOf = (d: GoalDependencyEdge) =>
+      `${d.prerequisiteId}\u0000${d.dependentId}`;
+    const after = own.map((d) => ({
+      dependentId: swapped(d.dependentId),
+      prerequisiteId: swapped(d.prerequisiteId),
+    }));
+    const beforeKeys = new Set(own.map(keyOf));
+    const afterKeys = new Set(after.map(keyOf));
+    const removed = own.filter((d) => !afterKeys.has(keyOf(d)));
+    const added = after.filter((d) => !beforeKeys.has(keyOf(d)));
+    for (const d of removed) {
+      yield* makeDbCall(() =>
+        db
+          .delete(learningGoalDependencies)
+          .where(
+            and(
+              eq(learningGoalDependencies.dependentId, d.dependentId),
+              eq(learningGoalDependencies.prerequisiteId, d.prerequisiteId)
+            )
+          )
+      );
+    }
+    if (added.length > 0) {
+      yield* makeDbCall(() =>
+        db.insert(learningGoalDependencies).values(added)
+      );
+    }
+    for (const [edges, action] of [
+      [removed, "delete"],
+      [added, "create"],
+    ] as const) {
+      for (const id of new Set(edges.map((d) => d.dependentId))) {
+        yield* recordEdit(db, { kind: "learning-goal-dependency", id, action });
+      }
+    }
+  });
+
   return {
     listDependencies,
     getVersionGraph,
     addDependency,
     removeDependency,
+    swapLearningGoals,
     dropLoopsAfterRestore,
   };
 };
@@ -414,6 +514,7 @@ export class LearningGoalDependencyOperationsService extends Effect.Service<Lear
       return transactionalizeWrites(db, createDependencyServiceOperations, [
         "addDependency",
         "removeDependency",
+        "swapLearningGoals",
       ]);
     }),
   }

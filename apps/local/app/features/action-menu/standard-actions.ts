@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Archive,
   ArchiveRestore,
   ArrowDown,
@@ -40,6 +41,7 @@ export const STANDARD_ACTIONS = {
   moveUp: { label: "Move Up", icon: ArrowUp },
   moveDown: { label: "Move Down", icon: ArrowDown },
   moveTo: { label: "Move to", icon: ArrowRightLeft },
+  swap: { label: "Swap", icon: ArrowLeftRight },
   /** run */
   export: { label: "Export", icon: Download },
   /** copy — "Copy <Thing>" puts <Thing> on the clipboard, nothing else. */

@@ -267,6 +267,63 @@ describe("writePlanningGoal", () => {
     }).pipe(Effect.provide(testLayer))
   );
 
+  it.effect(
+    "swaps two goals: each takes the other's Lesson and dependencies",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() =>
+          testDb
+            .update(schema.learningGoals)
+            .set({ lessonId: "l2" })
+            .where(eq(schema.learningGoals.id, "b"))
+        );
+        yield* Effect.flatMap(LearningGoalDependencyOperationsService, (d) =>
+          d.addDependency("b", "a")
+        );
+
+        expect(
+          yield* writePlanningGoal("course-1", {
+            type: "swap",
+            goalId: "a",
+            otherGoalId: "b",
+          })
+        ).toEqual({ ok: true });
+
+        expect((yield* row("a"))?.lessonId).toBe("l2");
+        expect((yield* row("b"))?.lessonId).toBe("l1");
+        const { seed } = yield* loadPlanningSeed("course-1", FIXTURE_BRANCH);
+        expect(seed.dependencies).toEqual([
+          { prerequisiteId: "b", dependentId: "a" },
+        ]);
+      }).pipe(Effect.provide(testLayer))
+  );
+
+  it.effect("refuses to swap with a goal deleted elsewhere", () =>
+    Effect.gen(function* () {
+      yield* Effect.promise(() =>
+        testDb
+          .update(schema.learningGoals)
+          .set({ archived: true })
+          .where(eq(schema.learningGoals.id, "b"))
+      );
+
+      for (const [goalId, otherGoalId] of [
+        ["a", "b"],
+        ["b", "a"],
+        ["a", "never-existed"],
+      ] as const) {
+        expect(
+          yield* writePlanningGoal("course-1", {
+            type: "swap",
+            goalId,
+            otherGoalId,
+          })
+        ).toEqual({ ok: false, refused: CHANGED_ELSEWHERE });
+      }
+      expect((yield* row("a"))?.lessonId).toBe("l1");
+    }).pipe(Effect.provide(testLayer))
+  );
+
   it.effect("refuses to put a goal in a Lesson deleted elsewhere", () =>
     Effect.gen(function* () {
       yield* Effect.flatMap(LessonSectionOperationsService, (lessons) =>

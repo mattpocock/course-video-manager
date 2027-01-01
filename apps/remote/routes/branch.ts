@@ -38,6 +38,10 @@ export const branchRoutes = (runtime: RemoteRuntime) =>
       forward(runtime, BranchOperationsService, "deleteBranch", "branch.delete")
     )
     .post(
+      "/renameBranch",
+      forward(runtime, BranchOperationsService, "renameBranch", "branch.rename")
+    )
+    .post(
       "/addBranchEditor",
       forward(
         runtime,
