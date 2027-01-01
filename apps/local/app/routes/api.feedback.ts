@@ -48,8 +48,6 @@ export const action = async (args: Route.ActionArgs) => {
       title,
       "--body",
       body,
-      "--label",
-      "agent:implement",
     ]);
 
     // Count open issues to show in the toast
