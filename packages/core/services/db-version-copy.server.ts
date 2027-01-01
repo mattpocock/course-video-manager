@@ -350,6 +350,7 @@ export const copyVersionIntoCommit = (
                 setupInstructions: sourceVideo.setupInstructions,
                 youtubeDraftTitle: sourceVideo.youtubeDraftTitle,
                 youtubeDraftDescription: sourceVideo.youtubeDraftDescription,
+                free: sourceVideo.free,
                 format: sourceVideo.format,
                 recorder: sourceVideo.recorder,
               })

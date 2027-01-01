@@ -8,6 +8,7 @@ type VideoFieldWrites<E, R> = Pick<
   | "updateVideoBody"
   | "updateVideoDescription"
   | "updateVideoSetupInstructions"
+  | "updateVideoFree"
   | "updateVideoFormat"
   | "getVideoRowById"
 > & {
@@ -26,6 +27,7 @@ export const makeUpdateVideoFields = <E, R>(ops: VideoFieldWrites<E, R>) =>
       body?: string;
       description?: string;
       setupInstructions?: string;
+      free?: boolean;
       format?: VideoFormat;
     };
     expectedRev: ExpectedRev;
@@ -54,6 +56,14 @@ export const makeUpdateVideoFields = <E, R>(ops: VideoFieldWrites<E, R>) =>
             ops.updateVideoSetupInstructions({
               videoId,
               setupInstructions: fields.setupInstructions || null,
+              expectedRev,
+            }),
+      fields.free === undefined
+        ? undefined
+        : (expectedRev: ExpectedRev) =>
+            ops.updateVideoFree({
+              videoId,
+              free: fields.free ?? false,
               expectedRev,
             }),
       fields.title === undefined

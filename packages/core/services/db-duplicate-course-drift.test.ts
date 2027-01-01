@@ -80,6 +80,7 @@ describe("duplicateCourse — schema-drift guard", () => {
         "description",
         "script",
         "setupInstructions",
+        "free",
         "format",
         "recorder",
       ],

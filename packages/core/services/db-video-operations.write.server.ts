@@ -323,6 +323,36 @@ export const createVideoWriteOps = (db: Database) => {
     }
   );
 
+  const updateVideoFree = Effect.fn("updateVideoFree")(function* (opts: {
+    videoId: string;
+    free: boolean;
+    expectedRev: ExpectedRev;
+  }) {
+    yield* requireDraftForVideo(db, opts.videoId);
+    yield* bumpRev(db, "video", opts.videoId, opts.expectedRev);
+    const [updated] = yield* makeDbCall(() =>
+      db
+        .update(videos)
+        .set({ free: opts.free, updatedAt: now() })
+        .where(eq(videos.id, opts.videoId))
+        .returning()
+    );
+
+    if (!updated) {
+      return yield* new NotFoundError({
+        type: "updateVideoFree",
+        params: { videoId: opts.videoId },
+      });
+    }
+
+    yield* recordEdit(db, {
+      kind: "video",
+      id: opts.videoId,
+      action: "update",
+    });
+    return updated;
+  });
+
   /** The YouTube Draft, both fields at once, as the YouTube page has them. */
   const updateYoutubeDraft = Effect.fn("updateYoutubeDraft")(function* (opts: {
     videoId: string;
@@ -494,6 +524,7 @@ export const createVideoWriteOps = (db: Database) => {
     updateVideoBody,
     updateVideoSetupInstructions,
     updateVideoDescription,
+    updateVideoFree,
     updateYoutubeDraft,
     updateVideoFormat,
   };
@@ -520,6 +551,7 @@ export const videoWriteMethods = [
   "updateVideoBody",
   "updateVideoSetupInstructions",
   "updateVideoDescription",
+  "updateVideoFree",
   "updateYoutubeDraft",
   "updateVideoFormat",
   "updateVideoFields",

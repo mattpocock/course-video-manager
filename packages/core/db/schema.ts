@@ -630,6 +630,7 @@ export const videos = createTable(
     youtubeDraftTitle: text("youtube_draft_title"),
     youtubeDraftDescription: text("youtube_draft_description"),
     archived: boolean("archived").notNull().default(false),
+    free: boolean("free").notNull().default(false),
     format: text("format").notNull().default("landscape"),
     /**
      * The Recorder this Video is filmed with — see VIDEO_RECORDERS

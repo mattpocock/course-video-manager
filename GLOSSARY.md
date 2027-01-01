@@ -183,6 +183,10 @@ _Avoid_: Orphan video, Unlinked video
 Whether a **Video** is a Landscape (horizontal, long-form; the default) or a Short (vertical, posted to YouTube Shorts and TikTok).
 _Avoid_: Standard (the old name for Landscape), TikTok (the platform, never the name for a Short)
 
+**Free Video**:
+A **Video** of a Course that is released free, on YouTube and the AI Hero site, while the rest of the Course is paid. It is only a flag, off by default: nothing is published, uploaded or synced differently because of it. It is a field of the Course tree, set on a **Branch** (`cvm video update --free on|off`, or Mark as Free in the Video's menu on the course page), and carried by **Commit**, **Merge**, **Tree Diff** and Duplicate Course; a copied Video starts paid. Once any Video in a Course is free, the course page shows the Course's **free share**: the Free Videos' minutes over all its Videos' minutes, counted from their Clips as the page's total is. Not the **Course Role**, which says what a whole Course's filming is for.
+_Avoid_: Public video, Preview, Sample, Unlocked
+
 **Clip**:
 A segment of **Footage** within a Video, from a start time to an end time. A Clip is what was filmed; a **Clip Mockup** is what was planned.
 _Avoid_: Segment, Cut, Take

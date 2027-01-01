@@ -316,6 +316,72 @@ describe("computeCourseStats", () => {
     expect(stats.totalVideos).toBe(3);
   });
 
+  describe("the free share (Free Videos)", () => {
+    const freeVideo = (id: string, totalDuration: number) => ({
+      ...video,
+      id,
+      totalDuration,
+      free: true,
+    });
+    const paidVideo = (id: string, totalDuration: number) => ({
+      ...video,
+      id,
+      totalDuration,
+      free: false,
+    });
+
+    it("is free minutes over total minutes, across every Section", () => {
+      const sections = [
+        makeSection([makeLesson({ id: "l1", videos: [freeVideo("v1", 60)] })], {
+          id: "s1",
+        }),
+        makeSection(
+          [
+            makeLesson({
+              id: "l2",
+              videos: [paidVideo("v2", 120), freeVideo("v3", 60)],
+            }),
+          ],
+          { id: "s2" }
+        ),
+      ];
+      const stats = computeCourseStats(sections);
+      expect(stats.freeDurationSeconds).toBe(120);
+      expect(stats.freePercentage).toBe(50);
+    });
+
+    it("rounds to a whole percentage", () => {
+      const sections = [
+        makeSection([
+          makeLesson({
+            id: "l1",
+            videos: [freeVideo("v1", 100), paidVideo("v2", 200)],
+          }),
+        ]),
+      ];
+      expect(computeCourseStats(sections).freePercentage).toBe(33);
+    });
+
+    it("is null while no Video is free, so nothing shows", () => {
+      const sections = [
+        makeSection([makeLesson({ id: "l1", videos: [paidVideo("v1", 60)] })]),
+      ];
+      expect(computeCourseStats(sections).freePercentage).toBeNull();
+    });
+
+    it("is 0 when the only free Videos have no footage yet", () => {
+      const sections = [
+        makeSection([
+          makeLesson({
+            id: "l1",
+            videos: [freeVideo("v1", 0), paidVideo("v2", 0)],
+          }),
+        ]),
+      ];
+      expect(computeCourseStats(sections).freePercentage).toBe(0);
+    });
+  });
+
   it("computes total duration across all lessons", () => {
     const longVideo = {
       ...video,

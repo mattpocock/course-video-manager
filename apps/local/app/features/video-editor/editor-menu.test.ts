@@ -34,6 +34,8 @@ const everyAction: Required<VideoMenuActions> = {
   autofillDescription: run,
   autofillChapters: run,
   clearAnimatic: run,
+  markFree: run,
+  markPaid: run,
   unarchive: run,
   silenceLength: { value: "short", onValueChange: run },
   addNote: run,

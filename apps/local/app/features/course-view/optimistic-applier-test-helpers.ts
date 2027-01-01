@@ -28,6 +28,7 @@ export function makeVideo(
     youtubeDraftTitle: null,
     youtubeDraftDescription: null,
     setupInstructions: null,
+    free: false,
     format: "landscape",
     recorder: null,
     updatedAt: now(),

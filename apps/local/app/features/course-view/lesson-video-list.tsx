@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { FreeVideoBadge } from "./free-video-badge";
 import type { ComponentProps, ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -73,6 +74,7 @@ function VideoRow({
             {video.title}
           </Link>
         </VideoContextMenu>
+        <FreeVideoBadge free={video.free} />
         <VideoWarningIndicator
           warnings={video.warnings}
           isReadOnly={isReadOnly}

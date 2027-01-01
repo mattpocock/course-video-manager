@@ -121,6 +121,8 @@ export function computeCourseStats(sections: Section[]) {
   let doneCount = 0;
   let totalVideos = 0;
   let totalDurationSeconds = 0;
+  let freeDurationSeconds = 0;
+  let hasFreeVideo = false;
 
   for (const section of sections) {
     for (const lesson of section.lessons) {
@@ -131,6 +133,10 @@ export function computeCourseStats(sections: Section[]) {
       totalVideos += lesson.videos.length;
       for (const video of lesson.videos) {
         totalDurationSeconds += video.totalDuration;
+        if (video.free) {
+          hasFreeVideo = true;
+          freeDurationSeconds += video.totalDuration;
+        }
       }
     }
   }
@@ -138,12 +144,20 @@ export function computeCourseStats(sections: Section[]) {
   const percentageComplete =
     totalLessons > 0 ? Math.round((doneCount / totalLessons) * 100) : 0;
 
+  const freePercentage = !hasFreeVideo
+    ? null
+    : totalDurationSeconds > 0
+      ? Math.round((freeDurationSeconds / totalDurationSeconds) * 100)
+      : 0;
+
   return {
     totalLessons,
     todoCount,
     doneCount,
     totalVideos,
     totalDurationSeconds,
+    freeDurationSeconds,
+    freePercentage,
     percentageComplete,
   };
 }
