@@ -86,7 +86,10 @@ export const landDraft = (
   Effect.gen(function* () {
     const versionOps = yield* CommitOperationsService;
     const { commit } = yield* onFixtureBranch(
-      versionOps.commitDraft({ courseId, name, description })
+      versionOps.commitDraft({
+        courseId,
+        message: description === "" ? name : `${name}\n\n${description}`,
+      })
     );
     yield* Effect.promise(() => landOnMain(testDb, courseId, commit.id));
     return commit.id;

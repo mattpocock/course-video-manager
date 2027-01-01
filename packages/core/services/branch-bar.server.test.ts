@@ -156,7 +156,7 @@ describe("the Branch Bar's Change Request", () => {
     run(
       onRework(
         Effect.flatMap(CommitOperationsService, (svc) =>
-          svc.commitDraft({ courseId, name, description: "" })
+          svc.commitDraft({ courseId, message: name })
         )
       )
     );

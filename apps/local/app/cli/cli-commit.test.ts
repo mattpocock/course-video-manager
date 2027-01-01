@@ -54,8 +54,7 @@ describe("cvm commit list", () => {
       {
         id: s.publishedCommitId,
         courseId: s.courseAId,
-        name: "v1.0.0",
-        description: "first publish",
+        message: "v1.0.0\n\nfirst publish",
         publishStatus: "landed",
         createdAt: "2020-01-01T00:00:00.000Z",
         madeBy: "matt",
@@ -87,7 +86,7 @@ describe("cvm commit get", () => {
     expect(JSON.parse(stdout)).toMatchObject({
       id: s.publishedCommitId,
       courseId: s.courseAId,
-      name: "v1.0.0",
+      message: "v1.0.0\n\nfirst publish",
       publishStatus: "landed",
       madeBy: "matt",
       madeByBackfilled: true,

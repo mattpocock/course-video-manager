@@ -33,9 +33,13 @@ _Avoid_: Objective, Outcome
 ### Commits and the Draft
 
 **Commit**:
-An immutable, named snapshot of a **Course**'s Sections, Lessons and Videos, made on a **Branch**, with a parent Commit: the Branch's head when it was made. The Course's first Commit has none. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
-As a verb, to Commit is to record the **Draft** as a new Commit with a name and description. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
+An immutable snapshot of a **Course**'s Sections, Lessons and Videos, made on a **Branch**, with a parent Commit: the Branch's head when it was made. The Course's first Commit has none. Each Commit has a **Publish Status**, and records the **User** who made it: the **Acting User** of the Commit, Revert or Publish. Every Commit made before Users is `matt`'s, marked backfilled.
+As a verb, to Commit is to record the **Draft** as a new Commit with a **Commit Message**. The Commit is a copy; the Draft stays put, with its ids and its Revs, and releases nothing.
 _Avoid_: Snapshot, Revision, Checkpoint, CourseVersion, Version
+
+**Commit Message**:
+What a **Commit** says about itself, as in git: one text whose first line is its summary and whose other lines, if any, say more. The summary is unique among the Course's Commits, names the Commit wherever Commits are listed, and is a Published Commit's release name.
+_Avoid_: Commit name, Commit description, Title
 
 **Draft**:
 A **Branch**'s one mutable working copy, and the only thing that accepts writes. It is never a Commit. Each Branch but the **Main Branch** has its own; main has none, so every write names a Branch other than main.
@@ -106,7 +110,7 @@ Releasing the **Main Branch**'s head **Commit**: render and upload its Videos, t
 _Avoid_: Deploy, Push, Rollback
 
 **Revert**:
-A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Any Commit in the **Main Branch**'s history can be reverted: a merged **Change Request**'s **Merge Commit** (undoing the whole Change Request) or one Commit from inside it. It is a **Merge** with the reverted Commit as **Merge Base**, `main`'s head as ours and the reverted Commit's first parent as theirs, put on a new **Branch** `revert-<short id>` owned by the **Acting User**, as a Commit named after the reverted one, with a Change Request opened for it. Any **Member** may revert; `main` moves only when someone with **Can Merge** merges that Change Request. **Conflicts** with later Commits wait on the revert Branch and are resolved like any other. What the reverted Commit added is archived, never hard-deleted, and archived Clips and Clip Mockup comments are kept. A Revert can itself be reverted. To undo a release, Revert, merge, then Publish the new head.
+A new **Commit** that undoes one chosen Commit's changes and keeps everything after it. Any Commit in the **Main Branch**'s history can be reverted: a merged **Change Request**'s **Merge Commit** (undoing the whole Change Request) or one Commit from inside it. It is a **Merge** with the reverted Commit as **Merge Base**, `main`'s head as ours and the reverted Commit's first parent as theirs, put on a new **Branch** `revert-<short id>` owned by the **Acting User**, as a Commit whose **Commit Message** names the reverted one, with a Change Request opened for it. Any **Member** may revert; `main` moves only when someone with **Can Merge** merges that Change Request. **Conflicts** with later Commits wait on the revert Branch and are resolved like any other. What the reverted Commit added is archived, never hard-deleted, and archived Clips and Clip Mockup comments are kept. A Revert can itself be reverted. To undo a release, Revert, merge, then Publish the new head.
 _Avoid_: Rollback, Restore, Undo
 
 **Publish Status**:

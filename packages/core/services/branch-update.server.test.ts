@@ -143,7 +143,7 @@ const newCourse = async () => {
 const commit = async (courseId: string, name: string, branch?: string) => {
   const made = await run(
     Effect.flatMap(CommitOperationsService, (ops) =>
-      ops.commitDraft({ courseId, name, description: "" })
+      ops.commitDraft({ courseId, message: name })
     ),
     branch ?? FIXTURE_BRANCH
   );

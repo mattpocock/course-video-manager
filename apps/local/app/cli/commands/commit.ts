@@ -11,7 +11,7 @@ import {
   type WithMaker,
 } from "@cvm/core/services/commit";
 
-export const COMMIT_HELP = `Read Commits — the immutable, named copies of a Course's Draft.
+export const COMMIT_HELP = `Read Commits — the immutable copies of a Course's Draft, each with a message.
 
 A Commit captures a whole Course tree (Sections, Lessons, Videos) and never
 changes. A DRAFT is a Branch's one mutable working copy, and it is NOT a
@@ -28,8 +28,8 @@ Commit on main). A failed Publish deletes nothing: its Commit shows "failed".
 OUTPUT FIELDS
   id           Commit id (use this to pin --commit on other nouns).
   courseId     id of the owning Course.
-  name         The Commit's name (a Published one's is its publish name).
-  description  The Commit's description.
+  message      The Commit Message. Its first line is the summary, unique
+               within the Course and the publish name of a Published Commit.
   publishStatus
                The outcome of the Commit's latest Publish: "none" (never
                Published) | "in_progress" (a Publish is running, or was cut
@@ -68,7 +68,7 @@ the Main Branch's head. A Course never Committed prints nothing and exits 0.
 
 EXAMPLES
   cvm commit list --course course_123
-  cvm commit list --course course_123 | jq -r '[.id, .name] | @tsv'`;
+  cvm commit list --course course_123 | jq -r '[.id, (.message | split("\\n")[0])] | @tsv'`;
 
 const GET_HELP = `Fetch one or more Commits by id (variadic, ids only).
 
@@ -92,8 +92,7 @@ const parentsOf = (commit: {
 export const toCommitJson = (commit: WithMaker<Commit>) => ({
   id: commit.id,
   courseId: commit.repoId,
-  name: commit.name,
-  description: commit.description,
+  message: commit.message,
   publishStatus: publishStatusOf(commit),
   createdAt: commit.createdAt,
   madeBy: commit.madeBy?.name ?? null,

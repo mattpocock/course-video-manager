@@ -11,6 +11,10 @@ import {
 import * as NodeContext from "@effect/platform-node/NodeContext";
 import { DrizzleService } from "@/services/drizzle-service.server";
 import { GitWorktreeProbeLive } from "@cvm/core/git-worktree";
+import {
+  commitMessageBody,
+  commitMessageSummary,
+} from "@cvm/core/services/commit-message";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
@@ -201,8 +205,8 @@ export const planPublish = Effect.fn("planPublish")(function* (
     course,
     release: {
       commitId: head.id,
-      name: head.name,
-      description: head.description,
+      name: commitMessageSummary(head.message),
+      description: commitMessageBody(head.message),
     },
   };
 });
@@ -325,7 +329,7 @@ export const publishCmd = Command.make(
     Effect.gen(function* () {
       if (Option.isSome(name) || Option.isSome(description)) {
         return yield* parseError(
-          "Commit and Publish is gone: main has no Draft to Commit. Publish releases main's head Commit under its own name and description: drop --name and --description",
+          "Commit and Publish is gone: main has no Draft to Commit. Publish releases main's head Commit under the first line of its Commit Message: drop --name and --description",
           "course"
         );
       }

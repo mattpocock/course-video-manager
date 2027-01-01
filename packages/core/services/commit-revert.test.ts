@@ -136,8 +136,7 @@ describe("revertCommit", () => {
           return yield* commits
             .commitDraft({
               courseId: seed.course.id,
-              name: "elsewhere",
-              description: "",
+              message: "elsewhere",
             })
             .pipe(
               Effect.provideService(TargetBranch, TargetBranch.named("work"))

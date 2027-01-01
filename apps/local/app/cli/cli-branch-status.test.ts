@@ -92,7 +92,7 @@ const commit = async (name: string, branch?: string) =>
           branch,
           "course",
           "commit",
-          "--name",
+          "--message",
           name,
           s.courseId,
         ])

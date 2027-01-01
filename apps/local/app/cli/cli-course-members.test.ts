@@ -152,7 +152,7 @@ describe("cvm course member", () => {
     const commit = await asRobot([
       "course",
       "commit",
-      "--name",
+      "--message",
       "v1",
       s.courseId,
     ]);
@@ -179,7 +179,7 @@ describe("cvm course member", () => {
       { action: "course.read", courseId: s.courseId }
     );
     expectNotAllowed(
-      await asRobot(["course", "commit", "--name", "v1", s.courseId]),
+      await asRobot(["course", "commit", "--message", "v1", s.courseId]),
       { action: "branch.edit", courseId: null }
     );
   });
@@ -188,7 +188,8 @@ describe("cvm course member", () => {
     await asMatt(["course", "member", "add", "--person", "ada", s.courseId]);
     await editDraft("ada");
     expect(
-      (await asRobot(["course", "commit", "--name", "v1", s.courseId])).exitCode
+      (await asRobot(["course", "commit", "--message", "v1", s.courseId]))
+        .exitCode
     ).toBe(0);
 
     await asMatt([
@@ -225,7 +226,8 @@ describe("cvm course member", () => {
     ]);
     await editDraft("ada");
     const commit = one<{ id: string }>(
-      (await asRobot(["course", "commit", "--name", "v1", s.courseId])).stdout
+      (await asRobot(["course", "commit", "--message", "v1", s.courseId]))
+        .stdout
     );
     await landOnMain(testDb, s.courseId, commit.id);
     const robot: User = {
@@ -299,7 +301,7 @@ describe("cvm course member", () => {
       ).exitCode
     ).toBe(0);
     expect(
-      (await asLegacy(["course", "commit", "--name", "v1", s.courseId]))
+      (await asLegacy(["course", "commit", "--message", "v1", s.courseId]))
         .exitCode
     ).toBe(0);
     expect((await asLegacy(["edit-log"])).exitCode).toBe(0);

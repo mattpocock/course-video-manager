@@ -251,7 +251,7 @@ describe("cvm --branch", () => {
         "rework",
         "course",
         "commit",
-        "--name",
+        "--message",
         "rework-1",
         s.courseId,
       ])

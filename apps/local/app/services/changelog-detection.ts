@@ -9,8 +9,7 @@ import { toDiffArray } from "@/lib/transcript-builder";
 
 export type CommitWithStructure = {
   id: string;
-  name: string;
-  description: string;
+  message: string;
   commitState: DraftOrCommitState;
   createdAt: Date;
   sections: Array<{

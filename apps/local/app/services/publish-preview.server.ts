@@ -1,3 +1,4 @@
+import { commitMessageSummary } from "@cvm/core/services/commit-message";
 import { Effect } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
 import { publishStatusOf, type Commit } from "@cvm/core/services/commit";
@@ -52,7 +53,10 @@ export const previewRelease = Effect.fn("previewRelease")(function* (input: {
 
   return {
     headCommitId: head.id,
-    live: live === null ? null : { id: live.id, name: live.name },
+    live:
+      live === null
+        ? null
+        : { id: live.id, name: commitMessageSummary(live.message) },
     changelog: generateReleasePreview(headStructure, liveStructure),
   } satisfies ReleasePreview;
 });

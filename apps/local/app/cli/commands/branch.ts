@@ -81,7 +81,7 @@ EXAMPLES
   cvm branch get br_abc
   cvm branch create --course course_123 rework-intro
   cvm --branch rework-intro video update --title "New title" vid_abc
-  cvm course commit --branch rework-intro --name "Rework intro" course_123
+  cvm course commit --branch rework-intro --message "Rework intro" course_123
   cvm branch editor add --course course_123 --person ada rework-intro
   cvm branch status --course course_123 --branch rework-intro
   cvm branch diff --course course_123 --branch rework-intro

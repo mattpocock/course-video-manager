@@ -68,7 +68,7 @@ EXAMPLES
   cvm conflict list --course course_123 --branch rework-intro
   cvm conflict resolve --course course_123 --branch rework-intro --take theirs cf_abc
   cvm conflict resolve --course course_123 --branch rework-intro --value '"New title"' cf_abc
-  cvm course commit --branch rework-intro --name "Update from main" course_123`;
+  cvm course commit --branch rework-intro --message "Update from main" course_123`;
 
 const LIST_HELP = `List a Branch's Conflicts from its Update from main not yet Committed,
 resolved ones included, oldest first (NDJSON).

@@ -80,8 +80,7 @@ export const BRANCH_WRITES: Record<string, Write> = {
         yield* work(
           commits.commitDraft({
             courseId: w.courseId,
-            name: "ours",
-            description: "",
+            message: "ours",
           })
         );
         yield* rename("01-theirs");

@@ -138,8 +138,7 @@ describe("update-mic-offset on a shared Recording Session", () => {
           const versionOps = yield* CommitOperationsService;
           return yield* versionOps.commitDraft({
             courseId: course.id,
-            name: "v1.0.0",
-            description: "First release",
+            message: "v1.0.0\n\nFirst release",
           });
         })
       )

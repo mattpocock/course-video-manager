@@ -128,7 +128,7 @@ const setup = async () => {
   const commit = (name: string) =>
     run(
       Effect.flatMap(CommitOperationsService, (ops) =>
-        onFixtureBranch(ops.commitDraft({ courseId, name, description: "" }))
+        onFixtureBranch(ops.commitDraft({ courseId, message: name }))
       )
     ).then(async ({ commit }) => {
       await landOnMain(testDb, courseId, commit.id);
