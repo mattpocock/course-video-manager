@@ -8,6 +8,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
+import { useLocation } from "react-router";
+import {
+  BRANCH_PARAM,
+  branchParamOf,
+  isMainParam,
+} from "@/features/branch-bar/branch-param";
 import { useEffectReducer } from "@/hooks/use-effect-reducer";
 import {
   createInitialDuplicateCourseState,
@@ -36,6 +42,13 @@ export function DuplicateCourseModal(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const location = useLocation();
+  const param = branchParamOf(location.search);
+  const branch = isMainParam(param) ? null : param;
+  const branchQuery =
+    branch === null
+      ? ""
+      : `?${new URLSearchParams({ [BRANCH_PARAM]: branch })}`;
   const [state, dispatch] = useEffectReducer<
     duplicateCourseReducer.State,
     duplicateCourseReducer.Action,
@@ -44,7 +57,7 @@ export function DuplicateCourseModal(props: {
     "request-duplicate": (_state, effect, dispatch) => {
       const body = new FormData();
       body.set("name", effect.name);
-      fetch(`/api/courses/${effect.courseId}/duplicate`, {
+      fetch(`/api/courses/${effect.courseId}/duplicate${branchQuery}`, {
         method: "POST",
         body,
       })
@@ -89,6 +102,11 @@ export function DuplicateCourseModal(props: {
             });
           }}
         >
+          <p className="text-sm text-muted-foreground">
+            {branch === null
+              ? "Copies main's head. While main is empty, copies the draft Branch, or makes an empty Course if there is nothing to copy."
+              : `Copies the ${branch} Branch.`}
+          </p>
           <div className="space-y-2">
             <Label htmlFor="duplicate-course-name">Course Name</Label>
             <Input

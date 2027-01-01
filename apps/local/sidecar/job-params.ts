@@ -137,6 +137,7 @@ export const JOB_PARAMS = {
     sourceCourseId: Schema.String,
     name: Schema.Trim.pipe(Schema.nonEmptyString()),
     newCourseId: Schema.UUID,
+    branch: Schema.optional(Schema.String.pipe(Schema.nonEmptyString())),
   }),
   /** A Storage Bucket's files of one kind, copied to one Storage Root. */
   "storage-move": Schema.Struct({

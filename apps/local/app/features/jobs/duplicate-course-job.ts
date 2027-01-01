@@ -1,4 +1,5 @@
 import { Either, Schema } from "effect";
+import { isMainParam } from "@/features/branch-bar/branch-param";
 
 /**
  * Duplicating a Course, as both ends name it: the route checks the name and
@@ -41,9 +42,14 @@ export const DuplicatedVideo = Schema.Struct({
   newVideoId: Schema.String,
 });
 
+export const CopiedFrom = Schema.NullOr(
+  Schema.Struct({ branch: Schema.String })
+);
+
 export const CourseRowsCopied = Schema.Struct({
   courseId: Schema.String,
   videos: Schema.Array(DuplicatedVideo),
+  copiedFrom: Schema.optional(CopiedFrom),
 });
 export type CourseRowsCopied = typeof CourseRowsCopied.Type;
 
@@ -57,4 +63,16 @@ export const courseRowsCopiedOf = (
     if (Either.isRight(decoded)) return decoded.right;
   }
   return null;
+};
+
+export const duplicateCourseJobParams = (input: {
+  readonly sourceCourseId: string;
+  readonly name: string;
+  readonly newCourseId: string;
+  readonly branchParam: string | null;
+}) => {
+  const { branchParam, ...params } = input;
+  return isMainParam(branchParam) || branchParam === null
+    ? params
+    : { ...params, branch: branchParam };
 };

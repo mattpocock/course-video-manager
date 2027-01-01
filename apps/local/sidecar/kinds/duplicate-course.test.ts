@@ -16,7 +16,7 @@ import { CourseOperationsService } from "@/services/db-course-operations.server"
 import { ClipMockupOperationsService } from "@/services/db-clip-mockup-operations.server";
 import { JobOperationsService } from "@cvm/core/services/db-job-operations.server";
 import { seedDraft } from "@/test-utils/autofill-service-test-setup";
-import { clipMockups } from "@/db/schema";
+import { clipMockups, courses } from "@/db/schema";
 import {
   COURSE_FILES_COPIED_EVENT,
   COURSE_ROWS_COPIED_EVENT,
@@ -126,12 +126,15 @@ beforeEach(async () => {
   ]);
 });
 
-const run = <A, E>(effect: Effect.Effect<A, E, any>) =>
+const runOnNoBranch = <A, E>(effect: Effect.Effect<A, E, any>) =>
   Effect.runPromiseExit(
-    onFixtureBranch(effect).pipe(
+    effect.pipe(
       Effect.provide(Layer.mergeAll(dbLayer, NodeContext.layer))
     ) as Effect.Effect<A, E, never>
   );
+
+const run: typeof runOnNoBranch = (effect) =>
+  runOnNoBranch(onFixtureBranch(effect));
 
 const newJob = async () => {
   const exit = await run(
@@ -164,10 +167,14 @@ const ctxFor = (jobId: string): JobContext => ({
 });
 
 const newCourseId = "00000000-0000-4000-8000-000000000001";
-const runJob = (jobId: string, courseId = newCourseId) =>
-  run(
+const runJob = (
+  jobId: string,
+  courseId = newCourseId,
+  extra: { branch?: string; sourceCourseId?: string } = {}
+) =>
+  runOnNoBranch(
     duplicateCourseJobKind.runRaw(
-      { sourceCourseId, name: "Copy", newCourseId: courseId },
+      { sourceCourseId, name: "Copy", newCourseId: courseId, ...extra },
       ctxFor(jobId)
     )
   );
@@ -337,5 +344,58 @@ describe("a duplicate-course Job", () => {
       fs.rmSync(path.join(filesDir, "escape"));
       fs.rmSync(outside, { recursive: true, force: true });
     }
+  });
+
+  it("run by the Sidecar with no Branch, copies the draft Branch of a Course whose main is empty", async () => {
+    const jobId = await newJob();
+
+    expect(Exit.isSuccess(await runJob(jobId))).toBe(true);
+
+    const rows = courseRowsCopiedOf(await eventsOf(jobId));
+    expect(rows?.copiedFrom).toEqual({ branch: "draft" });
+    expect(rows?.videos).toHaveLength(1);
+  });
+
+  it("copies the Branch the Job names", async () => {
+    const jobId = await newJob();
+
+    expect(
+      Exit.isSuccess(await runJob(jobId, newCourseId, { branch: "draft" }))
+    ).toBe(true);
+
+    expect(courseRowsCopiedOf(await eventsOf(jobId))?.copiedFrom).toEqual({
+      branch: "draft",
+    });
+  });
+
+  it("is refused on a Branch that does not exist, and copies nothing", async () => {
+    const exit = await runJob(await newJob(), newCourseId, { branch: "nope" });
+
+    expect(String(exit)).toContain("BranchRefusedError");
+    expect(await courseCount()).toBe(1);
+  });
+
+  it("makes an empty Course, un-archived, from a Course with nothing on any Branch", async () => {
+    const [empty] = await testDb
+      .insert(courses)
+      .values({ name: "Nothing yet" })
+      .returning();
+    const jobId = await newJob();
+
+    const exit = await runJob(jobId, newCourseId, {
+      sourceCourseId: empty?.id ?? "",
+    });
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    const rows = courseRowsCopiedOf(await eventsOf(jobId));
+    expect(rows).toEqual({
+      courseId: newCourseId,
+      videos: [],
+      copiedFrom: null,
+    });
+    const copy = await testDb.query.courses.findFirst({
+      where: (t, { eq }) => eq(t.id, newCourseId),
+    });
+    expect(copy?.archived).toBe(false);
   });
 });

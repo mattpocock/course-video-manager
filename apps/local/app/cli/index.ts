@@ -182,6 +182,7 @@ WHAT NEEDS A MACHINE
     cvm diagram …           a headless browser and the running app (draws the PNG)
     cvm course readiness    the finished videos directory (exportedness)
     cvm course publish      the same, plus ffmpeg
+    cvm course duplicate    the Sidecar (copies files on disk)
     cvm short render        the Sidecar's ffmpeg and finished-videos/ (the vertical file)
     cvm video export        the same (the Exported Video, as the Export button makes it)
     cvm clip frame          raw footage and the overlay renderer (a Clip's composed frame)
@@ -246,6 +247,7 @@ WRITES
                                      'delete' is a HARD delete
     footage transcribe               cache a raw footage file's transcript on
                                      disk (LOCAL-ONLY; feeds 'clip add')
+    course duplicate                 copy a Course (LOCAL-ONLY; a Sidecar Job)
     short render                     render a Short's vertical file into
                                      finished-videos/ and print its path
                                      (LOCAL-ONLY; a Sidecar Job)

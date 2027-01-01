@@ -389,7 +389,7 @@ describe("duplicateCourse", () => {
     ).rejects.toThrow();
   });
 
-  it("fails with NotFoundError when source course has no versions", async () => {
+  it("is refused when the Branch named has no Draft to copy", async () => {
     const [course] = await testDb
       .insert(schema.courses)
       .values({ name: "No Versions" })
