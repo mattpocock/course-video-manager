@@ -30,12 +30,14 @@ interface PrioritySelectorProps {
   priority: Priority;
   onSelect?: (priority: Priority) => void;
   readOnly?: boolean;
+  readOnlyTitle?: string;
 }
 
 export function PrioritySelector({
   priority,
   onSelect,
   readOnly,
+  readOnlyTitle,
 }: PrioritySelectorProps) {
   const trigger = (
     <button
@@ -44,7 +46,9 @@ export function PrioritySelector({
         "flex-shrink-0 text-xs px-2 py-0.5 rounded-sm font-medium",
         PRIORITY_STYLES[priority]
       )}
-      title={readOnly ? `P${priority}` : "Click to set priority"}
+      title={
+        readOnly ? (readOnlyTitle ?? `P${priority}`) : "Click to set priority"
+      }
       onClick={(e) => e.stopPropagation()}
     >
       P{priority}

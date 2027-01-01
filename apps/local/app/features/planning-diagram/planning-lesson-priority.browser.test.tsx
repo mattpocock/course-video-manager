@@ -24,10 +24,10 @@ import {
 
 mountPlanningCanvas();
 
-const goal = (id: string, lessonId: string, title: string) => ({
+const goal = (id: string, lessonId: string | null, title: string) => ({
   id,
   lessonId,
-  sectionId: "section-1",
+  sectionId: lessonId === null ? null : "section-1",
   title,
   priority: 2,
 });
@@ -39,7 +39,7 @@ const prioritySeed: PlanningSeed = {
       id: "lesson-1",
       sectionId: "section-1",
       title: "First Synthetic Lesson",
-      priority: 2,
+      priority: 3,
     },
     {
       id: "lesson-2",
@@ -51,7 +51,7 @@ const prioritySeed: PlanningSeed = {
   goals: [
     goal("a", "lesson-1", "Read a synthetic annotation"),
     goal("b", "lesson-1", "Write a synthetic generic"),
-    goal("c", "lesson-2", "Infer a synthetic return"),
+    goal("c", null, "Infer a synthetic return"),
   ],
   dependencies: [],
 };
@@ -129,10 +129,10 @@ const priorityItem = (priority: number) =>
   page.getByRole("menuitemcheckbox").filter({ hasText: `P${priority}` });
 
 describe("Priority on a mixed selection of Lessons and goals", () => {
-  it("sets the priority on every selected Lesson and goal, kept after a reload", async () => {
+  it("sets the priority on every selected goal-less Lesson and goal, kept after a reload", async () => {
     const { database, read } = databaseKeepingPriorities(prioritySeed);
     const store = await openOn(prioritySeed, database);
-    editor.select(lessonBoxOf("lesson-1").id, boxOf("c").id);
+    editor.select(lessonBoxOf("lesson-2").id, boxOf("c").id);
 
     await openPriorityMenu();
     await priorityItem(1).click();
@@ -141,21 +141,53 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
     const reloaded = await openOn(read(), database);
     const state = reloaded.getState();
     expect(state.lessons.map((l) => [l.id, l.priority])).toEqual([
-      ["lesson-1", 1],
-      ["lesson-2", 3],
+      ["lesson-1", 3],
+      ["lesson-2", 1],
     ]);
     expect(state.goals.map((g) => [g.id, g.priority])).toEqual([
       ["a", 2],
       ["b", 2],
       ["c", 1],
     ]);
-    await expect.element(lessonPill("First Synthetic Lesson", 1)).toBeVisible();
+    await expect.element(lessonPill("First Synthetic Lesson", 2)).toBeVisible();
     await expect
-      .element(lessonPill("Second Synthetic Lesson", 3))
+      .element(lessonPill("Second Synthetic Lesson", 1))
       .toBeVisible();
   });
 
-  it("checks the shared priority when every selected item agrees, and none when they differ", async () => {
+  it("leaves a Lesson with goals alone: its goals set its priority", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    const store = await openOn(prioritySeed, database);
+    editor.select(lessonBoxOf("lesson-1").id, boxOf("c").id);
+
+    await openPriorityMenu();
+    await priorityItem(1).click();
+    await store.settled();
+
+    const state = store.getState();
+    expect(state.lessons.find((l) => l.id === "lesson-1")?.priority).toBe(3);
+    expect(state.goals.find((g) => g.id === "c")?.priority).toBe(1);
+    await expect.element(lessonPill("First Synthetic Lesson", 2)).toBeVisible();
+  });
+
+  it("offers no Priority on a Lesson box with goals alone", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    await openOn(prioritySeed, database);
+    editor.select(lessonBoxOf("lesson-1").id);
+
+    await userEvent.click(page.getByText("First Synthetic Lesson"), {
+      button: "right",
+    });
+
+    await expect
+      .element(page.getByRole("menuitem").first())
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByText("Priority", { exact: true }))
+      .not.toBeInTheDocument();
+  });
+
+  it("checks the shared priority when every settable item agrees, and none when they differ", async () => {
     const { database } = databaseKeepingPriorities(prioritySeed);
     await openOn(prioritySeed, database);
 
@@ -186,11 +218,17 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
     const before = priorities();
 
     runtime?.setPriority(
-      [lessonBoxOf("lesson-1").id, lessonBoxOf("lesson-2").id, boxOf("a").id],
+      [lessonBoxOf("lesson-1").id, lessonBoxOf("lesson-2").id, boxOf("c").id],
       1
     );
     const after = priorities();
-    expect(after).not.toEqual(before);
+    expect(after).toEqual([
+      ["lesson-1", 3],
+      ["lesson-2", 1],
+      ["a", 2],
+      ["b", 2],
+      ["c", 1],
+    ]);
 
     runtime?.replay(() => editor.undo());
     await nextFrame();
@@ -201,7 +239,7 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
     expect(priorities()).toEqual(after);
   });
 
-  it("offers Priority on a Lesson box alone", async () => {
+  it("offers Priority on a goal-less Lesson box alone", async () => {
     const { database } = databaseKeepingPriorities(prioritySeed);
     const store = await openOn(prioritySeed, database);
     editor.select(lessonBoxOf("lesson-2").id);
@@ -222,9 +260,9 @@ describe("Priority on a mixed selection of Lessons and goals", () => {
   it("offers only P1 to P3 once a Lesson is selected, even beside a goal at P5", async () => {
     const { database } = databaseKeepingPriorities(prioritySeed);
     const store = await openOn(prioritySeed, database);
-    store.setGoalPriority("a", 5);
+    store.setGoalPriority("c", 5);
     await nextFrame();
-    editor.select(lessonBoxOf("lesson-1").id, boxOf("a").id);
+    editor.select(lessonBoxOf("lesson-2").id, boxOf("c").id);
 
     await openPriorityMenu();
 
@@ -247,5 +285,23 @@ describe("a Lesson box's priority", () => {
     expect(fill(p2)).not.toBe("rgba(0, 0, 0, 0)");
     expect(fill(p3)).not.toBe("rgba(0, 0, 0, 0)");
     expect(fill(p2)).not.toBe(fill(p3));
+  });
+
+  it("is its most important goal's, following its goals' priorities and membership", async () => {
+    const { database } = databaseKeepingPriorities(prioritySeed);
+    const store = await openOn(prioritySeed, database);
+    await expect.element(lessonPill("First Synthetic Lesson", 2)).toBeVisible();
+
+    store.setGoalPriority("b", 1);
+    await expect.element(lessonPill("First Synthetic Lesson", 1)).toBeVisible();
+
+    store.setGoalLesson("a", null);
+    store.setGoalLesson("b", null);
+    await expect.element(lessonPill("First Synthetic Lesson", 3)).toBeVisible();
+
+    store.setGoalLesson("c", "lesson-2");
+    await expect
+      .element(lessonPill("Second Synthetic Lesson", 2))
+      .toBeVisible();
   });
 });

@@ -18,6 +18,7 @@ import {
   type PlanningGoal,
   type PlanningStore,
 } from "@/packages/planning-diagram/store";
+import { lessonPriorityIn } from "@/packages/planning-diagram/lesson-priority";
 import type {
   PlanningDeleteRequest,
   PlanningDeleteVia,
@@ -511,7 +512,12 @@ export function createPlanningRuntime(
               ? lesson(shape.props.lessonId)
               : undefined;
             const before = target?.priority ?? DEFAULT_PRIORITY;
-            if (!target || before === priority || !isLessonPriority(before))
+            if (
+              !target ||
+              lessonPriorityIn(state.get(), target.id)?.priorityFromGoals ||
+              before === priority ||
+              !isLessonPriority(before)
+            )
               return [];
             return [{ lessonId: target.id, before, after: priority }];
           })

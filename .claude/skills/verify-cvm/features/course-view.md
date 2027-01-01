@@ -13,7 +13,8 @@ view`, `Collapse all sections`, which change what the tree shows.
 - **Learning Goals** — shown in full on a Section card when display settings
   expose them and the Section is not collapsed. Read-only here; editing is the
   `cvm learning-goal` CLI.
-- **Inline edits** — priority buttons, the TODO pill, `+ Add description`.
+- **Inline edits** — priority buttons (read-only, showing its most important
+  Learning Goal's, on a Lesson with goals), the TODO pill, `+ Add description`.
   These WRITE. See the write rules in the skill before pressing one.
 
 ## How to get to it (user POV)

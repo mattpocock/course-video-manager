@@ -27,8 +27,13 @@ KEY FIELDS
                    (required). Published as "optional": true in course.json,
                    and only when true. Set with 'update --optional'.
   order            Sort position within the section (lower sorts first).
-  priority         Lesson Priority: 1, 2 or 3 (default 2; lower is more
-                   important). Set with 'update --priority'.
+  priority         Lesson Priority: 1, 2 or 3 (lower is more important).
+                   A Lesson with Learning Goals takes its most important
+                   goal's priority; only a Lesson with none has its own,
+                   hand-set one (default 2), set with 'update --priority'.
+  priorityFromGoals
+                   true when its Learning Goals set its priority, which is
+                   then read-only.
   sectionId        Parent Section id.
 
 ARCHIVED
@@ -172,7 +177,10 @@ Flags (pass at least one — an update with none is invalid input, exit 3):
   --priority <n>              set the Lesson Priority: 1, 2 (the default for
                               new lessons) or 3; lower is more important. It
                               is what the Placeholder Floor reads at publish.
-                              Any other value is invalid input (exit 3).
+                              Any other value is invalid input (exit 3), and
+                              so is --priority on a Lesson with Learning
+                              Goals: it takes its most important goal's
+                              priority, so change a goal's instead.
   --optional <true|false>     "true" makes it an Optional Lesson: a learner may
                               skip it and still finish the Course. "false"
                               makes it required again (the default for new

@@ -36,6 +36,7 @@ import { createEntityRefOps } from "./db-entity-ref.server.js";
 import { createCommitOps } from "./db-commit-ops.server.js";
 import { createCommitStructureOps } from "./db-commit-structure.server.js";
 import { revertCommit } from "./commit-revert.server.js";
+import { goalPriorities, withLessonPriority } from "./lesson-priority-read.js";
 
 const makeDbCall = <T>(fn: () => Promise<T>) => {
   return Effect.tryPromise({
@@ -291,6 +292,7 @@ const createCommitOperations = (db: Database) => {
                 orderBy: asc(lessons.order),
                 where: eq(lessons.archived, false),
                 with: {
+                  learningGoals: goalPriorities,
                   videos: {
                     orderBy: asc(videos.title),
                     with: {
@@ -326,7 +328,12 @@ const createCommitOperations = (db: Database) => {
 
     return {
       ...version,
-      sections: attachDerivedPaths(version.sections),
+      sections: attachDerivedPaths(
+        version.sections.map((section) => ({
+          ...section,
+          lessons: section.lessons.map(withLessonPriority),
+        }))
+      ),
     };
   });
 
