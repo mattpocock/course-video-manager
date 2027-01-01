@@ -61,7 +61,6 @@ const ERROR_CONSTRUCTORS: Record<
   NotHeadCommitError: DomainErrors.NotHeadCommitError,
   RevertRefusedError: DomainErrors.RevertRefusedError,
   NotDraftError: DomainErrors.NotDraftError,
-  CommitNameTakenError: DomainErrors.CommitNameTakenError,
   CommitCopyIncompleteError: DomainErrors.CommitCopyIncompleteError,
   CourseNameTakenError: DomainErrors.CourseNameTakenError,
   SectionPathTakenError: DomainErrors.SectionPathTakenError,

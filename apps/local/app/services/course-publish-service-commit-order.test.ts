@@ -151,26 +151,28 @@ describe("CoursePublishService — Commit before export", () => {
   it("never reports the Commit for a Publish refused at the Commit", async () => {
     const { course, run } = await setup();
     const committed: string[] = [];
-    const publishV1 = Effect.gen(function* () {
-      const svc = yield* CoursePublishService;
-      return yield* svc.publish({
-        courseId: course.id,
-        commitId: yield* landDraft(course.id, "v1.0.0", "d"),
-        includeTodoLessons: true,
-        placeholderFloor: ANNOUNCE_NOTHING,
-        onCommitted: ({ commitId }) => {
-          committed.push(commitId);
-        },
-      });
-    });
-    await run(
+    const publish = (commitId: string) =>
+      Effect.flatMap(CoursePublishService, (svc) =>
+        svc.publish({
+          courseId: course.id,
+          commitId,
+          includeTodoLessons: true,
+          placeholderFloor: ANNOUNCE_NOTHING,
+          onCommitted: ({ commitId }) => {
+            committed.push(commitId);
+          },
+        })
+      );
+    const refusal = await run(
       Effect.gen(function* () {
-        yield* publishV1;
-        // The name is taken now: the Commit refuses the second inside its
-        // transaction, so it never got past the Commit.
-        yield* publishV1.pipe(Effect.flip);
+        const older = yield* landDraft(course.id, "v1.0.0", "d");
+        yield* publish(older);
+        yield* landDraft(course.id, "v1.0.1", "d");
+        // No longer the head: the Publish is refused at the Commit.
+        return yield* publish(older).pipe(Effect.flip);
       })
     );
+    expect(refusal).toMatchObject({ _tag: "NotHeadCommitError" });
     expect(committed).toHaveLength(1);
   });
 

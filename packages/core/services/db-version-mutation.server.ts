@@ -13,7 +13,6 @@ import {
 import type { Database } from "./drizzle-service.server.js";
 import {
   type BranchRefusedError,
-  CommitNameTakenError,
   type NotAllowedError,
   NotFoundError,
   UnknownDBServiceError,
@@ -27,7 +26,7 @@ import { authorizeBranch } from "./authorize.server.js";
 import { targetDraftOf } from "./branch-lookup.server.js";
 import { isInHistoryOf } from "./commit-ancestry.server.js";
 import { reportLanding } from "./target-branch.js";
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 export type CommitDraftInput = {
@@ -144,7 +143,6 @@ export const commitDraft = <A, E>(
 ): Effect.Effect<
   { commit: WithMaker<Commit> } & A,
   | E
-  | CommitNameTakenError
   | UnresolvedConflictsError
   | BranchRefusedError
   | NotAllowedError
@@ -171,7 +169,6 @@ export const commitDraftThen = <A, E, B, E2>(
   { commit: WithMaker<Commit>; after: B } & A,
   | E
   | E2
-  | CommitNameTakenError
   | UnresolvedConflictsError
   | BranchRefusedError
   | NotAllowedError
@@ -201,23 +198,6 @@ export const commitDraftThen = <A, E, B, E2>(
       }
       const message = normalizedCommitMessage(input.message);
       const name = commitMessageSummary(message);
-      const sameName = yield* makeDbCall(() =>
-        transaction.query.commits.findFirst({
-          where: and(
-            eq(commits.repoId, input.courseId),
-            eq(commits.name, name),
-            ne(commits.commitState, "draft")
-          ),
-          columns: { id: true },
-        })
-      );
-      if (sameName) {
-        return yield* new CommitNameTakenError({
-          repoId: input.courseId,
-          name,
-          existingVersionId: sameName.id,
-        });
-      }
       const parent =
         on.branch.headCommitId === null
           ? undefined

@@ -182,29 +182,6 @@ export class CommitCopyIncompleteError extends Data.TaggedError(
   }
 }
 
-/**
- * Commit refused: another Commit of this course already wears the name.
- * Checked inside the Commit's transaction, under the course lock, so two
- * Publishes of one name queued before either ran cannot both land — the
- * CLI's pre-enqueue check alone could not see the first one's name yet.
- */
-interface NameTakenFields {
-  repoId: string;
-  name: string;
-  existingVersionId: string;
-}
-
-const nameTakenMessage = (e: NameTakenFields) =>
-  `Commit name "${e.name}" is already used by another Commit of this course (${e.existingVersionId})`;
-
-export class CommitNameTakenError extends Data.TaggedError(
-  "CommitNameTakenError"
-)<NameTakenFields> {
-  override get message() {
-    return nameTakenMessage(this);
-  }
-}
-
 export class CourseNameTakenError extends Data.TaggedError(
   "CourseNameTakenError"
 )<{
