@@ -151,9 +151,10 @@ export { PUBLISH_HELP };
 const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const target = yield* commitOps
-      .getDraftOrCommitById(commitId)
-      .pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(undefined)));
+    const target = yield* commitOps.resolveCommitRef(commitId).pipe(
+      Effect.flatMap((id) => commitOps.getDraftOrCommitById(id)),
+      Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
+    );
     if (target === undefined) {
       return yield* notFound("commit", commitId);
     }

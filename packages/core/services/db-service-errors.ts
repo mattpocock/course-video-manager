@@ -182,6 +182,21 @@ export class CommitCopyIncompleteError extends Data.TaggedError(
   }
 }
 
+/**
+ * A Commit id prefix (a short id, say) that more than one Commit starts with
+ * (mattpocock/personal-wiki#1259). A usage error: give more characters.
+ */
+export class AmbiguousCommitIdError extends Data.TaggedError(
+  "AmbiguousCommitIdError"
+)<{
+  prefix: string;
+  commitIds: ReadonlyArray<string>;
+}> {
+  override get message() {
+    return `more than one Commit starts with ${this.prefix}; use more characters`;
+  }
+}
+
 export class CourseNameTakenError extends Data.TaggedError(
   "CourseNameTakenError"
 )<{

@@ -1,7 +1,10 @@
 import { HelpDoc, Options } from "@effect/cli";
 import { Effect, Option } from "effect";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import type { UnknownDBServiceError } from "@/services/db-service-errors";
+import type {
+  AmbiguousCommitIdError,
+  UnknownDBServiceError,
+} from "@/services/db-service-errors";
 import { CliOutput } from "./output";
 import type { StaleIdExplanation } from "./stale-id";
 import {
@@ -332,8 +335,11 @@ export const emitGet = <A, E, R, R2 = never>(params: {
  * - `commit` omitted / None  -> the `--branch` Branch's Draft, or main's
  *   head Commit without `--branch` (main has no Draft). Neither ->
  *   NotFoundError("draft", courseId), exit 2.
- * - `commit` provided        -> validated against the db; unknown id ->
- *   NotFoundError("commit", id), exit 2. The Draft's own id is accepted too.
+ * - `commit` provided        -> validated against the db: a full id, or a
+ *   Commit's short id or any longer unique prefix (`resolveCommitRef`);
+ *   unknown -> NotFoundError("commit", id), exit 2; a prefix more than one
+ *   Commit starts with -> AmbiguousCommitIdError, exit 3. The Draft's own
+ *   full id is accepted too.
  *
  * `commit` is typed to accept the Option produced by
  * `Options.optional` as well as a plain string / undefined, so it drops
@@ -344,7 +350,7 @@ export const resolveDraftOrCommitId = (opts: {
   readonly commit?: Option.Option<string> | string | undefined;
 }): Effect.Effect<
   string,
-  NotFoundError | UnknownDBServiceError,
+  NotFoundError | AmbiguousCommitIdError | UnknownDBServiceError,
   CommitOperationsService
 > =>
   Effect.gen(function* () {
@@ -357,12 +363,11 @@ export const resolveDraftOrCommitId = (opts: {
           : Option.getOrUndefined(opts.commit);
 
     if (pinned !== undefined) {
-      const row = yield* commitOps
-        .getDraftOrCommitById(pinned)
+      return yield* commitOps
+        .resolveCommitRef(pinned)
         .pipe(
           Effect.catchTag("NotFoundError", () => notFound("commit", pinned))
         );
-      return row.id;
     }
 
     const tree = yield* commitOps.getTree(opts.courseId);

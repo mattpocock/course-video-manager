@@ -62,6 +62,7 @@ const ERROR_CONSTRUCTORS: Record<
   RevertRefusedError: DomainErrors.RevertRefusedError,
   NotDraftError: DomainErrors.NotDraftError,
   CommitCopyIncompleteError: DomainErrors.CommitCopyIncompleteError,
+  AmbiguousCommitIdError: DomainErrors.AmbiguousCommitIdError,
   CourseNameTakenError: DomainErrors.CourseNameTakenError,
   SectionPathTakenError: DomainErrors.SectionPathTakenError,
   LessonPathTakenError: DomainErrors.LessonPathTakenError,

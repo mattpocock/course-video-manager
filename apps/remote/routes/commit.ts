@@ -1,5 +1,9 @@
 import { CommitOperationsService } from "@cvm/core/services/db-commit-operations.server";
-import { authorizeResolvedRef } from "@cvm/core/services/course-read.server";
+import {
+  authorizeRead,
+  authorizeResolvedRef,
+} from "@cvm/core/services/course-read.server";
+import { Effect } from "effect";
 import { Hono } from "hono";
 import { forward, reads, readsThenNarrows } from "../rpc.js";
 import type { RemoteRuntime } from "../runtime.js";
@@ -26,6 +30,17 @@ export const commitRoutes = (runtime: RemoteRuntime) =>
         CommitOperationsService,
         "getVersionWithSections",
         reads(["version", 0])
+      )
+    )
+    .post(
+      "/resolveCommitRef",
+      forward(
+        runtime,
+        CommitOperationsService,
+        "resolveCommitRef",
+        readsThenNarrows((db, id: string) =>
+          Effect.as(authorizeRead(db, [{ kind: "version", id }]), id)
+        )
       )
     )
     .post(
