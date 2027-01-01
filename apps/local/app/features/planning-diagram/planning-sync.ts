@@ -8,10 +8,12 @@ import {
   arrowDependency,
   arrowSelfGoal,
   goalBoxes,
+  lessonBoxes,
   readCanvasFacts,
 } from "./canvas-facts";
 import { drawGoalArrow } from "./goal-arrow";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
+import { isLessonShape, type LessonShape } from "./lesson-shape-type";
 import { trayDeletionReplay } from "./tray-deletions";
 
 const MID_GESTURE_PATHS = [
@@ -196,10 +198,37 @@ export function attachPlanningSync(
     editor.run(() => editor.deleteShapes([arrowId]), { history: "ignore" });
   };
 
+  const withNewLessonIfCopied = (shape: LessonShape): LessonShape => {
+    const taken = lessonBoxes(editor).some(
+      (box) => box.props.lessonId === shape.props.lessonId
+    );
+    if (!taken) return shape;
+    const original = store
+      .getState()
+      .lessons.find((l) => l.id === shape.props.lessonId);
+    if (!original) return shape;
+    const added = store.addLesson({
+      sectionId: original.sectionId,
+      title: original.title,
+    });
+    if (!added.ok) return shape;
+    return {
+      ...shape,
+      props: {
+        ...shape.props,
+        lessonId: added.lesson.id,
+        seenTitle: added.lesson.title,
+        sectionId: added.lesson.sectionId,
+      },
+    };
+  };
+
   const cleanups = [
     store.subscribe(flushArrowsOutsideToolHandOff),
     editor.sideEffects.registerBeforeCreateHandler("shape", (shape) => {
-      if (!isLearningGoalShape(shape) || replaying) return shape;
+      if (replaying) return shape;
+      if (isLessonShape(shape)) return withNewLessonIfCopied(shape);
+      if (!isLearningGoalShape(shape)) return shape;
       const taken = goalBoxes(editor).some(
         (box) => box.props.goalId === shape.props.goalId
       );
