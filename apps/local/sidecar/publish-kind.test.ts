@@ -148,6 +148,18 @@ const stubPublish = () => {
   };
 };
 
+const waitForItsRunToStart = (
+  stub: ReturnType<typeof stubPublish>,
+  id: string
+) =>
+  Effect.gen(function* () {
+    for (let i = 0; i < 200; i++) {
+      if (stub.runs(id) > 0) return;
+      yield* Effect.sleep(25);
+    }
+    return yield* Effect.dieMessage(`job ${id} never started its run`);
+  });
+
 const enqueuePublish = (registry: JobKindRegistry<never>, hangMs: number) =>
   enqueueJob({
     id: null,
@@ -168,7 +180,7 @@ describe("a Publish Job in the sidecar", () => {
         const stub = stubPublish();
         const first = yield* startSidecar(stub.registry, "a");
         const job = yield* enqueuePublish(stub.registry, 60_000);
-        yield* waitForJob(job.id, (j) => j.status === "running");
+        yield* waitForItsRunToStart(stub, job.id);
         yield* first.stop;
 
         const ops = yield* JobOperationsService;
