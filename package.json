@@ -41,7 +41,6 @@
     "db:verify-snapshot": "./scripts/verify-snapshot.sh",
     "setup:verify-db": "./scripts/setup-verify-db.sh",
     "gen:lucide-icons": "pnpm --filter @cvm/local run gen:lucide-icons",
-    "sandcastle": "tsx ./.sandcastle/main.ts",
     "check:file-tokens": "./scripts/check-file-tokens.sh",
     "check:no-gitlinks": "./scripts/check-no-gitlinks.sh",
     "check:db-clients": "./scripts/check-db-clients.sh",
@@ -93,7 +92,6 @@
     "*": "prettier --write"
   },
   "devDependencies": {
-    "@ai-hero/sandcastle": "^0.10.0",
     "@effect/tsgo": "0.48.1",
     "@types/node": "^20",
     "husky": "^9.1.7",
