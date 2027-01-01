@@ -275,7 +275,12 @@ export function SortableLessonItem({
                   <PrioritySelector
                     priority={currentPriority}
                     onSelect={handlePrioritySelect}
-                    readOnly={isReadOnly}
+                    readOnly={isReadOnly || lesson.priorityFromGoals}
+                    readOnlyTitle={
+                      lesson.priorityFromGoals
+                        ? `P${currentPriority}, from its most important Learning Goal`
+                        : undefined
+                    }
                   />
                 )}
                 {visibility.todoMarkers && isTodoLesson(lesson) && (

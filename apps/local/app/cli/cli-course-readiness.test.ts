@@ -350,6 +350,36 @@ describe("course readiness", () => {
     ]);
   });
 
+  it("cuts on the Lesson's priority taken from its most important Learning Goal, not its own", async () => {
+    await removeTheBody();
+    await testDb.insert(schema.learningGoals).values([
+      { commitId: s.draftId, lessonId: s.lessonId, order: 1, priority: 3 },
+      { commitId: s.draftId, lessonId: s.lessonId, order: 2, priority: 1 },
+    ]);
+
+    const res = await run([
+      "course",
+      "readiness",
+      "--placeholders",
+      "p1",
+      s.courseAId,
+    ]);
+
+    const out: unknown = JSON.parse(res.stdout);
+    expect(out).toMatchObject({
+      withheldLessons: [],
+      placeholderLessons: [
+        {
+          sectionPath: "01-intro",
+          lessonPath: "welcome",
+          title: "Welcome",
+          priority: 1,
+          hardGaps: ["no-body"],
+        },
+      ],
+    });
+  });
+
   it("names a lesson with no videos left as no-videos", async () => {
     // A Lesson with no active Video never reaches the effective output, so it
     // is invisible in every other list — and it is the oldest hard gap there is.

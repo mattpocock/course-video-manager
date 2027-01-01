@@ -28,7 +28,7 @@ import { useState } from "react";
 import { STANDARD_ACTIONS } from "@/features/action-menu/standard-actions";
 import { copyEntityLinkActions } from "@/features/entity-links/copy-entity-link-actions";
 import type { EntityRef } from "@/features/entity-links/entity-deep-link";
-import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
+import { lessonPriorityIn } from "@/packages/planning-diagram/lesson-priority";
 import { isLearningGoalShape } from "./learning-goal-shape-type";
 import { isLessonShape } from "./lesson-shape-type";
 import { usePlanningCourseId, usePlanningRuntime } from "./planning-context";
@@ -294,15 +294,12 @@ function useSelectedPriorities(
             : [];
         }
         if (isLessonShape(shape)) {
-          const lesson = runtime.lesson(shape.props.lessonId);
-          return lesson
-            ? [
-                {
-                  shapeId: shape.id,
-                  priority: lesson.priority ?? DEFAULT_PRIORITY,
-                  lesson: true,
-                },
-              ]
+          const lesson = lessonPriorityIn(
+            runtime.state.get(),
+            shape.props.lessonId
+          );
+          return lesson && !lesson.priorityFromGoals
+            ? [{ shapeId: shape.id, priority: lesson.priority, lesson: true }]
             : [];
         }
         return [];

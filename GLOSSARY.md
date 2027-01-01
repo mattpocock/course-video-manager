@@ -30,6 +30,10 @@ _Avoid_: Exercise, Tutorial, Step
 One thing a learner should come away knowing from a **Course**, written before its Lessons are planned. It may belong to one **Lesson**, and takes its **Section** from that Lesson; a goal with no Lesson has no Section. Archiving a Lesson frees its goals. Every **Chapter** of an unfilmed Video should serve at least one Learning Goal. A Chapter may serve any goal of its Course.
 _Avoid_: Objective, Outcome
 
+**Lesson Priority**:
+How important a **Lesson** is: P1, P2 or P3, lower first. A Lesson with **Learning Goals** takes the priority of its most important goal, and can't be set by hand; only a Lesson with no goals has its own, set by hand (P2 unless changed). Its goals are the ones in it on the Branch or Commit being read. The **Placeholder Floor** cuts on it.
+_Avoid_: Lesson rank, Override priority
+
 ### Commits and the Draft
 
 **Commit**:
@@ -142,7 +146,7 @@ A **Lesson** a learner may skip and still finish the Course.
 _Avoid_: Bonus lesson, Extra, Elective
 
 **Placeholder Floor**:
-The author's choice, for one Publish, of how far down the Lesson priorities unfinished Lessons are announced as **Placeholder Lessons**.
+The author's choice, for one Publish, of how far down the **Lesson Priorities** unfinished Lessons are announced as **Placeholder Lessons**.
 _Avoid_: Priority cutoff, Announce level, Publish depth, Preview mode
 
 **Autofill**:

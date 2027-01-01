@@ -19,6 +19,7 @@ import {
   type LessonShape,
 } from "./lesson-shape-type";
 import { DEFAULT_PRIORITY } from "@/packages/planning-diagram/store";
+import { lessonPriorityIn } from "@/packages/planning-diagram/lesson-priority";
 import { PriorityBadge } from "./priority-badge";
 import type { PlanningVideo } from "./lesson-videos";
 import { colourHex } from "./section-colours";
@@ -77,7 +78,9 @@ function useLessonView(runtime: PlanningRuntime | null, shape: LessonShape) {
       return {
         videos: runtime.videos.of(shape.props.lessonId),
         title: lesson?.title ?? shape.props.seenTitle,
-        priority: lesson?.priority ?? DEFAULT_PRIORITY,
+        priority:
+          lessonPriorityIn(runtime.state.get(), shape.props.lessonId)
+            ?.priority ?? DEFAULT_PRIORITY,
         colour: sectionColour(
           runtime,
           lesson?.sectionId ?? (shape.props.sectionId || null)
