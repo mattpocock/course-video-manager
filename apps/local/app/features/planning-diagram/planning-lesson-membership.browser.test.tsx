@@ -620,4 +620,48 @@ describe("alt-dragging a Lesson box", () => {
     expectAt(boxOf("a").id, a);
     expect(lessonOf(store, "a")).toBe("lesson-1");
   });
+
+  it("makes a new Lesson in the same Section with the same title, not a second box of the same Lesson", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 900,
+      h: 600,
+    });
+    await settled();
+    const lessonsBefore = store.getState().lessons;
+
+    editor.setCurrentTool("select");
+    editor.selectNone();
+    editor.cancelDoubleClick();
+    const grab = { x: 3050, y: 580 };
+    editor.centerOnPoint(grab);
+    pointer("pointer_down", grab, { altKey: true });
+    pointer(
+      "pointer_move",
+      { x: grab.x + 10, y: grab.y + 10 },
+      { altKey: true }
+    );
+    pointer("pointer_move", { x: grab.x + 2000, y: grab.y }, { altKey: true });
+    pointer("pointer_up", { x: grab.x + 2000, y: grab.y }, { altKey: true });
+    await settled();
+
+    const copy = editor
+      .getCurrentPageShapes()
+      .find((s) => s.type === LESSON_SHAPE_TYPE && s.id !== lesson);
+    if (copy?.type !== LESSON_SHAPE_TYPE) throw new Error("no copied box");
+    const copyLessonId = copy.props.lessonId;
+    expect(copyLessonId).not.toBe("lesson-1");
+    const lessons = store.getState().lessons;
+    expect(lessons).toHaveLength(lessonsBefore.length + 1);
+    expect(lessons.find((l) => l.id === copyLessonId)).toMatchObject({
+      sectionId: "section-1",
+      title: "Synthetic Lesson",
+    });
+    expect(lessons.find((l) => l.id === "lesson-1")).toEqual(
+      lessonsBefore.find((l) => l.id === "lesson-1")
+    );
+    expect(editor.getShapePageBounds(copy.id)?.x).toBeCloseTo(5000, 6);
+  });
 });
