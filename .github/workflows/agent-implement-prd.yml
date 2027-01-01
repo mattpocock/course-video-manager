@@ -138,9 +138,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          # AGENT_PAT lets us push changes to files under .github/workflows/.
-          # Falls back to GITHUB_TOKEN if AGENT_PAT is unset.
-          token: ${{ secrets.AGENT_PAT || secrets.GITHUB_TOKEN }}
+          # Keep no token in .git/config, where the agent (and anything it runs)
+          # could read it. Only the push step gets one.
+          persist-credentials: false
 
       - name: Set up git identity and resume/create branch
         if: steps.shape.outputs.mode == 'run'
@@ -196,8 +196,17 @@ jobs:
         if: steps.shape.outputs.mode == 'run' && success()
         env:
           BRANCH: ${{ steps.branch.outputs.name }}
+          # AGENT_PAT lets us push changes to files under .github/workflows/.
+          # Falls back to GITHUB_TOKEN if AGENT_PAT is unset.
+          # The push below runs with hooks off: the agent could have written one.
+          PUSH_TOKEN: ${{ secrets.AGENT_PAT || secrets.GITHUB_TOKEN }}
         # NOT force-push: the branch accumulates commits across sub-issue runs.
-        run: git push origin "$BRANCH"
+        run: |
+          auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push "https://github.com/${GH_REPO}.git" "$BRANCH"
 
       - name: Close completed sub-issue
         if: steps.shape.outputs.mode == 'run' && success()

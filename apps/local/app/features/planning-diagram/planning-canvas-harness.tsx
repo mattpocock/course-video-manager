@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { beforeAll } from "vitest";
+import { beforeAll, expect } from "vitest";
 import { render } from "vitest-browser-react/pure";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Editor, TLComponents, TLShapeId } from "tldraw";
@@ -137,6 +137,9 @@ export function mountPlanningCanvas() {
 
 export const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+export const cameraSettled = () =>
+  expect.poll(() => editor.getCameraState()).toBe("idle");
 
 export const nextId = () => `new-${++ids}`;
 let ids = 0;

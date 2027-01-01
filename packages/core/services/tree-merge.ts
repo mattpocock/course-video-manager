@@ -471,12 +471,28 @@ const present = (has: ReadonlyMap<string, TreeRelation>, key: string) =>
 const orphans = (
   known: ReadonlySet<string>,
   live: Live,
-  tree: TreeSnapshot
+  tree: TreeSnapshot,
+  start: TreeSnapshot,
+  reported: ReadonlySet<string>
 ) => {
   const at = new Map(
     tree.entities.map((e) => [entityKey(e.kind, e.lineageId), e])
   );
-  return tree.entities.flatMap((entity) => {
+  const leftTheTree = new Set(
+    start.entities
+      .map((e) => entityKey(e.kind, e.lineageId))
+      .filter((key) => !at.has(key))
+  );
+  const wentWithItsParent = start.entities.filter((e) => {
+    const key = entityKey(e.kind, e.lineageId);
+    const parentKey = parentKeyOf(e);
+    return (
+      leftTheTree.has(key) &&
+      !reported.has(key) &&
+      (parentKey === null || !leftTheTree.has(parentKey))
+    );
+  });
+  return [...tree.entities, ...wentWithItsParent].flatMap((entity) => {
     const parentKey = parentKeyOf(entity);
     if (parentKey === null || !known.has(parentKey) || at.has(parentKey)) {
       return [];
@@ -567,8 +583,11 @@ const keepOurs = (
       dependencyKeys(trees.ours),
       dependencyKeys(trees.theirs),
     ]);
+    const reported = new Set(
+      conflicts.map((c) => entityKey(c.kind, c.lineageId))
+    );
     fresh = [
-      ...orphans(known, live, tree),
+      ...orphans(known, live, tree, start, reported),
       ...brokenEnds(has, tree),
       ...(loop === null ? [] : [loopConflict(has, loop.kind, loop.loop)]),
     ].filter((c) => !seen.has(conflictKey(c)));

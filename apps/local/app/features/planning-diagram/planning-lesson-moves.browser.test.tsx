@@ -10,6 +10,7 @@ import { planningPaletteCommands } from "./planning-palette";
 import { SECTION_COLOURS, type SectionColourName } from "./section-colours";
 import { createTrayFolding } from "./tray-folding";
 import {
+  cameraSettled,
   editor,
   mountPlanningCanvas,
   nextFrame,
@@ -67,6 +68,7 @@ const open = async () => {
   if (!command) throw new Error("no add-missing-lessons command");
   command.run();
   await nextFrame();
+  await cameraSettled();
   return store;
 };
 

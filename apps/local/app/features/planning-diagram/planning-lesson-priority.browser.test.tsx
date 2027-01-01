@@ -13,6 +13,7 @@ import { planningPaletteCommands } from "./planning-palette";
 import { createTrayFolding } from "./tray-folding";
 import {
   boxOf,
+  cameraSettled,
   editor,
   mountPlanningCanvas,
   nextFrame,
@@ -102,6 +103,7 @@ const openOn = async (seed: PlanningSeed, database: GoalDatabase) => {
     .find((c) => c.id === "add-missing-lessons")
     ?.run();
   await nextFrame();
+  await cameraSettled();
   return store;
 };
 

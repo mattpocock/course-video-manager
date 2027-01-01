@@ -101,11 +101,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          # Use AGENT_PAT so pushes can include changes to files under
-          # .github/workflows/ (GITHUB_TOKEN lacks the `workflows` scope).
-          # Falls back to GITHUB_TOKEN if AGENT_PAT is unset; in that case
-          # workflow-file changes will be rejected on push.
-          token: ${{ secrets.AGENT_PAT || secrets.GITHUB_TOKEN }}
+          # Keep no token in .git/config, where the agent (and anything it runs)
+          # could read it. Only the push step gets one.
+          persist-credentials: false
 
       - name: Compute branch name
         if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true'
@@ -159,11 +157,22 @@ jobs:
         if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true' && success()
         env:
           BRANCH: ${{ steps.branch.outputs.name }}
+          # Use AGENT_PAT so pushes can include changes to files under
+          # .github/workflows/ (GITHUB_TOKEN lacks the `workflows` scope).
+          # Falls back to GITHUB_TOKEN if AGENT_PAT is unset; in that case
+          # workflow-file changes will be rejected on push.
+          # The push below runs with hooks off: the agent could have written one.
+          PUSH_TOKEN: ${{ secrets.AGENT_PAT || secrets.GITHUB_TOKEN }}
         # Force-push so we recover from leftover branches whose PR has since
         # closed/merged. Safe because the preflight step refuses when an open
         # PR exists for this issue, and the branch name is deterministic from
         # the issue number — any remote ref here is an orphan.
-        run: git push --force origin "$BRANCH"
+        run: |
+          auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --force "https://github.com/${GH_REPO}.git" "$BRANCH"
 
       - name: Write PR title and description
         if: steps.shape.outputs.proceed == 'true' && steps.preflight.outputs.refused != 'true' && success()

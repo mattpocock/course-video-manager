@@ -84,6 +84,9 @@
           "typescript": "5.9.3"
         }
       }
+    },
+    "patchedDependencies": {
+      "tinypool@1.1.1": "patches/tinypool@1.1.1.patch"
     }
   },
   "lint-staged": {
