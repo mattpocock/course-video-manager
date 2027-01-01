@@ -26,7 +26,13 @@ import {
 import { nudgeSidecar } from "@/services/sidecar-socket.server";
 import { loadRepoEnv } from "@/packages/env";
 import { NEEDS_THE_SIDECAR, requireLocalMachine } from "@/cli/local-only";
-import { detail, emitObject, notFound, parseError } from "@/cli/helpers";
+import {
+  detail,
+  emitObject,
+  notFound,
+  parseError,
+  resolveCommitId,
+} from "@/cli/helpers";
 import { CliOutput } from "@/cli/output";
 import {
   ANNOUNCE_NOTHING_BAND,
@@ -151,7 +157,7 @@ export { PUBLISH_HELP };
 const requireHeadCommit = (courseId: string, commitId: string) =>
   Effect.gen(function* () {
     const commitOps = yield* CommitOperationsService;
-    const target = yield* commitOps.resolveCommitRef(commitId).pipe(
+    const target = yield* resolveCommitId(commitOps, commitId).pipe(
       Effect.flatMap((id) => commitOps.getDraftOrCommitById(id)),
       Effect.catchTag("NotFoundError", () => Effect.succeed(undefined))
     );

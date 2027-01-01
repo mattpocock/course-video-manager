@@ -345,6 +345,15 @@ export const emitGet = <A, E, R, R2 = never>(params: {
  * `Options.optional` as well as a plain string / undefined, so it drops
  * straight in from an @effect/cli `--commit` option.
  */
+export const resolveCommitId = (
+  commitOps: CommitOperationsService,
+  ref: string
+) =>
+  commitOps.getDraftOrCommitById(ref).pipe(
+    Effect.map((row) => row.id),
+    Effect.catchTag("NotFoundError", () => commitOps.resolveCommitRef(ref))
+  );
+
 export const resolveDraftOrCommitId = (opts: {
   readonly courseId: string;
   readonly commit?: Option.Option<string> | string | undefined;
@@ -363,11 +372,9 @@ export const resolveDraftOrCommitId = (opts: {
           : Option.getOrUndefined(opts.commit);
 
     if (pinned !== undefined) {
-      return yield* commitOps
-        .resolveCommitRef(pinned)
-        .pipe(
-          Effect.catchTag("NotFoundError", () => notFound("commit", pinned))
-        );
+      return yield* resolveCommitId(commitOps, pinned).pipe(
+        Effect.catchTag("NotFoundError", () => notFound("commit", pinned))
+      );
     }
 
     const tree = yield* commitOps.getTree(opts.courseId);

@@ -2,7 +2,13 @@ import { Args, Command } from "@effect/cli";
 import { Effect } from "effect";
 import { entityIdOption } from "../entity-id";
 import { CommitOperationsService } from "@/services/db-commit-operations.server";
-import { detail, emitGet, emitNdjson, emitObject } from "@/cli/helpers";
+import {
+  detail,
+  emitGet,
+  emitNdjson,
+  emitObject,
+  resolveCommitId,
+} from "@/cli/helpers";
 import { BranchOperationsService } from "@cvm/core/services/db-branch-operations.server";
 import { shortCommitId } from "@cvm/core/services/commit-short-id";
 import {
@@ -136,7 +142,7 @@ const getCmd = Command.make("get", { ids }, ({ ids }) =>
     ids,
     fetch: (id) =>
       Effect.flatMap(CommitOperationsService, (svc) =>
-        Effect.flatMap(svc.resolveCommitRef(id), (full) =>
+        Effect.flatMap(resolveCommitId(svc, id), (full) =>
           svc.getCommitWithSections(full)
         )
       ).pipe(
@@ -218,7 +224,7 @@ const revertCmd = Command.make(
   ({ id }) =>
     Effect.gen(function* () {
       const revert = yield* Effect.flatMap(CommitOperationsService, (svc) =>
-        Effect.flatMap(svc.resolveCommitRef(id), (full) =>
+        Effect.flatMap(resolveCommitId(svc, id), (full) =>
           svc.revertCommit(full)
         )
       );
