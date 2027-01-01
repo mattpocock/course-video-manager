@@ -39,10 +39,16 @@ export const ClipFramePreviewOverlay = (props: {
     (ctx) => ctx.currentTimeInClip
   );
   const round = useCvmRecorderSelector(stillRound);
+  const footageNotFound = useContextSelector(
+    VideoEditorContext,
+    (ctx) => ctx.footageNotFound
+  );
 
   const clip = currentClip?.type === "on-database" ? currentClip : undefined;
   const overlays =
     (clip && props.overlaysByClipId.get(clip.databaseId)) ?? NO_OVERLAYS;
+  const footageMissing =
+    clip !== undefined && footageNotFound[clip.databaseId] !== undefined;
   const request = useMemo(
     () =>
       clipFrameRequest({
@@ -52,8 +58,17 @@ export const ClipFramePreviewOverlay = (props: {
         scrubSeekTime,
         currentTimeInClip,
         round,
+        footageMissing,
       }),
-    [clip, overlays, runningState, scrubSeekTime, currentTimeInClip, round]
+    [
+      clip,
+      overlays,
+      runningState,
+      scrubSeekTime,
+      currentTimeInClip,
+      round,
+      footageMissing,
+    ]
   );
   const preview = useClipFramePreview(request);
 

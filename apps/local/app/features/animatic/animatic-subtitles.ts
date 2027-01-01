@@ -31,8 +31,11 @@ import { ANIMATIC_FPS, type AnimaticSegment } from "./animatic-timeline";
 export const ANIMATIC_SUBTITLE_LENGTH_IN_CHARS =
   MAXIMUM_SUBTITLE_LENGTH_IN_CHARS * 2;
 
-/** The longest phrase shown at once, by the Video's format. */
-const SUBTITLE_LENGTH_IN_CHARS: Readonly<Record<VideoFormat, number>> = {
+/**
+ * The longest phrase shown at once, by the Video's format. The Video Editor's
+ * mock of missing Footage (`footage-mock.ts`) cuts its subtitles the same way.
+ */
+export const SUBTITLE_LENGTH_IN_CHARS: Readonly<Record<VideoFormat, number>> = {
   landscape: ANIMATIC_SUBTITLE_LENGTH_IN_CHARS,
   short: MAXIMUM_SUBTITLE_LENGTH_IN_CHARS,
 };

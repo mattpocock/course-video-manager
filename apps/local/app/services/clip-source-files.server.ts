@@ -42,25 +42,37 @@ export type FootageNotFound = {
   readonly path: string;
   /** What to paste into WSL to remount each Offline root that has a drive. */
   readonly remountCommands: readonly string[];
+  readonly words: readonly TranscriptWord[];
+};
+
+type TranscriptWord = {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
 };
 
 /**
  * The Clips whose Footage is on no Storage Root, by Clip id, each with what
  * the editor shows in place of its player: "Footage not found (E:
- * offline?)" and the path. Only reads: a Clip missing here is never
- * changed, archived or re-exported because of it.
+ * offline?)", the path, and the Clip's Transcript Words for the mock frame
+ * it plays instead. `wordsOf` is asked once, for the missing Clips only, so
+ * a Video whose Footage is all there reads no words. Only reads: a Clip
+ * missing here is never changed, archived or re-exported because of it.
  */
-export const findClipsWithMissingFootage = (
+export const findClipsWithMissingFootage = <E, R>(
   clips: readonly (ClipSourceRow & { readonly id: string })[],
-  roots: StorageRoots
+  roots: StorageRoots,
+  wordsOf: (
+    clipIds: readonly string[]
+  ) => Effect.Effect<Readonly<Record<string, readonly TranscriptWord[]>>, E, R>
 ) =>
   Effect.forEach(
     clips,
     (clip) =>
       resolveClipSourceFiles(clipSource(clip), roots).pipe(
         Effect.match({
-          onSuccess: () => [] as [string, FootageNotFound][],
-          onFailure: (error): [string, FootageNotFound][] => [
+          onSuccess: () => [] as [string, Omit<FootageNotFound, "words">][],
+          onFailure: (error): [string, Omit<FootageNotFound, "words">][] => [
             [
               clip.id,
               {
@@ -79,7 +91,20 @@ export const findClipsWithMissingFootage = (
       ),
     { concurrency: 8 }
   ).pipe(
-    Effect.map((found): Record<string, FootageNotFound> =>
-      Object.fromEntries(found.flat())
-    )
+    Effect.flatMap((found) => {
+      const missing = found.flat();
+      if (missing.length === 0) {
+        return Effect.succeed<Record<string, FootageNotFound>>({});
+      }
+      return wordsOf(missing.map(([id]) => id)).pipe(
+        Effect.map((words): Record<string, FootageNotFound> =>
+          Object.fromEntries(
+            missing.map(([id, entry]) => [
+              id,
+              { ...entry, words: words[id] ?? [] },
+            ])
+          )
+        )
+      );
+    })
   );

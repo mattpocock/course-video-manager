@@ -25,14 +25,20 @@ const clip = (id: string, videoFilename: string) => ({
   sourceEndTime: 1,
 });
 
-const missing = (clips: ReturnType<typeof clip>[]) =>
+type Words = Record<string, { start: number; end: number; text: string }[]>;
+
+let askedFor: string[][];
+
+const missing = (clips: ReturnType<typeof clip>[], words: Words = {}) =>
   Effect.runPromise(
-    findClipsWithMissingFootage(clips, roots).pipe(
-      Effect.provide(NodeContext.layer)
-    )
+    findClipsWithMissingFootage(clips, roots, (ids) => {
+      askedFor.push([...ids]);
+      return Effect.succeed(words);
+    }).pipe(Effect.provide(NodeContext.layer))
   );
 
 beforeEach(() => {
+  askedFor = [];
   base = fs.mkdtempSync(path.join(os.tmpdir(), "clip-footage-"));
   d = path.join(base, "d");
   e = path.join(base, "e");
@@ -64,14 +70,29 @@ describe("findClipsWithMissingFootage", () => {
         path: "raw-footage/on-e.mkv",
         // A temp-dir root is on no Windows drive: nothing to remount.
         remountCommands: [],
+        words: [],
       },
     });
+  });
+
+  it("carries the missing Clips' Transcript Words, asking only for theirs", async () => {
+    put(d, "raw-footage/here.mkv");
+    const spoken = [{ start: 0.2, end: 0.5, text: "Hello" }];
+
+    const found = await missing(
+      [clip("a", "raw-footage/here.mkv"), clip("b", "raw-footage/gone.mkv")],
+      { b: spoken }
+    );
+
+    expect(found.b?.words).toEqual(spoken);
+    expect(askedFor).toEqual([["b"]]);
   });
 
   it("finds Footage on the second root, and leaves every file alone", async () => {
     put(e, "raw-footage/on-e.mkv");
 
     expect(await missing([clip("a", "raw-footage/on-e.mkv")])).toEqual({});
+    expect(askedFor).toEqual([]);
     expect(fs.readFileSync(path.join(e, "raw-footage/on-e.mkv"), "utf8")).toBe(
       "footage"
     );
