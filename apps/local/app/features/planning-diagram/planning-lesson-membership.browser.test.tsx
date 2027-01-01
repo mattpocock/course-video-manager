@@ -9,6 +9,7 @@ import {
   boxOf,
   centreOf,
   editor,
+  lessonVideos,
   mountPlanningCanvas,
   nextFrame,
   nextId,
@@ -121,6 +122,21 @@ const settled = async () => {
   for (let i = 0; i < 4; i++) await nextFrame();
 };
 
+const smallBoxHoldingA = async (y: number) => {
+  const store = await open();
+  const lesson = placeLessonBoxAwayFromGoals("lesson-2", {
+    x: 3000,
+    y: 0,
+    w: 260,
+    h: 240,
+  });
+  await settled();
+  await dropGoalCentredOn("a", { x: 3130, y });
+  await settled();
+  expect(lessonOf(store, "a")).toBe("lesson-2");
+  return { store, lesson };
+};
+
 const goalOfNoLessonInTwoBoxes = async () => {
   const store = await open();
   const second = placeLessonBoxAwayFromGoals("lesson-2", {
@@ -164,7 +180,12 @@ describe("dropping a goal box", () => {
 
   it("outside every Lesson box takes the goal out of its Lesson", async () => {
     const store = await open();
-    const lesson = placeLessonBoxAwayFromGoals("lesson-1", { x: 3000, y: 0 });
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 600,
+      h: 400,
+    });
     await dropGoalCentredOn("a", centreOf(lesson));
     expect(lessonOf(store, "a")).toBe("lesson-1");
 
@@ -241,7 +262,12 @@ describe("undoing a drop", () => {
 
   it("puts a goal dropped out of every box back in its Lesson", async () => {
     const store = await open();
-    const lesson = placeLessonBoxAwayFromGoals("lesson-1", { x: 3000, y: 0 });
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 600,
+      h: 400,
+    });
     await dropGoalCentredOn("a", centreOf(lesson));
     await dropGoalCentredOn("a", { x: 3000, y: 900 });
     expect(lessonOf(store, "a")).toBeNull();
@@ -476,56 +502,31 @@ describe("resizing a Lesson box", () => {
   });
 
   it("never grows when a goal joins its Lesson from outside the canvas and the box is full", async () => {
-    const store = await open();
-    const lesson = placeLessonBoxAwayFromGoals("lesson-2", {
-      x: 3000,
-      y: 0,
-      w: 260,
-      h: 240,
-    });
-    await settled();
-    await dropGoalCentredOn("a", { x: 3130, y: 150 });
-    await settled();
-    expect(lessonOf(store, "a")).toBe("lesson-2");
+    const { store, lesson } = await smallBoxHoldingA(150);
 
     store.setGoalLesson("c", "lesson-2");
     await settled();
 
     const bounds = editor.getShapePageBounds(lesson);
-    expect(bounds?.w).toBe(260);
-    expect(bounds?.h).toBe(240);
+    expect([bounds?.w, bounds?.h]).toEqual([260, 240]);
     expect(bounds?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
     expect(lessonOf(store, "c")).toBe("lesson-2");
   });
 
   it("never grows when a goal box at its bottom edge gets taller and its centre leaves the box", async () => {
-    const store = await open();
-    const lesson = placeLessonBoxAwayFromGoals("lesson-2", {
-      x: 3000,
-      y: 0,
-      w: 260,
-      h: 240,
-    });
-    await settled();
-    await dropGoalCentredOn("a", { x: 3130, y: 225 });
-    await settled();
-    expect(lessonOf(store, "a")).toBe("lesson-2");
+    const { store, lesson } = await smallBoxHoldingA(225);
 
     const before = boxOf("a").props.h;
-    store.renameGoal(
-      "a",
-      "Read a synthetic annotation that wraps onto many more lines than before, so its box gets much taller than it was"
-    );
+    store.renameGoal("a", "Read a synthetic annotation ".repeat(6));
     await settled();
     expect(boxOf("a").props.h).toBeGreaterThan(before + 40);
 
     const bounds = editor.getShapePageBounds(lesson);
-    expect(bounds?.w).toBe(260);
-    expect(bounds?.h).toBe(240);
+    expect([bounds?.w, bounds?.h]).toEqual([260, 240]);
     expect(lessonOf(store, "a")).toBe("lesson-2");
   });
 
-  it("by its automatic grow for its Videos takes a goal the grow covers into its Lesson", async () => {
+  it("never grows for its Videos, so it takes no goal below it", async () => {
     const store = await open();
     const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
       x: 3000,
@@ -536,17 +537,34 @@ describe("resizing a Lesson box", () => {
     await dropGoalCentredOn("c", { x: 3300, y: 440 });
     expect(lessonOf(store, "c")).toBeNull();
 
-    runtime?.lessonBoxUpkeep.fit(lesson, { heading: 80, videos: 420 });
+    editor.centerOnPoint(centreOf(lesson));
+    for (let i = 0; i < 40; i++)
+      lessonVideos.add("lesson-1", { id: `v${i}`, title: `Video ${i}` });
     await settled();
 
-    const grown = editor.getShapePageBounds(lesson);
-    expect(grown?.h).toBe(500);
-    expect(grown?.containsPoint(centreOf(boxOf("c").id))).toBe(true);
-    expect(lessonOf(store, "c")).toBe("lesson-1");
+    const bounds = editor.getShapePageBounds(lesson);
+    expect(bounds?.h).toBe(400);
+    expect(lessonOf(store, "c")).toBeNull();
   });
 });
 
 describe("a new Lesson box", () => {
+  it("keeps its size while it draws its Lesson's goals in", async () => {
+    const store = await open();
+    const lesson = placeLessonBoxAwayFromGoals("lesson-1", {
+      x: 3000,
+      y: 0,
+      w: 260,
+      h: 240,
+    });
+    await settled();
+
+    const bounds = editor.getShapePageBounds(lesson);
+    expect([bounds?.w, bounds?.h]).toEqual([260, 240]);
+    expect(bounds?.containsPoint(centreOf(boxOf("b").id))).toBe(true);
+    expect(lessonOf(store, "b")).toBe("lesson-1");
+  });
+
   it("added over a goal takes the goal into its new Lesson", async () => {
     const store = await open();
     const c = centreOf(boxOf("c").id);

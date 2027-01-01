@@ -85,17 +85,18 @@ const overlaps = (a: Rect, b: Rect) =>
 export function lessonSpots(
   lessons: readonly { id: string; sectionId: string }[],
   options: {
-    size: { w: number; h: number };
+    size: (lessonId: string) => { w: number; h: number };
     gap: number;
     freeSpace: Point;
     sectionGoals: (sectionId: string) => Rect | null;
     occupied: readonly Rect[];
   }
 ): Map<string, Point> {
-  const { size, gap } = options;
+  const { gap } = options;
   const taken = [...options.occupied];
   const spots = new Map<string, Point>();
   for (const lesson of lessons) {
+    const size = options.size(lesson.id);
     const goals = options.sectionGoals(lesson.sectionId);
     const spot: Rect = goals
       ? { x: goals.x, y: goals.y + goals.h + gap, ...size }

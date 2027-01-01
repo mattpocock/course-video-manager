@@ -83,7 +83,6 @@ export function misplacedGoalBoxes(
 export function containGoals(
   editor: Editor,
   state: PlanningState,
-  newBoxes: ReadonlySet<TLShapeId>,
   only?: ReadonlySet<string>
 ) {
   const pageId = editor.getCurrentPageId();
@@ -117,15 +116,13 @@ export function containGoals(
       box,
     ]);
   }
-  if (strays.size > 0)
-    placeStrays(editor, lessonBoxesByLesson(editor), strays, newBoxes);
+  if (strays.size > 0) placeStrays(editor, lessonBoxesByLesson(editor), strays);
 }
 
 function placeStrays(
   editor: Editor,
   boxes: ReadonlyMap<string, LessonShape>,
-  strays: ReadonlyMap<string, readonly LearningGoalShape[]>,
-  newBoxes: ReadonlySet<TLShapeId>
+  strays: ReadonlyMap<string, readonly LearningGoalShape[]>
 ) {
   const rect = (shapeId: TLShapeId) => {
     const r = rectOf(editor, shapeId);
@@ -145,19 +142,11 @@ function placeStrays(
         lessonId,
         goals.map((g) => g.props.goalId),
       ])
-    ),
-    new Set(
-      [...boxes.values()]
-        .filter((box) => newBoxes.has(box.id))
-        .map((box) => box.props.lessonId)
     )
   );
   for (const [lessonId, goals] of strays) {
     const target = boxes.get(lessonId);
     if (!target) continue;
-    const h = placed.lessonHeights.get(lessonId);
-    if (h !== undefined)
-      editor.updateShape({ id: target.id, type: target.type, props: { h } });
     for (const goal of goals) {
       const at = placed.goals.get(goal.props.goalId);
       if (at) editor.updateShape({ id: goal.id, type: goal.type, ...at });

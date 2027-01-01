@@ -41,7 +41,6 @@ export function attachLessonMembership(
   const reboxed = new Set<TLShapeId>();
   const movedOrResized = new Set<TLShapeId>();
   const leftBehind = new Set<TLShapeId>();
-  const newBoxes = new Set<TLShapeId>();
   let quiet = 0;
 
   const quietly = (run: () => void) => {
@@ -56,11 +55,9 @@ export function attachLessonMembership(
   const contain = () => {
     if (isMidGesture(editor) || editor.isIn("select.resizing")) return;
     if (deps.replaying()) return;
-    const grows = new Set(newBoxes);
-    newBoxes.clear();
     if (misplacedGoalBoxes(editor, store.getState()).length === 0) return;
     quietly(() =>
-      editor.run(() => containGoals(editor, store.getState(), grows), {
+      editor.run(() => containGoals(editor, store.getState()), {
         history: "ignore",
       })
     );
@@ -94,9 +91,7 @@ export function attachLessonMembership(
     if (changes.length === 0) return;
     writeLessonChanges(editor, { goalLessons: changes, lessonPriorities: [] });
     const goalIds = changes.map((c) => c.goalId);
-    quietly(() =>
-      containGoals(editor, store.getState(), newBoxes, new Set(goalIds))
-    );
+    quietly(() => containGoals(editor, store.getState(), new Set(goalIds)));
     recolour(goalIds);
   };
 
@@ -193,10 +188,7 @@ export function attachLessonMembership(
     editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
       if (quiet > 0 || deps.replaying()) return;
       if (isLearningGoalShape(shape)) dropped.add(shape.id);
-      if (isLessonShape(shape)) {
-        reboxed.add(shape.id);
-        newBoxes.add(shape.id);
-      }
+      if (isLessonShape(shape)) reboxed.add(shape.id);
     }),
     editor.sideEffects.registerAfterChangeHandler("shape", (prev, next) => {
       if (quiet > 0 || deps.replaying()) return;

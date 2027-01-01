@@ -88,23 +88,43 @@ describe("a Lesson box's Videos", () => {
     );
   });
 
-  it("grows to fit a long Video title and many Videos, truncating nothing", async () => {
+  it("never grows to fit a long Video title and many Videos: the box clips them", async () => {
     const many = Array.from({ length: 12 }, (_, i) => ({
       id: `v${i}`,
       title: `${String(i).padStart(2, "0")}-${LONG_VIDEO_TITLE}`,
     }));
-    await openWithVideos({ "lesson-of-section-1": many });
-    await nextFrame();
+    await openWithVideos({ "lesson-of-section-1": [] });
+    const before = lessonBoxOf("lesson-of-section-1").props;
 
-    const last = page.getByText(many.at(-1)?.title ?? "");
-    await expect.element(last).toBeVisible();
-    const element = last.element();
-    expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
-    expect(getComputedStyle(element).textOverflow).not.toBe("ellipsis");
-    const box = boxText("lesson-of-section-1").getBoundingClientRect();
-    expect(element.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      box.bottom
+    for (const video of many) lessonVideos.add("lesson-of-section-1", video);
+    await expect.element(page.getByText(many[0]?.title ?? "")).toBeVisible();
+    for (let i = 0; i < 4; i++) await nextFrame();
+
+    const after = lessonBoxOf("lesson-of-section-1").props;
+    expect({ w: after.w, h: after.h }).toEqual({ w: before.w, h: before.h });
+    const last = page.getByText(many.at(-1)?.title ?? "").element();
+    expect(getComputedStyle(last).textOverflow).not.toBe("ellipsis");
+    const box = boxText("lesson-of-section-1");
+    expect(last.getBoundingClientRect().bottom).toBeGreaterThan(
+      box.getBoundingClientRect().bottom
     );
+    expect(last.checkVisibility()).toBe(true);
+    const clipper = box.querySelector("[data-lesson-box-clip]");
+    expect(clipper && getComputedStyle(clipper).overflow).toBe("hidden");
+  });
+
+  it("never grows to fit a long title", async () => {
+    await openWithVideos({});
+    const before = lessonBoxOf("lesson-of-section-2").props;
+
+    current().renameLesson(
+      "lesson-of-section-2",
+      Array.from({ length: 8 }, () => LONG_VIDEO_TITLE).join(" ")
+    );
+    for (let i = 0; i < 4; i++) await nextFrame();
+
+    const after = lessonBoxOf("lesson-of-section-2").props;
+    expect({ w: after.w, h: after.h }).toEqual({ w: before.w, h: before.h });
   });
 
   it("shows a Video added elsewhere", async () => {
@@ -152,7 +172,7 @@ describe("Add Video", () => {
   });
 });
 
-describe("a Lesson box never grows to fit its goals", () => {
+describe("a Lesson box never grows by itself", () => {
   it("keeps its size when a goal of its Lesson is dropped across its edge", async () => {
     await openWithVideos({});
     const box = lessonBoxOf("lesson-of-section-1");

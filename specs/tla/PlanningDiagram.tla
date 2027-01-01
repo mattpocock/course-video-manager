@@ -10,8 +10,9 @@
 (* Contain (the canvas: strays, flags).                                    *)
 (* Boxes sit on a tiny grid; a goal box is the cell its centre is in.      *)
 (*                                                                         *)
-(* A Lesson box's create, move, resize or automatic grow settles which    *)
-(* goals it has, as a goal box's drop does (#3082). Deleting a Lesson box  *)
+(* A Lesson box's create, move or resize settles which goals it has, as a  *)
+(* goal box's drop does (#3082). A box never grows or resizes itself: only *)
+(* the user sizes it (personal-wiki#1258). Deleting a Lesson box           *)
 (* always asks first; either answer, Delete or Remove from Diagram, takes  *)
 (* its goals out of the Lesson (personal-wiki#1232).                       *)
 (*                                                                         *)
@@ -259,19 +260,6 @@ RemoveFromDiagram(l) ==
               !.goals = goals, !.before = pos, !.members = MembersOf(l)],
              MembersOf(l) \cup Under(box[l]), {})
 
-(* lesson-box-upkeep's fitAll: a settled Lesson box grows down to fit its *)
-(* heading and Videos, never its goals (personal-wiki#1233), so the step   *)
-(* reads no goal, position or membership: any growth of the box, here.     *)
-(* Like a resize, it reboxes its Lesson, so a goal it comes to cover joins *)
-(* it (#1233 amends #1221).                                                *)
-AutoGrow(l, r) ==
-    /\ Idle /\ l \in Boxed /\ r # box[l]
-    /\ r.x1 = box[l].x1 /\ r.y1 = box[l].y1
-    /\ r.x2 >= box[l].x2 /\ r.y2 >= box[l].y2
-    /\ box' = [box EXCEPT ![l] = r]
-    /\ UNCHANGED <<goals, pos, lessonOf, lessons>>
-    /\ Begin([NoGesture EXCEPT !.kind = "autoGrow", !.lesson = l], {}, {l})
-
 -----------------------------------------------------------------------------
 (* Our handlers, on the next frame after the gesture *)
 
@@ -324,7 +312,6 @@ Next ==
     \/ \E a, b \in Goals : SwapGoals(a, b)
     \/ \E l \in Lessons, r \in Rects \cup {NoBox} : CreateLesson(l, r)
     \/ \E l \in Lessons, r \in Rects : PlaceLesson(l, r) \/ ResizeLesson(l, r)
-    \/ \E l \in Lessons, r \in Rects : AutoGrow(l, r)
     \/ \E l \in Lessons, d \in Offsets : MoveLesson(l, d)
     \/ \E l, n \in Lessons, d \in Offsets : DuplicateLesson(l, d, n)
     \/ \E l \in Lessons : DeleteLesson(l) \/ RemoveFromDiagram(l)
@@ -389,12 +376,6 @@ ArrowsKept ==
     \/ last.kind = "deleteGoal" /\ deps = {e \in last.deps : {e[1], e[2]} \subseteq goals}
     \/ last.kind = "swapGoals"
     \/ last.kind = "none" \/ deps = last.deps
-
-(* A goal an automatic grow leaves inside that box alone joins its Lesson. *)
-GrowDecides ==
-    Idle /\ last.kind = "autoGrow" /\ last.lesson \in Boxed =>
-        \A g \in goals :
-            Covering(pos[g]) = {last.lesson} => lessonOf[g] = last.lesson
 
 (* A goal a moved or resized Lesson box leaves behind leaves the Lesson. *)
 LeftBehindLeave ==
