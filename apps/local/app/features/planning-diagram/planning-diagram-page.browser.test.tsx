@@ -157,13 +157,6 @@ it("places a Lesson dragged from the tray where it is dropped, with its goals in
   canvas.dispatchEvent(new DragEvent("drop", at));
 
   await expect
-    .element(
-      tray()
-        .getByRole("region", { name: "Synthetic Lesson" })
-        .getByText("Placed")
-    )
-    .toBeInTheDocument();
-  await expect
     .element(tray().getByText("Read a synthetic annotation"))
     .not.toBeInTheDocument();
   const lessonTitle = page

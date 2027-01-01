@@ -201,13 +201,6 @@ describe("placing a Lesson from the tray", () => {
         .sort()
     ).toEqual(["a", "b"]);
     expect(arrowCount()).toBe(1);
-    await expect
-      .element(
-        inTray()
-          .getByRole("region", { name: "Synthetic Lesson" })
-          .getByText("Placed")
-      )
-      .toBeInTheDocument();
   });
 
   it("starts the drag with the Lesson's id", async () => {
@@ -439,7 +432,7 @@ describe("dragging a Lesson by its grip in the tray", () => {
     expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
   });
 
-  it("keeps a placed Lesson listed, marked Placed, and reorders it without moving its box", async () => {
+  it("keeps a placed Lesson listed, with no Placed marker, and reorders it without moving its box", async () => {
     const { store, writes } = openWithDatabase();
     await openTrayOn(store);
     current().placeLesson("lesson-1", { x: 2000, y: 2000 });
@@ -447,7 +440,8 @@ describe("dragging a Lesson by its grip in the tray", () => {
     await nextFrame();
 
     const placed = inTray().getByRole("region", { name: "Synthetic Lesson" });
-    await expect.element(placed.getByText("Placed")).toBeInTheDocument();
+    await expect.element(placed).toBeInTheDocument();
+    await expect.element(placed.getByText("Placed")).not.toBeInTheDocument();
 
     const drag = await pickUp("Synthetic Lesson");
     await drag.over("Second Lesson", "after");
@@ -464,7 +458,6 @@ describe("dragging a Lesson by its grip in the tray", () => {
     ]);
     const box = lessonBoxOf("lesson-1");
     expect(box && { x: box.x, y: box.y }).toEqual({ x: 2000, y: 2000 });
-    await expect.element(placed.getByText("Placed")).toBeInTheDocument();
   });
 
   it("moves a placed Lesson into another Section without moving its box", async () => {
