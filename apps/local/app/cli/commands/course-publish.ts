@@ -111,7 +111,7 @@ const descriptionOpt = Options.text("description").pipe(
 
 const commitOpt = Options.text("commit").pipe(
   Options.withDescription(
-    "the head Commit to publish (its id); refused unless it is the Main Branch's head. Default: main's head"
+    "the head Commit to publish (its id or short id); refused unless it is the Main Branch's head. Default: main's head"
   )
 );
 
