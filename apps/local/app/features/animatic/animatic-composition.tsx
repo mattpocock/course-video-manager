@@ -160,7 +160,7 @@ const ShortSubtitle = (props: {
   </AbsoluteFill>
 );
 
-const AnimaticSubtitle = (props: {
+export const AnimaticSubtitle = (props: {
   text: string;
   style: AnimaticSubtitleStyle;
   format: VideoFormat;
