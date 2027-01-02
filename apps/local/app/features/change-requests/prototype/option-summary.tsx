@@ -37,7 +37,10 @@ function Checks({ model, conflicts }: { model: Model; conflicts: number }) {
   const archivedLessons = [...model.lessons.values()].filter(
     (l) => l.status === "archived"
   );
-  const takenGoals = archivedLessons.reduce((n, l) => n + l.goals.length, 0);
+  const takenGoals = archivedLessons.reduce(
+    (n, l) => n + l.mainGoals.length,
+    0
+  );
   const chips: { ok: boolean | null; text: string }[] = [
     conflicts === 0
       ? { ok: true, text: "No Conflicts with main" }

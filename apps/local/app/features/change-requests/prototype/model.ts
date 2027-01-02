@@ -394,9 +394,7 @@ export const buildModel = (
       childrenOf(was, "lesson", s.lineageId)
     ).map((l) => {
       const lesson = makeLesson(l);
-      const mergedGoals = now.has(key("lesson", l.lineageId))
-        ? childrenOf(now, "learningGoal", l.lineageId)
-        : [];
+      const mergedGoals = childrenOf(now, "learningGoal", l.lineageId);
       lesson.goals = interleave(
         mergedGoals,
         childrenOf(was, "learningGoal", l.lineageId)
@@ -548,8 +546,8 @@ const lcsTable = (a: readonly string[], b: readonly string[]) => {
 };
 
 export const wordDiff = (before: string, after: string): DiffPart[] => {
-  const a = before.split(/(\s+)/).filter((t) => t !== "");
-  const b = after.split(/(\s+)/).filter((t) => t !== "");
+  const a = before.split(/(?<=\s)(?=\S)/).filter((t) => t !== "");
+  const b = after.split(/(?<=\s)(?=\S)/).filter((t) => t !== "");
   if (a.length * b.length > 250_000) {
     return [
       { kind: "removed", text: before },

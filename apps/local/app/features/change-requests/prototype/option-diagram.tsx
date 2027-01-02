@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   goalIsInteresting,
@@ -97,7 +98,7 @@ function LessonBox({
         >
           <StatusBadges item={lesson} />
           {lesson.status === "unchanged" && (
-            <span className="text-xs text-muted-foreground">ⓘ</span>
+            <Info className="size-3.5 text-muted-foreground" />
           )}
         </button>
       </div>
@@ -156,6 +157,25 @@ function LessonBox({
   );
 }
 
+const NONE = "__no-lesson__";
+
+const noLesson = (goals: PGoal[]): PLesson => ({
+  kind: "lesson",
+  lineageId: NONE,
+  title: "Goals in no Lesson",
+  description: "",
+  priority: null,
+  status: "unchanged",
+  changed: false,
+  moved: null,
+  fields: [],
+  sectionLineage: null,
+  path: "",
+  goals,
+  mainGoals: [],
+  movedOut: [],
+});
+
 export function OptionDiagram({ model }: { model: Model }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
@@ -199,11 +219,9 @@ export function OptionDiagram({ model }: { model: Model }) {
       };
     };
     const anchor = (g: PGoal) =>
-      g.lessonLineage !== null && open.has(g.lessonLineage)
+      open.has(g.lessonLineage ?? NONE)
         ? `goal:${g.lineageId}`
-        : g.lessonLineage === null
-          ? null
-          : `lesson:${g.lessonLineage}`;
+        : `lesson:${g.lessonLineage ?? NONE}`;
     const byPair = new Map<
       string,
       { from: string; to: string; added: number; removed: number; same: number }
@@ -292,7 +310,7 @@ export function OptionDiagram({ model }: { model: Model }) {
         </div>
         <div
           ref={canvas}
-          className="relative overflow-x-auto rounded-md border border-border p-4"
+          className="relative overflow-hidden rounded-md border border-border p-4"
         >
           <svg
             className="pointer-events-none absolute left-0 top-0"
@@ -372,6 +390,23 @@ export function OptionDiagram({ model }: { model: Model }) {
               );
             })}
           </svg>
+          {model.unassigned.some(goalIsInteresting) && (
+            <div className="mb-6">
+              <div className="mb-2 text-sm font-semibold">No Lesson</div>
+              <div className="relative" style={{ zIndex: 2 }}>
+                <LessonBox
+                  model={model}
+                  lesson={noLesson(model.unassigned)}
+                  open={open.has(NONE)}
+                  selected={selected}
+                  onToggle={() => setOpen(toggle(open, NONE))}
+                  onSelectGoal={(g) => setSelected(`goal:${g.lineageId}`)}
+                  onSelectLesson={() => undefined}
+                  register={register}
+                />
+              </div>
+            </div>
+          )}
           {model.sections.map((s) => {
             const lessons = onlyChanged
               ? s.lessons.filter(
