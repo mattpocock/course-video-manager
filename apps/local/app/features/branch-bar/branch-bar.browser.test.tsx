@@ -451,6 +451,33 @@ describe("the Change Request", () => {
     expect(router.state.location.pathname).toBe(`/courses/${COURSE}`);
   });
 
+  it("Ctrl+Enter in the Description opens it, as Open does; plain Enter adds a line", async () => {
+    ahead = { rework: 1 };
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(
+      bar().getByRole("button", { name: "Open Change Request" })
+    );
+    const dialog = page.getByRole("dialog");
+    await expect
+      .element(dialog.getByRole("button", { name: "Open" }))
+      .toHaveAttribute("title", "Open (Ctrl+Enter)");
+    await userEvent.fill(dialog.getByLabelText("Title"), "Rework the intro");
+    await userEvent.click(dialog.getByLabelText("Description"));
+    await userEvent.keyboard("Tighter.{Enter}Shorter.");
+    expect(forms).toEqual([]);
+    await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(forms).toEqual([
+      {
+        intent: "open-change-request",
+        name: "rework",
+        title: "Rework the intro",
+        description: "Tighter.\nShorter.",
+      },
+    ]);
+  });
+
   it("shows a refusal in the dialog", async () => {
     ahead = { rework: 1 };
     open(`/courses/${COURSE}?branch=rework`);
