@@ -131,7 +131,7 @@ function WordDiff({ before, after }: { before: string; after: string }) {
 }
 
 const isShort = (f: FieldChange) =>
-  f.before.length < 40 && f.after.length < 40 && !f.before.includes(" ");
+  f.before.length <= 60 && f.after.length <= 60;
 
 function FieldTable({ fields }: { fields: readonly FieldChange[] }) {
   if (fields.length === 0) return null;
@@ -190,18 +190,20 @@ function Links({
       {links.length === 0 ? (
         <p className="text-xs text-muted-foreground/60">none</p>
       ) : (
-        <ul className="space-y-0.5 text-sm">
+        <ul className="space-y-1 text-sm">
           {links.map((l) => (
             <li
               key={`${l.path}/${l.title}`}
               className="flex items-baseline gap-1.5"
             >
               <StatusLetter letter={l.letter} />
-              <span className={cn(l.letter === "D" && "line-through")}>
-                {l.title}
-              </span>
-              <span className="truncate text-xs text-muted-foreground">
-                {l.path}
+              <span className="min-w-0">
+                <span className={cn(l.letter === "D" && "line-through")}>
+                  {l.title}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {l.path}
+                </span>
               </span>
             </li>
           ))}
@@ -247,15 +249,19 @@ export function ItemDetail({
           </div>
         </div>
       )}
-      {item.description !== "" && item.kind === "learningGoal" && (
-        <p className="whitespace-pre-wrap text-sm text-foreground/90">
-          {item.description}
-        </p>
-      )}
+      {item.description !== "" &&
+        item.kind === "learningGoal" &&
+        !item.fields.some((f) => f.name === "description") && (
+          <p className="whitespace-pre-wrap text-sm text-foreground/90">
+            {item.description}
+          </p>
+        )}
       <FieldTable fields={item.fields} />
       <MoveLine move={item.move} />
       {item.kind === "learningGoal" && (
-        <div className="grid grid-cols-2 gap-4">
+        <div
+          className={cn("grid gap-3", heading ? "grid-cols-1" : "grid-cols-2")}
+        >
           <Links title="Needs" links={item.needs} />
           <Links title="Needed by" links={item.neededBy} />
         </div>
