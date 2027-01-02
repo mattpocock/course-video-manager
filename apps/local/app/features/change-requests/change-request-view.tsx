@@ -149,7 +149,15 @@ export function ChangeRequestView({ page }: { page: ChangeRequestPage }) {
           </section>
         )}
         <section aria-label="Changes against main" className="mb-6">
-          <h2 className="mb-2 text-lg font-semibold">Changes against main</h2>
+          <h2 className="mb-2 text-lg font-semibold">
+            Changes against main
+            <Link
+              to={`${courseUrl}/change-requests/${encodeURIComponent(cr.id)}/prototype?option=1`}
+              className="ml-3 text-sm font-normal text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Try the new layouts
+            </Link>
+          </h2>
           {page.changes.length === 0 ? (
             <p className="text-sm text-muted-foreground">No changes.</p>
           ) : (

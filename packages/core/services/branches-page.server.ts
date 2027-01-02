@@ -7,6 +7,7 @@ import { authorize, authorizeBranch } from "./authorize.server.js";
 import { branchStatus } from "./branch-status.server.js";
 import {
   changeRequestPage,
+  changeRequestPrototypePage,
   changeRequestsByBranch,
 } from "./change-request-page.server.js";
 import { MAIN_BRANCH_NAME } from "./commit.js";
@@ -214,6 +215,8 @@ export class BranchesPageService extends Effect.Service<BranchesPageService>()(
         ofCourse: (courseId: string) => branchesPage(db, courseId),
         ofChangeRequest: (changeRequestId: string) =>
           changeRequestPage(db, changeRequestId),
+        ofChangeRequestPrototype: (changeRequestId: string) =>
+          changeRequestPrototypePage(db, changeRequestId),
       };
     }),
   }

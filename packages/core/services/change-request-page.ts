@@ -1,5 +1,6 @@
 import type { ChangeRequestConflict } from "./change-request-errors.js";
 import type { PreviewNode } from "./change-request-preview.js";
+import type { TreeSnapshot } from "./tree-diff.js";
 
 export type ChangeRequestState = "open" | "merged" | "closed";
 
@@ -39,3 +40,11 @@ export interface BranchChangeRequest {
 export type ChangeRequestIntent = "merge" | "close";
 
 export type ChangeRequestActionResult = { readonly error: string | null };
+
+export interface ChangeRequestPrototypePage {
+  readonly course: { readonly id: string; readonly name: string };
+  readonly changeRequest: ChangeRequestView;
+  readonly conflicts: readonly ChangeRequestConflict[];
+  readonly main: TreeSnapshot;
+  readonly merged: TreeSnapshot;
+}
