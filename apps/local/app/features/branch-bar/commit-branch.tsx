@@ -53,6 +53,13 @@ export function CommitBranch({ bar }: { bar: BranchBar }) {
   const busy = fetcher.state !== "idle";
   const error = fetcher.data?.error ?? null;
   const committed = fetcher.state === "idle" && fetcher.data?.error === null;
+  const commit = () => {
+    if (busy) return;
+    void fetcher.submit(
+      { intent: "commit", name: bar.branch, message },
+      { method: "post", action: branchesAction(bar.courseId) }
+    );
+  };
   useEffect(() => {
     if (!committed) return;
     setOpen(false);
@@ -99,6 +106,12 @@ export function CommitBranch({ bar }: { bar: BranchBar }) {
               placeholder={"A one-line summary\n\nThen, if you like, more."}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  commit();
+                }
+              }}
             />
             <p className="text-xs text-muted-foreground">
               The first line is the Commit's summary.
@@ -115,12 +128,8 @@ export function CommitBranch({ bar }: { bar: BranchBar }) {
             </Button>
             <Button
               disabled={busy}
-              onClick={() =>
-                void fetcher.submit(
-                  { intent: "commit", name: bar.branch, message },
-                  { method: "post", action: branchesAction(bar.courseId) }
-                )
-              }
+              title="Commit (Ctrl+Enter)"
+              onClick={commit}
             >
               Commit {plural(changes, "change")}
             </Button>

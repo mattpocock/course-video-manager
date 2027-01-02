@@ -66,6 +66,13 @@ export function OpenChangeRequest({
   const busy = fetcher.state !== "idle";
   const error = fetcher.data?.error ?? null;
   const opened = fetcher.state === "idle" && fetcher.data?.error === null;
+  const openIt = () => {
+    if (busy) return;
+    void fetcher.submit(
+      { intent: "open-change-request", name: branch, title, description },
+      { method: "post", action: branchesAction(courseId) }
+    );
+  };
   useEffect(() => {
     if (!opened) return;
     setOpen(false);
@@ -106,6 +113,12 @@ export function OpenChangeRequest({
                 className="min-h-20 rounded-md border bg-transparent px-3 py-2 text-sm"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    openIt();
+                  }
+                }}
               />
             </div>
           </div>
@@ -127,20 +140,7 @@ export function OpenChangeRequest({
             <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button
-              disabled={busy}
-              onClick={() =>
-                void fetcher.submit(
-                  {
-                    intent: "open-change-request",
-                    name: branch,
-                    title,
-                    description,
-                  },
-                  { method: "post", action: branchesAction(courseId) }
-                )
-              }
-            >
+            <Button disabled={busy} title="Open (Ctrl+Enter)" onClick={openIt}>
               Open
             </Button>
           </DialogFooter>
