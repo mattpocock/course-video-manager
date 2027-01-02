@@ -8,7 +8,7 @@ import type {
 import { isLessonShape } from "./lesson-shape-type";
 
 interface Deleter {
-  requestDeletion(shapeIds: readonly TLShapeId[]): void;
+  requestCut(shapeIds: readonly TLShapeId[]): void;
 }
 
 type Copy = RefObject<((source: TLUiEventSource) => void) | null>;
@@ -40,7 +40,7 @@ export function askBeforeCuttingLessonBoxes(
       if (!current || !cutsALessonBox(editor, selected))
         return cut.onSelect(source);
       void copy.onSelect(source);
-      current.requestDeletion(selected);
+      current.requestCut(selected);
     },
   };
 }
@@ -61,7 +61,7 @@ export function useLessonBoxCutAsks(
       event.preventDefault();
       event.stopImmediatePropagation();
       copySelection.current?.("kbd");
-      current.requestDeletion(selected);
+      current.requestCut(selected);
     };
     window.addEventListener("cut", askBeforeTldrawsNativeCut, true);
     return () =>

@@ -284,11 +284,7 @@ describe("undoing a goal Delete", () => {
   it("brings the goal back in its Lesson", async () => {
     const store = await open();
     const shapeId = boxOf("a").id;
-    const request = runtime?.deletionRequest([shapeId], "delete");
-    if (!request) throw new Error("no runtime");
-    runtime?.approveDeletion(request);
-    editor.markHistoryStoppingPoint("delete");
-    editor.deleteShapes([shapeId]);
+    runtime?.requestDeletion([shapeId]);
     await nextFrame();
     expect(lessonOf(store, "a")).toBeUndefined();
 
@@ -593,8 +589,6 @@ describe("removing a Lesson box", () => {
     const a = centreOf(boxOf("a").id);
     expect(editor.getShapePageBounds(lesson)?.containsPoint(a)).toBe(true);
 
-    const request = runtime?.deletionRequest([lesson], "delete");
-    expect(request?.goals).toEqual([]);
     runtime?.removeFromDiagram([lesson]);
     await settled();
 

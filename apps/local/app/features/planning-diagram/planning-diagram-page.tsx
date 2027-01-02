@@ -44,7 +44,6 @@ import {
 } from "./planning-context";
 import { PlanningContextMenu } from "./planning-context-menu";
 import { usePlanningGoalLinkFocus } from "./planning-goal-link-focus";
-import { PlanningDeleteDialog } from "./planning-delete-dialog";
 import {
   createInitialPlanningPageState,
   planningPageReducer,
@@ -113,7 +112,6 @@ const STATUS: PlaygroundStatus = {
   reportSuccess: () => {},
 };
 
-type DeleteAction = "delete";
 type HistoryAction = "undo" | "redo";
 
 const toastLoopRefused = (loop: string | undefined) =>
@@ -204,9 +202,6 @@ export function PlanningDiagramPage({
   const [runtime, setRuntime] = useState<PlanningRuntime | null>(null);
   const editorRef = useRef<Editor | null>(null);
   usePlanningGoalLinkFocus(runtime, () => editorRef.current);
-  const originalActions = useRef<
-    Partial<Record<DeleteAction, (source: TLUiEventSource) => void>>
-  >({});
   const copySelection = useRef<((source: TLUiEventSource) => void) | null>(
     null
   );
@@ -216,28 +211,6 @@ export function PlanningDiagramPage({
     planningPageReducer,
     createInitialPlanningPageState,
     {
-      "erase-shapes": (_state, { request }) => {
-        const editor = editorRef.current;
-        if (!editor) return;
-        runtimeRef.current?.approveDeletion(request);
-        editor.markHistoryStoppingPoint("planning: erase");
-        editor.deleteShapes(request.shapeIds);
-      },
-      "unplace-shapes": (_state, { request }) => {
-        runtimeRef.current?.unplace(request.shapeIds);
-      },
-      "delete-unplaced-goals": (_state, { request }) => {
-        runtimeRef.current?.deleteUnplacedGoals(
-          request.goals.map((goal) => goal.goalId)
-        );
-      },
-      "run-delete-action": (_state, { action, request }) => {
-        const editor = editorRef.current;
-        if (!editor) return;
-        runtimeRef.current?.approveDeletion(request);
-        editor.select(...request.shapeIds);
-        originalActions.current[action]?.("kbd");
-      },
       "add-video": (_state, { lessonId, title }, send) => {
         void addLessonVideo(lessonId, title).then(
           (answer) =>
@@ -273,7 +246,6 @@ export function PlanningDiagramPage({
       },
     }
   );
-  const deleteRequest = useSelector(page, (s) => s.deleteRequest);
   const importDiff = useSelector(page, (s) => s.importDiff);
   const importing = useSelector(page, (s) => s.importing);
   const addVideo = useSelector(page, (s) => s.addVideo);
@@ -360,12 +332,9 @@ export function PlanningDiagramPage({
   const overrides = useMemo<TLUiOverrides>(
     () => ({
       actions(editor, actions) {
-        for (const via of ["delete"] as const) {
-          const original = actions[via];
-          if (!original) continue;
-          originalActions.current[via] = (source) =>
-            void original.onSelect(source);
-          actions[via] = {
+        const original = actions.delete;
+        if (original) {
+          actions.delete = {
             ...original,
             onSelect: (source) => {
               const current = runtimeRef.current;
@@ -405,8 +374,6 @@ export function PlanningDiagramPage({
         const created = createPlanningRuntime(editor, {
           store,
           onLoopRefused: toastLoopRefused,
-          onDeleteRequested: (request) =>
-            dispatch({ type: "delete-requested", request }),
           onLessonDeleteRefused: (message) => toast.error(message),
           descriptions,
           videos: lessonVideos,
@@ -562,12 +529,6 @@ export function PlanningDiagramPage({
               </div>
             </div>
           </div>
-          <PlanningDeleteDialog
-            request={deleteRequest}
-            onUnplace={() => dispatch({ type: "unplace-chosen" })}
-            onConfirm={() => dispatch({ type: "delete-confirmed" })}
-            onCancel={() => dispatch({ type: "delete-cancelled" })}
-          />
           <PlanningAddVideoDialog
             request={addVideo}
             lessonTitle={

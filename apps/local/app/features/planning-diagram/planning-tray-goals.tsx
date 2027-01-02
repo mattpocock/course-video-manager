@@ -71,7 +71,7 @@ export function TrayGoals({
               {
                 ...STANDARD_ACTIONS.delete,
                 label: "Delete",
-                onSelect: () => runtime.requestUnplacedDeletion([goal.id]),
+                onSelect: () => runtime.deleteUnplacedGoals([goal.id]),
               },
             ],
           }}

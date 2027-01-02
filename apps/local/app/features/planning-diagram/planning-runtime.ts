@@ -19,11 +19,7 @@ import {
   type PlanningStore,
 } from "@/packages/planning-diagram/store";
 import { lessonPriorityIn } from "@/packages/planning-diagram/lesson-priority";
-import type {
-  PlanningDeleteRequest,
-  PlanningDeleteVia,
-  PlanningRuntime,
-} from "./planning-runtime-api";
+import type { PlanningRuntime } from "./planning-runtime-api";
 import {
   goalBoxes,
   lessonBoxes,
@@ -85,18 +81,13 @@ const SPACING = {
   boxHeight: GOAL_BOX_HEIGHT,
 };
 
-export type {
-  PlanningDeleteRequest,
-  PlanningDeleteVia,
-  PlanningRuntime,
-} from "./planning-runtime-api";
+export type { PlanningRuntime } from "./planning-runtime-api";
 
 export function createPlanningRuntime(
   editor: Editor,
   deps: {
     store: PlanningStore;
     onLoopRefused: (description: string) => void;
-    onDeleteRequested: (request: PlanningDeleteRequest) => void;
     onLessonDeleteRefused: (message: string) => void;
     descriptions?: DescriptionVisibility;
     videos: LessonVideos;
@@ -340,8 +331,8 @@ export function createPlanningRuntime(
     store,
     videos: deps.videos,
     removeFromDiagram,
-    deleteRest: (shapeIds) =>
-      deps.onDeleteRequested(deletionRequest(shapeIds, "delete")),
+    deleteRest: (shapeIds) => deleteShapes(shapeIds),
+    unplaceRest: (shapeIds) => unplace(shapeIds),
     onRefused: deps.onLessonDeleteRefused,
   });
 
@@ -354,8 +345,6 @@ export function createPlanningRuntime(
   const sync = attachPlanningSync(editor, {
     store,
     onCycleRefused: (loop) => deps.onLoopRefused(describeLoop(loop)),
-    onEraseGoals: (shapeIds) =>
-      deps.onDeleteRequested(deletionRequest(shapeIds, "erase")),
   });
   const stopReplayingLessonChanges = replayLessonChanges(editor, {
     replaying: () => replaying,
@@ -373,17 +362,24 @@ export function createPlanningRuntime(
     quietly: (run) => membership.withoutDropping(run),
   });
 
-  const deletionRequest = (
-    shapeIds: readonly TLShapeId[],
-    via: PlanningDeleteVia
-  ): PlanningDeleteRequest => {
-    const goals = shapeIds.flatMap((shapeId) => {
-      const shape = editor.getShape(shapeId);
-      if (!isLearningGoalShape(shape)) return [];
-      const live = goal(shape.props.goalId);
-      return live ? [{ goalId: live.id, title: live.title }] : [];
-    });
-    return { shapeIds: [...shapeIds], goals, via };
+  const deleteShapes = (shapeIds: readonly TLShapeId[]) => {
+    const live = shapeIds.filter((shapeId) => editor.getShape(shapeId));
+    if (live.length === 0) return;
+    sync.confirmGoalDeletion(
+      live.flatMap((shapeId) => {
+        const shape = editor.getShape(shapeId);
+        return isLearningGoalShape(shape) && goal(shape.props.goalId)
+          ? [shape.props.goalId]
+          : [];
+      })
+    );
+    editor.markHistoryStoppingPoint("planning: delete");
+    editor.deleteShapes(live);
+  };
+
+  const unplace = (shapeIds: readonly TLShapeId[]) => {
+    editor.markHistoryStoppingPoint("planning: remove from diagram");
+    sync.unplace(() => editor.deleteShapes([...shapeIds]));
   };
 
   return {
@@ -544,10 +540,7 @@ export function createPlanningRuntime(
     },
     canSwapGoals: (shapeIds) => goalSwap.pairOf(shapeIds) !== null,
     swapGoals: (shapeIds) => goalSwap.swap(shapeIds),
-    unplace(shapeIds) {
-      editor.markHistoryStoppingPoint("planning: remove from diagram");
-      sync.unplace(() => editor.deleteShapes([...shapeIds]));
-    },
+    unplace,
     placeGoal(goalId, at) {
       const target = goal(goalId);
       if (!target || boxOf(goalId)) return;
@@ -630,21 +623,11 @@ export function createPlanningRuntime(
       membership.withoutDropping(() => editor.updateShapes(updates));
       editor.zoomToFit({ animation: { duration: 250 } });
     },
-    deletionRequest,
-    approveDeletion(request) {
-      sync.confirmGoalDeletion(request.goals.map((g) => g.goalId));
-    },
     requestDeletion(shapeIds) {
       lessonDeletion.ask(shapeIds);
     },
-    requestUnplacedDeletion(goalIds) {
-      const goals = unplacedGoals(goalIds);
-      if (goals.length === 0) return;
-      deps.onDeleteRequested({
-        via: "tray",
-        shapeIds: [],
-        goals: goals.map((g) => ({ goalId: g.id, title: g.title })),
-      });
+    requestCut(shapeIds) {
+      lessonDeletion.ask(shapeIds, "unplace");
     },
     deleteUnplacedGoals(goalIds) {
       const goals = unplacedGoals(goalIds);

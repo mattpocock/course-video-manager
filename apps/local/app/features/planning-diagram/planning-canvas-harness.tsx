@@ -32,7 +32,6 @@ import {
 import { PlanningContextMenu } from "./planning-context-menu";
 import {
   createPlanningRuntime,
-  type PlanningDeleteRequest,
   type PlanningRuntime,
 } from "./planning-runtime";
 
@@ -85,7 +84,6 @@ export let editor: Editor;
 let showRuntime: (runtime: PlanningRuntime | null) => void = () => {};
 export let runtime: PlanningRuntime | null = null;
 export let loops: string[] = [];
-export let deleteRequests: PlanningDeleteRequest[] = [];
 export let addVideoRequests: AddVideoRequest[] = [];
 export let lessonVideos: LessonVideos = createLessonVideos({}, () => {});
 
@@ -184,7 +182,6 @@ export async function openDiagramOn<Store extends PlanningStore>(
     diagramLayout
   );
   loops = [];
-  deleteRequests = [];
   addVideoRequests = [];
   lessonVideos = createLessonVideos(options.videos ?? {}, (request) =>
     addVideoRequests.push(request)
@@ -192,7 +189,6 @@ export async function openDiagramOn<Store extends PlanningStore>(
   runtime = createPlanningRuntime(editor, {
     store,
     onLoopRefused: (loop) => loops.push(loop),
-    onDeleteRequested: (request) => deleteRequests.push(request),
     onLessonDeleteRefused: () => {},
     descriptions: options.descriptions,
     videos: lessonVideos,

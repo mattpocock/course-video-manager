@@ -19,13 +19,16 @@ interface DeletedShapes {
   notLessonBoxes: TLShapeId[];
 }
 
+export type RestOfSelection = "delete" | "unplace";
+
 export interface LessonDeleteRequest extends DeletedShapes {
   titleWithVideos: string | null;
+  rest: RestOfSelection;
 }
 
 export interface LessonDeletion {
   readonly request: Signal<LessonDeleteRequest | null>;
-  ask(shapeIds: readonly TLShapeId[]): void;
+  ask(shapeIds: readonly TLShapeId[], rest?: RestOfSelection): void;
   cancel(): void;
   removeFromDiagram(): void;
   confirm(): void;
@@ -39,6 +42,7 @@ export function createLessonDeletion(
     videos: LessonVideos;
     removeFromDiagram: (shapeIds: readonly TLShapeId[]) => void;
     deleteRest: (shapeIds: readonly TLShapeId[]) => void;
+    unplaceRest: (shapeIds: readonly TLShapeId[]) => void;
     onRefused: (message: string) => void;
   }
 ): LessonDeletion {
@@ -82,8 +86,13 @@ export function createLessonDeletion(
     });
   };
 
-  const ask = (shapeIds: readonly TLShapeId[]) => {
-    const current = request.get();
+  const handRest = (shapeIds: TLShapeId[], rest: RestOfSelection) =>
+    rest === "delete" ? deps.deleteRest(shapeIds) : deps.unplaceRest(shapeIds);
+
+  const sortedOnto = (
+    current: LessonDeleteRequest | null,
+    shapeIds: readonly TLShapeId[]
+  ): DeletedShapes => {
     const sorted: DeletedShapes = {
       lessons: [...(current?.lessons ?? [])],
       boxesOfDeletedLessons: [...(current?.boxesOfDeletedLessons ?? [])],
@@ -97,22 +106,32 @@ export function createLessonDeletion(
     for (const shapeId of new Set(shapeIds)) {
       if (!seen.has(shapeId)) sortInto(sorted, shapeId);
     }
+    return sorted;
+  };
+
+  const ask = (
+    shapeIds: readonly TLShapeId[],
+    rest: RestOfSelection = "delete"
+  ) => {
+    const current = request.get();
+    const sorted = sortedOnto(current, shapeIds);
     if (sorted.lessons.length === 0 && !current) {
       const stale = sorted.boxesOfDeletedLessons;
       if (stale.length > 0) chosen(() => deps.removeFromDiagram(stale));
       if (sorted.notLessonBoxes.length > 0)
-        deps.deleteRest(sorted.notLessonBoxes);
+        handRest(sorted.notLessonBoxes, rest);
       return;
     }
     request.set({
       ...sorted,
+      rest: current?.rest ?? rest,
       titleWithVideos: withVideos(sorted.lessons)?.title ?? null,
     });
   };
 
   const handOnRest = (current: LessonDeleteRequest) => {
     const rest = current.notLessonBoxes.filter((id) => editor.getShape(id));
-    if (rest.length > 0) deps.deleteRest(rest);
+    if (rest.length > 0) handRest(rest, current.rest);
   };
 
   const stopGuardingTheEraser = editor.sideEffects.registerBeforeDeleteHandler(
