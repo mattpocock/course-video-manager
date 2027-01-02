@@ -141,11 +141,6 @@ const trayGoal = (goalId: string) =>
     .getByRole("button", { name: `Synthetic goal ${goalId}` })
     .element();
 
-const toastUndo = () =>
-  page
-    .getByRole("region", { name: /Notifications/ })
-    .getByRole("button", { name: "Undo" });
-
 const order = (store: PlanningStore, sectionId: string) =>
   store
     .getState()
@@ -246,41 +241,41 @@ describe("dragging a Lesson in the tray previews the order flags", () => {
 });
 
 describe("dropping a Lesson in the tray", () => {
-  it("goes through when it adds a flag, and a toast names the Lesson and the flag change", async () => {
+  const toastCount = () =>
+    document.querySelectorAll("[data-sonner-toast]").length;
+
+  it("goes through with no toast, whether or not it changes a flag", async () => {
     const { store } = await open();
 
-    const drag = await pickUp("First Lesson");
+    let drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "after");
     await drag.drop();
-
+    await store.settled();
     expect(order(store, "section-1")).toEqual(["lesson-2", "lesson-1"]);
-    await expect
-      .element(
-        page.getByText("Moved “First Lesson”. Flags: +1 Order violation.")
-      )
-      .toBeInTheDocument();
-  });
 
-  it("says 'No flag change.' for a move that changes none", async () => {
-    await open();
-
-    const drag = await pickUp("Third Lesson");
-    await drag.over("Second Lesson", "after");
+    drag = await pickUp("Third Lesson");
+    await drag.over("First Lesson", "after");
     await drag.drop();
+    await store.settled();
+    expect(order(store, "section-1")).toEqual([
+      "lesson-2",
+      "lesson-1",
+      "lesson-3",
+    ]);
 
-    await expect
-      .element(page.getByText("Moved “Third Lesson”. No flag change."))
-      .toBeInTheDocument();
+    await nextFrame();
+    await nextFrame();
+    expect(toastCount()).toBe(0);
   });
 
-  it("puts a reordered Lesson back with Undo, in the store and the Draft", async () => {
+  it("puts a reordered Lesson back with undo, in the store and the Draft, and redo moves it again", async () => {
     const { store, writes } = await open();
 
     const drag = await pickUp("First Lesson");
     await drag.over("Second Lesson", "after");
     await drag.drop();
     await store.settled();
-    await toastUndo().click();
+    current().replay(() => editor.undo());
     await store.settled();
 
     expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
@@ -296,9 +291,13 @@ describe("dropping a Lesson in the tray", () => {
         lessonIds: ["lesson-1", "lesson-2"],
       },
     ]);
+
+    current().replay(() => editor.redo());
+    await store.settled();
+    expect(order(store, "section-1")).toEqual(["lesson-2", "lesson-1"]);
   });
 
-  it("moves a Lesson back into its old Section and place with Undo, its goals with it", async () => {
+  it("moves a Lesson back into its old Section and place with undo, its goals with it", async () => {
     const { store, writes } = await open();
 
     const drag = await pickUp("First Lesson");
@@ -306,7 +305,7 @@ describe("dropping a Lesson in the tray", () => {
     await drag.drop();
     await store.settled();
     await nextFrame();
-    await toastUndo().click();
+    current().replay(() => editor.undo());
     await store.settled();
 
     expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
@@ -320,5 +319,27 @@ describe("dropping a Lesson in the tray", () => {
       targetSectionId: "section-1",
       beforeLessonId: "lesson-2",
     });
+  });
+
+  it("is one undo step per drop", async () => {
+    const { store } = await open();
+
+    let drag = await pickUp("First Lesson");
+    await drag.over("Second Lesson", "after");
+    await drag.drop();
+    await store.settled();
+    drag = await pickUp("Third Lesson");
+    await drag.over("First Lesson", "after");
+    await drag.drop();
+    await store.settled();
+
+    current().replay(() => editor.undo());
+    await store.settled();
+    expect(order(store, "section-1")).toEqual(["lesson-2", "lesson-1"]);
+    expect(order(store, "section-2")).toEqual(["lesson-3"]);
+
+    current().replay(() => editor.undo());
+    await store.settled();
+    expect(order(store, "section-1")).toEqual(["lesson-1", "lesson-2"]);
   });
 });

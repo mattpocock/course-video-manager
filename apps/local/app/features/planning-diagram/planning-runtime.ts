@@ -360,9 +360,7 @@ export function createPlanningRuntime(
   const stopReplayingLessonChanges = replayLessonChanges(editor, {
     replaying: () => replaying,
     restoreGoalLessons: (changes) => membership.restoreGoalLessons(changes),
-    restoreLessonPriority: (lessonId, priority) => {
-      if (lesson(lessonId)) store.setLessonPriority(lessonId, priority);
-    },
+    store,
   });
 
   const goalSwap = attachGoalSwap(editor, {
@@ -440,7 +438,7 @@ export function createPlanningRuntime(
     moveLesson(lessonId, direction) {
       store.moveLesson(lessonId, direction);
     },
-    ...createLessonOrdering(store, state),
+    ...createLessonOrdering(editor, store, state),
     addLesson(sectionId, title) {
       store.addLesson({ sectionId, title });
     },

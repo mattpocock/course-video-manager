@@ -1,13 +1,21 @@
-import { atom, computed, type Signal } from "tldraw";
-import type { LessonMove } from "@/packages/lesson-reorder";
+import { atom, computed, type Editor, type Signal } from "tldraw";
+import { undoLessonMove, type LessonMove } from "@/packages/lesson-reorder";
 import type {
   PlanningState,
   PlanningStore,
 } from "@/packages/planning-diagram/store";
-import { previewOrderFlags } from "./order-flag-preview";
+import { writeLessonChanges } from "./lesson-history";
+import { applyLessonMove, previewOrderFlags } from "./order-flag-preview";
 import type { PlanningRuntime } from "./planning-runtime-api";
 
+const sectionsOf = ({ sections, lessons }: PlanningState) =>
+  sections.map((section) => ({
+    id: section.id,
+    lessons: lessons.filter((l) => l.sectionId === section.id),
+  }));
+
 export function createLessonOrdering(
+  editor: Editor,
   store: PlanningStore,
   state: Signal<PlanningState>
 ) {
@@ -25,6 +33,16 @@ export function createLessonOrdering(
   return {
     orderFlagPreview,
     previewLessonMove: (move) => previewed.set(move),
+    moveLessons(move) {
+      const before = undoLessonMove(sectionsOf(store.getState()), move);
+      editor.markHistoryStoppingPoint("planning: move lessons");
+      applyLessonMove(store, move);
+      writeLessonChanges(editor, {
+        goalLessons: [],
+        lessonPriorities: [],
+        lessonMoves: { before, after: [move] },
+      });
+    },
     moveLessonToSection(lessonId, sectionId, beforeLessonId = null) {
       store.moveLessonToSection(lessonId, sectionId, beforeLessonId);
     },
@@ -35,6 +53,7 @@ export function createLessonOrdering(
     PlanningRuntime,
     | "orderFlagPreview"
     | "previewLessonMove"
+    | "moveLessons"
     | "moveLessonToSection"
     | "reorderLessons"
   >;
