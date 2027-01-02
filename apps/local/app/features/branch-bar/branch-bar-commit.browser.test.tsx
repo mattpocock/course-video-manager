@@ -19,6 +19,7 @@ let conflicts = 0;
 let ahead = 0;
 let committable = true;
 let forms: Record<string, string>[] = [];
+let inFlight: Promise<void> | null = null;
 
 const barOf = (param: string | null): BranchBarData => {
   const readOnly = param === null || param === "main";
@@ -51,6 +52,7 @@ beforeEach(async () => {
   ahead = 0;
   committable = true;
   forms = [];
+  inFlight = null;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname === `/api/courses/${COURSE}/branch-bar`) {
@@ -80,6 +82,7 @@ const commitAction = async ({ request }: { request: Request }) => {
     [...(await request.formData())].map(([k, v]) => [k, String(v)])
   );
   forms.push(form);
+  await inFlight;
   if (form.message?.startsWith("v1.0.0")) {
     return {
       error:
@@ -170,6 +173,61 @@ describe("Commit from the Branch Bar", () => {
     await userEvent.click(
       dialog.getByRole("button", { name: "Commit 1 change" })
     );
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent('already has a Commit named "v1.0.0"');
+    await expect
+      .element(dialog.getByLabelText("Message"))
+      .toHaveValue("v1.0.0");
+  });
+
+  it("Ctrl+Enter in the Message commits, as the button does; plain Enter adds a line", async () => {
+    uncommitted = 2;
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(commitButton());
+    const dialog = page.getByRole("dialog");
+    await expect
+      .element(dialog.getByRole("button", { name: "Commit 2 changes" }))
+      .toHaveAttribute("title", "Commit (Ctrl+Enter)");
+    await userEvent.click(dialog.getByLabelText("Message"));
+    await userEvent.keyboard("Tighter intro{Enter}More.");
+    expect(forms).toEqual([]);
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(forms).toEqual([
+      { intent: "commit", name: "rework", message: "Tighter intro\nMore." },
+    ]);
+  });
+
+  it("Cmd+Enter commits too, and once only while the Commit is in flight", async () => {
+    uncommitted = 1;
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(commitButton());
+    const dialog = page.getByRole("dialog");
+    await userEvent.fill(dialog.getByLabelText("Message"), "One change");
+    let land = () => {};
+    inFlight = new Promise((resolve) => (land = resolve));
+    await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+    await expect.poll(() => forms.length).toBe(1);
+    await userEvent.keyboard(
+      "{Meta>}{Enter}{/Meta}{Control>}{Enter}{/Control}"
+    );
+    land();
+
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(forms).toEqual([
+      { intent: "commit", name: "rework", message: "One change" },
+    ]);
+  });
+
+  it("Ctrl+Enter with a refused Message shows the refusal and keeps it", async () => {
+    uncommitted = 1;
+    open(`/courses/${COURSE}?branch=rework`);
+    await userEvent.click(commitButton());
+    const dialog = page.getByRole("dialog");
+    await userEvent.fill(dialog.getByLabelText("Message"), "v1.0.0");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await expect
       .element(dialog.getByRole("alert"))
       .toHaveTextContent('already has a Commit named "v1.0.0"');

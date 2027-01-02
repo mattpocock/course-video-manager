@@ -56,7 +56,7 @@ export function orderFlagDelta(
   };
 }
 
-interface LessonMoveWrites {
+export interface LessonMoveWrites {
   reorderLessons(sectionId: string, lessonIds: readonly string[]): unknown;
   moveLessonToSection(
     lessonId: string,

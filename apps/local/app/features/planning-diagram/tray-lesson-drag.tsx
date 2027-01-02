@@ -17,21 +17,9 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useValue } from "tldraw";
-import { toast } from "@/components/ui/toast";
-import {
-  resolveLessonMove,
-  undoLessonMove,
-  type LessonDrop,
-  type LessonMove,
-} from "@/packages/lesson-reorder";
+import { resolveLessonMove, type LessonDrop } from "@/packages/lesson-reorder";
 import { useLessonReorderDrag } from "@/packages/lesson-reorder/sortable";
 import type { PlanningLesson } from "@/packages/planning-diagram/store";
-import {
-  applyLessonMove,
-  orderFlagChange,
-  orderFlagDelta,
-  type OrderFlagDelta,
-} from "./order-flag-preview";
 import type { PlanningRuntime } from "./planning-runtime";
 
 const OVERLAY_ATTRIBUTE = "data-tray-lesson-overlay";
@@ -69,12 +57,10 @@ export function TrayLessonDrag({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   );
 
-  const droppedLessonId = useRef<string | null>(null);
   const drag = useLessonReorderDrag<PlanningLesson>({
     sections,
     selectedLessonIds: null,
-    onMove: (move) =>
-      moveWithUndo(runtime, sections, move, droppedLessonId.current),
+    onMove: (move) => runtime.moveLessons(move),
     onClearSelection: () => {},
   });
 
@@ -105,7 +91,6 @@ export function TrayLessonDrag({
   };
 
   const onDragEnd = (event: DragEndEvent) => {
-    droppedLessonId.current = String(event.active.id);
     if (!event.over) {
       const client = dropPoint(event);
       if (client && isOnCanvas(client)) {
@@ -161,36 +146,4 @@ const isOnCanvas = (client: { x: number; y: number }) => {
     .elementsFromPoint(client.x, client.y)
     .find((el) => el.closest(`[${OVERLAY_ATTRIBUTE}]`) === null);
   return top?.closest(".tl-container") != null;
-};
-
-function moveWithUndo(
-  runtime: PlanningRuntime,
-  sections: readonly { id: string; lessons: readonly PlanningLesson[] }[],
-  move: LessonMove,
-  lessonId: string | null
-) {
-  const before = runtime.state.get();
-  const undo = undoLessonMove(sections, move);
-  applyLessonMove(runtime, move);
-  const title =
-    before.lessons.find((l) => l.id === lessonId)?.title || "Untitled Lesson";
-  toast(
-    `Moved “${title}”. ${flagSentence(orderFlagDelta(before, runtime.state.get()))}`,
-    {
-      duration: UNDO_TOAST_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          for (const step of undo) applyLessonMove(runtime, step);
-        },
-      },
-    }
-  );
-}
-
-const UNDO_TOAST_MS = 8000;
-
-const flagSentence = (delta: OrderFlagDelta) => {
-  const change = orderFlagChange(delta);
-  return change === "no flag change" ? "No flag change." : `Flags: ${change}.`;
 };
