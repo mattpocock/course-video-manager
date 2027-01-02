@@ -8,7 +8,9 @@ import { createChangeRequestOperations } from "./change-request-operations.serve
 import type {
   BranchChangeRequest,
   ChangeRequestPage,
+  ChangeRequestPrototypePage,
 } from "./change-request-page.js";
+import type { TreeSnapshot } from "./tree-diff.js";
 import { changeRequestsOf, tryDb } from "./change-request-view.server.js";
 import type {
   NotAllowedError,
@@ -50,6 +52,37 @@ export const changeRequestPage = Effect.fn("changeRequestPage")(function* (
     canClose:
       open &&
       (cr.author === user.name || (yield* may(authorize(db, "admin", null)))),
+  };
+  return page;
+});
+
+const PLANNING_KINDS = new Set(["section", "lesson", "learningGoal"]);
+
+const planningOnly = (tree: TreeSnapshot): TreeSnapshot => ({
+  entities: tree.entities.filter((e) => PLANNING_KINDS.has(e.kind)),
+  relations: tree.relations.filter((r) => r.kind === "learningGoalDependency"),
+});
+
+export const changeRequestPrototypePage = Effect.fn(
+  "changeRequestPrototypePage"
+)(function* (db: Database, changeRequestId: string) {
+  const trees =
+    yield* createChangeRequestOperations(db).changeRequestTrees(
+      changeRequestId
+    );
+  const cr = trees.changeRequest;
+  const [course] = yield* tryDb(() =>
+    db
+      .select({ id: courses.id, name: courses.name })
+      .from(courses)
+      .where(eq(courses.id, cr.courseId))
+  );
+  const page: ChangeRequestPrototypePage = {
+    course: course ?? { id: cr.courseId, name: cr.courseId },
+    changeRequest: cr,
+    conflicts: trees.conflicts,
+    main: planningOnly(trees.main),
+    merged: planningOnly(trees.merged),
   };
   return page;
 });
