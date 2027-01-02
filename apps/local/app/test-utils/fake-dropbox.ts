@@ -1,5 +1,7 @@
 import { vi } from "vitest";
+import { Layer } from "effect";
 import { computeDropboxContentHash } from "@/services/dropbox-content-hash";
+import { CopyBatchFirstPollWait } from "@/services/dropbox-http-client";
 
 type StoredFile = {
   content: Buffer;
@@ -8,6 +10,11 @@ type StoredFile = {
 };
 
 export const FAKE_ACCESS_TOKEN = "fake-dropbox-access-token";
+
+export const fastCopyBatchPolls = Layer.succeed(
+  CopyBatchFirstPollWait,
+  "1 millis"
+);
 
 /** A request's lifetime on a logical clock, so overlap is computable. */
 type RequestSpan = {
