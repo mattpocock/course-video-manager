@@ -24,6 +24,7 @@ import {
 import {
   createFakeDropbox,
   FAKE_ACCESS_TOKEN,
+  fastCopyBatchPolls,
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
@@ -265,6 +266,7 @@ export const setupUploads = async (opts?: {
 
   const testLayer = Layer.mergeAll(
     ActingUser.test,
+    fastCopyBatchPolls,
     CourseOperationsService.Default,
     VideoOperationsService.Default,
     CommitOperationsService.Default,

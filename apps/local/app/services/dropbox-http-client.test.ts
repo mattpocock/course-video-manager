@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Fiber, TestClock } from "effect";
 import { resolveDropboxUrl } from "./dropbox-fetch";
-import { getMetadata } from "./dropbox-http-client";
+import {
+  copyBatch,
+  CopyBatchFirstPollWait,
+  getMetadata,
+} from "./dropbox-http-client";
 import { createFakeDropbox } from "@/test-utils/fake-dropbox";
 
 // A verification run points both Dropbox hosts at a local stub (verify-cvm
@@ -76,5 +80,52 @@ describe("a Dropbox request that never answers", () => {
       expect(dropbox.fetchCalls).toHaveLength(2);
       expect(dropbox.fetchCalls[0]!.init.signal?.aborted).toBe(true);
     })
+  );
+});
+
+describe("a copy batch's first check", () => {
+  const dropbox = createFakeDropbox();
+  afterEach(() => dropbox.cleanup());
+
+  let checksBefore = 0;
+  const allChecks = () =>
+    dropbox.fetchCalls.filter((call) =>
+      call.url.endsWith("/files/copy_batch/check_v2")
+    ).length;
+  const checks = () => allChecks() - checksBefore;
+
+  const copyOne = () =>
+    Effect.gen(function* () {
+      dropbox.install();
+      dropbox.store("/Courses/a.mp4", Buffer.from("bytes"));
+      checksBefore = allChecks();
+      return yield* Effect.fork(
+        copyBatch({
+          accessToken: "token",
+          entries: [{ fromPath: "/Courses/a.mp4", toPath: "/Courses/b.mp4" }],
+        })
+      );
+    });
+
+  it.effect("waits a second by default", () =>
+    Effect.gen(function* () {
+      const fiber = yield* copyOne();
+      yield* TestClock.adjust("999 millis");
+      expect(checks()).toBe(0);
+      yield* TestClock.adjust("1 millis");
+      const results = yield* Fiber.join(fiber);
+      expect(checks()).toBe(1);
+      expect(results).toMatchObject([{ ok: true, toPath: "/Courses/b.mp4" }]);
+    })
+  );
+
+  it.effect("waits what CopyBatchFirstPollWait says", () =>
+    Effect.gen(function* () {
+      const fiber = yield* copyOne();
+      yield* TestClock.adjust("5 millis");
+      const results = yield* Fiber.join(fiber);
+      expect(checks()).toBe(1);
+      expect(results).toMatchObject([{ ok: true, toPath: "/Courses/b.mp4" }]);
+    }).pipe(Effect.provideService(CopyBatchFirstPollWait, "5 millis"))
   );
 });
