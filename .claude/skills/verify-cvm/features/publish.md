@@ -29,7 +29,10 @@ From the Course View, the `Actions` menu, then Publish. Or the route directly.
 **Press `Publish` only on the Tiny Course, and only with a Dropbox stub.**
 `$V tiny-course <run>` seeds it — one Section, Lesson, Video and Chapter, one
 Clip of 2.5 seconds cut from footage it generates into the run's `scratch/` —
-and prints its id. It writes as `cvm-verify-tiny-course` in the Ledger, so
+and prints its id. It is shaped as a Course is since main has no Draft: main's
+head Commit holds it (that is what Publish publishes), and an open `draft`
+Branch owned by `matt`, starting from that Commit, holds a Draft copy to edit
+(`$V cvm <run> --branch draft …`, or `?branch=draft`). It writes as `cvm-verify-tiny-course` in the Ledger, so
 seed before `guard baseline`; each call seeds a fresh one. Its Publish takes
 about three seconds. A real Course's Publish encodes every Video it ships;
 a clone run caps that at one ffmpeg (`FFMPEG_ENCODE_PERMITS`,

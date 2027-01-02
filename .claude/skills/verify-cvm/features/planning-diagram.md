@@ -149,16 +149,19 @@ Seed a synthetic Course and goals first, so nothing real is on screen:
 ```bash
 # AB="$V ab <run>" from the skill's launch step — this run's own browser and server.
 C=$($V tiny-course <run> | tail -1)
-$V cvm <run> section tree <sectionId>  # read a Lesson id ('course get $C' gives the Section id)
-$V cvm <run> learning-goal create --course $C --lesson <lessonId> --title "Read a synthetic type"
-$V cvm <run> learning-goal create --course $C --title "Write a synthetic generic"   # no Lesson
+# main has no Draft: edit the Tiny Course's `draft` Branch, on every call.
+$V cvm <run> --branch draft course get $C      # the Section id
+$V cvm <run> --branch draft section tree <sectionId>  # a Lesson id
+$V cvm <run> --branch draft learning-goal create --course $C --lesson <lessonId> --title "Read a synthetic type"
+$V cvm <run> --branch draft learning-goal create --course $C --title "Write a synthetic generic"   # no Lesson
 $V guard <run> baseline
 ```
 
-Open it the way Matt does, then place two goals:
+Open it the way Matt does, on that Branch (main's diagram is read-only), then
+place two goals:
 
 ```bash
-$AB open "/courses/$C"
+$AB open "/courses/$C?branch=draft"
 $AB find role button click --name "Actions"
 $AB find role menuitem click --name "Open Planning Diagram"
 $AB snapshot -i -c          # the tray lists button "<title> P2" per goal
