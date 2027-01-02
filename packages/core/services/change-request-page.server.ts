@@ -3,13 +3,14 @@ import { Effect } from "effect";
 import { courses } from "../db/schema.js";
 import { ActingUser } from "./acting-user.js";
 import { authorize } from "./authorize.server.js";
-import { describeChange } from "./branches-page.js";
 import { createChangeRequestOperations } from "./change-request-operations.server.js";
+import { mergedOrderPreview } from "./change-request-preview.js";
 import type {
   BranchChangeRequest,
   ChangeRequestPage,
 } from "./change-request-page.js";
 import { changeRequestsOf, tryDb } from "./change-request-view.server.js";
+import type { TreeSnapshot } from "./tree-diff.js";
 import type {
   NotAllowedError,
   UnknownDBServiceError,
@@ -24,14 +25,23 @@ const may = <R>(
     Effect.catchTag("NotAllowedError", () => Effect.succeed(false))
   );
 
+const PLANNING_KINDS = new Set(["section", "lesson", "learningGoal"]);
+
+const planningOnly = (tree: TreeSnapshot): TreeSnapshot => ({
+  entities: tree.entities.filter((e) => PLANNING_KINDS.has(e.kind)),
+  relations: tree.relations.filter((r) => r.kind === "learningGoalDependency"),
+});
+
 export const changeRequestPage = Effect.fn("changeRequestPage")(function* (
   db: Database,
   changeRequestId: string
 ) {
   const user = yield* ActingUser;
-  const diff =
-    yield* createChangeRequestOperations(db).diffChangeRequest(changeRequestId);
-  const cr = diff.changeRequest;
+  const trees =
+    yield* createChangeRequestOperations(db).changeRequestTrees(
+      changeRequestId
+    );
+  const cr = trees.changeRequest;
   const [course] = yield* tryDb(() =>
     db
       .select({ id: courses.id, name: courses.name })
@@ -42,9 +52,10 @@ export const changeRequestPage = Effect.fn("changeRequestPage")(function* (
   const page: ChangeRequestPage = {
     course: course ?? { id: cr.courseId, name: cr.courseId },
     changeRequest: cr,
-    changes: diff.changes.map(describeChange),
-    preview: diff.preview,
-    conflicts: diff.conflicts,
+    main: planningOnly(trees.main),
+    merged: planningOnly(trees.merged),
+    preview: mergedOrderPreview(trees.main, trees.merged),
+    conflicts: trees.conflicts,
     canMerge:
       open && (yield* may(authorize(db, "change-request.merge", cr.courseId))),
     canClose:

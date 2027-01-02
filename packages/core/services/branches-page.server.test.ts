@@ -400,6 +400,17 @@ describe("the Branches page", () => {
       canMerge: false,
       canClose: true,
     });
+    const planning = await as(ALICE, changeRequestPage(testDb, cr.id));
+    expect(
+      [...new Set(planning.merged.entities.map((e) => e.kind))].sort()
+    ).toEqual(["lesson", "section"]);
+    expect(
+      planning.merged.entities
+        .filter((e) => e.kind === "lesson")
+        .map((e) => e.label)
+        .sort()
+    ).toEqual(["01.01-welcome", "01.02-setup"]);
+    expect(planning.main.entities.map((e) => e.kind)).not.toContain("video");
     expect(await as(BOB, changeRequestPage(testDb, cr.id))).toMatchObject({
       canMerge: false,
       canClose: false,

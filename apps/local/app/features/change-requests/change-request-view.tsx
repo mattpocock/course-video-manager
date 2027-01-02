@@ -10,6 +10,7 @@ import type { PreviewNode } from "@cvm/core/services/change-request-preview";
 import { toDate } from "@cvm/core/features/time/clock";
 import { Button } from "@/components/ui/button";
 import { withBranch } from "@/features/branch-bar/branch-param";
+import { ChangesAgainstMain } from "./change-outline-view";
 
 const dateOf = (at: Date) => toDate(at.valueOf()).toLocaleDateString();
 
@@ -148,18 +149,7 @@ export function ChangeRequestView({ page }: { page: ChangeRequestPage }) {
             </ul>
           </section>
         )}
-        <section aria-label="Changes against main" className="mb-6">
-          <h2 className="mb-2 text-lg font-semibold">Changes against main</h2>
-          {page.changes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No changes.</p>
-          ) : (
-            <ul className="list-disc pl-5 text-sm">
-              {page.changes.map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <ChangesAgainstMain main={page.main} merged={page.merged} />
         <section aria-label="Merged order" className="text-sm">
           <h2 className="mb-2 text-lg font-semibold">Merged order</h2>
           <p className="mb-2 text-muted-foreground">

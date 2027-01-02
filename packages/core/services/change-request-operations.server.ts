@@ -97,6 +97,8 @@ const branchHeadOf = (db: Database, branchId: string) =>
     })
   );
 
+const noConflicts: ChangeRequestConflict[] = [];
+
 export const createChangeRequestOperations = (db: Database) => {
   const openChangeRequest = Effect.fn("openChangeRequest")(function* (
     courseId: string,
@@ -166,7 +168,7 @@ export const createChangeRequestOperations = (db: Database) => {
     return cr;
   });
 
-  const diffChangeRequest = Effect.fn("diffChangeRequest")(function* (
+  const changeRequestTrees = Effect.fn("changeRequestTrees")(function* (
     changeRequestId: string
   ) {
     const cr = yield* getChangeRequest(changeRequestId);
@@ -174,15 +176,15 @@ export const createChangeRequestOperations = (db: Database) => {
       const before = yield* firstParentOf(db, cr.mergeCommit);
       const main = yield* snapshotOf(db, before);
       const merged = yield* loadTreeSnapshot(db, cr.mergeCommit);
-      const diff: ChangeRequestDiff = {
+      return {
         changeRequest: cr,
         mainHead: before,
         branchHead: cr.mergeCommit,
-        changes: diffTrees(main, merged),
-        preview: mergedOrderPreview(main, merged),
-        conflicts: [],
+        main,
+        branch: merged,
+        merged,
+        conflicts: noConflicts,
       };
-      return diff;
     }
     const { head, mergeBase } = yield* branchHeadOf(db, cr.branchId);
     const mainHead = yield* mainBranchHeadId(db, cr.courseId);
@@ -190,13 +192,28 @@ export const createChangeRequestOperations = (db: Database) => {
     const branch = yield* snapshotOf(db, head);
     const base = yield* snapshotOf(db, mergeBase);
     const { merged, conflicts } = mergeTrees(base, branch, main);
-    const diff: ChangeRequestDiff = {
+    return {
       changeRequest: cr,
       mainHead,
       branchHead: head,
-      changes: diffTrees(main, branch),
-      preview: mergedOrderPreview(main, merged),
+      main,
+      branch,
+      merged,
       conflicts: conflicts.map(toChangeRequestConflict),
+    };
+  });
+
+  const diffChangeRequest = Effect.fn("diffChangeRequest")(function* (
+    changeRequestId: string
+  ) {
+    const trees = yield* changeRequestTrees(changeRequestId);
+    const diff: ChangeRequestDiff = {
+      changeRequest: trees.changeRequest,
+      mainHead: trees.mainHead,
+      branchHead: trees.branchHead,
+      changes: diffTrees(trees.main, trees.branch),
+      preview: mergedOrderPreview(trees.main, trees.merged),
+      conflicts: trees.conflicts,
     };
     return diff;
   });
@@ -269,6 +286,7 @@ export const createChangeRequestOperations = (db: Database) => {
     listChangeRequests,
     getChangeRequest,
     diffChangeRequest,
+    changeRequestTrees,
     mergeChangeRequest: mergeChangeRequestById,
     closeChangeRequest,
   };

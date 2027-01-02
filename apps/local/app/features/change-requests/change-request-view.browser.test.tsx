@@ -3,8 +3,31 @@ import { createRoutesStub, useLoaderData } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import type { ChangeRequestPage } from "@cvm/core/services/change-request-page";
+import type { TreeEntity } from "@cvm/core/services/tree-diff";
 import { toDate } from "@cvm/core/features/time/clock";
 import { ChangeRequestView } from "./change-request-view";
+
+const entity = (
+  kind: TreeEntity["kind"],
+  lineageId: string,
+  parent: string | null,
+  title: string
+): TreeEntity => ({
+  kind,
+  lineageId,
+  id: `${lineageId}-row`,
+  label: title,
+  parent,
+  order: 1,
+  live: true,
+  fields: { title: JSON.stringify(title), description: '""' },
+});
+
+const mainPlan = [
+  entity("section", "s1", null, "01-intro"),
+  entity("lesson", "l1", "s1", "Welcome"),
+  entity("learningGoal", "g1", "l1", "Read a type"),
+];
 
 const openPage: ChangeRequestPage = {
   course: { id: "c1", name: "Synthetic Course" },
@@ -22,7 +45,14 @@ const openPage: ChangeRequestPage = {
     createdAt: toDate(1_796_000_000_000),
     closedAt: null,
   },
-  changes: ['Video "intro-v2.mp4": changed title'],
+  main: { entities: mainPlan, relations: [] },
+  merged: {
+    entities: [
+      ...mainPlan,
+      { ...entity("learningGoal", "g2", "l1", "Narrow a union"), order: 2 },
+    ],
+    relations: [{ kind: "learningGoalDependency", from: "g2", to: "g1" }],
+  },
   preview: [
     {
       kind: "section",
@@ -101,9 +131,18 @@ describe("the Change Request page", () => {
     await expect
       .element(screen.getByRole("heading", { name: "Rework the intro" }))
       .toBeVisible();
+    const changes = screen.getByRole("region", {
+      name: "Changes against main",
+    });
+    await userEvent.click(
+      changes.getByRole("button", { name: "Lesson Welcome" })
+    );
+    await userEvent.click(
+      changes.getByRole("button", { name: "Learning Goal Narrow a union" })
+    );
     await expect
-      .element(screen.getByRole("region", { name: "Changes against main" }))
-      .toHaveTextContent('Video "intro-v2.mp4": changed title');
+      .element(changes.getByLabelText("Learning Goal detail"))
+      .toHaveTextContent(/Needs \(1\)\s*A\s*Read a type/);
     const preview = screen.getByRole("region", { name: "Merged order" });
     await expect.element(preview).toHaveTextContent("01-intro");
     await expect
