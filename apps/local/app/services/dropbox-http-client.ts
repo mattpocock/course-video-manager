@@ -1,4 +1,4 @@
-import { Duration, Effect } from "effect";
+import { Context, Duration, Effect } from "effect";
 import {
   open as fsOpen,
   readFile as fsReadFile,
@@ -381,7 +381,10 @@ export type DropboxCopyResult =
 /** Dropbox's documented ceiling for a batch route. */
 const COPY_BATCH_MAX_ENTRIES = 1000;
 
-const POLL_INITIAL_MS = 1_000;
+export class CopyBatchFirstPollWait extends Context.Reference<CopyBatchFirstPollWait>()(
+  "CopyBatchFirstPollWait",
+  { defaultValue: (): Duration.DurationInput => "1 second" }
+) {}
 const POLL_CEILING_MS = 10_000;
 /** How often a still-running job says so, so a long copy is never silent. */
 const POLL_REPORT_INTERVAL_MS = 30_000;
@@ -491,7 +494,10 @@ export const copyBatch = Effect.fn("dropboxCopyBatch")(function* (opts: {
 
     if (response[".tag"] === "async_job_id") {
       const jobId = response.async_job_id;
-      let waitMs = POLL_INITIAL_MS;
+      let waitMs = Math.max(
+        1,
+        Duration.toMillis(yield* CopyBatchFirstPollWait)
+      );
       let elapsedMs = 0;
       let nextReportMs = POLL_REPORT_INTERVAL_MS;
 

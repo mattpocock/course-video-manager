@@ -28,6 +28,7 @@ import {
 import {
   createFakeDropbox,
   FAKE_ACCESS_TOKEN,
+  fastCopyBatchPolls,
 } from "@/test-utils/fake-dropbox";
 import { CourseOperationsService } from "@/services/db-course-operations.server";
 import { VideoOperationsService } from "@/services/db-video-operations.server";
@@ -545,6 +546,7 @@ export const setupPublishableCourse = async (opts?: {
 
   const testLayer = Layer.mergeAll(
     ActingUser.test,
+    fastCopyBatchPolls,
     coreTestLayer,
     // A Batch export runs only in the Sidecar; the suite stands in for it.
     SidecarContextTest,
