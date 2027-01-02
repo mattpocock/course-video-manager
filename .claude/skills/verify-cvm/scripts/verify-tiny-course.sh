@@ -38,48 +38,25 @@ cmd_tiny_course() {
       die "ffmpeg could not make the Tiny Course's footage at $source"
   fi
 
-  local course draft section lesson video clip
-  course="$(tiny_uuid)"; draft="$(tiny_uuid)"; section="$(tiny_uuid)"
-  lesson="$(tiny_uuid)"; video="$(tiny_uuid)"; clip="$(tiny_uuid)"
+  local course head draft
+  course="$(tiny_uuid)"; head="$(tiny_uuid)"; draft="$(tiny_uuid)"
 
-  # One transaction: a Course with one Draft Version that ships in full — the
-  # Video has a Clip, a body, a description and a Chapter, so Publish
-  # readiness is clean and Autofill has nothing to do. A dud Dropbox token goes
-  # in too when the clone has none: it reaches only the discard port or your
-  # loopback stub.
+  # One transaction, in verify-tiny-course.sql: main's head Commit holds the
+  # Course, and the `draft` Branch's Draft is a copy of it (main has no Draft
+  # since migration 0092). A dud Dropbox token goes in too when the clone has
+  # none.
   psql_clone_write "$dir" "$TINY_COURSE_APP" \
-    -v course="$course" -v draft="$draft" -v section="$section" \
-    -v lesson="$lesson" -v video="$video" -v clip="$clip" \
+    -v course="$course" -v head="$head" -v draft="$draft" \
     -v name="$TINY_COURSE_NAME" -v source="$source" \
-    -v clip_start="$TINY_CLIP_START" -v clip_end="$TINY_CLIP_END" <<'SQL' ||
-begin;
-insert into "course-video-manager_course" (id, name)
-  values (:'course', :'name');
-insert into "course-video-manager_commit" (id, course_id, name, state)
-  values (:'draft', :'course', '', 'draft');
-insert into "course-video-manager_section" (id, lineage_id, commit_id, title, "order")
-  values (:'section', gen_random_uuid(), :'draft', 'Tiny Section', 1);
-insert into "course-video-manager_lesson" (id, lineage_id, section_id, title, "order")
-  values (:'lesson', gen_random_uuid(), :'section', 'Tiny Lesson', 1);
-insert into "course-video-manager_video" (id, lineage_id, lesson_id, title, original_footage_path, body, video_description)
-  values (:'video', gen_random_uuid(), :'lesson', 'Explainer', :'source',
-          'A few seconds of generated test footage, for verify-cvm.',
-          'The Tiny Course: one Video, one Clip, a few seconds long.');
-insert into "course-video-manager_clip" (id, video_id, video_filename, source_start_time, source_end_time, "order", text)
-  values (:'clip', :'video', :'source', :clip_start, :clip_end, 'a1', 'Tiny Course test tone.');
-insert into "course-video-manager_chapter" (id, video_id, name, "order")
-  values (gen_random_uuid(), :'video', 'Test tone', 'a0');  -- before the Clip's a1: the Video opens with a Chapter
-insert into "course-video-manager_dropbox_auth" (id, access_token, refresh_token, expires_at)
-  select 'verify-tiny-course', 'verify-dud-access', 'verify-dud-refresh', now() + interval '30 days'
-  where not exists (select 1 from "course-video-manager_dropbox_auth");
-commit;
-SQL
+    -v clip_start="$TINY_CLIP_START" -v clip_end="$TINY_CLIP_END" \
+    -f "$(dirname "${BASH_SOURCE[0]}")/verify-tiny-course.sql" ||
     die "could not seed the Tiny Course into $(run_clone_name "$dir")"
 
   echo "$course" > "$dir/tiny-course.id"
   log "tiny-course: seeded '$TINY_COURSE_NAME' into $(run_clone_name "$dir") — 1 Video, 1 Clip of $(awk "BEGIN{print $TINY_CLIP_END-$TINY_CLIP_START}")s"
   log "  footage:  $source"
-  log "  publish:  $(run_base)/courses/$course/publish"
+  log "  publish:  $(run_base)/courses/$course/publish  (main's head Commit)"
+  log "  edit:     the 'draft' Branch (cvm --branch draft, or ?branch=draft)"
   log "  course id alone on stdout, and in $dir/tiny-course.id"
   echo "$course"
 }
