@@ -142,10 +142,7 @@ describe("the Change Request page", () => {
     );
     await expect
       .element(changes.getByLabelText("Learning Goal detail"))
-      .toHaveTextContent("Needs (1)");
-    await expect
-      .element(changes.getByLabelText("Narrow a union needs Read a type"))
-      .toHaveTextContent("A");
+      .toHaveTextContent(/Needs \(1\)\s*A\s*Read a type/);
     const preview = screen.getByRole("region", { name: "Merged order" });
     await expect.element(preview).toHaveTextContent("01-intro");
     await expect

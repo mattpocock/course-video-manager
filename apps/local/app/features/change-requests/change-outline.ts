@@ -44,13 +44,6 @@ export interface GoalName {
   readonly path: string;
 }
 
-export interface OutlineDependency {
-  readonly key: string;
-  readonly letter: "A" | "D";
-  readonly dependent: GoalName;
-  readonly prerequisite: GoalName;
-}
-
 export interface GoalLink extends GoalName {
   readonly letter: "A" | "D" | null;
 }
@@ -59,7 +52,6 @@ export interface OutlineGoal extends Row {
   readonly kind: "learningGoal";
   readonly path: string;
   readonly touched: boolean;
-  readonly dependencies: readonly OutlineDependency[];
   readonly needs: readonly GoalLink[];
   readonly neededBy: readonly GoalLink[];
 }
@@ -81,12 +73,10 @@ export type Tally = Record<Letter, number> & { readonly total: number };
 
 export interface ChangeOutline {
   readonly sections: readonly OutlineSection[];
-  readonly unassigned: readonly OutlineGoal[];
   readonly counts: {
     readonly sections: Tally;
     readonly lessons: Tally;
     readonly goals: Tally;
-    readonly dependencies: Tally;
   };
 }
 
@@ -280,7 +270,7 @@ export const changeOutline = (
 
   const wasRel = liveRelations(mainTree.relations, was);
   const nowRel = liveRelations(mergedTree.relations, now);
-  const depChanges: OutlineDependency[] = [];
+  const dependencyChanged = new Set<string>();
   const needs = new Map<string, GoalLink[]>();
   const neededBy = new Map<string, GoalLink[]>();
   const push = (m: Map<string, GoalLink[]>, id: string, link: GoalLink) =>
@@ -292,26 +282,19 @@ export const changeOutline = (
     const prerequisite = goalName(r.to);
     push(needs, r.from, { ...prerequisite, letter });
     push(neededBy, r.to, { ...dependent, letter });
-    if (letter !== null)
-      depChanges.push({
-        key: `${r.from}→${r.to}`,
-        letter,
-        dependent,
-        prerequisite,
-      });
+    if (letter !== null) {
+      dependencyChanged.add(r.from);
+      dependencyChanged.add(r.to);
+    }
   }
 
   const goalOf = (lineageId: string): OutlineGoal => {
     const { shown, ...row } = rowOf("learningGoal", lineageId);
-    const dependencies = depChanges.filter(
-      (d) => d.key.split("→")[0] === lineageId
-    );
     return {
       ...row,
       kind: "learningGoal",
       path: lessonPath(now.has(row.key) ? now : was, shown.parent),
-      touched: row.letter !== null || dependencies.length > 0,
-      dependencies,
+      touched: row.letter !== null || dependencyChanged.has(lineageId),
       needs: needs.get(lineageId) ?? [],
       neededBy: neededBy.get(lineageId) ?? [],
     };
@@ -332,6 +315,7 @@ export const changeOutline = (
     return out;
   };
 
+  const everyGoal: OutlineGoal[] = [];
   const lessonOf = (lineageId: string): OutlineLesson => {
     const { shown: _shown, ...row } = rowOf("lesson", lineageId);
     const all = interleave(
@@ -339,6 +323,7 @@ export const changeOutline = (
       childrenOf(was, "learningGoal", lineageId)
     ).map((g) => goalOf(g.lineageId));
     const goals = all.filter((g) => g.touched);
+    everyGoal.push(...all);
     return {
       ...row,
       kind: "lesson",
@@ -365,34 +350,20 @@ export const changeOutline = (
     };
   });
 
-  const unassigned = interleave(
-    childrenOf(now, "learningGoal", null),
-    childrenOf(was, "learningGoal", null)
-  ).map((g) => goalOf(g.lineageId));
-
   const everyLesson = sections.flatMap((s) => s.lessons);
-  const goalLineages = new Set(
-    [...was.values(), ...now.values()]
-      .filter((e) => e.kind === "learningGoal")
-      .map((e) => e.lineageId)
-  );
   const liveOf = (kind: Kind) =>
     [...now.values()].filter((e) => e.kind === kind).length;
 
   return {
     sections,
-    unassigned,
     counts: {
       sections: tally(sections, liveOf("section")),
       lessons: tally(everyLesson, liveOf("lesson")),
       goals: tally(
-        [...goalLineages].map((id) => rowOf("learningGoal", id)),
-        liveOf("learningGoal")
-      ),
-      dependencies: tally(
-        depChanges,
-        [...nowRel.values()].filter((r) => r.kind === "learningGoalDependency")
-          .length
+        everyGoal,
+        [...now.values()].filter(
+          (e) => e.kind === "learningGoal" && e.parent !== null
+        ).length
       ),
     },
   };

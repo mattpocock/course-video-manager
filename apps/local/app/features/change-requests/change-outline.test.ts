@@ -94,10 +94,9 @@ const lessonOf = (outline: ReturnType<typeof changeOutline>, id: string) =>
   outline.sections.flatMap((s) => s.lessons).find((l) => l.lineageId === id);
 
 const goalOf = (outline: ReturnType<typeof changeOutline>, id: string) =>
-  [
-    ...outline.sections.flatMap((s) => s.lessons.flatMap((l) => l.goals)),
-    ...outline.unassigned,
-  ].find((g) => g.lineageId === id);
+  outline.sections
+    .flatMap((s) => s.lessons.flatMap((l) => l.goals))
+    .find((g) => g.lineageId === id);
 
 describe("changeOutline", () => {
   it("marks a new Lesson and its new Learning Goal A", () => {
@@ -235,31 +234,44 @@ describe("changeOutline", () => {
     expect(lessonOf(outline, "l1")?.letter).toBeNull();
   });
 
-  it("nests an added Dependency under the Learning Goal that needs it, naming both goals", () => {
+  it("shows a goal whose Dependencies changed, naming both goals in each one's Needs and Needed by", () => {
     const outline = changeOutline(tree(base), tree(base, [needs("g2", "g1")]));
     const g2 = goalOf(outline, "g2");
     expect(g2?.letter).toBeNull();
-    expect(g2?.dependencies).toEqual([
-      {
-        key: "g2→g1",
-        letter: "A",
-        dependent: { title: "Install the tools", path: "Basics › Setup" },
-        prerequisite: { title: "Read a type", path: "Basics › Welcome" },
-      },
+    expect(g2?.needs).toEqual([
+      { letter: "A", title: "Read a type", path: "Basics › Welcome" },
+    ]);
+    expect(goalOf(outline, "g1")?.neededBy).toEqual([
+      { letter: "A", title: "Install the tools", path: "Basics › Setup" },
     ]);
     expect(lessonOf(outline, "l2")?.goals.map((g) => g.lineageId)).toEqual([
       "g2",
     ]);
   });
 
-  it("marks a removed Dependency D, still naming both goals", () => {
+  it("marks a removed Dependency D in both goals' drill-down", () => {
     const outline = changeOutline(tree(base, [needs("g2", "g1")]), tree(base));
-    expect(goalOf(outline, "g2")?.dependencies).toMatchObject([
-      {
-        letter: "D",
-        dependent: { title: "Install the tools" },
-        prerequisite: { title: "Read a type" },
-      },
+    expect(goalOf(outline, "g2")?.needs).toMatchObject([
+      { letter: "D", title: "Read a type" },
+    ]);
+    expect(goalOf(outline, "g1")?.neededBy).toMatchObject([
+      { letter: "D", title: "Install the tools" },
+    ]);
+  });
+
+  it("leaves an unchanged Dependency unmarked", () => {
+    const outline = changeOutline(
+      tree(base, [needs("g2", "g1")]),
+      tree(
+        [
+          ...base.filter((e) => e.lineageId !== "g2"),
+          goal("g2", "l2", "Install the tools", 1, { priority: "1" }),
+        ],
+        [needs("g2", "g1")]
+      )
+    );
+    expect(goalOf(outline, "g2")?.needs).toMatchObject([
+      { letter: null, title: "Read a type" },
     ]);
   });
 
@@ -301,13 +313,6 @@ describe("changeOutline", () => {
       total: 3,
     });
     expect(outline.counts.goals).toEqual({ A: 1, M: 1, D: 1, R: 0, total: 2 });
-    expect(outline.counts.dependencies).toEqual({
-      A: 0,
-      M: 0,
-      D: 1,
-      R: 0,
-      total: 0,
-    });
   });
 
   it("marks a Lesson reordered within its Section R, with its old and new place", () => {
@@ -328,13 +333,12 @@ describe("changeOutline", () => {
     expect(moved?.[0]?.move?.to).toMatch(/ in Basics$/);
   });
 
-  it("lists a Learning Goal in no Lesson on its own", () => {
+  it("leaves a Learning Goal in no Lesson out of the tree and the counts", () => {
     const outline = changeOutline(
       tree(base),
       tree([...base, goal("g9", null, "Loose goal", 1)])
     );
-    expect(outline.unassigned).toMatchObject([
-      { lineageId: "g9", letter: "A", path: "no Lesson" },
-    ]);
+    expect(goalOf(outline, "g9")).toBeUndefined();
+    expect(outline.counts.goals).toMatchObject({ A: 0, total: 2 });
   });
 });

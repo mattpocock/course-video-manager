@@ -14,7 +14,7 @@ const PRIORITY_BADGE_CLASS: Record<number, string> = {
   3: "bg-sky-500/20 text-sky-500",
 };
 
-function PriorityBadge({ priority }: { priority: number }) {
+export function PriorityBadge({ priority }: { priority: number }) {
   const className =
     PRIORITY_BADGE_CLASS[priority] ?? "bg-muted text-muted-foreground";
   return (

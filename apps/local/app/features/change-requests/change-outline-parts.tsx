@@ -39,25 +39,6 @@ export function StatusLetter({ letter }: { letter: Letter | null }) {
   );
 }
 
-export function Legend({ className }: { className?: string }) {
-  return (
-    <p
-      aria-label="Legend"
-      className={cn(
-        "flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground",
-        className
-      )}
-    >
-      {LEGEND.map((l) => (
-        <span key={l.letter} className="inline-flex items-center gap-1">
-          <StatusLetter letter={l.letter} />
-          {l.meaning}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 function TallyLine({ t }: { t: Tally }) {
   const parts = LEGEND.filter((l) => t[l.letter] > 0);
   if (parts.length === 0)
@@ -74,27 +55,15 @@ function TallyLine({ t }: { t: Tally }) {
   );
 }
 
-export function SummaryCards({
-  outline,
-  stacked = false,
-}: {
-  outline: ChangeOutline;
-  stacked?: boolean;
-}) {
+export function SummaryCards({ outline }: { outline: ChangeOutline }) {
   const c = outline.counts;
   const cards = [
     { label: "Sections", t: c.sections },
     { label: "Lessons", t: c.lessons },
     { label: "Learning Goals", t: c.goals },
-    { label: "Dependencies", t: c.dependencies },
   ];
   return (
-    <div
-      className={cn(
-        "grid gap-3",
-        stacked ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"
-      )}
-    >
+    <div className="grid grid-cols-3 gap-3">
       {cards.map((card) => (
         <div
           key={card.label}
@@ -224,31 +193,12 @@ const KIND_NAME = {
 export const hasDetail = (item: Item) =>
   item.kind === "learningGoal" || item.fields.length > 0 || item.move !== null;
 
-export function ItemDetail({
-  item,
-  heading = false,
-}: {
-  item: Item;
-  heading?: boolean;
-}) {
+export function ItemDetail({ item }: { item: Item }) {
   return (
     <div
       aria-label={`${KIND_NAME[item.kind]} detail`}
       className="space-y-2 rounded-md border bg-muted/20 px-3 py-2"
     >
-      {heading && (
-        <div>
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <StatusLetter letter={item.letter} />
-            {item.title}
-          </div>
-          <div className="pl-5 text-xs text-muted-foreground">
-            {KIND_NAME[item.kind]}
-            {item.kind === "learningGoal" && ` · ${item.path}`}
-            {item.priority !== null && ` · P${item.priority}`}
-          </div>
-        </div>
-      )}
       {item.description !== "" &&
         item.kind === "learningGoal" &&
         !item.fields.some((f) => f.name === "description") && (
@@ -259,9 +209,7 @@ export function ItemDetail({
       <FieldTable fields={item.fields} />
       <MoveLine move={item.move} />
       {item.kind === "learningGoal" && (
-        <div
-          className={cn("grid gap-3", heading ? "grid-cols-1" : "grid-cols-2")}
-        >
+        <div className="grid grid-cols-2 gap-3">
           <Links title="Needs" links={item.needs} />
           <Links title="Needed by" links={item.neededBy} />
         </div>
