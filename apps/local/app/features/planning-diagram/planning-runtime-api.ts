@@ -54,6 +54,7 @@ export interface PlanningRuntime {
   ): void;
   reorderLessons(sectionId: string, lessonIds: readonly string[]): void;
   previewLessonMove(move: LessonMove | null): void;
+  moveLessons(move: LessonMove): void;
   addLesson(sectionId: string, title: string): void;
   placeLesson(
     lessonId: string,
