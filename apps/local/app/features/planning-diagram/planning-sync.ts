@@ -45,7 +45,6 @@ export function attachPlanningSync(
   deps: {
     store: PlanningStore;
     onCycleRefused: (loop: readonly string[]) => void;
-    onEraseGoals: (shapeIds: TLShapeId[]) => void;
   }
 ): PlanningSync {
   const { store } = deps;
@@ -271,15 +270,12 @@ export function attachPlanningSync(
     }),
     editor.sideEffects.registerBeforeDeleteHandler("shape", (shape) => {
       if (!isLearningGoalShape(shape)) return;
-      const asks =
+      const erased =
         editor.isIn("eraser") &&
         !unplacing &&
-        goalLive(shape.props.goalId) &&
-        !confirmed.has(shape.props.goalId);
-      if (asks) {
-        deps.onEraseGoals([shape.id]);
-        return false;
-      }
+        !replaying &&
+        goalLive(shape.props.goalId);
+      if (erased) confirmed.add(shape.props.goalId);
     }),
     editor.sideEffects.registerBeforeDeleteHandler("binding", (binding) => {
       if (binding.type !== "arrow" || replaying) return;

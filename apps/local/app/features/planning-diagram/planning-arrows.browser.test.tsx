@@ -335,11 +335,7 @@ describe("arrows between goal boxes, saved to the database", () => {
     await drawArrow("b", "c");
     await store.settled();
 
-    runtime?.approveDeletion(
-      runtime.deletionRequest([boxOf("b").id], "delete")
-    );
-    editor.markHistoryStoppingPoint("delete b");
-    editor.deleteShapes([boxOf("b").id]);
+    runtime?.requestDeletion([boxOf("b").id]);
     await nextFrame();
     await store.settled();
 

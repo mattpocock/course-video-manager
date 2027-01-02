@@ -33,15 +33,21 @@ const seed: PlanningSeed = {
 };
 
 let courseEditorEvents: unknown[];
+let goalWrites: unknown[];
 
 beforeEach(async () => {
   await page.viewport(1440, 900);
   courseEditorEvents = [];
+  goalWrites = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
     if (url === "/api/course-editor") {
       courseEditorEvents.push(JSON.parse(String(init?.body)));
       return Response.json({ success: true });
+    }
+    if (url.endsWith("/planning-goals")) {
+      goalWrites.push(JSON.parse(String(init?.body)));
+      return Response.json({ ok: true });
     }
     if (url.endsWith("/diagram-layout")) {
       return Response.json({ ok: true });
@@ -287,13 +293,28 @@ it("the Delete dialog's Remove from Diagram takes the box off and frees its goal
   expect(courseEditorEvents).toEqual([]);
 });
 
-it("deleting a Lesson box with a goal asks about the Lesson first, then about the goal", async () => {
-  openPage();
-  await dropLessonOnCanvas();
+const selectGoalWithLessonBox = async () => {
   await selectLessonBox();
   await userEvent.click(canvas().getByText("Read a synthetic annotation"), {
     modifiers: ["Shift"],
   });
+};
+
+const deletedGoals = () =>
+  goalWrites.flatMap((write) =>
+    typeof write === "object" &&
+    write !== null &&
+    "type" in write &&
+    write.type === "delete" &&
+    "goalId" in write
+      ? [write.goalId]
+      : []
+  );
+
+it("deleting a Lesson box with a goal asks about the Lesson only, then deletes the goal", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await selectGoalWithLessonBox();
 
   await userEvent.keyboard("{Delete}");
   await expect
@@ -303,13 +324,91 @@ it("deleting a Lesson box with a goal asks about the Lesson first, then about th
     dialog().getByRole("button", { name: "Remove from Diagram" })
   );
 
-  await expect
-    .element(dialog().getByText("Remove learning goal from the diagram?"))
-    .toBeVisible();
+  await expect.element(dialog()).not.toBeInTheDocument();
   await expect
     .element(canvas().getByText("Synthetic Lesson", { exact: true }))
     .not.toBeInTheDocument();
+  await expect
+    .element(page.getByText("Read a synthetic annotation"))
+    .not.toBeInTheDocument();
+  await expect.poll(deletedGoals).toEqual(["a"]);
+  await expect
+    .element(canvas().getByText("Write a synthetic generic"))
+    .toBeInTheDocument();
   expect(courseEditorEvents).toEqual([]);
+});
+
+it("cancelling the Lesson question for a Lesson box with a goal deletes nothing", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await selectGoalWithLessonBox();
+
+  await userEvent.keyboard("{Delete}");
+  await userEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+
+  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect
+    .element(canvas().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  expect(deletedGoals()).toEqual([]);
+});
+
+it("cutting a Lesson box with a goal asks about the Lesson, then sends the goal to Unplaced goals", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await selectGoalWithLessonBox();
+
+  await userEvent.keyboard("{Control>}x{/Control}");
+  await userEvent.click(
+    dialog().getByRole("button", { name: "Remove from Diagram" })
+  );
+
+  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect
+    .element(canvas().getByText("Read a synthetic annotation"))
+    .not.toBeInTheDocument();
+  await expect
+    .element(tray().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  expect(deletedGoals()).toEqual([]);
+});
+
+for (const key of ["Delete", "Backspace"]) {
+  it(`the ${key} key deletes a selected goal at once, asking nothing, and Ctrl+Z brings it back`, async () => {
+    openPage();
+    await dropLessonOnCanvas();
+    await userEvent.click(canvas().getByText("Read a synthetic annotation"));
+
+    await userEvent.keyboard(`{${key}}`);
+
+    await expect
+      .element(page.getByText("Read a synthetic annotation"))
+      .not.toBeInTheDocument();
+    expect(dialog().elements()).toHaveLength(0);
+    await expect.poll(deletedGoals).toEqual(["a"]);
+
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect
+      .element(canvas().getByText("Read a synthetic annotation"))
+      .toBeInTheDocument();
+  });
+}
+
+it("Ctrl+X on a goal sends it to Unplaced goals without deleting it", async () => {
+  openPage();
+  await dropLessonOnCanvas();
+  await userEvent.click(canvas().getByText("Read a synthetic annotation"));
+
+  await userEvent.keyboard("{Control>}x{/Control}");
+
+  await expect
+    .element(canvas().getByText("Read a synthetic annotation"))
+    .not.toBeInTheDocument();
+  await expect
+    .element(tray().getByText("Read a synthetic annotation"))
+    .toBeInTheDocument();
+  expect(dialog().elements()).toHaveLength(0);
+  expect(deletedGoals()).toEqual([]);
 });
 
 it("cutting a Lesson box asks first too", async () => {

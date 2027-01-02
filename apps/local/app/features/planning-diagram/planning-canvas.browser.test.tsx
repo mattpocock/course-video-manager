@@ -14,7 +14,6 @@ import {
   arrowCount,
   boxOf,
   centreOf,
-  deleteRequests,
   drawArrow,
   editor,
   loops,
@@ -118,10 +117,10 @@ describe("the right-click menu on a box", () => {
     await userEvent.click(page.getByText(title), { button: "right" });
   };
 
-  it("offers a live goal's actions, and Delete asks first", async () => {
-    await openDiagram();
+  it("offers a live goal's actions, and Delete deletes it and its dependencies at once, in one undo step", async () => {
+    const store = await openDiagram();
 
-    await rightClick("Infer a synthetic return");
+    await rightClick("Write a synthetic generic");
     await expect
       .element(page.getByText("Rename", { exact: true }))
       .toBeVisible();
@@ -129,13 +128,20 @@ describe("the right-click menu on a box", () => {
     const deleteGoal = page.getByTestId("context-menu.planning-delete-goal");
     await expect.element(deleteGoal).toHaveTextContent(/^Delete$/);
     await deleteGoal.click();
+    await nextFrame();
+    await nextFrame();
 
-    expect(deleteRequests).toEqual([
-      expect.objectContaining({
-        via: "delete",
-        goals: [{ goalId: "c", title: "Infer a synthetic return" }],
-      }),
-    ]);
+    expect(goalOf(store, "b")).toBeUndefined();
+    expect(store.getState().dependencies).toEqual([]);
+    expect(page.getByRole("dialog").elements()).toHaveLength(0);
+
+    runtime?.replay(() => editor.undo());
+    await nextFrame();
+    await nextFrame();
+
+    expect(goalOf(store, "b")).toBeDefined();
+    expect(store.getState().dependencies).toEqual(seed.dependencies);
+    expect(arrowCount()).toBe(1);
   });
 
   it("shows exactly one Delete on a goal box, ours, not tldraw's too", async () => {
@@ -449,22 +455,19 @@ describe("the right-click menu on an unplaced goal", () => {
   const trayRow = (title: string) =>
     page.getByRole("complementary").getByRole("button", { name: title });
 
-  it("offers Delete, which asks first like the canvas", async () => {
-    await openDiagram();
+  it("offers Delete, which deletes the goal and its dependencies at once", async () => {
+    const store = await openDiagram();
     await unplaceB();
 
     await userEvent.click(trayRow("Write a synthetic generic"), {
       button: "right",
     });
     await page.getByText("Delete", { exact: true }).click();
+    await nextFrame();
 
-    expect(deleteRequests).toEqual([
-      {
-        via: "tray",
-        shapeIds: [],
-        goals: [{ goalId: "b", title: "Write a synthetic generic" }],
-      },
-    ]);
+    expect(goalOf(store, "b")).toBeUndefined();
+    expect(store.getState().dependencies).toEqual([]);
+    expect(page.getByRole("dialog").elements()).toHaveLength(0);
   });
 
   it("deletes the goal with its dependencies, and undo puts it back in the tray", async () => {

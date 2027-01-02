@@ -17,14 +17,6 @@ import type { LessonDeletion } from "./lesson-deletion";
 import type { LessonVideos } from "./lesson-videos";
 import type { SectionColourName } from "./section-colours";
 
-export type PlanningDeleteVia = "delete" | "erase" | "tray";
-
-export interface PlanningDeleteRequest {
-  shapeIds: TLShapeId[];
-  goals: { goalId: string; title: string }[];
-  via: PlanningDeleteVia;
-}
-
 export interface PlanningRuntime {
   readonly store: PlanningStore;
   readonly state: Signal<PlanningState>;
@@ -86,13 +78,8 @@ export interface PlanningRuntime {
   renameSection(sectionId: string, title: string): void;
   layOutEverything(): void;
   tidyLayout(): void;
-  deletionRequest(
-    shapeIds: readonly TLShapeId[],
-    via: PlanningDeleteVia
-  ): PlanningDeleteRequest;
-  approveDeletion(request: PlanningDeleteRequest): void;
   requestDeletion(shapeIds: readonly TLShapeId[]): void;
-  requestUnplacedDeletion(goalIds: readonly string[]): void;
+  requestCut(shapeIds: readonly TLShapeId[]): void;
   deleteUnplacedGoals(goalIds: readonly string[]): void;
   replay(run: () => void): void;
   dispose(): void;
